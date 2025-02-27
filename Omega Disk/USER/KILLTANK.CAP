@@ -1,0 +1,56 @@
+KILLTANK
+
+* To the death attack will simply
+* fire at the enemy tank until
+* the enemy either gets destroyed
+* or is no  longer picked up by
+* the scanner.  If the enemy tank
+* moves beyond weapon range and
+* water blocks you from moving
+* forward, this module will
+* resume back to the tank as if
+* the enemy tank was lost.
+
+	L.DAMAGE? = 0
+	L.ENEMYLOST? = 0
+	L.INTDMG = INTDAMAGE
+
+KT.START
+
+* Check if tank is damaged
+
+	IF L.ABORT = 0 THEN KT.SCAN
+	IF L.INTDMG <> INTDAMAGE THEN KT.DAMAGE
+
+KT.SCAN
+	SCAN FOR ENEMY TANK
+	IF ENEMY TANK WAS NOT FOUND THEN KT.LOST
+	IF ENEMY TANK IS BEYOND WEAPON RANGE THEN KT.MOVE
+	FIRE WEAPON AT ENEMY TANK
+	BRANCH TO KT.SCAN
+	
+KT.MOVE
+	TURN TANK TO FACE ENEMY TANK
+	DETECT OBSTRUCTION AT TANK DIRECTION
+	IF MOVEMENT IS OBSTRUCTED THEN KT.BLOCKED
+KT.MOVE1
+	MOVE TANK FORWARD 1
+	BRANCH TO KT.SCAN
+
+KT.BLOCKED
+	IF OBSTACLETYPE = 2 THEN KT.WATER
+	FIRE WEAPON AT OBSTRUCTION
+	BRANCH TO KT.MOVE
+	
+KT.WATER
+	IF L.WATER = 1 THEN KT.MOVE1
+
+KT.LOST
+	L.ENEMYLOST? = 1
+	BRANCH TO KT.RESUME
+
+KT.DAMAGE
+	L.DAMAGE? = 1
+
+KT.RESUME
+	RESUME

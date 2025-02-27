@@ -1,0 +1,120 @@
+//
+//  OmegaBattlefield.h
+//  OMEGA
+//
+//  Created by Markus Fritze on 09.02.22.
+//
+
+#define BATTLEFIELD_WIDTH 64
+#define BATTLEFIELD_HEIGHT 64
+
+typedef NS_ENUM(uint8, BattlefieldTile) {
+    BattlefieldTile_STREET_EMPTY = 0,
+    BattlefieldTile_STREET_GREEN_1 = 1,
+    BattlefieldTile_STREET_GREEN_2 = 2,
+    BattlefieldTile_STREET_GREEN_3 = 3,
+    BattlefieldTile_STREET_GREEN_4 = 4,
+    BattlefieldTile_STREET_GREEN_5 = 5,
+    BattlefieldTile_STREET_GREEN_6 = 6,
+    BattlefieldTile_STREET_GREEN_7 = 7,
+    BattlefieldTile_STREET_GREEN_8 = 8,
+    BattlefieldTile_STREET_GREEN_9 = 9,
+    BattlefieldTile_STREET_GREEN_10 = 10,
+    BattlefieldTile_STREET_GREEN_11 = 11,
+    BattlefieldTile_STREET_GREEN_12 = 12,
+    BattlefieldTile_STREET_GREEN_13 = 13,
+    BattlefieldTile_STREET_GREEN_14 = 14,
+    BattlefieldTile_STREET_GREEN_15 = 15,
+    BattlefieldTile_STREET_GREEN_16 = 16,
+    BattlefieldTile_STREET_GREEN_17 = 17,
+    BattlefieldTile_STREET_GREEN_18 = 18,
+    BattlefieldTile_STREET_GREEN_19 = 19,
+    BattlefieldTile_STREET_GREEN_20 = 20,
+    BattlefieldTile_STREET_GREEN_21 = 21,
+    BattlefieldTile_STREET_GREEN_22 = 22,
+    BattlefieldTile_STREET_GREEN_23 = 23,
+    BattlefieldTile_STREET_GREEN_24 = 24,
+    BattlefieldTile_STREET_GREEN_25 = 25,
+    BattlefieldTile_STREET_GREEN_26 = 26,
+    BattlefieldTile_STREET_GREEN_27 = 27,
+    BattlefieldTile_STREET_GREEN_28 = 28,
+    BattlefieldTile_STREET_GREEN_29 = 29,
+    BattlefieldTile_STREET_GREEN_30 = 30,
+    BattlefieldTile_STREET_GREEN_31 = 31,
+    BattlefieldTile_STREET_GREEN_32 = 32,
+    BattlefieldTile_STREET_GREEN_33 = 33,
+    BattlefieldTile_STREET_GREEN_34 = 34,
+    BattlefieldTile_STREET_GREEN_35 = 35,
+    BattlefieldTile_STREET_GREEN_36 = 36,
+    BattlefieldTile_STREET_GREEN_37 = 37,
+    BattlefieldTile_STREET_GREEN_38 = 38,
+    BattlefieldTile_STREET_GREEN_39 = 39,
+    BattlefieldTile_STREET_GREEN_40 = 40,
+    BattlefieldTile_STREET_GREEN_41 = 41,
+    BattlefieldTile_STREET_GREEN_42 = 42,
+    BattlefieldTile_STREET_GREEN_43 = 43,
+    BattlefieldTile_WATER_1 = 44,
+    BattlefieldTile_WATER_2 = 45,
+    BattlefieldTile_WATER_3 = 46,
+    BattlefieldTile_WATER_4 = 47,
+    BattlefieldTile_WATER_5 = 48,
+    BattlefieldTile_WATER_6 = 49,
+    BattlefieldTile_WATER_7 = 50,
+    BattlefieldTile_WATER_8 = 51,
+    BattlefieldTile_WATER_ALL_BLUE = 52,
+    BattlefieldTile_GREEN_FIELD = 53,
+    BattlefieldTile_GREEN_1_TREE = 54,
+    BattlefieldTile_STREET_GREEN_55 = 55,
+    BattlefieldTile_STREET_GREEN_56 = 56,
+    BattlefieldTile_STREET_GREEN_57 = 57,
+    BattlefieldTile_STREET_GREEN_58 = 58,
+    BattlefieldTile_STREET_GREEN_59 = 59,
+    BattlefieldTile_STREET_GREEN_60 = 60,
+    BattlefieldTile_HOUSE_A_1 = 61,
+    BattlefieldTile_HOUSE_A_2 = 62,
+    BattlefieldTile_HOUSE_A_3 = 63,
+    BattlefieldTile_HOUSE_A_4 = 64,
+    BattlefieldTile_HOUSE_B_1 = 65,
+    BattlefieldTile_HOUSE_B_2 = 66,
+    BattlefieldTile_HOUSE_B_3 = 67,
+    BattlefieldTile_HOUSE_B_4 = 68,
+    BattlefieldTile_GREEN_3_LINE = 69,
+    BattlefieldTile_POOL_LEFT = 70,
+    BattlefieldTile_POOL_RIGHT = 71,
+    BattlefieldTile_HOUSE_C_1 = 72,
+    BattlefieldTile_HOUSE_C_2 = 73,
+    BattlefieldTile_HOUSE_C_3 = 74,
+    BattlefieldTile_HOUSE_C_4 = 75,
+    BattlefieldTile_GREEN_2_TREES = 76,
+    BattlefieldTile_GREEN_ROCKS_1 = 77,
+    BattlefieldTile_BROWN = 78,
+    BattlefieldTile_CRATER = 79,
+    BattlefieldTile_BROWN_STUMP = 80,
+    BattlefieldTile_HOUSE_EXPLOSION_1 = 81,
+    BattlefieldTile_WALL = 82,
+    BattlefieldTile_PYRAMID_HQ = 83,
+    BattlefieldTile_PYRAMID_HQ_EXPLOSION = 84,
+    BattlefieldTile_HOUSE_D_1 = 85,
+    BattlefieldTile_HOUSE_D_2 = 86,
+    BattlefieldTile_HOUSE_D_3 = 87,
+    BattlefieldTile_SIGN = 88,
+    BattlefieldTile_GREEN_ROCKS_2 = 89,
+    BattlefieldTile_WATER_BRIDGE_1 = 90,
+    BattlefieldTile_WATER_BRIDGE_2 = 91,
+    BattlefieldTile_COLUMNS = 92,
+    BattlefieldTile_GREEN_3_TREES = 93,
+    BattlefieldTile_HOUSE_D_4 = 94,
+    BattlefieldTile_BLANK = 95,
+    BattlefieldTile_MAX = 96,
+};
+
+
+NS_ASSUME_NONNULL_BEGIN
+
+@interface OmegaBattlefield : NSObject
+- (instancetype)initWithName:(NSString *)name;
+
+- (BattlefieldTile)getTileAtX:(uint8)x Y:(uint8)y;
+@end
+
+NS_ASSUME_NONNULL_END
