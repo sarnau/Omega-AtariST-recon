@@ -1,0 +1,42 @@
+
+
+* * * * * * * * * * * * * * * * *
+*                               *
+*          S E A R C H          *
+*                               *
+* * * * * * * * * * * * * * * * *
+*                               *
+* This Library Capsule contains *
+* a routine named Search which  * 
+* searches for an enemy target. *
+* Once a target is found, the   *
+* routine tracks it until it    *
+* comes within weapon range.    *
+*                               *
+* * * * * * * * * * * * * * * * *
+
+Search
+	Rotate Scanner Left 1
+	If tank is aligned with scanner then do Onward
+Look
+	Scan for enemy tank
+	If enemy tank was not found then branch to Search
+	If enemy tank is within range then branch to Done
+	Align tank with scanner
+	Do Onward
+	Branch to Look
+Done
+	Resume
+
+Onward
+	Detect obstruction at tank direction
+	If ObstacleType = 0 then branch to Go
+	Fire at tank direction
+	Detect obstruction at tank direction
+	If ObstacleType = 0 then branch to Go
+	Turn tank left 3
+	Branch to Onward
+Go
+	Move tank forward 3
+	Align scanner with tank
+	Resume

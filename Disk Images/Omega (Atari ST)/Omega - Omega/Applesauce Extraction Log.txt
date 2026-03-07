@@ -1,0 +1,737 @@
+DISK CONTENT EXTRACTION LOG
+Performed by Applesauce v2.06.2
+www.applesaucefdc.com
+
+Timestamp: Mar 7, 2026 at 15:31
+
+    Media: 3.5" Floppy Disk
+   Format: Atari ST
+
+== STATUS ======================================================================
+
+100 files were detected on the disk.
+No issues were encountered with the extraction process.
+
+== CATALOG =====================================================================
+
+
+
+AUTO           <DIR>         8-09-1989   4:52p AUTO
+RESOURCE       <DIR>         8-09-1989   4:52p RESOURCE
+USER           <DIR>         8-09-1989   4:52p USER
+OMEGA    PRG       233.651   9-07-1989   3:33p OMEGA.PRG
+EXPL_2   IBM         8.670   4-20-1989  12:20p EXPL_2.IBM
+TERMINA  IBM           248   4-20-1989  12:20p TERMINA.IBM
+DISK     CFG             1   3-24-1989   1:19p DISK.CFG
+AUSTIN   FL          4.096  10-09-1988  11:24a AUSTIN.FL
+HOUSTON  FL          4.096  10-09-1988  11:24a HOUSTON.FL
+SMALL    FL          4.096  10-09-1988  11:24a SMALL.FL
+BUSTER   TN            306   2-26-1989  11:27a BUSTER.TN
+DINKY    TN            251   2-26-1989  11:29a DINKY.TN
+DUCKY    TN            322   2-26-1989  11:30a DUCKY.TN
+EIDOLON  TN            499   2-26-1989  11:31a EIDOLON.TN
+MIRAGE   TN            479   2-26-1989  11:34a MIRAGE.TN
+INTREPID TN            499   2-26-1989  11:32a INTREPID.TN
+OGRE     TN            605   2-26-1989  11:35a OGRE.TN
+PANDA    TN            479   2-26-1989  11:36a PANDA.TN
+MESSAGES BTX         8.034   5-21-1989   1:26p MESSAGES.BTX
+ERRORS   BTX         1.222   4-08-1989   9:07p ERRORS.BTX
+USER     UID            22   8-04-1989  11:52p USER.UID
+SCANTBL  DAT         1.024  12-28-1988  10:32p SCANTBL.DAT
+NEW_SYN  DAT         1.024   8-04-1989  12:29p NEW_SYN.DAT
+BUTTONS  DAT         2.048   3-31-1989   2:26p BUTTONS.DAT
+SYNTAX   DAT         1.364   3-14-1989   9:27a SYNTAX.DAT
+OMEGA    FON         2.048   8-04-1989  10:58p OMEGA.FON
+ALWAYS   TLB         7.012   4-15-1989   5:08p ALWAYS.TLB
+IOBOX    TLB         2.294   7-15-1989   4:43p IOBOX.TLB
+START    TLB        15.112   7-15-1989   4:43p START.TLB
+CREDITS  TLB        11.564   8-04-1989  10:30p CREDITS.TLB
+CHASSIS  TLB         2.886   8-04-1989  10:30p CHASSIS.TLB
+MAINSCR  TLB         1.694   4-15-1989   5:08p MAINSCR.TLB
+EDIT     TLB         2.154   4-15-1989   5:08p EDIT.TLB
+TEAM     TLB         2.712   4-15-1989   5:08p TEAM.TLB
+TERRAIN  TLB        13.454   8-04-1989  10:30p TERRAIN.TLB
+DEBUG    TLB         2.560   4-15-1989   5:08p DEBUG.TLB
+POSIT    TLB         5.154   4-15-1989   5:08p POSIT.TLB
+TEREDIT  TLB         6.872   7-15-1989   4:43p TEREDIT.TLB
+DUP      TLB         2.640   4-15-1989   5:08p DUP.TLB
+SIMULAT  TLB         2.114   4-15-1989   5:08p SIMULAT.TLB
+COMBAT   TLB         3.984   7-15-1989   4:43p COMBAT.TLB
+TANKS    TLB         5.110   7-15-1989   4:43p TANKS.TLB
+PROMO    TLB         7.850   7-15-1989   4:43p PROMO.TLB
+SPLASH   TLB        21.046   7-15-1989   4:43p SPLASH.TLB
+OMEGA    TLB        29.034   7-15-1989   4:43p OMEGA.TLB
+COLLIDE  IBM         2.086   4-20-1989  12:21p COLLIDE.IBM
+WIN_LOOP IBM        20.422   4-19-1989   5:25p WIN_LOOP.IBM
+LASER1   IBM           952   4-20-1989  12:20p LASER1.IBM
+LASER2   IBM         1.511   4-20-1989  12:20p LASER2.IBM
+ENGINE   IBM           345   4-20-1989  12:20p ENGINE.IBM
+
+
+\\AUTO
+
+COMMAND  PRG         1.080   4-19-1989  12:50p COMMAND.PRG
+
+
+\\RESOURCE
+
+TEAMDEFE CAP         3.953  10-10-1988   9:19p TEAMDEFE.CAP
+TEAMDEF1 CAP           833  10-10-1988   9:19p TEAMDEF1.CAP
+TEAMOFFE CAP         2.238  10-10-1988   9:19p TEAMOFFE.CAP
+TEAMOFF1 CAP         2.592   6-13-1989  10:41p TEAMOFF1.CAP
+ALPHA    DSN           116   6-13-1989  10:53p ALPHA.DSN
+BETA     DSN           120   6-13-1989  10:53p BETA.DSN
+BUSTER   DSN         3.153   6-13-1989  10:53p BUSTER.DSN
+CONTROLL DSN         4.283   6-23-1989  10:04a CONTROLL.DSN
+DINKY    DSN         2.476   6-13-1989  10:53p DINKY.DSN
+DUCKY    DSN         2.817   6-13-1989  10:53p DUCKY.DSN
+INTREPID DSN         3.903   6-13-1989  10:53p INTREPID.DSN
+SENTRY   DSN         3.418   6-23-1989  10:04a SENTRY.DSN
+TEAMTANK DSN           182   6-13-1989  11:05p TEAMTANK.DSN
+CONTROLL TNK           406   2-26-1989  11:28a CONTROLL.TNK
+SENTRY   TNK           316   2-26-1989  11:37a SENTRY.TNK
+TEAMTANK TNK         1.140   6-13-1989  11:04p TEAMTANK.TNK
+ALPHA    TNK           192   1-29-1989   3:53p ALPHA.TNK
+BETA     TNK           193   1-29-1989   3:54p BETA.TNK
+BUSTER   TNK           306   2-26-1989  11:27a BUSTER.TNK
+DINKY    TNK           251   2-26-1989  11:29a DINKY.TNK
+DUCKY    TNK           322   2-26-1989  11:30a DUCKY.TNK
+EIDOLON  TNK           499   2-26-1989  11:31a EIDOLON.TNK
+MIRAGE   TNK           479   2-26-1989  11:34a MIRAGE.TNK
+INTREPID TNK           499   2-26-1989  11:32a INTREPID.TNK
+OGRE     TNK           605   2-26-1989  11:35a OGRE.TNK
+PANDA    TNK           479   2-26-1989  11:36a PANDA.TNK
+
+
+\\USER
+
+AVOIDOBS CAP            23  11-02-1988   3:15p AVOIDOBS.CAP
+AVOIDWAT CAP            23  11-02-1988   3:15p AVOIDWAT.CAP
+BEELINEH CAP           895  11-02-1988   3:15p BEELINEH.CAP
+BERSERKA CAP           485   6-13-1989  10:36p BERSERKA.CAP
+CENTERSE CAP         3.880  11-02-1988   3:18p CENTERSE.CAP
+CORNERSE CAP         4.298  11-02-1988   3:16p CORNERSE.CAP
+DESTROY  CAP           581   6-13-1989  10:38p DESTROY.CAP
+EDGESEAR CAP         3.980  10-10-1988   9:35p EDGESEAR.CAP
+IGNOREDA CAP            23  11-02-1988   3:16p IGNOREDA.CAP
+IGNOREWA CAP            23  10-10-1988   9:35p IGNOREWA.CAP
+KILLTANK CAP         1.113  10-10-1988   9:35p KILLTANK.CAP
+NORMALAT CAP           678  11-02-1988   3:17p NORMALAT.CAP
+PANIC    CAP           111   7-03-1989  11:57a PANIC.CAP
+RANDOMSE CAP           928   6-13-1989  10:40p RANDOMSE.CAP
+SEARCH   CAP         1.072   6-13-1989  10:40p SEARCH.CAP
+SEEK     CAP           941   6-13-1989  10:40p SEEK.CAP
+SITSEARC CAP           484  10-10-1988   9:31p SITSEARC.CAP
+TRACKENE CAP         1.169   6-13-1989  10:41p TRACKENE.CAP
+WAITFORE CAP           600  11-02-1988   3:16p WAITFORE.CAP
+VIPER    DSN         1.704   6-23-1989   9:58a VIPER.DSN
+ORIENTAT SIM           272   8-08-1989   2:13p ORIENTAT.SIM
+VIPER    TNK           269   1-29-1989   4:03p VIPER.TNK
+AUSTIN   FLD         4.096  10-09-1988  11:24a AUSTIN.FLD
+HOUSTON  FLD         4.096  10-09-1988  11:24a HOUSTON.FLD
+SMALL    FLD         4.096  10-09-1988  11:24a SMALL.FLD
+CLEAROBS CAP            23   6-13-1989  10:38p CLEAROBS.CAP
+
+
+== FILE DETAILS ================================================================
+
+OMEGA.PRG
+Short Name: 'OMEGA   '   Type: 'PRG'       MD5: a01db1a427e8bb3b8bf4e8fc7ac39896
+1st Clust: $006B      Sectors: 458      File Size: 233651        Attr: $00      
+
+--------------------------------------------------------------------------------
+
+EXPL_2.IBM
+Short Name: 'EXPL_2  '   Type: 'IBM'       MD5: 145138765777e9ac9f4b07ac78dec663
+1st Clust: $014F      Sectors: 18       File Size: 8670          Attr: $00      
+
+--------------------------------------------------------------------------------
+
+TERMINA.IBM
+Short Name: 'TERMINA '   Type: 'IBM'       MD5: b665377cdbe63a76b688a1944f019263
+1st Clust: $0158      Sectors: 2        File Size: 248           Attr: $00      
+
+--------------------------------------------------------------------------------
+
+DISK.CFG
+Short Name: 'DISK    '   Type: 'CFG'       MD5: 93b885adfe0da089cdf634904fd59f71
+1st Clust: $0159      Sectors: 2        File Size: 1             Attr: $00      
+
+--------------------------------------------------------------------------------
+
+AUSTIN.FL
+Short Name: 'AUSTIN  '   Type: 'FL '       MD5: 454d713de8f73b09a8b9f25d50e14b51
+1st Clust: $015A      Sectors: 8        File Size: 4096          Attr: $00      
+
+--------------------------------------------------------------------------------
+
+HOUSTON.FL
+Short Name: 'HOUSTON '   Type: 'FL '       MD5: e9ca28a1034f71b832b601b07e7ba872
+1st Clust: $015E      Sectors: 8        File Size: 4096          Attr: $00      
+
+--------------------------------------------------------------------------------
+
+SMALL.FL
+Short Name: 'SMALL   '   Type: 'FL '       MD5: 748c137dd26316f8648644eb84b217d3
+1st Clust: $0162      Sectors: 8        File Size: 4096          Attr: $00      
+
+--------------------------------------------------------------------------------
+
+BUSTER.TN
+Short Name: 'BUSTER  '   Type: 'TN '       MD5: f102bb368869e710c44811b22a8da4b3
+1st Clust: $0166      Sectors: 2        File Size: 306           Attr: $00      
+
+--------------------------------------------------------------------------------
+
+DINKY.TN
+Short Name: 'DINKY   '   Type: 'TN '       MD5: 25c19378df88e0d882b104a1d0a2cf5e
+1st Clust: $0167      Sectors: 2        File Size: 251           Attr: $00      
+
+--------------------------------------------------------------------------------
+
+DUCKY.TN
+Short Name: 'DUCKY   '   Type: 'TN '       MD5: 7b8950b257877c22d9732c2dd5a0ef7e
+1st Clust: $0168      Sectors: 2        File Size: 322           Attr: $00      
+
+--------------------------------------------------------------------------------
+
+EIDOLON.TN
+Short Name: 'EIDOLON '   Type: 'TN '       MD5: 55c37799a030915bd955d3a96bbdec16
+1st Clust: $0169      Sectors: 2        File Size: 499           Attr: $00      
+
+--------------------------------------------------------------------------------
+
+MIRAGE.TN
+Short Name: 'MIRAGE  '   Type: 'TN '       MD5: 2ec806e4b805f6aa244a6b150118462d
+1st Clust: $016A      Sectors: 2        File Size: 479           Attr: $00      
+
+--------------------------------------------------------------------------------
+
+INTREPID.TN
+Short Name: 'INTREPID'   Type: 'TN '       MD5: 61695e29cd9a8bafb67532b637462a07
+1st Clust: $016B      Sectors: 2        File Size: 499           Attr: $00      
+
+--------------------------------------------------------------------------------
+
+OGRE.TN
+Short Name: 'OGRE    '   Type: 'TN '       MD5: bcd12deac8b17a9ad7fcd45b9ebb8fcf
+1st Clust: $016C      Sectors: 2        File Size: 605           Attr: $00      
+
+--------------------------------------------------------------------------------
+
+PANDA.TN
+Short Name: 'PANDA   '   Type: 'TN '       MD5: 9cd09a5cbad709e665f16d4d1b65b1f6
+1st Clust: $016D      Sectors: 2        File Size: 479           Attr: $00      
+
+--------------------------------------------------------------------------------
+
+MESSAGES.BTX
+Short Name: 'MESSAGES'   Type: 'BTX'       MD5: af7be92e5d380ab9f4d7d7ffe4699905
+1st Clust: $016E      Sectors: 16       File Size: 8034          Attr: $00      
+
+--------------------------------------------------------------------------------
+
+ERRORS.BTX
+Short Name: 'ERRORS  '   Type: 'BTX'       MD5: 5db34a86c36e312728ed27f061952be8
+1st Clust: $0176      Sectors: 4        File Size: 1222          Attr: $00      
+
+--------------------------------------------------------------------------------
+
+USER.UID
+Short Name: 'USER    '   Type: 'UID'       MD5: db46e81649d6863b16bd99ab139c865b
+1st Clust: $0178      Sectors: 2        File Size: 22            Attr: $00      
+
+--------------------------------------------------------------------------------
+
+SCANTBL.DAT
+Short Name: 'SCANTBL '   Type: 'DAT'       MD5: 7aba2b1aeda0618ced5febe1c4b3724f
+1st Clust: $0179      Sectors: 2        File Size: 1024          Attr: $00      
+
+--------------------------------------------------------------------------------
+
+NEW_SYN.DAT
+Short Name: 'NEW_SYN '   Type: 'DAT'       MD5: c1b6e8b6cd7997d6e844869a860e3259
+1st Clust: $017A      Sectors: 2        File Size: 1024          Attr: $00      
+
+--------------------------------------------------------------------------------
+
+BUTTONS.DAT
+Short Name: 'BUTTONS '   Type: 'DAT'       MD5: de6c122667f5d42a0123c49987f085fd
+1st Clust: $017B      Sectors: 4        File Size: 2048          Attr: $00      
+
+--------------------------------------------------------------------------------
+
+SYNTAX.DAT
+Short Name: 'SYNTAX  '   Type: 'DAT'       MD5: f97e290ee45d6ecc51bf13a2cc4a09bd
+1st Clust: $017D      Sectors: 4        File Size: 1364          Attr: $00      
+
+--------------------------------------------------------------------------------
+
+OMEGA.FON
+Short Name: 'OMEGA   '   Type: 'FON'       MD5: 5cf63fb90c811676abc3f1607c3ed878
+1st Clust: $017F      Sectors: 4        File Size: 2048          Attr: $00      
+
+--------------------------------------------------------------------------------
+
+ALWAYS.TLB
+Short Name: 'ALWAYS  '   Type: 'TLB'       MD5: 835669f2dec15085b62a8946661dffd5
+1st Clust: $0181      Sectors: 14       File Size: 7012          Attr: $00      
+
+--------------------------------------------------------------------------------
+
+IOBOX.TLB
+Short Name: 'IOBOX   '   Type: 'TLB'       MD5: e65334ac4546c0ac4dce3756c5e262ee
+1st Clust: $0188      Sectors: 6        File Size: 2294          Attr: $00      
+
+--------------------------------------------------------------------------------
+
+START.TLB
+Short Name: 'START   '   Type: 'TLB'       MD5: 120cdc322ed4818295dc2cfc57730709
+1st Clust: $018B      Sectors: 30       File Size: 15112         Attr: $00      
+
+--------------------------------------------------------------------------------
+
+CREDITS.TLB
+Short Name: 'CREDITS '   Type: 'TLB'       MD5: 7820f3c9c7dbe7b0c858da8bfe974484
+1st Clust: $019A      Sectors: 24       File Size: 11564         Attr: $00      
+
+--------------------------------------------------------------------------------
+
+CHASSIS.TLB
+Short Name: 'CHASSIS '   Type: 'TLB'       MD5: 3ebc1584e85cccc9abb838b3bee3eeef
+1st Clust: $01A6      Sectors: 6        File Size: 2886          Attr: $00      
+
+--------------------------------------------------------------------------------
+
+MAINSCR.TLB
+Short Name: 'MAINSCR '   Type: 'TLB'       MD5: 9f511285e89a09decd670aebe5fee523
+1st Clust: $01A9      Sectors: 4        File Size: 1694          Attr: $00      
+
+--------------------------------------------------------------------------------
+
+EDIT.TLB
+Short Name: 'EDIT    '   Type: 'TLB'       MD5: 8576d2e159c9f1b87118a5e9872a03a3
+1st Clust: $01AB      Sectors: 6        File Size: 2154          Attr: $00      
+
+--------------------------------------------------------------------------------
+
+TEAM.TLB
+Short Name: 'TEAM    '   Type: 'TLB'       MD5: e7485bf5073a3f5f98c5432a5fe36de9
+1st Clust: $01AE      Sectors: 6        File Size: 2712          Attr: $00      
+
+--------------------------------------------------------------------------------
+
+TERRAIN.TLB
+Short Name: 'TERRAIN '   Type: 'TLB'       MD5: 10cf35a7a6c8fb034a0b34c72b569f96
+1st Clust: $01B1      Sectors: 28       File Size: 13454         Attr: $00      
+
+--------------------------------------------------------------------------------
+
+DEBUG.TLB
+Short Name: 'DEBUG   '   Type: 'TLB'       MD5: f8ee73f2f11b93946c622fdfc6535a91
+1st Clust: $01BF      Sectors: 6        File Size: 2560          Attr: $00      
+
+--------------------------------------------------------------------------------
+
+POSIT.TLB
+Short Name: 'POSIT   '   Type: 'TLB'       MD5: fec7dc8c5d55fae677866f92589e7f46
+1st Clust: $01C2      Sectors: 12       File Size: 5154          Attr: $00      
+
+--------------------------------------------------------------------------------
+
+TEREDIT.TLB
+Short Name: 'TEREDIT '   Type: 'TLB'       MD5: 9c5bf1283cee40da8afd44b84d082d6a
+1st Clust: $01C8      Sectors: 14       File Size: 6872          Attr: $00      
+
+--------------------------------------------------------------------------------
+
+DUP.TLB
+Short Name: 'DUP     '   Type: 'TLB'       MD5: bae97b980799be90246535bf6e667ef2
+1st Clust: $01CF      Sectors: 6        File Size: 2640          Attr: $00      
+
+--------------------------------------------------------------------------------
+
+SIMULAT.TLB
+Short Name: 'SIMULAT '   Type: 'TLB'       MD5: e71964ef6625d67d0381a76f753bc8ae
+1st Clust: $01D2      Sectors: 6        File Size: 2114          Attr: $00      
+
+--------------------------------------------------------------------------------
+
+COMBAT.TLB
+Short Name: 'COMBAT  '   Type: 'TLB'       MD5: ec2f90f63f5a808039e430efc5448793
+1st Clust: $01D5      Sectors: 8        File Size: 3984          Attr: $00      
+
+--------------------------------------------------------------------------------
+
+TANKS.TLB
+Short Name: 'TANKS   '   Type: 'TLB'       MD5: 69fb2f7daef665db602c29525179c228
+1st Clust: $01D9      Sectors: 10       File Size: 5110          Attr: $00      
+
+--------------------------------------------------------------------------------
+
+PROMO.TLB
+Short Name: 'PROMO   '   Type: 'TLB'       MD5: d6bbbe31e4594fb089978aa0442381a6
+1st Clust: $01DE      Sectors: 16       File Size: 7850          Attr: $00      
+
+--------------------------------------------------------------------------------
+
+SPLASH.TLB
+Short Name: 'SPLASH  '   Type: 'TLB'       MD5: abb3b071e64bac8e0d034129de14f3d4
+1st Clust: $01E6      Sectors: 42       File Size: 21046         Attr: $00      
+
+--------------------------------------------------------------------------------
+
+OMEGA.TLB
+Short Name: 'OMEGA   '   Type: 'TLB'       MD5: 6adbd4894f4ddc58a91ce662e4120500
+1st Clust: $01FB      Sectors: 58       File Size: 29034         Attr: $00      
+
+--------------------------------------------------------------------------------
+
+COLLIDE.IBM
+Short Name: 'COLLIDE '   Type: 'IBM'       MD5: c04b7422b699cc23329f42e0947a54c2
+1st Clust: $0218      Sectors: 6        File Size: 2086          Attr: $00      
+
+--------------------------------------------------------------------------------
+
+WIN_LOOP.IBM
+Short Name: 'WIN_LOOP'   Type: 'IBM'       MD5: 9a8ed63d316a5ea3cfb131819e57960c
+1st Clust: $021B      Sectors: 40       File Size: 20422         Attr: $00      
+
+--------------------------------------------------------------------------------
+
+LASER1.IBM
+Short Name: 'LASER1  '   Type: 'IBM'       MD5: 1ea4af3fe689744223fcd4b054a902a5
+1st Clust: $022F      Sectors: 2        File Size: 952           Attr: $00      
+
+--------------------------------------------------------------------------------
+
+LASER2.IBM
+Short Name: 'LASER2  '   Type: 'IBM'       MD5: e8e7554a50b5f9cb2212ff37df08e757
+1st Clust: $0230      Sectors: 4        File Size: 1511          Attr: $00      
+
+--------------------------------------------------------------------------------
+
+ENGINE.IBM
+Short Name: 'ENGINE  '   Type: 'IBM'       MD5: 10bb5b1d438c123fd8616f7487c46274
+1st Clust: $0232      Sectors: 2        File Size: 345           Attr: $00      
+
+--------------------------------------------------------------------------------
+
+COMMAND.PRG
+Short Name: 'COMMAND '   Type: 'PRG'       MD5: 5c2c0b07bf33c194543a45416af8537d
+1st Clust: $0005      Sectors: 4        File Size: 1080          Attr: $00      
+
+--------------------------------------------------------------------------------
+
+TEAMDEFE.CAP
+Short Name: 'TEAMDEFE'   Type: 'CAP'       MD5: 18ce32bf4b33e2e33eecd991b7e6829d
+1st Clust: $0007      Sectors: 8        File Size: 3953          Attr: $00      
+
+--------------------------------------------------------------------------------
+
+TEAMDEF1.CAP
+Short Name: 'TEAMDEF1'   Type: 'CAP'       MD5: b02fd8dc12d715a573de8ad2b3e23096
+1st Clust: $000B      Sectors: 2        File Size: 833           Attr: $00      
+
+--------------------------------------------------------------------------------
+
+TEAMOFFE.CAP
+Short Name: 'TEAMOFFE'   Type: 'CAP'       MD5: aeb420343a225debf60e9a14854268a2
+1st Clust: $000C      Sectors: 6        File Size: 2238          Attr: $00      
+
+--------------------------------------------------------------------------------
+
+TEAMOFF1.CAP
+Short Name: 'TEAMOFF1'   Type: 'CAP'       MD5: f06cbd68281ac1fd8a1b7c53162be8e3
+1st Clust: $000F      Sectors: 6        File Size: 2592          Attr: $00      
+
+--------------------------------------------------------------------------------
+
+ALPHA.DSN
+Short Name: 'ALPHA   '   Type: 'DSN'       MD5: d80795db8746c56d0f4b4df5ad436762
+1st Clust: $0012      Sectors: 2        File Size: 116           Attr: $00      
+
+--------------------------------------------------------------------------------
+
+BETA.DSN
+Short Name: 'BETA    '   Type: 'DSN'       MD5: 641596061c01ba69ced1dcb472f47bce
+1st Clust: $0013      Sectors: 2        File Size: 120           Attr: $00      
+
+--------------------------------------------------------------------------------
+
+BUSTER.DSN
+Short Name: 'BUSTER  '   Type: 'DSN'       MD5: fa366bdde38f39e5b171550e42a7b060
+1st Clust: $0014      Sectors: 8        File Size: 3153          Attr: $00      
+
+--------------------------------------------------------------------------------
+
+CONTROLL.DSN
+Short Name: 'CONTROLL'   Type: 'DSN'       MD5: 95e6950636169c864ba34d81a4636d6c
+1st Clust: $0018      Sectors: 10       File Size: 4283          Attr: $00      
+
+--------------------------------------------------------------------------------
+
+DINKY.DSN
+Short Name: 'DINKY   '   Type: 'DSN'       MD5: bf2023b838227028ab7f628721ae82a5
+1st Clust: $001D      Sectors: 6        File Size: 2476          Attr: $00      
+
+--------------------------------------------------------------------------------
+
+DUCKY.DSN
+Short Name: 'DUCKY   '   Type: 'DSN'       MD5: 778010992f92c8317d8abeabf18a1864
+1st Clust: $0020      Sectors: 6        File Size: 2817          Attr: $00      
+
+--------------------------------------------------------------------------------
+
+INTREPID.DSN
+Short Name: 'INTREPID'   Type: 'DSN'       MD5: 89d69498407051b7e5f4d1291d9d62de
+1st Clust: $0023      Sectors: 8        File Size: 3903          Attr: $00      
+
+--------------------------------------------------------------------------------
+
+SENTRY.DSN
+Short Name: 'SENTRY  '   Type: 'DSN'       MD5: 1160c487d232652fe1d151403f79b07e
+1st Clust: $0027      Sectors: 8        File Size: 3418          Attr: $00      
+
+--------------------------------------------------------------------------------
+
+TEAMTANK.DSN
+Short Name: 'TEAMTANK'   Type: 'DSN'       MD5: 8d2999a581b97451895fcd318dbc9ee9
+1st Clust: $002B      Sectors: 2        File Size: 182           Attr: $00      
+
+--------------------------------------------------------------------------------
+
+CONTROLL.TNK
+Short Name: 'CONTROLL'   Type: 'TNK'       MD5: 111e7ab5ef8336852b27617925da02c9
+1st Clust: $002C      Sectors: 2        File Size: 406           Attr: $00      
+
+--------------------------------------------------------------------------------
+
+SENTRY.TNK
+Short Name: 'SENTRY  '   Type: 'TNK'       MD5: c4ac271a639ba46a91cdaf291130b7e5
+1st Clust: $002D      Sectors: 2        File Size: 316           Attr: $00      
+
+--------------------------------------------------------------------------------
+
+TEAMTANK.TNK
+Short Name: 'TEAMTANK'   Type: 'TNK'       MD5: 268bbd715c48f1eefbea673bc27dde3a
+1st Clust: $002E      Sectors: 4        File Size: 1140          Attr: $00      
+
+--------------------------------------------------------------------------------
+
+ALPHA.TNK
+Short Name: 'ALPHA   '   Type: 'TNK'       MD5: 7fc2bc9aaafbceae9d2c21e5494dab1a
+1st Clust: $0030      Sectors: 2        File Size: 192           Attr: $00      
+
+--------------------------------------------------------------------------------
+
+BETA.TNK
+Short Name: 'BETA    '   Type: 'TNK'       MD5: b971664eef332363d937c06f0e0ad3a0
+1st Clust: $0031      Sectors: 2        File Size: 193           Attr: $00      
+
+--------------------------------------------------------------------------------
+
+BUSTER.TNK
+Short Name: 'BUSTER  '   Type: 'TNK'       MD5: f102bb368869e710c44811b22a8da4b3
+1st Clust: $0032      Sectors: 2        File Size: 306           Attr: $00      
+
+--------------------------------------------------------------------------------
+
+DINKY.TNK
+Short Name: 'DINKY   '   Type: 'TNK'       MD5: 25c19378df88e0d882b104a1d0a2cf5e
+1st Clust: $0033      Sectors: 2        File Size: 251           Attr: $00      
+
+--------------------------------------------------------------------------------
+
+DUCKY.TNK
+Short Name: 'DUCKY   '   Type: 'TNK'       MD5: 7b8950b257877c22d9732c2dd5a0ef7e
+1st Clust: $0034      Sectors: 2        File Size: 322           Attr: $00      
+
+--------------------------------------------------------------------------------
+
+EIDOLON.TNK
+Short Name: 'EIDOLON '   Type: 'TNK'       MD5: 55c37799a030915bd955d3a96bbdec16
+1st Clust: $0035      Sectors: 2        File Size: 499           Attr: $00      
+
+--------------------------------------------------------------------------------
+
+MIRAGE.TNK
+Short Name: 'MIRAGE  '   Type: 'TNK'       MD5: 2ec806e4b805f6aa244a6b150118462d
+1st Clust: $0036      Sectors: 2        File Size: 479           Attr: $00      
+
+--------------------------------------------------------------------------------
+
+INTREPID.TNK
+Short Name: 'INTREPID'   Type: 'TNK'       MD5: 61695e29cd9a8bafb67532b637462a07
+1st Clust: $0037      Sectors: 2        File Size: 499           Attr: $00      
+
+--------------------------------------------------------------------------------
+
+OGRE.TNK
+Short Name: 'OGRE    '   Type: 'TNK'       MD5: bcd12deac8b17a9ad7fcd45b9ebb8fcf
+1st Clust: $0038      Sectors: 2        File Size: 605           Attr: $00      
+
+--------------------------------------------------------------------------------
+
+PANDA.TNK
+Short Name: 'PANDA   '   Type: 'TNK'       MD5: 9cd09a5cbad709e665f16d4d1b65b1f6
+1st Clust: $0039      Sectors: 2        File Size: 479           Attr: $00      
+
+--------------------------------------------------------------------------------
+
+AVOIDOBS.CAP
+Short Name: 'AVOIDOBS'   Type: 'CAP'       MD5: 212a59f2b375b595f7635524f987be37
+1st Clust: $003A      Sectors: 2        File Size: 23            Attr: $00      
+
+--------------------------------------------------------------------------------
+
+AVOIDWAT.CAP
+Short Name: 'AVOIDWAT'   Type: 'CAP'       MD5: e5c3e4f205ae2a644e45c8209957b90e
+1st Clust: $003B      Sectors: 2        File Size: 23            Attr: $00      
+
+--------------------------------------------------------------------------------
+
+BEELINEH.CAP
+Short Name: 'BEELINEH'   Type: 'CAP'       MD5: a947d2d96a95b9ffc82331858c6d977c
+1st Clust: $003C      Sectors: 2        File Size: 895           Attr: $00      
+
+--------------------------------------------------------------------------------
+
+BERSERKA.CAP
+Short Name: 'BERSERKA'   Type: 'CAP'       MD5: 49ffceda7ae2cbfae35f1f597ba15051
+1st Clust: $003D      Sectors: 2        File Size: 485           Attr: $00      
+
+--------------------------------------------------------------------------------
+
+CENTERSE.CAP
+Short Name: 'CENTERSE'   Type: 'CAP'       MD5: b1c5c720f599bcf8861e3caa23661d95
+1st Clust: $003E      Sectors: 8        File Size: 3880          Attr: $00      
+
+--------------------------------------------------------------------------------
+
+CORNERSE.CAP
+Short Name: 'CORNERSE'   Type: 'CAP'       MD5: 3323a33390e6b7c16337c6d170634d00
+1st Clust: $0042      Sectors: 10       File Size: 4298          Attr: $00      
+
+--------------------------------------------------------------------------------
+
+DESTROY.CAP
+Short Name: 'DESTROY '   Type: 'CAP'       MD5: 46deae8930f946ebf69513b395d83ed3
+1st Clust: $0047      Sectors: 2        File Size: 581           Attr: $00      
+
+--------------------------------------------------------------------------------
+
+EDGESEAR.CAP
+Short Name: 'EDGESEAR'   Type: 'CAP'       MD5: d752be81c562075c03a2558bf33bbed5
+1st Clust: $0048      Sectors: 8        File Size: 3980          Attr: $00      
+
+--------------------------------------------------------------------------------
+
+IGNOREDA.CAP
+Short Name: 'IGNOREDA'   Type: 'CAP'       MD5: 0a25c13958756d9bd16f0d5e4d457c71
+1st Clust: $004C      Sectors: 2        File Size: 23            Attr: $00      
+
+--------------------------------------------------------------------------------
+
+IGNOREWA.CAP
+Short Name: 'IGNOREWA'   Type: 'CAP'       MD5: ffb47140276f39011ad2614566a7673e
+1st Clust: $004D      Sectors: 2        File Size: 23            Attr: $00      
+
+--------------------------------------------------------------------------------
+
+KILLTANK.CAP
+Short Name: 'KILLTANK'   Type: 'CAP'       MD5: 3590b21055fcb00ebd05635058b82ffe
+1st Clust: $004E      Sectors: 4        File Size: 1113          Attr: $00      
+
+--------------------------------------------------------------------------------
+
+NORMALAT.CAP
+Short Name: 'NORMALAT'   Type: 'CAP'       MD5: 6a17a8927efba4f309d7eee7fb6fa330
+1st Clust: $0050      Sectors: 2        File Size: 678           Attr: $00      
+
+--------------------------------------------------------------------------------
+
+PANIC.CAP
+Short Name: 'PANIC   '   Type: 'CAP'       MD5: c9688e0b7acf3ff02182c10cc8151423
+1st Clust: $0051      Sectors: 2        File Size: 111           Attr: $00      
+
+--------------------------------------------------------------------------------
+
+RANDOMSE.CAP
+Short Name: 'RANDOMSE'   Type: 'CAP'       MD5: e9626ff2285fe1104334c154fc63849d
+1st Clust: $0052      Sectors: 2        File Size: 928           Attr: $00      
+
+--------------------------------------------------------------------------------
+
+SEARCH.CAP
+Short Name: 'SEARCH  '   Type: 'CAP'       MD5: 7f43ae554af180670db4b4be8b317b72
+1st Clust: $0053      Sectors: 4        File Size: 1072          Attr: $00      
+
+--------------------------------------------------------------------------------
+
+SEEK.CAP
+Short Name: 'SEEK    '   Type: 'CAP'       MD5: 47c8a0042d63c2dad1a795d5fee6ab19
+1st Clust: $0055      Sectors: 2        File Size: 941           Attr: $00      
+
+--------------------------------------------------------------------------------
+
+SITSEARC.CAP
+Short Name: 'SITSEARC'   Type: 'CAP'       MD5: 33510ae7c0a6ed0e08d9d58f5dbeb13d
+1st Clust: $0056      Sectors: 2        File Size: 484           Attr: $00      
+
+--------------------------------------------------------------------------------
+
+TRACKENE.CAP
+Short Name: 'TRACKENE'   Type: 'CAP'       MD5: 8c7a0dbcdbd9468c86ead559d89347a9
+1st Clust: $0057      Sectors: 4        File Size: 1169          Attr: $00      
+
+--------------------------------------------------------------------------------
+
+WAITFORE.CAP
+Short Name: 'WAITFORE'   Type: 'CAP'       MD5: d0d3a2ae6c90b39c93676206465061d0
+1st Clust: $0059      Sectors: 2        File Size: 600           Attr: $00      
+
+--------------------------------------------------------------------------------
+
+VIPER.DSN
+Short Name: 'VIPER   '   Type: 'DSN'       MD5: c363d1c8b939b2634329588e8fd5384c
+1st Clust: $005A      Sectors: 4        File Size: 1704          Attr: $00      
+
+--------------------------------------------------------------------------------
+
+ORIENTAT.SIM
+Short Name: 'ORIENTAT'   Type: 'SIM'       MD5: cba10c35be981f587cc16b7ff87d9f1d
+1st Clust: $005C      Sectors: 2        File Size: 272           Attr: $00      
+
+--------------------------------------------------------------------------------
+
+VIPER.TNK
+Short Name: 'VIPER   '   Type: 'TNK'       MD5: fdb631be0c7dc6faf61758eb630290ea
+1st Clust: $005D      Sectors: 2        File Size: 269           Attr: $00      
+
+--------------------------------------------------------------------------------
+
+AUSTIN.FLD
+Short Name: 'AUSTIN  '   Type: 'FLD'       MD5: 454d713de8f73b09a8b9f25d50e14b51
+1st Clust: $005E      Sectors: 8        File Size: 4096          Attr: $00      
+
+--------------------------------------------------------------------------------
+
+HOUSTON.FLD
+Short Name: 'HOUSTON '   Type: 'FLD'       MD5: e9ca28a1034f71b832b601b07e7ba872
+1st Clust: $0062      Sectors: 8        File Size: 4096          Attr: $00      
+
+--------------------------------------------------------------------------------
+
+SMALL.FLD
+Short Name: 'SMALL   '   Type: 'FLD'       MD5: 748c137dd26316f8648644eb84b217d3
+1st Clust: $0066      Sectors: 8        File Size: 4096          Attr: $00      
+
+--------------------------------------------------------------------------------
+
+CLEAROBS.CAP
+Short Name: 'CLEAROBS'   Type: 'CAP'       MD5: 134bfc6efabc66a050fb64d1072cd8c4
+1st Clust: $006A      Sectors: 2        File Size: 23            Attr: $00      
+
+--------------------------------------------------------------------------------
+
