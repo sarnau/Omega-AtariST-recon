@@ -1,0 +1,18 @@
+OMEGA CODE Segment Map
+============================================================
+
+Total CODE segments: 10
+Total code size: 196946 bytes
+
+ Seg     Size JT Entries Description
+------------------------------------------------------------
+   0     5040        628  Jump table (segment loader)
+   1     1126         10  Startup/initialization (10 entries)
+   2    30228        139  Core module 1 (139 entries) - likely main UI/ECM
+   3    23370         99  Core module 2 (99 entries) - likely chassis/design
+   4    32678        121  Core module 3 (121 entries) - likely AI editor/CCL
+   5    27104         32  Module 4 (32 entries) - likely battlefield
+   6    30134         39  Module 5 (39 entries) - likely simulation design
+   7    30430        139  Module 6 (139 entries) - likely combat simulation
+   8    14622         46  Module 7 (46 entries) - likely test/debug
+   9     2214          3  Module 8 (3 entries) - likely utility/misc

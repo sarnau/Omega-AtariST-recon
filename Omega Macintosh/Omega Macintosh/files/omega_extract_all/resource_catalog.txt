@@ -1,0 +1,93 @@
+OMEGA Resource Fork Catalog
+============================================================
+
+
+--- ALRT ---
+  ID=   200  size=     12
+
+--- BNDL ---
+  ID=   128  size=     52
+
+--- CODE ---
+  ID=     0  size=   5040
+  ID=     1  size=   1126
+  ID=     2  size=  30228
+  ID=     3  size=  23370
+  ID=     4  size=  32678
+  ID=     5  size=  27104
+  ID=     6  size=  30134
+  ID=     7  size=  30430
+  ID=     8  size=  14622
+  ID=     9  size=   2214
+
+--- CREL ---
+  ID=     2  size=    220
+  ID=     3  size=      4
+  ID=     4  size=     54
+  ID=     5  size=    272
+  ID=     6  size=    486
+  ID=     7  size=    236
+  ID=     8  size=     54
+  ID=     9  size=     20
+
+--- DATA ---
+  ID=     0  size=   4718
+
+--- DITL ---
+  ID=   200  size=    172
+  ID=   201  size=    176
+  ID=   202  size=     78
+  ID=   203  size=     82
+
+--- DLOG ---
+  ID=   201  size=     32
+  ID=   202  size=     46
+  ID=   203  size=     50
+
+--- DREL ---
+  ID=     0  size=   1340
+
+--- FOND ---
+  ID=   512  size=     84 "Moebius"
+
+--- FREF ---
+  ID=   130  size=      7
+  ID=   131  size=      7
+  ID=   132  size=      7
+  ID=   133  size=      7
+  ID=   134  size=      7
+  ID=   135  size=      7
+
+--- ICN# ---
+  ID=   128  size=    256
+  ID=   129  size=    256
+
+--- MAG% ---
+  ID=     0  size=     39
+
+--- MENU ---
+  ID=     1  size=     42
+  ID=     2  size=     90
+
+--- NFNT ---
+  ID= 27105  size=   3378
+  ID= 28822  size=   2074
+
+--- SIZE ---
+  ID=    -1  size=     10
+
+--- STRS ---
+  ID=     0  size=  13250
+
+--- WIND ---
+  ID=     1  size=     24
+  ID=     2  size=     24
+
+--- ZERO ---
+  ID=     0  size=   1392
+
+--- clut ---
+  ID=   128  size=    136
+
+--- pltt ---
+  ID=     2  size=    272

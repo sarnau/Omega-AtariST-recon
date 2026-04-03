@@ -1,0 +1,1143 @@
+DISK CONTENT EXTRACTION LOG
+Performed by Applesauce v2.0.1
+www.applesaucefdc.com
+
+Timestamp: Jan 3, 2025 at 16:02
+
+    Media: 3.5" Floppy Disk
+   Format: Macintosh HFS
+
+== STATUS ======================================================================
+
+122 files were detected on the disk.
+No issues were encountered with the extraction process.
+
+== CATALOG =====================================================================
+
+Omega
+
+CRTR TYPE NAME                             LENGTH  MODIFIED     CREATED
+
+ERIK FNDR Desktop                            2267  21 NOV 1989  21 NOV 1989
+MAG% DATA Floppy_Only                          19  28 OCT 1989  28 OCT 1989
+MAG% APPL OMEGA                            227673  20 NOV 1989  17 OCT 1989
+  <dir>   OMEGA_DATA                               21 NOV 1989  04 NOV 1989
+  <dir>   OMEGA_USER                               21 NOV 1989  08 APR 1989
+  <dir>   Resource                                 21 NOV 1989  08 APR 1989
+
+
+Omega:OMEGA_DATA
+
+CRTR TYPE NAME                             LENGTH  MODIFIED     CREATED
+
+MAG% TLBR ALWAYS.CTL                         8556  16 OCT 1989  16 OCT 1989
+MAG% TLBR ALWAYS.TLB                         6938  11 NOV 1989  11 NOV 1989
+MAG% GAME AUSTIN.FL                          4096  09 OCT 1988  09 OCT 1988
+MAG% GAME BUSTER.TN                           306  26 FEB 1989  26 FEB 1989
+MAG% DATA BUTTONS.DAT                        2048  31 MAR 1989  31 MAR 1989
+MAG% TLBR CHASSIS.CTL                        2886  16 OCT 1989  16 OCT 1989
+MAG% TLBR CHASSIS.TLB                        3048  28 OCT 1989  28 OCT 1989
+MAG% DATA COLLIDE.IBM                        2086  20 APR 1989  17 OCT 1989
+MAG% TLBR COMBAT.CTL                         3984  16 OCT 1989  16 OCT 1989
+MAG% TLBR COMBAT.TLB                         4148  09 NOV 1989  11 NOV 1989
+MAG% TLBR CREDITS.CTL                       11564  16 OCT 1989  16 OCT 1989
+MAG% TLBR CREDITS.TLB                        9588  04 NOV 1989  04 NOV 1989
+MAG% TLBR DEBUG.CTL                          2560  16 OCT 1989  16 OCT 1989
+MAG% TLBR DEBUG.TLB                          2234  28 OCT 1989  28 OCT 1989
+MAG% GAME DINKY.TN                            251  26 FEB 1989  26 FEB 1989
+MAG% DATA DISK.CFG                              1  24 MAR 1989  24 MAR 1989
+MAG% GAME DUCKY.TN                            322  26 FEB 1989  26 FEB 1989
+MAG% TLBR DUP.CTL                            2640  16 OCT 1989  16 OCT 1989
+MAG% TLBR DUP.TLB                            2960  28 OCT 1989  28 OCT 1989
+MAG% TLBR EDIT.CTL                           2154  16 OCT 1989  16 OCT 1989
+MAG% TLBR EDIT.TLB                           1798  28 OCT 1989  28 OCT 1989
+MAG% GAME EIDOLON.TN                          499  26 FEB 1989  26 FEB 1989
+MAG% DATA ENGINE.IBM                          345  20 APR 1989  17 OCT 1989
+MAG% BTXT ERRORS.BTX                         1222  08 APR 1989  17 OCT 1989
+MAG% DATA EXPLODE.IBM                        5006  14 FEB 1989  14 FEB 1989
+MAG% DATA EXPL_2.IBM                         8670  20 APR 1989  17 OCT 1989
+MAG% GAME HOUSTON.FL                         4096  09 OCT 1988  09 OCT 1988
+MAG% GAME INTREPID.TN                         499  26 FEB 1989  26 FEB 1989
+MAG% TLBR IOBOX.CTL                          2294  16 OCT 1989  16 OCT 1989
+MAG% TLBR IOBOX.TLB                          2488  28 OCT 1989  28 OCT 1989
+MAG% DATA LASER1.IBM                          952  20 APR 1989  17 OCT 1989
+MAG% DATA LASER2.IBM                         1511  20 APR 1989  17 OCT 1989
+MAG% TLBR MAINSCR.CTL                        1694  16 OCT 1989  16 OCT 1989
+MAG% TLBR MAINSCR.TLB                        1784  28 OCT 1989  28 OCT 1989
+MAG% BTXT MESSAGES.BTX                       8034  21 MAY 1989  17 OCT 1989
+MAG% GAME MIRAGE.TN                           479  26 FEB 1989  26 FEB 1989
+MAG% DATA NEW_SYN.DAT                        1024  04 AUG 1989  04 AUG 1989
+MAG% GAME OGRE.TN                             605  26 FEB 1989  26 FEB 1989
+MAG% TLBR OMEGA.CTL                         24936  16 OCT 1989  16 OCT 1989
+MAG% TLBR OMEGA.TLB                         21114  08 NOV 1989  10 NOV 1989
+MAG% GAME PANDA.TN                            479  26 FEB 1989  26 FEB 1989
+MAG% TLBR POSIT.CTL                          5562  16 OCT 1989  16 OCT 1989
+MAG% TLBR POSIT.TLB                          4370  04 NOV 1989  04 NOV 1989
+MAG% TLBR PROMO.CTL                          7850  16 OCT 1989  16 OCT 1989
+MAG% TLBR PROMO.TLB                          6376  04 NOV 1989  04 NOV 1989
+MAG% DATA SCANTBL.DAT                        1024  28 DEC 1988  28 DEC 1988
+MAG% TLBR SIMULAT.CTL                        2114  16 OCT 1989  16 OCT 1989
+MAG% TLBR SIMULAT.TLB                        2516  28 OCT 1989  28 OCT 1989
+MAG% GAME SMALL.FL                           4096  09 OCT 1988  09 OCT 1988
+MAG% TLBR SPLASH.CTL                        24886  16 OCT 1989  16 OCT 1989
+MAG% TLBR SPLASH.TLB                        16930  04 NOV 1989  04 NOV 1989
+MAG% TLBR START.CTL                         15112  19 OCT 1989  19 OCT 1989
+MAG% TLBR START.TLB                          9988  09 NOV 1989  11 NOV 1989
+MAG% DATA SYNTAX.DAT                         1364  14 MAR 1989  14 MAR 1989
+MAG% TLBR TANKS.CTL                          7834  16 OCT 1989  16 OCT 1989
+MAG% TLBR TANKS.TLB                          4470  04 NOV 1989  04 NOV 1989
+MAG% TLBR TEAM.CTL                           2712  16 OCT 1989  16 OCT 1989
+MAG% TLBR TEAM.TLB                           3232  28 OCT 1989  28 OCT 1989
+MAG% TLBR TEREDIT.CTL                        7304  16 OCT 1989  16 OCT 1989
+MAG% TLBR TEREDIT.TLB                        6322  28 OCT 1989  28 OCT 1989
+MAG% DATA TERMINA.IBM                         248  20 APR 1989  17 OCT 1989
+MAG% TLBR TERRAIN.CTL                       13454  16 OCT 1989  16 OCT 1989
+MAG% TLBR TERRAIN.TLB                        8078  08 NOV 1989  10 NOV 1989
+MAG% GAME USER.UID                            512  10 NOV 1989  08 FEB 1989
+MAG% DATA WIN_LOOP.IBM                      20422  19 APR 1989  17 OCT 1989
+
+
+Omega:OMEGA_USER
+
+CRTR TYPE NAME                             LENGTH  MODIFIED     CREATED
+
+MAG% GAME ABORTIFD.CAP                         23  02 NOV 1988  17 OCT 1989
+MAG% GAME ALPHA.TNK                           192  16 AUG 1989  17 OCT 1989
+MAG% GAME AUSTIN.FLD                         4096  09 OCT 1988  17 OCT 1989
+MAG% GAME AVOIDOBS.CAP                         23  02 NOV 1988  17 OCT 1989
+MAG% GAME AVOIDWAT.CAP                         23  02 NOV 1988  17 OCT 1989
+MAG% GAME BEELINEH.CAP                        895  02 NOV 1988  17 OCT 1989
+MAG% GAME BERSERKA.CAP                        485  13 JUN 1989  17 OCT 1989
+MAG% GAME CENTERSE.CAP                       3880  02 NOV 1988  17 OCT 1989
+MAG% GAME CLEAROBS.CAP                         23  13 JUN 1989  17 OCT 1989
+MAG% GAME CORNERSE.CAP                       4298  02 NOV 1988  17 OCT 1989
+MAG% GAME DESTROY.CAP                         581  13 JUN 1989  17 OCT 1989
+MAG% GAME EDGESEAR.CAP                       3980  10 OCT 1988  17 OCT 1989
+MAG% GAME HOUSTON.FLD                        4096  09 OCT 1988  17 OCT 1989
+MAG% GAME IGNOREDA.CAP                         23  02 NOV 1988  17 OCT 1989
+MAG% GAME IGNOREWA.CAP                         23  10 OCT 1988  17 OCT 1989
+MAG% GAME KILLTANK.CAP                       1113  10 OCT 1988  17 OCT 1989
+MAG% GAME NORMALAT.CAP                        678  02 NOV 1988  17 OCT 1989
+MAG% GAME ORIENTAT.SIM                        272  08 AUG 1989  17 OCT 1989
+MAG% GAME PANIC.CAP                           111  03 JUL 1989  17 OCT 1989
+MAG% GAME RANDOMSE.CAP                        928  13 JUN 1989  17 OCT 1989
+MAG% GAME SEARCH.CAP                         1072  13 JUN 1989  17 OCT 1989
+MAG% GAME SEEK.CAP                            941  13 JUN 1989  17 OCT 1989
+MAG% GAME SITSEARC.CAP                        484  10 OCT 1988  17 OCT 1989
+MAG% GAME SMALL.FLD                          4096  09 OCT 1988  17 OCT 1989
+MAG% GAME TRACKENE.CAP                       1169  13 JUN 1989  17 OCT 1989
+MAG% GAME VIPER.DSN                          1704  23 JUN 1989  17 OCT 1989
+MAG% GAME VIPER.TNK                           269  29 JAN 1989  17 OCT 1989
+MAG% GAME WAITFORE.CAP                        600  02 NOV 1988  17 OCT 1989
+
+
+Omega:Resource
+
+CRTR TYPE NAME                             LENGTH  MODIFIED     CREATED
+
+MAG% GAME ALPHA.DSN                           116  13 JUN 1989  17 OCT 1989
+MAG% GAME ALPHA.TNK                           192  29 JAN 1989  17 OCT 1989
+MAG% GAME BETA.DSN                            120  13 JUN 1989  17 OCT 1989
+MAG% GAME BETA.TNK                            193  29 JAN 1989  17 OCT 1989
+MAG% GAME BUSTER.DSN                         3153  13 JUN 1989  17 OCT 1989
+MAG% GAME BUSTER.TNK                          306  26 FEB 1989  17 OCT 1989
+MAG% GAME CONTROLL.DSN                       4283  23 JUN 1989  17 OCT 1989
+MAG% GAME CONTROLL.TNK                        406  26 FEB 1989  17 OCT 1989
+MAG% GAME DINKY.DSN                          2476  13 JUN 1989  17 OCT 1989
+MAG% GAME DINKY.TNK                           251  26 FEB 1989  17 OCT 1989
+MAG% GAME DUCKY.DSN                          2817  13 JUN 1989  17 OCT 1989
+MAG% GAME DUCKY.TNK                           322  26 FEB 1989  17 OCT 1989
+MAG% GAME EIDOLON.TNK                         499  26 FEB 1989  17 OCT 1989
+MAG% GAME INTREPID.DSN                       3903  13 JUN 1989  17 OCT 1989
+MAG% GAME INTREPID.TNK                        499  26 FEB 1989  17 OCT 1989
+MAG% GAME MIRAGE.TNK                          479  26 FEB 1989  17 OCT 1989
+MAG% GAME OGRE.TNK                            605  26 FEB 1989  17 OCT 1989
+MAG% GAME PANDA.TNK                           479  26 FEB 1989  17 OCT 1989
+MAG% GAME SENTRY.DSN                         3418  23 JUN 1989  17 OCT 1989
+MAG% GAME SENTRY.TNK                          316  26 FEB 1989  17 OCT 1989
+MAG% GAME TEAMDEF1.CAP                        833  10 OCT 1988  17 OCT 1989
+MAG% GAME TEAMDEFE.CAP                       3953  10 OCT 1988  17 OCT 1989
+MAG% GAME TEAMOFF1.CAP                       2592  13 JUN 1989  17 OCT 1989
+MAG% GAME TEAMOFFE.CAP                       2238  10 OCT 1988  17 OCT 1989
+MAG% GAME TEAMTANK.DSN                        182  13 JUN 1989  17 OCT 1989
+MAG% GAME TEAMTANK.TNK                       1140  13 JUN 1989  17 OCT 1989
+
+
+== FILE DETAILS ================================================================
+
+Desktop
+Creator: 'ERIK'  Type: 'FNDR'              MD5: 01a98e3767dafa8f1e2fa4b53be4be9c
+
+     CNID: 16       Block Qty: 12       File Size: 2267         Flags: $00      
+Data Size: 0        Data Blks: 0        Rsrc Size: 2267     Rsrc Blks: 12       
+
+--------------------------------------------------------------------------------
+
+Floppy_Only
+Creator: 'MAG%'  Type: 'DATA'              MD5: 8472d4e174e4c7fcbb48074b2fb59db5
+
+     CNID: 17       Block Qty: 1        File Size: 19           Flags: $00      
+Data Size: 19       Data Blks: 1        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+OMEGA
+Creator: 'MAG%'  Type: 'APPL'              MD5: 38ca3df2308756d15eba6b9711b3be60
+
+     CNID: 18       Block Qty: 445      File Size: 227673       Flags: $00      
+Data Size: 0        Data Blks: 0        Rsrc Size: 227673   Rsrc Blks: 445      
+
+--------------------------------------------------------------------------------
+
+ALWAYS.CTL
+Creator: 'MAG%'  Type: 'TLBR'              MD5: f1205542b295e0be536fa6b1b003224d
+
+     CNID: 20       Block Qty: 17       File Size: 8556         Flags: $00      
+Data Size: 8556     Data Blks: 17       Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+ALWAYS.TLB
+Creator: 'MAG%'  Type: 'TLBR'              MD5: ff169ee7caeeb390b3adb6cdc1007d4f
+
+     CNID: 21       Block Qty: 14       File Size: 6938         Flags: $00      
+Data Size: 6938     Data Blks: 14       Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+AUSTIN.FL
+Creator: 'MAG%'  Type: 'GAME'              MD5: 454d713de8f73b09a8b9f25d50e14b51
+
+     CNID: 22       Block Qty: 8        File Size: 4096         Flags: $00      
+Data Size: 4096     Data Blks: 8        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+BUSTER.TN
+Creator: 'MAG%'  Type: 'GAME'              MD5: f102bb368869e710c44811b22a8da4b3
+
+     CNID: 23       Block Qty: 1        File Size: 306          Flags: $00      
+Data Size: 306      Data Blks: 1        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+BUTTONS.DAT
+Creator: 'MAG%'  Type: 'DATA'              MD5: de6c122667f5d42a0123c49987f085fd
+
+     CNID: 24       Block Qty: 4        File Size: 2048         Flags: $00      
+Data Size: 2048     Data Blks: 4        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+CHASSIS.CTL
+Creator: 'MAG%'  Type: 'TLBR'              MD5: 7020a30eacc4763103f3aebbb73c3424
+
+     CNID: 25       Block Qty: 6        File Size: 2886         Flags: $00      
+Data Size: 2886     Data Blks: 6        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+CHASSIS.TLB
+Creator: 'MAG%'  Type: 'TLBR'              MD5: c16994a8dddf8de8897c90d298e3175f
+
+     CNID: 26       Block Qty: 6        File Size: 3048         Flags: $00      
+Data Size: 3048     Data Blks: 6        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+COLLIDE.IBM
+Creator: 'MAG%'  Type: 'DATA'              MD5: c04b7422b699cc23329f42e0947a54c2
+
+     CNID: 27       Block Qty: 5        File Size: 2086         Flags: $00      
+Data Size: 2086     Data Blks: 5        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+COMBAT.CTL
+Creator: 'MAG%'  Type: 'TLBR'              MD5: 798edea2a3ab1962aff9b79592ac5dde
+
+     CNID: 28       Block Qty: 8        File Size: 3984         Flags: $00      
+Data Size: 3984     Data Blks: 8        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+COMBAT.TLB
+Creator: 'MAG%'  Type: 'TLBR'              MD5: b45db6f2fbe3cd37b01569e0693c6e98
+
+     CNID: 29       Block Qty: 9        File Size: 4148         Flags: $00      
+Data Size: 4148     Data Blks: 9        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+CREDITS.CTL
+Creator: 'MAG%'  Type: 'TLBR'              MD5: adbdc1d0ff45d95ef808eabe4c61e12a
+
+     CNID: 30       Block Qty: 23       File Size: 11564        Flags: $00      
+Data Size: 11564    Data Blks: 23       Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+CREDITS.TLB
+Creator: 'MAG%'  Type: 'TLBR'              MD5: 1e634f1791ad77e494af63734a2d46ec
+
+     CNID: 31       Block Qty: 19       File Size: 9588         Flags: $00      
+Data Size: 9588     Data Blks: 19       Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+DEBUG.CTL
+Creator: 'MAG%'  Type: 'TLBR'              MD5: eac5c3f1f671a817652a9a72b8362685
+
+     CNID: 32       Block Qty: 5        File Size: 2560         Flags: $00      
+Data Size: 2560     Data Blks: 5        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+DEBUG.TLB
+Creator: 'MAG%'  Type: 'TLBR'              MD5: ccf95f96f96e779fe3f99e16d6c121a6
+
+     CNID: 33       Block Qty: 5        File Size: 2234         Flags: $00      
+Data Size: 2234     Data Blks: 5        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+DINKY.TN
+Creator: 'MAG%'  Type: 'GAME'              MD5: 25c19378df88e0d882b104a1d0a2cf5e
+
+     CNID: 34       Block Qty: 1        File Size: 251          Flags: $00      
+Data Size: 251      Data Blks: 1        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+DISK.CFG
+Creator: 'MAG%'  Type: 'DATA'              MD5: 93b885adfe0da089cdf634904fd59f71
+
+     CNID: 35       Block Qty: 1        File Size: 1            Flags: $00      
+Data Size: 1        Data Blks: 1        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+DUCKY.TN
+Creator: 'MAG%'  Type: 'GAME'              MD5: 7b8950b257877c22d9732c2dd5a0ef7e
+
+     CNID: 36       Block Qty: 1        File Size: 322          Flags: $00      
+Data Size: 322      Data Blks: 1        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+DUP.CTL
+Creator: 'MAG%'  Type: 'TLBR'              MD5: 921185ee570da085a625b9d7c4b25956
+
+     CNID: 37       Block Qty: 6        File Size: 2640         Flags: $00      
+Data Size: 2640     Data Blks: 6        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+DUP.TLB
+Creator: 'MAG%'  Type: 'TLBR'              MD5: e69b2e7a923aa14124effab1ce895527
+
+     CNID: 38       Block Qty: 6        File Size: 2960         Flags: $00      
+Data Size: 2960     Data Blks: 6        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+EDIT.CTL
+Creator: 'MAG%'  Type: 'TLBR'              MD5: ef2ec7d18b353b83a94b222185915b7e
+
+     CNID: 39       Block Qty: 5        File Size: 2154         Flags: $00      
+Data Size: 2154     Data Blks: 5        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+EDIT.TLB
+Creator: 'MAG%'  Type: 'TLBR'              MD5: 3b33f2474af6dc2495634f476fe5efcc
+
+     CNID: 40       Block Qty: 4        File Size: 1798         Flags: $00      
+Data Size: 1798     Data Blks: 4        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+EIDOLON.TN
+Creator: 'MAG%'  Type: 'GAME'              MD5: 55c37799a030915bd955d3a96bbdec16
+
+     CNID: 41       Block Qty: 1        File Size: 499          Flags: $00      
+Data Size: 499      Data Blks: 1        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+ENGINE.IBM
+Creator: 'MAG%'  Type: 'DATA'              MD5: 10bb5b1d438c123fd8616f7487c46274
+
+     CNID: 42       Block Qty: 1        File Size: 345          Flags: $00      
+Data Size: 345      Data Blks: 1        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+ERRORS.BTX
+Creator: 'MAG%'  Type: 'BTXT'              MD5: 5db34a86c36e312728ed27f061952be8
+
+     CNID: 43       Block Qty: 3        File Size: 1222         Flags: $00      
+Data Size: 1222     Data Blks: 3        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+EXPLODE.IBM
+Creator: 'MAG%'  Type: 'DATA'              MD5: 50b5e2dbb40af598a67bc0e6e0a5d04c
+
+     CNID: 44       Block Qty: 10       File Size: 5006         Flags: $00      
+Data Size: 5006     Data Blks: 10       Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+EXPL_2.IBM
+Creator: 'MAG%'  Type: 'DATA'              MD5: 145138765777e9ac9f4b07ac78dec663
+
+     CNID: 45       Block Qty: 17       File Size: 8670         Flags: $00      
+Data Size: 8670     Data Blks: 17       Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+HOUSTON.FL
+Creator: 'MAG%'  Type: 'GAME'              MD5: e9ca28a1034f71b832b601b07e7ba872
+
+     CNID: 46       Block Qty: 8        File Size: 4096         Flags: $00      
+Data Size: 4096     Data Blks: 8        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+INTREPID.TN
+Creator: 'MAG%'  Type: 'GAME'              MD5: 61695e29cd9a8bafb67532b637462a07
+
+     CNID: 47       Block Qty: 1        File Size: 499          Flags: $00      
+Data Size: 499      Data Blks: 1        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+IOBOX.CTL
+Creator: 'MAG%'  Type: 'TLBR'              MD5: 1d2b032f62f95576a54e0c832a130981
+
+     CNID: 48       Block Qty: 5        File Size: 2294         Flags: $00      
+Data Size: 2294     Data Blks: 5        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+IOBOX.TLB
+Creator: 'MAG%'  Type: 'TLBR'              MD5: 5201ba01a8900516892012e7f999cb90
+
+     CNID: 49       Block Qty: 5        File Size: 2488         Flags: $00      
+Data Size: 2488     Data Blks: 5        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+LASER1.IBM
+Creator: 'MAG%'  Type: 'DATA'              MD5: 1ea4af3fe689744223fcd4b054a902a5
+
+     CNID: 50       Block Qty: 2        File Size: 952          Flags: $00      
+Data Size: 952      Data Blks: 2        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+LASER2.IBM
+Creator: 'MAG%'  Type: 'DATA'              MD5: e8e7554a50b5f9cb2212ff37df08e757
+
+     CNID: 51       Block Qty: 3        File Size: 1511         Flags: $00      
+Data Size: 1511     Data Blks: 3        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+MAINSCR.CTL
+Creator: 'MAG%'  Type: 'TLBR'              MD5: a2cf33e376a54beb1bfbece749d82af2
+
+     CNID: 52       Block Qty: 4        File Size: 1694         Flags: $00      
+Data Size: 1694     Data Blks: 4        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+MAINSCR.TLB
+Creator: 'MAG%'  Type: 'TLBR'              MD5: 41fa2428617b3136a257150968c03166
+
+     CNID: 53       Block Qty: 4        File Size: 1784         Flags: $00      
+Data Size: 1784     Data Blks: 4        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+MESSAGES.BTX
+Creator: 'MAG%'  Type: 'BTXT'              MD5: af7be92e5d380ab9f4d7d7ffe4699905
+
+     CNID: 54       Block Qty: 16       File Size: 8034         Flags: $00      
+Data Size: 8034     Data Blks: 16       Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+MIRAGE.TN
+Creator: 'MAG%'  Type: 'GAME'              MD5: 2ec806e4b805f6aa244a6b150118462d
+
+     CNID: 55       Block Qty: 1        File Size: 479          Flags: $00      
+Data Size: 479      Data Blks: 1        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+NEW_SYN.DAT
+Creator: 'MAG%'  Type: 'DATA'              MD5: c1b6e8b6cd7997d6e844869a860e3259
+
+     CNID: 56       Block Qty: 2        File Size: 1024         Flags: $00      
+Data Size: 1024     Data Blks: 2        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+OGRE.TN
+Creator: 'MAG%'  Type: 'GAME'              MD5: bcd12deac8b17a9ad7fcd45b9ebb8fcf
+
+     CNID: 57       Block Qty: 2        File Size: 605          Flags: $00      
+Data Size: 605      Data Blks: 2        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+OMEGA.CTL
+Creator: 'MAG%'  Type: 'TLBR'              MD5: 55786d5a9ca0a0a1547764fd9e9bfea1
+
+     CNID: 58       Block Qty: 49       File Size: 24936        Flags: $00      
+Data Size: 24936    Data Blks: 49       Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+OMEGA.TLB
+Creator: 'MAG%'  Type: 'TLBR'              MD5: 41a184c951a62941dbcbdae537422b36
+
+     CNID: 59       Block Qty: 42       File Size: 21114        Flags: $00      
+Data Size: 21114    Data Blks: 42       Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+PANDA.TN
+Creator: 'MAG%'  Type: 'GAME'              MD5: 9cd09a5cbad709e665f16d4d1b65b1f6
+
+     CNID: 60       Block Qty: 1        File Size: 479          Flags: $00      
+Data Size: 479      Data Blks: 1        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+POSIT.CTL
+Creator: 'MAG%'  Type: 'TLBR'              MD5: 226dad072b8b63d20baeba9cb0ffe760
+
+     CNID: 61       Block Qty: 11       File Size: 5562         Flags: $00      
+Data Size: 5562     Data Blks: 11       Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+POSIT.TLB
+Creator: 'MAG%'  Type: 'TLBR'              MD5: aea7a3a08ceae6c3eb31661bb94ffe49
+
+     CNID: 62       Block Qty: 9        File Size: 4370         Flags: $00      
+Data Size: 4370     Data Blks: 9        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+PROMO.CTL
+Creator: 'MAG%'  Type: 'TLBR'              MD5: edf687bff82af713feb394e88df6106f
+
+     CNID: 63       Block Qty: 16       File Size: 7850         Flags: $00      
+Data Size: 7850     Data Blks: 16       Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+PROMO.TLB
+Creator: 'MAG%'  Type: 'TLBR'              MD5: c7b6528671a70c8063a6638ee60ee80f
+
+     CNID: 64       Block Qty: 13       File Size: 6376         Flags: $00      
+Data Size: 6376     Data Blks: 13       Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+SCANTBL.DAT
+Creator: 'MAG%'  Type: 'DATA'              MD5: 7aba2b1aeda0618ced5febe1c4b3724f
+
+     CNID: 65       Block Qty: 2        File Size: 1024         Flags: $00      
+Data Size: 1024     Data Blks: 2        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+SIMULAT.CTL
+Creator: 'MAG%'  Type: 'TLBR'              MD5: 015f188b328c9a97a28577dc43d8cf1c
+
+     CNID: 66       Block Qty: 5        File Size: 2114         Flags: $00      
+Data Size: 2114     Data Blks: 5        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+SIMULAT.TLB
+Creator: 'MAG%'  Type: 'TLBR'              MD5: cb0faa308d023d0f2e9ac3ecc09c945d
+
+     CNID: 67       Block Qty: 5        File Size: 2516         Flags: $00      
+Data Size: 2516     Data Blks: 5        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+SMALL.FL
+Creator: 'MAG%'  Type: 'GAME'              MD5: 748c137dd26316f8648644eb84b217d3
+
+     CNID: 68       Block Qty: 8        File Size: 4096         Flags: $00      
+Data Size: 4096     Data Blks: 8        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+SPLASH.CTL
+Creator: 'MAG%'  Type: 'TLBR'              MD5: 39665649f69bef6ff90dafea05922a70
+
+     CNID: 69       Block Qty: 49       File Size: 24886        Flags: $00      
+Data Size: 24886    Data Blks: 49       Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+SPLASH.TLB
+Creator: 'MAG%'  Type: 'TLBR'              MD5: 29457e11275a095dca25edc6b9d3d27c
+
+     CNID: 70       Block Qty: 34       File Size: 16930        Flags: $00      
+Data Size: 16930    Data Blks: 34       Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+START.CTL
+Creator: 'MAG%'  Type: 'TLBR'              MD5: f3683b574c10a152fe3d665263a7ad14
+
+     CNID: 71       Block Qty: 30       File Size: 15112        Flags: $00      
+Data Size: 15112    Data Blks: 30       Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+START.TLB
+Creator: 'MAG%'  Type: 'TLBR'              MD5: 76852d3d1a6ba81ea0b1fed31e987a65
+
+     CNID: 72       Block Qty: 20       File Size: 9988         Flags: $00      
+Data Size: 9988     Data Blks: 20       Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+SYNTAX.DAT
+Creator: 'MAG%'  Type: 'DATA'              MD5: f97e290ee45d6ecc51bf13a2cc4a09bd
+
+     CNID: 73       Block Qty: 3        File Size: 1364         Flags: $00      
+Data Size: 1364     Data Blks: 3        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+TANKS.CTL
+Creator: 'MAG%'  Type: 'TLBR'              MD5: 5a2f5115cf757c46f5bdedc85ccdd63d
+
+     CNID: 74       Block Qty: 16       File Size: 7834         Flags: $00      
+Data Size: 7834     Data Blks: 16       Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+TANKS.TLB
+Creator: 'MAG%'  Type: 'TLBR'              MD5: 3904fb9d6da4054e5ddcd188d9addcc8
+
+     CNID: 75       Block Qty: 9        File Size: 4470         Flags: $00      
+Data Size: 4470     Data Blks: 9        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+TEAM.CTL
+Creator: 'MAG%'  Type: 'TLBR'              MD5: a1858ef7e850ec3910b5e419176588a2
+
+     CNID: 76       Block Qty: 6        File Size: 2712         Flags: $00      
+Data Size: 2712     Data Blks: 6        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+TEAM.TLB
+Creator: 'MAG%'  Type: 'TLBR'              MD5: b263b2fb01ae9eaf4ac01ffc00c5846a
+
+     CNID: 77       Block Qty: 7        File Size: 3232         Flags: $00      
+Data Size: 3232     Data Blks: 7        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+TEREDIT.CTL
+Creator: 'MAG%'  Type: 'TLBR'              MD5: 2ca435aad88b350c4ed866660fc688c5
+
+     CNID: 78       Block Qty: 15       File Size: 7304         Flags: $00      
+Data Size: 7304     Data Blks: 15       Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+TEREDIT.TLB
+Creator: 'MAG%'  Type: 'TLBR'              MD5: 4f94aee23ba9f13346314c081e75c80f
+
+     CNID: 79       Block Qty: 13       File Size: 6322         Flags: $00      
+Data Size: 6322     Data Blks: 13       Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+TERMINA.IBM
+Creator: 'MAG%'  Type: 'DATA'              MD5: b665377cdbe63a76b688a1944f019263
+
+     CNID: 80       Block Qty: 1        File Size: 248          Flags: $00      
+Data Size: 248      Data Blks: 1        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+TERRAIN.CTL
+Creator: 'MAG%'  Type: 'TLBR'              MD5: 50c2fa73bdca78d7f5c834b27dbc5aee
+
+     CNID: 81       Block Qty: 27       File Size: 13454        Flags: $00      
+Data Size: 13454    Data Blks: 27       Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+TERRAIN.TLB
+Creator: 'MAG%'  Type: 'TLBR'              MD5: e57c8e96798e46fa808157a01a66c37a
+
+     CNID: 82       Block Qty: 16       File Size: 8078         Flags: $00      
+Data Size: 8078     Data Blks: 16       Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+USER.UID
+Creator: 'MAG%'  Type: 'GAME'              MD5: bf619eac0cdf3f68d496ea9344137e8b
+
+     CNID: 83       Block Qty: 1        File Size: 512          Flags: $00      
+Data Size: 512      Data Blks: 1        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+WIN_LOOP.IBM
+Creator: 'MAG%'  Type: 'DATA'              MD5: 9a8ed63d316a5ea3cfb131819e57960c
+
+     CNID: 84       Block Qty: 40       File Size: 20422        Flags: $00      
+Data Size: 20422    Data Blks: 40       Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+ABORTIFD.CAP
+Creator: 'MAG%'  Type: 'GAME'              MD5: 9c376e38ce336c5757e2bd5917053fe4
+
+     CNID: 86       Block Qty: 1        File Size: 23           Flags: $00      
+Data Size: 23       Data Blks: 1        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+ALPHA.TNK
+Creator: 'MAG%'  Type: 'GAME'              MD5: 7fc2bc9aaafbceae9d2c21e5494dab1a
+
+     CNID: 87       Block Qty: 1        File Size: 192          Flags: $00      
+Data Size: 192      Data Blks: 1        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+AUSTIN.FLD
+Creator: 'MAG%'  Type: 'GAME'              MD5: 454d713de8f73b09a8b9f25d50e14b51
+
+     CNID: 88       Block Qty: 8        File Size: 4096         Flags: $00      
+Data Size: 4096     Data Blks: 8        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+AVOIDOBS.CAP
+Creator: 'MAG%'  Type: 'GAME'              MD5: 212a59f2b375b595f7635524f987be37
+
+     CNID: 89       Block Qty: 1        File Size: 23           Flags: $00      
+Data Size: 23       Data Blks: 1        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+AVOIDWAT.CAP
+Creator: 'MAG%'  Type: 'GAME'              MD5: e5c3e4f205ae2a644e45c8209957b90e
+
+     CNID: 90       Block Qty: 1        File Size: 23           Flags: $00      
+Data Size: 23       Data Blks: 1        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+BEELINEH.CAP
+Creator: 'MAG%'  Type: 'GAME'              MD5: a947d2d96a95b9ffc82331858c6d977c
+
+     CNID: 91       Block Qty: 2        File Size: 895          Flags: $00      
+Data Size: 895      Data Blks: 2        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+BERSERKA.CAP
+Creator: 'MAG%'  Type: 'GAME'              MD5: 49ffceda7ae2cbfae35f1f597ba15051
+
+     CNID: 92       Block Qty: 1        File Size: 485          Flags: $00      
+Data Size: 485      Data Blks: 1        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+CENTERSE.CAP
+Creator: 'MAG%'  Type: 'GAME'              MD5: b1c5c720f599bcf8861e3caa23661d95
+
+     CNID: 93       Block Qty: 8        File Size: 3880         Flags: $00      
+Data Size: 3880     Data Blks: 8        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+CLEAROBS.CAP
+Creator: 'MAG%'  Type: 'GAME'              MD5: 134bfc6efabc66a050fb64d1072cd8c4
+
+     CNID: 94       Block Qty: 1        File Size: 23           Flags: $00      
+Data Size: 23       Data Blks: 1        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+CORNERSE.CAP
+Creator: 'MAG%'  Type: 'GAME'              MD5: 3323a33390e6b7c16337c6d170634d00
+
+     CNID: 95       Block Qty: 9        File Size: 4298         Flags: $00      
+Data Size: 4298     Data Blks: 9        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+DESTROY.CAP
+Creator: 'MAG%'  Type: 'GAME'              MD5: 46deae8930f946ebf69513b395d83ed3
+
+     CNID: 96       Block Qty: 2        File Size: 581          Flags: $00      
+Data Size: 581      Data Blks: 2        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+EDGESEAR.CAP
+Creator: 'MAG%'  Type: 'GAME'              MD5: d752be81c562075c03a2558bf33bbed5
+
+     CNID: 97       Block Qty: 8        File Size: 3980         Flags: $00      
+Data Size: 3980     Data Blks: 8        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+HOUSTON.FLD
+Creator: 'MAG%'  Type: 'GAME'              MD5: e9ca28a1034f71b832b601b07e7ba872
+
+     CNID: 98       Block Qty: 8        File Size: 4096         Flags: $00      
+Data Size: 4096     Data Blks: 8        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+IGNOREDA.CAP
+Creator: 'MAG%'  Type: 'GAME'              MD5: 0a25c13958756d9bd16f0d5e4d457c71
+
+     CNID: 99       Block Qty: 1        File Size: 23           Flags: $00      
+Data Size: 23       Data Blks: 1        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+IGNOREWA.CAP
+Creator: 'MAG%'  Type: 'GAME'              MD5: ffb47140276f39011ad2614566a7673e
+
+     CNID: 100      Block Qty: 1        File Size: 23           Flags: $00      
+Data Size: 23       Data Blks: 1        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+KILLTANK.CAP
+Creator: 'MAG%'  Type: 'GAME'              MD5: 3590b21055fcb00ebd05635058b82ffe
+
+     CNID: 101      Block Qty: 3        File Size: 1113         Flags: $00      
+Data Size: 1113     Data Blks: 3        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+NORMALAT.CAP
+Creator: 'MAG%'  Type: 'GAME'              MD5: 6a17a8927efba4f309d7eee7fb6fa330
+
+     CNID: 102      Block Qty: 2        File Size: 678          Flags: $00      
+Data Size: 678      Data Blks: 2        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+ORIENTAT.SIM
+Creator: 'MAG%'  Type: 'GAME'              MD5: cba10c35be981f587cc16b7ff87d9f1d
+
+     CNID: 103      Block Qty: 1        File Size: 272          Flags: $00      
+Data Size: 272      Data Blks: 1        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+PANIC.CAP
+Creator: 'MAG%'  Type: 'GAME'              MD5: c9688e0b7acf3ff02182c10cc8151423
+
+     CNID: 104      Block Qty: 1        File Size: 111          Flags: $00      
+Data Size: 111      Data Blks: 1        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+RANDOMSE.CAP
+Creator: 'MAG%'  Type: 'GAME'              MD5: e9626ff2285fe1104334c154fc63849d
+
+     CNID: 105      Block Qty: 2        File Size: 928          Flags: $00      
+Data Size: 928      Data Blks: 2        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+SEARCH.CAP
+Creator: 'MAG%'  Type: 'GAME'              MD5: 7f43ae554af180670db4b4be8b317b72
+
+     CNID: 106      Block Qty: 3        File Size: 1072         Flags: $00      
+Data Size: 1072     Data Blks: 3        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+SEEK.CAP
+Creator: 'MAG%'  Type: 'GAME'              MD5: 47c8a0042d63c2dad1a795d5fee6ab19
+
+     CNID: 107      Block Qty: 2        File Size: 941          Flags: $00      
+Data Size: 941      Data Blks: 2        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+SITSEARC.CAP
+Creator: 'MAG%'  Type: 'GAME'              MD5: 33510ae7c0a6ed0e08d9d58f5dbeb13d
+
+     CNID: 108      Block Qty: 1        File Size: 484          Flags: $00      
+Data Size: 484      Data Blks: 1        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+SMALL.FLD
+Creator: 'MAG%'  Type: 'GAME'              MD5: 748c137dd26316f8648644eb84b217d3
+
+     CNID: 109      Block Qty: 8        File Size: 4096         Flags: $00      
+Data Size: 4096     Data Blks: 8        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+TRACKENE.CAP
+Creator: 'MAG%'  Type: 'GAME'              MD5: 8c7a0dbcdbd9468c86ead559d89347a9
+
+     CNID: 110      Block Qty: 3        File Size: 1169         Flags: $00      
+Data Size: 1169     Data Blks: 3        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+VIPER.DSN
+Creator: 'MAG%'  Type: 'GAME'              MD5: c363d1c8b939b2634329588e8fd5384c
+
+     CNID: 111      Block Qty: 4        File Size: 1704         Flags: $00      
+Data Size: 1704     Data Blks: 4        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+VIPER.TNK
+Creator: 'MAG%'  Type: 'GAME'              MD5: fdb631be0c7dc6faf61758eb630290ea
+
+     CNID: 112      Block Qty: 1        File Size: 269          Flags: $00      
+Data Size: 269      Data Blks: 1        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+WAITFORE.CAP
+Creator: 'MAG%'  Type: 'GAME'              MD5: d0d3a2ae6c90b39c93676206465061d0
+
+     CNID: 113      Block Qty: 2        File Size: 600          Flags: $00      
+Data Size: 600      Data Blks: 2        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+ALPHA.DSN
+Creator: 'MAG%'  Type: 'GAME'              MD5: d80795db8746c56d0f4b4df5ad436762
+
+     CNID: 115      Block Qty: 1        File Size: 116          Flags: $00      
+Data Size: 116      Data Blks: 1        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+ALPHA.TNK
+Creator: 'MAG%'  Type: 'GAME'              MD5: 7fc2bc9aaafbceae9d2c21e5494dab1a
+
+     CNID: 116      Block Qty: 1        File Size: 192          Flags: $00      
+Data Size: 192      Data Blks: 1        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+BETA.DSN
+Creator: 'MAG%'  Type: 'GAME'              MD5: 641596061c01ba69ced1dcb472f47bce
+
+     CNID: 117      Block Qty: 1        File Size: 120          Flags: $00      
+Data Size: 120      Data Blks: 1        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+BETA.TNK
+Creator: 'MAG%'  Type: 'GAME'              MD5: b971664eef332363d937c06f0e0ad3a0
+
+     CNID: 118      Block Qty: 1        File Size: 193          Flags: $00      
+Data Size: 193      Data Blks: 1        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+BUSTER.DSN
+Creator: 'MAG%'  Type: 'GAME'              MD5: fa366bdde38f39e5b171550e42a7b060
+
+     CNID: 119      Block Qty: 7        File Size: 3153         Flags: $00      
+Data Size: 3153     Data Blks: 7        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+BUSTER.TNK
+Creator: 'MAG%'  Type: 'GAME'              MD5: f102bb368869e710c44811b22a8da4b3
+
+     CNID: 120      Block Qty: 1        File Size: 306          Flags: $00      
+Data Size: 306      Data Blks: 1        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+CONTROLL.DSN
+Creator: 'MAG%'  Type: 'GAME'              MD5: 95e6950636169c864ba34d81a4636d6c
+
+     CNID: 121      Block Qty: 9        File Size: 4283         Flags: $00      
+Data Size: 4283     Data Blks: 9        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+CONTROLL.TNK
+Creator: 'MAG%'  Type: 'GAME'              MD5: 111e7ab5ef8336852b27617925da02c9
+
+     CNID: 122      Block Qty: 1        File Size: 406          Flags: $00      
+Data Size: 406      Data Blks: 1        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+DINKY.DSN
+Creator: 'MAG%'  Type: 'GAME'              MD5: bf2023b838227028ab7f628721ae82a5
+
+     CNID: 123      Block Qty: 5        File Size: 2476         Flags: $00      
+Data Size: 2476     Data Blks: 5        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+DINKY.TNK
+Creator: 'MAG%'  Type: 'GAME'              MD5: 25c19378df88e0d882b104a1d0a2cf5e
+
+     CNID: 124      Block Qty: 1        File Size: 251          Flags: $00      
+Data Size: 251      Data Blks: 1        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+DUCKY.DSN
+Creator: 'MAG%'  Type: 'GAME'              MD5: 778010992f92c8317d8abeabf18a1864
+
+     CNID: 125      Block Qty: 6        File Size: 2817         Flags: $00      
+Data Size: 2817     Data Blks: 6        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+DUCKY.TNK
+Creator: 'MAG%'  Type: 'GAME'              MD5: 7b8950b257877c22d9732c2dd5a0ef7e
+
+     CNID: 126      Block Qty: 1        File Size: 322          Flags: $00      
+Data Size: 322      Data Blks: 1        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+EIDOLON.TNK
+Creator: 'MAG%'  Type: 'GAME'              MD5: 55c37799a030915bd955d3a96bbdec16
+
+     CNID: 127      Block Qty: 1        File Size: 499          Flags: $00      
+Data Size: 499      Data Blks: 1        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+INTREPID.DSN
+Creator: 'MAG%'  Type: 'GAME'              MD5: 89d69498407051b7e5f4d1291d9d62de
+
+     CNID: 128      Block Qty: 8        File Size: 3903         Flags: $00      
+Data Size: 3903     Data Blks: 8        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+INTREPID.TNK
+Creator: 'MAG%'  Type: 'GAME'              MD5: 61695e29cd9a8bafb67532b637462a07
+
+     CNID: 129      Block Qty: 1        File Size: 499          Flags: $00      
+Data Size: 499      Data Blks: 1        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+MIRAGE.TNK
+Creator: 'MAG%'  Type: 'GAME'              MD5: 2ec806e4b805f6aa244a6b150118462d
+
+     CNID: 130      Block Qty: 1        File Size: 479          Flags: $00      
+Data Size: 479      Data Blks: 1        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+OGRE.TNK
+Creator: 'MAG%'  Type: 'GAME'              MD5: bcd12deac8b17a9ad7fcd45b9ebb8fcf
+
+     CNID: 131      Block Qty: 2        File Size: 605          Flags: $00      
+Data Size: 605      Data Blks: 2        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+PANDA.TNK
+Creator: 'MAG%'  Type: 'GAME'              MD5: 9cd09a5cbad709e665f16d4d1b65b1f6
+
+     CNID: 132      Block Qty: 1        File Size: 479          Flags: $00      
+Data Size: 479      Data Blks: 1        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+SENTRY.DSN
+Creator: 'MAG%'  Type: 'GAME'              MD5: 1160c487d232652fe1d151403f79b07e
+
+     CNID: 133      Block Qty: 7        File Size: 3418         Flags: $00      
+Data Size: 3418     Data Blks: 7        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+SENTRY.TNK
+Creator: 'MAG%'  Type: 'GAME'              MD5: c4ac271a639ba46a91cdaf291130b7e5
+
+     CNID: 134      Block Qty: 1        File Size: 316          Flags: $00      
+Data Size: 316      Data Blks: 1        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+TEAMDEF1.CAP
+Creator: 'MAG%'  Type: 'GAME'              MD5: b02fd8dc12d715a573de8ad2b3e23096
+
+     CNID: 135      Block Qty: 2        File Size: 833          Flags: $00      
+Data Size: 833      Data Blks: 2        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+TEAMDEFE.CAP
+Creator: 'MAG%'  Type: 'GAME'              MD5: 18ce32bf4b33e2e33eecd991b7e6829d
+
+     CNID: 136      Block Qty: 8        File Size: 3953         Flags: $00      
+Data Size: 3953     Data Blks: 8        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+TEAMOFF1.CAP
+Creator: 'MAG%'  Type: 'GAME'              MD5: f06cbd68281ac1fd8a1b7c53162be8e3
+
+     CNID: 137      Block Qty: 6        File Size: 2592         Flags: $00      
+Data Size: 2592     Data Blks: 6        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+TEAMOFFE.CAP
+Creator: 'MAG%'  Type: 'GAME'              MD5: aeb420343a225debf60e9a14854268a2
+
+     CNID: 138      Block Qty: 5        File Size: 2238         Flags: $00      
+Data Size: 2238     Data Blks: 5        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+TEAMTANK.DSN
+Creator: 'MAG%'  Type: 'GAME'              MD5: 8d2999a581b97451895fcd318dbc9ee9
+
+     CNID: 139      Block Qty: 1        File Size: 182          Flags: $00      
+Data Size: 182      Data Blks: 1        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+
+TEAMTANK.TNK
+Creator: 'MAG%'  Type: 'GAME'              MD5: 268bbd715c48f1eefbea673bc27dde3a
+
+     CNID: 140      Block Qty: 3        File Size: 1140         Flags: $00      
+Data Size: 1140     Data Blks: 3        Rsrc Size: 0        Rsrc Blks: 0        
+
+--------------------------------------------------------------------------------
+

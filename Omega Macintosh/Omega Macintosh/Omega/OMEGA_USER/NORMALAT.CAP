@@ -1,0 +1,39 @@
+ATTACK
+
+* Standard attack will simply
+* fire at the enemy tank until
+* the enemy either moves beyond
+* the weapon range or is no
+* longer picked up by the scanner
+
+	L.DAMAGE? = 0
+	L.ENEMYLOST? = 0
+	L.INTDMG = INTDAMAGE
+
+NA.START
+
+* Check if tank is damaged
+
+	IF L.ABORT = 0 THEN NA.SCAN
+	IF L.INTDMG <> INTDAMAGE THEN NA.DAMAGE
+
+NA.SCAN
+	SCAN FOR ENEMY TANK
+	IF ENEMY TANK WAS NOT FOUND THEN NA.LOST
+	IF ENEMY TANK IS BEYOND WEAPON RANGE THEN NA.RANGE
+	FIRE WEAPON AT ENEMY TANK
+	BRANCH TO NA.SCAN
+
+NA.RANGE
+	L.INRANGE? = 0
+	BRANCH TO NA.RESUME
+
+NA.LOST
+	L.ENEMYLOST? = 1
+	BRANCH TO NA.RESUME
+
+NA.DAMAGE
+	L.DAMAGE? = 1
+	
+NA.RESUME
+	RESUME
