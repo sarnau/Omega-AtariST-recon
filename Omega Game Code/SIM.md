@@ -67,17 +67,34 @@ The VM is a simple bytecode interpreter with:
 
 The main execution loop is `SIM_opcode_processing()`. It iterates through all tanks each tick, reads the next opcode byte, and dispatches through a function pointer table. Each opcode handler is named `SIM_OPCODE_XX_DESCRIPTION` where XX is the hex opcode number. There are 108 opcodes (0x00–0x6B), described by NEW_SYN.DAT.
 
+### Cycle Cost Table
+
+Every CCL command has a CPU cycle cost. The manual documents these costs; the actual binary code confirms them (with Fire commands varying by weapon type in code but listed as a flat 40 in the manual).
+
+| Cycles | Commands |
+|--------|----------|
+| 0 | Comment (`*`), Include Capsule |
+| 1 | All `If...Then` conditionals, `Branch To`, `Goto`, `Do`, `Gosub`, `Resume`, `Set var`, `Get Random`, `Get Distance`, `Beep`, `Self Destruct`, `Transmit Code`, `Switch CommLink On/Off`, `Clear/Copy CommLink Data` |
+| 4 | `Detect Obstruction` (all variants) |
+| 5 | `Lock Scanner`, `Unlock Scanner`, `Lower Shield` |
+| 8 | `Scan for Enemy Tank`, `Scan for Enemy HQ`, `Scan for Closest Object`, `Jam Scanner Signal` |
+| 10 | `Raise Shield` |
+| 15 | `Launch Remote Scanner` |
+| 16 | `Turn Tank` (all variants), `Align Tank with Scanner`, `Rotate Scanner` (all variants), `Align Scanner with Tank` |
+| 40 | `Move Tank Forward/Backward`, `Fire Weapon` (all variants — manual says 40; code uses 30 for Laser/Turbo Laser, 40 for Gauss/Plasma, 50 for Piercing/Explosive/HEAT/Nuke) |
+| 60 | `Repair` (Internal, Armor, Treads, Scanner, Weapon) |
+
 ### Key Opcodes (partial list)
 
 | Opcode | Name | Cycles | Description |
 |--------|------|--------|-------------|
-| 0x01 | MOVE_FORWARD | var | Move tank forward N hectometers |
-| 0x03 | FIRE_AT_CLOSEST_OBJECT | 30–50 | Fire at nearest detected object |
-| 0x06 | SCAN_FOR_ENEMY_TANK | 1 | Scan in scanner direction |
-| 0x08 | ROTATE_SCANNER_LEFT | 10/pos | Rotate scanner left N positions |
-| 0x0A | TURN_TANK_LEFT | var | Turn tank body left N directions |
+| 0x01 | MOVE_FORWARD | 40 | Move tank forward N hectometers |
+| 0x03 | FIRE_AT_CLOSEST_OBJECT | 30–50† | Fire at nearest detected object |
+| 0x06 | SCAN_FOR_ENEMY_TANK | 8 | Scan in scanner direction |
+| 0x08 | ROTATE_SCANNER_LEFT | 16 | Rotate scanner left N positions |
+| 0x0A | TURN_TANK_LEFT | 16 | Turn tank body left N directions |
 | 0x12 | IF_SHIELD_UP | 1 | Conditional: is defense shield raised? |
-| 0x1E | FIRE_AT_ENEMY_TANK | 30–50 | Fire at last detected enemy position |
+| 0x1E | FIRE_AT_ENEMY_TANK | 30–50† | Fire at last detected enemy position |
 | 0x27 | IF_MOVEMENT_OBSTRUCTED | 1 | Conditional: path blocked? |
 | 0x34 | VAR_ASSIGNMENT | 1 | `Set var = value` |
 | 0x36 | VAR_ASSIGN_PLUS | 1 | `Set A = B + C` |
@@ -86,6 +103,8 @@ The main execution loop is `SIM_opcode_processing()`. It iterates through all ta
 | 0x42 | RESUME_RETURN | 1 | Return from subroutine |
 | 0x68 | GET_RANDOM | 1 | Random 0–99 → RANDOMNUM |
 | 0x69 | GET_RANDOM_TO | 1 | Random 0–N → RANDOMNUM |
+
+†Fire cycle cost varies by weapon type in code: Laser/Turbo Laser = 30, Gauss Gun/Plasma Gun = 40, Piercing/Explosive/HEAT/Nuke = 50. The manual lists all Fire variants as 40 cycles.
 
 ### P-Code Value Encoding
 
@@ -132,7 +151,7 @@ Scanner line-of-sight calculations use pre-computed lookup tables from SCANTBL.D
 | Plasma Gun | Average | Heavy | Ext. armor | 1300 | 40 |
 | Nuke | Slow | Heavy | Ext. + Internal | 1800 | 50 |
 
-All weapons have a maximum firing range of 4 hectometers. Weapons cannot fire through the cybertank's own defense shield.
+All weapons have a maximum firing range of 4 hectometers. Weapons cannot fire through the cybertank's own defense shield. The manual lists all Fire commands as 40 cycles, but the actual code varies: Laser/Turbo Laser = 30 (fastest), Gauss/Plasma = 40, Piercing/Explosive/HEAT/Nuke = 50 (slowest).
 
 ### Damage System
 
