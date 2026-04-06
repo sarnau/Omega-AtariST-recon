@@ -1,13 +1,27 @@
 """GameData — loads all game files from the original disk."""
 
 import os
-from omega_sim.data.file_readers import TLBReader, load_tank, load_battlefield, load_scantbl, load_font, load_btx, load_newsyn
+from omega_sim.data.file_readers import (
+    TLBReader, load_tank, load_battlefield, load_scantbl, load_font,
+    load_btx, load_newsyn, load_sim,
+)
 
 
 class GameData:
-    """Loads and caches all game data files from the original OMEGA disk."""
+    """Loads and caches all game data files from the original OMEGA disk.
 
-    def __init__(self, disk_path):
+    Parameters
+    ----------
+    disk_path:
+        Directory containing the OMEGA game files.
+    load_assets:
+        When True (default) load TLB tile libraries and OMEGA.FON glyphs.
+        These require Pillow (PIL). Set to False for headless tools that
+        only need .DAT/.BTX/.TN/.FL data — for example the p-code
+        disassembler.
+    """
+
+    def __init__(self, disk_path, load_assets=True):
         self.disk_path = disk_path
         self.tiles = {}        # {filename: [OmegaTile, ...]}
         self.font = None       # {ascii_code: PIL.Image}
@@ -16,7 +30,7 @@ class GameData:
         self.messages = []     # BTX strings
         self.errors = []       # BTX error strings
 
-        self._load_all()
+        self._load_all(load_assets=load_assets)
 
     def _find_file(self, name):
         """Find a file in the disk path, case-insensitive."""
@@ -25,35 +39,36 @@ class GameData:
                 return os.path.join(self.disk_path, f)
         return None
 
-    def _load_all(self):
+    def _load_all(self, load_assets=True):
         """Load all shared game data at startup."""
-        # Load essential TLB files
-        tlb_reader = TLBReader()
-        for tlb_name in ['ALWAYS.TLB', 'TERRAIN.TLB', 'TANKS.TLB', 'COMBAT.TLB']:
-            path = self._find_file(tlb_name)
-            if path:
-                # Set palette: ALWAYS.TLB entry 0 contains the palette
-                if tlb_name != 'ALWAYS.TLB':
-                    always_path = self._find_file('ALWAYS.TLB')
-                    if always_path:
-                        palette = TLBReader().load(always_path, 0)
+        if load_assets:
+            # Load essential TLB files
+            tlb_reader = TLBReader()
+            for tlb_name in ['ALWAYS.TLB', 'TERRAIN.TLB', 'TANKS.TLB', 'COMBAT.TLB']:
+                path = self._find_file(tlb_name)
+                if path:
+                    # Set palette: ALWAYS.TLB entry 0 contains the palette
+                    if tlb_name != 'ALWAYS.TLB':
+                        always_path = self._find_file('ALWAYS.TLB')
+                        if always_path:
+                            palette = TLBReader().load(always_path, 0)
+                            if isinstance(palette, list) and len(palette) > 0 and isinstance(palette[0], tuple):
+                                tlb_reader.setup_colors(palette)
+                    else:
+                        palette = tlb_reader.load(path, 0)
                         if isinstance(palette, list) and len(palette) > 0 and isinstance(palette[0], tuple):
                             tlb_reader.setup_colors(palette)
-                else:
-                    palette = tlb_reader.load(path, 0)
-                    if isinstance(palette, list) and len(palette) > 0 and isinstance(palette[0], tuple):
-                        tlb_reader.setup_colors(palette)
-                try:
-                    self.tiles[tlb_name] = tlb_reader.load(path)
-                    print(f'  Loaded {tlb_name}: {len(self.tiles[tlb_name])} tiles')
-                except Exception as e:
-                    print(f'  Warning: Failed to load {tlb_name}: {e}')
+                    try:
+                        self.tiles[tlb_name] = tlb_reader.load(path)
+                        print(f'  Loaded {tlb_name}: {len(self.tiles[tlb_name])} tiles')
+                    except Exception as e:
+                        print(f'  Warning: Failed to load {tlb_name}: {e}')
 
-        # Load font
-        path = self._find_file('OMEGA.FON')
-        if path:
-            self.font = load_font(path)
-            print(f'  Loaded OMEGA.FON: {len(self.font)} glyphs')
+            # Load font
+            path = self._find_file('OMEGA.FON')
+            if path:
+                self.font = load_font(path)
+                print(f'  Loaded OMEGA.FON: {len(self.font)} glyphs')
 
         # Load scanner table
         path = self._find_file('SCANTBL.DAT')
@@ -89,3 +104,21 @@ class GameData:
             if path:
                 return load_battlefield(path)
         raise FileNotFoundError(f'Battlefield file not found: {name}')
+
+    def load_sim(self, name):
+        """Load a .SIM simulation configuration file by name.
+
+        Looks first in the disk root, then under USER/ where the original
+        game stored player-saved configurations (e.g. ORIENTAT.SIM).
+        """
+        path = self._find_file(name + '.SIM')
+        if path is None:
+            user_dir = os.path.join(self.disk_path, 'USER')
+            if os.path.isdir(user_dir):
+                for f in os.listdir(user_dir):
+                    if f.upper() == (name + '.SIM').upper():
+                        path = os.path.join(user_dir, f)
+                        break
+        if path is None:
+            raise FileNotFoundError(f'.SIM file not found: {name}')
+        return load_sim(path)
