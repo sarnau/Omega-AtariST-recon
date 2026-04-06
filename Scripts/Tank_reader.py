@@ -24,13 +24,13 @@ class TankUnit:
 		gTankUnits[self.unit] = self
 
 TankUnit('Tank Class', 'Name',
-                 ['None','Cougar X','Sherman M7','Olympia','Bradley M4','Mercury','Centaur','Challenger','M5 Turtle','Britannia','Bentley'],
+                 ['None','Cougar X','Sherman M7','Olympia V','Bradley M4','Mercury','Centaur','Challenger','M5 Turtle','Britannia','Bentley'],
                  [0,200,350,500,650,750,825,975,1100,1500,2000])
 TankUnit('Fuel Cells', 'Quantity',
                  ['None','100 units','200 units','300 units','400 units','500 units','600 units','700 units'],
                  [0,20,60,100,140,180,250,300])
 TankUnit('Drive System', 'Type',
-                 ['None','Light','Standard','Heavy','Turbo','Dual-Turbo','Gyro','Flux','Fisson','Fusion','Ion'],
+                 ['None','Light','Standard','Heavy','Turbo','Dual-Turbo','Gyro','Flux','Fission','Fusion','Ion'],
                  [0,150,275,400,525,700,900,1200,1500,2000,2500])
 TankUnit('Weapon Type', 'Type',
                  ['None','Piercing','Explosive','HEAT','Laser','Turbo Laser','Gauss Gun','Plasma Gun','Nuke'],
