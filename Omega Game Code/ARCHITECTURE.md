@@ -68,7 +68,7 @@ The real-time battle simulator where cybertanks fight.
 Automated evaluation to determine promotions.
 
 - **Functions**: `setup_simulation_evaluation`, `get_sim_tank_clearance`
-- **Clearance Levels**: STANDARD → CONFIDENTIAL → SENSITIVE_RESTRICTED → CLASSIFIED → PRIVILEGED → SECRET → TOP_SECRET → EYES_ONLY → OMEGA (enum `CLEARANCE_LEVEL`, 9 levels, budget = (level + 1) × 1000, OMEGA level = unlimited)
+- **Clearance Levels**: STANDARD → CONFIDENTIAL → SENSITIVE → RESTRICTED → CLASSIFIED → PRIVILEGED → SECRET → TOP_SECRET → EYES_ONLY → OMEGA (enum `CLEARANCE_LEVEL`, 10 levels, budget = (level + 1) × 1000 credits)
 
 ### Cybertank Test Module (CTM)
 

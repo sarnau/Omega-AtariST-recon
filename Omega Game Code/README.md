@@ -8,7 +8,7 @@ The game is unique for its era: rather than directly controlling units, players 
 
 ## Core Gameplay Loop
 
-1. **Design a Chassis** — Select tank class, fuel cells, drive system, weapon type, scanner, and special items within a budget determined by the player's security clearance level (STANDARD through OMEGA, with budgets from 1,000 to unlimited credits).
+1. **Design a Chassis** — Select tank class, fuel cells, drive system, weapon type, scanner, and special items within a budget determined by the player's security clearance level (STANDARD through OMEGA, with budgets from 1,000 to 10,000 credits).
 
 2. **Program the AI** — Write CCL code that controls the cybertank's behavior: scanning for enemies, navigating obstacles, firing weapons, repairing damage, coordinating with teammates via CommLink, and responding to keyboard input for manual control.
 
@@ -16,7 +16,7 @@ The game is unique for its era: rather than directly controlling units, players 
 
 4. **Run Simulations** — Configure battles with up to 15 cybertanks, assign teams, position headquarters, and watch the AI fight in real-time. The simulator runs all cybertank programs concurrently in round-robin, consuming CPU cycles per instruction.
 
-5. **Earn Promotions** — Achieve a 70%+ win ratio in clearance evaluations to unlock higher security clearance levels, larger budgets, and more powerful chassis components.
+5. **Earn Promotions** — Win at least 7 out of 10 battles in clearance evaluations to unlock higher security clearance levels, larger budgets, and more powerful chassis components.
 
 ## Platform
 
