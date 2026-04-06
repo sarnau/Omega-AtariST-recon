@@ -1,0 +1,40 @@
+
+* * * * * * * * * * * * * * * * *
+*                               *
+*            S E E K            *
+*                               *
+* * * * * * * * * * * * * * * * *
+*                               *
+* This Library Capsule contains *
+* a routine which seeks out an  *
+* enemy tank and tracks it until*
+* it comes within range.        *
+*                               *
+* * * * * * * * * * * * * * * * *
+	
+Seek
+	Do Onward
+	Rotate Scanner Left 1
+Look
+	Scan for enemy tank
+	If enemy tank was not found then branch to Seek
+	If enemy tank is beyond range then branch to Track
+	Resume
+	
+Track
+	Align tank with scanner
+	Do Onward
+	Branch to Look
+
+Onward
+	Detect obstruction at tank direction
+	If ObstacleType = 0 then branch to Go
+	Fire at tank direction
+	Detect obstruction at tank direction
+	If ObstacleType = 0 then branch to Go
+	Turn tank left 3
+	Branch to Onward
+	
+Go
+	Move tank forward 3
+	Resume
