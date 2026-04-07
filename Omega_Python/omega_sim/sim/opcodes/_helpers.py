@@ -80,15 +80,38 @@ def write_var_at(tank, target_byte, value):
 # ---------------------------------------------------------------- fuel
 
 def burn_fuel(tank):
-    """Consume one fuel cycle. Energy Miser halves consumption."""
+    """Consume one fuel cycle.
+
+    Mirrors SIM_tank_burn_fuel_cycle from OMEGA.PRG (decomp line 13610):
+
+        weight -= 3
+        if weight < 1:
+            weight = drive_system_weight_table[driveSystem]
+            if Energy Miser: weight <<= 1
+            FUELLEVEL -= 1
+
+    The per-tank ``fuel_cycle_weight`` counter (initialized in
+    TankState) decrements by 3 every call. Only when it drops below 1
+    does the actual FUELLEVEL go down by 1. This makes fuel drain
+    proportional to the drive system's weight value (1/95..1/159 per
+    burn_fuel call), which is roughly 30-50x slower than the earlier
+    implementation that burned 1 fuel per call.
+    """
     if tank.get_var('FUELLEVEL') <= 0:
         return
-    if tank.special_items[SPECIAL_ENERGY_MISER]:
-        if random.randint(0, 1) == 0:
-            return
+
+    tank.fuel_cycle_weight -= 3
+    if tank.fuel_cycle_weight >= 1:
+        return
+
+    tank.fuel_cycle_weight = tank._reset_fuel_cycle_weight()
     fuel = tank.get_var('FUELLEVEL')
     if fuel > 0:
-        tank.set_var('FUELLEVEL', fuel - 1)
+        new_fuel = fuel - 1
+        tank.set_var('FUELLEVEL', new_fuel)
+        if new_fuel <= 0:
+            # Out of fuel: shield drops, tank effectively dead.
+            tank.set_var('SHIELDUP', 0)
 
 
 # ---------------------------------------------------------------- branching

@@ -56,66 +56,110 @@ def _update_scanner_distances(tank):
 
 
 def run_one_tick(state):
-    """Process one round of opcodes for all tanks.
+    """Process opcodes until at least one tank actually does something.
 
-    Direct translation of SIM_opcode_processing() from Ghidra.
+    Direct translation of SIM_opcode_processing() from OMEGA.PRG
+    (decomp line 16212). The canonical function is:
+
+        exitFlag = false
+        while !exitFlag:
+            for each tank:
+                if dead OR (toggleFlag AND not accelerator-eligible): skip
+                if neededCPUCycles < 1:
+                    exitFlag = true     # at least one opcode this round
+                    if at destination:
+                        execute opcode at currentPC
+                    if shield up: burn_fuel
+                    if fuel > 0:
+                        process_movement
+                        update_scanner_vars (per-tick distance refresh)
+                else:
+                    neededCPUCycles -= 1
+            toggleFlag = !toggleFlag
+
+    The outer ``while !exitFlag`` means a single ``run_one_tick`` call
+    keeps spinning the round-robin (decrementing every tank's
+    ``needed_cycles``) until at least one tank executes an opcode.
+    Without this, when every tank had ``needed_cycles > 0`` (which is
+    most of the time during multi-cycle actions like turn or move) we
+    consumed a wall-clock tick without anything happening, so each
+    visible frame skipped over many idle cycles instead of advancing
+    the simulation.
     """
-    any_action = False
     state.idle_counter += 1
 
-    for i, tank in enumerate(state.tanks):
-        if tank.is_dead:
-            continue
-
-        # Accelerator: skip alternating rounds unless cycle debt < 11
-        if state.toggle_flag:
-            if not (tank.special_items[SPECIAL_ACCELERATOR] and tank.needed_cycles < 11):
+    # Spin until at least one tank executes an opcode this call.
+    # Bound the loop generously so a hung simulation can't lock up
+    # the whole renderer.
+    for _spin in range(4096):
+        any_action = False
+        for i, tank in enumerate(state.tanks):
+            if tank.is_dead:
                 continue
 
-        if tank.needed_cycles > 0:
-            tank.needed_cycles -= 1
-            continue
+            # Accelerator: skip alternating rounds unless cycle debt < 11
+            if state.toggle_flag:
+                if not (tank.special_items[SPECIAL_ACCELERATOR]
+                        and tank.needed_cycles < 11):
+                    continue
 
-        any_action = True
+            if tank.needed_cycles > 0:
+                tank.needed_cycles -= 1
+                continue
 
-        # Only execute opcode if not still moving toward destination
-        if (tank.get_var('TANKY') == tank.get_var('TANKDESTY') and
-                tank.get_var('TANKX') == tank.get_var('TANKDESTX')):
-            opcode = read_byte(tank)
-            if 0 <= opcode <= 0x6B:
-                try:
-                    OPCODE_TABLE[opcode](state, tank)
-                except Exception as e:
-                    print(f'VM error: tank={tank.name} opcode=0x{opcode:02x} pc={tank.pc}: {e}')
-            else:
-                print(f'Invalid opcode 0x{opcode:02x} in {tank.name} at pc={tank.pc - 1}')
-                tank.pc = 0  # reset
+            any_action = True
 
-        # Shield fuel drain
-        if tank.shield_up:
-            burn_fuel(tank)
+            # Only execute opcode if not still moving toward destination
+            if (tank.get_var('TANKY') == tank.get_var('TANKDESTY') and
+                    tank.get_var('TANKX') == tank.get_var('TANKDESTX')):
+                opcode = read_byte(tank)
+                if 0 <= opcode <= 0x6B:
+                    try:
+                        OPCODE_TABLE[opcode](state, tank)
+                    except Exception as e:
+                        print(f'VM error: tank={tank.name} '
+                              f'opcode=0x{opcode:02x} pc={tank.pc}: {e}')
+                else:
+                    print(f'Invalid opcode 0x{opcode:02x} '
+                          f'in {tank.name} at pc={tank.pc - 1}')
+                    tank.pc = 0  # reset
 
-        # Process movement and refresh scanner distance vars. The order
-        # matches SIM_opcode_processing in OMEGA.PRG (decomp line
-        # 16249-16257): movement first, then update_scanner_vars so
-        # the freshly-moved position is reflected in ENEMYDIST etc.
-        if tank.get_var('FUELLEVEL') > 0:
-            process_movement(state, tank, i)
-        if tank.get_var('SCANDAMAGE') < 100 and tank.get_var('SCANANGLE') != 0:
-            _update_scanner_distances(tank)
+            # Shield fuel drain
+            if tank.shield_up:
+                burn_fuel(tank)
 
-    # Process deaths
-    if any_action:
+            # Process movement and refresh scanner distance vars. The
+            # order matches the canonical SIM_opcode_processing
+            # (decomp line 16249-16257): movement first, then
+            # update_scanner_vars so the freshly-moved position is
+            # reflected in ENEMYDIST etc.
+            if tank.get_var('FUELLEVEL') > 0:
+                process_movement(state, tank, i)
+            if (tank.get_var('SCANDAMAGE') < 100
+                    and tank.get_var('SCANANGLE') != 0):
+                _update_scanner_distances(tank)
+
+        # Process deaths after each round
         for tank in state.tanks:
             if tank.get_var('ISDEAD') and not tank.is_dead:
                 tank.is_dead = True
                 state.active_count -= 1
-                state.battlefield.clear_tank_flag(tank.get_var('TANKY'), tank.get_var('TANKX'))
-                state.add_visual_event('explosion', tank.get_var('TANKX'), tank.get_var('TANKY'))
+                state.battlefield.clear_tank_flag(tank.get_var('TANKY'),
+                                                  tank.get_var('TANKX'))
+                state.add_visual_event('explosion',
+                                       tank.get_var('TANKX'),
+                                       tank.get_var('TANKY'))
 
-    state.toggle_flag = not state.toggle_flag
+        state.toggle_flag = not state.toggle_flag
 
-    # Decay visual events
-    state.visual_events = [e for e in state.visual_events if e['frame'] < e['max_frames']]
+        if any_action:
+            break
+
+    # Decay visual events. Done once per call (not per spin) so the
+    # visual frame rate is consistent regardless of how many spins
+    # the inner loop took to find an active tank.
+    state.visual_events = [
+        e for e in state.visual_events if e['frame'] < e['max_frames']
+    ]
     for e in state.visual_events:
         e['frame'] += 1

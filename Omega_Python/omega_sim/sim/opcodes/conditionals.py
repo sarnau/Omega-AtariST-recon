@@ -110,33 +110,25 @@ def op_if_shield_down(state, tank):
 # ================================================================
 
 def op_if_movement_obstructed(state, tank):
-    """0x27: If movement is obstructed then branch."""
-    direction = tank.get_var('TANKDIR')
-    ny = tank.get_var('TANKY') + DIR_DY[direction]
-    nx = tank.get_var('TANKX') + DIR_DX[direction]
-    obstructed = False
-    if not (0 <= ny < 64 and 0 <= nx < 64):
-        obstructed = True
-    else:
-        tile_type = state.battlefield.get_type(ny, nx)
-        obstructed = (tile_type >= OBJECT_TYPE_WATER or
-                      state.battlefield.is_occupied_by_tank(ny, nx))
-    do_branch(tank, obstructed)
+    """0x27: If movement is obstructed then branch.
+
+    Mirrors SIM_OPCODE_27 in OMEGA.PRG (decomp line 14923):
+
+        SIM_OPCODE_IF(OBSTACLEDIST == 1);
+
+    The result is read from OBSTACLEDIST, which the previous DETECT
+    OBSTRUCTION opcode wrote. CCL scripts pair DETECT + IF MOVEMENT
+    OBSTRUCTED to express 'can the tank move forward this exact step?'
+    """
+    do_branch(tank, tank.get_var('OBSTACLEDIST') == 1)
 
 
 def op_if_movement_not_obstructed(state, tank):
-    """0x28: If movement is not obstructed then branch."""
-    direction = tank.get_var('TANKDIR')
-    ny = tank.get_var('TANKY') + DIR_DY[direction]
-    nx = tank.get_var('TANKX') + DIR_DX[direction]
-    clear = True
-    if not (0 <= ny < 64 and 0 <= nx < 64):
-        clear = False
-    else:
-        tile_type = state.battlefield.get_type(ny, nx)
-        clear = (tile_type < OBJECT_TYPE_WATER and
-                 not state.battlefield.is_occupied_by_tank(ny, nx))
-    do_branch(tank, clear)
+    """0x28: If movement is not obstructed then branch.
+
+    Mirrors SIM_OPCODE_28 (decomp line 14696): OBSTACLEDIST != 1.
+    """
+    do_branch(tank, tank.get_var('OBSTACLEDIST') != 1)
 
 
 def op_if_obstruction_is_enemy_hq(state, tank):
