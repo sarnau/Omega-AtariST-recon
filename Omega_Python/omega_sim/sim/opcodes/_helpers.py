@@ -205,14 +205,11 @@ def calc_distance(y1, x1, y2, x2):
 
 
 def step_toward(cur_y, cur_x, dest_y, dest_x):
-    """Move one step toward destination using the original game's algorithm.
+    """Move one step toward destination using the 8-direction step.
 
-    Mirrors ``SIM_tank_calc_movement`` from OMEGA.PRG (decomp line 13741):
-    each axis advances by exactly +/-1 if it differs from the destination,
-    so the step is always one of the 8 cardinal/diagonal neighbors. The
-    earlier Bresenham-style implementation under-advanced the diagonal
-    axis on shallow angles, which slowed tank movement and skewed every
-    fire_weapon trace away from the canonical line.
+    Mirrors ``SIM_tank_calc_movement`` from OMEGA.PRG (decomp line 13741).
+    Used for tank movement (process_movement). NOT used for projectile
+    tracing — fire_weapon uses ``calc_line_to_destination`` instead.
     """
     new_y = cur_y
     new_x = cur_x
@@ -225,6 +222,49 @@ def step_toward(cur_y, cur_x, dest_y, dest_x):
     elif dest_x < cur_x:
         new_x -= 1
     return clamp(new_y, 0, 63), clamp(new_x, 0, 63)
+
+
+def calc_line_to_destination(start_y, start_x, mid_y, mid_x, end_y, end_x):
+    """Advance ``(mid_y, mid_x)`` one tile along the line to ``(end_y, end_x)``.
+
+    Direct port of ``SIM_tank_calc_line_to_destination`` from OMEGA.PRG
+    (decomp line 13761). The function takes the current mid-point and
+    computes the next position one tile closer to the end, along the
+    straight line from start to end. Used by fire_weapon for projectile
+    path tracing — projectiles fly in straight lines, not along the
+    8-direction step grid that movement uses.
+
+    Returns the new ``(mid_y, mid_x)`` tuple.
+    """
+    dy = abs(start_y - end_y)
+    dx = abs(start_x - end_x)
+    if dy < dx:
+        delta = abs(mid_x - end_x)
+        if delta != 0:
+            delta -= 1
+            if start_x < end_x:
+                mid_x = end_x - delta
+            else:
+                mid_x = end_x + delta
+            dxn = (delta * dy + (dx >> 1)) // dx
+            if start_y < end_y:
+                mid_y = end_y - dxn
+            else:
+                mid_y = end_y + dxn
+    else:
+        delta = abs(mid_y - end_y)
+        if delta != 0:
+            delta -= 1
+            if start_y < end_y:
+                mid_y = end_y - delta
+            else:
+                mid_y = end_y + delta
+            dyn = (delta * dx + (dy >> 1)) // dy if dy != 0 else 0
+            if start_x < end_x:
+                mid_x = end_x - dyn
+            else:
+                mid_x = end_x + dyn
+    return mid_y, mid_x
 
 
 # ---------------------------------------------------------------- damage

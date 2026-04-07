@@ -10,8 +10,8 @@ from omega_sim.config import (
     WEAPON_FIRE_CYCLES, WEAPON_MAX_RANGE,
 )
 from omega_sim.sim.opcodes._helpers import (
-    apply_damage, burn_fuel, calc_direction_to, clamp,
-    read_var_or_value, step_toward,
+    apply_damage, burn_fuel, calc_direction_to, calc_line_to_destination,
+    clamp, read_var_or_value,
 )
 
 
@@ -20,7 +20,23 @@ from omega_sim.sim.opcodes._helpers import (
 # ================================================================
 
 def fire_weapon(state, tank, target_y, target_x):
-    """Fire the current tank's weapon at a target position."""
+    """Fire the current tank's weapon at a target position.
+
+    Direct port of SIM_tank_fire_weapon from OMEGA.PRG (decomp line
+    14113). Two key details that an earlier impl got wrong:
+
+    1. The projectile path uses ``calc_line_to_destination`` (a
+       Bresenham-style line stepper) NOT ``step_toward`` (the
+       8-direction movement step). For non-diagonal targets, the
+       step_toward path snakes diagonally before going horizontal,
+       which makes shots feel like they're going to the wrong tile.
+
+    2. ``SIM_projectile_draw`` is always called after the trace loop,
+       independent of whether anything was hit. We queue a 'projectile'
+       visual event for every shot so the player sees the trace, then
+       optionally an 'explosion' on top if the projectile hit a tank
+       or destroyed a tile.
+    """
     burn_fuel(tank)
     burn_fuel(tank)
 
@@ -47,36 +63,41 @@ def fire_weapon(state, tank, target_y, target_x):
     else:                            # Gauss, Plasma
         anim_type = 'plasma'
 
-    cur_y = tank.get_var('TANKY')
-    cur_x = tank.get_var('TANKX')
-    hit_y, hit_x = cur_y, cur_x
+    tank_y = tank.get_var('TANKY')
+    tank_x = tank.get_var('TANKX')
 
     target_y = clamp(target_y, 0, 63)
     target_x = clamp(target_x, 0, 63)
 
+    iter_y, iter_x = tank_y, tank_x
+    hit_tank = False
+    hit_obstacle = False
+
     for _distance in range(WEAPON_MAX_RANGE):
-        hit_y, hit_x = step_toward(cur_y, cur_x, target_y, target_x)
-        cur_y, cur_x = hit_y, hit_x
-
-        # Tank hit
-        if state.battlefield.is_occupied_by_tank(hit_y, hit_x):
-            target_idx = state.find_tank_at(hit_y, hit_x)
-            if target_idx >= 0:
-                damage_tank_by_weapon(state, tank, target_idx)
-                state.add_visual_event('explosion', hit_x, hit_y)
-            return
-
-        # Obstacle hit
-        tile_type = state.battlefield.get_type(hit_y, hit_x)
+        iter_y, iter_x = calc_line_to_destination(
+            tank_y, tank_x, iter_y, iter_x, target_y, target_x,
+        )
+        if state.battlefield.is_occupied_by_tank(iter_y, iter_x):
+            hit_tank = True
+            break
+        tile_type = state.battlefield.get_type(iter_y, iter_x)
         if tile_type >= OBJECT_TYPE_TREE:
-            state.battlefield.destroy_tile(hit_y, hit_x)
-            state.add_visual_event('explosion', hit_x, hit_y)
-            return
+            hit_obstacle = True
+            break
 
-    # Reached max range
-    direction = calc_direction_to(tank.get_var('TANKY'), tank.get_var('TANKX'),
-                                  target_y, target_x)
-    state.add_visual_event(anim_type, hit_x, hit_y, direction)
+    # Always queue a projectile visual at the final position so the
+    # shot is visible even if it just flew through empty space.
+    direction = calc_direction_to(tank_y, tank_x, iter_y, iter_x)
+    state.add_visual_event(anim_type, iter_x, iter_y, direction)
+
+    if hit_tank:
+        target_idx = state.find_tank_at(iter_y, iter_x)
+        if target_idx >= 0:
+            damage_tank_by_weapon(state, tank, target_idx)
+            state.add_visual_event('explosion', iter_x, iter_y)
+    elif hit_obstacle:
+        state.battlefield.destroy_tile(iter_y, iter_x)
+        state.add_visual_event('explosion', iter_x, iter_y)
 
 
 def damage_tank_by_weapon(state, attacker, target_idx):

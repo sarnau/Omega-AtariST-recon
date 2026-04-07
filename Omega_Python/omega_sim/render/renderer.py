@@ -74,14 +74,26 @@ class Renderer:
         return texture, raw
 
     def _load_textures(self):
-        """Convert all TLB tiles to SDL2 textures."""
+        """Convert all TLB tiles to SDL2 textures.
+
+        Each entry is stored as (texture, raw_bytes, (w, h), (xoff, yoff))
+        where xoff/yoff are the per-tile pixel offsets from the TLB
+        element header. The canonical blt_draw_tile (decomp 13197-13201)
+        subtracts these from the requested draw position before blitting,
+        so each tile sprite is positioned relative to a notional anchor
+        point — without this, tank turrets and other multi-element
+        sprites don't sit on top of their bodies correctly.
+        """
         for filename, tiles in self.game_data.tiles.items():
             for idx, tile in enumerate(tiles):
                 if tile is None:
                     continue
                 if isinstance(tile, OmegaTile) and isinstance(tile.image, Image.Image):
                     tex, raw = self._pil_to_texture(tile.image)
-                    self.textures[(filename, idx)] = (tex, raw, tile.image.size)
+                    self.textures[(filename, idx)] = (
+                        tex, raw, tile.image.size,
+                        (tile.x_offset, tile.y_offset),
+                    )
 
     def _load_font(self):
         """Convert font glyphs to SDL2 textures."""
@@ -143,8 +155,12 @@ class Renderer:
                     tile_idx = self.state.battlefield.get_tile_index(gy, gx)
                     key = ('TERRAIN.TLB', tile_idx)
                     if key in self.textures:
-                        tex, _, (tw, th) = self.textures[key]
-                        dst = sdl2.SDL_Rect(dx * ts * s, dy * ts * s, tw * s, th * s)
+                        tex, _, (tw, th), (xoff, yoff) = self.textures[key]
+                        dst = sdl2.SDL_Rect(
+                            dx * ts * s - xoff * s,
+                            dy * ts * s - yoff * s,
+                            tw * s, th * s,
+                        )
                         sdl2.SDL_RenderCopy(self.renderer, tex, None, dst)
                     else:
                         # Draw solid color based on tile type
@@ -225,15 +241,23 @@ class Renderer:
         """Draw a tank-related sprite (body, turret) with a tint, or
         a fallback colored rectangle if the texture isn't loaded.
 
+        Per-tile xOffset/yOffset from the TLB element header are
+        SUBTRACTED from the draw position, mirroring blt_draw_tile in
+        OMEGA.PRG (decomp 13197-13201). This is what positions tank
+        turret sprites at the correct pixel relative to the body —
+        each turret sprite has its own offsets baked in by the
+        original artist.
+
         ``fallback_size`` is the side length of the fallback rect in
         unscaled tile pixels (0..16). Body uses 12, turret 8.
         """
         key = (tlb, idx)
         tex_entry = self.textures.get(key)
         if tex_entry is not None:
-            tex, _, (tw, th) = tex_entry
+            tex, _, (tw, th), (xoff, yoff) = tex_entry
             sdl2.SDL_SetTextureColorMod(tex, *tint)
-            dst = sdl2.SDL_Rect(sx, sy, tw * s, th * s)
+            dst = sdl2.SDL_Rect(sx - xoff * s, sy - yoff * s,
+                                tw * s, th * s)
             sdl2.SDL_RenderCopy(self.renderer, tex, None, dst)
             sdl2.SDL_SetTextureColorMod(tex, 255, 255, 255)
         else:
@@ -269,9 +293,13 @@ class Renderer:
             phase = 0.0
 
         if key in self.textures:
-            tex, _, (tw, th) = self.textures[key]
+            tex, _, (tw, th), (xoff, yoff) = self.textures[key]
             # Explosions grow then fade; lasers/plasma fade in alpha;
-            # projectiles render at full size.
+            # projectiles render at full size. Per-tile offsets apply
+            # to the base draw position so the projectile sprite is
+            # centered on its hit point rather than corner-anchored.
+            base_x = ex - xoff * s
+            base_y = ey - yoff * s
             if kind == 'explosion':
                 grow = 0.6 + 0.6 * phase  # 60% -> 120% over lifetime
                 w = int(tw * s * grow)
@@ -280,13 +308,13 @@ class Renderer:
                 offset_y = (th * s - h) // 2
                 alpha = max(0, int(255 * (1.0 - phase)))
                 sdl2.SDL_SetTextureAlphaMod(tex, alpha)
-                dst = sdl2.SDL_Rect(ex + offset_x, ey + offset_y, w, h)
+                dst = sdl2.SDL_Rect(base_x + offset_x, base_y + offset_y, w, h)
                 sdl2.SDL_RenderCopy(self.renderer, tex, None, dst)
                 sdl2.SDL_SetTextureAlphaMod(tex, 255)
             else:
                 alpha = max(0, int(255 * (1.0 - phase * 0.5)))
                 sdl2.SDL_SetTextureAlphaMod(tex, alpha)
-                dst = sdl2.SDL_Rect(ex, ey, tw * s, th * s)
+                dst = sdl2.SDL_Rect(base_x, base_y, tw * s, th * s)
                 sdl2.SDL_RenderCopy(self.renderer, tex, None, dst)
                 sdl2.SDL_SetTextureAlphaMod(tex, 255)
         else:
