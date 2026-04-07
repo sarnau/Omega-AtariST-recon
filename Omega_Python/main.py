@@ -120,7 +120,8 @@ def main():
     print(f'Tanks: {tank_summary}')
 
     print('Initializing simulation...')
-    state = SimState(battlefield, tank_data_list, teams=teams)
+    state = SimState(battlefield, tank_data_list, teams=teams,
+                     scan_table=game_data.scantbl)
 
     print('Starting renderer...')
     renderer = Renderer(game_data, state, scale=args.scale)

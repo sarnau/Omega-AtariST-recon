@@ -194,6 +194,15 @@ FUEL_CELL_COSTS = [0, 20, 60, 100, 140, 180, 250, 300]
 # 8 standard directions: 0=N, 1=NE, 2=E, 3=SE, 4=S, 5=SW, 6=W, 7=NW
 # cSimCPU_TankDir2YOffset at 0x42f06, cSimCPU_TankDir2XOffset at 0x42ef6
 DIR_NAMES = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
+
+# SCANTBL.DAT direction rows are in the same clockwise order as
+# DIR_NAMES (N, NE, E, SE, S, SW, W, NW) — verified by inspecting the
+# raw deltas at every (angle=2, dir=0..7) entry. Note: the dirTab
+# variable in Scripts/SCANTBL_DAT_reader.py mislabels these rows
+# (it lists them as N, NW, W, SW, S, SE, E, NE) but that label table
+# is only used for human display in the script and does not affect
+# the binary semantics.
+SCANTBL_DIR_MAP = (0, 1, 2, 3, 4, 5, 6, 7)
 DIR_DY = [-1, -1, 0, 1, 1, 1, 0, -1]
 DIR_DX = [0, 1, 1, 1, 0, -1, -1, -1]
 

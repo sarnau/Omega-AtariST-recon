@@ -1,16 +1,20 @@
 """Scanner sweep, scanner rotation, lock/unlock, and obstacle detection.
 
 Mirrors SIM_tank_do_scan and the related opcodes in OMEGA.PRG.
-The 5-angle/8-direction SCANTBL.DAT lookup is not yet wired in; this
-implementation walks a simple 5-wide cone in scanner direction. The
-HQ and closest-object branches were ``pass`` stubs in the previous
-revision and are now populated.
+
+When the active SimState carries a ``scan_table`` (loaded from
+SCANTBL.DAT by GameData), ``do_scan`` walks the original game's
+precomputed line-of-sight sweeps. Otherwise it falls back to a
+simplified 5-wide cone — useful for tests that don't bring up a
+full GameData.
 """
 
 from omega_sim.config import (
+    BATTLEFIELD_SIZE,
     DIR_DY, DIR_DX,
     OBJECT_TYPE_NONE, OBJECT_TYPE_TREE, OBJECT_TYPE_WATER,
     OBJECT_TYPE_HOUSES_HQ,
+    SCANTBL_DIR_MAP,
     SPECIAL_SCANNER_LOCK,
     TILE_HQ_PYRAMID, TILE_DAMAGED_HQ,
 )
@@ -28,9 +32,8 @@ def do_scan(state, tank, scan_mode):
 
     scan_mode: 'enemy_tank', 'closest_object', 'enemy_hq'
 
-    Walks a cone (5 angle slots wide) extending from the tank in the
-    scanner direction up to ``SCANRANGE`` hectometers. Line of sight
-    is blocked by anything classified as TREE or larger.
+    Dispatches to the SCANTBL.DAT-driven sweep when the SimState was
+    constructed with a scan_table; otherwise walks a simplified cone.
     """
     tank.needed_cycles = 8
     burn_fuel(tank)
@@ -40,6 +43,14 @@ def do_scan(state, tank, scan_mode):
     if tank.get_var('FUELLEVEL') <= 0:
         return
 
+    if state.scan_table is not None:
+        _do_scan_table(state, tank, scan_mode)
+    else:
+        _do_scan_cone(state, tank, scan_mode)
+
+
+def _do_scan_cone(state, tank, scan_mode):
+    """Simplified 5-wide cone fallback (used when SCANTBL is unavailable)."""
     scan_range = tank.get_var('SCANRANGE')
     if tank.shield_up:
         scan_range //= 2
@@ -121,22 +132,157 @@ def do_scan(state, tank, scan_mode):
             if tile_type >= OBJECT_TYPE_TREE:
                 blocked_at[angle_offset] = dist
 
-    # Write results into the appropriate system variables
-    if found:
-        if scan_mode == 'enemy_tank':
-            tank.set_var('ENEMYX', found_x)
-            tank.set_var('ENEMYY', found_y)
-            tank.set_var('ENEMYDIST', best_dist)
-        elif scan_mode == 'closest_object':
-            tank.set_var('OBJX', found_x)
-            tank.set_var('OBJY', found_y)
-            tank.set_var('OBJDIST', best_dist)
-            tank.set_var('OBJTYPE', found_type)
-        elif scan_mode == 'enemy_hq':
-            tank.set_var('ENEMYHQX', found_x)
-            tank.set_var('ENEMYHQY', found_y)
-            tank.set_var('ENEMYHQDIST', best_dist)
-        state.idle_counter = 0
+    _commit_scan_result(state, tank, scan_mode, found, best_dist,
+                        found_y, found_x, found_type)
+
+
+# ================================================================
+# SCANTBL.DAT-DRIVEN SCAN
+# ================================================================
+
+def _commit_scan_result(state, tank, scan_mode, found, best_dist,
+                        found_y, found_x, found_type):
+    """Write scan results into the appropriate system variables."""
+    if not found:
+        return
+    if scan_mode == 'enemy_tank':
+        tank.set_var('ENEMYX', found_x)
+        tank.set_var('ENEMYY', found_y)
+        tank.set_var('ENEMYDIST', best_dist)
+    elif scan_mode == 'closest_object':
+        tank.set_var('OBJX', found_x)
+        tank.set_var('OBJY', found_y)
+        tank.set_var('OBJDIST', best_dist)
+        tank.set_var('OBJTYPE', found_type)
+    elif scan_mode == 'enemy_hq':
+        tank.set_var('ENEMYHQX', found_x)
+        tank.set_var('ENEMYHQY', found_y)
+        tank.set_var('ENEMYHQDIST', best_dist)
+    state.idle_counter = 0
+
+
+def _scantbl_tiles_in_step(left_y, left_x, right_y, right_x):
+    """Yield all tiles between (left) and (right) at one scan step.
+
+    Mirrors the inner walk loop in SIM_scan_walk_table from the binary:
+    starts at the left edge, advances y toward right_y and x toward
+    right_x one tile per iteration, yielding each (y, x) along the way.
+    """
+    yield left_y, left_x
+    y, x = left_y, left_x
+    while True:
+        if y < right_y:
+            y += 1
+        elif right_y < y:
+            y -= 1
+        if x < right_x:
+            x += 1
+        elif right_x < x:
+            x -= 1
+        yield y, x
+        if y == right_y and x == right_x:
+            return
+
+
+def _do_scan_table(state, tank, scan_mode):
+    """Walk a precomputed scan path from SCANTBL.DAT."""
+    angle = tank.get_var('SCANANGLE')
+    if angle < 0 or angle > 4:
+        # Out of range — treat as the simplified cone fallback.
+        return _do_scan_cone(state, tank, scan_mode)
+
+    direction = tank.get_var('SCANDIR') % 8
+    scantbl_dir = SCANTBL_DIR_MAP[direction]
+
+    scan_range = tank.get_var('SCANRANGE')
+    if tank.shield_up:
+        scan_range //= 2
+    if scan_range <= 0:
+        return
+
+    offsets, data = state.scan_table
+    start_offset = offsets[angle * 8 + scantbl_dir]
+
+    tank_y = tank.get_var('TANKY')
+    tank_x = tank.get_var('TANKX')
+
+    left_y = tank_y
+    left_x = tank_x
+    right_y = tank_y
+    right_x = tank_x
+    pos = start_offset
+
+    best_dist = 999
+    found = False
+    found_y = found_x = 0
+    found_type = 0
+
+    max_y = BATTLEFIELD_SIZE - 1
+    max_x = BATTLEFIELD_SIZE - 1
+
+    for step in range(1, scan_range + 1):
+        # JUMP marker: pattern restarts at start_offset + (byte & 0x0F)
+        if pos < len(data) and (data[pos] & 0xF0) == 0x80:
+            pos = start_offset + (data[pos] & 0x0F)
+        if pos + 4 > len(data):
+            break
+
+        left_y += data[pos]
+        left_x += data[pos + 1]
+        right_y += data[pos + 2]
+        right_x += data[pos + 3]
+        pos += 4
+
+        # Clip to battlefield (matches SIM_clip_to_battlefield from
+        # Scripts/SCANTBL_DAT_reader.py).
+        left_y = max(0, min(max_y, left_y))
+        left_x = max(0, min(max_x, left_x))
+        right_y = max(0, min(max_y, right_y))
+        right_x = max(0, min(max_x, right_x))
+
+        # Walk every tile inside the cone slab at this step.
+        for cy, cx in _scantbl_tiles_in_step(left_y, left_x, right_y, right_x):
+            tile_index = state.battlefield.get_tile_index(cy, cx)
+            tile_type = state.battlefield.get_type(cy, cx)
+
+            if scan_mode == 'enemy_tank':
+                if state.battlefield.is_occupied_by_tank(cy, cx):
+                    enemy_idx = state.find_tank_at(cy, cx)
+                    if (enemy_idx >= 0
+                            and enemy_idx < len(state.tanks)
+                            and state.tanks[enemy_idx].team != tank.team):
+                        if step < best_dist:
+                            best_dist = step
+                            found_y, found_x = cy, cx
+                            found = True
+            elif scan_mode == 'closest_object':
+                if tile_type != OBJECT_TYPE_NONE:
+                    if step < best_dist:
+                        best_dist = step
+                        found_y, found_x = cy, cx
+                        found_type = tile_type
+                        found = True
+            elif scan_mode == 'enemy_hq':
+                if tile_index in (TILE_HQ_PYRAMID, TILE_DAMAGED_HQ):
+                    owner = state.hq_team_at(cy, cx)
+                    if owner != tank.team and step < best_dist:
+                        best_dist = step
+                        found_y, found_x = cy, cx
+                        found = True
+
+        # Found at this step → done (later steps are farther away).
+        if found:
+            break
+
+        # Stop if both edges have walked off the same side of the map.
+        if (left_y == 0 and right_y == 0) or \
+           (left_x == 0 and right_x == 0) or \
+           (left_y == max_y and right_y == max_y) or \
+           (left_x == max_x and right_x == max_x):
+            break
+
+    _commit_scan_result(state, tank, scan_mode, found, best_dist,
+                        found_y, found_x, found_type)
 
 
 # ================================================================

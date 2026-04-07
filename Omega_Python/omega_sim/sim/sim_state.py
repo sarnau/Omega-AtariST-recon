@@ -21,7 +21,14 @@ class SimState:
       loses when all of its members are dead).
     """
 
-    def __init__(self, grid, tank_data_list, teams=None):
+    def __init__(self, grid, tank_data_list, teams=None, scan_table=None):
+        """Construct a battle.
+
+        scan_table: optional ``(offsets, scan_data)`` tuple loaded from
+        ``SCANTBL.DAT`` (see ``GameData.scantbl``). When supplied,
+        ``do_scan()`` walks the original game's precomputed line-of-sight
+        sweeps instead of falling back to the simplified 5-wide cone.
+        """
         self.battlefield = Battlefield(grid)
         self.tanks = []
         self.active_count = len(tank_data_list)
@@ -29,6 +36,9 @@ class SimState:
         self.toggle_flag = False
         self.tracked_tank = 0
         self.visual_events = []  # for rendering projectiles/explosions
+
+        # Optional precomputed scanner sweep table from SCANTBL.DAT.
+        self.scan_table = scan_table
 
         # CommLink state (see _handle_* methods in opcodes/special.py).
         # commlink_enabled is a set of tank indices that have had
