@@ -44,7 +44,20 @@ def read_var_or_value(tank):
 def write_var(tank, value):
     """Read a variable index from p-code and write a value to it."""
     b = read_byte(tank)
-    idx = b & 0x7F
+    write_var_at(tank, b, value)
+
+
+def write_var_at(tank, target_byte, value):
+    """Write ``value`` into the variable named by ``target_byte``.
+
+    The byte is interpreted the same way as ``read_var_or_value``: the
+    low 7 bits index the variable bank, with indices >= 0x30 referring
+    to system variables (which are stored at offset ``idx - 0x30`` in
+    the vars[] array). Used by op_set_var and op_set_var_plus/minus
+    where the target index is read first but the value isn't known
+    until later operands are consumed.
+    """
+    idx = target_byte & 0x7F
     if idx >= 0x30:
         tank.vars[idx - 0x30] = clamp(value, 0, 100)
     else:

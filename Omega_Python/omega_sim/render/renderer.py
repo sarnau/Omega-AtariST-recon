@@ -7,7 +7,6 @@ from PIL import Image
 
 from omega_sim.config import (
     PALETTE_RGB, TILE_SIZE, BATTLEFIELD_SIZE, SYSVAR,
-    SPRITE_TEAM1_BASE, SPRITE_TEAM2_BASE, SPRITE_DESTROYED_BASE,
     SPRITE_PROJECTILE_BASE, SPRITE_LASER_BASE, SPRITE_PLASMA_BASE,
     SPRITE_EXPLOSION, DIR_NAMES,
     TANK_CLASS_NAMES, WEAPON_NAMES, DRIVE_NAMES, SCANNER_NAMES,
@@ -158,39 +157,38 @@ class Renderer:
                         dst = sdl2.SDL_Rect(dx * ts * s, dy * ts * s, ts * s, ts * s)
                         sdl2.SDL_RenderFillRect(self.renderer, dst)
 
-        # Draw tanks
+        # Draw tanks. The original game (decomp lines 19159-19172) does
+        # NOT have separate team sprites in TANKS.TLB:
+        #   body sprites are at indices 0-7 (one per direction; N maps
+        #     to slot 7, NE to 0, E to 1, ..., NW to 6 — i.e.
+        #     ``(direction - 1) & 7``)
+        #   turret/gun sprites are at indices 8-15 with the same
+        #     remapping plus 8
+        #   indices 16-23 are MUZZLE-FLASH frames, not team-2 tanks —
+        #     drawing them as tank bodies is what produced the
+        #     "transmission wave" rendering bug.
+        # For team distinction we color-modulate the body texture per
+        # team since the original sprite is monochromatic.
         for i, t in enumerate(self.state.tanks):
             sx = (t.get_var('TANKX') - cam_x) * ts * s
             sy = (t.get_var('TANKY') - cam_y) * ts * s
             if not (0 <= sx < self.battle_w and 0 <= sy < self.battle_h):
                 continue
 
-            # TANKDIR is a raw byte (0..255). Mask to 8 directions
-            # before computing the sprite slot — see the panel-text
-            # block below for the same defensive normalization.
             tank_dir = t.get_var('TANKDIR') & 7
-            if t.is_dead:
-                sprite_idx = SPRITE_DESTROYED_BASE + (tank_dir % 4)
-            else:
-                base = SPRITE_TEAM1_BASE if t.team <= 1 else SPRITE_TEAM2_BASE
-                sprite_idx = base + tank_dir
+            scan_dir = t.get_var('SCANDIR') & 7
+            body_idx = (tank_dir - 1) & 7
+            turret_idx = ((scan_dir - 1) & 7) + 8
 
-            key = ('TANKS.TLB', sprite_idx)
-            if key in self.textures:
-                tex, _, (tw, th) = self.textures[key]
-                dst = sdl2.SDL_Rect(sx, sy, tw * s, th * s)
-                sdl2.SDL_RenderCopy(self.renderer, tex, None, dst)
-            else:
-                # Fallback: colored rectangle
-                if t.is_dead:
-                    r, g, b = (80, 80, 80)
-                elif t.team <= 1:
-                    r, g, b = (0, 200, 0)
-                else:
-                    r, g, b = (200, 0, 0)
-                sdl2.SDL_SetRenderDrawColor(self.renderer, r, g, b, 255)
-                dst = sdl2.SDL_Rect(sx + 2 * s, sy + 2 * s, 12 * s, 12 * s)
-                sdl2.SDL_RenderFillRect(self.renderer, dst)
+            tint = self._team_tint(t.team, t.is_dead)
+            self._draw_tank_sprite_or_fallback(
+                'TANKS.TLB', body_idx, sx, sy, ts, s, tint,
+                fallback_size=12,
+            )
+            self._draw_tank_sprite_or_fallback(
+                'TANKS.TLB', turret_idx, sx, sy, ts, s, tint,
+                fallback_size=8,
+            )
 
         # Draw visual events (projectiles, lasers, plasma, explosions).
         # Each event has a frame counter; the renderer derives an animation
@@ -202,6 +200,48 @@ class Renderer:
             if not (0 <= ex < self.battle_w and 0 <= ey < self.battle_h):
                 continue
             self._draw_visual_event(ev, ex, ey, ts, s)
+
+    # Per-team color tints applied via SDL_SetTextureColorMod when
+    # drawing tank body / turret sprites. The original Atari ST game
+    # didn't tint tanks; it overlaid a tank-number text. We tint
+    # because the test bench has no font setup. Cycles for >6 teams.
+    _TEAM_TINTS = (
+        (0, 255, 0),       # team 1: green
+        (255, 64, 64),     # team 2: red
+        (64, 200, 255),    # team 3: cyan
+        (255, 220, 0),     # team 4: yellow
+        (255, 0, 255),     # team 5: magenta
+        (255, 140, 0),     # team 6: orange
+    )
+    _DEAD_TINT = (96, 96, 96)
+
+    def _team_tint(self, team, is_dead):
+        if is_dead:
+            return self._DEAD_TINT
+        return self._TEAM_TINTS[(max(team, 1) - 1) % len(self._TEAM_TINTS)]
+
+    def _draw_tank_sprite_or_fallback(self, tlb, idx, sx, sy, ts, s,
+                                      tint, fallback_size):
+        """Draw a tank-related sprite (body, turret) with a tint, or
+        a fallback colored rectangle if the texture isn't loaded.
+
+        ``fallback_size`` is the side length of the fallback rect in
+        unscaled tile pixels (0..16). Body uses 12, turret 8.
+        """
+        key = (tlb, idx)
+        tex_entry = self.textures.get(key)
+        if tex_entry is not None:
+            tex, _, (tw, th) = tex_entry
+            sdl2.SDL_SetTextureColorMod(tex, *tint)
+            dst = sdl2.SDL_Rect(sx, sy, tw * s, th * s)
+            sdl2.SDL_RenderCopy(self.renderer, tex, None, dst)
+            sdl2.SDL_SetTextureColorMod(tex, 255, 255, 255)
+        else:
+            offset = (ts - fallback_size) // 2 * s
+            sdl2.SDL_SetRenderDrawColor(self.renderer, *tint, 255)
+            dst = sdl2.SDL_Rect(sx + offset, sy + offset,
+                                fallback_size * s, fallback_size * s)
+            sdl2.SDL_RenderFillRect(self.renderer, dst)
 
     def _visual_sprite_index(self, kind, direction):
         """Return the TANKS.TLB sprite index for a visual event."""

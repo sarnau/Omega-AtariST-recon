@@ -3,32 +3,59 @@
 import random
 
 from omega_sim.sim.opcodes._helpers import (
-    calc_distance, read_byte, read_var_or_value, write_var,
+    calc_distance, read_byte, read_var_or_value, write_var, write_var_at,
 )
 
 
 # ================================================================
 # VARIABLE ASSIGNMENT
 # ================================================================
+#
+# CRITICAL: NEW_SYN.DAT lists these opcodes with the target operand
+# FIRST, then the source operand(s). The byte stream for
+# ``UserVar5 = UserVar5 + 1`` is:
+#
+#     0x36                target_byte=0x85 source_byte=0x85 value_byte=0x01
+#     ^opcode             ^target var5    ^source var5    ^literal 1
+#
+# An earlier version of these handlers swapped the order, reading the
+# target byte first via read_var_or_value() (which dereferenced it as
+# a value) and the value byte last via write_var() (which interpreted
+# it as a target index). The result was that ``Set var = expr`` wrote
+# garbage into a totally unrelated variable, and ``UserVar5 += 1``
+# never incremented UserVar5 — which made every campaign tank's
+# scan-search loop run forever and the tanks stand still on the map.
 
 def op_set_var(state, tank):
-    """0x34: Set var = value."""
+    """0x34: {ASSIGNABLE} = {VARNUM}.
+
+    Bytes: ``target_byte source_byte``.
+    """
+    target_byte = read_byte(tank)
     val = read_var_or_value(tank)
-    write_var(tank, val)
+    write_var_at(tank, target_byte, val)
 
 
 def op_set_var_plus(state, tank):
-    """0x36: Set var = varA + varB."""
-    a = read_var_or_value(tank)
-    b = read_var_or_value(tank)
-    write_var(tank, (a + b) & 0xFF)
+    """0x36: {ASSIGNABLE} = {VAR} + {VARNUM}.
+
+    Bytes: ``target_byte source_byte value_byte``.
+    """
+    target_byte = read_byte(tank)
+    source = read_var_or_value(tank)
+    value = read_var_or_value(tank)
+    write_var_at(tank, target_byte, (source + value) & 0xFF)
 
 
 def op_set_var_minus(state, tank):
-    """0x37: Set var = varA - varB."""
-    a = read_var_or_value(tank)
-    b = read_var_or_value(tank)
-    write_var(tank, max(0, a - b))
+    """0x37: {ASSIGNABLE} = {VAR} - {VARNUM}.
+
+    Bytes: ``target_byte source_byte value_byte``.
+    """
+    target_byte = read_byte(tank)
+    source = read_var_or_value(tank)
+    value = read_var_or_value(tank)
+    write_var_at(tank, target_byte, max(0, source - value))
 
 
 # ================================================================
