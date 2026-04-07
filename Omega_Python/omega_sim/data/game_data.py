@@ -39,6 +39,24 @@ class GameData:
                 return os.path.join(self.disk_path, f)
         return None
 
+    def _find_file_with_user_fallback(self, name):
+        """Like ``_find_file`` but also searches the USER/ subdirectory.
+
+        The original game stored player-authored content (custom tanks,
+        battlefields, .SIM line-ups) under USER/ on the player's ID disk.
+        Several pre-built scenarios reference USER/ files (for example
+        ORIENTAT.SIM ships VIPER tanks that live in disk/USER/VIPER.TNK).
+        """
+        path = self._find_file(name)
+        if path is not None:
+            return path
+        user_dir = os.path.join(self.disk_path, 'USER')
+        if os.path.isdir(user_dir):
+            for f in os.listdir(user_dir):
+                if f.upper() == name.upper():
+                    return os.path.join(user_dir, f)
+        return None
+
     def _load_all(self, load_assets=True):
         """Load all shared game data at startup."""
         if load_assets:
@@ -90,35 +108,30 @@ class GameData:
                 print(f'  Loaded {btx_name}: {len(getattr(self, attr))} strings')
 
     def load_tank(self, name):
-        """Load a .TN tank file by name (without extension)."""
+        """Load a .TN/.TNK tank file by name (without extension).
+
+        Falls back to USER/ where player-authored tanks are stored.
+        """
         for ext in ['.TN', '.TNK']:
-            path = self._find_file(name + ext)
+            path = self._find_file_with_user_fallback(name + ext)
             if path:
                 return load_tank(path)
         raise FileNotFoundError(f'Tank file not found: {name}')
 
     def load_battlefield(self, name):
-        """Load a .FL battlefield file by name (without extension)."""
+        """Load a .FL/.FLD battlefield file by name (without extension).
+
+        Falls back to USER/ where player-authored battlefields live.
+        """
         for ext in ['.FL', '.FLD']:
-            path = self._find_file(name + ext)
+            path = self._find_file_with_user_fallback(name + ext)
             if path:
                 return load_battlefield(path)
         raise FileNotFoundError(f'Battlefield file not found: {name}')
 
     def load_sim(self, name):
-        """Load a .SIM simulation configuration file by name.
-
-        Looks first in the disk root, then under USER/ where the original
-        game stored player-saved configurations (e.g. ORIENTAT.SIM).
-        """
-        path = self._find_file(name + '.SIM')
-        if path is None:
-            user_dir = os.path.join(self.disk_path, 'USER')
-            if os.path.isdir(user_dir):
-                for f in os.listdir(user_dir):
-                    if f.upper() == (name + '.SIM').upper():
-                        path = os.path.join(user_dir, f)
-                        break
+        """Load a .SIM simulation configuration file by name."""
+        path = self._find_file_with_user_fallback(name + '.SIM')
         if path is None:
             raise FileNotFoundError(f'.SIM file not found: {name}')
         return load_sim(path)

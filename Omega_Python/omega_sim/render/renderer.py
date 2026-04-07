@@ -217,28 +217,47 @@ class Renderer:
                 dst = sdl2.SDL_Rect(gx * s, gy * s, s, s)
                 sdl2.SDL_RenderFillRect(self.renderer, dst)
 
-        # Draw tanks as bright dots
-        for i, t in enumerate(self.state.tanks):
+        # Draw tanks as bright dots, color-coded by team
+        team_colors = [
+            (0, 255, 0),     # team 1: green
+            (255, 0, 0),     # team 2: red
+            (0, 200, 255),   # team 3: cyan
+            (255, 220, 0),   # team 4: yellow
+            (255, 0, 255),   # team 5: magenta
+            (255, 140, 0),   # team 6+: orange
+        ]
+        for t in self.state.tanks:
             if t.is_dead:
                 continue
             tx = t.get_var('TANKX') * s
             ty = t.get_var('TANKY') * s
-            if t.team <= 1:
-                sdl2.SDL_SetRenderDrawColor(self.renderer, 0, 255, 0, 255)
-            else:
-                sdl2.SDL_SetRenderDrawColor(self.renderer, 255, 0, 0, 255)
+            color = team_colors[(t.team - 1) % len(team_colors)] if t.team > 0 \
+                else (200, 200, 200)
+            sdl2.SDL_SetRenderDrawColor(self.renderer, *color, 255)
             dst = sdl2.SDL_Rect(tx, ty, s * 2, s * 2)
             sdl2.SDL_RenderFillRect(self.renderer, dst)
 
     def _draw_debug_panel(self):
-        """Draw the debug information panel on the right side."""
+        """Draw the debug information panel on the right side.
+
+        With more than two tanks the panel switches to a hybrid layout:
+        the currently tracked tank gets the full readout (≈210 px), and
+        every other tank gets a compact one-row summary (name + team
+        color + alive/dead + fuel + total damage). Press TAB in-game to
+        cycle which tank gets the detail view.
+        """
         x0 = self.battle_w
         sdl2.SDL_SetRenderDrawColor(self.renderer, 20, 20, 30, 255)
         dst = sdl2.SDL_Rect(x0, 0, PANEL_W, self.win_h)
         sdl2.SDL_RenderFillRect(self.renderer, dst)
 
         y = 8
+        compact_others = len(self.state.tanks) > 2
         for i, tank in enumerate(self.state.tanks):
+            if compact_others and i != self.state.tracked_tank:
+                self._draw_tank_compact(tank, x0, y)
+                y += 18
+                continue
             # Highlight tracked tank
             if i == self.state.tracked_tank:
                 sdl2.SDL_SetRenderDrawColor(self.renderer, 40, 40, 60, 255)
@@ -308,10 +327,46 @@ class Renderer:
                                 x0 + 8, y, (255, 255, 100))
             y += 20
 
-        # Active count at bottom
-        self._draw_text(f'Active: {self.state.active_count}/{len(self.state.tanks)}  '
-                        f'Idle: {self.state.idle_counter}',
-                        x0 + 8, self.win_h - 20, (150, 150, 150))
+        # Active count + alive teams at bottom
+        alive = self.state.alive_teams()
+        self._draw_text(
+            f'Active: {self.state.active_count}/{len(self.state.tanks)}  '
+            f'Teams alive: {len(alive)}  Idle: {self.state.idle_counter}',
+            x0 + 8, self.win_h - 20, (150, 150, 150),
+        )
+
+    def _draw_tank_compact(self, tank, x0, y):
+        """One-row compact summary used when there are more than two tanks."""
+        if tank.is_dead:
+            color = (120, 120, 120)
+            label = f'{tank.name} [t{tank.team}] DEAD'
+        else:
+            # Two-team palette: green for team 1, red for team 2,
+            # cyan for everything else.
+            if tank.team == 1:
+                color = (80, 220, 80)
+            elif tank.team == 2:
+                color = (220, 80, 80)
+            else:
+                color = (80, 200, 220)
+            label = f'{tank.name} [t{tank.team}]'
+
+        self._draw_text(label, x0 + 8, y, color)
+
+        if tank.is_dead:
+            return
+
+        fuel = tank.get_var('FUELLEVEL')
+        total_dmg = (
+            tank.get_var('ARMORDAMAGE') + tank.get_var('INTDAMAGE')
+            + tank.get_var('TREADDAMAGE') + tank.get_var('SCANDAMAGE')
+            + tank.get_var('WEAPDAMAGE')
+        )
+        # Average damage across the 5 subsystems → 0..100
+        avg_dmg = total_dmg // 5
+        # Two compact bars on the right edge of the panel
+        self._draw_bar(x0 + 170, y, 70, fuel, (0, 180, 255))
+        self._draw_bar(x0 + 250, y, 70, avg_dmg, (255, 80, 80))
 
     def _draw_text(self, text, x, y, color=(255, 255, 255)):
         """Draw text using font glyphs or SDL2 fallback."""

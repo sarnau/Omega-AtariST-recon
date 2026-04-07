@@ -1,49 +1,126 @@
 #!/usr/bin/env python3
 """OMEGA Battle Simulator — Python + PySDL2 rebuild.
 
-Usage:
-    python main.py --disk-path ./omega_disk --tank1 OGRE --tank2 EIDOLON --battlefield AUSTIN
+Two ways to start a battle:
+
+1. Ad-hoc 1v1 / N-tank line-up:
+
+       python main.py --disk-path ./disk \
+           --tank1 OGRE --tank2 EIDOLON \
+           [--tank3 PANDA --tank4 MIRAGE ...] \
+           --battlefield AUSTIN
+
+2. Load a .SIM simulation configuration file (the format the original
+   game saved its battle line-ups in):
+
+       python main.py --disk-path ./disk --sim ORIENTAT
 """
 
 import argparse
-import sys
 import os
+import sys
 
 # Add project root to path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from omega_sim.data.game_data import GameData
+from omega_sim.render.renderer import Renderer
 from omega_sim.sim.sim_state import SimState
 from omega_sim.sim.vm import run_one_tick
-from omega_sim.render.renderer import Renderer
+
+
+_DEFAULT_DISK = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'disk')
 
 
 def parse_args():
     p = argparse.ArgumentParser(description='OMEGA Battle Simulator')
-    p.add_argument('--disk-path', required=True, help='Path to folder containing game files (TLB, TN, FL, etc.)')
-    p.add_argument('--tank1', required=True, help='Name of first tank file (without .TN extension)')
-    p.add_argument('--tank2', required=True, help='Name of second tank file (without .TN extension)')
-    p.add_argument('--battlefield', default='AUSTIN', help='Battlefield name (without .FL extension)')
-    p.add_argument('--speed', type=int, default=5, help='Ticks per frame (1=slow, 20=fast)')
+    p.add_argument('--disk-path', default=_DEFAULT_DISK,
+                   help='Path to folder containing game files (default: ./disk)')
+    p.add_argument('--sim',
+                   help='Load a .SIM simulation configuration file '
+                        '(mutually exclusive with --tankN/--battlefield)')
+    p.add_argument('--tank1', help='Name of first tank file (without .TN extension)')
+    p.add_argument('--tank2', help='Name of second tank file (without .TN extension)')
+    p.add_argument('--tank3', help='(optional) third tank for an ad-hoc N-tank battle')
+    p.add_argument('--tank4', help='(optional) fourth tank')
+    p.add_argument('--tank5', help='(optional) fifth tank')
+    p.add_argument('--tank6', help='(optional) sixth tank')
+    p.add_argument('--tank7', help='(optional) seventh tank')
+    p.add_argument('--tank8', help='(optional) eighth tank')
+    p.add_argument('--teams',
+                   help='Comma-separated team numbers parallel to --tankN '
+                        '(e.g. "1,1,2,2"). 0 = free-for-all. '
+                        'Defaults to free-for-all when omitted.')
+    p.add_argument('--battlefield', default='AUSTIN',
+                   help='Battlefield name (without .FL extension)')
+    p.add_argument('--speed', type=int, default=5,
+                   help='Ticks per frame (1=slow, 20=fast)')
     p.add_argument('--scale', type=int, default=3, help='Display scale factor (1-5)')
     return p.parse_args()
+
+
+def _resolve_battle_setup(args, game_data):
+    """Resolve CLI args into ``(tank_data_list, teams, battlefield_name)``."""
+    if args.sim:
+        sim = game_data.load_sim(args.sim)
+        names = sim.active_tank_names()
+        teams = [t for t, _order in sim.tank_teams[:sim.number_of_tanks]]
+        battlefield_name = sim.battlefield_name
+        print(f'Loaded {args.sim}.SIM: {sim.number_of_tanks} tank(s), '
+              f'battlefield={battlefield_name}, battles={sim.number_of_battles}')
+        if not names:
+            raise SystemExit(f'.SIM {args.sim!r} declares no tanks')
+        if not battlefield_name:
+            raise SystemExit(f'.SIM {args.sim!r} has no battlefield')
+        tank_data_list = [game_data.load_tank(name) for name in names]
+        return tank_data_list, teams, battlefield_name
+
+    # Ad-hoc tankN line-up
+    tank_names = []
+    for i in range(1, 9):
+        v = getattr(args, f'tank{i}', None)
+        if v:
+            tank_names.append(v)
+    if len(tank_names) < 2:
+        raise SystemExit('At least two tanks are required (use --tank1 --tank2 '
+                         'or --sim NAME)')
+
+    if args.teams:
+        team_strings = args.teams.split(',')
+        if len(team_strings) != len(tank_names):
+            raise SystemExit(
+                f'--teams has {len(team_strings)} entries but {len(tank_names)} '
+                f'tanks were specified'
+            )
+        teams = [int(t) for t in team_strings]
+    else:
+        teams = [0] * len(tank_names)  # free-for-all
+
+    tank_data_list = [game_data.load_tank(n) for n in tank_names]
+    return tank_data_list, teams, args.battlefield
 
 
 def main():
     args = parse_args()
 
+    if args.sim and (args.tank1 or args.tank2 or args.teams):
+        raise SystemExit('--sim is mutually exclusive with --tankN / --teams')
+
     print(f'Loading game data from {args.disk_path}...')
     game_data = GameData(args.disk_path)
 
-    print(f'Loading tanks: {args.tank1} vs {args.tank2}')
-    tank1_data = game_data.load_tank(args.tank1)
-    tank2_data = game_data.load_tank(args.tank2)
+    tank_data_list, teams, battlefield_name = _resolve_battle_setup(args, game_data)
 
-    print(f'Loading battlefield: {args.battlefield}')
-    battlefield = game_data.load_battlefield(args.battlefield)
+    print(f'Loading battlefield: {battlefield_name}')
+    battlefield = game_data.load_battlefield(battlefield_name)
+
+    tank_summary = ', '.join(
+        f'{td.name}(t{teams[i] or i + 1})' for i, td in enumerate(tank_data_list)
+    )
+    print(f'Tanks: {tank_summary}')
 
     print('Initializing simulation...')
-    state = SimState(battlefield, [tank1_data, tank2_data])
+    state = SimState(battlefield, tank_data_list, teams=teams)
 
     print('Starting renderer...')
     renderer = Renderer(game_data, state, scale=args.scale)
@@ -56,7 +133,6 @@ def main():
     print('Battle starting! Controls: SPACE=pause, TAB=switch view, +/-=speed, ESC=quit')
 
     while running:
-        # Handle input
         for event_type, event_data in renderer.poll_events():
             if event_type == 'QUIT':
                 running = False
@@ -77,23 +153,21 @@ def main():
                 elif key == 'S':
                     renderer.toggle_satellite()
 
-        # Run simulation
         if not paused and not battle_over:
             for _ in range(ticks_per_frame):
                 run_one_tick(state)
-                if state.active_count <= 1:
+                winner_team = state.battle_winner()
+                if winner_team != 0:
                     battle_over = True
-                    winner = None
-                    for t in state.tanks:
-                        if not t.is_dead:
-                            winner = t.name
-                    if winner:
-                        print(f'\n=== BATTLE OVER === Winner: {winner}')
+                    if winner_team < 0:
+                        print('\n=== BATTLE OVER === Draw!')
                     else:
-                        print(f'\n=== BATTLE OVER === Draw!')
+                        survivors = [t.name for t in state.tanks
+                                     if not t.is_dead and t.team == winner_team]
+                        print(f'\n=== BATTLE OVER === Winning team {winner_team}: '
+                              f'{", ".join(survivors)}')
                     break
 
-        # Render
         renderer.draw_frame()
         renderer.present()
         renderer.delay(16)  # ~60 FPS
