@@ -151,45 +151,27 @@ class FireWeaponQueueTest(unittest.TestCase):
 
 
 class SpriteIndexTest(unittest.TestCase):
-    """The renderer's sprite-index helper is a pure function — we
-    duplicate its logic here so we can verify it without instantiating
-    the SDL2-dependent renderer."""
+    """All visual event kinds map to SPRITE_EXPLOSION.
+
+    TANKS.TLB indices 24..43 are per-weapon animation frames keyed
+    by sub-pixel screen position, NOT directional sprites. The
+    canonical SIM_projectile_blt_to_screen (decomp 18672) computes
+    the index as ``(x & 3) * 5 + itemIndex + 24``, picking a frame
+    from a 4-bank x 5-frame animation grid. Our simpler model can't
+    do per-pixel projectile animation, so every visual event uses
+    the explosion sprite (index 44, non-directional). The fallback
+    colored rect (when the texture isn't loaded) is what visually
+    distinguishes the weapon types.
+    """
 
     def _index(self, kind, direction):
         # Inlined from Renderer._visual_sprite_index
-        if kind == 'explosion':
-            return SPRITE_EXPLOSION
-        if kind == 'projectile':
-            return SPRITE_PROJECTILE_BASE + (direction & 7)
-        if kind == 'laser':
-            return SPRITE_LASER_BASE + (direction & 7)
-        if kind == 'plasma':
-            return SPRITE_PLASMA_BASE + ((direction >> 1) & 3)
         return SPRITE_EXPLOSION
 
-    def test_explosion_constant(self):
-        for d in range(8):
-            self.assertEqual(self._index('explosion', d), SPRITE_EXPLOSION)
-
-    def test_projectile_per_direction(self):
-        for d in range(8):
-            self.assertEqual(self._index('projectile', d),
-                             SPRITE_PROJECTILE_BASE + d)
-
-    def test_laser_per_direction(self):
-        for d in range(8):
-            self.assertEqual(self._index('laser', d),
-                             SPRITE_LASER_BASE + d)
-
-    def test_plasma_collapses_to_4_directions(self):
-        # 8 input directions map to 4 plasma sprites (0..3)
-        for d in range(8):
-            idx = self._index('plasma', d)
-            self.assertGreaterEqual(idx, SPRITE_PLASMA_BASE)
-            self.assertLessEqual(idx, SPRITE_PLASMA_BASE + 3)
-
-    def test_unknown_kind_falls_back_to_explosion(self):
-        self.assertEqual(self._index('flash', 0), SPRITE_EXPLOSION)
+    def test_all_kinds_map_to_explosion(self):
+        for kind in ('explosion', 'projectile', 'laser', 'plasma', 'flash'):
+            for d in range(8):
+                self.assertEqual(self._index(kind, d), SPRITE_EXPLOSION)
 
 
 if __name__ == '__main__':

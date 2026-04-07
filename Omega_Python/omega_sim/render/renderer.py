@@ -7,7 +7,6 @@ from PIL import Image
 
 from omega_sim.config import (
     PALETTE_RGB, TILE_SIZE, BATTLEFIELD_SIZE, SYSVAR,
-    SPRITE_PROJECTILE_BASE, SPRITE_LASER_BASE, SPRITE_PLASMA_BASE,
     SPRITE_EXPLOSION, DIR_NAMES,
     TANK_CLASS_NAMES, WEAPON_NAMES, DRIVE_NAMES, SCANNER_NAMES,
 )
@@ -268,18 +267,28 @@ class Renderer:
             sdl2.SDL_RenderFillRect(self.renderer, dst)
 
     def _visual_sprite_index(self, kind, direction):
-        """Return the TANKS.TLB sprite index for a visual event."""
-        if kind == 'explosion':
-            return SPRITE_EXPLOSION
-        if kind == 'projectile':
-            return SPRITE_PROJECTILE_BASE + (direction & 7)
-        if kind == 'laser':
-            return SPRITE_LASER_BASE + (direction & 7)
-        if kind == 'plasma':
-            # Plasma only has 4 directional variants in TANKS.TLB
-            # (indices 40..43); collapse 8 dirs to 4.
-            return SPRITE_PLASMA_BASE + ((direction >> 1) & 3)
-        return SPRITE_EXPLOSION  # unknown -> explosion fallback
+        """Return the TANKS.TLB sprite index for a visual event.
+
+        WARNING: TANKS.TLB indices 24..43 are NOT directional projectile
+        sprites — they're per-weapon animation frames keyed by sub-pixel
+        screen position. The canonical SIM_projectile_blt_to_screen
+        (decomp 18672) computes the index as
+        ``(x & 3) * 5 + itemIndex + 24`` where itemIndex is per-weapon
+        and the (x & 3) factor selects an animation frame from a 4-bank
+        x 5-frame grid. There's no direction-indexed sprite layout to
+        match here; the original game animates the projectile pixel by
+        pixel.
+
+        Our simpler model just queues a single visual event at the
+        trace endpoint, so trying to pick a 'directional' sprite from
+        the projectile bank produces a wrong-direction-looking sprite
+        no matter what offset we use. The cleanest fix: render every
+        projectile / laser / plasma event with the explosion sprite,
+        which is non-directional and always renders correctly. The
+        per-kind colored fallback (when the texture isn't loaded) is
+        what visually distinguishes the weapon types.
+        """
+        return SPRITE_EXPLOSION
 
     def _draw_visual_event(self, ev, ex, ey, ts, s):
         kind = ev['type']
