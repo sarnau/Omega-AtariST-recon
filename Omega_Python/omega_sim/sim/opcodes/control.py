@@ -63,36 +63,62 @@ def op_set_var_minus(state, tank):
 # ================================================================
 
 def op_branch_to(state, tank):
-    """0x40: Branch to label (unconditional jump)."""
+    """0x31: BRANCH TO {LABEL}.
+
+    Mirrors SIM_OPCODE_31_GOTO from OMEGA.PRG (decomp line 14425):
+
+        destAddr = read_label()
+        if (destAddr & 0x8000) == 0:
+            PC = pcode + destAddr   # plain jump
+        else:
+            SIM_OPCODE_DO(destAddr)  # push and jump
+
+    Bit 15 of the encoded label decides whether to push the return
+    address onto the call stack. The actual jump target is the
+    lower 15 bits of the label.
+    """
+    from omega_sim.sim.opcodes._helpers import _do_push
     hi = read_byte(tank)
     lo = read_byte(tank)
-    target = ((hi & 0x3F) << 8) | lo
+    target = ((hi & 0x7F) << 8) | lo
+    if hi & 0x80:
+        _do_push(tank)
     tank.pc = target
 
 
 def op_do_gosub(state, tank):
-    """0x41: Do/Gosub — call subroutine."""
+    """0x32: DO {LABEL}.
+
+    Mirrors SIM_OPCODE_32_DO (decomp line 14413): unconditionally
+    pushes the return address (with circular ring overflow) and
+    jumps to the lower 15 bits of the label.
+    """
+    from omega_sim.sim.opcodes._helpers import _do_push
     hi = read_byte(tank)
     lo = read_byte(tank)
-    target = ((hi & 0x3F) << 8) | lo
-    if len(tank.call_stack) < 8:
-        tank.call_stack.append(tank.pc)
+    target = ((hi & 0x7F) << 8) | lo
+    _do_push(tank)
     tank.pc = target
 
 
 def op_resume(state, tank):
-    """0x42: Resume/Return from subroutine."""
+    """0x00 / 0x33: RESUME — pop the call stack and return.
+
+    Mirrors SIM_OPCODE_00_RESUME / SIM_OPCODE_33_RETURN (decomp
+    lines 15554 / 15542). Pops only if the stack is non-empty;
+    otherwise it's a no-op (the canonical doesn't reset PC).
+    """
     if tank.call_stack:
         tank.pc = tank.call_stack.pop()
 
 
 def op_goto(state, tank):
-    """0x50: Goto (same as branch_to)."""
+    """0x50: alias for branch_to."""
     op_branch_to(state, tank)
 
 
 def op_gosub(state, tank):
-    """0x51: Gosub (same as do_gosub)."""
+    """0x51: alias for do_gosub."""
     op_do_gosub(state, tank)
 
 

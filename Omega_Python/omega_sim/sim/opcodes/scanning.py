@@ -27,12 +27,14 @@ from omega_sim.sim.opcodes._helpers import (
 # CORE SCAN
 # ================================================================
 
-# Mapping of scan_mode -> the var-prefix used by the original game's
-# SIM_tank_scan. Each scan kind writes its result into a quartet of
-# variables (TYPE, DIST, Y, X) which are zeroed at the start of every
-# scan call so a no-find leaves them all 0.
+# Mapping of scan_mode -> (TYPE, DIST, Y, X) variable names. Each
+# scan kind writes its result into a quartet of variables that are
+# zeroed at the start of every scan call so a no-find leaves them
+# all 0. The TYPE variable is what op_if_*_found / op_if_*_not_found
+# check (NOT the DIST var). Verified against the canonical
+# SIM_tank_scan in OMEGA.PRG (decomp line 13957-13961).
 _SCAN_RESULT_VARS = {
-    'enemy_tank': ('OBJTYPE', 'ENEMYDIST', 'ENEMYY', 'ENEMYX'),
+    'enemy_tank': ('ENEMYTYPE', 'ENEMYDIST', 'ENEMYY', 'ENEMYX'),
     'closest_object': ('OBJTYPE', 'OBJDIST', 'OBJY', 'OBJX'),
     'enemy_hq': (None, 'ENEMYHQDIST', 'ENEMYHQY', 'ENEMYHQX'),
     'obstacle_at_xy': ('OBSTACLETYPE', 'OBSTACLEDIST', 'OBSTACLEY', 'OBSTACLEX'),
@@ -139,6 +141,10 @@ def _do_scan_cone(state, tank, scan_mode):
                     if dist < best_dist:
                         best_dist = dist
                         found_y, found_x = cy, cx
+                        # ENEMYTYPE = tank index | 0x80, mirrors
+                        # SIM_tank_scan line 14074:
+                        # varIndex2 = (char)tile + OBJECT_TYPE_LOST_LOCK
+                        found_type = enemy_idx | 0x80
                         found = True
                 # Tanks always block further LOS in this cone slot
                 blocked_at[angle_offset] = dist
@@ -188,13 +194,24 @@ def _do_scan_cone(state, tank, scan_mode):
 
 def _commit_scan_result(state, tank, scan_mode, found, best_dist,
                         found_y, found_x, found_type):
-    """Write scan results into the appropriate system variables."""
+    """Write scan results into the appropriate system variables.
+
+    The found_type semantics depend on scan_mode:
+    - enemy_tank: tank index | 0x80 (high bit indicates 'tank',
+      mirrors SIM_tank_scan line 14074:
+      ``varIndex2 = (char)tile + OBJECT_TYPE_LOST_LOCK``)
+    - closest_object: TILE_TO_TYPE[tile_index] (e.g. WATER, TREE,
+      BUILDING)
+    - enemy_hq: not stored (no TYPE field for HQ)
+    - obstacle_at_*: TILE_TO_TYPE[tile_index]
+    """
     if not found:
         return
     if scan_mode == 'enemy_tank':
         tank.set_var('ENEMYX', found_x)
         tank.set_var('ENEMYY', found_y)
         tank.set_var('ENEMYDIST', best_dist)
+        tank.set_var('ENEMYTYPE', found_type)
     elif scan_mode == 'closest_object':
         tank.set_var('OBJX', found_x)
         tank.set_var('OBJY', found_y)
@@ -204,6 +221,12 @@ def _commit_scan_result(state, tank, scan_mode, found, best_dist,
         tank.set_var('ENEMYHQX', found_x)
         tank.set_var('ENEMYHQY', found_y)
         tank.set_var('ENEMYHQDIST', best_dist)
+    elif scan_mode in ('obstacle_at_xy', 'obstacle_at_tank_dir',
+                       'obstacle_at_scanner_dir'):
+        tank.set_var('OBSTACLEX', found_x)
+        tank.set_var('OBSTACLEY', found_y)
+        tank.set_var('OBSTACLEDIST', best_dist)
+        tank.set_var('OBSTACLETYPE', found_type)
     state.idle_counter = 0
 
 
@@ -310,6 +333,8 @@ def _do_scan_table(state, tank, scan_mode):
                         if cheby < best_dist:
                             best_dist = cheby
                             found_y, found_x = cy, cx
+                            # ENEMYTYPE = enemy_idx | 0x80
+                            found_type = enemy_idx | 0x80
                             found = True
             elif scan_mode == 'closest_object':
                 if tile_type != OBJECT_TYPE_NONE:

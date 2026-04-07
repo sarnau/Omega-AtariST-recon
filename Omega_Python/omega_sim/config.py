@@ -209,38 +209,51 @@ DIR_DX = [0, 1, 1, 1, 0, -1, -1, -1]
 # ================================================================
 # SYSTEM VARIABLES
 # ================================================================
-# 51 system variables, indexed 0x00-0x3B in the tank variable array.
-# P-code encodes system vars as (index + 0x30) with bit 7 set.
+# Layout taken from the canonical TANK_SIMULATOR_VARS struct in
+# OMEGA.PRG.1.h (line 538) — the slot-by-slot order matters because
+# the p-code disassembler reads byte ``0x80 + N`` for ``N >= 0x30``
+# as ``SYSTEM_VARIABLES[N - 0x30]``. Earlier revisions had two
+# scrambled slots (0x02/0x03 swapped, 0x0C named LOCKEDSTATE instead
+# of ENEMYTYPE, 0x1B/0x28 mislabeled) which made several CCL
+# conditionals always return false — most visibly,
+# ``IF ENEMY TANK WAS NOT FOUND THEN ...`` checks ENEMYTYPE, and a
+# tank that "found nothing" was being told the enemy was found.
 SYSVAR = {
-    0x00: 'SCANMODE',       0x01: 'SCANDIR',        0x02: 'SCANANGLE',
-    0x03: 'SCANRANGE',      0x04: 'SCANDAMAGE',     0x05: 'OBJX',
+    0x00: 'PADDING0',       0x01: 'SCANDIR',        0x02: 'SCANRANGE',
+    0x03: 'SCANANGLE',      0x04: 'SCANDAMAGE',     0x05: 'OBJX',
     0x06: 'OBJY',           0x07: 'OBJDIST',        0x08: 'OBJTYPE',
     0x09: 'ENEMYX',         0x0A: 'ENEMYY',         0x0B: 'ENEMYDIST',
-    0x0C: 'LOCKEDSTATE',    0x0D: 'OBSTACLEX',      0x0E: 'OBSTACLEY',
+    0x0C: 'ENEMYTYPE',      0x0D: 'OBSTACLEX',      0x0E: 'OBSTACLEY',
     0x0F: 'OBSTACLEDIST',   0x10: 'OBSTACLETYPE',   0x11: 'INTDAMAGE',
     0x12: 'FUELLEVEL',      0x13: 'TANKDIR',        0x14: 'TANKDESTX',
     0x15: 'TANKDESTY',      0x16: 'TANKX',          0x17: 'TANKY',
     0x18: 'TREADDAMAGE',    0x19: 'ARMORDAMAGE',    0x1A: 'TANKNUM',
-    0x1B: 'KEEPVAL',        0x1C: 'WEAPDAMAGE',     0x1D: 'ALLYX',
+    0x1B: 'TANKWEAPON',     0x1C: 'WEAPDAMAGE',     0x1D: 'ALLYX',
     0x1E: 'ALLYY',          0x1F: 'ALLYDIST',       0x20: 'ALLYDIR',
     0x21: 'ALLYENEMYX',     0x22: 'ALLYENEMYY',     0x23: 'ALLYENEMYDIST',
     0x24: 'ALLYENEMYDIR',   0x25: 'KITSLEFT',       0x26: 'REMOTESLEFT',
-    0x27: 'ALLYCODE',       0x28: 'ISDEAD',         0x29: 'XYDIST',
+    0x27: 'ALLYCODE',       0x28: 'KEEPVAL',        0x29: 'XYDIST',
     0x2A: 'ENEMYHQX',       0x2B: 'ENEMYHQY',       0x2C: 'ENEMYHQDIST',
     0x2D: 'RANDOMNUM',      0x2E: 'COPYNUM',        0x2F: 'ALLYNUM',
     0x30: 'COPYX',          0x31: 'COPYY',          0x32: 'COPYDIST',
     0x33: 'COPYDIR',        0x34: 'COPYENEMYX',     0x35: 'COPYENEMYY',
     0x36: 'COPYENEMYDIST',  0x37: 'COPYENEMYDIR',   0x38: 'COPYCODE',
-    0x39: 'ALLYHQX',        0x3A: 'ALLYHQY',        0x3B: 'SHIELDUP',
+    0x39: 'ALLYHQX',        0x3A: 'ALLYHQY',        0x3B: 'LOCKEDSTATE',
+    # The struct has additional system variables past 0x3B that the
+    # VM uses internally but the p-code byte stream cannot directly
+    # address (the encoding only handles indices < 0x3C). They live
+    # in the same vars[] array, accessed via the named API only.
+    0x3C: 'SHIELDUP',
+    0x3D: 'ISDEAD',
+    0x3E: 'GUNDIR',
+    0x3F: 'SCANMODE',
 }
-# Internal vars not exposed to CCL but used by the VM:
-# SCANMODE, SCANANGLE, SCANRANGE, LOCKEDSTATE, TANKDESTX, TANKDESTY,
-# KEEPVAL, ISDEAD, SHIELDUP
-
 # Total variable array size
-VAR_COUNT = 0x3C  # 60 entries (0x00-0x3B)
-# User variables occupy indices 0x00-0x2F (48 vars) when accessed via p-code
-# System variables are at p-code index 0x30+ which maps to var array index (pcode_idx - 0x30)
+VAR_COUNT = 0x40  # 64 entries (0x00-0x3F)
+# User variables (programVars[]) live in tank.user_vars, NOT in
+# tank.vars. P-code byte stream encoding splits at 0x30:
+#   0x80..0xAF -> user_vars[N]   (N = 0..0x2F)
+#   0xB0..0xEB -> vars[N - 0x30]  (system var, N >= 0x30)
 USER_VAR_MAX = 0x30
 
 # ================================================================

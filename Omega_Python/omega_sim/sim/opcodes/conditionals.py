@@ -149,33 +149,60 @@ def op_if_obstruction_ally_hq(state, tank):
 # ================================================================
 
 def op_if_enemy_found(state, tank):
-    """0x3B: If enemy tank was found (by scan) then branch."""
-    do_branch(tank, tank.get_var('ENEMYDIST') > 0)
+    """0x3B: If enemy tank was found (by scan) then branch.
+
+    Mirrors SIM_OPCODE_3B in OMEGA.PRG (decomp line 15033):
+    ``SIM_OPCODE_IF(ENEMYTYPE)``. The check is on the ENEMYTYPE
+    system variable (sysvar slot 0x0C), NOT on ENEMYDIST. ENEMYDIST
+    can be zero even when the scan found an enemy at distance 0
+    (theoretical edge case), and ENEMYTYPE is what SIM_tank_scan
+    actually clears+sets to track 'has the latest scan found an
+    enemy?'.
+    """
+    do_branch(tank, tank.get_var('ENEMYTYPE') != 0)
 
 
 def op_if_enemy_not_found(state, tank):
-    """0x3C: If enemy tank was not found then branch."""
-    do_branch(tank, tank.get_var('ENEMYDIST') == 0)
+    """0x3C: If enemy tank was not found then branch.
+
+    Mirrors SIM_OPCODE_3C (decomp line 14755): ``ENEMYTYPE == 0``.
+    """
+    do_branch(tank, tank.get_var('ENEMYTYPE') == 0)
 
 
 def op_if_object_found(state, tank):
-    """0x3F: If closest object was found (by scan) then branch."""
-    do_branch(tank, tank.get_var('OBJDIST') > 0)
+    """0x3F: If closest object was found (by scan) then branch.
+
+    Mirrors SIM_OPCODE_3F (decomp line 14809): ``OBJTYPE != 0``.
+    """
+    do_branch(tank, tank.get_var('OBJTYPE') != 0)
 
 
 def op_if_object_not_found(state, tank):
-    """0x46: If closest object was not found then branch."""
-    do_branch(tank, tank.get_var('OBJDIST') == 0)
+    """0x46: If closest object was not found then branch.
+
+    Mirrors SIM_OPCODE_46 (decomp line 14855): ``OBJTYPE == 0``.
+    """
+    do_branch(tank, tank.get_var('OBJTYPE') == 0)
 
 
 def op_if_enemy_hq_found(state, tank):
-    """0x41: If enemy HQ was found (by scan) then branch."""
-    do_branch(tank, tank.get_var('ENEMYHQDIST') > 0)
+    """0x41: If enemy HQ was found (by scan) then branch.
+
+    Mirrors SIM_OPCODE_41 (decomp line 14541): ``ENEMYHQX != 0``.
+    Note ENEMY HQ has no TYPE variable; the canonical check is on
+    the X coordinate, which is always non-zero when an HQ has been
+    located on the battlefield.
+    """
+    do_branch(tank, tank.get_var('ENEMYHQX') != 0)
 
 
 def op_if_enemy_hq_not_found(state, tank):
-    """0x44: If enemy HQ was not found then branch."""
-    do_branch(tank, tank.get_var('ENEMYHQDIST') == 0)
+    """0x44: If enemy HQ was not found then branch.
+
+    Mirrors SIM_OPCODE_44 (decomp line 14565): ``ENEMYHQX == 0``.
+    """
+    do_branch(tank, tank.get_var('ENEMYHQX') == 0)
 
 
 def op_if_object_is_enemy_hq(state, tank):
