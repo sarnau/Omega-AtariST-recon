@@ -77,12 +77,22 @@ class TankState:
             raise KeyError(f'Unknown variable: {name_or_index}')
         return self.vars[name_or_index]
 
+    # Direction-typed system variables are always normalized to the
+    # 8-direction range [0, 7] on write. Without this, CCL scripts that
+    # do ``Set TankDir = 42`` (perfectly legal) would leave a value
+    # in the var that the renderer's DIR_NAMES[] lookup and various
+    # opcode handlers' DIR_DY[]/DIR_DX[] indexing cannot handle.
+    _DIRECTION_VARS = frozenset({'TANKDIR', 'SCANDIR'})
+
     def set_var(self, name_or_index, value):
         """Set a variable by name or index."""
         if isinstance(name_or_index, str):
             for idx, n in SYSVAR.items():
                 if n == name_or_index:
-                    self.vars[idx] = value & 0xFF  # clamp to byte
+                    if n in self._DIRECTION_VARS:
+                        self.vars[idx] = value & 0x07
+                    else:
+                        self.vars[idx] = value & 0xFF
                     return
             raise KeyError(f'Unknown variable: {name_or_index}')
         self.vars[name_or_index] = value & 0xFF

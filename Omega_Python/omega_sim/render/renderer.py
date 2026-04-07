@@ -165,11 +165,15 @@ class Renderer:
             if not (0 <= sx < self.battle_w and 0 <= sy < self.battle_h):
                 continue
 
+            # TANKDIR is a raw byte (0..255). Mask to 8 directions
+            # before computing the sprite slot — see the panel-text
+            # block below for the same defensive normalization.
+            tank_dir = t.get_var('TANKDIR') & 7
             if t.is_dead:
-                sprite_idx = SPRITE_DESTROYED_BASE + (t.get_var('TANKDIR') % 4)
+                sprite_idx = SPRITE_DESTROYED_BASE + (tank_dir % 4)
             else:
                 base = SPRITE_TEAM1_BASE if t.team <= 1 else SPRITE_TEAM2_BASE
-                sprite_idx = base + t.get_var('TANKDIR')
+                sprite_idx = base + tank_dir
 
             key = ('TANKS.TLB', sprite_idx)
             if key in self.textures:
@@ -339,11 +343,14 @@ class Renderer:
             self._draw_bar(x0 + 80, y, 120, fuel, (0, 180, 255))
             y += 14
 
-            # Position and direction
+            # Position and direction. TANKDIR / SCANDIR are stored as
+            # raw bytes (0..255) so a CCL script that does
+            # ``Set TankDir = 42`` can leave a non-normalized value in
+            # there. Normalize before indexing DIR_NAMES.
             tx = tank.get_var('TANKX')
             ty = tank.get_var('TANKY')
-            td = tank.get_var('TANKDIR')
-            sd = tank.get_var('SCANDIR')
+            td = tank.get_var('TANKDIR') & 7
+            sd = tank.get_var('SCANDIR') & 7
             self._draw_text(f'Pos:({tx},{ty}) Dir:{DIR_NAMES[td]} Scan:{DIR_NAMES[sd]}',
                             x0 + 8, y, (180, 180, 180))
             y += 14
