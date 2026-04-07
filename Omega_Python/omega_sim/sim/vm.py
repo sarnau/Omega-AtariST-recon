@@ -128,14 +128,24 @@ def run_one_tick(state):
             if tank.shield_up:
                 burn_fuel(tank)
 
-            # Process movement and refresh scanner distance vars. The
-            # order matches the canonical SIM_opcode_processing
-            # (decomp line 16249-16257): movement first, then
-            # update_scanner_vars so the freshly-moved position is
-            # reflected in ENEMYDIST etc.
+            # Process movement. Refresh scanner distance vars ONLY if
+            # the tank actually moved this tick. The canonical
+            # SIM_opcode_processing (decomp line 16249-16257) only
+            # calls SIM_tank_update_scanner_vars when
+            # ``movementFlag | scanner_lock_flag`` is true — NOT
+            # unconditionally. An earlier version of this loop
+            # refreshed every tick, which stomped on OBSTACLEDIST=0
+            # (freshly cleared by DETECT OBSTRUCTION) with a stale
+            # distance to the obstacle's last-known (X, Y), causing
+            # scripts that pair DETECT + IF OBSTRUCTED to loop
+            # forever even when the path was actually clear. EIDOLON
+            # got stuck at (46, 48) firing NW at a phantom obstacle
+            # for exactly this reason.
+            moved = False
             if tank.get_var('FUELLEVEL') > 0:
-                process_movement(state, tank, i)
-            if (tank.get_var('SCANDAMAGE') < 100
+                moved = process_movement(state, tank, i)
+            if (moved
+                    and tank.get_var('SCANDAMAGE') < 100
                     and tank.get_var('SCANANGLE') != 0):
                 _update_scanner_distances(tank)
 

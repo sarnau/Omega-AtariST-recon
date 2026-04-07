@@ -182,22 +182,48 @@ class ScannerDistanceRefreshTest(unittest.TestCase):
             self.assertEqual(tank.get_var(dist_var), 5,
                              f'{dist_var} should refresh to 5')
 
-    def test_run_one_tick_drives_refresh(self):
-        # End-to-end: a fresh run_one_tick call should refresh
-        # ENEMYDIST without the tank issuing any scan opcode.
+    def test_run_one_tick_does_not_refresh_stale_dist_when_still(self):
+        # The canonical SIM_opcode_processing (decomp 16249-16257)
+        # only calls SIM_tank_update_scanner_vars when the tank
+        # actually moved this tick. A tank sitting at its destination
+        # waiting on CPU cycles does NOT get its DIST vars refreshed.
+        #
+        # This is critical for OBSTACLEDIST: DETECT OBSTRUCTION writes
+        # it to 0 when no obstacle is found in the probe range, but
+        # OBSTACLEY/X still holds the last found obstacle's coords. An
+        # unconditional per-tick refresh would overwrite the 0 with a
+        # stale distance, making 'IF MOVEMENT IS OBSTRUCTED THEN ...'
+        # always match and trapping the tank in an infinite fire-at-
+        # obstruction loop. (EIDOLON hit this on seed 42, stuck at
+        # (46, 48) firing NW at a phantom.)
         scantbl = load_scantbl(os.path.join(DISK, 'SCANTBL.DAT'))
         random.seed(0)
         grid = load_battlefield(os.path.join(DISK, 'AUSTIN.FL'))
         state = SimState(grid, _two_tanks(), teams=[1, 2],
                          scan_table=scantbl)
         tank = state.tanks[0]
-        # Pretend the script previously stored a known enemy position.
-        tank.set_var('ENEMYX', 50)
-        tank.set_var('ENEMYY', 50)
-        tank.set_var('ENEMYDIST', 99)
-        run_one_tick(state)
-        # Whatever the new dist is, it should NOT be the stale 99.
-        self.assertNotEqual(tank.get_var('ENEMYDIST'), 99)
+        # Simulate 'DETECT OBSTRUCTION found nothing' + stale OBSTACLEY.
+        tank.set_var('OBSTACLEX', 50)
+        tank.set_var('OBSTACLEY', 50)
+        tank.set_var('OBSTACLEDIST', 0)
+        # Give the tank a long cycle wait so run_one_tick's spin loop
+        # doesn't give it a chance to execute an opcode that would
+        # move it.
+        tank.needed_cycles = 1000
+        for other in state.tanks[1:]:
+            other.needed_cycles = 1000
+        # With all tanks blocked on cycles, run_one_tick will spin
+        # the round-robin and return without executing any opcodes.
+        # The refresh should NOT fire — OBSTACLEDIST must stay 0.
+        #
+        # Note: run_one_tick's spin-until-action loop is bounded at
+        # 4096 iterations, so 1000 cycles will get decremented on
+        # each spin. We only care that OBSTACLEDIST stays 0.
+        for _ in range(5):
+            run_one_tick(state)
+        self.assertEqual(tank.get_var('OBSTACLEDIST'), 0,
+                         'per-tick refresh must not overwrite a '
+                         'freshly-zeroed OBSTACLEDIST')
 
 
 # ============================================================
