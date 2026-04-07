@@ -8,6 +8,7 @@ from PIL import Image
 from omega_sim.config import (
     PALETTE_RGB, TILE_SIZE, BATTLEFIELD_SIZE, SYSVAR,
     SPRITE_TEAM1_BASE, SPRITE_TEAM2_BASE, SPRITE_DESTROYED_BASE,
+    SPRITE_PROJECTILE_BASE, SPRITE_LASER_BASE, SPRITE_PLASMA_BASE,
     SPRITE_EXPLOSION, DIR_NAMES,
     TANK_CLASS_NAMES, WEAPON_NAMES, DRIVE_NAMES, SCANNER_NAMES,
 )
@@ -187,21 +188,78 @@ class Renderer:
                 dst = sdl2.SDL_Rect(sx + 2 * s, sy + 2 * s, 12 * s, 12 * s)
                 sdl2.SDL_RenderFillRect(self.renderer, dst)
 
-        # Draw visual events (explosions, projectiles)
+        # Draw visual events (projectiles, lasers, plasma, explosions).
+        # Each event has a frame counter; the renderer derives an animation
+        # phase in [0, 1] from frame / max_frames and uses it to fade or
+        # scale the sprite.
         for ev in self.state.visual_events:
             ex = (ev['x'] - cam_x) * ts * s
             ey = (ev['y'] - cam_y) * ts * s
-            if 0 <= ex < self.battle_w and 0 <= ey < self.battle_h:
-                if ev['type'] == 'explosion':
-                    key = ('TANKS.TLB', SPRITE_EXPLOSION)
-                    if key in self.textures:
-                        tex, _, (tw, th) = self.textures[key]
-                        dst = sdl2.SDL_Rect(ex, ey, tw * s, th * s)
-                        sdl2.SDL_RenderCopy(self.renderer, tex, None, dst)
-                    else:
-                        sdl2.SDL_SetRenderDrawColor(self.renderer, 255, 200, 0, 255)
-                        dst = sdl2.SDL_Rect(ex, ey, ts * s, ts * s)
-                        sdl2.SDL_RenderFillRect(self.renderer, dst)
+            if not (0 <= ex < self.battle_w and 0 <= ey < self.battle_h):
+                continue
+            self._draw_visual_event(ev, ex, ey, ts, s)
+
+    def _visual_sprite_index(self, kind, direction):
+        """Return the TANKS.TLB sprite index for a visual event."""
+        if kind == 'explosion':
+            return SPRITE_EXPLOSION
+        if kind == 'projectile':
+            return SPRITE_PROJECTILE_BASE + (direction & 7)
+        if kind == 'laser':
+            return SPRITE_LASER_BASE + (direction & 7)
+        if kind == 'plasma':
+            # Plasma only has 4 directional variants in TANKS.TLB
+            # (indices 40..43); collapse 8 dirs to 4.
+            return SPRITE_PLASMA_BASE + ((direction >> 1) & 3)
+        return SPRITE_EXPLOSION  # unknown -> explosion fallback
+
+    def _draw_visual_event(self, ev, ex, ey, ts, s):
+        kind = ev['type']
+        sprite_idx = self._visual_sprite_index(kind, ev['direction'])
+        key = ('TANKS.TLB', sprite_idx)
+
+        # Animation phase 0..1 over the event's lifetime.
+        if ev['max_frames'] > 0:
+            phase = ev['frame'] / ev['max_frames']
+        else:
+            phase = 0.0
+
+        if key in self.textures:
+            tex, _, (tw, th) = self.textures[key]
+            # Explosions grow then fade; lasers/plasma fade in alpha;
+            # projectiles render at full size.
+            if kind == 'explosion':
+                grow = 0.6 + 0.6 * phase  # 60% -> 120% over lifetime
+                w = int(tw * s * grow)
+                h = int(th * s * grow)
+                offset_x = (tw * s - w) // 2
+                offset_y = (th * s - h) // 2
+                alpha = max(0, int(255 * (1.0 - phase)))
+                sdl2.SDL_SetTextureAlphaMod(tex, alpha)
+                dst = sdl2.SDL_Rect(ex + offset_x, ey + offset_y, w, h)
+                sdl2.SDL_RenderCopy(self.renderer, tex, None, dst)
+                sdl2.SDL_SetTextureAlphaMod(tex, 255)
+            else:
+                alpha = max(0, int(255 * (1.0 - phase * 0.5)))
+                sdl2.SDL_SetTextureAlphaMod(tex, alpha)
+                dst = sdl2.SDL_Rect(ex, ey, tw * s, th * s)
+                sdl2.SDL_RenderCopy(self.renderer, tex, None, dst)
+                sdl2.SDL_SetTextureAlphaMod(tex, 255)
+        else:
+            # Fallback: per-kind colored rect
+            colors = {
+                'explosion': (255, 200, 0),
+                'projectile': (200, 200, 200),
+                'laser': (255, 0, 0),
+                'plasma': (200, 0, 255),
+            }
+            r, g, b = colors.get(kind, (255, 255, 255))
+            alpha = max(0, int(255 * (1.0 - phase)))
+            sdl2.SDL_SetRenderDrawBlendMode(self.renderer, sdl2.SDL_BLENDMODE_BLEND)
+            sdl2.SDL_SetRenderDrawColor(self.renderer, r, g, b, alpha)
+            dst = sdl2.SDL_Rect(ex, ey, ts * s, ts * s)
+            sdl2.SDL_RenderFillRect(self.renderer, dst)
+            sdl2.SDL_SetRenderDrawBlendMode(self.renderer, sdl2.SDL_BLENDMODE_NONE)
 
     def _draw_satellite(self):
         """Draw full 64×64 minimap."""

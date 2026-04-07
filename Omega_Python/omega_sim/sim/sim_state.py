@@ -244,12 +244,31 @@ class SimState:
             return next(iter(alive))
         return -1
 
+    # Lifetime in ticks for each visual event kind. Explosions linger
+    # the longest so the bloom is visible for several frames; lasers
+    # are fast so they fade quickly; projectiles in flight stay until
+    # the next opcode advances the simulation.
+    _VISUAL_LIFETIME = {
+        'explosion': 8,
+        'projectile': 4,
+        'laser': 2,
+        'plasma': 3,
+    }
+
+    VISUAL_KINDS = ('explosion', 'projectile', 'laser', 'plasma')
+
     def add_visual_event(self, event_type, x, y, direction=0):
-        """Queue a visual event for rendering (projectile, explosion, etc.)."""
+        """Queue a visual event for rendering (projectile, explosion, etc.).
+
+        Each event tracks its own lifetime so different effect kinds
+        can fade at different rates. The renderer reads ``frame`` and
+        ``max_frames`` to compute an animation phase in [0, 1].
+        """
+        max_frames = self._VISUAL_LIFETIME.get(event_type, 4)
         self.visual_events.append({
             'type': event_type,
             'x': x, 'y': y,
             'direction': direction,
             'frame': 0,
-            'max_frames': 8,
+            'max_frames': max_frames,
         })
