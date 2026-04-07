@@ -157,13 +157,92 @@ def op_if_obstruction_ally_hq(state, tank):
 # ================================================================
 
 def op_if_enemy_found(state, tank):
-    """0x35: If enemy tank was found (by scan) then branch."""
+    """0x3B: If enemy tank was found (by scan) then branch."""
     do_branch(tank, tank.get_var('ENEMYDIST') > 0)
 
 
 def op_if_enemy_not_found(state, tank):
-    """0x30: If enemy tank was not found then branch."""
+    """0x3C: If enemy tank was not found then branch."""
     do_branch(tank, tank.get_var('ENEMYDIST') == 0)
+
+
+def op_if_object_found(state, tank):
+    """0x3F: If closest object was found (by scan) then branch."""
+    do_branch(tank, tank.get_var('OBJDIST') > 0)
+
+
+def op_if_object_not_found(state, tank):
+    """0x46: If closest object was not found then branch."""
+    do_branch(tank, tank.get_var('OBJDIST') == 0)
+
+
+def op_if_enemy_hq_found(state, tank):
+    """0x41: If enemy HQ was found (by scan) then branch."""
+    do_branch(tank, tank.get_var('ENEMYHQDIST') > 0)
+
+
+def op_if_enemy_hq_not_found(state, tank):
+    """0x44: If enemy HQ was not found then branch."""
+    do_branch(tank, tank.get_var('ENEMYHQDIST') == 0)
+
+
+def op_if_object_is_enemy_hq(state, tank):
+    """0x5F: If closest object is an enemy HQ then branch.
+
+    Requires that the scanner has populated OBJX/OBJY and that HQ
+    ownership is tracked in SimState. Returns False if either is
+    missing.
+    """
+    ox = tank.get_var('OBJX')
+    oy = tank.get_var('OBJY')
+    if tank.get_var('OBJDIST') == 0:
+        do_branch(tank, False)
+        return
+    owner = state.hq_team_at(oy, ox)
+    do_branch(tank, owner != 0 and owner != tank.team)
+
+
+def op_if_object_is_ally_hq(state, tank):
+    """0x60: If closest object is an ally HQ then branch."""
+    ox = tank.get_var('OBJX')
+    oy = tank.get_var('OBJY')
+    if tank.get_var('OBJDIST') == 0:
+        do_branch(tank, False)
+        return
+    owner = state.hq_team_at(oy, ox)
+    do_branch(tank, owner == tank.team)
+
+
+def op_if_any_key_pressed(state, tank):
+    """0x5D: If any key was pressed then branch.
+
+    Always False in headless simulator mode (no keyboard).
+    """
+    do_branch(tank, False)
+
+
+def op_if_ally_active(state, tank):
+    """0x66: If ally tank N is active (alive) then branch.
+
+    Reads a 1-byte VARNUM operand (ally team slot index). Compares
+    against the list of alive friendly tanks.
+    """
+    ally_num = read_var_or_value(tank)
+    allies_alive = [
+        t for t in state.tanks
+        if t.team == tank.team and t is not tank and not t.is_dead
+    ]
+    do_branch(tank, 0 < ally_num <= len(allies_alive))
+
+
+def op_if_ally_inactive(state, tank):
+    """0x67: If ally tank N is inactive (dead or missing) then branch."""
+    ally_num = read_var_or_value(tank)
+    allies_alive = [
+        t for t in state.tanks
+        if t.team == tank.team and t is not tank and not t.is_dead
+    ]
+    do_branch(tank, not (0 < ally_num <= len(allies_alive)))
 
 
 def op_if_within_weapon_range(state, tank):
