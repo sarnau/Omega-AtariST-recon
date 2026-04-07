@@ -97,22 +97,27 @@ def do_scan(state, tank, scan_mode):
                 blocked_at[angle_offset] = dist
                 continue
 
-            # ENEMY HQ detection: HQ pyramid tiles only.
-            # Without per-HQ ownership tracking (a follow-up slice), every
-            # HQ on the map is treated as enemy. In a 1v1 with the player's
-            # own HQ being the only friendly one, this is correct as long as
-            # the scan starts more than ~2 tiles away from the tank's own
-            # position — guard against picking up our own HQ if the spawn
-            # placed us adjacent to it.
+            # ENEMY HQ detection: HQ pyramid tiles owned by an enemy team.
+            # HQ ownership is assigned by SimState._assign_hq_ownership()
+            # at spawn time based on nearest-tank proximity. Unowned HQs
+            # (e.g. on a map with no tanks near them) are treated as
+            # enemy so neutral HQs still become valid targets.
+            #
+            # Friendly HQs on the line do NOT block LOS (the tank's
+            # own base is transparent to its enemy-HQ scanner). Enemy
+            # HQs do block LOS once recorded — you don't look past an
+            # enemy HQ you've already found.
             if scan_mode == 'enemy_hq' and tile_index in (TILE_HQ_PYRAMID, TILE_DAMAGED_HQ):
-                if dist > 2 and dist < best_dist:
-                    best_dist = dist
-                    found_y, found_x = cy, cx
-                    found = True
-                blocked_at[angle_offset] = dist
+                owner = state.hq_team_at(cy, cx)
+                if owner != tank.team:
+                    if dist < best_dist:
+                        best_dist = dist
+                        found_y, found_x = cy, cx
+                        found = True
+                    blocked_at[angle_offset] = dist
                 continue
 
-            # LOS blocker (tree/building/HQ) for any other scan
+            # LOS blocker (tree/building/HQ/tank) for any other scan
             if tile_type >= OBJECT_TYPE_TREE:
                 blocked_at[angle_offset] = dist
 

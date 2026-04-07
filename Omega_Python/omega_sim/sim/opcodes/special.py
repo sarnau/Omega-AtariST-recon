@@ -6,10 +6,10 @@ Several of these are intentionally simplified — see the per-opcode notes.
 import random
 
 from omega_sim.config import (
-    SPECIAL_SHIELD,
+    SPECIAL_COMMLINK, SPECIAL_SHIELD,
 )
 from omega_sim.sim.opcodes._helpers import (
-    calc_distance, read_byte, read_var_or_value,
+    calc_direction_to, calc_distance, read_byte, read_var_or_value,
 )
 
 
@@ -105,32 +105,108 @@ def op_jam_scanner(state, tank):
 
 
 # ================================================================
-# COMMLINK (stubbed — multi-tank coordination is a follow-up slice)
+# COMMLINK
 # ================================================================
+#
+# Ally coordination. The CommLink special item has to be equipped for
+# any of these opcodes to have a visible effect; without it the tank
+# still executes the opcode but nothing is read or written.
+#
+# State lives on ``SimState``:
+#   - ``commlink_enabled``: set of tank indices with CommLink currently on
+#   - ``broadcast_codes``:  dict tank_idx → last value passed to
+#                          Transmit Code N
+#
+# Semantics (per the CCL manual):
+#   Switch CommLink On / Off  — toggles broadcasting
+#   Transmit Code N           — writes N to this tank's broadcast slot
+#   Copy Data From Ally       — finds the nearest alive friendly tank
+#                               with CommLink on and copies its position,
+#                               last scanned enemy, and broadcast code
+#                               into this tank's ALLY* system variables
+#   Clear CommLink Data       — zeros this tank's ALLY* variables
+#
+# ``tank.get_var('TANKNUM')`` is this tank's index within
+# ``state.tanks`` (set in ``TankState._init_vars``).
+
+
+def _tank_index(tank):
+    return tank.get_var('TANKNUM')
+
 
 def op_commlink_on(state, tank):
     """0x46: Switch CommLink on."""
-    pass
+    if tank.special_items[SPECIAL_COMMLINK]:
+        state.commlink_enabled.add(_tank_index(tank))
+    tank.needed_cycles = 1
 
 
 def op_commlink_off(state, tank):
     """0x47: Switch CommLink off."""
-    pass
+    state.commlink_enabled.discard(_tank_index(tank))
+    tank.needed_cycles = 1
 
 
 def op_transmit_code(state, tank):
     """0x48: Transmit code to team."""
-    _ = read_var_or_value(tank)  # consume the code byte
+    code = read_var_or_value(tank)
+    if tank.special_items[SPECIAL_COMMLINK]:
+        state.broadcast_codes[_tank_index(tank)] = code & 0xFF
+    tank.needed_cycles = 1
 
 
 def op_copy_commlink_data(state, tank):
-    """0x49: Copy CommLink data from ally."""
-    pass
+    """0x49: Copy CommLink data from ally.
+
+    Pulls the nearest alive friendly tank (same team, CommLink enabled,
+    not self) and mirrors its position, last-scanned enemy, and
+    broadcast code into this tank's ALLY* system variables. Does
+    nothing if there is no eligible ally.
+    """
+    tank.needed_cycles = 1
+    if not tank.special_items[SPECIAL_COMMLINK]:
+        return
+    ally_idx, ally = state.nearest_ally_with_commlink(tank)
+    if ally is None:
+        return
+
+    ay = ally.get_var('TANKY')
+    ax = ally.get_var('TANKX')
+    tank_y = tank.get_var('TANKY')
+    tank_x = tank.get_var('TANKX')
+
+    tank.set_var('ALLYX', ax)
+    tank.set_var('ALLYY', ay)
+    tank.set_var('ALLYDIST', calc_distance(tank_y, tank_x, ay, ax))
+    tank.set_var('ALLYDIR', calc_direction_to(tank_y, tank_x, ay, ax))
+    tank.set_var('ALLYNUM', ally_idx & 0xFF)
+    tank.set_var('ALLYCODE', state.broadcast_codes.get(ally_idx, 0) & 0xFF)
+
+    # Mirror the ally's most recent scan target.
+    ey = ally.get_var('ENEMYY')
+    ex = ally.get_var('ENEMYX')
+    edist = ally.get_var('ENEMYDIST')
+    tank.set_var('ALLYENEMYX', ex)
+    tank.set_var('ALLYENEMYY', ey)
+    tank.set_var('ALLYENEMYDIST', edist)
+    if edist > 0:
+        tank.set_var('ALLYENEMYDIR', calc_direction_to(ay, ax, ey, ex))
+    else:
+        tank.set_var('ALLYENEMYDIR', 0)
 
 
 def op_clear_commlink_data(state, tank):
-    """0x4A: Clear CommLink data."""
-    pass
+    """0x4A: Clear CommLink data.
+
+    Zeros all ALLY* system variables for this tank. This does not
+    affect other tanks or disable this tank's own broadcast — use
+    op_commlink_off for that.
+    """
+    for var in ('ALLYX', 'ALLYY', 'ALLYDIST', 'ALLYDIR',
+                'ALLYENEMYX', 'ALLYENEMYY', 'ALLYENEMYDIST', 'ALLYENEMYDIR',
+                'ALLYCODE', 'ALLYNUM'):
+        tank.set_var(var, 0)
+    tank.needed_cycles = 1
 
 
 # ================================================================

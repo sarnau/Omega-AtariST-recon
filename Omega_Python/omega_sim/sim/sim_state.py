@@ -2,7 +2,7 @@
 
 import random
 
-from omega_sim.config import BATTLEFIELD_SIZE
+from omega_sim.config import BATTLEFIELD_SIZE, TILE_HQ_PYRAMID, TILE_DAMAGED_HQ
 from omega_sim.sim.battlefield import Battlefield
 from omega_sim.sim.tank import TankState
 
@@ -30,6 +30,19 @@ class SimState:
         self.tracked_tank = 0
         self.visual_events = []  # for rendering projectiles/explosions
 
+        # CommLink state (see _handle_* methods in opcodes/special.py).
+        # commlink_enabled is a set of tank indices that have had
+        # ``Switch CommLink On`` executed. broadcast_codes holds the
+        # most recent ``Transmit Code N`` value for each tank.
+        self.commlink_enabled = set()
+        self.broadcast_codes = {}
+
+        # HQ ownership (populated by _assign_hq_ownership). Keys are
+        # (y, x) tuples of HQ pyramid tiles; values are the owning
+        # team id. Also maintained in team_hqs for fast per-team lookup.
+        self.hq_owners = {}
+        self.team_hqs = {}
+
         if teams is None:
             teams = [0] * len(tank_data_list)
         if len(teams) != len(tank_data_list):
@@ -47,6 +60,10 @@ class SimState:
             tank = TankState(td, i, resolved_teams[i])
             self._place_tank_in_quadrant(tank, i, resolved_teams[i], len(tank_data_list))
             self.tanks.append(tank)
+
+        # After all tanks are placed, assign HQ ownership by proximity
+        # and initialize each tank's ALLYHQX/ALLYHQY system variables.
+        self._assign_hq_ownership()
 
     # ---------------------------------------------------------------- spawn
 
@@ -110,6 +127,86 @@ class SimState:
 
     # Backwards-compat alias for any caller still using the old name.
     _place_tank_randomly = _place_tank_in_quadrant
+
+    # ---------------------------------------------------------------- HQ ownership
+
+    def _assign_hq_ownership(self):
+        """Scan the battlefield for HQ pyramid tiles and assign them to teams.
+
+        Each HQ tile is assigned to whichever team has the nearest tank
+        at placement time. After assignment every tank gets ``ALLYHQX``
+        and ``ALLYHQY`` set to the nearest friendly HQ (0 if none).
+
+        This replaces the previous "any HQ > 2 tiles away is enemy"
+        fudge used in ``do_scan()``.
+        """
+        size = BATTLEFIELD_SIZE
+        hq_tiles = []
+        for y in range(size):
+            for x in range(size):
+                idx = self.battlefield.get_tile_index(y, x)
+                if idx in (TILE_HQ_PYRAMID, TILE_DAMAGED_HQ):
+                    hq_tiles.append((y, x))
+
+        for hy, hx in hq_tiles:
+            best_team = 0
+            best_dist = 10 ** 9
+            for t in self.tanks:
+                tx = t.get_var('TANKX')
+                ty = t.get_var('TANKY')
+                d = max(abs(ty - hy), abs(tx - hx))  # Chebyshev
+                if d < best_dist:
+                    best_dist = d
+                    best_team = t.team
+            if best_team:
+                self.hq_owners[(hy, hx)] = best_team
+                self.team_hqs.setdefault(best_team, []).append((hy, hx))
+
+        # Populate per-tank friendly HQ coordinates.
+        for t in self.tanks:
+            hqs = self.team_hqs.get(t.team, [])
+            if not hqs:
+                continue
+            tx = t.get_var('TANKX')
+            ty = t.get_var('TANKY')
+            # Pick the friendly HQ nearest to this specific tank.
+            nearest = min(hqs, key=lambda pt: max(abs(pt[0] - ty), abs(pt[1] - tx)))
+            t.set_var('ALLYHQX', nearest[1])
+            t.set_var('ALLYHQY', nearest[0])
+
+    def hq_team_at(self, y, x):
+        """Return the team that owns the HQ at (y, x), or 0 if unowned."""
+        return self.hq_owners.get((y, x), 0)
+
+    # ---------------------------------------------------------------- CommLink
+
+    def nearest_ally_with_commlink(self, tank):
+        """Find the nearest alive ally (same team, CommLink on, not self).
+
+        Returns ``(index, ally_tank)`` or ``(-1, None)`` if no eligible
+        ally exists. Distance is Chebyshev (matches the scanner's
+        distance metric).
+        """
+        self_team = tank.team
+        tank_y = tank.get_var('TANKY')
+        tank_x = tank.get_var('TANKX')
+        best_idx = -1
+        best_tank = None
+        best_dist = 10 ** 9
+        for i, other in enumerate(self.tanks):
+            if other is tank or other.is_dead or other.team != self_team:
+                continue
+            if i not in self.commlink_enabled:
+                continue
+            d = max(
+                abs(other.get_var('TANKY') - tank_y),
+                abs(other.get_var('TANKX') - tank_x),
+            )
+            if d < best_dist:
+                best_dist = d
+                best_idx = i
+                best_tank = other
+        return best_idx, best_tank
 
     # ---------------------------------------------------------------- queries
 
