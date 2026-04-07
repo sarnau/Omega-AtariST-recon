@@ -27,16 +27,56 @@ from omega_sim.sim.opcodes._helpers import (
 # CORE SCAN
 # ================================================================
 
+# Mapping of scan_mode -> the var-prefix used by the original game's
+# SIM_tank_scan. Each scan kind writes its result into a quartet of
+# variables (TYPE, DIST, Y, X) which are zeroed at the start of every
+# scan call so a no-find leaves them all 0.
+_SCAN_RESULT_VARS = {
+    'enemy_tank': ('OBJTYPE', 'ENEMYDIST', 'ENEMYY', 'ENEMYX'),
+    'closest_object': ('OBJTYPE', 'OBJDIST', 'OBJY', 'OBJX'),
+    'enemy_hq': (None, 'ENEMYHQDIST', 'ENEMYHQY', 'ENEMYHQX'),
+    'obstacle_at_xy': ('OBSTACLETYPE', 'OBSTACLEDIST', 'OBSTACLEY', 'OBSTACLEX'),
+    'obstacle_at_tank_dir': ('OBSTACLETYPE', 'OBSTACLEDIST', 'OBSTACLEY', 'OBSTACLEX'),
+    'obstacle_at_scanner_dir': ('OBSTACLETYPE', 'OBSTACLEDIST', 'OBSTACLEY', 'OBSTACLEX'),
+}
+
+
 def do_scan(state, tank, scan_mode):
     """Perform a scanner sweep.
 
-    scan_mode: 'enemy_tank', 'closest_object', 'enemy_hq'
+    scan_mode: 'enemy_tank', 'closest_object', 'enemy_hq', or one of
+    the obstacle-detect variants.
 
     Dispatches to the SCANTBL.DAT-driven sweep when the SimState was
     constructed with a scan_table; otherwise walks a simplified cone.
     """
     tank.needed_cycles = 8
     burn_fuel(tank)
+
+    # Track the active scan mode in SCANMODE so the rest of the VM and
+    # the renderer can introspect what kind of scan was last issued.
+    # Mirrors line 13948 of SIM_tank_scan in OMEGA.PRG.
+    _SCANMODE_NUMERIC = {
+        'enemy_tank': 0,
+        'closest_object': 1,
+        'enemy_hq': 2,
+        'obstacle_at_xy': 3,
+        'obstacle_at_tank_dir': 4,
+        'obstacle_at_scanner_dir': 5,
+    }
+    tank.set_var('SCANMODE', _SCANMODE_NUMERIC.get(scan_mode, 0))
+
+    # Zero result vars at scan start so a no-find leaves them at 0.
+    # ENEMY_HQ does NOT zero its TYPE slot — it has none — but does
+    # zero DIST/Y/X. Mirrors lines 13957-13961 of SIM_tank_scan.
+    result_vars = _SCAN_RESULT_VARS.get(scan_mode)
+    if result_vars:
+        type_var, dist_var, y_var, x_var = result_vars
+        if type_var is not None and scan_mode != 'enemy_hq':
+            tank.set_var(type_var, 0)
+        tank.set_var(dist_var, 0)
+        tank.set_var(y_var, 0)
+        tank.set_var(x_var, 0)
 
     if tank.get_var('SCANDAMAGE') >= 100 or tank.scanner == 0:
         return
@@ -56,6 +96,12 @@ def _do_scan_cone(state, tank, scan_mode):
         scan_range //= 2
 
     scan_dir = tank.get_var('SCANDIR')
+
+    # Diagonal directions get double range — verified against
+    # SIM_tank_scan in OMEGA.PRG (decomp line 13983):
+    #   if ((scanDir & 1) != 0) scanningRange = scanningRange << 1;
+    if scan_dir & 1:
+        scan_range *= 2
     tank_y = tank.get_var('TANKY')
     tank_x = tank.get_var('TANKX')
 
@@ -197,6 +243,10 @@ def _do_scan_table(state, tank, scan_mode):
     scan_range = tank.get_var('SCANRANGE')
     if tank.shield_up:
         scan_range //= 2
+    # Diagonal directions get double range — see _do_scan_cone above
+    # for the original-source citation.
+    if direction & 1:
+        scan_range *= 2
     if scan_range <= 0:
         return
 

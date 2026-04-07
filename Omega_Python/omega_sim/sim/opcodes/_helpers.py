@@ -122,38 +122,46 @@ def calc_distance(y1, x1, y2, x2):
 
 
 def step_toward(cur_y, cur_x, dest_y, dest_x):
-    """Move one step toward destination using a Bresenham-like algorithm."""
-    dy = dest_y - cur_y
-    dx = dest_x - cur_x
-    new_y, new_x = cur_y, cur_x
-    if abs(dy) >= abs(dx):
-        if dy != 0:
-            new_y += 1 if dy > 0 else -1
-            if dx != 0:
-                step = abs(dx) / abs(dy)
-                if step >= 0.5:
-                    new_x += 1 if dx > 0 else -1
-        elif dx != 0:
-            new_x += 1 if dx > 0 else -1
-    else:
-        new_x += 1 if dx > 0 else -1
-        if dy != 0:
-            step = abs(dy) / abs(dx)
-            if step >= 0.5:
-                new_y += 1 if dy > 0 else -1
+    """Move one step toward destination using the original game's algorithm.
+
+    Mirrors ``SIM_tank_calc_movement`` from OMEGA.PRG (decomp line 13741):
+    each axis advances by exactly +/-1 if it differs from the destination,
+    so the step is always one of the 8 cardinal/diagonal neighbors. The
+    earlier Bresenham-style implementation under-advanced the diagonal
+    axis on shallow angles, which slowed tank movement and skewed every
+    fire_weapon trace away from the canonical line.
+    """
+    new_y = cur_y
+    new_x = cur_x
+    if cur_y < dest_y:
+        new_y += 1
+    elif dest_y < cur_y:
+        new_y -= 1
+    if cur_x < dest_x:
+        new_x += 1
+    elif dest_x < cur_x:
+        new_x -= 1
     return clamp(new_y, 0, 63), clamp(new_x, 0, 63)
 
 
 # ---------------------------------------------------------------- damage
 
 def apply_damage(state, tank_index, var_name, max_damage):
-    """Apply random damage to a tank's subsystem with class-based reduction."""
+    """Apply random damage to a tank's subsystem with class-based reduction.
+
+    Mirrors ``SIM_tank_specific_damage`` from OMEGA.PRG (decomp line
+    13641). Note the ``+ 1`` in the original — the new damage value is
+    ``current + random(reduced_max) + 1``, not ``current + random(...)``.
+    Without the +1 every weapon dealt slightly less damage than the
+    real game, which especially mattered for low-damage hits where
+    the random roll often returned 0.
+    """
     tank = state.tanks[tank_index]
     reduction = TANK_CLASS_DAMAGE_REDUCTION[tank.tank_class]
     effective_max = max_damage >> reduction if reduction > 0 else max_damage
     actual = random.randint(0, max(0, effective_max))
     current = tank.get_var(var_name)
-    new_val = min(100, current + actual)
+    new_val = min(100, current + actual + 1)
     tank.set_var(var_name, new_val)
     if new_val >= 100 and var_name in ('INTDAMAGE', 'ARMORDAMAGE'):
         tank.set_var('ISDEAD', 1)
