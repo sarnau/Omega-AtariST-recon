@@ -66,67 +66,67 @@ class SetVarOrderTest(unittest.TestCase):
         tank = state.tanks[0]
         # Use indices into the user-var range (< 0x30) so we don't
         # collide with system vars.
-        tank.vars[5] = 0
-        tank.vars[3] = 17
+        tank.user_vars[5] = 0
+        tank.user_vars[3] = 17
         _splice_pcode(tank, 0x85, 0x83)
         op_set_var(state, tank)
-        self.assertEqual(tank.vars[5], 17,
+        self.assertEqual(tank.user_vars[5], 17,
                          'target UserVar5 should now hold 17')
-        self.assertEqual(tank.vars[3], 17,
+        self.assertEqual(tank.user_vars[3], 17,
                          'source UserVar3 should be unchanged')
 
     def test_set_var_literal_value(self):
         state = _state()
         tank = state.tanks[0]
-        tank.vars[2] = 0
+        tank.user_vars[2] = 0
         # target=0x82, value=42 (literal, bit 7 clear)
         _splice_pcode(tank, 0x82, 42)
         op_set_var(state, tank)
-        self.assertEqual(tank.vars[2], 42)
+        self.assertEqual(tank.user_vars[2], 42)
 
     def test_set_var_plus_increments_correct_var(self):
         # The exact bug from OGRE: ``UserVar5 = UserVar5 + 1``
         state = _state()
         tank = state.tanks[0]
-        tank.vars[5] = 3
-        tank.vars[1] = 99  # adjacent var that should NOT change
+        tank.user_vars[5] = 3
+        tank.user_vars[1] = 99  # adjacent var that should NOT change
         _splice_pcode(tank, 0x85, 0x85, 0x01)
         op_set_var_plus(state, tank)
-        self.assertEqual(tank.vars[5], 4,
+        self.assertEqual(tank.user_vars[5], 4,
                          'UserVar5 should be incremented from 3 to 4')
-        self.assertEqual(tank.vars[1], 99,
+        self.assertEqual(tank.user_vars[1], 99,
                          'UserVar1 should be unaffected by Set UserVar5 += 1')
 
     def test_set_var_plus_var_to_var(self):
         # ``UserVar7 = UserVar3 + UserVar5``
         state = _state()
         tank = state.tanks[0]
-        tank.vars[7] = 0
-        tank.vars[3] = 10
-        tank.vars[5] = 20
+        tank.user_vars[7] = 0
+        tank.user_vars[3] = 10
+        tank.user_vars[5] = 20
         _splice_pcode(tank, 0x87, 0x83, 0x85)
         op_set_var_plus(state, tank)
-        self.assertEqual(tank.vars[7], 30)
-        self.assertEqual(tank.vars[3], 10)
-        self.assertEqual(tank.vars[5], 20)
+        self.assertEqual(tank.user_vars[7], 30)
+        self.assertEqual(tank.user_vars[3], 10)
+        self.assertEqual(tank.user_vars[5], 20)
 
     def test_set_var_minus_clamps_at_zero(self):
         # ``UserVar5 = UserVar5 - 10`` when UserVar5 == 3 → 0
         state = _state()
         tank = state.tanks[0]
-        tank.vars[5] = 3
+        tank.user_vars[5] = 3
         _splice_pcode(tank, 0x85, 0x85, 0x0a)
         op_set_var_minus(state, tank)
-        self.assertEqual(tank.vars[5], 0)
+        self.assertEqual(tank.user_vars[5], 0)
 
     def test_set_var_minus_normal(self):
         # ``UserVar7 = UserVar7 - 5`` when UserVar7 == 30 → 25
         state = _state()
         tank = state.tanks[0]
-        tank.vars[7] = 30
+        tank.user_vars[7] = 30
         _splice_pcode(tank, 0x87, 0x87, 0x05)
         op_set_var_minus(state, tank)
-        self.assertEqual(tank.vars[7], 25)
+        self.assertEqual(tank.user_vars[7], 25)
 
 
 class OgreScanLoopTerminatesTest(unittest.TestCase):

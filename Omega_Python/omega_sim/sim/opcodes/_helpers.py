@@ -31,13 +31,28 @@ def read_byte(tank):
 
 
 def read_var_or_value(tank):
-    """Read next operand: bit 7 set = variable reference, clear = literal value."""
+    """Read next operand: bit 7 set = variable reference, clear = literal value.
+
+    The encoded variable index is split between two banks:
+
+    - ``idx >= 0x30`` is a system variable (read from ``tank.vars``
+      at the canonical SYSVAR index ``idx - 0x30 + 0x00``... actually,
+      stored at ``idx - 0x30`` because our SYSVAR table starts at 0).
+    - ``idx <  0x30`` is a user variable (read from ``tank.user_vars``).
+
+    User and system variables are SEPARATE storage in the original
+    game — the byte stream ``0x86`` means user var 6, which is NOT
+    the same memory cell as system variable OBJY (also at sysvar
+    index 6). An earlier version of this helper collapsed them
+    together, which made every CCL script that used both UserVar0..F
+    and the equivalent system vars walk on each other.
+    """
     b = read_byte(tank)
     if b & 0x80:
         idx = b & 0x7F
         if idx >= 0x30:
             return tank.vars[idx - 0x30]
-        return tank.vars[idx]  # user variable
+        return tank.user_vars[idx]
     return b
 
 
@@ -50,18 +65,16 @@ def write_var(tank, value):
 def write_var_at(tank, target_byte, value):
     """Write ``value`` into the variable named by ``target_byte``.
 
-    The byte is interpreted the same way as ``read_var_or_value``: the
-    low 7 bits index the variable bank, with indices >= 0x30 referring
-    to system variables (which are stored at offset ``idx - 0x30`` in
-    the vars[] array). Used by op_set_var and op_set_var_plus/minus
-    where the target index is read first but the value isn't known
-    until later operands are consumed.
+    See ``read_var_or_value`` for the user/system var split. Both
+    banks clamp writes to [0, 100] to match the original game's
+    INVSet which range-checks before storing.
     """
     idx = target_byte & 0x7F
+    clamped = clamp(value, 0, 100)
     if idx >= 0x30:
-        tank.vars[idx - 0x30] = clamp(value, 0, 100)
+        tank.vars[idx - 0x30] = clamped
     else:
-        tank.vars[idx] = clamp(value, 0, 100)
+        tank.user_vars[idx] = clamped
 
 
 # ---------------------------------------------------------------- fuel

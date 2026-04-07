@@ -16,6 +16,45 @@ from omega_sim.sim.opcodes.table import OPCODE_TABLE
 __all__ = ['OPCODE_TABLE', 'run_one_tick']
 
 
+# (X_var, Y_var, DIST_var) triples that the original game's
+# SIM_tank_update_scanner_vars refreshes every tick. For each entry,
+# if Y is non-zero (meaning the tank has actually scanned something
+# of this kind) the DIST var is recomputed live as the Chebyshev
+# distance from the current tank position to the stored (X, Y). This
+# is what makes tank scripts that wait for ENEMYDIST to change actually
+# work — without it, ENEMYDIST is the value at the time of the last
+# scan opcode and never updates as the tank moves.
+_SCANNER_TRACKED_VARS = (
+    ('OBJX',     'OBJY',     'OBJDIST'),
+    ('ENEMYX',   'ENEMYY',   'ENEMYDIST'),
+    ('OBSTACLEX','OBSTACLEY','OBSTACLEDIST'),
+    ('ALLYX',    'ALLYY',    'ALLYDIST'),
+    ('ENEMYHQX', 'ENEMYHQY', 'ENEMYHQDIST'),
+    ('COPYX',    'COPYY',    'COPYDIST'),
+)
+
+
+def _update_scanner_distances(tank):
+    """Refresh all scanner-tracked DIST variables for ``tank``.
+
+    Mirrors ``SIM_tank_update_scanner_vars`` from OMEGA.PRG (decomp
+    line 16063). Called every tick once per alive tank, after movement
+    has been processed. Without this, ENEMYDIST and friends only get
+    set at scan time, so any CCL script that loops waiting for the
+    distance to change (the OGRE 'wait for closer enemy' inner loop is
+    a representative example) will hang because the value never moves.
+    """
+    tx = tank.get_var('TANKX')
+    ty = tank.get_var('TANKY')
+    for x_var, y_var, dist_var in _SCANNER_TRACKED_VARS:
+        y = tank.get_var(y_var)
+        if y == 0:
+            tank.set_var(dist_var, 0)
+            continue
+        x = tank.get_var(x_var)
+        tank.set_var(dist_var, max(abs(ty - y), abs(tx - x)))
+
+
 def run_one_tick(state):
     """Process one round of opcodes for all tanks.
 
@@ -56,9 +95,14 @@ def run_one_tick(state):
         if tank.shield_up:
             burn_fuel(tank)
 
-        # Process movement
+        # Process movement and refresh scanner distance vars. The order
+        # matches SIM_opcode_processing in OMEGA.PRG (decomp line
+        # 16249-16257): movement first, then update_scanner_vars so
+        # the freshly-moved position is reflected in ENEMYDIST etc.
         if tank.get_var('FUELLEVEL') > 0:
             process_movement(state, tank, i)
+        if tank.get_var('SCANDAMAGE') < 100 and tank.get_var('SCANANGLE') != 0:
+            _update_scanner_distances(tank)
 
     # Process deaths
     if any_action:

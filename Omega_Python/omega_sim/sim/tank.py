@@ -27,8 +27,17 @@ class TankState:
         # CPU cycles remaining for current action
         self.needed_cycles = 0
 
-        # Variable array (system + user vars)
+        # System variables. Indexed by the SYSVAR table (0..0x3B);
+        # the named accessors get_var/set_var go through this array.
         self.vars = [0] * VAR_COUNT
+
+        # User variables. CCL programs allocate up to 48 of these
+        # (indices 0..0x2F). They MUST live in separate storage from
+        # system variables: in the byte stream, ``var = 0x86`` means
+        # "user var 6", which a CCL script using OBJY (sysvar at index
+        # 6) must NOT collide with. The original game stores them in
+        # a separate 48-byte region of the TANK_SIMULATOR_STRUCT.
+        self.user_vars = [0] * 0x30
 
         # Death flag
         self.is_dead = False

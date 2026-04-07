@@ -290,10 +290,16 @@ def _do_scan_table(state, tank, scan_mode):
         right_y = max(0, min(max_y, right_y))
         right_x = max(0, min(max_x, right_x))
 
-        # Walk every tile inside the cone slab at this step.
+        # Walk every tile inside the cone slab at this step. The
+        # canonical SIM_tank_scan (decomp lines 14051-14054) reports
+        # the *actual Chebyshev distance* from the tank to the found
+        # tile, not the loop step counter — at the widest scan angles
+        # a single step can cover tiles 1..N hectometers away from the
+        # tank, so step != distance.
         for cy, cx in _scantbl_tiles_in_step(left_y, left_x, right_y, right_x):
             tile_index = state.battlefield.get_tile_index(cy, cx)
             tile_type = state.battlefield.get_type(cy, cx)
+            cheby = max(abs(cy - tank_y), abs(cx - tank_x))
 
             if scan_mode == 'enemy_tank':
                 if state.battlefield.is_occupied_by_tank(cy, cx):
@@ -301,22 +307,22 @@ def _do_scan_table(state, tank, scan_mode):
                     if (enemy_idx >= 0
                             and enemy_idx < len(state.tanks)
                             and state.tanks[enemy_idx].team != tank.team):
-                        if step < best_dist:
-                            best_dist = step
+                        if cheby < best_dist:
+                            best_dist = cheby
                             found_y, found_x = cy, cx
                             found = True
             elif scan_mode == 'closest_object':
                 if tile_type != OBJECT_TYPE_NONE:
-                    if step < best_dist:
-                        best_dist = step
+                    if cheby < best_dist:
+                        best_dist = cheby
                         found_y, found_x = cy, cx
                         found_type = tile_type
                         found = True
             elif scan_mode == 'enemy_hq':
                 if tile_index in (TILE_HQ_PYRAMID, TILE_DAMAGED_HQ):
                     owner = state.hq_team_at(cy, cx)
-                    if owner != tank.team and step < best_dist:
-                        best_dist = step
+                    if owner != tank.team and cheby < best_dist:
+                        best_dist = cheby
                         found_y, found_x = cy, cx
                         found = True
 
