@@ -1,0 +1,487 @@
+"""PIL-only renderer for the OMEGA web preview mode.
+
+Mirrors the visual layout of ``omega_sim.render.renderer.Renderer``
+(battlefield viewport on the left, debug panel on the right) but uses
+only PIL primitives — no SDL2, no native window — so the same frames
+can be served as PNGs through ``WebPreviewServer``. The Renderer class
+is preserved for the desktop SDL2 build; this module is what
+``--web`` (and the Claude Code Preview integration) drives.
+
+Tile data lives in ``game_data.tiles`` as PIL ``Image`` objects with
+``x_offset`` / ``y_offset`` attributes (the per-tile anchor offsets
+parsed out of the TLB element header). We composite those directly,
+mirroring the SDL2 renderer's blit math at decomp 13197-13201:
+
+    paste_x = draw_x - x_offset
+    paste_y = draw_y - y_offset
+
+Tank body / turret tinting follows the same per-team palette as the
+SDL2 renderer; for PIL we colorize the alpha-masked sprite via a
+fill-then-mask composite (PIL has no SDL_SetTextureColorMod analog).
+"""
+
+from PIL import Image, ImageChops, ImageDraw, ImageFont
+
+from omega_sim.config import (
+    BATTLEFIELD_SIZE, DIR_NAMES,
+    DRIVE_NAMES, SCANNER_NAMES, SPRITE_EXPLOSION,
+    TANK_CLASS_NAMES, TILE_SIZE, WEAPON_NAMES,
+)
+from omega_sim.data.file_readers import OmegaTile
+
+
+# Viewport geometry — kept identical to the SDL2 renderer so screenshots
+# from the two paths line up pixel-for-pixel at the same scale factor.
+VIEW_TILES_X = 20
+VIEW_TILES_Y = 12
+PANEL_W = 340
+
+# Per-team RGB tints. Same palette as the SDL2 renderer.
+_TEAM_TINTS = (
+    (0, 255, 0),
+    (255, 64, 64),
+    (64, 200, 255),
+    (255, 220, 0),
+    (255, 0, 255),
+    (255, 140, 0),
+)
+_DEAD_TINT = (96, 96, 96)
+
+_FALLBACK_TILE_COLORS = {
+    0: (40, 40, 40),     1: (60, 80, 60),    2: (30, 30, 180),
+    3: (80, 60, 40),     4: (20, 120, 20),   5: (140, 100, 60),
+    6: (100, 100, 100),  7: (255, 255, 0),
+}
+
+
+class WebRenderer:
+    """Render one full frame (battlefield + debug panel) into a PIL image.
+
+    The output image is a single composited RGB ``PIL.Image`` of size
+    ``(battle_w + PANEL_W, battle_h)``. Use :meth:`render_frame` for
+    the raw image or :meth:`render_frame_png` for PNG-encoded bytes
+    suitable for serving over HTTP.
+    """
+
+    def __init__(self, game_data, state, scale=3):
+        self.game_data = game_data
+        self.state = state
+        self.scale = scale
+        self.show_satellite = False
+
+        self.battle_w = VIEW_TILES_X * TILE_SIZE * scale
+        self.battle_h = VIEW_TILES_Y * TILE_SIZE * scale
+        self.win_w = self.battle_w + PANEL_W
+        self.win_h = self.battle_h
+
+        # Pre-build a tinted copy of every TANKS.TLB sprite for each
+        # team — color-modulating on every frame would be hot-loop
+        # expensive in pure Python. Built lazily; populated by
+        # ``_get_tank_sprite``.
+        self._tinted_cache = {}
+
+        # Use the default PIL bitmap font everywhere. The original
+        # OMEGA.FON glyphs are 8×8 and slightly fancier, but for the
+        # web preview we want something that "just works" without an
+        # external font file.
+        try:
+            self._font = ImageFont.load_default()
+        except Exception:
+            self._font = None
+
+    # ----------------------------------------------------------------
+    # Public API
+    # ----------------------------------------------------------------
+
+    def toggle_satellite(self):
+        self.show_satellite = not self.show_satellite
+
+    def render_frame(self):
+        """Build and return a fresh PIL.Image for the current state."""
+        img = Image.new('RGB', (self.win_w, self.win_h), (0, 0, 0))
+        if self.show_satellite:
+            self._draw_satellite(img)
+        else:
+            self._draw_battlefield(img)
+        self._draw_debug_panel(img)
+        return img
+
+    def render_frame_png(self):
+        """Encode the current frame as a PNG byte string."""
+        from io import BytesIO
+        buf = BytesIO()
+        self.render_frame().save(buf, format='PNG', optimize=False)
+        return buf.getvalue()
+
+    # ----------------------------------------------------------------
+    # Battlefield
+    # ----------------------------------------------------------------
+
+    def _draw_battlefield(self, canvas):
+        tank = self.state.tanks[self.state.tracked_tank]
+        cam_x = tank.get_var('TANKX') - VIEW_TILES_X // 2
+        cam_y = tank.get_var('TANKY') - VIEW_TILES_Y // 2
+
+        s = self.scale
+        ts = TILE_SIZE
+        draw = ImageDraw.Draw(canvas)
+
+        # Terrain
+        for dy in range(VIEW_TILES_Y + 1):
+            for dx in range(VIEW_TILES_X + 1):
+                gx = cam_x + dx
+                gy = cam_y + dy
+                if not (0 <= gx < BATTLEFIELD_SIZE and 0 <= gy < BATTLEFIELD_SIZE):
+                    continue
+                tile_idx = self.state.battlefield.get_tile_index(gy, gx)
+                self._paste_tile(
+                    canvas, draw, 'TERRAIN.TLB', tile_idx,
+                    dx * ts * s, dy * ts * s,
+                    fallback_type=self.state.battlefield.get_type(gy, gx),
+                )
+
+        # Tanks (body + turret) with team tinting.
+        for t in self.state.tanks:
+            sx = (t.get_var('TANKX') - cam_x) * ts * s
+            sy = (t.get_var('TANKY') - cam_y) * ts * s
+            if not (0 <= sx < self.battle_w and 0 <= sy < self.battle_h):
+                continue
+
+            tank_dir = t.get_var('TANKDIR') & 7
+            scan_dir = t.get_var('SCANDIR') & 7
+            body_idx = (tank_dir - 1) & 7
+            turret_idx = ((scan_dir - 1) & 7) + 8
+
+            tint = self._team_tint(t.team, t.is_dead)
+            self._paste_tank_sprite(canvas, draw, body_idx, sx, sy, tint, fallback=12)
+            self._paste_tank_sprite(canvas, draw, turret_idx, sx, sy, tint, fallback=8)
+
+        # Visual events (every kind currently maps to SPRITE_EXPLOSION).
+        for ev in self.state.visual_events:
+            ex = (ev['x'] - cam_x) * ts * s
+            ey = (ev['y'] - cam_y) * ts * s
+            if not (0 <= ex < self.battle_w and 0 <= ey < self.battle_h):
+                continue
+            self._paste_visual_event(canvas, draw, ev, ex, ey)
+
+    def _paste_tile(self, canvas, draw, tlb, idx, x, y, fallback_type=None):
+        tile = self._lookup_tile(tlb, idx)
+        if tile is None:
+            color = _FALLBACK_TILE_COLORS.get(fallback_type or 0, (40, 40, 40))
+            draw.rectangle(
+                [x, y, x + TILE_SIZE * self.scale - 1,
+                 y + TILE_SIZE * self.scale - 1],
+                fill=color,
+            )
+            return
+        img = self._scaled_image(tile.image)
+        canvas.paste(
+            img,
+            (x - tile.x_offset * self.scale, y - tile.y_offset * self.scale),
+            img,
+        )
+
+    def _paste_tank_sprite(self, canvas, draw, idx, sx, sy, tint, fallback):
+        tile = self._lookup_tile('TANKS.TLB', idx)
+        if tile is None:
+            offset = (TILE_SIZE - fallback) // 2 * self.scale
+            draw.rectangle(
+                [sx + offset, sy + offset,
+                 sx + offset + fallback * self.scale - 1,
+                 sy + offset + fallback * self.scale - 1],
+                fill=tint,
+            )
+            return
+        sprite = self._get_tank_sprite(idx, tint)
+        canvas.paste(
+            sprite,
+            (sx - tile.x_offset * self.scale, sy - tile.y_offset * self.scale),
+            sprite,
+        )
+
+    def _paste_visual_event(self, canvas, draw, ev, ex, ey):
+        kind = ev['type']
+        max_frames = max(1, ev['max_frames'])
+        phase = ev['frame'] / max_frames
+        tile = self._lookup_tile('TANKS.TLB', SPRITE_EXPLOSION)
+        if tile is None:
+            colors = {
+                'explosion': (255, 200, 0),
+                'projectile': (200, 200, 200),
+                'laser': (255, 0, 0),
+                'plasma': (200, 0, 255),
+            }
+            color = colors.get(kind, (255, 255, 255))
+            size = TILE_SIZE * self.scale
+            draw.rectangle([ex, ey, ex + size - 1, ey + size - 1], fill=color)
+            return
+
+        sprite = self._scaled_image(tile.image)
+        if kind == 'explosion':
+            grow = 0.6 + 0.6 * phase
+            tw, th = sprite.size
+            new_w = max(1, int(tw * grow))
+            new_h = max(1, int(th * grow))
+            scaled = sprite.resize((new_w, new_h), Image.NEAREST)
+            alpha = max(0, int(255 * (1.0 - phase)))
+            scaled = self._apply_alpha(scaled, alpha)
+            offset_x = (tw - new_w) // 2
+            offset_y = (th - new_h) // 2
+            canvas.paste(
+                scaled,
+                (ex - tile.x_offset * self.scale + offset_x,
+                 ey - tile.y_offset * self.scale + offset_y),
+                scaled,
+            )
+        else:
+            alpha = max(0, int(255 * (1.0 - phase * 0.5)))
+            faded = self._apply_alpha(sprite, alpha)
+            canvas.paste(
+                faded,
+                (ex - tile.x_offset * self.scale,
+                 ey - tile.y_offset * self.scale),
+                faded,
+            )
+
+    # ----------------------------------------------------------------
+    # Satellite (full minimap)
+    # ----------------------------------------------------------------
+
+    def _draw_satellite(self, canvas):
+        draw = ImageDraw.Draw(canvas)
+        cell = max(1, min(self.battle_w, self.battle_h) // BATTLEFIELD_SIZE)
+        for gy in range(BATTLEFIELD_SIZE):
+            for gx in range(BATTLEFIELD_SIZE):
+                tile_type = self.state.battlefield.get_type(gy, gx)
+                color = _FALLBACK_TILE_COLORS.get(tile_type, (40, 40, 40))
+                draw.rectangle(
+                    [gx * cell, gy * cell,
+                     gx * cell + cell - 1, gy * cell + cell - 1],
+                    fill=color,
+                )
+
+        for t in self.state.tanks:
+            if t.is_dead:
+                continue
+            tx = t.get_var('TANKX') * cell
+            ty = t.get_var('TANKY') * cell
+            tint = self._team_tint(t.team, False)
+            draw.rectangle(
+                [tx, ty, tx + cell * 2 - 1, ty + cell * 2 - 1],
+                fill=tint,
+            )
+
+    # ----------------------------------------------------------------
+    # Debug panel
+    # ----------------------------------------------------------------
+
+    def _draw_debug_panel(self, canvas):
+        x0 = self.battle_w
+        draw = ImageDraw.Draw(canvas)
+        draw.rectangle([x0, 0, self.win_w - 1, self.win_h - 1],
+                       fill=(20, 20, 30))
+
+        y = 8
+        compact_others = len(self.state.tanks) > 2
+
+        for i, tank in enumerate(self.state.tanks):
+            if compact_others and i != self.state.tracked_tank:
+                self._draw_tank_compact(draw, tank, x0, y)
+                y += 18
+                continue
+
+            if i == self.state.tracked_tank:
+                draw.rectangle(
+                    [x0, max(0, y - 4),
+                     self.win_w - 1, min(self.win_h - 1, y + 206)],
+                    fill=(40, 40, 60),
+                )
+
+            color = (0, 255, 0) if tank.team <= 1 else (255, 80, 80)
+            status = 'DEAD' if tank.is_dead else 'ALIVE'
+
+            self._text(draw, f'{tank.name} [{status}]', x0 + 8, y, color)
+            y += 14
+            self._text(draw,
+                       f'Class: {TANK_CLASS_NAMES[tank.tank_class]}  '
+                       f'Weapon: {WEAPON_NAMES[tank.weapon]}',
+                       x0 + 8, y, (180, 180, 180))
+            y += 12
+            self._text(draw,
+                       f'Drive: {DRIVE_NAMES[tank.drive_system]}  '
+                       f'Scanner: {SCANNER_NAMES[tank.scanner]}',
+                       x0 + 8, y, (180, 180, 180))
+            y += 14
+
+            fuel = tank.get_var('FUELLEVEL')
+            self._text(draw, f'Fuel: {fuel}', x0 + 8, y, (180, 180, 180))
+            self._bar(draw, x0 + 80, y, 120, fuel, (0, 180, 255))
+            y += 14
+
+            tx = tank.get_var('TANKX')
+            ty = tank.get_var('TANKY')
+            td = tank.get_var('TANKDIR') & 7
+            sd = tank.get_var('SCANDIR') & 7
+            self._text(draw,
+                       f'Pos:({tx},{ty}) Dir:{DIR_NAMES[td]} Scan:{DIR_NAMES[sd]}',
+                       x0 + 8, y, (180, 180, 180))
+            y += 14
+
+            damage_vars = [
+                ('ARM', 'ARMORDAMAGE', (255, 100, 100)),
+                ('INT', 'INTDAMAGE', (255, 150, 50)),
+                ('TRD', 'TREADDAMAGE', (200, 200, 50)),
+                ('SCN', 'SCANDAMAGE', (100, 200, 255)),
+                ('WPN', 'WEAPDAMAGE', (200, 100, 255)),
+            ]
+            for label, var_name, bar_color in damage_vars:
+                val = tank.get_var(var_name)
+                self._text(draw, f'{label}:{val:3d}',
+                           x0 + 8, y, (180, 180, 180))
+                self._bar(draw, x0 + 70, y, 100, val, bar_color)
+                y += 12
+
+            if tank.shield_up:
+                self._text(draw, 'SHIELD UP', x0 + 180, y - 24, (0, 255, 255))
+
+            specials = []
+            special_short = ['EM', 'CL', 'RK', 'SL', 'LI', 'JM', 'LA', 'SH', 'AC']
+            for si in range(9):
+                if tank.special_items[si]:
+                    specials.append(special_short[si])
+            if specials:
+                self._text(draw, f'Items: {",".join(specials)}',
+                           x0 + 8, y, (150, 150, 150))
+            y += 14
+
+            enemy_dist = tank.get_var('ENEMYDIST')
+            if enemy_dist > 0:
+                ex = tank.get_var('ENEMYX')
+                ey = tank.get_var('ENEMYY')
+                self._text(draw,
+                           f'Enemy: ({ex},{ey}) dist={enemy_dist}',
+                           x0 + 8, y, (255, 255, 100))
+            y += 20
+
+        alive = self.state.alive_teams()
+        self._text(draw,
+                   f'Active: {self.state.active_count}/{len(self.state.tanks)}  '
+                   f'Teams alive: {len(alive)}  Idle: {self.state.idle_counter}',
+                   x0 + 8, self.win_h - 20, (150, 150, 150))
+
+    def _draw_tank_compact(self, draw, tank, x0, y):
+        if tank.is_dead:
+            color = (120, 120, 120)
+            label = f'{tank.name} [t{tank.team}] DEAD'
+        else:
+            if tank.team == 1:
+                color = (80, 220, 80)
+            elif tank.team == 2:
+                color = (220, 80, 80)
+            else:
+                color = (80, 200, 220)
+            label = f'{tank.name} [t{tank.team}]'
+
+        self._text(draw, label, x0 + 8, y, color)
+        if tank.is_dead:
+            return
+
+        fuel = tank.get_var('FUELLEVEL')
+        total_dmg = (
+            tank.get_var('ARMORDAMAGE') + tank.get_var('INTDAMAGE')
+            + tank.get_var('TREADDAMAGE') + tank.get_var('SCANDAMAGE')
+            + tank.get_var('WEAPDAMAGE')
+        )
+        avg_dmg = total_dmg // 5
+        self._bar(draw, x0 + 170, y, 70, fuel, (0, 180, 255))
+        self._bar(draw, x0 + 250, y, 70, avg_dmg, (255, 80, 80))
+
+    # ----------------------------------------------------------------
+    # Helpers
+    # ----------------------------------------------------------------
+
+    def _team_tint(self, team, is_dead):
+        if is_dead:
+            return _DEAD_TINT
+        return _TEAM_TINTS[(max(team, 1) - 1) % len(_TEAM_TINTS)]
+
+    def _lookup_tile(self, tlb, idx):
+        tiles = self.game_data.tiles.get(tlb)
+        if not tiles or idx < 0 or idx >= len(tiles):
+            return None
+        tile = tiles[idx]
+        if not isinstance(tile, OmegaTile):
+            return None
+        if not isinstance(tile.image, Image.Image):
+            return None
+        return tile
+
+    def _scaled_image(self, img):
+        """Return ``img`` scaled by ``self.scale`` (cached on the source)."""
+        cache = getattr(img, '_omega_scaled_cache', None)
+        if cache is None:
+            cache = {}
+            try:
+                img._omega_scaled_cache = cache
+            except AttributeError:
+                pass
+        if self.scale not in cache:
+            w, h = img.size
+            cache[self.scale] = img.resize(
+                (w * self.scale, h * self.scale), Image.NEAREST,
+            )
+        return cache[self.scale]
+
+    def _get_tank_sprite(self, idx, tint):
+        """Return a tinted + scaled copy of TANKS.TLB[idx] for ``tint``.
+
+        Mirrors SDL2's SetTextureColorMod behavior, which is a per-pixel
+        RGB multiply (``out = src * tint / 255``) leaving alpha alone.
+        An earlier version of this method built a flat solid-color
+        silhouette via ``Image.new(...) + putalpha``, which dropped all
+        of the sprite's internal shading — the original Atari ST tank
+        artwork has multiple shades inside the body and turret outline,
+        and a 1-bit silhouette renders as an unrecognizable blob.
+
+        We use ``ImageChops.multiply`` against a solid-color RGBA image,
+        then re-attach the source alpha so anti-aliased edges are
+        preserved.
+        """
+        cache_key = (idx, tint, self.scale)
+        cached = self._tinted_cache.get(cache_key)
+        if cached is not None:
+            return cached
+        tile = self._lookup_tile('TANKS.TLB', idx)
+        if tile is None:
+            return None
+        scaled = self._scaled_image(tile.image)
+        if scaled.mode != 'RGBA':
+            scaled = scaled.convert('RGBA')
+        src_alpha = scaled.split()[-1]
+        solid = Image.new('RGBA', scaled.size, tint + (255,))
+        tinted = ImageChops.multiply(scaled, solid)
+        tinted.putalpha(src_alpha)
+        self._tinted_cache[cache_key] = tinted
+        return tinted
+
+    def _apply_alpha(self, img, alpha):
+        if img.mode != 'RGBA':
+            img = img.convert('RGBA')
+        if alpha >= 255:
+            return img
+        a = img.split()[-1].point(lambda v: v * alpha // 255)
+        out = img.copy()
+        out.putalpha(a)
+        return out
+
+    def _text(self, draw, text, x, y, color):
+        if self._font is not None:
+            draw.text((x, y), text, fill=color, font=self._font)
+        else:
+            draw.text((x, y), text, fill=color)
+
+    def _bar(self, draw, x, y, width, value, color):
+        draw.rectangle([x, y + 1, x + width - 1, y + 9], fill=(30, 30, 30))
+        fill_w = max(0, min(width, int(value * width / 100)))
+        if fill_w > 0:
+            draw.rectangle([x, y + 1, x + fill_w - 1, y + 9], fill=color)

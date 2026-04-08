@@ -6,7 +6,11 @@ All file formats have been verified against the Ghidra binary and the game manua
 
 import struct
 import os
-from PIL import Image, ImageDraw
+
+# PIL is only required by the TLB tile reader and the OMEGA.FON font
+# reader. Lazy-import inside those code paths so the disassembler, the
+# .SIM reader, and any other text-only tooling can run on a Python that
+# does not have Pillow installed.
 
 
 # ================================================================
@@ -67,6 +71,8 @@ class TLBReader:
         return bytes(buf)
 
     def process_entry(self, indent, index, entries, entry_count, blob_data, input_y, input_x, img):
+        # Lazy PIL import — see module docstring.
+        from PIL import Image, ImageDraw  # noqa: F401  (used by inner closures)
         entry_start = entries[index]
         if index + 1 < entry_count:
             data = blob_data[entry_start:entries[index + 1]]
@@ -349,6 +355,7 @@ def load_font(filepath):
     Each character is 8×16 pixels mono bitmap.
     For color mode: use every other scanline (8×8 effective).
     """
+    from PIL import Image, ImageDraw
     data = open(filepath, 'rb').read()
     glyphs = {}
     for char_idx in range(128):
@@ -413,3 +420,103 @@ def load_newsyn(filepath):
         end = offsets[i + 1] if i + 1 < len(offsets) else len(data_table)
         opcodes.append(data_table[start:end])
     return opcodes
+
+
+# ================================================================
+# .SIM Simulation Configuration Reader
+# ================================================================
+
+class SimConfig:
+    """Battle configuration loaded from a .SIM file.
+
+    Attributes
+    ----------
+    number_of_tanks : int
+        Number of cybertanks in the battle (1–15).
+    number_of_battles : int
+        Number of battles to run.
+    tank_names : list[str]
+        15 tank filenames (without extension), padded with empty strings
+        for unused slots.
+    tank_teams : list[tuple[int, int]]
+        15 ``(team, order)`` tuples. ``team`` is the low nibble (1 or 2),
+        ``order`` is the high nibble.
+    battlefield_name : str
+        Battlefield filename without extension.
+    tank_rankings : list[list[int]]
+        15×7 cumulative ranking grid (raw bytes, semantics defined by the
+        original game's ranking system).
+    """
+
+    def __init__(self, number_of_tanks, number_of_battles, tank_names,
+                 tank_teams, battlefield_name, tank_rankings):
+        self.number_of_tanks = number_of_tanks
+        self.number_of_battles = number_of_battles
+        self.tank_names = tank_names
+        self.tank_teams = tank_teams
+        self.battlefield_name = battlefield_name
+        self.tank_rankings = tank_rankings
+
+    def active_tank_names(self):
+        """Return only the names of the tanks actually in the battle."""
+        return [n for n in self.tank_names[:self.number_of_tanks] if n]
+
+    def __repr__(self):
+        return (f'SimConfig(tanks={self.number_of_tanks}, '
+                f'battles={self.number_of_battles}, '
+                f'battlefield={self.battlefield_name!r}, '
+                f'active={self.active_tank_names()})')
+
+
+def load_sim(filepath):
+    """Load a .SIM simulation configuration file.
+
+    Verified against the original ORIENTAT.SIM on the user disk. The
+    layout below differs slightly from the FILEFORMATS.md table, which
+    documents tankTeams at 0x89 and battlefield at 0x98 — those would
+    overlap the last two name bytes (15 × 9 = 135 ends at 0x8B), so the
+    real on-disk offsets are:
+
+    ::
+
+        Offset  Size  Field
+        0x00    2     numberOfTanks    (little-endian)
+        0x02    2     numberOfBattles  (little-endian)
+        0x04    135   tankNames        (15 × 9 bytes, null-padded ASCII)
+        0x8B    15    tankTeams        (low nibble = team, high nibble = order)
+        0x9A    9     battlefield_name (null-padded ASCII)
+        0xA3    4     padding
+        0xA7    105   tankRankings     (15 × 7 bytes)
+        0x10C   4     trailing padding
+
+    Total: 272 bytes (0x110). The leading shorts are little-endian — note
+    that this is the **second** known little-endian field in OMEGA (the
+    first being .TN's fileSize at offset 0x10).
+    """
+    data = open(filepath, 'rb').read()
+    if len(data) != 272:
+        raise ValueError(f'.SIM file wrong size: {len(data)} (expected 272)')
+
+    number_of_tanks, number_of_battles = struct.unpack('<HH', data[0:4])
+
+    tank_names = []
+    for i in range(15):
+        raw = data[4 + i * 9:4 + (i + 1) * 9]
+        name = raw.split(b'\x00', 1)[0].decode('ascii', errors='replace')
+        tank_names.append(name)
+
+    tank_teams = []
+    for i in range(15):
+        b = data[0x8B + i]
+        tank_teams.append((b & 0x0F, (b >> 4) & 0x0F))
+
+    battlefield_raw = data[0x9A:0x9A + 9]
+    battlefield_name = battlefield_raw.split(b'\x00', 1)[0].decode('ascii', errors='replace')
+
+    tank_rankings = []
+    for i in range(15):
+        row = list(data[0xA7 + i * 7:0xA7 + (i + 1) * 7])
+        tank_rankings.append(row)
+
+    return SimConfig(number_of_tanks, number_of_battles, tank_names,
+                     tank_teams, battlefield_name, tank_rankings)

@@ -2,7 +2,8 @@
 
 from omega_sim.config import (
     SYSVAR, VAR_COUNT, SCANNER_RANGES, SCANNER_ANGLES,
-    SPECIAL_REPAIR_KIT, SPECIAL_LAUNCHER
+    SPECIAL_REPAIR_KIT, SPECIAL_LAUNCHER, SPECIAL_ENERGY_MISER,
+    DRIVE_WEIGHTS,
 )
 
 
@@ -27,14 +28,48 @@ class TankState:
         # CPU cycles remaining for current action
         self.needed_cycles = 0
 
-        # Variable array (system + user vars)
+        # System variables. Indexed by the SYSVAR table (0..0x3B);
+        # the named accessors get_var/set_var go through this array.
         self.vars = [0] * VAR_COUNT
+
+        # User variables. CCL programs allocate up to 48 of these
+        # (indices 0..0x2F). They MUST live in separate storage from
+        # system variables: in the byte stream, ``var = 0x86`` means
+        # "user var 6", which a CCL script using OBJY (sysvar at index
+        # 6) must NOT collide with. The original game stores them in
+        # a separate 48-byte region of the TANK_SIMULATOR_STRUCT.
+        self.user_vars = [0] * 0x30
+
+        # Per-tank fuel-burn counter. SIM_tank_burn_fuel_cycle decrements
+        # this by 3 every call, and only when it drops below 1 does the
+        # actual FUELLEVEL go down by 1. The counter then resets to the
+        # drive system's weight (doubled if Energy Miser is equipped).
+        # This makes fuel drain proportional to drive type — heavy
+        # drives have higher weight = slower drain. The earlier
+        # implementation burned 1 fuel per call, ~30-50x faster than
+        # canonical, which is why EIDOLON ran out of fuel in seconds.
+        self.fuel_cycle_weight = self._reset_fuel_cycle_weight()
 
         # Death flag
         self.is_dead = False
 
         # Initialize system variables
         self._init_vars(tank_index)
+
+    def _reset_fuel_cycle_weight(self):
+        """Return the per-tank weight reset value used by burn_fuel.
+
+        Mirrors the reset path of SIM_tank_burn_fuel_cycle (decomp
+        line 13619-13624): the canonical weight is the drive
+        system's table entry, doubled when Energy Miser is equipped.
+        """
+        if 0 < self.drive_system < len(DRIVE_WEIGHTS):
+            weight = DRIVE_WEIGHTS[self.drive_system]
+        else:
+            weight = 0
+        if self.special_items[SPECIAL_ENERGY_MISER]:
+            weight <<= 1
+        return weight
 
     def _init_vars(self, tank_index):
         """Initialize system variables from chassis data (mirrors SIM_startup)."""
@@ -77,12 +112,22 @@ class TankState:
             raise KeyError(f'Unknown variable: {name_or_index}')
         return self.vars[name_or_index]
 
+    # Direction-typed system variables are always normalized to the
+    # 8-direction range [0, 7] on write. Without this, CCL scripts that
+    # do ``Set TankDir = 42`` (perfectly legal) would leave a value
+    # in the var that the renderer's DIR_NAMES[] lookup and various
+    # opcode handlers' DIR_DY[]/DIR_DX[] indexing cannot handle.
+    _DIRECTION_VARS = frozenset({'TANKDIR', 'SCANDIR'})
+
     def set_var(self, name_or_index, value):
         """Set a variable by name or index."""
         if isinstance(name_or_index, str):
             for idx, n in SYSVAR.items():
                 if n == name_or_index:
-                    self.vars[idx] = value & 0xFF  # clamp to byte
+                    if n in self._DIRECTION_VARS:
+                        self.vars[idx] = value & 0x07
+                    else:
+                        self.vars[idx] = value & 0xFF
                     return
             raise KeyError(f'Unknown variable: {name_or_index}')
         self.vars[name_or_index] = value & 0xFF
