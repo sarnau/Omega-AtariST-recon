@@ -12,8 +12,8 @@ full GameData.
 from omega_sim.config import (
     BATTLEFIELD_SIZE,
     DIR_DY, DIR_DX,
-    OBJECT_TYPE_NONE, OBJECT_TYPE_TREE, OBJECT_TYPE_WATER,
-    OBJECT_TYPE_HOUSES_HQ,
+    OBJECT_TYPE_CRATER, OBJECT_TYPE_NONE, OBJECT_TYPE_TREE,
+    OBJECT_TYPE_WATER, OBJECT_TYPE_HOUSES_HQ,
     SCANTBL_DIR_MAP,
     SPECIAL_SCANNER_LOCK,
     TILE_HQ_PYRAMID, TILE_DAMAGED_HQ,
@@ -66,7 +66,19 @@ def do_scan(state, tank, scan_mode):
         'obstacle_at_tank_dir': 4,
         'obstacle_at_scanner_dir': 5,
     }
-    tank.set_var('SCANMODE', _SCANMODE_NUMERIC.get(scan_mode, 0))
+    mode_num = _SCANMODE_NUMERIC.get(scan_mode, 0)
+    tank.set_var('SCANMODE', mode_num)
+
+    # The canonical SIM_tank_scan (decomp line 13950) clears LOCKEDSTATE
+    # at the start of every "real" scan (mode < AT_XY = 3 — that is,
+    # enemy_tank, closest_object, enemy_hq) but NOT for the obstacle
+    # detection variants. Issuing a fresh scan logically invalidates
+    # any prior lock-on, since the lock targeted the *previous* scan
+    # result. Without this, a tank that was locked onto an enemy that
+    # later moved out of LOS would never re-lock, because LOCKEDSTATE
+    # stayed pointing at the stale target index.
+    if mode_num < 3:
+        tank.set_var('LOCKEDSTATE', 0)
 
     # Zero result vars at scan start so a no-find leaves them at 0.
     # ENEMY_HQ does NOT zero its TYPE slot — it has none — but does
@@ -150,8 +162,14 @@ def _do_scan_cone(state, tank, scan_mode):
                 blocked_at[angle_offset] = dist
                 continue
 
-            # CLOSEST OBJECT detection: any non-empty terrain tile
-            if scan_mode == 'closest_object' and tile_type != OBJECT_TYPE_NONE:
+            # CLOSEST OBJECT detection: only CRATER+ tiles count.
+            # Mirrors SIM_tank_scan (decomp line 14036):
+            # ``OBJECT_TYPE_CRATER - 1 < type``. Road/grass and water
+            # are NOT "objects" — they're just terrain — so a closest-
+            # object scan over an empty plain returns nothing, which is
+            # what scripts like PANDA's "find a tree to hide behind"
+            # rely on. The earlier ``!= NONE`` check pulled in roads.
+            if scan_mode == 'closest_object' and tile_type >= OBJECT_TYPE_CRATER:
                 if dist < best_dist:
                     best_dist = dist
                     found_y, found_x = cy, cx
@@ -337,7 +355,10 @@ def _do_scan_table(state, tank, scan_mode):
                             found_type = enemy_idx | 0x80
                             found = True
             elif scan_mode == 'closest_object':
-                if tile_type != OBJECT_TYPE_NONE:
+                # Mirrors SIM_tank_scan decomp line 14036:
+                # ``OBJECT_TYPE_CRATER - 1 < type`` — see _do_scan_cone
+                # for the full citation.
+                if tile_type >= OBJECT_TYPE_CRATER:
                     if cheby < best_dist:
                         best_dist = cheby
                         found_y, found_x = cy, cx
@@ -450,15 +471,85 @@ def op_align_scanner_with_tank(state, tank):
 # SCANNER LOCK
 # ================================================================
 
+# LOCKEDSTATE encoding (mirrors OBJECT_TYPE constants in OMEGA.PRG):
+#   0x00         = no lock
+#   0x10..0x1F   = lock that lost sight (LOST_LOCK marker, bit 4)
+#   0x20..0x2F   = enemy tank lock; low nibble = target tank index
+#   0x80..0x8F   = closest-object lock; low nibble = object tile type
+# SIM_tank_scanner_calculation walks (state >> 4) == 2 to detect the
+# enemy-tank case so it can read the target tank's CURRENT position
+# each tick.
+LOCK_LOST_LOCK = 0x10
+LOCK_IS_ENEMY  = 0x20
+LOCK_IS_OBJECT = 0x80
+
+
 def op_lock_scanner(state, tank):
-    """0x23: Lock scanner on target."""
-    if tank.special_items[SPECIAL_SCANNER_LOCK]:
-        tank.set_var('LOCKEDSTATE', 1)
+    """0x18: Lock scanner on target.
+
+    Mirrors SIM_OPCODE_18_LOCK from OMEGA.PRG (decomp line 15301).
+    Requires the ScannerLock special item, a working scanner and a
+    working weapon. Encoding depends on what was last scanned:
+
+    - SCANMODE = enemy_tank (0):
+        if (ENEMYTYPE & 0x80) == 0:  # high bit clear → "lost"
+            LOCKEDSTATE = ENEMYTYPE | LOST_LOCK    (0x10)
+        else:
+            LOCKEDSTATE = (ENEMYTYPE & 0x0F) | IS_ENEMY    (0x20)
+        # ENEMYTYPE for our scans is ``enemy_idx | 0x80``, so the
+        # else branch fires and stores ``enemy_idx | 0x20``. The
+        # low nibble holds the target tank index for the per-tick
+        # auto-tracker (_scanner_lock_calculation in vm.py) to use.
+
+    - SCANMODE = closest_object (1):
+        if (OBJTYPE & 0x80) == 0:
+            LOCKEDSTATE = OBJTYPE | LOST_LOCK
+        else:
+            LOCKEDSTATE = (OBJTYPE & 0x0F) | IS_OBJECT     (0x80)
+
+    - Any other SCANMODE: returns without locking. The canonical
+      explicitly excludes obstacle scans because LOCK piggybacks on
+      the LAST scan kind (it has no operands of its own).
+    """
+    from omega_sim.sim.opcodes._helpers import burn_fuel
+    burn_fuel(tank)
+    if not tank.special_items[SPECIAL_SCANNER_LOCK]:
+        return
+    if tank.get_var('SCANDAMAGE') >= 100:
+        return
+    if tank.get_var('WEAPDAMAGE') >= 100:
+        return
+
+    scan_mode = tank.get_var('SCANMODE')
+    if scan_mode == 1:  # closest_object
+        type_val = tank.get_var('OBJTYPE')
+        if type_val == 0:
+            return
+        if (type_val & 0x80) == 0:
+            locked = (type_val | LOCK_LOST_LOCK) & 0xFF
+        else:
+            locked = (type_val & 0x0F) | LOCK_IS_OBJECT
+    elif scan_mode == 0:  # enemy_tank
+        type_val = tank.get_var('ENEMYTYPE')
+        if type_val == 0:
+            return
+        if (type_val & 0x80) == 0:
+            locked = (type_val | LOCK_LOST_LOCK) & 0xFF
+        else:
+            locked = (type_val & 0x0F) | LOCK_IS_ENEMY
+    else:
+        return
+
+    tank.set_var('LOCKEDSTATE', locked)
     tank.needed_cycles = 5
 
 
 def op_unlock_scanner(state, tank):
-    """0x63: Unlock scanner."""
+    """0x19: Unlock scanner.
+
+    Mirrors SIM_OPCODE_19_UNLOCK from OMEGA.PRG. Just clears
+    LOCKEDSTATE; no LOST_LOCK bookkeeping.
+    """
     tank.set_var('LOCKEDSTATE', 0)
     tank.needed_cycles = 5
 

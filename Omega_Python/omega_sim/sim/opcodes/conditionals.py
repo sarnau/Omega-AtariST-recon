@@ -28,13 +28,40 @@ def op_if_being_scanned(state, tank):
 
 
 def op_if_scanner_locked(state, tank):
-    """0x1A: If scanner is locked then branch."""
-    do_branch(tank, tank.get_var('LOCKEDSTATE') != 0)
+    """0x1A: If scanner is locked then branch.
+
+    Mirrors SIM_OPCODE_1A_If_Scanner_Locked (decomp line 14941):
+
+        result = (SCANDAMAGE > 99) || (scanner == None) || (LOCKEDSTATE == 0)
+        SIM_OPCODE_IF(!result)
+
+    The branch fires only when ALL of: the scanner is undamaged, a
+    scanner is equipped, AND a lock is currently held. Without the
+    damage/equipped checks a tank with a destroyed scanner could still
+    take the "locked" branch on stale state.
+    """
+    damaged = tank.get_var('SCANDAMAGE') > 99
+    no_scanner = tank.scanner == 0
+    no_lock = tank.get_var('LOCKEDSTATE') == 0
+    do_branch(tank, not (damaged or no_scanner or no_lock))
 
 
 def op_if_scanner_unlocked(state, tank):
-    """0x1B: If scanner is unlocked then branch."""
-    do_branch(tank, tank.get_var('LOCKEDSTATE') == 0)
+    """0x1B: If scanner is unlocked then branch.
+
+    Mirrors SIM_OPCODE_1B_If_Scanner_Unlocked (decomp line 14997):
+
+        result = (SCANDAMAGE > 99) || (scanner == None) || (LOCKEDSTATE == 0)
+        SIM_OPCODE_IF(result)
+
+    Branches if any of the three "unlocked" conditions are true. A
+    destroyed/missing scanner counts as unlocked even if LOCKEDSTATE
+    still holds a stale value.
+    """
+    damaged = tank.get_var('SCANDAMAGE') > 99
+    no_scanner = tank.scanner == 0
+    no_lock = tank.get_var('LOCKEDSTATE') == 0
+    do_branch(tank, damaged or no_scanner or no_lock)
 
 
 def op_if_scanner_functional(state, tank):

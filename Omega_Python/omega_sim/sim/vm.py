@@ -8,7 +8,9 @@ from the Ghidra decompilation of OMEGA.PRG.
 """
 
 from omega_sim.config import SPECIAL_ACCELERATOR
-from omega_sim.sim.opcodes._helpers import burn_fuel, read_byte
+from omega_sim.sim.opcodes._helpers import (
+    burn_fuel, calc_direction_to, read_byte,
+)
 from omega_sim.sim.opcodes.movement import process_movement
 from omega_sim.sim.opcodes.table import OPCODE_TABLE
 
@@ -53,6 +55,104 @@ def _update_scanner_distances(tank):
             continue
         x = tank.get_var(x_var)
         tank.set_var(dist_var, max(abs(ty - y), abs(tx - x)))
+
+
+def _scanner_lock_calculation(state, tank):
+    """Auto-track a held scanner lock toward its target.
+
+    Direct port of ``SIM_tank_scanner_calculation`` from OMEGA.PRG
+    (decomp line 15871). Called every tick once per alive tank, before
+    ``process_movement``. Returns True if the lock was actively updated
+    this tick (which gates the scanner-distance refresh below, mirroring
+    the canonical ``movementFlag | scannerDetectionFlag`` test at
+    decomp line 16254).
+
+    LOCKEDSTATE encoding (see ``op_lock_scanner`` for the full table):
+
+      0x00         no lock — return False
+      bit 4 set    LOST_LOCK marker — clear and return False
+      0x20..0x2F   enemy tank lock; low nibble = target tank index
+      else         object lock; we treat as no-op (the canonical
+                   refreshes OBJTYPE in place but we don't track tile
+                   ownership precisely enough for that to be useful)
+
+    For an enemy tank lock with a live target that is still in line
+    of sight, this updates ENEMYX/ENEMYY to the target's CURRENT
+    position and rotates SCANDIR to face it. This is what makes a
+    tank that fired ``Scan; Lock; Loop { FireAtEnemy }`` actually
+    track the enemy as it moves — without the auto-tracker, the
+    enemy position is whatever it was at the time of the last
+    explicit Scan, so the tank shoots at thin air.
+    """
+    locked = tank.get_var('LOCKEDSTATE')
+    if locked == 0:
+        return False
+    if locked & 0x10:
+        # LOST_LOCK marker — drop the lock unconditionally.
+        tank.set_var('LOCKEDSTATE', 0)
+        return False
+    if (locked >> 4) != 2:
+        # Object lock or unknown high nibble. Object locks would
+        # auto-refresh OBJTYPE/OBJX/OBJY in the canonical, but our
+        # OBJTYPE storage doesn't carry the tile-ownership data the
+        # canonical relies on, so we leave them in place.
+        return False
+
+    # Enemy tank lock — low nibble is the target tank index.
+    target_idx = locked & 0x0F
+    if target_idx >= len(state.tanks):
+        tank.set_var('LOCKEDSTATE', 0)
+        return False
+
+    # The canonical (decomp line 15895) gates the update on
+    # ``ENEMYTYPE != 0 && !ISDEAD`` — i.e. the locker still has a
+    # valid scan record AND the target is alive. Either condition
+    # failing drops the lock.
+    target = state.tanks[target_idx]
+    if target.is_dead or tank.get_var('ENEMYTYPE') == 0:
+        tank.set_var('LOCKEDSTATE', 0)
+        return False
+
+    # Line-of-sight check: walk the line from this tank to the target
+    # using the same Bresenham step the projectile path uses (so the
+    # auto-tracker can never report LOS that the weapon couldn't
+    # actually exploit). If anything blocks before reaching the target
+    # tile we drop the lock.
+    from omega_sim.config import OBJECT_TYPE_TREE
+    from omega_sim.sim.opcodes._helpers import calc_line_to_destination
+
+    src_y = tank.get_var('TANKY')
+    src_x = tank.get_var('TANKX')
+    dst_y = target.get_var('TANKY')
+    dst_x = target.get_var('TANKX')
+
+    los_y, los_x = src_y, src_x
+    blocked = False
+    for _step in range(64):
+        new_y, new_x = calc_line_to_destination(
+            src_y, src_x, los_y, los_x, dst_y, dst_x,
+        )
+        if (new_y, new_x) == (los_y, los_x):
+            break
+        los_y, los_x = new_y, new_x
+        if (los_y, los_x) == (dst_y, dst_x):
+            break
+        if state.battlefield.get_type(los_y, los_x) >= OBJECT_TYPE_TREE:
+            blocked = True
+            break
+        if state.battlefield.is_occupied_by_tank(los_y, los_x):
+            blocked = True
+            break
+
+    if blocked:
+        tank.set_var('LOCKEDSTATE', 0)
+        return False
+
+    # LOS clear — refresh enemy position and scanner facing.
+    tank.set_var('ENEMYX', dst_x)
+    tank.set_var('ENEMYY', dst_y)
+    tank.set_var('SCANDIR', calc_direction_to(src_y, src_x, dst_y, dst_x))
+    return True
 
 
 def run_one_tick(state):
@@ -142,9 +242,17 @@ def run_one_tick(state):
             # got stuck at (46, 48) firing NW at a phantom obstacle
             # for exactly this reason.
             moved = False
+            scanner_updated = False
             if tank.get_var('FUELLEVEL') > 0:
+                # Auto-track any held scanner lock BEFORE process_movement,
+                # so the locked enemy's position is fresh by the time the
+                # tank reads ENEMYX/ENEMYY for its next opcode. Mirrors
+                # SIM_opcode_processing decomp line 16251.
+                if (tank.get_var('SCANDAMAGE') < 100
+                        and tank.get_var('SCANANGLE') != 0):
+                    scanner_updated = _scanner_lock_calculation(state, tank)
                 moved = process_movement(state, tank, i)
-            if (moved
+            if ((moved or scanner_updated)
                     and tank.get_var('SCANDAMAGE') < 100
                     and tank.get_var('SCANANGLE') != 0):
                 _update_scanner_distances(tank)
