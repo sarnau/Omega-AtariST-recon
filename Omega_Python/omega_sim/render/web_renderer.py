@@ -20,7 +20,7 @@ SDL2 renderer; for PIL we colorize the alpha-masked sprite via a
 fill-then-mask composite (PIL has no SDL_SetTextureColorMod analog).
 """
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 from omega_sim.config import (
     BATTLEFIELD_SIZE, DIR_NAMES,
@@ -433,7 +433,20 @@ class WebRenderer:
         return cache[self.scale]
 
     def _get_tank_sprite(self, idx, tint):
-        """Return a colorized + scaled copy of TANKS.TLB[idx] for ``tint``."""
+        """Return a tinted + scaled copy of TANKS.TLB[idx] for ``tint``.
+
+        Mirrors SDL2's SetTextureColorMod behavior, which is a per-pixel
+        RGB multiply (``out = src * tint / 255``) leaving alpha alone.
+        An earlier version of this method built a flat solid-color
+        silhouette via ``Image.new(...) + putalpha``, which dropped all
+        of the sprite's internal shading — the original Atari ST tank
+        artwork has multiple shades inside the body and turret outline,
+        and a 1-bit silhouette renders as an unrecognizable blob.
+
+        We use ``ImageChops.multiply`` against a solid-color RGBA image,
+        then re-attach the source alpha so anti-aliased edges are
+        preserved.
+        """
         cache_key = (idx, tint, self.scale)
         cached = self._tinted_cache.get(cache_key)
         if cached is not None:
@@ -442,17 +455,12 @@ class WebRenderer:
         if tile is None:
             return None
         scaled = self._scaled_image(tile.image)
-        # Build a tinted RGBA image: solid tint where the source has
-        # any opacity, transparent elsewhere. This mirrors SDL's
-        # SetTextureColorMod with a 1-bit alpha mask, which is what
-        # the monochromatic Atari ST sprites effectively had.
         if scaled.mode != 'RGBA':
             scaled = scaled.convert('RGBA')
-        tinted = Image.new('RGBA', scaled.size, tint + (0,))
-        # Pull alpha from the source pixel intensity (so darker pixels
-        # in the original sprite stay slightly darker after tinting).
-        alpha = scaled.split()[-1]
-        tinted.putalpha(alpha)
+        src_alpha = scaled.split()[-1]
+        solid = Image.new('RGBA', scaled.size, tint + (255,))
+        tinted = ImageChops.multiply(scaled, solid)
+        tinted.putalpha(src_alpha)
         self._tinted_cache[cache_key] = tinted
         return tinted
 
