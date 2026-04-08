@@ -138,9 +138,9 @@ def _scanner_lock_calculation(state, tank):
         if (los_y, los_x) == (dst_y, dst_x):
             break
         if state.battlefield.get_type(los_y, los_x) >= OBJECT_TYPE_TREE:
-            blocked = True
-            break
-        if state.battlefield.is_occupied_by_tank(los_y, los_x):
+            # Battlefield.get_type already returns 7 (cybertank) for any
+            # tank-flagged tile, so a separate is_occupied_by_tank check
+            # would be unreachable here.
             blocked = True
             break
 
