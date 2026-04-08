@@ -11,7 +11,6 @@ from omega_sim.config import (
     TANK_CLASS_NAMES, WEAPON_NAMES, DRIVE_NAMES, SCANNER_NAMES,
 )
 from omega_sim.data.file_readers import OmegaTile
-from omega_sim.render import _layout
 from omega_sim.render._layout import (
     VIEW_TILES_X, VIEW_TILES_Y, PANEL_W,
     MINIMAP_CELL, MINIMAP_SIZE, MINIMAP_MARGIN,

@@ -1,10 +1,6 @@
 """Branch conditionals (every ``If ... Then`` opcode)."""
 
-from omega_sim.config import (
-    DIR_DY, DIR_DX,
-    OBJECT_TYPE_HOUSES_HQ, OBJECT_TYPE_WATER,
-    WEAPON_MAX_RANGE,
-)
+from omega_sim.config import OBJECT_TYPE_HOUSES_HQ, WEAPON_MAX_RANGE
 from omega_sim.sim.opcodes._helpers import (
     calc_direction_to, do_branch, read_byte, read_var_or_value,
 )
