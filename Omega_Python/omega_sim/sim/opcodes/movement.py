@@ -13,8 +13,28 @@ from omega_sim.config import (
 )
 from omega_sim.sim.opcodes._helpers import (
     apply_damage, burn_fuel, calc_direction_to, clamp,
-    read_var_or_value, step_toward,
+    read_var_or_value,
 )
+
+
+def step_toward(cur_y, cur_x, dest_y, dest_x):
+    """Move one step toward destination using the 8-direction step.
+
+    Mirrors ``SIM_tank_calc_movement`` from OMEGA.PRG (decomp line 13741).
+    Used by per-tick movement only. Projectile tracing uses
+    ``calc_line_to_destination`` instead.
+    """
+    new_y = cur_y
+    new_x = cur_x
+    if cur_y < dest_y:
+        new_y += 1
+    elif dest_y < cur_y:
+        new_y -= 1
+    if cur_x < dest_x:
+        new_x += 1
+    elif dest_x < cur_x:
+        new_x -= 1
+    return clamp(new_y, 0, 63), clamp(new_x, 0, 63)
 
 
 # ================================================================

@@ -511,7 +511,6 @@ def op_lock_scanner(state, tank):
       explicitly excludes obstacle scans because LOCK piggybacks on
       the LAST scan kind (it has no operands of its own).
     """
-    from omega_sim.sim.opcodes._helpers import burn_fuel
     burn_fuel(tank)
     if not tank.special_items[SPECIAL_SCANNER_LOCK]:
         return

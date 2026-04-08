@@ -7,9 +7,9 @@ Direct translation of SIM_opcode_processing() and related functions
 from the Ghidra decompilation of OMEGA.PRG.
 """
 
-from omega_sim.config import SPECIAL_ACCELERATOR
+from omega_sim.config import OBJECT_TYPE_TREE, SPECIAL_ACCELERATOR
 from omega_sim.sim.opcodes._helpers import (
-    burn_fuel, calc_direction_to, read_byte,
+    burn_fuel, calc_direction_to, calc_line_to_destination, read_byte,
 )
 from omega_sim.sim.opcodes.movement import process_movement
 from omega_sim.sim.opcodes.table import OPCODE_TABLE
@@ -118,9 +118,6 @@ def _scanner_lock_calculation(state, tank):
     # auto-tracker can never report LOS that the weapon couldn't
     # actually exploit). If anything blocks before reaching the target
     # tile we drop the lock.
-    from omega_sim.config import OBJECT_TYPE_TREE
-    from omega_sim.sim.opcodes._helpers import calc_line_to_destination
-
     src_y = tank.get_var('TANKY')
     src_x = tank.get_var('TANKX')
     dst_y = target.get_var('TANKY')

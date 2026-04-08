@@ -228,7 +228,8 @@ class TLBReader:
 
     def load(self, filepath, tile_index=-1):
         """Load a TLB file and return a list of OmegaTile objects."""
-        data = open(filepath, 'rb').read()
+        with open(filepath, 'rb') as fh:
+            data = fh.read()
         magic, file_size, entry_count = struct.unpack('>4sLH', data[:10])
         if magic != b'TLBR':
             raise ValueError(f'Invalid TLB magic: {magic}')
@@ -281,7 +282,8 @@ def load_tank(filepath):
         0x14: 108 bytes padding
         0x80: p-code bytecode
     """
-    data = list(open(filepath, 'rb').read())
+    with open(filepath, 'rb') as fh:
+        data = bytearray(fh.read())
     name = os.path.splitext(os.path.basename(filepath))[0]
 
     # Verify checksum
@@ -317,7 +319,8 @@ def load_battlefield(filepath):
     Format: 4096 bytes = 64×64 grid, one byte per tile index (0-95).
     Row-major: byte at offset x + y*64 is tile at position (x, y).
     """
-    data = open(filepath, 'rb').read()
+    with open(filepath, 'rb') as fh:
+        data = fh.read()
     if len(data) != 4096:
         raise ValueError(f'Battlefield file wrong size: {len(data)} (expected 4096)')
     grid = [[0] * 64 for _ in range(64)]
@@ -338,7 +341,8 @@ def load_scantbl(filepath):
         0x00-0x4F: 40 big-endian 16-bit offsets (5 angles × 8 directions)
         0x50+: signed byte sequences, 4 bytes per step (leftDY, leftDX, rightDY, rightDX)
     """
-    data = open(filepath, 'rb').read()
+    with open(filepath, 'rb') as fh:
+        data = fh.read()
     offsets = struct.unpack('>40H', data[:80])
     scan_data = struct.unpack('>%db' % len(data[0x50:]), data[0x50:])
     return offsets, scan_data
@@ -356,7 +360,8 @@ def load_font(filepath):
     For color mode: use every other scanline (8×8 effective).
     """
     from PIL import Image, ImageDraw
-    data = open(filepath, 'rb').read()
+    with open(filepath, 'rb') as fh:
+        data = fh.read()
     glyphs = {}
     for char_idx in range(128):
         cd = data[char_idx * 16:(char_idx + 1) * 16]
@@ -387,7 +392,8 @@ def load_btx(filepath):
 
     Format: magic "TEXT"(4) + fileSize(4) + entryCount(4) + offsets + strings.
     """
-    data = open(filepath, 'rb').read()
+    with open(filepath, 'rb') as fh:
+        data = fh.read()
     magic, file_size, entry_count = struct.unpack('>4sII', data[:12])
     if magic != b'TEXT':
         raise ValueError(f'Invalid BTX magic: {magic}')
@@ -410,7 +416,8 @@ def load_newsyn(filepath):
     Format: 0xDA bytes offset table (109 entries) + data table with token sequences.
     Returns list of 108 raw byte sequences (one per opcode).
     """
-    data = open(filepath, 'rb').read()
+    with open(filepath, 'rb') as fh:
+        data = fh.read()
     offset_table_size = 0xDA
     offsets = list(struct.unpack('>%dH' % (offset_table_size // 2), data[:offset_table_size]))
     data_table = data[offset_table_size:]
@@ -493,7 +500,8 @@ def load_sim(filepath):
     that this is the **second** known little-endian field in OMEGA (the
     first being .TN's fileSize at offset 0x10).
     """
-    data = open(filepath, 'rb').read()
+    with open(filepath, 'rb') as fh:
+        data = fh.read()
     if len(data) != 272:
         raise ValueError(f'.SIM file wrong size: {len(data)} (expected 272)')
 
