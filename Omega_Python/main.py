@@ -24,9 +24,12 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from omega_sim.data.game_data import GameData
-from omega_sim.render.renderer import Renderer
 from omega_sim.sim.sim_state import SimState
 from omega_sim.sim.vm import run_one_tick
+
+# Renderer is imported lazily inside main(): the SDL2 import has a
+# native-library cost (and fails if pysdl2-dll isn't installed), but
+# --web mode doesn't need it at all.
 
 
 _DEFAULT_DISK = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'disk')
@@ -56,6 +59,14 @@ def parse_args():
     p.add_argument('--speed', type=int, default=5,
                    help='Ticks per frame (1=slow, 20=fast)')
     p.add_argument('--scale', type=int, default=3, help='Display scale factor (1-5)')
+    p.add_argument('--web', action='store_true',
+                   help='Run as a local HTTP server instead of opening an '
+                        'SDL2 window. Use this for the Claude Code Preview '
+                        'integration or any browser-based viewing.')
+    p.add_argument('--web-host', default='127.0.0.1',
+                   help='Host to bind the --web server to (default 127.0.0.1).')
+    p.add_argument('--web-port', type=int, default=8765,
+                   help='Port for the --web server (default 8765).')
     return p.parse_args()
 
 
@@ -123,6 +134,28 @@ def main():
     state = SimState(battlefield, tank_data_list, teams=teams,
                      scan_table=game_data.scantbl)
 
+    if args.web:
+        # Web preview mode: PIL renderer + tiny HTTP server, no SDL2.
+        # The simulation runs in a background thread; the main thread
+        # just blocks on KeyboardInterrupt. Designed for the Claude
+        # Code Preview integration but also works in any browser.
+        from omega_sim.render.web_renderer import WebRenderer
+        from omega_sim.render.web_server import WebPreviewServer
+        web_renderer = WebRenderer(game_data, state, scale=args.scale)
+        server = WebPreviewServer(
+            state=state, renderer=web_renderer, run_one_tick=run_one_tick,
+            host=args.web_host, port=args.web_port,
+            ticks_per_frame=args.speed,
+        )
+        server.start()
+        print(f'Battle running at {server.url}  (Ctrl-C to stop)')
+        try:
+            server.serve_forever()
+        finally:
+            server.stop()
+        return
+
+    from omega_sim.render.renderer import Renderer
     print('Starting renderer...')
     renderer = Renderer(game_data, state, scale=args.scale)
 
