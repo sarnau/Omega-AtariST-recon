@@ -28,36 +28,13 @@ from omega_sim.config import (
     TANK_CLASS_NAMES, TILE_SIZE, WEAPON_NAMES,
 )
 from omega_sim.data.file_readers import OmegaTile
-
-
-# Viewport geometry — kept identical to the SDL2 renderer so screenshots
-# from the two paths line up pixel-for-pixel at the same scale factor.
-VIEW_TILES_X = 20
-VIEW_TILES_Y = 12
-PANEL_W = 340
-
-# Bottom-right minimap inside the debug panel — kept in lockstep with
-# the SDL2 renderer so the two backends produce the same overview.
-MINIMAP_CELL = 3
-MINIMAP_SIZE = MINIMAP_CELL * BATTLEFIELD_SIZE
-MINIMAP_MARGIN = 8
-
-# Per-team RGB tints. Same palette as the SDL2 renderer.
-_TEAM_TINTS = (
-    (0, 255, 0),
-    (255, 64, 64),
-    (64, 200, 255),
-    (255, 220, 0),
-    (255, 0, 255),
-    (255, 140, 0),
+from omega_sim.render._layout import (
+    VIEW_TILES_X, VIEW_TILES_Y, PANEL_W,
+    MINIMAP_CELL, MINIMAP_SIZE, MINIMAP_MARGIN,
+    FALLBACK_TILE_COLORS, DAMAGE_VARS, SPECIAL_SHORT,
+    COMPACT_TEAM_COLORS, COMPACT_OTHER_TEAM_COLOR, COMPACT_DEAD_COLOR,
+    team_tint,
 )
-_DEAD_TINT = (96, 96, 96)
-
-_FALLBACK_TILE_COLORS = {
-    0: (40, 40, 40),     1: (60, 80, 60),    2: (30, 30, 180),
-    3: (80, 60, 40),     4: (20, 120, 20),   5: (140, 100, 60),
-    6: (100, 100, 100),  7: (255, 255, 0),
-}
 
 
 class WebRenderer:
@@ -158,7 +135,7 @@ class WebRenderer:
             body_idx = (tank_dir - 1) & 7
             turret_idx = ((scan_dir - 1) & 7) + 8
 
-            tint = self._team_tint(t.team, t.is_dead)
+            tint = team_tint(t.team, t.is_dead)
             self._paste_tank_sprite(canvas, draw, body_idx, sx, sy, tint, fallback=12)
             self._paste_tank_sprite(canvas, draw, turret_idx, sx, sy, tint, fallback=8)
 
@@ -173,7 +150,7 @@ class WebRenderer:
     def _paste_tile(self, canvas, draw, tlb, idx, x, y, fallback_type=None):
         tile = self._lookup_tile(tlb, idx)
         if tile is None:
-            color = _FALLBACK_TILE_COLORS.get(fallback_type or 0, (40, 40, 40))
+            color = FALLBACK_TILE_COLORS.get(fallback_type or 0, (40, 40, 40))
             draw.rectangle(
                 [x, y, x + TILE_SIZE * self.scale - 1,
                  y + TILE_SIZE * self.scale - 1],
@@ -259,7 +236,7 @@ class WebRenderer:
         for gy in range(BATTLEFIELD_SIZE):
             for gx in range(BATTLEFIELD_SIZE):
                 tile_type = self.state.battlefield.get_type(gy, gx)
-                color = _FALLBACK_TILE_COLORS.get(tile_type, (40, 40, 40))
+                color = FALLBACK_TILE_COLORS.get(tile_type, (40, 40, 40))
                 draw.rectangle(
                     [gx * cell, gy * cell,
                      gx * cell + cell - 1, gy * cell + cell - 1],
@@ -271,7 +248,7 @@ class WebRenderer:
                 continue
             tx = t.get_var('TANKX') * cell
             ty = t.get_var('TANKY') * cell
-            tint = self._team_tint(t.team, False)
+            tint = team_tint(t.team, False)
             draw.rectangle(
                 [tx, ty, tx + cell * 2 - 1, ty + cell * 2 - 1],
                 fill=tint,
@@ -333,14 +310,7 @@ class WebRenderer:
                        x0 + 8, y, (180, 180, 180))
             y += 14
 
-            damage_vars = [
-                ('ARM', 'ARMORDAMAGE', (255, 100, 100)),
-                ('INT', 'INTDAMAGE', (255, 150, 50)),
-                ('TRD', 'TREADDAMAGE', (200, 200, 50)),
-                ('SCN', 'SCANDAMAGE', (100, 200, 255)),
-                ('WPN', 'WEAPDAMAGE', (200, 100, 255)),
-            ]
-            for label, var_name, bar_color in damage_vars:
+            for label, var_name, bar_color in DAMAGE_VARS:
                 val = tank.get_var(var_name)
                 self._text(draw, f'{label}:{val:3d}',
                            x0 + 8, y, (180, 180, 180))
@@ -350,11 +320,8 @@ class WebRenderer:
             if tank.shield_up:
                 self._text(draw, 'SHIELD UP', x0 + 180, y - 24, (0, 255, 255))
 
-            specials = []
-            special_short = ['EM', 'CL', 'RK', 'SL', 'LI', 'JM', 'LA', 'SH', 'AC']
-            for si in range(9):
-                if tank.special_items[si]:
-                    specials.append(special_short[si])
+            specials = [SPECIAL_SHORT[si] for si in range(9)
+                        if tank.special_items[si]]
             if specials:
                 self._text(draw, f'Items: {",".join(specials)}',
                            x0 + 8, y, (150, 150, 150))
@@ -391,7 +358,7 @@ class WebRenderer:
         for gy in range(BATTLEFIELD_SIZE):
             for gx in range(BATTLEFIELD_SIZE):
                 tile_type = self.state.battlefield.get_type(gy, gx)
-                color = _FALLBACK_TILE_COLORS.get(tile_type, (40, 40, 40))
+                color = FALLBACK_TILE_COLORS.get(tile_type, (40, 40, 40))
                 draw.rectangle(
                     [x0 + gx * cell, y0 + gy * cell,
                      x0 + gx * cell + cell - 1, y0 + gy * cell + cell - 1],
@@ -404,7 +371,7 @@ class WebRenderer:
                 continue
             tx = x0 + t.get_var('TANKX') * cell - 1
             ty = y0 + t.get_var('TANKY') * cell - 1
-            tint = self._team_tint(t.team, False)
+            tint = team_tint(t.team, False)
             draw.rectangle([tx, ty, tx + dot - 1, ty + dot - 1], fill=tint)
             if i == self.state.tracked_tank:
                 draw.rectangle(
@@ -414,15 +381,10 @@ class WebRenderer:
 
     def _draw_tank_compact(self, draw, tank, x0, y):
         if tank.is_dead:
-            color = (120, 120, 120)
+            color = COMPACT_DEAD_COLOR
             label = f'{tank.name} [t{tank.team}] DEAD'
         else:
-            if tank.team == 1:
-                color = (80, 220, 80)
-            elif tank.team == 2:
-                color = (220, 80, 80)
-            else:
-                color = (80, 200, 220)
+            color = COMPACT_TEAM_COLORS.get(tank.team, COMPACT_OTHER_TEAM_COLOR)
             label = f'{tank.name} [t{tank.team}]'
 
         self._text(draw, label, x0 + 8, y, color)
@@ -442,11 +404,6 @@ class WebRenderer:
     # ----------------------------------------------------------------
     # Helpers
     # ----------------------------------------------------------------
-
-    def _team_tint(self, team, is_dead):
-        if is_dead:
-            return _DEAD_TINT
-        return _TEAM_TINTS[(max(team, 1) - 1) % len(_TEAM_TINTS)]
 
     def _lookup_tile(self, tlb, idx):
         tiles = self.game_data.tiles.get(tlb)

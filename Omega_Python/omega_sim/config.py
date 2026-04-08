@@ -248,6 +248,11 @@ SYSVAR = {
     0x3E: 'GUNDIR',
     0x3F: 'SCANMODE',
 }
+# Reverse lookup so ``TankState.get_var('FUELLEVEL')`` is an O(1) dict
+# hit instead of a 64-entry linear scan over SYSVAR.items() every time.
+# 220+ call sites in the opcode modules and the per-tick scanner-distance
+# refresh go through this — at multi-tank battles it adds up.
+SYSVAR_NAME_TO_INDEX = {name: idx for idx, name in SYSVAR.items()}
 # Total variable array size
 VAR_COUNT = 0x40  # 64 entries (0x00-0x3F)
 # User variables (programVars[]) live in tank.user_vars, NOT in

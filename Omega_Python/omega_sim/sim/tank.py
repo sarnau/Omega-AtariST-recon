@@ -1,7 +1,7 @@
 """Tank simulation state."""
 
 from omega_sim.config import (
-    SYSVAR, VAR_COUNT, SCANNER_RANGES, SCANNER_ANGLES,
+    SYSVAR_NAME_TO_INDEX, VAR_COUNT, SCANNER_RANGES, SCANNER_ANGLES,
     SPECIAL_REPAIR_KIT, SPECIAL_LAUNCHER, SPECIAL_ENERGY_MISER,
     DRIVE_WEIGHTS,
 )
@@ -106,10 +106,11 @@ class TankState:
     def get_var(self, name_or_index):
         """Get a variable by name or index."""
         if isinstance(name_or_index, str):
-            for idx, n in SYSVAR.items():
-                if n == name_or_index:
-                    return self.vars[idx]
-            raise KeyError(f'Unknown variable: {name_or_index}')
+            try:
+                idx = SYSVAR_NAME_TO_INDEX[name_or_index]
+            except KeyError:
+                raise KeyError(f'Unknown variable: {name_or_index}')
+            return self.vars[idx]
         return self.vars[name_or_index]
 
     # Direction-typed system variables are always normalized to the
@@ -122,14 +123,15 @@ class TankState:
     def set_var(self, name_or_index, value):
         """Set a variable by name or index."""
         if isinstance(name_or_index, str):
-            for idx, n in SYSVAR.items():
-                if n == name_or_index:
-                    if n in self._DIRECTION_VARS:
-                        self.vars[idx] = value & 0x07
-                    else:
-                        self.vars[idx] = value & 0xFF
-                    return
-            raise KeyError(f'Unknown variable: {name_or_index}')
+            try:
+                idx = SYSVAR_NAME_TO_INDEX[name_or_index]
+            except KeyError:
+                raise KeyError(f'Unknown variable: {name_or_index}')
+            if name_or_index in self._DIRECTION_VARS:
+                self.vars[idx] = value & 0x07
+            else:
+                self.vars[idx] = value & 0xFF
+            return
         self.vars[name_or_index] = value & 0xFF
 
     @property

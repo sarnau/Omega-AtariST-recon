@@ -6,32 +6,19 @@ import sdl2.ext
 from PIL import Image
 
 from omega_sim.config import (
-    PALETTE_RGB, TILE_SIZE, BATTLEFIELD_SIZE, SYSVAR,
+    PALETTE_RGB, TILE_SIZE, BATTLEFIELD_SIZE,
     SPRITE_EXPLOSION, DIR_NAMES,
     TANK_CLASS_NAMES, WEAPON_NAMES, DRIVE_NAMES, SCANNER_NAMES,
 )
 from omega_sim.data.file_readers import OmegaTile
-
-
-# Viewport size in tiles
-VIEW_TILES_X = 20
-VIEW_TILES_Y = 12
-
-# Debug panel width
-PANEL_W = 340
-
-# Bottom-right minimap (fixed position inside the debug panel).
-# 3 px per battlefield cell × 64 cells = 192 px square. Big enough to
-# read tank dots, small enough to leave room for the per-tank readouts
-# above it.
-MINIMAP_CELL = 3
-MINIMAP_SIZE = MINIMAP_CELL * BATTLEFIELD_SIZE
-MINIMAP_MARGIN = 8
-MINIMAP_FALLBACK_COLORS = {
-    0: (40, 40, 40),    1: (60, 80, 60),    2: (30, 30, 180),
-    3: (80, 60, 40),    4: (20, 120, 20),   5: (140, 100, 60),
-    6: (100, 100, 100),
-}
+from omega_sim.render import _layout
+from omega_sim.render._layout import (
+    VIEW_TILES_X, VIEW_TILES_Y, PANEL_W,
+    MINIMAP_CELL, MINIMAP_SIZE, MINIMAP_MARGIN,
+    FALLBACK_TILE_COLORS, DAMAGE_VARS, SPECIAL_SHORT,
+    COMPACT_TEAM_COLORS, COMPACT_OTHER_TEAM_COLOR, COMPACT_DEAD_COLOR,
+    team_tint,
+)
 
 
 class Renderer:
@@ -177,10 +164,7 @@ class Renderer:
                     else:
                         # Draw solid color based on tile type
                         tile_type = self.state.battlefield.get_type(gy, gx)
-                        colors = {0: (40, 40, 40), 1: (60, 80, 60), 2: (30, 30, 180),
-                                  3: (80, 60, 40), 4: (20, 120, 20), 5: (140, 100, 60),
-                                  6: (100, 100, 100)}
-                        r, g, b = colors.get(tile_type, (40, 40, 40))
+                        r, g, b = FALLBACK_TILE_COLORS.get(tile_type, (40, 40, 40))
                         sdl2.SDL_SetRenderDrawColor(self.renderer, r, g, b, 255)
                         dst = sdl2.SDL_Rect(dx * ts * s, dy * ts * s, ts * s, ts * s)
                         sdl2.SDL_RenderFillRect(self.renderer, dst)
@@ -208,7 +192,7 @@ class Renderer:
             body_idx = (tank_dir - 1) & 7
             turret_idx = ((scan_dir - 1) & 7) + 8
 
-            tint = self._team_tint(t.team, t.is_dead)
+            tint = team_tint(t.team, t.is_dead)
             self._draw_tank_sprite_or_fallback(
                 'TANKS.TLB', body_idx, sx, sy, ts, s, tint,
                 fallback_size=12,
@@ -228,25 +212,6 @@ class Renderer:
             if not (0 <= ex < self.battle_w and 0 <= ey < self.battle_h):
                 continue
             self._draw_visual_event(ev, ex, ey, ts, s)
-
-    # Per-team color tints applied via SDL_SetTextureColorMod when
-    # drawing tank body / turret sprites. The original Atari ST game
-    # didn't tint tanks; it overlaid a tank-number text. We tint
-    # because the test bench has no font setup. Cycles for >6 teams.
-    _TEAM_TINTS = (
-        (0, 255, 0),       # team 1: green
-        (255, 64, 64),     # team 2: red
-        (64, 200, 255),    # team 3: cyan
-        (255, 220, 0),     # team 4: yellow
-        (255, 0, 255),     # team 5: magenta
-        (255, 140, 0),     # team 6: orange
-    )
-    _DEAD_TINT = (96, 96, 96)
-
-    def _team_tint(self, team, is_dead):
-        if is_dead:
-            return self._DEAD_TINT
-        return self._TEAM_TINTS[(max(team, 1) - 1) % len(self._TEAM_TINTS)]
 
     def _draw_tank_sprite_or_fallback(self, tlb, idx, sx, sy, ts, s,
                                       tint, fallback_size):
@@ -361,30 +326,18 @@ class Renderer:
         for gy in range(BATTLEFIELD_SIZE):
             for gx in range(BATTLEFIELD_SIZE):
                 tile_type = self.state.battlefield.get_type(gy, gx)
-                colors = {0: (40, 40, 40), 1: (60, 80, 60), 2: (30, 30, 180),
-                          3: (80, 60, 40), 4: (20, 120, 20), 5: (140, 100, 60),
-                          6: (100, 100, 100), 7: (255, 255, 0)}
-                r, g, b = colors.get(tile_type, (40, 40, 40))
+                r, g, b = FALLBACK_TILE_COLORS.get(tile_type, (40, 40, 40))
                 sdl2.SDL_SetRenderDrawColor(self.renderer, r, g, b, 255)
                 dst = sdl2.SDL_Rect(gx * s, gy * s, s, s)
                 sdl2.SDL_RenderFillRect(self.renderer, dst)
 
         # Draw tanks as bright dots, color-coded by team
-        team_colors = [
-            (0, 255, 0),     # team 1: green
-            (255, 0, 0),     # team 2: red
-            (0, 200, 255),   # team 3: cyan
-            (255, 220, 0),   # team 4: yellow
-            (255, 0, 255),   # team 5: magenta
-            (255, 140, 0),   # team 6+: orange
-        ]
         for t in self.state.tanks:
             if t.is_dead:
                 continue
             tx = t.get_var('TANKX') * s
             ty = t.get_var('TANKY') * s
-            color = team_colors[(t.team - 1) % len(team_colors)] if t.team > 0 \
-                else (200, 200, 200)
+            color = team_tint(t.team, False) if t.team > 0 else (200, 200, 200)
             sdl2.SDL_SetRenderDrawColor(self.renderer, *color, 255)
             dst = sdl2.SDL_Rect(tx, ty, s * 2, s * 2)
             sdl2.SDL_RenderFillRect(self.renderer, dst)
@@ -446,14 +399,7 @@ class Renderer:
             y += 14
 
             # Damage bars
-            damage_vars = [
-                ('ARM', 'ARMORDAMAGE', (255, 100, 100)),
-                ('INT', 'INTDAMAGE', (255, 150, 50)),
-                ('TRD', 'TREADDAMAGE', (200, 200, 50)),
-                ('SCN', 'SCANDAMAGE', (100, 200, 255)),
-                ('WPN', 'WEAPDAMAGE', (200, 100, 255)),
-            ]
-            for label, var_name, bar_color in damage_vars:
+            for label, var_name, bar_color in DAMAGE_VARS:
                 val = tank.get_var(var_name)
                 self._draw_text(f'{label}:{val:3d}', x0 + 8, y, (180, 180, 180))
                 self._draw_bar(x0 + 70, y, 100, val, bar_color)
@@ -464,11 +410,8 @@ class Renderer:
                 self._draw_text('SHIELD UP', x0 + 180, y - 24, (0, 255, 255))
 
             # Special items
-            specials = []
-            special_short = ['EM', 'CL', 'RK', 'SL', 'LI', 'JM', 'LA', 'SH', 'AC']
-            for si in range(9):
-                if tank.special_items[si]:
-                    specials.append(special_short[si])
+            specials = [SPECIAL_SHORT[si] for si in range(9)
+                        if tank.special_items[si]]
             if specials:
                 self._draw_text(f'Items: {",".join(specials)}', x0 + 8, y, (150, 150, 150))
             y += 14
@@ -507,7 +450,7 @@ class Renderer:
         for gy in range(BATTLEFIELD_SIZE):
             for gx in range(BATTLEFIELD_SIZE):
                 tile_type = self.state.battlefield.get_type(gy, gx)
-                r, g, b = MINIMAP_FALLBACK_COLORS.get(tile_type, (40, 40, 40))
+                r, g, b = FALLBACK_TILE_COLORS.get(tile_type, (40, 40, 40))
                 sdl2.SDL_SetRenderDrawColor(self.renderer, r, g, b, 255)
                 rect = sdl2.SDL_Rect(x0 + gx * cell, y0 + gy * cell, cell, cell)
                 sdl2.SDL_RenderFillRect(self.renderer, rect)
@@ -519,7 +462,7 @@ class Renderer:
                 continue
             tx = x0 + t.get_var('TANKX') * cell - 1
             ty = y0 + t.get_var('TANKY') * cell - 1
-            tint = self._team_tint(t.team, False)
+            tint = team_tint(t.team, False)
             sdl2.SDL_SetRenderDrawColor(self.renderer, *tint, 255)
             rect = sdl2.SDL_Rect(tx, ty, dot, dot)
             sdl2.SDL_RenderFillRect(self.renderer, rect)
@@ -532,17 +475,10 @@ class Renderer:
     def _draw_tank_compact(self, tank, x0, y):
         """One-row compact summary used when there are more than two tanks."""
         if tank.is_dead:
-            color = (120, 120, 120)
+            color = COMPACT_DEAD_COLOR
             label = f'{tank.name} [t{tank.team}] DEAD'
         else:
-            # Two-team palette: green for team 1, red for team 2,
-            # cyan for everything else.
-            if tank.team == 1:
-                color = (80, 220, 80)
-            elif tank.team == 2:
-                color = (220, 80, 80)
-            else:
-                color = (80, 200, 220)
+            color = COMPACT_TEAM_COLORS.get(tank.team, COMPACT_OTHER_TEAM_COLOR)
             label = f'{tank.name} [t{tank.team}]'
 
         self._draw_text(label, x0 + 8, y, color)
@@ -594,8 +530,8 @@ class Renderer:
 
     def cleanup(self):
         """Clean up SDL2 resources."""
-        for key, (tex, raw, _) in self.textures.items():
-            sdl2.SDL_DestroyTexture(tex)
+        for entry in self.textures.values():
+            sdl2.SDL_DestroyTexture(entry[0])
         for code, (tex, raw) in self.font_textures.items():
             sdl2.SDL_DestroyTexture(tex)
         sdl2.SDL_DestroyRenderer(self.renderer)
