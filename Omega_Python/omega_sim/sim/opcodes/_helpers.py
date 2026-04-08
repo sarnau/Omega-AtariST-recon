@@ -8,7 +8,6 @@ import random
 
 from omega_sim.config import (
     DIR_DY, DIR_DX,
-    SPECIAL_ENERGY_MISER,
     TANK_CLASS_DAMAGE_REDUCTION,
 )
 
