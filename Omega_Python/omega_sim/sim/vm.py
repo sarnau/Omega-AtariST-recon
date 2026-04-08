@@ -36,7 +36,7 @@ _SCANNER_TRACKED_VARS = (
 )
 
 
-def _update_scanner_distances(tank):
+def update_scanner_distances(tank):
     """Refresh all scanner-tracked DIST variables for ``tank``.
 
     Mirrors ``SIM_tank_update_scanner_vars`` from OMEGA.PRG (decomp
@@ -57,7 +57,7 @@ def _update_scanner_distances(tank):
         tank.set_var(dist_var, max(abs(ty - y), abs(tx - x)))
 
 
-def _scanner_lock_calculation(state, tank):
+def scanner_lock_calculation(state, tank):
     """Auto-track a held scanner lock toward its target.
 
     Direct port of ``SIM_tank_scanner_calculation`` from OMEGA.PRG
@@ -247,12 +247,12 @@ def run_one_tick(state):
                 # SIM_opcode_processing decomp line 16251.
                 if (tank.get_var('SCANDAMAGE') < 100
                         and tank.get_var('SCANANGLE') != 0):
-                    scanner_updated = _scanner_lock_calculation(state, tank)
+                    scanner_updated = scanner_lock_calculation(state, tank)
                 moved = process_movement(state, tank, i)
             if ((moved or scanner_updated)
                     and tank.get_var('SCANDAMAGE') < 100
                     and tank.get_var('SCANANGLE') != 0):
-                _update_scanner_distances(tank)
+                update_scanner_distances(tank)
 
         # Process deaths after each round
         for tank in state.tanks:

@@ -1,6 +1,6 @@
 """Scanner lock auto-tracking tests.
 
-Covers ``_scanner_lock_calculation`` in ``omega_sim.sim.vm`` and the
+Covers ``scanner_lock_calculation`` in ``omega_sim.sim.vm`` and the
 canonical LOCKEDSTATE encoding produced by ``op_lock_scanner``. The
 combination of the two is what makes a tank that fired
 ``Scan; Lock; Loop { FireAtEnemy }`` actually follow a moving target —
@@ -27,7 +27,7 @@ from omega_sim.sim.opcodes.scanning import (  # noqa: E402
     LOCK_IS_ENEMY, LOCK_IS_OBJECT, LOCK_LOST_LOCK, op_lock_scanner,
 )
 from omega_sim.sim.sim_state import SimState  # noqa: E402
-from omega_sim.sim.vm import _scanner_lock_calculation  # noqa: E402
+from omega_sim.sim.vm import scanner_lock_calculation  # noqa: E402
 
 
 DISK = os.path.join(_REPO, 'disk')
@@ -117,32 +117,32 @@ class AutoTrackTest(unittest.TestCase):
 
     def test_no_lock_returns_false(self):
         self.attacker.set_var('LOCKEDSTATE', 0)
-        self.assertFalse(_scanner_lock_calculation(self.state, self.attacker))
+        self.assertFalse(scanner_lock_calculation(self.state, self.attacker))
 
     def test_track_updates_enemy_position_when_target_moves(self):
         # Move the target. The locker still has the OLD ENEMYX/Y.
         _place(self.state, self.target, 28, 36)
-        result = _scanner_lock_calculation(self.state, self.attacker)
+        result = scanner_lock_calculation(self.state, self.attacker)
         self.assertTrue(result)
         self.assertEqual(self.attacker.get_var('ENEMYX'), 36)
         self.assertEqual(self.attacker.get_var('ENEMYY'), 28)
 
     def test_track_updates_scandir(self):
         _place(self.state, self.target, 32, 50)
-        _scanner_lock_calculation(self.state, self.attacker)
+        scanner_lock_calculation(self.state, self.attacker)
         # Target due east of attacker → SCANDIR = 2 (east) per DIR_DY/DIR_DX.
         # Just assert the direction is one that's broadly east-aligned.
         self.assertIn(self.attacker.get_var('SCANDIR'), (1, 2, 3))
 
     def test_dead_target_drops_lock(self):
         self.target.is_dead = True
-        result = _scanner_lock_calculation(self.state, self.attacker)
+        result = scanner_lock_calculation(self.state, self.attacker)
         self.assertFalse(result)
         self.assertEqual(self.attacker.get_var('LOCKEDSTATE'), 0)
 
     def test_lost_lock_marker_drops_lock(self):
         self.attacker.set_var('LOCKEDSTATE', LOCK_LOST_LOCK | 5)
-        result = _scanner_lock_calculation(self.state, self.attacker)
+        result = scanner_lock_calculation(self.state, self.attacker)
         self.assertFalse(result)
         self.assertEqual(self.attacker.get_var('LOCKEDSTATE'), 0)
 
@@ -154,7 +154,7 @@ class AutoTrackTest(unittest.TestCase):
         blocking_tile = next(i for i, t in enumerate(TILE_TO_TYPE)
                              if t >= OBJECT_TYPE_TREE)
         self.state.battlefield.grid[32][36] = blocking_tile
-        result = _scanner_lock_calculation(self.state, self.attacker)
+        result = scanner_lock_calculation(self.state, self.attacker)
         self.assertFalse(result)
         self.assertEqual(self.attacker.get_var('LOCKEDSTATE'), 0)
 

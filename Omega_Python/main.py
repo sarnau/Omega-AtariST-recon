@@ -158,13 +158,19 @@ def main():
     from omega_sim.render.renderer import Renderer
     print('Starting renderer...')
     renderer = Renderer(game_data, state, scale=args.scale)
+    print('Battle starting! Controls: SPACE=pause, TAB=switch view, +/-=speed, ESC=quit')
+    try:
+        _run_sdl2_loop(state, renderer, args.speed)
+    finally:
+        renderer.cleanup()
+    print('Done.')
 
-    ticks_per_frame = args.speed
+
+def _run_sdl2_loop(state, renderer, ticks_per_frame):
+    """Drive the SDL2 event/tick/draw loop until the user quits."""
     paused = False
     running = True
     battle_over = False
-
-    print('Battle starting! Controls: SPACE=pause, TAB=switch view, +/-=speed, ESC=quit')
 
     while running:
         for event_type, event_data in renderer.poll_events():
@@ -205,9 +211,6 @@ def main():
         renderer.draw_frame()
         renderer.present()
         renderer.delay(16)  # ~60 FPS
-
-    renderer.cleanup()
-    print('Done.')
 
 
 if __name__ == '__main__':
