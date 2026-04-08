@@ -36,6 +36,12 @@ VIEW_TILES_X = 20
 VIEW_TILES_Y = 12
 PANEL_W = 340
 
+# Bottom-right minimap inside the debug panel — kept in lockstep with
+# the SDL2 renderer so the two backends produce the same overview.
+MINIMAP_CELL = 3
+MINIMAP_SIZE = MINIMAP_CELL * BATTLEFIELD_SIZE
+MINIMAP_MARGIN = 8
+
 # Per-team RGB tints. Same palette as the SDL2 renderer.
 _TEAM_TINTS = (
     (0, 255, 0),
@@ -368,6 +374,43 @@ class WebRenderer:
                    f'Active: {self.state.active_count}/{len(self.state.tanks)}  '
                    f'Teams alive: {len(alive)}  Idle: {self.state.idle_counter}',
                    x0 + 8, self.win_h - 20, (150, 150, 150))
+
+        mm_x = x0 + PANEL_W - MINIMAP_SIZE - MINIMAP_MARGIN
+        mm_y = self.win_h - MINIMAP_SIZE - 28
+        if mm_y >= 0:
+            self._draw_minimap(draw, mm_x, mm_y)
+
+    def _draw_minimap(self, draw, x0, y0):
+        """64×64 battlefield overview with team-colored tank dots."""
+        cell = MINIMAP_CELL
+        # Border
+        draw.rectangle(
+            [x0 - 1, y0 - 1, x0 + MINIMAP_SIZE, y0 + MINIMAP_SIZE],
+            outline=(80, 80, 100),
+        )
+        for gy in range(BATTLEFIELD_SIZE):
+            for gx in range(BATTLEFIELD_SIZE):
+                tile_type = self.state.battlefield.get_type(gy, gx)
+                color = _FALLBACK_TILE_COLORS.get(tile_type, (40, 40, 40))
+                draw.rectangle(
+                    [x0 + gx * cell, y0 + gy * cell,
+                     x0 + gx * cell + cell - 1, y0 + gy * cell + cell - 1],
+                    fill=color,
+                )
+
+        dot = cell + 1
+        for i, t in enumerate(self.state.tanks):
+            if t.is_dead:
+                continue
+            tx = x0 + t.get_var('TANKX') * cell - 1
+            ty = y0 + t.get_var('TANKY') * cell - 1
+            tint = self._team_tint(t.team, False)
+            draw.rectangle([tx, ty, tx + dot - 1, ty + dot - 1], fill=tint)
+            if i == self.state.tracked_tank:
+                draw.rectangle(
+                    [tx - 1, ty - 1, tx + dot, ty + dot],
+                    outline=(255, 255, 255),
+                )
 
     def _draw_tank_compact(self, draw, tank, x0, y):
         if tank.is_dead:

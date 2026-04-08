@@ -1,7 +1,0 @@
-PANIC
-
-* Having a tank 'panic' will just
-* move your tank backwards 10.
-
-	MOVE TANK BACKWARD 10
-	RESUME

@@ -1,0 +1,31 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "OMEGA Web Preview (OGRE vs EIDOLON)",
+      "runtimeExecutable": "/opt/homebrew/bin/python3",
+      "runtimeArgs": [
+        "Omega_Python/main.py",
+        "--web",
+        "--web-port", "8765",
+        "--tank1", "OGRE",
+        "--tank2", "EIDOLON",
+        "--battlefield", "AUSTIN",
+        "--speed", "5"
+      ],
+      "port": 8765
+    },
+    {
+      "name": "OMEGA Web Preview (.SIM ORIENTAT)",
+      "runtimeExecutable": "/opt/homebrew/bin/python3",
+      "runtimeArgs": [
+        "Omega_Python/main.py",
+        "--web",
+        "--web-port", "8766",
+        "--sim", "ORIENTAT",
+        "--speed", "5"
+      ],
+      "port": 8766
+    }
+  ]
+}
