@@ -139,20 +139,29 @@ def op_fire_at_enemy_tank(state, tank):
     fire_weapon(state, tank, tank.get_var('ENEMYY'), tank.get_var('ENEMYX'))
 
 
+def _fire_along_direction(state, tank, dir_var):
+    """Fire ``WEAPON_MAX_RANGE`` tiles ahead in ``dir_var``'s heading.
+
+    Used by both the ``Fire At Tank Direction`` and ``Fire At Scanner
+    Direction`` opcodes — they only differ in which direction variable
+    they read. The target is clamped to the battlefield because
+    ``fire_weapon`` already clamps internally; the duplication keeps
+    arithmetic in one place.
+    """
+    d = tank.get_var(dir_var)
+    ty = clamp(tank.get_var('TANKY') + DIR_DY[d] * WEAPON_MAX_RANGE, 0, 63)
+    tx = clamp(tank.get_var('TANKX') + DIR_DX[d] * WEAPON_MAX_RANGE, 0, 63)
+    fire_weapon(state, tank, ty, tx)
+
+
 def op_fire_at_tank_dir(state, tank):
     """0x3E: Fire at tank direction."""
-    d = tank.get_var('TANKDIR')
-    ty = clamp(tank.get_var('TANKY') + DIR_DY[d] * 4, 0, 63)
-    tx = clamp(tank.get_var('TANKX') + DIR_DX[d] * 4, 0, 63)
-    fire_weapon(state, tank, ty, tx)
+    _fire_along_direction(state, tank, 'TANKDIR')
 
 
 def op_fire_at_scanner_dir(state, tank):
     """0x3F: Fire at scanner direction."""
-    d = tank.get_var('SCANDIR')
-    ty = clamp(tank.get_var('TANKY') + DIR_DY[d] * 4, 0, 63)
-    tx = clamp(tank.get_var('TANKX') + DIR_DX[d] * 4, 0, 63)
-    fire_weapon(state, tank, ty, tx)
+    _fire_along_direction(state, tank, 'SCANDIR')
 
 
 def op_fire_at_enemy_hq(state, tank):
