@@ -73,7 +73,14 @@
       "Bash(timeout 3 python main.py --tank1 OGRE --tank2 EIDOLON --battlefield AUSTIN --speed 5 --renderer pil)",
       "Bash(echo \"exit=$?\")",
       "Bash(python -c \"import main; print\\('imports OK'\\); print\\(hasattr\\(main, '_run_sdl2_loop'\\)\\)\")",
-      "Bash(git rm:*)"
+      "Bash(git rm:*)",
+      "Bash(wc -l /Users/sarnau/GitHub/Omega-Origin-Systems/Omega_Python/Omega-Origin-Systems/keen-feistel/Omega_Python/omega_sim/sim/vm.py /Users/sarnau/GitHub/Omega-Origin-Systems/Omega_Python/Omega-Origin-Systems/keen-feistel/Omega_Python/omega_sim/sim/opcodes/*.py /Users/sarnau/GitHub/Omega-Origin-Systems/Omega_Python/Omega-Origin-Systems/keen-feistel/Omega_Python/omega_sim/sim/*.py /Users/sarnau/GitHub/Omega-Origin-Systems/Omega_Python/Omega-Origin-Systems/keen-feistel/Omega_Python/omega_sim/render/*.py /Users/sarnau/GitHub/Omega-Origin-Systems/Omega_Python/Omega-Origin-Systems/keen-feistel/Omega_Python/omega_sim/data/*.py /Users/sarnau/GitHub/Omega-Origin-Systems/Omega_Python/Omega-Origin-Systems/keen-feistel/Omega_Python/omega_sim/config.py)",
+      "Bash(grep -n \"^def \\\\|^class \" omega_sim/sim/opcodes/*.py)",
+      "Bash(grep -n \"def helper\\\\|def make_\\\\|@pytest.fixture\" tests/test_*.py tests/opcodes/*.py)",
+      "Bash(grep -n \"def \" omega_sim/render/*.py)",
+      "Bash(ls -la tests/test_*.py)",
+      "Bash(ls -la tests/opcodes/test_*.py)",
+      "Bash(wc -l omega_sim/sim/opcodes/scanning/*.py)"
     ]
   }
 }

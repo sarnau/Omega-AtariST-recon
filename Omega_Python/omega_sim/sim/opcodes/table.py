@@ -18,10 +18,25 @@ walks in ``tests/test_disasm_golden.py``.
 from omega_sim.sim.opcodes import combat, conditionals, control, movement, scanning, special
 
 
-OPCODE_TABLE = [control.op_nop] * 108
+# Number of valid opcodes — must match NEW_SYN.DAT exactly. The runtime
+# dispatcher in vm.py uses this as the upper bound for invalid-opcode
+# rejection, so changing it without also updating NEW_SYN.DAT will let
+# bad bytes silently dispatch.
+OPCODE_COUNT = 108  # 0x00..0x6B inclusive
+
+# Built up below; ``None`` slots are caught by the post-load validation
+# at the bottom of this file so a missed ``_set`` raises at import time
+# instead of at the first run that hits the gap.
+OPCODE_TABLE = [None] * OPCODE_COUNT
 
 
 def _set(idx, handler):
+    if OPCODE_TABLE[idx] is not None:
+        raise AssertionError(
+            f'opcode 0x{idx:02x} already assigned to '
+            f'{OPCODE_TABLE[idx].__name__}, refusing to overwrite '
+            f'with {handler.__name__}'
+        )
     OPCODE_TABLE[idx] = handler
 
 
@@ -287,3 +302,18 @@ _set(0x68, control.op_get_random)
 _set(0x69, control.op_get_random_to)
 _set(0x6A, control.op_beep)
 _set(0x6B, control.op_break)
+
+
+# ----------------------------------------------------------------
+# Validation: every opcode 0x00..0x6B must have an explicit handler.
+# A None slot here means a ``_set`` call was missed during a refactor
+# — failing at import is much easier to debug than the runtime
+# "Invalid opcode" message that would otherwise hit on the first
+# campaign tank to walk into the gap.
+# ----------------------------------------------------------------
+_unset = [i for i, h in enumerate(OPCODE_TABLE) if h is None]
+if _unset:
+    raise AssertionError(
+        f'OPCODE_TABLE missing handlers for: {[hex(i) for i in _unset]}'
+    )
+del _unset

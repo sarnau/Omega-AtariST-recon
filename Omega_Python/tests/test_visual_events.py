@@ -20,11 +20,7 @@ _REPO = os.path.dirname(_HERE)
 if _REPO not in sys.path:
     sys.path.insert(0, _REPO)
 
-from omega_sim.config import (  # noqa: E402
-    BATTLEFIELD_SIZE,
-    SPRITE_EXPLOSION, SPRITE_LASER_BASE, SPRITE_PLASMA_BASE,
-    SPRITE_PROJECTILE_BASE,
-)
+from omega_sim.config import BATTLEFIELD_SIZE, SPRITE_EXPLOSION  # noqa: E402
 from omega_sim.data.file_readers import load_battlefield, load_tank  # noqa: E402
 from omega_sim.sim.opcodes.combat import fire_weapon  # noqa: E402
 from omega_sim.sim.sim_state import SimState  # noqa: E402

@@ -66,14 +66,6 @@ for w in range(8):
 # HIT_DAMAGE[7] = [40, 23, 45, 61, 61]  # Plasma Gun
 # HIT_DAMAGE[8] = [61, 61, 45, 45, 45]  # Nuke
 
-# Indices into tank vars array for each damage type
-DAMAGE_VAR_INDICES = [0x11, 0x19, 0x18, 0x1C, 0x04]
-# Maps to: INTDAMAGE(0x11), ARMORDAMAGE(0x19), TREADDAMAGE(0x18),
-#           WEAPDAMAGE(0x1C), SCANDAMAGE(0x04)
-
-# Variable name mapping for the 5 damage types
-DAMAGE_VAR_NAMES = ['INTDAMAGE', 'ARMORDAMAGE', 'TREADDAMAGE', 'WEAPDAMAGE', 'SCANDAMAGE']
-
 # ================================================================
 # SHIELD PROTECTION
 # ================================================================
@@ -262,37 +254,6 @@ VAR_COUNT = 0x40  # 64 entries (0x00-0x3F)
 USER_VAR_MAX = 0x30
 
 # ================================================================
-# CYCLE COSTS (from manual + code verification)
-# ================================================================
-CYCLE_COST = {
-    'MOVE':              40,  # base, plus TANK_CLASS_CPU_CYCLES + drive weight
-    'TURN':              16,
-    'ALIGN_TANK':        16,
-    'DETECT_OBSTRUCTION': 4,
-    'SCAN':               8,
-    'ROTATE_SCANNER':    16,
-    'ALIGN_SCANNER':     16,
-    'JAM':                8,
-    'LOCK_SCANNER':       5,
-    'UNLOCK_SCANNER':     5,
-    'RAISE_SHIELD':      10,
-    'LOWER_SHIELD':       5,
-    'LAUNCH_REMOTE':     15,
-    'REPAIR':            60,
-    # Fire costs vary by weapon: see WEAPON_FIRE_CYCLES
-    'LOGIC':              1,  # If, Set, Branch, Get Random, etc.
-}
-
-# ================================================================
-# CLEARANCE LEVELS
-# ================================================================
-CLEARANCE_NAMES = [
-    'STANDARD', 'CONFIDENTIAL', 'SENSITIVE', 'RESTRICTED', 'CLASSIFIED',
-    'PRIVILEGED', 'SECRET', 'TOP SECRET', 'EYES ONLY', 'OMEGA'
-]
-# Budget = (level + 1) * 1000
-
-# ================================================================
 # PALETTE
 # ================================================================
 # Default 16-color palette at binary 0x0352e0, Atari ST 0x0RGB format
@@ -320,32 +281,6 @@ TILE_SIZE = 16
 BATTLEFIELD_SIZE = 64  # 64×64 tiles
 
 # ================================================================
-# OPCODE TABLE
-# ================================================================
-# 108 opcode handler addresses (0x00-0x6B) from cSimCPU_OpcodeTable at 0x42d2a.
-# Used for mapping opcode numbers to function names for disassembly/debug.
-OPCODE_ADDRS = [
-    0x02b1ba, 0x02af6e, 0x02af3e, 0x029876, 0x02b33e, 0x02b698,
-    0x02b6c4, 0x02b6f0, 0x02b7b6, 0x02a12c, 0x0297fa, 0x02b74e,
-    0x02b782, 0x02b2f6, 0x02a82c, 0x02a20e, 0x029f98, 0x02a098,
-    0x02a766, 0x02a740, 0x02b30e, 0x02b1e6, 0x02b212, 0x02b23e,
-    0x02ad14, 0x02b7dc, 0x02a5e0, 0x02a6e8, 0x02a6a8, 0x02a1a6,
-    0x029952, 0x02a956, 0x02a23a, 0x02a982, 0x02a634, 0x02aa02,
-    0x02982a, 0x029812, 0x029682, 0x02a592, 0x02a0da, 0x029cac,
-    0x029fd6, 0x029f3e, 0x02a03e, 0x02a5be, 0x02a106, 0x029f0a,
-    0x02a00a, 0x029b88, 0x029b70, 0x02b17c, 0x02ac64, 0x0299fa,
-    0x02ac94, 0x02acd2, 0x02b2d0, 0x02b29c, 0x02b326, 0x02a788,
-    0x02a1e8, 0x02b366, 0x02976c, 0x02a302, 0x02a858, 0x029e40,
-    0x02a8a2, 0x02a8fa, 0x029ea2, 0x029f72, 0x02a3fa, 0x02a7aa,
-    0x02a7ea, 0x02a3ba, 0x02a420, 0x029fb4, 0x02a0b4, 0x02af98,
-    0x02ae46, 0x02a072, 0x0296a4, 0x02b12c, 0x02b118, 0x02b154,
-    0x02b140, 0x02b168, 0x02b3b4, 0x02b38c, 0x02972c, 0x029a20,
-    0x029986, 0x0298de, 0x0298aa, 0x02afe2, 0x02affc, 0x02a268,
-    0x02a324, 0x02a462, 0x02a4fc, 0x029842, 0x029e62, 0x029ec8,
-    0x029ce0, 0x029d90, 0x029a96, 0x029aba, 0x0296c6, 0x0296e6,
-]
-
-# ================================================================
 # TILE CONSTANTS (from disassembly of SIM_tank_damage_battlefield_tile
 # and SIM_tank_process_move)
 # ================================================================
@@ -356,30 +291,14 @@ TILE_HQ_PYRAMID = 83         # 0x53 — team headquarters tile
 TILE_DAMAGED_HQ = 84         # 0x54 — destroyed headquarters
 TILE_BRIDGE_NS = 90          # 0x5a — north-south bridge
 TILE_BRIDGE_EW = 91          # 0x5b — east-west bridge
-TILE_DEAD_TANK_BASE = 8      # TANKS.TLB index for destroyed tank sprite
 
 # ================================================================
 # TANK SPRITE INDICES (in TANKS.TLB)
 # ================================================================
-# Team 1 tank sprites: indices 0-7 (directions N,NE,E,SE,S,SW,W,NW)
-# Team 2 tank sprites: indices 16-23
-# Destroyed tanks: indices 8-15
-# Projectiles: indices 24-31 (8 directions)
-# Lasers: indices 32-39 (8 directions)
-# Plasma: indices 40-43
-# Explosion: index 44
-SPRITE_TEAM1_BASE = 0
-SPRITE_TEAM2_BASE = 16
-SPRITE_DESTROYED_BASE = 8
-SPRITE_PROJECTILE_BASE = 24
-SPRITE_LASER_BASE = 32
-SPRITE_PLASMA_BASE = 40
+# TANKS.TLB indices 24..43 are per-weapon animation frames keyed by
+# sub-pixel screen position, NOT directional sprites — see the
+# SpriteIndexTest docstring in tests/test_visual_events.py for the
+# canonical formula. Our renderer can't do per-pixel projectile
+# animation, so every visual event uses index 44 (the non-directional
+# explosion sprite). Only this single index is referenced.
 SPRITE_EXPLOSION = 44
-
-# ================================================================
-# TLB FILE NAMES (loaded from game disk)
-# ================================================================
-TLB_TERRAIN = 'TERRAIN.TLB'
-TLB_TANKS = 'TANKS.TLB'
-TLB_ALWAYS = 'ALWAYS.TLB'
-TLB_COMBAT = 'COMBAT.TLB'
