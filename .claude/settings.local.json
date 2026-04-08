@@ -80,7 +80,8 @@
       "Bash(grep -n \"def \" omega_sim/render/*.py)",
       "Bash(ls -la tests/test_*.py)",
       "Bash(ls -la tests/opcodes/test_*.py)",
-      "Bash(wc -l omega_sim/sim/opcodes/scanning/*.py)"
+      "Bash(wc -l omega_sim/sim/opcodes/scanning/*.py)",
+      "Bash(python -m unittest tests.test_manual_compliance -v)"
     ]
   }
 }

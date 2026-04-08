@@ -284,10 +284,21 @@ def op_unlock_scanner(state, tank):
 # ================================================================
 
 def _detect(state, tank, direction):
-    """Probe up to 4 hectometers in ``direction`` for an obstruction."""
+    """Probe up to 3 hectometers in ``direction`` for an obstruction.
+
+    Mirrors the obstacle-mode branch of ``SIM_TankCmd_Scan`` in
+    OMEGA.PRG: cycle cost 4, ``scanRange = 3``, one fuel cycle burned
+    unconditionally. Notably, the canonical does NOT bail on
+    ``SCANDAMAGE >= 100`` or ``FUELLEVEL == 0`` for obstacle scans —
+    those checks live only inside the ``scanningMode < AT_XY`` branch.
+    The MOS keeps working with a destroyed scanner and on an empty
+    tank, matching the manual's "MOS is operational even when the
+    Scanner is destroyed" rule.
+    """
+    tank.needed_cycles = 4
+    burn_fuel(tank)
     tank_y = tank.get_var('TANKY')
     tank_x = tank.get_var('TANKX')
-    tank.needed_cycles = 4
     for dist in range(1, 4):
         cy = tank_y + DIR_DY[direction % 8] * dist
         cx = tank_x + DIR_DX[direction % 8] * dist

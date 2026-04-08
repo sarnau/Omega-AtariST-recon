@@ -57,30 +57,35 @@ class GameData:
                     return os.path.join(user_dir, f)
         return None
 
+    def _install_palette(self, tlb_reader):
+        """Install ALWAYS.TLB entry 0 as the shared 16-color palette.
+
+        Every TLB tile decode shares one ``color_table`` on the reader.
+        ALWAYS.TLB entry 0 is a special version-10 palette record that
+        parses without colors set up (it IS the colors), so we load it
+        once before touching any other entry.
+        """
+        always_path = self._find_file('ALWAYS.TLB')
+        if always_path is None:
+            return
+        palette = tlb_reader.load(always_path, 0)
+        if isinstance(palette, list) and palette and isinstance(palette[0], tuple):
+            tlb_reader.setup_colors(palette)
+
     def _load_all(self, load_assets=True):
         """Load all shared game data at startup."""
         if load_assets:
-            # Load essential TLB files
             tlb_reader = TLBReader()
+            self._install_palette(tlb_reader)
             for tlb_name in ['ALWAYS.TLB', 'TERRAIN.TLB', 'TANKS.TLB', 'COMBAT.TLB']:
                 path = self._find_file(tlb_name)
-                if path:
-                    # Set palette: ALWAYS.TLB entry 0 contains the palette
-                    if tlb_name != 'ALWAYS.TLB':
-                        always_path = self._find_file('ALWAYS.TLB')
-                        if always_path:
-                            palette = TLBReader().load(always_path, 0)
-                            if isinstance(palette, list) and len(palette) > 0 and isinstance(palette[0], tuple):
-                                tlb_reader.setup_colors(palette)
-                    else:
-                        palette = tlb_reader.load(path, 0)
-                        if isinstance(palette, list) and len(palette) > 0 and isinstance(palette[0], tuple):
-                            tlb_reader.setup_colors(palette)
-                    try:
-                        self.tiles[tlb_name] = tlb_reader.load(path)
-                        print(f'  Loaded {tlb_name}: {len(self.tiles[tlb_name])} tiles')
-                    except Exception as e:
-                        print(f'  Warning: Failed to load {tlb_name}: {e}')
+                if not path:
+                    continue
+                try:
+                    self.tiles[tlb_name] = tlb_reader.load(path)
+                    print(f'  Loaded {tlb_name}: {len(self.tiles[tlb_name])} tiles')
+                except Exception as e:
+                    print(f'  Warning: Failed to load {tlb_name}: {e}')
 
             # Load font
             path = self._find_file('OMEGA.FON')
