@@ -9,7 +9,7 @@ from omega_sim.config import (
     SPECIAL_COMMLINK, SPECIAL_SHIELD,
 )
 from omega_sim.sim.opcodes._helpers import (
-    calc_direction_to, calc_distance, read_byte, read_var_or_value,
+    calc_direction_to, calc_distance, do_branch, read_byte, read_var_or_value,
 )
 
 
@@ -219,5 +219,4 @@ def op_key_pressed(state, tank):
     Always False in headless simulator mode.
     """
     _ = read_byte(tank)  # consume key code
-    from omega_sim.sim.opcodes._helpers import do_branch
     do_branch(tank, False)

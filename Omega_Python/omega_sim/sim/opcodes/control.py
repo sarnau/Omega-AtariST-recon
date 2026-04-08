@@ -3,7 +3,7 @@
 import random
 
 from omega_sim.sim.opcodes._helpers import (
-    calc_distance, read_byte, read_var_or_value, write_var, write_var_at,
+    _do_push, calc_distance, read_byte, read_var_or_value, write_var, write_var_at,
 )
 
 
@@ -77,7 +77,6 @@ def op_branch_to(state, tank):
     address onto the call stack. The actual jump target is the
     lower 15 bits of the label.
     """
-    from omega_sim.sim.opcodes._helpers import _do_push
     hi = read_byte(tank)
     lo = read_byte(tank)
     target = ((hi & 0x7F) << 8) | lo
@@ -93,7 +92,6 @@ def op_do_gosub(state, tank):
     pushes the return address (with circular ring overflow) and
     jumps to the lower 15 bits of the label.
     """
-    from omega_sim.sim.opcodes._helpers import _do_push
     hi = read_byte(tank)
     lo = read_byte(tank)
     target = ((hi & 0x7F) << 8) | lo

@@ -56,7 +56,24 @@
       "Bash(python3 -c ':*)",
       "Bash(python3 -m coverage report --include=\"omega_sim/sim/opcodes/*,omega_sim/sim/vm.py,omega_sim/sim/sim_state.py\" --show-missing)",
       "Bash(python3 -m unittest tests.test_tank_properties -v)",
-      "Bash(python3 -m unittest tests.test_tank_properties)"
+      "Bash(python3 -m unittest tests.test_tank_properties)",
+      "Bash(python3 -m unittest discover tests -q)",
+      "Bash(python3 -m unittest discover tests)",
+      "Bash(ls disk/*.FL)",
+      "Bash(python3 -m unittest tests.test_tank_properties.WaterIntegrationTest -v)",
+      "Bash(gh pr create --title 'Test coverage, README, minimap, and tank/water tests' --body ':*)",
+      "Bash(gh pr:*)",
+      "Bash(grep -aoE '\"### [0-9]\\\\.[^\"]{1,200}\"' ~/.claude/projects/-Users-sarnau-GitHub-Omega-Origin-Systems-Omega-Python-Omega-Origin-Systems-keen-feistel/3f2a6afb-2b3a-40f6-9acc-22b0bb50c048.jsonl)",
+      "Bash(grep -aoE '#### [0-9]\\\\.[^\\\\\\\\]{1,150}' ~/.claude/projects/-Users-sarnau-GitHub-Omega-Origin-Systems-Omega-Python-Omega-Origin-Systems-keen-feistel/3f2a6afb-2b3a-40f6-9acc-22b0bb50c048.jsonl)",
+      "Bash(grep -aoE 'item.{0,5}#[0-9]' ~/.claude/projects/-Users-sarnau-GitHub-Omega-Origin-Systems-Omega-Python-Omega-Origin-Systems-keen-feistel/3f2a6afb-2b3a-40f6-9acc-22b0bb50c048.jsonl)",
+      "Bash(grep -ao 'cleanup.\\\\{0,300\\\\}' ~/.claude/projects/-Users-sarnau-GitHub-Omega-Origin-Systems-Omega-Python-Omega-Origin-Systems-keen-feistel/3f2a6afb-2b3a-40f6-9acc-22b0bb50c048.jsonl)",
+      "Bash(grep -ao 'cleanup.\\\\{0,200\\\\}' ~/.claude/projects/-Users-sarnau-GitHub-Omega-Origin-Systems-Omega-Python-Omega-Origin-Systems-keen-feistel/3f2a6afb-2b3a-40f6-9acc-22b0bb50c048.jsonl)",
+      "Bash(grep -ao 'OMEGA Python Cleanup .\\\\{0,30000\\\\}' ~/.claude/projects/-Users-sarnau-GitHub-Omega-Origin-Systems-Omega-Python-Omega-Origin-Systems-keen-feistel/3f2a6afb-2b3a-40f6-9acc-22b0bb50c048.jsonl)",
+      "Bash(python -W error::ResourceWarning -m unittest discover tests)",
+      "Bash(timeout 3 python main.py --tank1 OGRE --tank2 EIDOLON --battlefield AUSTIN --speed 5 --renderer pil)",
+      "Bash(echo \"exit=$?\")",
+      "Bash(python -c \"import main; print\\('imports OK'\\); print\\(hasattr\\(main, '_run_sdl2_loop'\\)\\)\")",
+      "Bash(git rm:*)"
     ]
   }
 }

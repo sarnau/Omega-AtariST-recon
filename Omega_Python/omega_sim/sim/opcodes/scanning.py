@@ -499,7 +499,7 @@ def op_lock_scanner(state, tank):
         # ENEMYTYPE for our scans is ``enemy_idx | 0x80``, so the
         # else branch fires and stores ``enemy_idx | 0x20``. The
         # low nibble holds the target tank index for the per-tick
-        # auto-tracker (_scanner_lock_calculation in vm.py) to use.
+        # auto-tracker (scanner_lock_calculation in vm.py) to use.
 
     - SCANMODE = closest_object (1):
         if (OBJTYPE & 0x80) == 0:
@@ -511,7 +511,6 @@ def op_lock_scanner(state, tank):
       explicitly excludes obstacle scans because LOCK piggybacks on
       the LAST scan kind (it has no operands of its own).
     """
-    from omega_sim.sim.opcodes._helpers import burn_fuel
     burn_fuel(tank)
     if not tank.special_items[SPECIAL_SCANNER_LOCK]:
         return

@@ -7,9 +7,9 @@ Direct translation of SIM_opcode_processing() and related functions
 from the Ghidra decompilation of OMEGA.PRG.
 """
 
-from omega_sim.config import SPECIAL_ACCELERATOR
+from omega_sim.config import OBJECT_TYPE_TREE, SPECIAL_ACCELERATOR
 from omega_sim.sim.opcodes._helpers import (
-    burn_fuel, calc_direction_to, read_byte,
+    burn_fuel, calc_direction_to, calc_line_to_destination, read_byte,
 )
 from omega_sim.sim.opcodes.movement import process_movement
 from omega_sim.sim.opcodes.table import OPCODE_TABLE
@@ -36,7 +36,7 @@ _SCANNER_TRACKED_VARS = (
 )
 
 
-def _update_scanner_distances(tank):
+def update_scanner_distances(tank):
     """Refresh all scanner-tracked DIST variables for ``tank``.
 
     Mirrors ``SIM_tank_update_scanner_vars`` from OMEGA.PRG (decomp
@@ -57,7 +57,7 @@ def _update_scanner_distances(tank):
         tank.set_var(dist_var, max(abs(ty - y), abs(tx - x)))
 
 
-def _scanner_lock_calculation(state, tank):
+def scanner_lock_calculation(state, tank):
     """Auto-track a held scanner lock toward its target.
 
     Direct port of ``SIM_tank_scanner_calculation`` from OMEGA.PRG
@@ -118,9 +118,6 @@ def _scanner_lock_calculation(state, tank):
     # auto-tracker can never report LOS that the weapon couldn't
     # actually exploit). If anything blocks before reaching the target
     # tile we drop the lock.
-    from omega_sim.config import OBJECT_TYPE_TREE
-    from omega_sim.sim.opcodes._helpers import calc_line_to_destination
-
     src_y = tank.get_var('TANKY')
     src_x = tank.get_var('TANKX')
     dst_y = target.get_var('TANKY')
@@ -250,12 +247,12 @@ def run_one_tick(state):
                 # SIM_opcode_processing decomp line 16251.
                 if (tank.get_var('SCANDAMAGE') < 100
                         and tank.get_var('SCANANGLE') != 0):
-                    scanner_updated = _scanner_lock_calculation(state, tank)
+                    scanner_updated = scanner_lock_calculation(state, tank)
                 moved = process_movement(state, tank, i)
             if ((moved or scanner_updated)
                     and tank.get_var('SCANDAMAGE') < 100
                     and tank.get_var('SCANANGLE') != 0):
-                _update_scanner_distances(tank)
+                update_scanner_distances(tank)
 
         # Process deaths after each round
         for tank in state.tanks:

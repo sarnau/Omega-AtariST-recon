@@ -170,17 +170,6 @@ def _do_push(tank):
     tank.call_stack.append(tank.pc)
 
 
-# CCL comparison operators (used by op_if_var_cmp_*)
-COMPARE_OPS = {
-    0: lambda a, b: a == b,   # =
-    1: lambda a, b: a != b,   # <>
-    2: lambda a, b: a < b,    # <
-    3: lambda a, b: a > b,    # >
-    4: lambda a, b: a >= b,   # >=
-    5: lambda a, b: a <= b,   # <=
-}
-
-
 # ---------------------------------------------------------------- geometry
 
 def calc_direction_to(from_y, from_x, to_y, to_x):
@@ -202,26 +191,6 @@ def calc_direction_to(from_y, from_x, to_y, to_x):
 def calc_distance(y1, x1, y2, x2):
     """Calculate distance between two points (max of dx, dy — Chebyshev)."""
     return max(abs(y2 - y1), abs(x2 - x1))
-
-
-def step_toward(cur_y, cur_x, dest_y, dest_x):
-    """Move one step toward destination using the 8-direction step.
-
-    Mirrors ``SIM_tank_calc_movement`` from OMEGA.PRG (decomp line 13741).
-    Used for tank movement (process_movement). NOT used for projectile
-    tracing — fire_weapon uses ``calc_line_to_destination`` instead.
-    """
-    new_y = cur_y
-    new_x = cur_x
-    if cur_y < dest_y:
-        new_y += 1
-    elif dest_y < cur_y:
-        new_y -= 1
-    if cur_x < dest_x:
-        new_x += 1
-    elif dest_x < cur_x:
-        new_x -= 1
-    return clamp(new_y, 0, 63), clamp(new_x, 0, 63)
 
 
 def calc_line_to_destination(start_y, start_x, mid_y, mid_x, end_y, end_x):

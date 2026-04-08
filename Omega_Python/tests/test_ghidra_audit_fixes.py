@@ -21,7 +21,8 @@ from omega_sim.config import (  # noqa: E402
 from omega_sim.data.file_readers import (  # noqa: E402
     load_battlefield, load_scantbl, load_tank,
 )
-from omega_sim.sim.opcodes._helpers import apply_damage, step_toward  # noqa: E402
+from omega_sim.sim.opcodes._helpers import apply_damage  # noqa: E402
+from omega_sim.sim.opcodes.movement import step_toward  # noqa: E402
 from omega_sim.sim.opcodes.scanning import do_scan  # noqa: E402
 from omega_sim.sim.sim_state import SimState  # noqa: E402
 

@@ -29,7 +29,7 @@ from omega_sim.data.file_readers import (  # noqa: E402
 )
 from omega_sim.sim.opcodes._helpers import read_var_or_value, write_var  # noqa: E402
 from omega_sim.sim.sim_state import SimState  # noqa: E402
-from omega_sim.sim.vm import _update_scanner_distances, run_one_tick  # noqa: E402
+from omega_sim.sim.vm import update_scanner_distances, run_one_tick  # noqa: E402
 
 
 DISK = os.path.join(_REPO, 'disk')
@@ -131,14 +131,14 @@ class ScannerDistanceRefreshTest(unittest.TestCase):
         tank.set_var('ENEMYY', 20)
         tank.set_var('ENEMYDIST', 99)  # garbage stale value
 
-        _update_scanner_distances(tank)
+        update_scanner_distances(tank)
         # Chebyshev distance from (10, 10) to (20, 20) is 10
         self.assertEqual(tank.get_var('ENEMYDIST'), 10)
 
         # Move the tank closer; ENEMYDIST should follow.
         tank.set_var('TANKX', 15)
         tank.set_var('TANKY', 15)
-        _update_scanner_distances(tank)
+        update_scanner_distances(tank)
         self.assertEqual(tank.get_var('ENEMYDIST'), 5)
 
     def test_zero_y_means_no_target(self):
@@ -151,7 +151,7 @@ class ScannerDistanceRefreshTest(unittest.TestCase):
         tank.set_var('ENEMYX', 50)
         tank.set_var('ENEMYY', 0)
         tank.set_var('ENEMYDIST', 99)
-        _update_scanner_distances(tank)
+        update_scanner_distances(tank)
         self.assertEqual(tank.get_var('ENEMYDIST'), 0)
 
     def test_all_tracked_vars_refresh(self):
@@ -170,7 +170,7 @@ class ScannerDistanceRefreshTest(unittest.TestCase):
             tank.set_var(x_var, 35)
             tank.set_var(y_var, 32)
             tank.set_var(dist_var, 99)
-        _update_scanner_distances(tank)
+        update_scanner_distances(tank)
         # Chebyshev (30,30)->(32,35) = max(2, 5) = 5
         for x_var, y_var, dist_var in (
             ('OBJX', 'OBJY', 'OBJDIST'),

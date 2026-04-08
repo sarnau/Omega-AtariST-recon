@@ -6,8 +6,19 @@ from omega_sim.config import (
     WEAPON_MAX_RANGE,
 )
 from omega_sim.sim.opcodes._helpers import (
-    COMPARE_OPS, calc_direction_to, do_branch, read_byte, read_var_or_value,
+    calc_direction_to, do_branch, read_byte, read_var_or_value,
 )
+
+
+# CCL comparison operators (used by op_if_var_cmp_*).
+COMPARE_OPS = {
+    0: lambda a, b: a == b,   # =
+    1: lambda a, b: a != b,   # <>
+    2: lambda a, b: a < b,    # <
+    3: lambda a, b: a > b,    # >
+    4: lambda a, b: a >= b,   # >=
+    5: lambda a, b: a <= b,   # <=
+}
 
 
 # ================================================================
