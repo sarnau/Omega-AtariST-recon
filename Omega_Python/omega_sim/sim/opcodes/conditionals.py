@@ -38,41 +38,34 @@ def op_if_being_scanned(state, tank):
     do_branch(tank, False)  # simplified
 
 
+def _scanner_is_unlocked(tank):
+    """True if the scanner cannot currently hold a lock.
+
+    Mirrors the shared predicate inside SIM_OPCODE_1A/1B (decomp lines
+    14941 / 14997): a destroyed scanner, a missing scanner, or an empty
+    LOCKEDSTATE all count as "unlocked", regardless of stale state.
+    """
+    return (tank.get_var('SCANDAMAGE') > 99
+            or tank.scanner == 0
+            or tank.get_var('LOCKEDSTATE') == 0)
+
+
 def op_if_scanner_locked(state, tank):
     """0x1A: If scanner is locked then branch.
 
-    Mirrors SIM_OPCODE_1A_If_Scanner_Locked (decomp line 14941):
-
-        result = (SCANDAMAGE > 99) || (scanner == None) || (LOCKEDSTATE == 0)
-        SIM_OPCODE_IF(!result)
-
-    The branch fires only when ALL of: the scanner is undamaged, a
-    scanner is equipped, AND a lock is currently held. Without the
-    damage/equipped checks a tank with a destroyed scanner could still
-    take the "locked" branch on stale state.
+    Branches only when the scanner is undamaged, equipped, AND holds
+    a live lock — see ``_scanner_is_unlocked``.
     """
-    damaged = tank.get_var('SCANDAMAGE') > 99
-    no_scanner = tank.scanner == 0
-    no_lock = tank.get_var('LOCKEDSTATE') == 0
-    do_branch(tank, not (damaged or no_scanner or no_lock))
+    do_branch(tank, not _scanner_is_unlocked(tank))
 
 
 def op_if_scanner_unlocked(state, tank):
     """0x1B: If scanner is unlocked then branch.
 
-    Mirrors SIM_OPCODE_1B_If_Scanner_Unlocked (decomp line 14997):
-
-        result = (SCANDAMAGE > 99) || (scanner == None) || (LOCKEDSTATE == 0)
-        SIM_OPCODE_IF(result)
-
-    Branches if any of the three "unlocked" conditions are true. A
-    destroyed/missing scanner counts as unlocked even if LOCKEDSTATE
-    still holds a stale value.
+    Branches if any of damaged/missing/no-lock is true — see
+    ``_scanner_is_unlocked``.
     """
-    damaged = tank.get_var('SCANDAMAGE') > 99
-    no_scanner = tank.scanner == 0
-    no_lock = tank.get_var('LOCKEDSTATE') == 0
-    do_branch(tank, damaged or no_scanner or no_lock)
+    do_branch(tank, _scanner_is_unlocked(tank))
 
 
 def op_if_scanner_functional(state, tank):
@@ -312,48 +305,49 @@ def op_if_beyond_weapon_range(state, tank):
     do_branch(tank, tank.get_var('ENEMYDIST') > WEAPON_MAX_RANGE)
 
 
+def _is_facing(tank, target_y, target_x):
+    """True if TANKDIR points at ``(target_y, target_x)``."""
+    d = calc_direction_to(tank.get_var('TANKY'), tank.get_var('TANKX'),
+                          target_y, target_x)
+    return tank.get_var('TANKDIR') == d
+
+
 def op_if_tank_facing_enemy(state, tank):
     """0x2F: If tank is facing enemy tank then branch."""
-    d = calc_direction_to(tank.get_var('TANKY'), tank.get_var('TANKX'),
-                          tank.get_var('ENEMYY'), tank.get_var('ENEMYX'))
-    do_branch(tank, tank.get_var('TANKDIR') == d)
+    do_branch(tank, _is_facing(tank, tank.get_var('ENEMYY'),
+                               tank.get_var('ENEMYX')))
 
 
 def op_if_tank_not_facing_enemy(state, tank):
     """0x3B: If tank is not facing enemy then branch."""
-    d = calc_direction_to(tank.get_var('TANKY'), tank.get_var('TANKX'),
-                          tank.get_var('ENEMYY'), tank.get_var('ENEMYX'))
-    do_branch(tank, tank.get_var('TANKDIR') != d)
+    do_branch(tank, not _is_facing(tank, tank.get_var('ENEMYY'),
+                                   tank.get_var('ENEMYX')))
 
 
 def op_if_facing_xy(state, tank):
     """0x58: If tank is facing X,Y then branch."""
     x = read_var_or_value(tank)
     y = read_var_or_value(tank)
-    d = calc_direction_to(tank.get_var('TANKY'), tank.get_var('TANKX'), y, x)
-    do_branch(tank, tank.get_var('TANKDIR') == d)
+    do_branch(tank, _is_facing(tank, y, x))
 
 
 def op_if_not_facing_xy(state, tank):
     """0x59: If tank is not facing X,Y then branch."""
     x = read_var_or_value(tank)
     y = read_var_or_value(tank)
-    d = calc_direction_to(tank.get_var('TANKY'), tank.get_var('TANKX'), y, x)
-    do_branch(tank, tank.get_var('TANKDIR') != d)
+    do_branch(tank, not _is_facing(tank, y, x))
 
 
 def op_if_facing_enemy_hq(state, tank):
     """0x5A: If tank is facing enemy HQ then branch."""
-    d = calc_direction_to(tank.get_var('TANKY'), tank.get_var('TANKX'),
-                          tank.get_var('ENEMYHQY'), tank.get_var('ENEMYHQX'))
-    do_branch(tank, tank.get_var('TANKDIR') == d)
+    do_branch(tank, _is_facing(tank, tank.get_var('ENEMYHQY'),
+                               tank.get_var('ENEMYHQX')))
 
 
 def op_if_not_facing_enemy_hq(state, tank):
     """0x5B: If tank is not facing enemy HQ then branch."""
-    d = calc_direction_to(tank.get_var('TANKY'), tank.get_var('TANKX'),
-                          tank.get_var('ENEMYHQY'), tank.get_var('ENEMYHQX'))
-    do_branch(tank, tank.get_var('TANKDIR') != d)
+    do_branch(tank, not _is_facing(tank, tank.get_var('ENEMYHQY'),
+                                   tank.get_var('ENEMYHQX')))
 
 
 # ================================================================

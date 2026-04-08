@@ -210,7 +210,10 @@ def run_one_tick(state):
             if (tank.get_var('TANKY') == tank.get_var('TANKDESTY') and
                     tank.get_var('TANKX') == tank.get_var('TANKDESTX')):
                 opcode = read_byte(tank)
-                if 0 <= opcode <= 0x6B:
+                # ``read_byte`` always returns 0..255; bytes >= len(table)
+                # are invalid p-code (the table covers 0x00..0x6B exactly,
+                # validated at import time in opcodes/table.py).
+                if opcode < len(OPCODE_TABLE):
                     try:
                         OPCODE_TABLE[opcode](state, tank)
                     except Exception as e:
