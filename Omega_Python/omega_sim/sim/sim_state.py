@@ -102,11 +102,13 @@ class SimState:
         ]
         return quadrants[(team - 1) % 4]
 
-    def _place_tank_in_quadrant(self, tank, index, team, tank_count):
-        """Place a tank at a random open position in its team's quadrant."""
-        y_lo, y_hi, x_lo, x_hi = self._team_quadrant(team, tank_count)
+    def _try_place_tank(self, tank, y_lo, y_hi, x_lo, x_hi, attempts=2000):
+        """Roll up to ``attempts`` random tiles in the rect; place on first hit.
 
-        for _ in range(2000):
+        A tile is "open" if its type is ``<= 1`` (road/grass) and no
+        other tank already occupies it. Returns True on success.
+        """
+        for _ in range(attempts):
             x = random.randint(x_lo, x_hi)
             y = random.randint(y_lo, y_hi)
             tile_type = self.battlefield.get_type(y, x)
@@ -118,25 +120,24 @@ class SimState:
                 tank.set_var('TANKDIR', random.randint(0, 7))
                 tank.set_var('SCANDIR', random.randint(0, 7))
                 self.battlefield.set_tank_flag(y, x)
-                return
-        # Fallback: search the whole map.
-        for _ in range(2000):
-            x = random.randint(1, BATTLEFIELD_SIZE - 2)
-            y = random.randint(1, BATTLEFIELD_SIZE - 2)
-            tile_type = self.battlefield.get_type(y, x)
-            if tile_type <= 1 and not self.battlefield.is_occupied_by_tank(y, x):
-                tank.set_var('TANKX', x)
-                tank.set_var('TANKY', y)
-                tank.set_var('TANKDESTX', x)
-                tank.set_var('TANKDESTY', y)
-                tank.set_var('TANKDIR', random.randint(0, 7))
-                tank.set_var('SCANDIR', random.randint(0, 7))
-                self.battlefield.set_tank_flag(y, x)
-                return
-        raise RuntimeError(f'Could not find open position for tank {index}')
+                return True
+        return False
 
-    # Backwards-compat alias for any caller still using the old name.
-    _place_tank_randomly = _place_tank_in_quadrant
+    def _place_tank_in_quadrant(self, tank, index, team, tank_count):
+        """Place a tank at a random open position in its team's quadrant.
+
+        Tries the team's quadrant first; falls back to the whole map if
+        the quadrant has no openings (e.g. it's solid building tiles).
+        Raises ``RuntimeError`` only if BOTH searches fail — the spawn
+        is unrecoverable, not silently broken.
+        """
+        y_lo, y_hi, x_lo, x_hi = self._team_quadrant(team, tank_count)
+        if self._try_place_tank(tank, y_lo, y_hi, x_lo, x_hi):
+            return
+        if self._try_place_tank(tank, 1, BATTLEFIELD_SIZE - 2,
+                                1, BATTLEFIELD_SIZE - 2):
+            return
+        raise RuntimeError(f'Could not find open position for tank {index}')
 
     # ---------------------------------------------------------------- HQ ownership
 
