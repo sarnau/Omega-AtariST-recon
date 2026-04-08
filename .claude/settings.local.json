@@ -51,7 +51,12 @@
       "Bash(python3 -m coverage report --include=\"omega_sim/sim/opcodes/*,omega_sim/sim/vm.py,omega_sim/sim/sim_state.py\")",
       "Bash(python3 -m coverage report --show-missing --include=\"omega_sim/sim/opcodes/*,omega_sim/sim/vm.py,omega_sim/sim/sim_state.py\")",
       "Bash(python3 -c \"from omega_sim.config import TILE_TO_TYPE; print\\('water tile candidates:', [i for i,t in enumerate\\(TILE_TO_TYPE\\) if t==2][:5]\\); print\\('building:', [i for i,t in enumerate\\(TILE_TO_TYPE\\) if t==6][:5]\\); print\\('tree:', [i for i,t in enumerate\\(TILE_TO_TYPE\\) if t==4][:5]\\); print\\('crater:', [i for i,t in enumerate\\(TILE_TO_TYPE\\) if t==3][:5]\\); print\\('hq:', [i for i,t in enumerate\\(TILE_TO_TYPE\\) if t==5][:5]\\)\")",
-      "Bash(python3 -c \"from omega_sim.config import TILE_TO_TYPE, TILE_HQ_PYRAMID; print\\('TILE_HQ_PYRAMID=', TILE_HQ_PYRAMID, 'type:', TILE_TO_TYPE[TILE_HQ_PYRAMID]\\)\")"
+      "Bash(python3 -c \"from omega_sim.config import TILE_TO_TYPE, TILE_HQ_PYRAMID; print\\('TILE_HQ_PYRAMID=', TILE_HQ_PYRAMID, 'type:', TILE_TO_TYPE[TILE_HQ_PYRAMID]\\)\")",
+      "Bash(python3 -m unittest tests.test_opcode_coverage -v)",
+      "Bash(python3 -c ':*)",
+      "Bash(python3 -m coverage report --include=\"omega_sim/sim/opcodes/*,omega_sim/sim/vm.py,omega_sim/sim/sim_state.py\" --show-missing)",
+      "Bash(python3 -m unittest tests.test_tank_properties -v)",
+      "Bash(python3 -m unittest tests.test_tank_properties)"
     ]
   }
 }

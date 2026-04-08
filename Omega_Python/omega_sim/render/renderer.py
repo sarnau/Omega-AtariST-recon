@@ -20,6 +20,19 @@ VIEW_TILES_Y = 12
 # Debug panel width
 PANEL_W = 340
 
+# Bottom-right minimap (fixed position inside the debug panel).
+# 3 px per battlefield cell × 64 cells = 192 px square. Big enough to
+# read tank dots, small enough to leave room for the per-tank readouts
+# above it.
+MINIMAP_CELL = 3
+MINIMAP_SIZE = MINIMAP_CELL * BATTLEFIELD_SIZE
+MINIMAP_MARGIN = 8
+MINIMAP_FALLBACK_COLORS = {
+    0: (40, 40, 40),    1: (60, 80, 60),    2: (30, 30, 180),
+    3: (80, 60, 40),    4: (20, 120, 20),   5: (140, 100, 60),
+    6: (100, 100, 100),
+}
+
 
 class Renderer:
     """SDL2 renderer for the battle simulator."""
@@ -476,6 +489,45 @@ class Renderer:
             f'Teams alive: {len(alive)}  Idle: {self.state.idle_counter}',
             x0 + 8, self.win_h - 20, (150, 150, 150),
         )
+
+        # Minimap pinned to the bottom-right corner of the panel.
+        mm_x = x0 + PANEL_W - MINIMAP_SIZE - MINIMAP_MARGIN
+        mm_y = self.win_h - MINIMAP_SIZE - 28
+        if mm_y >= 0:
+            self._draw_minimap(mm_x, mm_y)
+
+    def _draw_minimap(self, x0, y0):
+        """Draw a 64×64 battlefield overview with team-colored tank dots."""
+        cell = MINIMAP_CELL
+        # Border
+        sdl2.SDL_SetRenderDrawColor(self.renderer, 80, 80, 100, 255)
+        border = sdl2.SDL_Rect(x0 - 1, y0 - 1, MINIMAP_SIZE + 2, MINIMAP_SIZE + 2)
+        sdl2.SDL_RenderDrawRect(self.renderer, border)
+
+        for gy in range(BATTLEFIELD_SIZE):
+            for gx in range(BATTLEFIELD_SIZE):
+                tile_type = self.state.battlefield.get_type(gy, gx)
+                r, g, b = MINIMAP_FALLBACK_COLORS.get(tile_type, (40, 40, 40))
+                sdl2.SDL_SetRenderDrawColor(self.renderer, r, g, b, 255)
+                rect = sdl2.SDL_Rect(x0 + gx * cell, y0 + gy * cell, cell, cell)
+                sdl2.SDL_RenderFillRect(self.renderer, rect)
+
+        # Tank dots — slightly larger than a cell so they're visible.
+        dot = cell + 1
+        for i, t in enumerate(self.state.tanks):
+            if t.is_dead:
+                continue
+            tx = x0 + t.get_var('TANKX') * cell - 1
+            ty = y0 + t.get_var('TANKY') * cell - 1
+            tint = self._team_tint(t.team, False)
+            sdl2.SDL_SetRenderDrawColor(self.renderer, *tint, 255)
+            rect = sdl2.SDL_Rect(tx, ty, dot, dot)
+            sdl2.SDL_RenderFillRect(self.renderer, rect)
+            # Highlight the tracked tank with a white outline.
+            if i == self.state.tracked_tank:
+                sdl2.SDL_SetRenderDrawColor(self.renderer, 255, 255, 255, 255)
+                ring = sdl2.SDL_Rect(tx - 1, ty - 1, dot + 2, dot + 2)
+                sdl2.SDL_RenderDrawRect(self.renderer, ring)
 
     def _draw_tank_compact(self, tank, x0, y):
         """One-row compact summary used when there are more than two tanks."""
