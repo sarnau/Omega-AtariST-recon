@@ -19,10 +19,14 @@ from omega_sim.config import BATTLEFIELD_SIZE
 # ---------------------------------------------------------------- viewport
 # Viewport size in tiles. Both renderers center this on the tracked tank
 # and scale it by their per-instance ``scale`` factor.
-VIEW_TILES_X = 20
-VIEW_TILES_Y = 12
+VIEW_TILES_X = 24
+VIEW_TILES_Y = 24
 
-# Debug panel width in pixels (right-edge sidebar with per-tank readouts).
+# Debug panel sits BELOW the battlefield. ``PANEL_H`` is its total
+# height in pixels; ``PANEL_W`` is the width of one per-tank column
+# inside that strip (two tanks → two columns side-by-side, with the
+# minimap pinned to the right edge).
+PANEL_H = 220
 PANEL_W = 340
 
 
@@ -50,6 +54,22 @@ TEAM_TINTS = (
     (255, 140, 0),     # team 6: orange
 )
 DEAD_TINT = (96, 96, 96)
+
+# Color used to fill viewport cells that fall outside the 64×64
+# battlefield. Picked to contrast the blacked-out window background
+# while staying clearly "not terrain", so the map edge is legible
+# when the camera is against a corner.
+OOB_COLOR = (24, 24, 28)
+
+# Tracked-tank ring color (drawn as a 1-px outline around the tracked
+# tank's body sprite on the main battlefield view).
+TRACKED_RING_COLOR = (255, 255, 255)
+
+# Color used for a DAMAGE bar label + fill when the underlying
+# subsystem is at 100 — the subsystem is considered destroyed and
+# the row is highlighted in red instead of its usual muted tint.
+DESTROYED_LABEL_COLOR = (255, 80, 80)
+DESTROYED_BAR_COLOR = (255, 40, 40)
 
 
 def team_tint(team, is_dead):

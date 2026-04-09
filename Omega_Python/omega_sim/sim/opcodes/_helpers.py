@@ -246,6 +246,18 @@ def apply_damage(state, tank_index, var_name, max_damage):
     Without the +1 every weapon dealt slightly less damage than the
     real game, which especially mattered for low-damage hits where
     the random roll often returned 0.
+
+    Reference-tension note: the canonical ``Omega Game Code/omega.py``
+    (line 571) shows a DETERMINISTIC form ``current + 1 + maxDamage``
+    with no random roll. Two authoritative references therefore
+    disagree on whether ``maxDamage`` is a cap or a fixed add. We
+    stick with the random-roll form because (a) the parameter is
+    consistently named "maxDamage" everywhere it's used, (b) existing
+    tests pinning behavior cite decomp line 13650, and (c) switching
+    to deterministic would make every collision and every weapon hit
+    land at exactly the max value every time, which contradicts how
+    the real game plays. The decision is revisitable if we ever get
+    the raw Ghidra output.
     """
     tank = state.tanks[tank_index]
     reduction = TANK_CLASS_DAMAGE_REDUCTION[tank.tank_class]

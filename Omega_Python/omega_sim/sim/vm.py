@@ -179,11 +179,20 @@ def _run_tank_step(state, tank, i):
     # Only execute opcode if not still moving toward destination
     if (tank.get_var('TANKY') == tank.get_var('TANKDESTY') and
             tank.get_var('TANKX') == tank.get_var('TANKDESTX')):
+        pc_before = tank.pc
         opcode = read_byte(tank)
         # ``read_byte`` always returns 0..255; bytes >= len(table)
         # are invalid p-code (the table covers 0x00..0x6B exactly,
         # validated at import time in opcodes/table.py).
         if opcode < len(OPCODE_TABLE):
+            # Optional trace hook used by omega_sim.tools.trace.VmTracer.
+            # Non-None only when a debugging tool has explicitly wired
+            # it up, so the overhead on normal runs is one getattr per
+            # dispatched opcode (cheaper than a dict lookup because
+            # ``state`` does not usually carry the attribute).
+            hook = getattr(state, 'trace_hook', None)
+            if hook is not None:
+                hook(state, tank, pc_before, opcode)
             try:
                 OPCODE_TABLE[opcode](state, tank)
             except Exception as e:
@@ -292,6 +301,7 @@ def run_one_tick(state):
     the simulation.
     """
     state.idle_counter += 1
+    state.tick_count += 1
 
     # Spin until at least one tank executes an opcode this call.
     # Bound the loop generously so a hung simulation can't lock up

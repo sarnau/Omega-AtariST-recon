@@ -12,10 +12,12 @@ from omega_sim.config import (
 )
 from omega_sim.data.file_readers import OmegaTile
 from omega_sim.render._layout import (
-    VIEW_TILES_X, VIEW_TILES_Y, PANEL_W,
+    VIEW_TILES_X, VIEW_TILES_Y, PANEL_W, PANEL_H,
     MINIMAP_CELL, MINIMAP_SIZE, MINIMAP_MARGIN,
     FALLBACK_TILE_COLORS, DAMAGE_VARS, SPECIAL_SHORT,
     COMPACT_TEAM_COLORS, COMPACT_OTHER_TEAM_COLOR, COMPACT_DEAD_COLOR,
+    OOB_COLOR, TRACKED_RING_COLOR,
+    DESTROYED_LABEL_COLOR, DESTROYED_BAR_COLOR,
     team_tint,
 )
 
@@ -32,8 +34,8 @@ class Renderer:
         # Calculate window size
         self.battle_w = VIEW_TILES_X * TILE_SIZE * scale
         self.battle_h = VIEW_TILES_Y * TILE_SIZE * scale
-        self.win_w = self.battle_w + PANEL_W
-        self.win_h = self.battle_h
+        self.win_w = self.battle_w
+        self.win_h = self.battle_h + PANEL_H
 
         # Init SDL2
         sdl2.SDL_Init(sdl2.SDL_INIT_VIDEO)
@@ -144,6 +146,14 @@ class Renderer:
         s = self.scale
         ts = TILE_SIZE
 
+        # Fill the whole viewport with the off-map color first so any
+        # cell outside [0, BATTLEFIELD_SIZE) leaves a subtle dark-gray
+        # square instead of hard black. Makes the battlefield edges
+        # visible when the camera is near a corner.
+        sdl2.SDL_SetRenderDrawColor(self.renderer, *OOB_COLOR, 255)
+        dst = sdl2.SDL_Rect(0, 0, self.battle_w, self.battle_h)
+        sdl2.SDL_RenderFillRect(self.renderer, dst)
+
         # Draw terrain tiles
         for dy in range(VIEW_TILES_Y + 1):
             for dx in range(VIEW_TILES_X + 1):
@@ -201,16 +211,31 @@ class Renderer:
                 fallback_size=8,
             )
 
+            # Ring around the tracked tank so the operator can tell at
+            # a glance which chassis the debug panel is reporting on —
+            # TAB cycles this in multi-tank battles. TANKS.TLB body
+            # sprites carry ``yoff=16``, which means the body visually
+            # occupies the tile ABOVE ``(sx, sy)`` (the draw routine
+            # subtracts yoff*s from the paste y so the sprite extends
+            # upward from ``sy``). The ring has to match that same
+            # offset or it ends up below the tank.
+            if i == self.state.tracked_tank and not t.is_dead:
+                sdl2.SDL_SetRenderDrawColor(
+                    self.renderer, *TRACKED_RING_COLOR, 255,
+                )
+                ring = sdl2.SDL_Rect(
+                    sx - 2, sy - ts * s - 2, ts * s + 4, ts * s + 4,
+                )
+                sdl2.SDL_RenderDrawRect(self.renderer, ring)
+
         # Draw visual events (projectiles, lasers, plasma, explosions).
         # Each event has a frame counter; the renderer derives an animation
         # phase in [0, 1] from frame / max_frames and uses it to fade or
-        # scale the sprite.
+        # scale the sprite. Trail events (``ev['path']`` non-None) carry
+        # the full flight path so projectiles can be interpolated along
+        # their route and beams can be drawn as a single bright line.
         for ev in self.state.visual_events:
-            ex = (ev['x'] - cam_x) * ts * s
-            ey = (ev['y'] - cam_y) * ts * s
-            if not (0 <= ex < self.battle_w and 0 <= ey < self.battle_h):
-                continue
-            self._draw_visual_event(ev, ex, ey, ts, s)
+            self._draw_visual_event(ev, cam_x, cam_y, ts, s)
 
     def _draw_tank_sprite_or_fallback(self, tlb, idx, sx, sy, ts, s,
                                       tint, fallback_size):
@@ -267,23 +292,154 @@ class Renderer:
         """
         return SPRITE_EXPLOSION
 
-    def _draw_visual_event(self, ev, ex, ey, ts, s):
+    _TRAIL_COLORS = {
+        'explosion': (255, 200, 0),
+        'projectile': (240, 240, 200),
+        'laser': (255, 40, 40),
+        'plasma': (220, 80, 255),
+    }
+
+    def _tile_visual_center(self, y, x, cam_x, cam_y, ts, s):
+        """Pixel center of the visual cell at battlefield ``(y, x)``.
+
+        Mirrors the anchor convention that tank sprites use: a body
+        with ``yoff=16`` is drawn so its bottom edge lines up with
+        ``sy = y * ts * s``, meaning the visible cell spans
+        ``[sy - ts*s, sy]`` in y and ``[sx, sx + ts*s]`` in x.
+        Projectiles, beams, and selection rings all have to use this
+        same box or they drift one tile vertically away from the tanks.
+        """
+        sx = (x - cam_x) * ts * s
+        sy = (y - cam_y) * ts * s
+        return sx + (ts * s) // 2, sy - (ts * s) // 2
+
+    def _draw_visual_event(self, ev, cam_x, cam_y, ts, s):
+        """Render one queued visual effect.
+
+        Dispatches on ``ev['path']``: trail events (projectile /
+        laser / plasma with a recorded flight path) get beam or
+        head-sprite treatment; point events (explosions and any
+        legacy event without a path) get the classic grow-and-fade
+        sprite at ``(ev['x'], ev['y'])``.
+        """
         kind = ev['type']
-        sprite_idx = self._visual_sprite_index(kind, ev['direction'])
+        max_frames = ev['max_frames'] or 1
+        phase = ev['frame'] / max_frames
+
+        path = ev.get('path')
+        if path:
+            if kind == 'projectile':
+                self._draw_projectile_head(path, phase, cam_x, cam_y, ts, s)
+            else:
+                self._draw_beam(kind, path, phase, cam_x, cam_y, ts, s)
+            return
+
+        # Legacy point event (explosion, or any pre-trail caller).
+        ex = (ev['x'] - cam_x) * ts * s
+        ey = (ev['y'] - cam_y) * ts * s
+        if not (0 <= ex < self.battle_w and 0 <= ey < self.battle_h):
+            return
+        self._draw_point_event(kind, phase, ex, ey, ts, s)
+
+    def _draw_projectile_head(self, path, phase, cam_x, cam_y, ts, s):
+        """Slide a bright head sprite along ``path`` by ``phase``.
+
+        One path cell per frame: at phase 0 we're at ``path[0]``, at
+        phase 1 at ``path[-1]``. A faint dimmer trail is drawn at a
+        handful of previous cells so the head has a visible tail and
+        single-pixel movement doesn't look like a teleport.
+
+        All pixel coords go through ``_tile_visual_center`` so the
+        head sits inside the same visual cell the tank sprite occupies
+        (one tile above the grid row — see the helper docstring).
+        """
+        idx = min(len(path) - 1, max(0, int(phase * len(path))))
+        color = self._TRAIL_COLORS['projectile']
+
+        # Dim trailing tail — 4 cells behind the head, fading out.
+        sdl2.SDL_SetRenderDrawBlendMode(
+            self.renderer, sdl2.SDL_BLENDMODE_BLEND,
+        )
+        for k in range(1, 5):
+            t = idx - k
+            if t < 0:
+                break
+            ty, tx = path[t]
+            cx, cy = self._tile_visual_center(ty, tx, cam_x, cam_y, ts, s)
+            if not (0 <= cx < self.battle_w and 0 <= cy < self.battle_h):
+                continue
+            alpha = max(0, 180 - k * 40)
+            sdl2.SDL_SetRenderDrawColor(self.renderer, *color, alpha)
+            size = max(1, (ts * s) // 3 - k)
+            dst = sdl2.SDL_Rect(cx - size // 2, cy - size // 2, size, size)
+            sdl2.SDL_RenderFillRect(self.renderer, dst)
+
+        # Bright head on top.
+        hy, hx = path[idx]
+        hx_px, hy_px = self._tile_visual_center(hy, hx, cam_x, cam_y, ts, s)
+        if 0 <= hx_px < self.battle_w and 0 <= hy_px < self.battle_h:
+            sdl2.SDL_SetRenderDrawColor(self.renderer, *color, 255)
+            size = max(2, (ts * s) // 2)
+            dst = sdl2.SDL_Rect(hx_px - size // 2, hy_px - size // 2, size, size)
+            sdl2.SDL_RenderFillRect(self.renderer, dst)
+        sdl2.SDL_SetRenderDrawBlendMode(
+            self.renderer, sdl2.SDL_BLENDMODE_NONE,
+        )
+
+    def _draw_beam(self, kind, path, phase, cam_x, cam_y, ts, s):
+        """Draw a laser/plasma beam as a single line that fades out.
+
+        The entire line from ``path[0]`` to ``path[-1]`` is drawn every
+        frame until the event expires, with alpha ramping down by
+        ``phase``. Uses SDL's line primitive so beams render as one
+        crisp stroke regardless of slope.
+        """
+        color = self._TRAIL_COLORS.get(kind, (255, 255, 255))
+        alpha = max(0, int(255 * (1.0 - phase)))
+        sdl2.SDL_SetRenderDrawBlendMode(
+            self.renderer, sdl2.SDL_BLENDMODE_BLEND,
+        )
+        sdl2.SDL_SetRenderDrawColor(self.renderer, *color, alpha)
+
+        def to_px(y, x):
+            return self._tile_visual_center(y, x, cam_x, cam_y, ts, s)
+
+        prev = None
+        for (py, px) in path:
+            cur = to_px(py, px)
+            if prev is not None:
+                sdl2.SDL_RenderDrawLine(
+                    self.renderer, prev[0], prev[1], cur[0], cur[1],
+                )
+            prev = cur
+
+        # Thicken plasma/laser beams by drawing two parallel lines
+        # offset by 1 pixel on each side. Costs almost nothing and
+        # makes fast beams readable at scale=1.
+        if len(path) >= 2:
+            prev = None
+            for (py, px) in path:
+                cur = to_px(py, px)
+                if prev is not None:
+                    sdl2.SDL_RenderDrawLine(
+                        self.renderer,
+                        prev[0] + 1, prev[1], cur[0] + 1, cur[1],
+                    )
+                    sdl2.SDL_RenderDrawLine(
+                        self.renderer,
+                        prev[0], prev[1] + 1, cur[0], cur[1] + 1,
+                    )
+                prev = cur
+        sdl2.SDL_SetRenderDrawBlendMode(
+            self.renderer, sdl2.SDL_BLENDMODE_NONE,
+        )
+
+    def _draw_point_event(self, kind, phase, ex, ey, ts, s):
+        """Grow-and-fade sprite for explosions (and any legacy caller)."""
+        sprite_idx = self._visual_sprite_index(kind, 0)
         key = ('TANKS.TLB', sprite_idx)
-
-        # Animation phase 0..1 over the event's lifetime.
-        if ev['max_frames'] > 0:
-            phase = ev['frame'] / ev['max_frames']
-        else:
-            phase = 0.0
-
         if key in self.textures:
             tex, _, (tw, th), (xoff, yoff) = self.textures[key]
-            # Explosions grow then fade; lasers/plasma fade in alpha;
-            # projectiles render at full size. Per-tile offsets apply
-            # to the base draw position so the projectile sprite is
-            # centered on its hit point rather than corner-anchored.
             base_x = ex - xoff * s
             base_y = ey - yoff * s
             if kind == 'explosion':
@@ -304,20 +460,17 @@ class Renderer:
                 sdl2.SDL_RenderCopy(self.renderer, tex, None, dst)
                 sdl2.SDL_SetTextureAlphaMod(tex, 255)
         else:
-            # Fallback: per-kind colored rect
-            colors = {
-                'explosion': (255, 200, 0),
-                'projectile': (200, 200, 200),
-                'laser': (255, 0, 0),
-                'plasma': (200, 0, 255),
-            }
-            r, g, b = colors.get(kind, (255, 255, 255))
+            r, g, b = self._TRAIL_COLORS.get(kind, (255, 255, 255))
             alpha = max(0, int(255 * (1.0 - phase)))
-            sdl2.SDL_SetRenderDrawBlendMode(self.renderer, sdl2.SDL_BLENDMODE_BLEND)
+            sdl2.SDL_SetRenderDrawBlendMode(
+                self.renderer, sdl2.SDL_BLENDMODE_BLEND,
+            )
             sdl2.SDL_SetRenderDrawColor(self.renderer, r, g, b, alpha)
             dst = sdl2.SDL_Rect(ex, ey, ts * s, ts * s)
             sdl2.SDL_RenderFillRect(self.renderer, dst)
-            sdl2.SDL_SetRenderDrawBlendMode(self.renderer, sdl2.SDL_BLENDMODE_NONE)
+            sdl2.SDL_SetRenderDrawBlendMode(
+                self.renderer, sdl2.SDL_BLENDMODE_NONE,
+            )
 
     def _draw_satellite(self):
         """Draw full 64×64 minimap."""
@@ -342,30 +495,46 @@ class Renderer:
             sdl2.SDL_RenderFillRect(self.renderer, dst)
 
     def _draw_debug_panel(self):
-        """Draw the debug information panel on the right side.
+        """Draw the debug information panel BELOW the battlefield.
 
-        With more than two tanks the panel switches to a hybrid layout:
-        the currently tracked tank gets the full readout (≈210 px), and
-        every other tank gets a compact one-row summary (name + team
-        color + alive/dead + fuel + total damage). Press TAB in-game to
-        cycle which tank gets the detail view.
+        Layout: a horizontal strip of height ``PANEL_H`` along the
+        bottom of the window. Each tank gets a column of width
+        ``PANEL_W`` starting from the left; the minimap is pinned to
+        the right edge of the strip. With more than two tanks the
+        currently tracked tank gets the full readout column and every
+        other tank collapses to one compact row inside a shared second
+        column. Press TAB in-game to cycle the tracked tank.
         """
-        x0 = self.battle_w
+        y0 = self.battle_h
         sdl2.SDL_SetRenderDrawColor(self.renderer, 20, 20, 30, 255)
-        dst = sdl2.SDL_Rect(x0, 0, PANEL_W, self.win_h)
+        dst = sdl2.SDL_Rect(0, y0, self.win_w, PANEL_H)
         sdl2.SDL_RenderFillRect(self.renderer, dst)
 
-        y = 8
         compact_others = len(self.state.tanks) > 2
+        compact_y = y0 + 8 + 14  # leaves room above for the column header
+        compact_col_x = None
+
+        col_index = 0
         for i, tank in enumerate(self.state.tanks):
             if compact_others and i != self.state.tracked_tank:
-                self._draw_tank_compact(tank, x0, y)
-                y += 18
+                # First compact tank reserves the next column slot.
+                if compact_col_x is None:
+                    compact_col_x = col_index * PANEL_W
+                    col_index += 1
+                    self._draw_text('OTHER TANKS', compact_col_x + 8,
+                                    y0 + 8, (200, 200, 200))
+                self._draw_tank_compact(tank, compact_col_x, compact_y)
+                compact_y += 18
                 continue
-            # Highlight tracked tank
+
+            x0 = col_index * PANEL_W
+            col_index += 1
+            y = y0 + 8
+
+            # Highlight tracked tank's column.
             if i == self.state.tracked_tank:
                 sdl2.SDL_SetRenderDrawColor(self.renderer, 40, 40, 60, 255)
-                dst = sdl2.SDL_Rect(x0, y - 4, PANEL_W, 210)
+                dst = sdl2.SDL_Rect(x0, y0, PANEL_W, PANEL_H)
                 sdl2.SDL_RenderFillRect(self.renderer, dst)
 
             color = (0, 255, 0) if tank.team <= 1 else (255, 80, 80)
@@ -397,11 +566,20 @@ class Renderer:
                             x0 + 8, y, (180, 180, 180))
             y += 14
 
-            # Damage bars
+            # Damage bars. A subsystem at 100 is "destroyed" — the
+            # label and bar switch to red so a glance at the panel
+            # tells you which parts of the chassis are gone without
+            # reading the numbers.
             for label, var_name, bar_color in DAMAGE_VARS:
                 val = tank.get_var(var_name)
-                self._draw_text(f'{label}:{val:3d}', x0 + 8, y, (180, 180, 180))
-                self._draw_bar(x0 + 70, y, 100, val, bar_color)
+                if val >= 100:
+                    label_color = DESTROYED_LABEL_COLOR
+                    fill_color = DESTROYED_BAR_COLOR
+                else:
+                    label_color = (180, 180, 180)
+                    fill_color = bar_color
+                self._draw_text(f'{label}:{val:3d}', x0 + 8, y, label_color)
+                self._draw_bar(x0 + 70, y, 100, val, fill_color)
                 y += 12
 
             # Shield status
@@ -422,21 +600,22 @@ class Renderer:
                 ey = tank.get_var('ENEMYY')
                 self._draw_text(f'Enemy: ({ex},{ey}) dist={enemy_dist}',
                                 x0 + 8, y, (255, 255, 100))
-            y += 20
 
-        # Active count + alive teams at bottom
+        # Status line along the bottom of the strip: tick counter first,
+        # then active-tank and team accounting. The tick counter is the
+        # single most useful number when debugging a frozen battle.
         alive = self.state.alive_teams()
         self._draw_text(
+            f'Tick: {self.state.tick_count}  '
             f'Active: {self.state.active_count}/{len(self.state.tanks)}  '
             f'Teams alive: {len(alive)}  Idle: {self.state.idle_counter}',
-            x0 + 8, self.win_h - 20, (150, 150, 150),
+            8, self.win_h - 14, (150, 150, 150),
         )
 
-        # Minimap pinned to the bottom-right corner of the panel.
-        mm_x = x0 + PANEL_W - MINIMAP_SIZE - MINIMAP_MARGIN
-        mm_y = self.win_h - MINIMAP_SIZE - 28
-        if mm_y >= 0:
-            self._draw_minimap(mm_x, mm_y)
+        # Minimap pinned to the right edge of the bottom strip.
+        mm_x = self.win_w - MINIMAP_SIZE - MINIMAP_MARGIN
+        mm_y = y0 + (PANEL_H - MINIMAP_SIZE) // 2
+        self._draw_minimap(mm_x, mm_y)
 
     def _draw_minimap(self, x0, y0):
         """Draw a 64×64 battlefield overview with team-colored tank dots."""
@@ -453,6 +632,23 @@ class Renderer:
                 sdl2.SDL_SetRenderDrawColor(self.renderer, r, g, b, 255)
                 rect = sdl2.SDL_Rect(x0 + gx * cell, y0 + gy * cell, cell, cell)
                 sdl2.SDL_RenderFillRect(self.renderer, rect)
+
+        # Headquarters markers: each HQ tile gets a larger square in
+        # the owning team's color so the minimap doubles as a "who
+        # holds what" readout. Drawn before tank dots so a tank
+        # sitting on top of its own HQ still highlights the tank.
+        hq_size = cell + 2
+        for (hy, hx), team in self.state.hq_owners.items():
+            tint = team_tint(team, False) if team > 0 else (200, 200, 200)
+            sdl2.SDL_SetRenderDrawColor(self.renderer, *tint, 255)
+            hq_rect = sdl2.SDL_Rect(
+                x0 + hx * cell - 1, y0 + hy * cell - 1, hq_size, hq_size,
+            )
+            sdl2.SDL_RenderFillRect(self.renderer, hq_rect)
+            # Dark outline so a bright HQ dot doesn't bleed into
+            # adjacent light terrain.
+            sdl2.SDL_SetRenderDrawColor(self.renderer, 20, 20, 20, 255)
+            sdl2.SDL_RenderDrawRect(self.renderer, hq_rect)
 
         # Tank dots — slightly larger than a cell so they're visible.
         dot = cell + 1

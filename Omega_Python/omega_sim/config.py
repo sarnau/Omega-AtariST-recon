@@ -113,6 +113,15 @@ DRIVE_COSTS = [0, 150, 275, 400, 525, 700, 900, 1200, 1500, 2000, 2500]
 # Used in movement cycle cost calculation
 DRIVE_WEIGHTS = [0, 159, 116, 95, 116, 159, 95, 116, 159, 116, 159]
 
+# Per-drive CPU-cycle modifier added to the movement cost, mirroring
+# canonical omega.py line 628:
+#   neededCPUCycles += [0,8,4,0,-3,-6,-7,-10,-13,-17,-20,0][driveSystem]
+# Slower drives (Light/Standard) cost MORE cycles per tile than a
+# tankless zero; faster drives (Turbo .. Ion) subtract cycles so the
+# tank moves more often. Indexed 0..10 matching DRIVE_NAMES; the
+# trailing 0 entry handles an out-of-range value without crashing.
+DRIVE_CPU_CYCLES = [0, 8, 4, 0, -3, -6, -7, -10, -13, -17, -20, 0]
+
 # Drive speed ratings (from manual): 1=slowest, 5=fastest
 DRIVE_SPEED = [0, 1, 2, 3, 3, 3, 4, 4, 4, 5, 5]
 

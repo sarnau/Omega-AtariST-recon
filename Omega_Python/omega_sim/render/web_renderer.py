@@ -29,10 +29,12 @@ from omega_sim.config import (
 )
 from omega_sim.data.file_readers import OmegaTile
 from omega_sim.render._layout import (
-    VIEW_TILES_X, VIEW_TILES_Y, PANEL_W,
+    VIEW_TILES_X, VIEW_TILES_Y, PANEL_W, PANEL_H,
     MINIMAP_CELL, MINIMAP_SIZE, MINIMAP_MARGIN,
     FALLBACK_TILE_COLORS, DAMAGE_VARS, SPECIAL_SHORT,
     COMPACT_TEAM_COLORS, COMPACT_OTHER_TEAM_COLOR, COMPACT_DEAD_COLOR,
+    OOB_COLOR, TRACKED_RING_COLOR,
+    DESTROYED_LABEL_COLOR, DESTROYED_BAR_COLOR,
     team_tint,
 )
 
@@ -41,7 +43,7 @@ class WebRenderer:
     """Render one full frame (battlefield + debug panel) into a PIL image.
 
     The output image is a single composited RGB ``PIL.Image`` of size
-    ``(battle_w + PANEL_W, battle_h)``. Use :meth:`render_frame` for
+    ``(battle_w, battle_h + PANEL_H)``. Use :meth:`render_frame` for
     the raw image or :meth:`render_frame_png` for PNG-encoded bytes
     suitable for serving over HTTP.
     """
@@ -54,8 +56,8 @@ class WebRenderer:
 
         self.battle_w = VIEW_TILES_X * TILE_SIZE * scale
         self.battle_h = VIEW_TILES_Y * TILE_SIZE * scale
-        self.win_w = self.battle_w + PANEL_W
-        self.win_h = self.battle_h
+        self.win_w = self.battle_w
+        self.win_h = self.battle_h + PANEL_H
 
         # Pre-build a tinted copy of every TANKS.TLB sprite for each
         # team — color-modulating on every frame would be hot-loop
@@ -85,6 +87,13 @@ class WebRenderer:
         if self.show_satellite:
             self._draw_satellite(img)
         else:
+            # Pre-fill the battlefield area with the off-map tint so
+            # viewport cells outside [0, BATTLEFIELD_SIZE) leave a
+            # subtle dark-gray square instead of hard black.
+            ImageDraw.Draw(img).rectangle(
+                [0, 0, self.battle_w - 1, self.battle_h - 1],
+                fill=OOB_COLOR,
+            )
             self._draw_battlefield(img)
         self._draw_debug_panel(img)
         return img
@@ -124,7 +133,7 @@ class WebRenderer:
                 )
 
         # Tanks (body + turret) with team tinting.
-        for t in self.state.tanks:
+        for i, t in enumerate(self.state.tanks):
             sx = (t.get_var('TANKX') - cam_x) * ts * s
             sy = (t.get_var('TANKY') - cam_y) * ts * s
             if not (0 <= sx < self.battle_w and 0 <= sy < self.battle_h):
@@ -139,13 +148,25 @@ class WebRenderer:
             self._paste_tank_sprite(canvas, draw, body_idx, sx, sy, tint, fallback=12)
             self._paste_tank_sprite(canvas, draw, turret_idx, sx, sy, tint, fallback=8)
 
-        # Visual events (every kind currently maps to SPRITE_EXPLOSION).
+            # Ring around the tracked tank — TAB cycles which chassis
+            # gets the full panel readout and the ring shows that at
+            # a glance on the main view. TANKS.TLB body sprites carry
+            # ``yoff=16``, so the drawn body visually occupies the
+            # tile ABOVE ``(sx, sy)`` (see ``_paste_tank_sprite``). The
+            # ring has to match or it lands one tile below the tank.
+            if i == self.state.tracked_tank and not t.is_dead:
+                draw.rectangle(
+                    [sx - 2, sy - ts * s - 2,
+                     sx + ts * s + 1, sy + 1],
+                    outline=TRACKED_RING_COLOR,
+                )
+
+        # Visual events. Trail events (``ev['path']`` non-None) get
+        # beam or interpolated-head treatment; point events (explosions,
+        # legacy callers) fall back to the classic sprite-at-point
+        # grow-and-fade render.
         for ev in self.state.visual_events:
-            ex = (ev['x'] - cam_x) * ts * s
-            ey = (ev['y'] - cam_y) * ts * s
-            if not (0 <= ex < self.battle_w and 0 <= ey < self.battle_h):
-                continue
-            self._paste_visual_event(canvas, draw, ev, ex, ey)
+            self._paste_visual_event(canvas, draw, ev, cam_x, cam_y)
 
     def _paste_tile(self, canvas, draw, tlb, idx, x, y, fallback_type=None):
         tile = self._lookup_tile(tlb, idx)
@@ -182,19 +203,107 @@ class WebRenderer:
             sprite,
         )
 
-    def _paste_visual_event(self, canvas, draw, ev, ex, ey):
+    _TRAIL_COLORS = {
+        'explosion': (255, 200, 0),
+        'projectile': (240, 240, 200),
+        'laser': (255, 40, 40),
+        'plasma': (220, 80, 255),
+    }
+
+    def _paste_visual_event(self, canvas, draw, ev, cam_x, cam_y):
         kind = ev['type']
         max_frames = max(1, ev['max_frames'])
         phase = ev['frame'] / max_frames
+
+        path = ev.get('path')
+        if path:
+            if kind == 'projectile':
+                self._paste_projectile_head(draw, path, phase, cam_x, cam_y)
+            else:
+                self._paste_beam(draw, kind, path, phase, cam_x, cam_y)
+            return
+
+        # Legacy point event — render at (ev['x'], ev['y']).
+        s = self.scale
+        ts = TILE_SIZE
+        ex = (ev['x'] - cam_x) * ts * s
+        ey = (ev['y'] - cam_y) * ts * s
+        if not (0 <= ex < self.battle_w and 0 <= ey < self.battle_h):
+            return
+        self._paste_point_event(canvas, draw, kind, phase, ex, ey)
+
+    def _tile_px(self, y, x, cam_x, cam_y):
+        """Convert a battlefield ``(y, x)`` to the visual cell center.
+
+        Mirrors the tank sprite anchor convention: TANKS.TLB body
+        sprites have ``yoff=16`` and are drawn with their bottom edge
+        at ``sy = y * ts * s``, so the visible cell is
+        ``[sy - ts*s, sy]`` in y and ``[sx, sx + ts*s]`` in x.
+        Projectile trails and beams have to pass through here to line
+        up with the tanks they're fired between.
+        """
+        ts = TILE_SIZE
+        s = self.scale
+        return ((x - cam_x) * ts * s + (ts * s) // 2,
+                (y - cam_y) * ts * s - (ts * s) // 2)
+
+    def _paste_projectile_head(self, draw, path, phase, cam_x, cam_y):
+        """Bright head sliding along ``path`` with a short dim tail."""
+        idx = min(len(path) - 1, max(0, int(phase * len(path))))
+        color = self._TRAIL_COLORS['projectile']
+
+        # Tail: 4 cells behind, alpha-fading.
+        for k in range(1, 5):
+            t = idx - k
+            if t < 0:
+                break
+            py, px = path[t]
+            vx, vy = self._tile_px(py, px, cam_x, cam_y)
+            if not (0 <= vx < self.battle_w and 0 <= vy < self.battle_h):
+                continue
+            size = max(1, (TILE_SIZE * self.scale) // 3 - k)
+            shade = max(30, 180 - k * 40)
+            tail = tuple(c * shade // 255 for c in color)
+            draw.rectangle(
+                [vx - size // 2, vy - size // 2,
+                 vx - size // 2 + size - 1, vy - size // 2 + size - 1],
+                fill=tail,
+            )
+
+        # Head.
+        hy, hx = path[idx]
+        hxp, hyp = self._tile_px(hy, hx, cam_x, cam_y)
+        if 0 <= hxp < self.battle_w and 0 <= hyp < self.battle_h:
+            size = max(2, (TILE_SIZE * self.scale) // 2)
+            draw.rectangle(
+                [hxp - size // 2, hyp - size // 2,
+                 hxp - size // 2 + size - 1, hyp - size // 2 + size - 1],
+                fill=color,
+            )
+
+    def _paste_beam(self, draw, kind, path, phase, cam_x, cam_y):
+        """Draw a full laser/plasma beam from ``path[0]`` to ``path[-1]``.
+
+        PIL has no alpha on ``draw.line`` directly, but we can
+        approximate a fade by darkening the color toward background as
+        ``phase`` rises. Good enough for the web preview; the SDL2
+        renderer uses real alpha blending.
+        """
+        color = self._TRAIL_COLORS.get(kind, (255, 255, 255))
+        # Fade: at phase 0 full bright, at phase 1 we're at ~25% brightness.
+        fade = max(0.25, 1.0 - phase)
+        shaded = tuple(int(c * fade) for c in color)
+
+        points = [self._tile_px(py, px, cam_x, cam_y) for (py, px) in path]
+        if len(points) < 2:
+            return
+        draw.line(points, fill=shaded, width=max(2, self.scale))
+
+    def _paste_point_event(self, canvas, draw, kind, phase, ex, ey):
+        """Classic sprite-at-point render for explosions."""
         tile = self._lookup_tile('TANKS.TLB', SPRITE_EXPLOSION)
         if tile is None:
-            colors = {
-                'explosion': (255, 200, 0),
-                'projectile': (200, 200, 200),
-                'laser': (255, 0, 0),
-                'plasma': (200, 0, 255),
-            }
-            color = colors.get(kind, (255, 255, 255))
+            color = self._TRAIL_COLORS.get(kind, (255, 255, 255))
             size = TILE_SIZE * self.scale
             draw.rectangle([ex, ey, ex + size - 1, ey + size - 1], fill=color)
             return
@@ -259,24 +368,34 @@ class WebRenderer:
     # ----------------------------------------------------------------
 
     def _draw_debug_panel(self, canvas):
-        x0 = self.battle_w
+        y0 = self.battle_h
         draw = ImageDraw.Draw(canvas)
-        draw.rectangle([x0, 0, self.win_w - 1, self.win_h - 1],
+        draw.rectangle([0, y0, self.win_w - 1, self.win_h - 1],
                        fill=(20, 20, 30))
 
-        y = 8
         compact_others = len(self.state.tanks) > 2
+        compact_y = y0 + 8 + 14
+        compact_col_x = None
 
+        col_index = 0
         for i, tank in enumerate(self.state.tanks):
             if compact_others and i != self.state.tracked_tank:
-                self._draw_tank_compact(draw, tank, x0, y)
-                y += 18
+                if compact_col_x is None:
+                    compact_col_x = col_index * PANEL_W
+                    col_index += 1
+                    self._text(draw, 'OTHER TANKS',
+                               compact_col_x + 8, y0 + 8, (200, 200, 200))
+                self._draw_tank_compact(draw, tank, compact_col_x, compact_y)
+                compact_y += 18
                 continue
+
+            x0 = col_index * PANEL_W
+            col_index += 1
+            y = y0 + 8
 
             if i == self.state.tracked_tank:
                 draw.rectangle(
-                    [x0, max(0, y - 4),
-                     self.win_w - 1, min(self.win_h - 1, y + 206)],
+                    [x0, y0, x0 + PANEL_W - 1, self.win_h - 1],
                     fill=(40, 40, 60),
                 )
 
@@ -312,9 +431,19 @@ class WebRenderer:
 
             for label, var_name, bar_color in DAMAGE_VARS:
                 val = tank.get_var(var_name)
+                # Destroyed subsystems (damage pegged at 100) flip the
+                # label + bar to a loud red so the panel makes it obvious
+                # which subsystem is offline without having to read the
+                # number.
+                if val >= 100:
+                    label_color = DESTROYED_LABEL_COLOR
+                    fill_color = DESTROYED_BAR_COLOR
+                else:
+                    label_color = (180, 180, 180)
+                    fill_color = bar_color
                 self._text(draw, f'{label}:{val:3d}',
-                           x0 + 8, y, (180, 180, 180))
-                self._bar(draw, x0 + 70, y, 100, val, bar_color)
+                           x0 + 8, y, label_color)
+                self._bar(draw, x0 + 70, y, 100, val, fill_color)
                 y += 12
 
             if tank.shield_up:
@@ -334,18 +463,17 @@ class WebRenderer:
                 self._text(draw,
                            f'Enemy: ({ex},{ey}) dist={enemy_dist}',
                            x0 + 8, y, (255, 255, 100))
-            y += 20
 
         alive = self.state.alive_teams()
         self._text(draw,
+                   f'Tick: {self.state.tick_count}  '
                    f'Active: {self.state.active_count}/{len(self.state.tanks)}  '
                    f'Teams alive: {len(alive)}  Idle: {self.state.idle_counter}',
-                   x0 + 8, self.win_h - 20, (150, 150, 150))
+                   8, self.win_h - 14, (150, 150, 150))
 
-        mm_x = x0 + PANEL_W - MINIMAP_SIZE - MINIMAP_MARGIN
-        mm_y = self.win_h - MINIMAP_SIZE - 28
-        if mm_y >= 0:
-            self._draw_minimap(draw, mm_x, mm_y)
+        mm_x = self.win_w - MINIMAP_SIZE - MINIMAP_MARGIN
+        mm_y = y0 + (PANEL_H - MINIMAP_SIZE) // 2
+        self._draw_minimap(draw, mm_x, mm_y)
 
     def _draw_minimap(self, draw, x0, y0):
         """64×64 battlefield overview with team-colored tank dots."""
@@ -364,6 +492,21 @@ class WebRenderer:
                      x0 + gx * cell + cell - 1, y0 + gy * cell + cell - 1],
                     fill=color,
                 )
+
+        # Headquarters markers: each HQ tile gets a larger team-colored
+        # square (with a dark outline so it doesn't bleed into bright
+        # terrain) before the tank dots are drawn, so the minimap
+        # doubles as a "who holds what" readout. Mirrors the SDL2
+        # renderer's HQ overlay block.
+        hq_size = cell + 2
+        for (hy, hx), team in self.state.hq_owners.items():
+            tint = team_tint(team, False) if team > 0 else (200, 200, 200)
+            hx0 = x0 + hx * cell - 1
+            hy0 = y0 + hy * cell - 1
+            draw.rectangle(
+                [hx0, hy0, hx0 + hq_size - 1, hy0 + hq_size - 1],
+                fill=tint, outline=(20, 20, 20),
+            )
 
         dot = cell + 1
         for i, t in enumerate(self.state.tanks):

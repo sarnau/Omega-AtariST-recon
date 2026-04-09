@@ -73,10 +73,16 @@ def fire_weapon(state, tank, target_y, target_x):
     hit_tank = False
     hit_obstacle = False
 
+    # Collect the full travel path so the renderer can animate the
+    # projectile (or flash the entire beam) from tank to impact point.
+    # Without this, every shot was a single point blink at the impact
+    # site and cross-field fire was invisible except for the end dot.
+    path = []
     for _distance in range(WEAPON_MAX_RANGE):
         iter_y, iter_x = calc_line_to_destination(
             tank_y, tank_x, iter_y, iter_x, target_y, target_x,
         )
+        path.append((iter_y, iter_x))
         if state.battlefield.is_occupied_by_tank(iter_y, iter_x):
             hit_tank = True
             break
@@ -85,10 +91,12 @@ def fire_weapon(state, tank, target_y, target_x):
             hit_obstacle = True
             break
 
-    # Always queue a projectile visual at the final position so the
-    # shot is visible even if it just flew through empty space.
+    # Always queue a trail visual so the shot is visible even if it
+    # just flew through empty space. The renderer interpolates along
+    # ``path`` (for projectiles) or flashes the whole line at once
+    # (for lasers/plasma beams).
     direction = calc_direction_to(tank_y, tank_x, iter_y, iter_x)
-    state.add_visual_event(anim_type, iter_x, iter_y, direction)
+    state.add_visual_trail(anim_type, path, direction)
 
     if hit_tank:
         target_idx = state.find_tank_at(iter_y, iter_x)
