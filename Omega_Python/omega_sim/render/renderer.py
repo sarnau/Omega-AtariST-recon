@@ -12,7 +12,7 @@ from omega_sim.config import (
 )
 from omega_sim.data.file_readers import OmegaTile
 from omega_sim.render._layout import (
-    VIEW_TILES_X, VIEW_TILES_Y, PANEL_W,
+    VIEW_TILES_X, VIEW_TILES_Y, PANEL_W, PANEL_H,
     MINIMAP_CELL, MINIMAP_SIZE, MINIMAP_MARGIN,
     FALLBACK_TILE_COLORS, DAMAGE_VARS, SPECIAL_SHORT,
     COMPACT_TEAM_COLORS, COMPACT_OTHER_TEAM_COLOR, COMPACT_DEAD_COLOR,
@@ -32,8 +32,8 @@ class Renderer:
         # Calculate window size
         self.battle_w = VIEW_TILES_X * TILE_SIZE * scale
         self.battle_h = VIEW_TILES_Y * TILE_SIZE * scale
-        self.win_w = self.battle_w + PANEL_W
-        self.win_h = self.battle_h
+        self.win_w = self.battle_w
+        self.win_h = self.battle_h + PANEL_H
 
         # Init SDL2
         sdl2.SDL_Init(sdl2.SDL_INIT_VIDEO)
@@ -342,30 +342,46 @@ class Renderer:
             sdl2.SDL_RenderFillRect(self.renderer, dst)
 
     def _draw_debug_panel(self):
-        """Draw the debug information panel on the right side.
+        """Draw the debug information panel BELOW the battlefield.
 
-        With more than two tanks the panel switches to a hybrid layout:
-        the currently tracked tank gets the full readout (≈210 px), and
-        every other tank gets a compact one-row summary (name + team
-        color + alive/dead + fuel + total damage). Press TAB in-game to
-        cycle which tank gets the detail view.
+        Layout: a horizontal strip of height ``PANEL_H`` along the
+        bottom of the window. Each tank gets a column of width
+        ``PANEL_W`` starting from the left; the minimap is pinned to
+        the right edge of the strip. With more than two tanks the
+        currently tracked tank gets the full readout column and every
+        other tank collapses to one compact row inside a shared second
+        column. Press TAB in-game to cycle the tracked tank.
         """
-        x0 = self.battle_w
+        y0 = self.battle_h
         sdl2.SDL_SetRenderDrawColor(self.renderer, 20, 20, 30, 255)
-        dst = sdl2.SDL_Rect(x0, 0, PANEL_W, self.win_h)
+        dst = sdl2.SDL_Rect(0, y0, self.win_w, PANEL_H)
         sdl2.SDL_RenderFillRect(self.renderer, dst)
 
-        y = 8
         compact_others = len(self.state.tanks) > 2
+        compact_y = y0 + 8 + 14  # leaves room above for the column header
+        compact_col_x = None
+
+        col_index = 0
         for i, tank in enumerate(self.state.tanks):
             if compact_others and i != self.state.tracked_tank:
-                self._draw_tank_compact(tank, x0, y)
-                y += 18
+                # First compact tank reserves the next column slot.
+                if compact_col_x is None:
+                    compact_col_x = col_index * PANEL_W
+                    col_index += 1
+                    self._draw_text('OTHER TANKS', compact_col_x + 8,
+                                    y0 + 8, (200, 200, 200))
+                self._draw_tank_compact(tank, compact_col_x, compact_y)
+                compact_y += 18
                 continue
-            # Highlight tracked tank
+
+            x0 = col_index * PANEL_W
+            col_index += 1
+            y = y0 + 8
+
+            # Highlight tracked tank's column.
             if i == self.state.tracked_tank:
                 sdl2.SDL_SetRenderDrawColor(self.renderer, 40, 40, 60, 255)
-                dst = sdl2.SDL_Rect(x0, y - 4, PANEL_W, 210)
+                dst = sdl2.SDL_Rect(x0, y0, PANEL_W, PANEL_H)
                 sdl2.SDL_RenderFillRect(self.renderer, dst)
 
             color = (0, 255, 0) if tank.team <= 1 else (255, 80, 80)
@@ -422,21 +438,19 @@ class Renderer:
                 ey = tank.get_var('ENEMYY')
                 self._draw_text(f'Enemy: ({ex},{ey}) dist={enemy_dist}',
                                 x0 + 8, y, (255, 255, 100))
-            y += 20
 
-        # Active count + alive teams at bottom
+        # Active count + alive teams along the bottom of the strip.
         alive = self.state.alive_teams()
         self._draw_text(
             f'Active: {self.state.active_count}/{len(self.state.tanks)}  '
             f'Teams alive: {len(alive)}  Idle: {self.state.idle_counter}',
-            x0 + 8, self.win_h - 20, (150, 150, 150),
+            8, self.win_h - 14, (150, 150, 150),
         )
 
-        # Minimap pinned to the bottom-right corner of the panel.
-        mm_x = x0 + PANEL_W - MINIMAP_SIZE - MINIMAP_MARGIN
-        mm_y = self.win_h - MINIMAP_SIZE - 28
-        if mm_y >= 0:
-            self._draw_minimap(mm_x, mm_y)
+        # Minimap pinned to the right edge of the bottom strip.
+        mm_x = self.win_w - MINIMAP_SIZE - MINIMAP_MARGIN
+        mm_y = y0 + (PANEL_H - MINIMAP_SIZE) // 2
+        self._draw_minimap(mm_x, mm_y)
 
     def _draw_minimap(self, x0, y0):
         """Draw a 64×64 battlefield overview with team-colored tank dots."""

@@ -19,10 +19,14 @@ from omega_sim.config import BATTLEFIELD_SIZE
 # ---------------------------------------------------------------- viewport
 # Viewport size in tiles. Both renderers center this on the tracked tank
 # and scale it by their per-instance ``scale`` factor.
-VIEW_TILES_X = 20
-VIEW_TILES_Y = 12
+VIEW_TILES_X = 24
+VIEW_TILES_Y = 24
 
-# Debug panel width in pixels (right-edge sidebar with per-tank readouts).
+# Debug panel sits BELOW the battlefield. ``PANEL_H`` is its total
+# height in pixels; ``PANEL_W`` is the width of one per-tank column
+# inside that strip (two tanks → two columns side-by-side, with the
+# minimap pinned to the right edge).
+PANEL_H = 220
 PANEL_W = 340
 
 

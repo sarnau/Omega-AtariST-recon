@@ -29,7 +29,7 @@ from omega_sim.config import (
 )
 from omega_sim.data.file_readers import OmegaTile
 from omega_sim.render._layout import (
-    VIEW_TILES_X, VIEW_TILES_Y, PANEL_W,
+    VIEW_TILES_X, VIEW_TILES_Y, PANEL_W, PANEL_H,
     MINIMAP_CELL, MINIMAP_SIZE, MINIMAP_MARGIN,
     FALLBACK_TILE_COLORS, DAMAGE_VARS, SPECIAL_SHORT,
     COMPACT_TEAM_COLORS, COMPACT_OTHER_TEAM_COLOR, COMPACT_DEAD_COLOR,
@@ -41,7 +41,7 @@ class WebRenderer:
     """Render one full frame (battlefield + debug panel) into a PIL image.
 
     The output image is a single composited RGB ``PIL.Image`` of size
-    ``(battle_w + PANEL_W, battle_h)``. Use :meth:`render_frame` for
+    ``(battle_w, battle_h + PANEL_H)``. Use :meth:`render_frame` for
     the raw image or :meth:`render_frame_png` for PNG-encoded bytes
     suitable for serving over HTTP.
     """
@@ -54,8 +54,8 @@ class WebRenderer:
 
         self.battle_w = VIEW_TILES_X * TILE_SIZE * scale
         self.battle_h = VIEW_TILES_Y * TILE_SIZE * scale
-        self.win_w = self.battle_w + PANEL_W
-        self.win_h = self.battle_h
+        self.win_w = self.battle_w
+        self.win_h = self.battle_h + PANEL_H
 
         # Pre-build a tinted copy of every TANKS.TLB sprite for each
         # team — color-modulating on every frame would be hot-loop
@@ -259,24 +259,34 @@ class WebRenderer:
     # ----------------------------------------------------------------
 
     def _draw_debug_panel(self, canvas):
-        x0 = self.battle_w
+        y0 = self.battle_h
         draw = ImageDraw.Draw(canvas)
-        draw.rectangle([x0, 0, self.win_w - 1, self.win_h - 1],
+        draw.rectangle([0, y0, self.win_w - 1, self.win_h - 1],
                        fill=(20, 20, 30))
 
-        y = 8
         compact_others = len(self.state.tanks) > 2
+        compact_y = y0 + 8 + 14
+        compact_col_x = None
 
+        col_index = 0
         for i, tank in enumerate(self.state.tanks):
             if compact_others and i != self.state.tracked_tank:
-                self._draw_tank_compact(draw, tank, x0, y)
-                y += 18
+                if compact_col_x is None:
+                    compact_col_x = col_index * PANEL_W
+                    col_index += 1
+                    self._text(draw, 'OTHER TANKS',
+                               compact_col_x + 8, y0 + 8, (200, 200, 200))
+                self._draw_tank_compact(draw, tank, compact_col_x, compact_y)
+                compact_y += 18
                 continue
+
+            x0 = col_index * PANEL_W
+            col_index += 1
+            y = y0 + 8
 
             if i == self.state.tracked_tank:
                 draw.rectangle(
-                    [x0, max(0, y - 4),
-                     self.win_w - 1, min(self.win_h - 1, y + 206)],
+                    [x0, y0, x0 + PANEL_W - 1, self.win_h - 1],
                     fill=(40, 40, 60),
                 )
 
@@ -334,18 +344,16 @@ class WebRenderer:
                 self._text(draw,
                            f'Enemy: ({ex},{ey}) dist={enemy_dist}',
                            x0 + 8, y, (255, 255, 100))
-            y += 20
 
         alive = self.state.alive_teams()
         self._text(draw,
                    f'Active: {self.state.active_count}/{len(self.state.tanks)}  '
                    f'Teams alive: {len(alive)}  Idle: {self.state.idle_counter}',
-                   x0 + 8, self.win_h - 20, (150, 150, 150))
+                   8, self.win_h - 14, (150, 150, 150))
 
-        mm_x = x0 + PANEL_W - MINIMAP_SIZE - MINIMAP_MARGIN
-        mm_y = self.win_h - MINIMAP_SIZE - 28
-        if mm_y >= 0:
-            self._draw_minimap(draw, mm_x, mm_y)
+        mm_x = self.win_w - MINIMAP_SIZE - MINIMAP_MARGIN
+        mm_y = y0 + (PANEL_H - MINIMAP_SIZE) // 2
+        self._draw_minimap(draw, mm_x, mm_y)
 
     def _draw_minimap(self, draw, x0, y0):
         """64×64 battlefield overview with team-colored tank dots."""
