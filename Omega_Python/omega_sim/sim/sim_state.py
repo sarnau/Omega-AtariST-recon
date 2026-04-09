@@ -264,11 +264,14 @@ class SimState:
     VISUAL_KINDS = ('explosion', 'projectile', 'laser', 'plasma')
 
     def add_visual_event(self, event_type, x, y, direction=0):
-        """Queue a visual event for rendering (projectile, explosion, etc.).
+        """Queue a point visual event for rendering (explosion, hit).
 
         Each event tracks its own lifetime so different effect kinds
         can fade at different rates. The renderer reads ``frame`` and
-        ``max_frames`` to compute an animation phase in [0, 1].
+        ``max_frames`` to compute an animation phase in [0, 1]. Point
+        events are used for impacts — see :meth:`add_visual_trail` for
+        projectile / beam events that need to travel over multiple
+        tiles.
         """
         max_frames = self._VISUAL_LIFETIME.get(event_type, 4)
         self.visual_events.append({
@@ -277,4 +280,46 @@ class SimState:
             'direction': direction,
             'frame': 0,
             'max_frames': max_frames,
+            'path': None,
+        })
+
+    def add_visual_trail(self, event_type, path, direction=0):
+        """Queue a *trail* visual event along a list of ``(y, x)`` tiles.
+
+        Unlike :meth:`add_visual_event`, which represents an impact at
+        a single tile, a trail event describes the whole flight path of
+        a projectile or the full sweep of a beam. The renderer reads
+        ``path`` and animates one of two ways:
+
+        * ``projectile`` — a single sprite slides from ``path[0]`` to
+          ``path[-1]`` as ``frame`` advances, one path cell per frame.
+          ``max_frames`` scales with path length so a cross-field shot
+          is visible for proportionally longer than a point-blank one.
+
+        * ``laser`` / ``plasma`` — the entire line from ``path[0]`` to
+          ``path[-1]`` is drawn at once and fades out across its short
+          lifetime, matching the original game's "beam flash" style.
+
+        The head point ``(x, y)`` is set to ``path[-1]`` so legacy
+        renderers that ignore ``path`` still display the event at its
+        impact site rather than silently dropping it.
+        """
+        if not path:
+            return
+        end_y, end_x = path[-1]
+        # Projectile events need enough frames to slide their sprite
+        # along every tile of the path. Beams (laser/plasma) use the
+        # flat per-kind lifetime — they flash the whole line at once.
+        base = self._VISUAL_LIFETIME.get(event_type, 4)
+        if event_type == 'projectile':
+            max_frames = max(base, len(path))
+        else:
+            max_frames = base
+        self.visual_events.append({
+            'type': event_type,
+            'x': end_x, 'y': end_y,
+            'direction': direction,
+            'frame': 0,
+            'max_frames': max_frames,
+            'path': list(path),
         })

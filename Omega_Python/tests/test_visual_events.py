@@ -92,6 +92,51 @@ class VisualEventLifetimeTest(unittest.TestCase):
         self.assertEqual(len(self.state.visual_events), 0)
 
 
+class VisualTrailTest(unittest.TestCase):
+    """``add_visual_trail`` stores the flight path for the renderer."""
+
+    def setUp(self):
+        random.seed(1)
+        self.state = SimState(_grid(), _two_tanks(), teams=[1, 2])
+
+    def test_trail_preserves_path(self):
+        path = [(5, 5), (5, 6), (5, 7), (5, 8)]
+        self.state.add_visual_trail('projectile', path)
+        ev = self.state.visual_events[-1]
+        self.assertEqual(ev['type'], 'projectile')
+        self.assertEqual(ev['path'], path)
+        # Head (x, y) tracks the impact tile.
+        self.assertEqual((ev['x'], ev['y']), (8, 5))
+
+    def test_projectile_lifetime_scales_with_path(self):
+        # A long path needs a proportionally long lifetime so the head
+        # sprite can actually slide the whole length before reaping.
+        long_path = [(0, i) for i in range(20)]
+        self.state.add_visual_trail('projectile', long_path)
+        ev = self.state.visual_events[-1]
+        self.assertGreaterEqual(ev['max_frames'], len(long_path))
+
+    def test_beam_lifetime_is_flat_per_kind(self):
+        # Beams flash the whole line at once; lifetime is independent
+        # of path length and matches the per-kind flat table.
+        long_path = [(0, i) for i in range(20)]
+        self.state.add_visual_trail('laser', long_path)
+        ev = self.state.visual_events[-1]
+        self.assertEqual(ev['max_frames'], 2)  # 'laser' per-kind lifetime
+
+    def test_empty_path_is_ignored(self):
+        self.state.visual_events = []
+        self.state.add_visual_trail('projectile', [])
+        self.assertEqual(self.state.visual_events, [])
+
+    def test_point_event_has_no_path(self):
+        # Explosions stay point events — path should be None so the
+        # renderer falls back to the grow-and-fade sprite.
+        self.state.add_visual_event('explosion', 10, 10)
+        ev = self.state.visual_events[-1]
+        self.assertIsNone(ev['path'])
+
+
 class FireWeaponQueueTest(unittest.TestCase):
 
     def setUp(self):
@@ -110,6 +155,24 @@ class FireWeaponQueueTest(unittest.TestCase):
         _move_tank(state, attacker, 30, 30)
         _move_tank(state, target, 0, 0)  # behind us
         return state, attacker
+
+    def test_fire_weapon_queues_path(self):
+        """``fire_weapon`` must attach a non-empty path covering the
+        tiles between the tank and the impact site — otherwise the
+        renderer has nothing to interpolate a projectile along."""
+        state, attacker = self._build(1)  # Piercing
+        state.visual_events = []
+        fire_weapon(state, attacker, 30, 50)  # fire east
+        trails = [e for e in state.visual_events if e.get('path')]
+        self.assertTrue(trails, 'fire_weapon should queue at least one trail')
+        trail = trails[0]
+        self.assertEqual(trail['type'], 'projectile')
+        self.assertGreater(len(trail['path']), 1)
+        # First path cell should be east of the tank, last at or west
+        # of the target.
+        first_y, first_x = trail['path'][0]
+        self.assertEqual(first_y, 30)
+        self.assertGreater(first_x, 30)
 
     def test_projectile_class_queues_projectile_event(self):
         # Weapons 1 (Piercing), 2 (Explosive), 3 (HEAT), 8 (Nuke)

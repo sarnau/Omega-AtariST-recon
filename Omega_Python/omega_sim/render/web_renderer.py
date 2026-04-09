@@ -150,20 +150,23 @@ class WebRenderer:
 
             # Ring around the tracked tank — TAB cycles which chassis
             # gets the full panel readout and the ring shows that at
-            # a glance on the main view.
+            # a glance on the main view. TANKS.TLB body sprites carry
+            # ``yoff=16``, so the drawn body visually occupies the
+            # tile ABOVE ``(sx, sy)`` (see ``_paste_tank_sprite``). The
+            # ring has to match or it lands one tile below the tank.
             if i == self.state.tracked_tank and not t.is_dead:
                 draw.rectangle(
-                    [sx - 2, sy - 2, sx + ts * s + 1, sy + ts * s + 1],
+                    [sx - 2, sy - ts * s - 2,
+                     sx + ts * s + 1, sy + 1],
                     outline=TRACKED_RING_COLOR,
                 )
 
-        # Visual events (every kind currently maps to SPRITE_EXPLOSION).
+        # Visual events. Trail events (``ev['path']`` non-None) get
+        # beam or interpolated-head treatment; point events (explosions,
+        # legacy callers) fall back to the classic sprite-at-point
+        # grow-and-fade render.
         for ev in self.state.visual_events:
-            ex = (ev['x'] - cam_x) * ts * s
-            ey = (ev['y'] - cam_y) * ts * s
-            if not (0 <= ex < self.battle_w and 0 <= ey < self.battle_h):
-                continue
-            self._paste_visual_event(canvas, draw, ev, ex, ey)
+            self._paste_visual_event(canvas, draw, ev, cam_x, cam_y)
 
     def _paste_tile(self, canvas, draw, tlb, idx, x, y, fallback_type=None):
         tile = self._lookup_tile(tlb, idx)
@@ -200,19 +203,107 @@ class WebRenderer:
             sprite,
         )
 
-    def _paste_visual_event(self, canvas, draw, ev, ex, ey):
+    _TRAIL_COLORS = {
+        'explosion': (255, 200, 0),
+        'projectile': (240, 240, 200),
+        'laser': (255, 40, 40),
+        'plasma': (220, 80, 255),
+    }
+
+    def _paste_visual_event(self, canvas, draw, ev, cam_x, cam_y):
         kind = ev['type']
         max_frames = max(1, ev['max_frames'])
         phase = ev['frame'] / max_frames
+
+        path = ev.get('path')
+        if path:
+            if kind == 'projectile':
+                self._paste_projectile_head(draw, path, phase, cam_x, cam_y)
+            else:
+                self._paste_beam(draw, kind, path, phase, cam_x, cam_y)
+            return
+
+        # Legacy point event — render at (ev['x'], ev['y']).
+        s = self.scale
+        ts = TILE_SIZE
+        ex = (ev['x'] - cam_x) * ts * s
+        ey = (ev['y'] - cam_y) * ts * s
+        if not (0 <= ex < self.battle_w and 0 <= ey < self.battle_h):
+            return
+        self._paste_point_event(canvas, draw, kind, phase, ex, ey)
+
+    def _tile_px(self, y, x, cam_x, cam_y):
+        """Convert a battlefield ``(y, x)`` to the visual cell center.
+
+        Mirrors the tank sprite anchor convention: TANKS.TLB body
+        sprites have ``yoff=16`` and are drawn with their bottom edge
+        at ``sy = y * ts * s``, so the visible cell is
+        ``[sy - ts*s, sy]`` in y and ``[sx, sx + ts*s]`` in x.
+        Projectile trails and beams have to pass through here to line
+        up with the tanks they're fired between.
+        """
+        ts = TILE_SIZE
+        s = self.scale
+        return ((x - cam_x) * ts * s + (ts * s) // 2,
+                (y - cam_y) * ts * s - (ts * s) // 2)
+
+    def _paste_projectile_head(self, draw, path, phase, cam_x, cam_y):
+        """Bright head sliding along ``path`` with a short dim tail."""
+        idx = min(len(path) - 1, max(0, int(phase * len(path))))
+        color = self._TRAIL_COLORS['projectile']
+
+        # Tail: 4 cells behind, alpha-fading.
+        for k in range(1, 5):
+            t = idx - k
+            if t < 0:
+                break
+            py, px = path[t]
+            vx, vy = self._tile_px(py, px, cam_x, cam_y)
+            if not (0 <= vx < self.battle_w and 0 <= vy < self.battle_h):
+                continue
+            size = max(1, (TILE_SIZE * self.scale) // 3 - k)
+            shade = max(30, 180 - k * 40)
+            tail = tuple(c * shade // 255 for c in color)
+            draw.rectangle(
+                [vx - size // 2, vy - size // 2,
+                 vx - size // 2 + size - 1, vy - size // 2 + size - 1],
+                fill=tail,
+            )
+
+        # Head.
+        hy, hx = path[idx]
+        hxp, hyp = self._tile_px(hy, hx, cam_x, cam_y)
+        if 0 <= hxp < self.battle_w and 0 <= hyp < self.battle_h:
+            size = max(2, (TILE_SIZE * self.scale) // 2)
+            draw.rectangle(
+                [hxp - size // 2, hyp - size // 2,
+                 hxp - size // 2 + size - 1, hyp - size // 2 + size - 1],
+                fill=color,
+            )
+
+    def _paste_beam(self, draw, kind, path, phase, cam_x, cam_y):
+        """Draw a full laser/plasma beam from ``path[0]`` to ``path[-1]``.
+
+        PIL has no alpha on ``draw.line`` directly, but we can
+        approximate a fade by darkening the color toward background as
+        ``phase`` rises. Good enough for the web preview; the SDL2
+        renderer uses real alpha blending.
+        """
+        color = self._TRAIL_COLORS.get(kind, (255, 255, 255))
+        # Fade: at phase 0 full bright, at phase 1 we're at ~25% brightness.
+        fade = max(0.25, 1.0 - phase)
+        shaded = tuple(int(c * fade) for c in color)
+
+        points = [self._tile_px(py, px, cam_x, cam_y) for (py, px) in path]
+        if len(points) < 2:
+            return
+        draw.line(points, fill=shaded, width=max(2, self.scale))
+
+    def _paste_point_event(self, canvas, draw, kind, phase, ex, ey):
+        """Classic sprite-at-point render for explosions."""
         tile = self._lookup_tile('TANKS.TLB', SPRITE_EXPLOSION)
         if tile is None:
-            colors = {
-                'explosion': (255, 200, 0),
-                'projectile': (200, 200, 200),
-                'laser': (255, 0, 0),
-                'plasma': (200, 0, 255),
-            }
-            color = colors.get(kind, (255, 255, 255))
+            color = self._TRAIL_COLORS.get(kind, (255, 255, 255))
             size = TILE_SIZE * self.scale
             draw.rectangle([ex, ey, ex + size - 1, ey + size - 1], fill=color)
             return
