@@ -76,6 +76,15 @@ def parse_args():
                    help='Tick budget per headless battle (default 100000)')
     p.add_argument('--seed', type=int, default=None,
                    help='RNG seed for headless runs. Omitted = nondeterministic.')
+    p.add_argument('--record', metavar='FILE',
+                   help='After a --headless --tankN battle completes, '
+                        'write a reproducible BattleRecord JSON to FILE. '
+                        'Requires --seed.')
+    p.add_argument('--replay', metavar='FILE',
+                   help='Replay a BattleRecord JSON produced by --record '
+                        'and assert the outcome matches. Ignores --tankN, '
+                        '--sim, and --seed (all come from the record file). '
+                        'Exits 1 on mismatch.')
     return p.parse_args()
 
 
@@ -130,8 +139,28 @@ def _resolve_battle_setup(args, game_data):
 def main():
     args = parse_args()
 
+    # --replay is a self-contained mode: it loads everything from the
+    # record file and doesn't need any other setup flags. Handle it
+    # before the normal resolve+dispatch so users aren't forced to
+    # pass placeholder --tankN args.
+    if args.replay:
+        print(f'Loading game data from {args.disk_path}...')
+        game_data = GameData(args.disk_path)
+        return _run_replay(args.replay, game_data)
+
     if args.sim and (args.tank1 or args.tank2 or args.teams):
         raise SystemExit('--sim is mutually exclusive with --tankN / --teams')
+
+    if args.record:
+        if args.sim:
+            raise SystemExit(
+                '--record currently supports single --tankN battles only '
+                '(--sim records would need per-battle file naming)'
+            )
+        if args.seed is None:
+            raise SystemExit('--record requires --seed to be reproducible')
+        if not args.headless:
+            raise SystemExit('--record only works with --headless')
 
     print(f'Loading game data from {args.disk_path}...')
     game_data = GameData(args.disk_path)
@@ -382,11 +411,39 @@ def _run_headless(args, game_data, tank_data_list, teams, battlefield_name):
     # --tankN path: run exactly one battle and print its outcome.
     # Reuses ``build_state`` so seed semantics match the tournament
     # runner and the golden tests.
+    tank_names = [td.name for td in tank_data_list]
     state = build_state(
-        game_data, [td.name for td in tank_data_list], battlefield_name,
+        game_data, tank_names, battlefield_name,
         teams=teams, seed=args.seed,
     )
     result = run_headless_battle(state, max_ticks=args.max_ticks)
+
+    # Optional --record: recompute pcode hashes + assemble a
+    # BattleRecord and write it out. We can't use ``record_battle``
+    # from replay.py here because that would run the battle a second
+    # time — instead we mirror its BattleRecord construction using
+    # the result we already have.
+    if args.record:
+        from omega_sim.tools.replay import (
+            BattleRecord, RECORD_VERSION, hash_pcode, outcome_to_dict,
+            save_record,
+        )
+        hashes = [hash_pcode(td.pcode) for td in tank_data_list]
+        record = BattleRecord(
+            seed=args.seed,
+            battlefield=battlefield_name,
+            tank_names=tank_names,
+            teams=list(teams),
+            max_ticks=args.max_ticks,
+            tank_pcode_hashes=hashes,
+            winner_team=result.winner_team,
+            ticks=result.ticks,
+            timed_out=result.timed_out,
+            outcomes=[outcome_to_dict(o) for o in result.outcomes],
+            version=RECORD_VERSION,
+        )
+        save_record(record, args.record)
+        print(f'Recorded battle → {args.record}')
     print(f'Battlefield: {battlefield_name}')
     print(f'Ticks: {result.ticks}  timed_out={result.timed_out}')
     if result.timed_out and result.winner_team <= 0:
@@ -405,6 +462,32 @@ def _run_headless(args, game_data, tank_data_list, teams, battlefield_name):
               f'{"ALIVE" if o.alive else "DEAD "} '
               f'fuel={o.fuel:3d} dmg={dmg:3d}')
     return 0
+
+
+def _run_replay(record_path, game_data):
+    """Replay a recorded battle and assert the outcome still matches.
+
+    Returns 0 on a clean match, 1 on any divergence. Prints a readable
+    diff to stdout so CI logs and bug reports can see which counter
+    drifted.
+    """
+    from omega_sim.tools.replay import load_record, verify_replay
+
+    try:
+        record = load_record(record_path)
+    except (OSError, ValueError) as e:
+        print(f'error: {e}', file=sys.stderr)
+        return 2
+
+    print(f'Replaying {record_path}:')
+    print(f'  battlefield={record.battlefield} seed={record.seed} '
+          f'tanks={record.tank_names} teams={record.teams}')
+    print(f'  recorded: winner_team={record.winner_team} '
+          f'ticks={record.ticks} timed_out={record.timed_out}')
+
+    verification = verify_replay(record, game_data)
+    print(verification.format())
+    return 0 if verification.success else 1
 
 
 if __name__ == '__main__':

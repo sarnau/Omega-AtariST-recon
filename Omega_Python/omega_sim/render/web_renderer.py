@@ -28,6 +28,11 @@ from omega_sim.config import (
     TANK_CLASS_NAMES, TILE_SIZE, WEAPON_NAMES,
 )
 from omega_sim.data.file_readers import OmegaTile
+# Sentinel for distinguishing "not in cache" from a cached ``None`` (which
+# means "this codepoint has no glyph in OMEGA.FON" — also a valid result we
+# want to memoize so repeated lookups don't keep hitting the missing-key path).
+_UNCACHED = object()
+
 from omega_sim.render._layout import (
     VIEW_TILES_X, VIEW_TILES_Y, PANEL_W, PANEL_H,
     MINIMAP_CELL, MINIMAP_SIZE, MINIMAP_MARGIN,
@@ -65,14 +70,24 @@ class WebRenderer:
         # ``_get_tank_sprite``.
         self._tinted_cache = {}
 
-        # Use the default PIL bitmap font everywhere. The original
-        # OMEGA.FON glyphs are 8×8 and slightly fancier, but for the
-        # web preview we want something that "just works" without an
-        # external font file.
-        try:
-            self._font = ImageFont.load_default()
-        except Exception:
-            self._font = None
+        # Text rendering: prefer the OMEGA.FON glyphs loaded by
+        # GameData so the web preview matches the SDL2 renderer's
+        # authentic 8×8 bitmap look. The glyphs are PIL RGBA images
+        # with white pixels on a transparent ground, which we recolor
+        # per-call via an alpha-mask splat (see ``_text``) and cache
+        # by (ascii_code, color) so the hot loop only pays a dict
+        # lookup per character once the first frame is drawn.
+        # Fall back to ImageFont.load_default() if GameData couldn't
+        # find OMEGA.FON — primarily for tests and for running against
+        # a partial disk image.
+        self._glyphs = game_data.font if getattr(game_data, 'font', None) else None
+        self._glyph_cache = {}
+        self._default_font = None
+        if self._glyphs is None:
+            try:
+                self._default_font = ImageFont.load_default()
+            except Exception:
+                self._default_font = None
 
     # ----------------------------------------------------------------
     # Public API
@@ -618,10 +633,58 @@ class WebRenderer:
         return out
 
     def _text(self, draw, text, x, y, color):
-        if self._font is not None:
-            draw.text((x, y), text, fill=color, font=self._font)
-        else:
-            draw.text((x, y), text, fill=color)
+        """Draw an 8×8 OMEGA.FON string at ``(x, y)`` in ``color``.
+
+        When OMEGA.FON is available, this walks the string one char at
+        a time and calls ``ImageDraw.bitmap`` for each glyph — the
+        bitmap call takes an L-mode mask and a fill color, which is
+        exactly how the canonical SDL2 renderer's
+        ``SDL_SetTextureColorMod`` approach works and keeps colored
+        text cheap without allocating per-color RGBA copies. Characters
+        missing from the font table (anything outside 0x00–0x7F, or
+        not loaded by ``load_font``) simply advance the cursor without
+        drawing, so the layout stays stable even for unusual input.
+
+        Character cell is 8×8 px advancing 7 px per character, matching
+        the SDL2 renderer's ``_draw_text`` spacing.
+
+        Falls back to the PIL default font (or the ``draw.text``
+        baseline) when no OMEGA.FON was loaded; primarily a
+        convenience for tests and for running against a partial disk.
+        """
+        if self._glyphs is None:
+            if self._default_font is not None:
+                draw.text((x, y), text, fill=color, font=self._default_font)
+            else:
+                draw.text((x, y), text, fill=color)
+            return
+
+        for ch in text:
+            code = ord(ch)
+            mask = self._glyph_mask(code)
+            if mask is not None:
+                draw.bitmap((x, y), mask, fill=color)
+            x += 7
+
+    def _glyph_mask(self, code):
+        """Return an L-mode alpha mask for glyph ``code``, cached.
+
+        The raw ``load_font`` glyphs are 8×8 RGBA with white pixels on
+        transparent. ``ImageDraw.bitmap`` wants an L-mode bitmap, so
+        we pre-extract the alpha channel once per codepoint and cache
+        it — subsequent draws are a cheap dict lookup. Missing glyphs
+        cache as ``None`` so repeated misses don't re-hit the dict.
+        """
+        cached = self._glyph_cache.get(code, _UNCACHED)
+        if cached is not _UNCACHED:
+            return cached
+        glyph = self._glyphs.get(code)
+        if glyph is None:
+            self._glyph_cache[code] = None
+            return None
+        mask = glyph.getchannel('A')
+        self._glyph_cache[code] = mask
+        return mask
 
     def _bar(self, draw, x, y, width, value, color):
         draw.rectangle([x, y + 1, x + width - 1, y + 9], fill=(30, 30, 30))

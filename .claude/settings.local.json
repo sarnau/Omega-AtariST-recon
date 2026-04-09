@@ -100,7 +100,16 @@
       "Bash(python main.py --headless --tank1 INTREPID --tank2 DINKY --seed 42)",
       "Bash(python main.py --tank1 OGRE --tank2 EIDOLON --battlefield AUSTIN --headless --max-ticks 8000 --seed 42)",
       "Bash(python -m unittest tests.test_listener_jammer -v)",
-      "Bash(python -m unittest tests.test_listener_jammer)"
+      "Bash(python -m unittest tests.test_listener_jammer)",
+      "Bash(python -m unittest tests.test_disasm_golden tests.test_sim_reader -v)",
+      "Bash(python main.py --sim ORIENTAT --headless --max-ticks 5000 --seed 42)",
+      "Bash(python -m unittest tests.test_main_resolve -v)",
+      "Bash(python -m unittest tests.test_main_resolve tests.test_web_multi_battle -v)",
+      "Bash(python -m unittest tests.test_replay -v)",
+      "Bash(python main.py --headless --tank1 OGRE --tank2 EIDOLON --battlefield AUSTIN --seed 42 --record /tmp/ogre_eid_test.json --max-ticks 20000)",
+      "Bash(python main.py --replay /tmp/ogre_eid_test.json)",
+      "Bash(python -c \"import json; d = json.load\\(open\\('/tmp/ogre_eid_test.json'\\)\\); d['ticks'] = 999; json.dump\\(d, open\\('/tmp/ogre_eid_tampered.json', 'w'\\)\\)\")",
+      "Bash(python main.py --replay /tmp/ogre_eid_tampered.json)"
     ]
   }
 }
