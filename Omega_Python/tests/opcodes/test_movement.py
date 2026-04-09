@@ -138,5 +138,122 @@ class MovementCoverageTest(unittest.TestCase):
         self.assertGreater(tank.get_var('ARMORDAMAGE'), before_armor)
 
 
+class MovementCanonicalFidelityTest(unittest.TestCase):
+    """Pin the movement fixes extracted from ``Omega Game Code/omega.py``.
+
+    Each test anchors one specific deviation the earlier Python impl
+    had from the canonical binary-mirror. If the Python code drifts
+    back to the pre-fix form one of these will start failing.
+    """
+
+    def test_water_collision_applies_armor_damage_twice(self):
+        # Canonical omega.py lines 645-648 issue two back-to-back
+        # SIM_TankCmd_apply_damage(ARMORDAMAGE, 2) calls when a
+        # non-swimmer drives into water. The earlier impl only issued
+        # one. We check the call count via apply_damage monkey-patch
+        # rather than the resulting damage value (apply_damage rolls
+        # randint internally so the exact value is noisy).
+        grid = empty_grid()
+        grid[20][21] = 44       # water tile
+        state = make_state(grid=grid)
+        tank = state.tanks[0]
+        place(state, 0, 20, 20)
+        tank.set_var('TANKDIR', 2)
+        tank.set_var('TANKDESTX', 21)
+
+        applied = []
+        original = movement.apply_damage
+        movement.apply_damage = lambda s, i, v, m: applied.append((v, m))
+        try:
+            movement.process_movement(state, tank, 0)
+        finally:
+            movement.apply_damage = original
+
+        armor_calls = [m for (v, m) in applied if v == 'ARMORDAMAGE']
+        self.assertEqual(
+            armor_calls, [2, 2],
+            'water should apply ARMORDAMAGE 2 TWICE (omega.py L645-646)',
+        )
+        # Sanity: the other water-damage vars each hit once.
+        int_calls = [m for (v, m) in applied if v == 'INTDAMAGE']
+        tread_calls = [m for (v, m) in applied if v == 'TREADDAMAGE']
+        self.assertEqual(int_calls, [25])
+        self.assertEqual(tread_calls, [4])
+
+    def test_drive_system_modifies_movement_cycles(self):
+        # canonical omega.py line 628 adds a per-drive cycle modifier.
+        # Light drive (idx 1) adds +8; Ion drive (idx 10) adds -20.
+        # Two tanks with the same chassis but different drives should
+        # end up with different ``needed_cycles`` after a single step.
+        from omega_sim.config import DRIVE_CPU_CYCLES, TANK_CLASS_CPU_CYCLES
+
+        def one_step(drive):
+            state = make_state(drive=drive, tank_class=1)
+            tank = state.tanks[0]
+            place(state, 0, 20, 20)
+            tank.set_var('TANKDIR', 2)
+            tank.set_var('TANKDESTX', 21)
+            movement.process_movement(state, tank, 0)
+            return tank.needed_cycles
+
+        base = 40 + TANK_CLASS_CPU_CYCLES[1]
+        self.assertEqual(one_step(1), base + DRIVE_CPU_CYCLES[1])   # Light: +8
+        self.assertEqual(one_step(10), base + DRIVE_CPU_CYCLES[10]) # Ion:  -20
+        self.assertEqual(
+            one_step(3), base + DRIVE_CPU_CYCLES[3],                # Heavy: 0
+        )
+        self.assertLess(one_step(10), one_step(1))
+
+    def test_tree_bounce_probability_is_one_in_five(self):
+        # Canonical omega.py line 657 rolls ``random.randint(0, 4) == 0``
+        # — a 5-bucket roll, not 4. Only the 0 bucket should stop the
+        # tank; 1..4 should all let it through (crushing the tree).
+        stops = {}
+        for roll in range(5):
+            grid = empty_grid()
+            grid[20][21] = 54       # tree
+            state = make_state(grid=grid)
+            tank = state.tanks[0]
+            place(state, 0, 20, 20)
+            tank.set_var('TANKDIR', 2)
+            tank.set_var('TANKDESTX', 21)
+            original = random.randint
+            random.randint = lambda lo, hi, r=roll: r
+            try:
+                moved = movement.process_movement(state, tank, 0)
+            finally:
+                random.randint = original
+            stops[roll] = not moved
+
+        self.assertTrue(stops[0], 'roll 0 should bounce (tank stops)')
+        for r in (1, 2, 3, 4):
+            self.assertFalse(
+                stops[r], f'roll {r} should pass through (bucket != 0)',
+            )
+
+    def test_hq_bounce_probability_is_one_in_five(self):
+        # Same as the tree test but for HQ houses (line 666 of canonical).
+        stops = {}
+        for roll in range(5):
+            grid = empty_grid()
+            grid[20][21] = 65       # HQ houses
+            state = make_state(grid=grid)
+            tank = state.tanks[0]
+            place(state, 0, 20, 20)
+            tank.set_var('TANKDIR', 2)
+            tank.set_var('TANKDESTX', 21)
+            original = random.randint
+            random.randint = lambda lo, hi, r=roll: r
+            try:
+                moved = movement.process_movement(state, tank, 0)
+            finally:
+                random.randint = original
+            stops[roll] = not moved
+
+        self.assertTrue(stops[0])
+        for r in (1, 2, 3, 4):
+            self.assertFalse(stops[r])
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -7,6 +7,7 @@ import random
 
 from omega_sim.config import (
     DIR_DY, DIR_DX,
+    DRIVE_CPU_CYCLES,
     OBJECT_TYPE_TREE, OBJECT_TYPE_HOUSES_HQ, OBJECT_TYPE_BUILDINGS,
     OBJECT_TYPE_WATER, OBJECT_TYPE_CRATER,
     TANK_CLASS_CAN_SWIM, TANK_CLASS_CPU_CYCLES,
@@ -67,8 +68,19 @@ def process_movement(state, tank, tank_index):
     burn_fuel(tank)
     state.idle_counter = 0
 
-    # Movement CPU cost = 40 + class modifier + drive weight
-    tank.needed_cycles = 40 + TANK_CLASS_CPU_CYCLES[tank.tank_class]
+    # Movement CPU cost = 40 + class modifier + drive modifier.
+    # Mirrors canonical omega.py line 626-628: the base is 40, the
+    # class table (Heavy chassis +5/+10) makes heavier tanks slower,
+    # and the drive table (Turbo..Ion: -3..-20) makes faster drives
+    # subtract from the total so the tank moves more often. An earlier
+    # version of this impl only added the class term, so a Flux-drive
+    # light tank moved at the same speed as a Standard-drive one.
+    drive = tank.drive_system
+    if 0 <= drive < len(DRIVE_CPU_CYCLES):
+        drive_mod = DRIVE_CPU_CYCLES[drive]
+    else:
+        drive_mod = 0
+    tank.needed_cycles = 40 + TANK_CLASS_CPU_CYCLES[tank.tank_class] + drive_mod
 
     # Tank-tank collision
     if state.battlefield.is_occupied_by_tank(new_y, new_x):
@@ -88,6 +100,12 @@ def process_movement(state, tank, tank_index):
 
     if tile_type == OBJECT_TYPE_WATER:
         if not TANK_CLASS_CAN_SWIM[tank.tank_class]:
+            # Canonical omega.py lines 645-648 apply ARMORDAMAGE 2
+            # TWICE (the binary has two back-to-back calls, not a
+            # single combined one). Omitting the second call made a
+            # non-amphibious tank that drove into water take about
+            # half the armor hit the original game doled out.
+            apply_damage(state, tank_index, 'ARMORDAMAGE', 2)
             apply_damage(state, tank_index, 'ARMORDAMAGE', 2)
             apply_damage(state, tank_index, 'INTDAMAGE', 25)
             apply_damage(state, tank_index, 'TREADDAMAGE', 4)
@@ -97,7 +115,13 @@ def process_movement(state, tank, tank_index):
         apply_damage(state, tank_index, 'ARMORDAMAGE', 5)
         apply_damage(state, tank_index, 'INTDAMAGE', 2)
         apply_damage(state, tank_index, 'TREADDAMAGE', 3)
-        if random.randint(0, 3) == 0:  # 25% chance of stopping
+        # Canonical omega.py line 657: ``random.randint(0, 4) == 0``
+        # — a 1-in-5 bounce-off chance, not 1-in-4. The inline comment
+        # in the reference says "25%" but the actual code rolls on 5
+        # outcomes, and we mirror the code. An earlier impl used 1/4,
+        # which made tree collisions stop tanks slightly more often
+        # than the original.
+        if random.randint(0, 4) == 0:
             tank.set_var('TANKDESTX', cur_x)
             tank.set_var('TANKDESTY', cur_y)
             return False
@@ -106,7 +130,9 @@ def process_movement(state, tank, tank_index):
         apply_damage(state, tank_index, 'ARMORDAMAGE', 3)
         apply_damage(state, tank_index, 'INTDAMAGE', 2)
         apply_damage(state, tank_index, 'TREADDAMAGE', 2)
-        if random.randint(0, 3) == 0:
+        # Same 1-in-5 bounce chance as the tree case — canonical
+        # omega.py line 666 rolls on ``random.randint(0, 4) == 0``.
+        if random.randint(0, 4) == 0:
             tank.set_var('TANKDESTX', cur_x)
             tank.set_var('TANKDESTY', cur_y)
             return False
