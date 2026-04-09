@@ -383,6 +383,14 @@ class CCLCompiler:
         self._tokens: List[Token] = []
         self._pos: int = 0
         self._source_line: int = 0
+        # Source map for the CCL debugger: one (pcode_offset,
+        # source_line) entry per emitted statement, recorded at the
+        # moment the walker is about to process the statement and
+        # thus pointing at the byte where the statement's opcode
+        # will land. Populated by ``compile()``; consumed by the
+        # ``.MAP`` sidecar writer in ``ccl_compile_cli`` and by
+        # ``VmTracer`` when a trace is enriched with source lines.
+        self.line_map: List[tuple] = []
 
     # -- public ---------------------------------------------------------------
 
@@ -400,6 +408,16 @@ class CCLCompiler:
                 self._tokens = line.tokens
                 self._pos = 0
                 self._source_line = line.line
+                # Record the source map entry BEFORE walking: at
+                # this instant the pending queue is empty (the
+                # previous statement ended with flush_pending) and
+                # len(buf) is exactly where the opcode byte for this
+                # statement will land once the walker's EMIT fires.
+                # We store (pcode_offset, source_line) only — the
+                # .CCL source text itself stays the source of truth
+                # for the line's rendered form, so a trace tool can
+                # read both files and glue them together.
+                self.line_map.append((self.emitter.pos(), line.line))
                 # Every CCL statement begins at parser state 0 — the
                 # walker finds the right dispatch branch based on
                 # the leading keyword / class of the first token.

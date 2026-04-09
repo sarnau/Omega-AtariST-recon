@@ -1,0 +1,41 @@
+* WANDER.CCL — a minimal authoring example for the Python CCL compiler.
+*
+* This program shows the smallest *standalone* CCL source that's
+* playable inside the simulator: an entry label (ENTRY), one main
+* loop that walks forward until it hits something, a turn-and-try-
+* again branch for obstructed movement, and an unconditional jump
+* back to the top to keep the tank moving forever.
+*
+* Compile with::
+*
+*     python -m omega_sim.tools.ccl_compile_cli \
+*         disk/USER/WANDER.CCL \
+*         --emit-map
+*
+* The optional ``--emit-map`` flag drops a WANDER.MAP sidecar next
+* to the .TN so you can trace the tank's execution with source-line
+* overlay::
+*
+*     python -m omega_sim.tools.trace_cli \
+*         --tank1 WANDER --tank2 DINKY \
+*         --source WANDER=disk/USER/WANDER.MAP \
+*         --ticks 200 --only WANDER
+*
+* .CCL vs .CAP: files ending in ``.CAP`` are library snippets with
+* no entry label — they can be pasted into another tank but cannot
+* be compiled standalone. ``.CCL`` files (like this one) have an
+* entry label at column 0 and compile directly to a playable .TN.
+
+ENTRY
+	L.TICK = 0
+
+LOOP
+	L.TICK = L.TICK + 1
+	DETECT OBSTRUCTION AT TANK DIRECTION
+	IF MOVEMENT IS OBSTRUCTED THEN DO TURN
+	MOVE TANK FORWARD 1
+	BRANCH TO LOOP
+
+TURN
+	TURN TANK RIGHT 2
+	BRANCH TO LOOP

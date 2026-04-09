@@ -52,7 +52,11 @@ class VmTracerTest(unittest.TestCase):
             len(tracer.lines), 0,
             'expected at least one opcode to be traced in 50 ticks',
         )
-        for tick, name, pc, text in tracer.lines:
+        for rec in tracer.lines:
+            # VmTracer.lines grew from 4-tuples to 6-tuples when the
+            # source-line overlay landed; we only care about the
+            # original four here.
+            tick, name, pc, text = rec[0], rec[1], rec[2], rec[3]
             self.assertIsInstance(tick, int)
             self.assertIn(name, ('OGRE', 'EIDOLON'))
             self.assertGreaterEqual(pc, 0)

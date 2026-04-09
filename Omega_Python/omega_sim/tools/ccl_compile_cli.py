@@ -75,6 +75,11 @@ def _build_parser() -> argparse.ArgumentParser:
 
     parser.add_argument('-v', '--verbose', action='store_true',
                         help='Print symbol-table summary and p-code byte count')
+    parser.add_argument('--emit-map', action='store_true',
+                        help='Also write a .MAP sidecar file listing the '
+                             'p-code offset → source line mapping, for the '
+                             'CCL debugger / trace overlay. The sidecar '
+                             'lands next to the .TN with the same basename.')
     return parser
 
 
@@ -159,8 +164,9 @@ def main(argv=None) -> int:
         print(f'{args.source}:{exc.line}: {exc.args[0]}', file=sys.stderr)
         return 1
 
+    compiler = CCLCompiler(syntax, symbols)
     try:
-        pcode = CCLCompiler(syntax, symbols).compile(lines)
+        pcode = compiler.compile(lines)
     except CCLCompileError as exc:
         print(f'{args.source}:{exc.line}: {exc.args[0]}', file=sys.stderr)
         return 1
@@ -197,6 +203,31 @@ def main(argv=None) -> int:
 
     with open(output_path, 'wb') as fh:
         fh.write(tank_bytes)
+
+    # --- optional .MAP sidecar -----------------------------------------------
+    #
+    # The sidecar is a plain-text, two-column table of the form::
+    #
+    #     # source: path/to/SOURCE.CCL
+    #     0000 2
+    #     0003 3
+    #     0005 5
+    #
+    # One record per emitted statement: the hex p-code offset where
+    # the statement's opcode lands, and the 1-based source line the
+    # statement came from. The header preserves the source path so
+    # a debugger can resolve line text without needing it on the CLI.
+    # Sorted-by-offset so a bisect lookup from a live ``pc`` value
+    # finds the containing statement in O(log n).
+    if args.emit_map:
+        map_path = os.path.splitext(output_path)[0] + '.MAP'
+        with open(map_path, 'w') as fh:
+            fh.write(f'# source: {os.path.abspath(args.source)}\n')
+            for off, lineno in compiler.line_map:
+                fh.write(f'{off:04x} {lineno}\n')
+        if args.verbose:
+            print(f'wrote map   : {map_path} '
+                  f'({len(compiler.line_map)} entries)')
 
     # --- diagnostic summary --------------------------------------------------
     if args.verbose:

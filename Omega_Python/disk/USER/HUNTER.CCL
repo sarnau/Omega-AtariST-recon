@@ -1,0 +1,46 @@
+* HUNTER.CCL — an intermediate CCL authoring example.
+*
+* This tank demonstrates the three-layer combat loop every hand-
+* written OMEGA tank uses: scan, navigate, shoot.
+*
+* 1. ``SEEK`` — issue a SCAN FOR ENEMY TANK. If nothing comes back
+*    the tank spins its scanner 90 degrees and retries. This keeps
+*    the hunter "searching" without burning fuel on locomotion.
+*
+* 2. ``CHASE`` — an enemy was spotted. Check if it's inside weapon
+*    range; if so, branch into the ``SHOOT`` block. Otherwise face
+*    the target and advance one tile.
+*
+* 3. ``SHOOT`` — point the scanner at the enemy so the weapon's
+*    targeting system knows where to aim, fire, and loop back to
+*    the top in case the enemy moves.
+*
+* Three labels, three user variables, one main loop. Compiles to
+* roughly the same byte budget as the shipped DINKY.TN but with a
+* more aggressive weapon policy. Pair with::
+*
+*     python -m omega_sim.tools.ccl_compile_cli disk/USER/HUNTER.CCL \
+*         --emit-map --weapon 6 --scanner 10
+*     python main.py --tank1 HUNTER --tank2 DINKY --battlefield AUSTIN
+
+ENTRY
+	L.MODE = 0
+
+SEEK
+	SCAN FOR ENEMY TANK
+	IF ENEMY TANK WAS FOUND THEN DO CHASE
+	ROTATE SCANNER RIGHT 2
+	BRANCH TO SEEK
+
+CHASE
+	IF ENEMY TANK IS WITHIN RANGE THEN DO SHOOT
+	TURN TANK TO FACE ENEMY TANK
+	DETECT OBSTRUCTION AT TANK DIRECTION
+	IF MOVEMENT IS OBSTRUCTED THEN DO SEEK
+	MOVE TANK FORWARD 1
+	BRANCH TO SEEK
+
+SHOOT
+	ROTATE SCANNER TO FACE ENEMY TANK
+	FIRE WEAPON AT ENEMY TANK
+	BRANCH TO SEEK
