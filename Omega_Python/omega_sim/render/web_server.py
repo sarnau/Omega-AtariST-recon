@@ -128,7 +128,8 @@ class _SimRunner:
     """
 
     def __init__(self, state, renderer, run_one_tick,
-                 ticks_per_frame=5, frame_interval=0.05):
+                 ticks_per_frame=5, frame_interval=0.05,
+                 advance_battle=None):
         self.state = state
         self.renderer = renderer
         self.run_one_tick = run_one_tick
@@ -139,6 +140,18 @@ class _SimRunner:
         self.battle_over = False
         self.winner = None
         self.tick_count = 0
+        self.battle_index = 0
+        # Factory called as ``advance_battle(current_index)`` when the
+        # current battle ends. Returns a new SimState for the next
+        # battle or ``None`` to stop advancing (and leave the winner
+        # screen up). If ``None`` is passed in, the server only ever
+        # runs one battle — matching the pre-multi-battle behavior.
+        self._advance_battle = advance_battle
+        # Frames to linger on the winner screen before auto-advancing
+        # to the next battle. At frame_interval=0.05 (20 FPS), this is
+        # about 2 seconds — long enough to read the outcome.
+        self._post_battle_frames = 0
+        self._post_battle_budget = 40
 
         self._frame_png = b''
         self._lock = threading.Lock()
@@ -168,6 +181,7 @@ class _SimRunner:
                     winner_team = self.state.battle_winner()
                     if winner_team != 0:
                         self.battle_over = True
+                        self._post_battle_frames = 0
                         if winner_team < 0:
                             self.winner = 'Draw'
                         else:
@@ -176,6 +190,26 @@ class _SimRunner:
                             self.winner = (f'Team {winner_team}: '
                                            f'{", ".join(survivors)}')
                         break
+            elif self.battle_over and self._advance_battle is not None:
+                # Linger on the winner screen, then try to advance.
+                # ``advance_battle`` may return ``None`` when the
+                # lineup is exhausted, in which case we stay paused
+                # on the final result indefinitely.
+                self._post_battle_frames += 1
+                if self._post_battle_frames >= self._post_battle_budget:
+                    new_state = self._advance_battle(self.battle_index)
+                    if new_state is not None:
+                        self.state = new_state
+                        self.renderer.state = new_state
+                        self.battle_index += 1
+                        self.battle_over = False
+                        self.winner = None
+                        self.tick_count = 0
+                        self._post_battle_frames = 0
+                    else:
+                        # Suppress further advance attempts so we
+                        # don't spam the factory after the last battle.
+                        self._advance_battle = None
             png = self.renderer.render_frame_png()
             with self._lock:
                 self._frame_png = png
@@ -205,6 +239,7 @@ class _SimRunner:
             'idle': self.state.idle_counter,
             'tracked': self.state.tracked_tank,
             'speed': self.ticks_per_frame,
+            'battle_index': self.battle_index,
         }
 
     # Control surface --------------------------------------------------
@@ -292,12 +327,13 @@ class WebPreviewServer:
 
     def __init__(self, state, renderer, run_one_tick, *,
                  host='127.0.0.1', port=8765, ticks_per_frame=5,
-                 frame_interval=0.05):
+                 frame_interval=0.05, advance_battle=None):
         self.host = host
         self.port = port
         self.runner = _SimRunner(
             state=state, renderer=renderer, run_one_tick=run_one_tick,
             ticks_per_frame=ticks_per_frame, frame_interval=frame_interval,
+            advance_battle=advance_battle,
         )
         self._httpd = None
         self._http_thread = None

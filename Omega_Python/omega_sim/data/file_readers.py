@@ -453,16 +453,22 @@ class SimConfig:
     tank_rankings : list[list[int]]
         15×7 cumulative ranking grid (raw bytes, semantics defined by the
         original game's ranking system).
+    name : str
+        Source filename (without extension) of the .SIM file, or ``''``
+        if the config wasn't loaded from disk. Used by the scoreboard
+        formatter as the lineup title; ``file_readers.load_sim`` fills
+        this in from ``os.path.basename`` automatically.
     """
 
     def __init__(self, number_of_tanks, number_of_battles, tank_names,
-                 tank_teams, battlefield_name, tank_rankings):
+                 tank_teams, battlefield_name, tank_rankings, name=''):
         self.number_of_tanks = number_of_tanks
         self.number_of_battles = number_of_battles
         self.tank_names = tank_names
         self.tank_teams = tank_teams
         self.battlefield_name = battlefield_name
         self.tank_rankings = tank_rankings
+        self.name = name
 
     def active_tank_names(self):
         """Return only the names of the tanks actually in the battle."""
@@ -526,5 +532,12 @@ def load_sim(filepath):
         row = list(data[0xA7 + i * 7:0xA7 + (i + 1) * 7])
         tank_rankings.append(row)
 
+    # Derive a short lineup name from the source filename so downstream
+    # scoreboards have something nicer than "(unnamed)" to print. Strip
+    # the ``.SIM`` suffix and uppercase to match the convention used
+    # elsewhere ("ORIENTAT.SIM" → "ORIENTAT").
+    sim_name = os.path.splitext(os.path.basename(filepath))[0].upper()
+
     return SimConfig(number_of_tanks, number_of_battles, tank_names,
-                     tank_teams, battlefield_name, tank_rankings)
+                     tank_teams, battlefield_name, tank_rankings,
+                     name=sim_name)
