@@ -1,9 +1,40 @@
 """Branch conditionals (every ``If ... Then`` opcode)."""
 
-from omega_sim.config import OBJECT_TYPE_HOUSES_HQ, WEAPON_MAX_RANGE
+from omega_sim.config import (
+    OBJECT_TYPE_HOUSES_HQ, SPECIAL_LISTENER, WEAPON_MAX_RANGE,
+)
 from omega_sim.sim.opcodes._helpers import (
     calc_direction_to, do_branch, read_byte, read_var_or_value,
 )
+
+
+def _is_being_scanned(state, tank):
+    """True if an alive enemy has its scanner locked onto ``tank``.
+
+    Requires the Listener special item — without it the tank has no
+    way to sense that a lock has been established, and the opcode
+    reports "not being scanned" regardless of reality. This matches
+    the manual: the LD LED "turns on when an enemy cybertank has
+    locked its scanner onto the cybertank", and that LED is wired to
+    the Listener device.
+
+    The enemy's ``LOCKEDSTATE`` encodes ``(LOCK_IS_ENEMY | idx)``
+    where ``LOCK_IS_ENEMY == 0x20`` — so ``(state >> 4) == 2`` means
+    "this scanner is tracking a tank" and the low nibble is that
+    tank's index in ``state.tanks`` (see ``op_lock_scanner``).
+    """
+    if not tank.special_items[SPECIAL_LISTENER]:
+        return False
+    self_idx = tank.get_var('TANKNUM')
+    for other in state.tanks:
+        if other is tank or other.is_dead:
+            continue
+        if other.team == tank.team:
+            continue
+        locked = other.get_var('LOCKEDSTATE')
+        if (locked >> 4) == 2 and (locked & 0x0F) == self_idx:
+            return True
+    return False
 
 
 # CCL comparison operators (used by op_if_var_cmp_*).
@@ -24,14 +55,19 @@ COMPARE_OPS = {
 def op_if_not_being_scanned(state, tank):
     """0x09: If tank is not being scanned then branch.
 
-    Simplified: always not being scanned (Listener semantics deferred).
+    Branches when no enemy currently has a scanner lock on us (or
+    when this tank lacks the Listener device to detect it).
     """
-    do_branch(tank, True)
+    do_branch(tank, not _is_being_scanned(state, tank))
 
 
 def op_if_being_scanned(state, tank):
-    """0x22: If tank is being scanned then branch."""
-    do_branch(tank, False)  # simplified
+    """0x22: If tank is being scanned then branch.
+
+    Requires the Listener special item to observe enemy scanner
+    locks — see :func:`_is_being_scanned`.
+    """
+    do_branch(tank, _is_being_scanned(state, tank))
 
 
 def _scanner_is_unlocked(tank):

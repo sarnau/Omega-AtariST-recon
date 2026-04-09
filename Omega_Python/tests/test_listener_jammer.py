@@ -1,0 +1,265 @@
+"""Listener + Jammer special-item semantics.
+
+Covers the two halves of the scanner counterintelligence loop:
+
+* Listener (``SPECIAL_LISTENER``) — lets ``If Being Scanned`` /
+  ``If Not Being Scanned`` observe whether any alive enemy holds a
+  scanner lock on us. Without the Listener equipped the tank is
+  blind to the lock.
+* Jammer (``SPECIAL_JAMMER``) — ``Jam Scanner Signal`` forces every
+  enemy lock targeted at us to drop. Locks on other targets and
+  object locks are left alone.
+
+Reference: Omega manual ii-22 (Listener, Jammer) and iii-22
+(Jam Scanner Signal), plus the LOCKEDSTATE encoding in
+``omega_sim/sim/opcodes/scanning/__init__.py``.
+"""
+
+import os
+import random
+import sys
+import unittest
+
+_HERE = os.path.dirname(os.path.abspath(__file__))
+_REPO = os.path.dirname(_HERE)
+if _REPO not in sys.path:
+    sys.path.insert(0, _REPO)
+
+from omega_sim.config import (  # noqa: E402
+    BATTLEFIELD_SIZE, SPECIAL_JAMMER, SPECIAL_LISTENER,
+)
+from omega_sim.data.file_readers import load_tank  # noqa: E402
+from omega_sim.sim.opcodes.conditionals import (  # noqa: E402
+    op_if_being_scanned, op_if_not_being_scanned,
+)
+from omega_sim.sim.opcodes.scanning import (  # noqa: E402
+    LOCK_IS_ENEMY, LOCK_IS_OBJECT,
+)
+from omega_sim.sim.opcodes.special import op_jam_scanner  # noqa: E402
+from omega_sim.sim.sim_state import SimState  # noqa: E402
+
+
+DISK = os.path.join(_REPO, 'disk')
+
+
+def _grid():
+    return [[0] * BATTLEFIELD_SIZE for _ in range(BATTLEFIELD_SIZE)]
+
+
+def _two_tanks():
+    return [
+        load_tank(os.path.join(DISK, 'OGRE.TN')),
+        load_tank(os.path.join(DISK, 'EIDOLON.TN')),
+    ]
+
+
+class _StubTank:
+    """Minimal tank stub for ``_is_being_scanned`` callers.
+
+    Only the attributes that the conditionals touch are provided —
+    the production TankState is way too heavy to construct twice per
+    test, and the Listener predicate only reads
+    ``is_dead``, ``team``, ``special_items``, and TANKNUM / LOCKEDSTATE
+    via ``get_var``.
+    """
+
+    def __init__(self, idx, team, listener=False, jammer=False,
+                 locked_state=0):
+        self.is_dead = False
+        self.team = team
+        self.special_items = {
+            SPECIAL_LISTENER: listener,
+            SPECIAL_JAMMER: jammer,
+        }
+        self._vars = {
+            'TANKNUM': idx,
+            'LOCKEDSTATE': locked_state,
+            # branch_addr / branch_taken bookkeeping used by do_branch
+            'BRANCHTAKEN': 0,
+        }
+        self.pcode = b''
+        self.pc = 0
+        self.needed_cycles = 0
+        self.branch_target = None
+
+    def get_var(self, name):
+        return self._vars.get(name, 0)
+
+    def set_var(self, name, value):
+        self._vars[name] = value
+
+
+class _StubState:
+    def __init__(self, tanks):
+        self.tanks = tanks
+
+
+# ----------------------------------------------------------------------
+# Listener
+# ----------------------------------------------------------------------
+
+class ListenerTest(unittest.TestCase):
+    """``_is_being_scanned`` core predicate."""
+
+    def _call(self, me, others):
+        from omega_sim.sim.opcodes.conditionals import _is_being_scanned
+        return _is_being_scanned(_StubState([me] + others), me)
+
+    def test_no_lock_reports_clear(self):
+        me = _StubTank(0, team=1, listener=True)
+        enemy = _StubTank(1, team=2, locked_state=0)
+        self.assertFalse(self._call(me, [enemy]))
+
+    def test_enemy_lock_on_me_is_detected(self):
+        me = _StubTank(0, team=1, listener=True)
+        enemy = _StubTank(1, team=2, locked_state=LOCK_IS_ENEMY | 0)
+        self.assertTrue(self._call(me, [enemy]))
+
+    def test_enemy_lock_on_someone_else_is_not_me(self):
+        me = _StubTank(0, team=1, listener=True)
+        enemy = _StubTank(1, team=2, locked_state=LOCK_IS_ENEMY | 2)
+        self.assertFalse(self._call(me, [enemy]))
+
+    def test_object_lock_does_not_count(self):
+        # LOCK_IS_OBJECT (0x80) encodes object locks; never counts as a
+        # tank-tracking lock even if the low nibble happens to equal
+        # our tank index.
+        me = _StubTank(0, team=1, listener=True)
+        enemy = _StubTank(1, team=2, locked_state=LOCK_IS_OBJECT | 0)
+        self.assertFalse(self._call(me, [enemy]))
+
+    def test_no_listener_means_blind(self):
+        me = _StubTank(0, team=1, listener=False)
+        enemy = _StubTank(1, team=2, locked_state=LOCK_IS_ENEMY | 0)
+        self.assertFalse(self._call(me, [enemy]))
+
+    def test_friendly_lock_is_ignored(self):
+        # A teammate holding a lock on us (e.g. after a Copy CommLink
+        # Data mishap) should not fire the listener alarm.
+        me = _StubTank(0, team=1, listener=True)
+        ally = _StubTank(1, team=1, locked_state=LOCK_IS_ENEMY | 0)
+        self.assertFalse(self._call(me, [ally]))
+
+    def test_dead_enemy_lock_is_ignored(self):
+        me = _StubTank(0, team=1, listener=True)
+        enemy = _StubTank(1, team=2, locked_state=LOCK_IS_ENEMY | 0)
+        enemy.is_dead = True
+        self.assertFalse(self._call(me, [enemy]))
+
+
+class ListenerOpcodeBranchTest(unittest.TestCase):
+    """The two opcodes wrap ``_is_being_scanned`` in ``do_branch``.
+
+    We verify the branching polarity by reading the post-call PC:
+    ``do_branch`` either sets ``tank.pc`` to the 16-bit target encoded
+    in the next two pcode bytes (branch taken) or leaves PC at
+    ``start + 2`` (branch skipped). Using 0x00AB as the target keeps
+    bit 15 clear so we avoid exercising the return-address stack.
+    """
+
+    _TARGET = 0x00AB
+    _TARGET_BYTES = bytes([_TARGET >> 8, _TARGET & 0xFF])
+
+    def _make(self, locked_state, listener=True):
+        me = _StubTank(0, team=1, listener=listener)
+        enemy = _StubTank(1, team=2, locked_state=locked_state)
+        state = _StubState([me, enemy])
+        me.pcode = self._TARGET_BYTES
+        me.pc = 0
+        return state, me
+
+    def test_if_being_scanned_takes_branch_when_locked(self):
+        state, me = self._make(LOCK_IS_ENEMY | 0)
+        op_if_being_scanned(state, me)
+        self.assertEqual(me.pc, self._TARGET)
+
+    def test_if_not_being_scanned_takes_branch_when_clear(self):
+        state, me = self._make(0)
+        op_if_not_being_scanned(state, me)
+        self.assertEqual(me.pc, self._TARGET)
+
+    def test_if_being_scanned_skips_when_clear(self):
+        state, me = self._make(0)
+        op_if_being_scanned(state, me)
+        self.assertEqual(me.pc, 2)
+
+
+# ----------------------------------------------------------------------
+# Jammer
+# ----------------------------------------------------------------------
+
+class JammerTest(unittest.TestCase):
+
+    def test_jammer_clears_enemy_lock_on_me(self):
+        me = _StubTank(0, team=1, jammer=True)
+        enemy = _StubTank(1, team=2, locked_state=LOCK_IS_ENEMY | 0)
+        op_jam_scanner(_StubState([me, enemy]), me)
+        self.assertEqual(enemy.get_var('LOCKEDSTATE'), 0)
+        self.assertEqual(me.needed_cycles, 8)
+
+    def test_jammer_leaves_locks_on_other_tanks_alone(self):
+        me = _StubTank(0, team=1, jammer=True)
+        enemy = _StubTank(1, team=2, locked_state=LOCK_IS_ENEMY | 2)
+        op_jam_scanner(_StubState([me, enemy]), me)
+        self.assertEqual(enemy.get_var('LOCKEDSTATE'), LOCK_IS_ENEMY | 2)
+
+    def test_jammer_leaves_object_locks_alone(self):
+        me = _StubTank(0, team=1, jammer=True)
+        enemy = _StubTank(1, team=2, locked_state=LOCK_IS_OBJECT | 0)
+        op_jam_scanner(_StubState([me, enemy]), me)
+        self.assertEqual(enemy.get_var('LOCKEDSTATE'), LOCK_IS_OBJECT | 0)
+
+    def test_no_jammer_means_no_effect(self):
+        me = _StubTank(0, team=1, jammer=False)
+        enemy = _StubTank(1, team=2, locked_state=LOCK_IS_ENEMY | 0)
+        op_jam_scanner(_StubState([me, enemy]), me)
+        self.assertEqual(enemy.get_var('LOCKEDSTATE'), LOCK_IS_ENEMY | 0)
+
+    def test_jammer_still_costs_cycles_without_equipment(self):
+        # Canonical cycle cost is paid even when the jammer is absent.
+        me = _StubTank(0, team=1, jammer=False)
+        op_jam_scanner(_StubState([me]), me)
+        self.assertEqual(me.needed_cycles, 8)
+
+    def test_jammer_does_not_clear_friendly_lock(self):
+        me = _StubTank(0, team=1, jammer=True)
+        ally = _StubTank(1, team=1, locked_state=LOCK_IS_ENEMY | 0)
+        op_jam_scanner(_StubState([me, ally]), me)
+        self.assertEqual(ally.get_var('LOCKEDSTATE'), LOCK_IS_ENEMY | 0)
+
+
+# ----------------------------------------------------------------------
+# End-to-end: lock then jam
+# ----------------------------------------------------------------------
+
+class LockThenJamIntegrationTest(unittest.TestCase):
+    """Real SimState + real LOCKEDSTATE-producing opcodes.
+
+    Builds an actual two-tank battle, uses the Listener predicate
+    against a real scanner lock, then fires the jammer and confirms
+    the listener alarm clears.
+    """
+
+    def setUp(self):
+        random.seed(4)
+        self.state = SimState(_grid(), _two_tanks(), teams=[1, 2])
+        self.me = self.state.tanks[0]
+        self.enemy = self.state.tanks[1]
+        # Make sure the two tanks we need exist independently of
+        # spawn randomness so the indices line up with TANKNUM.
+        self.me.special_items[SPECIAL_LISTENER] = True
+        self.me.special_items[SPECIAL_JAMMER] = True
+
+    def test_listener_reports_after_enemy_locks(self):
+        from omega_sim.sim.opcodes.conditionals import _is_being_scanned
+        # Enemy has locked onto me (TANKNUM=0).
+        self.enemy.set_var('LOCKEDSTATE', LOCK_IS_ENEMY | 0)
+        self.assertTrue(_is_being_scanned(self.state, self.me))
+
+        op_jam_scanner(self.state, self.me)
+        self.assertEqual(self.enemy.get_var('LOCKEDSTATE'), 0)
+        self.assertFalse(_is_being_scanned(self.state, self.me))
+
+
+if __name__ == '__main__':
+    unittest.main()

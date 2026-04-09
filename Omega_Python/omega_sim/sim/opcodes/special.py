@@ -6,7 +6,7 @@ Several of these are intentionally simplified — see the per-opcode notes.
 import random
 
 from omega_sim.config import (
-    SPECIAL_COMMLINK, SPECIAL_SHIELD,
+    SPECIAL_COMMLINK, SPECIAL_JAMMER, SPECIAL_SHIELD,
 )
 from omega_sim.sim.opcodes._helpers import (
     calc_direction_to, calc_distance, do_branch, read_byte, read_var_or_value,
@@ -99,9 +99,30 @@ def op_launch_remote(state, tank):
 def op_jam_scanner(state, tank):
     """0x21: Jam enemy scanner signal.
 
-    The jammer effect itself (preventing enemy scans) is deferred.
+    Requires the Jammer special item. Forces every alive enemy tank
+    that currently holds a scanner lock on us to drop that lock by
+    zeroing their ``LOCKEDSTATE``. Per the manual (ii-22):
+
+        "The Jammer will automatically unlock all enemy cybertank
+        scanners which have locked onto your cybertank. A Listener
+        device need not be installed for the Jammer to function."
+
+    Only enemy-tank locks (``LOCK_IS_ENEMY``, ``(state >> 4) == 2``)
+    targeted at us are broken — object locks and locks on other
+    tanks are left alone. Canonical cycle cost is 8.
     """
     tank.needed_cycles = 8
+    if not tank.special_items[SPECIAL_JAMMER]:
+        return
+    self_idx = tank.get_var('TANKNUM')
+    for other in state.tanks:
+        if other is tank or other.is_dead:
+            continue
+        if other.team == tank.team:
+            continue
+        locked = other.get_var('LOCKEDSTATE')
+        if (locked >> 4) == 2 and (locked & 0x0F) == self_idx:
+            other.set_var('LOCKEDSTATE', 0)
 
 
 # ================================================================
