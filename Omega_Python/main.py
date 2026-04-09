@@ -67,6 +67,15 @@ def parse_args():
                    help='Host to bind the --web server to (default 127.0.0.1).')
     p.add_argument('--web-port', type=int, default=8765,
                    help='Port for the --web server (default 8765).')
+    p.add_argument('--headless', action='store_true',
+                   help='Run without any renderer. For --sim, runs every '
+                        'declared battle and prints a scoreboard. For '
+                        '--tankN lineups, runs one battle and prints the '
+                        'outcome.')
+    p.add_argument('--max-ticks', type=int, default=100_000,
+                   help='Tick budget per headless battle (default 100000)')
+    p.add_argument('--seed', type=int, default=None,
+                   help='RNG seed for headless runs. Omitted = nondeterministic.')
     return p.parse_args()
 
 
@@ -129,6 +138,15 @@ def main():
         f'{td.name}(t{teams[i] or i + 1})' for i, td in enumerate(tank_data_list)
     )
     print(f'Tanks: {tank_summary}')
+
+    # Headless mode: no renderer, no window. For --sim inputs we defer
+    # to the SimRunner which iterates ``number_of_battles`` and prints
+    # an aggregate scoreboard. For ad-hoc --tankN inputs we just run
+    # one battle and print its outcome — useful for CI smoke checks
+    # and for the golden-battle tests.
+    if args.headless:
+        return _run_headless(args, game_data, tank_data_list, teams,
+                             battlefield_name)
 
     print('Initializing simulation...')
     state = SimState(battlefield, tank_data_list, teams=teams,
@@ -213,5 +231,74 @@ def _run_sdl2_loop(state, renderer, ticks_per_frame):
         renderer.delay(16)  # ~60 FPS
 
 
+def _run_headless(args, game_data, tank_data_list, teams, battlefield_name):
+    """Drive a battle (or a full .SIM lineup) with no renderer at all.
+
+    Returns 0 on success, a non-zero shell-style exit code on any
+    argument/config problem. Output goes to stdout so CI and the
+    regression tests can capture it.
+    """
+    from omega_sim.tools.battle import build_state, run_headless_battle
+    from omega_sim.tools.sim_runner import (
+        format_sim_scoreboard, run_sim_file,
+    )
+
+    # --sim path: iterate every declared battle via the SimRunner,
+    # then print an aggregate scoreboard.
+    if args.sim:
+        sim = game_data.load_sim(args.sim)
+        names = sim.active_tank_names()
+        if len(names) < 2:
+            print(f'error: {args.sim}.SIM declares only {len(names)} tank(s)',
+                  file=sys.stderr)
+            return 2
+
+        def progress(i, total, battle):
+            tag = 'TIMEOUT' if (battle.timed_out and battle.winner_team <= 0) \
+                else ('DRAW' if battle.winner_team == -1
+                      else f'team{battle.winner_team}')
+            print(f'[{i:3d}/{total}] {tag:<8} ticks={battle.ticks}',
+                  flush=True)
+
+        print(f'Running {args.sim}.SIM: {len(names)} tanks, '
+              f'{max(1, sim.number_of_battles)} battle(s)')
+        result = run_sim_file(
+            game_data, sim,
+            max_ticks=args.max_ticks, seed=args.seed,
+            progress=progress,
+        )
+        resolved_teams = [t for t, _order in sim.tank_teams[:len(names)]]
+        print()
+        print(format_sim_scoreboard(result, names, resolved_teams))
+        return 0
+
+    # --tankN path: run exactly one battle and print its outcome.
+    # Reuses ``build_state`` so seed semantics match the tournament
+    # runner and the golden tests.
+    state = build_state(
+        game_data, [td.name for td in tank_data_list], battlefield_name,
+        teams=teams, seed=args.seed,
+    )
+    result = run_headless_battle(state, max_ticks=args.max_ticks)
+    print(f'Battlefield: {battlefield_name}')
+    print(f'Ticks: {result.ticks}  timed_out={result.timed_out}')
+    if result.timed_out and result.winner_team <= 0:
+        print('Outcome: TIMEOUT (no winner)')
+    elif result.winner_team == -1:
+        print('Outcome: DRAW')
+    elif result.winner_team > 0:
+        survivors = [o.name for o in result.outcomes
+                     if o.alive and o.team == result.winner_team]
+        print(f'Outcome: team {result.winner_team} wins '
+              f'({", ".join(survivors) or "no survivors"})')
+    for o in result.outcomes:
+        dmg = (o.armor_dmg + o.int_dmg + o.tread_dmg
+               + o.scan_dmg + o.weap_dmg)
+        print(f'  {o.name:<12} team={o.team} '
+              f'{"ALIVE" if o.alive else "DEAD "} '
+              f'fuel={o.fuel:3d} dmg={dmg:3d}')
+    return 0
+
+
 if __name__ == '__main__':
-    main()
+    sys.exit(main() or 0)
