@@ -109,7 +109,12 @@
       "Bash(python main.py --headless --tank1 OGRE --tank2 EIDOLON --battlefield AUSTIN --seed 42 --record /tmp/ogre_eid_test.json --max-ticks 20000)",
       "Bash(python main.py --replay /tmp/ogre_eid_test.json)",
       "Bash(python -c \"import json; d = json.load\\(open\\('/tmp/ogre_eid_test.json'\\)\\); d['ticks'] = 999; json.dump\\(d, open\\('/tmp/ogre_eid_tampered.json', 'w'\\)\\)\")",
-      "Bash(python main.py --replay /tmp/ogre_eid_tampered.json)"
+      "Bash(python main.py --replay /tmp/ogre_eid_tampered.json)",
+      "Bash(git log:*)",
+      "Bash(python main.py --tournament OGRE,EIDOLON,PANDA --tournament-rounds 1 --seed 7 --max-ticks 8000)",
+      "Bash(python main.py --tournament OGRE,EIDOLON --tournament-matrix --tournament-rounds 1 --seed 7 --max-ticks 8000)",
+      "Bash(python main.py --tournament OGRE,EIDOLON --tank1 PANDA)",
+      "Bash(python main.py --tournament OGRE,EIDOLON --tournament-all)"
     ]
   }
 }

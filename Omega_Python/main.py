@@ -14,6 +14,12 @@ Two ways to start a battle:
    game saved its battle line-ups in):
 
        python main.py --disk-path ./disk --sim ORIENTAT
+
+3. Round-robin tournament across N tanks (always headless):
+
+       python main.py --tournament OGRE,EIDOLON,PANDA,MIRAGE \
+           --tournament-rounds 2 --seed 42
+       python main.py --tournament-all --tournament-matrix
 """
 
 import argparse
@@ -85,6 +91,22 @@ def parse_args():
                         'and assert the outcome matches. Ignores --tankN, '
                         '--sim, and --seed (all come from the record file). '
                         'Exits 1 on mismatch.')
+    p.add_argument('--tournament', metavar='TANK1,TANK2,...',
+                   help='Run a round-robin tournament over the given tanks '
+                        '(comma-separated, case-insensitive). Mutually '
+                        'exclusive with --tankN / --sim / --replay. Always '
+                        'headless: prints a per-match progress line and a '
+                        'final ranking table.')
+    p.add_argument('--tournament-all', action='store_true',
+                   help='Tournament shortcut: use every .TN file in '
+                        '--disk-path as a contestant. Mutually exclusive '
+                        'with --tournament.')
+    p.add_argument('--tournament-rounds', type=int, default=2,
+                   help='Matches per pair in tournament mode (default 2 — '
+                        'home + away, balances spawn-quadrant bias).')
+    p.add_argument('--tournament-matrix', action='store_true',
+                   help='In tournament mode, also print a pairwise win '
+                        'matrix after the ranking table.')
     return p.parse_args()
 
 
@@ -147,6 +169,21 @@ def main():
         print(f'Loading game data from {args.disk_path}...')
         game_data = GameData(args.disk_path)
         return _run_replay(args.replay, game_data)
+
+    # --tournament is also self-contained: it pulls its own tank list
+    # from --tournament / --tournament-all and doesn't share the
+    # --tankN / --sim plumbing. Reject conflicting flags loudly so a
+    # user typing both doesn't get a surprise behavior.
+    if args.tournament or args.tournament_all:
+        if args.sim or args.tank1 or args.tank2 or args.replay:
+            raise SystemExit('--tournament is mutually exclusive with '
+                             '--sim / --tankN / --replay')
+        if args.tournament and args.tournament_all:
+            raise SystemExit('--tournament and --tournament-all are '
+                             'mutually exclusive')
+        print(f'Loading game data from {args.disk_path}...')
+        game_data = GameData(args.disk_path, load_assets=False)
+        return _run_tournament(args, game_data)
 
     if args.sim and (args.tank1 or args.tank2 or args.teams):
         raise SystemExit('--sim is mutually exclusive with --tankN / --teams')
@@ -461,6 +498,73 @@ def _run_headless(args, game_data, tank_data_list, teams, battlefield_name):
         print(f'  {o.name:<12} team={o.team} '
               f'{"ALIVE" if o.alive else "DEAD "} '
               f'fuel={o.fuel:3d} dmg={dmg:3d}')
+    return 0
+
+
+def _run_tournament(args, game_data):
+    """Run a round-robin tournament from ``main.py`` flags.
+
+    Mirrors the standalone ``omega_sim.tools.tournament_cli`` entry
+    point but reads its arguments from the unified ``main.py`` parser
+    so users don't have to remember a separate command line. Always
+    headless — a 28-battle round-robin would otherwise sit silent for
+    minutes inside the SDL2/web renderer.
+
+    Returns ``0`` on success, a non-zero exit code on argument errors
+    so CI scripts can detect bad invocations.
+    """
+    import glob
+    from omega_sim.tools.battle import DEFAULT_MAX_TICKS
+    from omega_sim.tools.tournament import (
+        format_matrix, format_ranking_table, run_tournament,
+    )
+
+    if args.tournament_all:
+        # Discover every .TN file in the disk path. Sorted so the
+        # tournament is byte-deterministic given a fixed disk image.
+        paths = sorted(glob.glob(os.path.join(args.disk_path, '*.TN')))
+        tank_names = [os.path.splitext(os.path.basename(p))[0] for p in paths]
+    else:
+        tank_names = [t.strip().upper()
+                      for t in args.tournament.split(',') if t.strip()]
+
+    if len(tank_names) < 2:
+        print(f'error: tournament needs at least 2 tanks (got {len(tank_names)})',
+              file=sys.stderr)
+        return 2
+
+    max_ticks = args.max_ticks if args.max_ticks else DEFAULT_MAX_TICKS
+    seed = args.seed if args.seed is not None else 42  # stable default
+
+    print(f'Tournament: {len(tank_names)} tanks × {args.tournament_rounds} '
+          f'round(s) on {args.battlefield}  (seed={seed})')
+
+    def progress(n, total, a, b, result):
+        if result.timed_out and result.winner_team <= 0:
+            tag = 'TIMEOUT'
+        elif result.winner_team == -1:
+            tag = 'DRAW'
+        else:
+            winner_name = a if result.winner_team == 1 else b
+            tag = f'WIN {winner_name}'
+        print(f'[{n:3d}/{total}] {a:<12} vs {b:<12} {tag:<14} '
+              f'ticks={result.ticks}', flush=True)
+
+    result = run_tournament(
+        game_data, tank_names,
+        battlefield_name=args.battlefield,
+        rounds=args.tournament_rounds,
+        max_ticks=max_ticks,
+        seed=seed,
+        progress=progress,
+    )
+
+    print()
+    print(format_ranking_table(result))
+    if args.tournament_matrix:
+        print()
+        print('Win matrix (row beat column):')
+        print(format_matrix(result, tank_names))
     return 0
 
 
