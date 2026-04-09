@@ -292,6 +292,7 @@ def run_one_tick(state):
     the simulation.
     """
     state.idle_counter += 1
+    state.tick_count += 1
 
     # Spin until at least one tank executes an opcode this call.
     # Bound the loop generously so a hung simulation can't lock up

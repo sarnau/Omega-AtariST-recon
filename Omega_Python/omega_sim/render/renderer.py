@@ -16,6 +16,8 @@ from omega_sim.render._layout import (
     MINIMAP_CELL, MINIMAP_SIZE, MINIMAP_MARGIN,
     FALLBACK_TILE_COLORS, DAMAGE_VARS, SPECIAL_SHORT,
     COMPACT_TEAM_COLORS, COMPACT_OTHER_TEAM_COLOR, COMPACT_DEAD_COLOR,
+    OOB_COLOR, TRACKED_RING_COLOR,
+    DESTROYED_LABEL_COLOR, DESTROYED_BAR_COLOR,
     team_tint,
 )
 
@@ -144,6 +146,14 @@ class Renderer:
         s = self.scale
         ts = TILE_SIZE
 
+        # Fill the whole viewport with the off-map color first so any
+        # cell outside [0, BATTLEFIELD_SIZE) leaves a subtle dark-gray
+        # square instead of hard black. Makes the battlefield edges
+        # visible when the camera is near a corner.
+        sdl2.SDL_SetRenderDrawColor(self.renderer, *OOB_COLOR, 255)
+        dst = sdl2.SDL_Rect(0, 0, self.battle_w, self.battle_h)
+        sdl2.SDL_RenderFillRect(self.renderer, dst)
+
         # Draw terrain tiles
         for dy in range(VIEW_TILES_Y + 1):
             for dx in range(VIEW_TILES_X + 1):
@@ -200,6 +210,18 @@ class Renderer:
                 'TANKS.TLB', turret_idx, sx, sy, ts, s, tint,
                 fallback_size=8,
             )
+
+            # Ring around the tracked tank so the operator can tell at
+            # a glance which chassis the debug panel is reporting on —
+            # TAB cycles this in multi-tank battles.
+            if i == self.state.tracked_tank and not t.is_dead:
+                sdl2.SDL_SetRenderDrawColor(
+                    self.renderer, *TRACKED_RING_COLOR, 255,
+                )
+                ring = sdl2.SDL_Rect(
+                    sx - 2, sy - 2, ts * s + 4, ts * s + 4,
+                )
+                sdl2.SDL_RenderDrawRect(self.renderer, ring)
 
         # Draw visual events (projectiles, lasers, plasma, explosions).
         # Each event has a frame counter; the renderer derives an animation
@@ -413,11 +435,20 @@ class Renderer:
                             x0 + 8, y, (180, 180, 180))
             y += 14
 
-            # Damage bars
+            # Damage bars. A subsystem at 100 is "destroyed" — the
+            # label and bar switch to red so a glance at the panel
+            # tells you which parts of the chassis are gone without
+            # reading the numbers.
             for label, var_name, bar_color in DAMAGE_VARS:
                 val = tank.get_var(var_name)
-                self._draw_text(f'{label}:{val:3d}', x0 + 8, y, (180, 180, 180))
-                self._draw_bar(x0 + 70, y, 100, val, bar_color)
+                if val >= 100:
+                    label_color = DESTROYED_LABEL_COLOR
+                    fill_color = DESTROYED_BAR_COLOR
+                else:
+                    label_color = (180, 180, 180)
+                    fill_color = bar_color
+                self._draw_text(f'{label}:{val:3d}', x0 + 8, y, label_color)
+                self._draw_bar(x0 + 70, y, 100, val, fill_color)
                 y += 12
 
             # Shield status
@@ -439,9 +470,12 @@ class Renderer:
                 self._draw_text(f'Enemy: ({ex},{ey}) dist={enemy_dist}',
                                 x0 + 8, y, (255, 255, 100))
 
-        # Active count + alive teams along the bottom of the strip.
+        # Status line along the bottom of the strip: tick counter first,
+        # then active-tank and team accounting. The tick counter is the
+        # single most useful number when debugging a frozen battle.
         alive = self.state.alive_teams()
         self._draw_text(
+            f'Tick: {self.state.tick_count}  '
             f'Active: {self.state.active_count}/{len(self.state.tanks)}  '
             f'Teams alive: {len(alive)}  Idle: {self.state.idle_counter}',
             8, self.win_h - 14, (150, 150, 150),
@@ -467,6 +501,23 @@ class Renderer:
                 sdl2.SDL_SetRenderDrawColor(self.renderer, r, g, b, 255)
                 rect = sdl2.SDL_Rect(x0 + gx * cell, y0 + gy * cell, cell, cell)
                 sdl2.SDL_RenderFillRect(self.renderer, rect)
+
+        # Headquarters markers: each HQ tile gets a larger square in
+        # the owning team's color so the minimap doubles as a "who
+        # holds what" readout. Drawn before tank dots so a tank
+        # sitting on top of its own HQ still highlights the tank.
+        hq_size = cell + 2
+        for (hy, hx), team in self.state.hq_owners.items():
+            tint = team_tint(team, False) if team > 0 else (200, 200, 200)
+            sdl2.SDL_SetRenderDrawColor(self.renderer, *tint, 255)
+            hq_rect = sdl2.SDL_Rect(
+                x0 + hx * cell - 1, y0 + hy * cell - 1, hq_size, hq_size,
+            )
+            sdl2.SDL_RenderFillRect(self.renderer, hq_rect)
+            # Dark outline so a bright HQ dot doesn't bleed into
+            # adjacent light terrain.
+            sdl2.SDL_SetRenderDrawColor(self.renderer, 20, 20, 20, 255)
+            sdl2.SDL_RenderDrawRect(self.renderer, hq_rect)
 
         # Tank dots — slightly larger than a cell so they're visible.
         dot = cell + 1

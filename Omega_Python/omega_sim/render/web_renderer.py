@@ -33,6 +33,8 @@ from omega_sim.render._layout import (
     MINIMAP_CELL, MINIMAP_SIZE, MINIMAP_MARGIN,
     FALLBACK_TILE_COLORS, DAMAGE_VARS, SPECIAL_SHORT,
     COMPACT_TEAM_COLORS, COMPACT_OTHER_TEAM_COLOR, COMPACT_DEAD_COLOR,
+    OOB_COLOR, TRACKED_RING_COLOR,
+    DESTROYED_LABEL_COLOR, DESTROYED_BAR_COLOR,
     team_tint,
 )
 
@@ -85,6 +87,13 @@ class WebRenderer:
         if self.show_satellite:
             self._draw_satellite(img)
         else:
+            # Pre-fill the battlefield area with the off-map tint so
+            # viewport cells outside [0, BATTLEFIELD_SIZE) leave a
+            # subtle dark-gray square instead of hard black.
+            ImageDraw.Draw(img).rectangle(
+                [0, 0, self.battle_w - 1, self.battle_h - 1],
+                fill=OOB_COLOR,
+            )
             self._draw_battlefield(img)
         self._draw_debug_panel(img)
         return img
@@ -124,7 +133,7 @@ class WebRenderer:
                 )
 
         # Tanks (body + turret) with team tinting.
-        for t in self.state.tanks:
+        for i, t in enumerate(self.state.tanks):
             sx = (t.get_var('TANKX') - cam_x) * ts * s
             sy = (t.get_var('TANKY') - cam_y) * ts * s
             if not (0 <= sx < self.battle_w and 0 <= sy < self.battle_h):
@@ -138,6 +147,15 @@ class WebRenderer:
             tint = team_tint(t.team, t.is_dead)
             self._paste_tank_sprite(canvas, draw, body_idx, sx, sy, tint, fallback=12)
             self._paste_tank_sprite(canvas, draw, turret_idx, sx, sy, tint, fallback=8)
+
+            # Ring around the tracked tank — TAB cycles which chassis
+            # gets the full panel readout and the ring shows that at
+            # a glance on the main view.
+            if i == self.state.tracked_tank and not t.is_dead:
+                draw.rectangle(
+                    [sx - 2, sy - 2, sx + ts * s + 1, sy + ts * s + 1],
+                    outline=TRACKED_RING_COLOR,
+                )
 
         # Visual events (every kind currently maps to SPRITE_EXPLOSION).
         for ev in self.state.visual_events:
@@ -322,9 +340,19 @@ class WebRenderer:
 
             for label, var_name, bar_color in DAMAGE_VARS:
                 val = tank.get_var(var_name)
+                # Destroyed subsystems (damage pegged at 100) flip the
+                # label + bar to a loud red so the panel makes it obvious
+                # which subsystem is offline without having to read the
+                # number.
+                if val >= 100:
+                    label_color = DESTROYED_LABEL_COLOR
+                    fill_color = DESTROYED_BAR_COLOR
+                else:
+                    label_color = (180, 180, 180)
+                    fill_color = bar_color
                 self._text(draw, f'{label}:{val:3d}',
-                           x0 + 8, y, (180, 180, 180))
-                self._bar(draw, x0 + 70, y, 100, val, bar_color)
+                           x0 + 8, y, label_color)
+                self._bar(draw, x0 + 70, y, 100, val, fill_color)
                 y += 12
 
             if tank.shield_up:
@@ -347,6 +375,7 @@ class WebRenderer:
 
         alive = self.state.alive_teams()
         self._text(draw,
+                   f'Tick: {self.state.tick_count}  '
                    f'Active: {self.state.active_count}/{len(self.state.tanks)}  '
                    f'Teams alive: {len(alive)}  Idle: {self.state.idle_counter}',
                    8, self.win_h - 14, (150, 150, 150))
@@ -372,6 +401,21 @@ class WebRenderer:
                      x0 + gx * cell + cell - 1, y0 + gy * cell + cell - 1],
                     fill=color,
                 )
+
+        # Headquarters markers: each HQ tile gets a larger team-colored
+        # square (with a dark outline so it doesn't bleed into bright
+        # terrain) before the tank dots are drawn, so the minimap
+        # doubles as a "who holds what" readout. Mirrors the SDL2
+        # renderer's HQ overlay block.
+        hq_size = cell + 2
+        for (hy, hx), team in self.state.hq_owners.items():
+            tint = team_tint(team, False) if team > 0 else (200, 200, 200)
+            hx0 = x0 + hx * cell - 1
+            hy0 = y0 + hy * cell - 1
+            draw.rectangle(
+                [hx0, hy0, hx0 + hq_size - 1, hy0 + hq_size - 1],
+                fill=tint, outline=(20, 20, 20),
+            )
 
         dot = cell + 1
         for i, t in enumerate(self.state.tanks):

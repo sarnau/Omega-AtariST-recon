@@ -33,6 +33,11 @@ class SimState:
         self.tanks = []
         self.active_count = len(tank_data_list)
         self.idle_counter = 0
+        # Monotonic counter incremented once per ``run_one_tick`` call.
+        # Not part of the canonical simulation state — just a cheap
+        # "how many ticks have elapsed" readout for the renderer's
+        # status line. Visible in the bottom strip as ``Tick N``.
+        self.tick_count = 0
         self.toggle_flag = False
         self.tracked_tank = 0
         self.visual_events = []  # for rendering projectiles/explosions
