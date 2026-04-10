@@ -652,3 +652,40 @@ def load_sim(filepath):
     return SimConfig(number_of_tanks, number_of_battles, tank_names,
                      tank_teams, battlefield_name, tank_rankings,
                      name=sim_name)
+
+
+def save_sim(filepath, sim):
+    """Write a ``SimConfig`` back to a 272-byte ``.SIM`` file.
+
+    Inverse of :func:`load_sim`. Used after updating
+    ``sim.tank_rankings`` to persist cumulative tournament results
+    back to the user disk, matching the original game's behavior of
+    writing updated stats after each battle series.
+    """
+    buf = bytearray(272)
+
+    struct.pack_into('<HH', buf, 0,
+                     sim.number_of_tanks, sim.number_of_battles)
+
+    for i in range(15):
+        name = sim.tank_names[i] if i < len(sim.tank_names) else ''
+        encoded = name.encode('ascii')[:9]
+        buf[4 + i * 9:4 + i * 9 + len(encoded)] = encoded
+
+    for i in range(15):
+        if i < len(sim.tank_teams):
+            team, order = sim.tank_teams[i]
+        else:
+            team, order = 0, 0
+        buf[0x8B + i] = (team & 0x0F) | ((order & 0x0F) << 4)
+
+    bf = sim.battlefield_name.encode('ascii')[:9]
+    buf[0x9A:0x9A + len(bf)] = bf
+
+    for i in range(15):
+        row = sim.tank_rankings[i] if i < len(sim.tank_rankings) else [0] * 7
+        for j in range(7):
+            buf[0xA7 + i * 7 + j] = row[j] if j < len(row) else 0
+
+    with open(filepath, 'wb') as fh:
+        fh.write(buf)

@@ -32,19 +32,12 @@ Fire commands use ``WEAPON_FIRE_CYCLES[weapon]`` which is:
   (None, Piercing, Explosive, HEAT, Laser, Turbo, Gauss, Plasma, Nuke)
 """
 
-import os
 import random
-import sys
-import types
 import unittest
 
-_HERE = os.path.dirname(os.path.abspath(__file__))
-_REPO = os.path.dirname(_HERE)
-if _REPO not in sys.path:
-    sys.path.insert(0, _REPO)
+from tests.opcodes._common import make_state, place, set_pcode
 
-from omega_sim.config import (  # noqa: E402
-    BATTLEFIELD_SIZE,
+from omega_sim.config import (
     SPECIAL_COMMLINK,
     SPECIAL_JAMMER,
     SPECIAL_LAUNCHER,
@@ -53,54 +46,16 @@ from omega_sim.config import (  # noqa: E402
     SPECIAL_SHIELD,
     WEAPON_FIRE_CYCLES,
 )
-from omega_sim.sim.opcodes.table import OPCODE_TABLE  # noqa: E402
-from omega_sim.sim.sim_state import SimState  # noqa: E402
+from omega_sim.sim.opcodes.table import OPCODE_TABLE
 
 
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
 
-def _empty_grid():
-    return [[0] * BATTLEFIELD_SIZE for _ in range(BATTLEFIELD_SIZE)]
-
-
-def _tank_data(name='T', pcode=b'\x00' * 64, drive=3, weapon=1, scanner=1,
-               tank_class=1, fuel_cells=50, special_items=None):
-    if special_items is None:
-        special_items = [False] * 9
-    return types.SimpleNamespace(
-        name=name, pcode=pcode, drive_system=drive, weapon=weapon,
-        scanner=scanner, tank_class=tank_class, fuel_cells=fuel_cells,
-        special_items=list(special_items),
-    )
-
-
 def _all_specials():
     """Return a special_items list with every item equipped."""
     return [True] * 9
-
-
-def _make_state(n=2, weapon=1, **kw):
-    random.seed(0)
-    tanks = [_tank_data(name=f'T{i}', weapon=weapon, **kw) for i in range(n)]
-    return SimState(_empty_grid(), tanks, teams=list(range(1, n + 1)))
-
-
-def _place(state, idx, y, x):
-    t = state.tanks[idx]
-    state.battlefield.clear_tank_flag(t.get_var('TANKY'), t.get_var('TANKX'))
-    t.set_var('TANKX', x)
-    t.set_var('TANKY', y)
-    t.set_var('TANKDESTX', x)
-    t.set_var('TANKDESTY', y)
-    state.battlefield.set_tank_flag(y, x)
-
-
-def _set_pcode(tank, payload):
-    """Install p-code and reset PC to 0."""
-    tank.pcode = bytes(payload)
-    tank.pc = 0
 
 
 def _dispatch(opcode, state=None, tank=None, pcode_tail=None,
@@ -113,9 +68,9 @@ def _dispatch(opcode, state=None, tank=None, pcode_tail=None,
     """
     if state is None:
         si = special_items if special_items is not None else _all_specials()
-        state = _make_state(weapon=weapon, special_items=si)
-        _place(state, 0, 20, 20)
-        _place(state, 1, 30, 30)
+        state = make_state(weapon=weapon, special_items=si, fuel_cells=50)
+        place(state, 0, 20, 20)
+        place(state, 1, 30, 30)
         # Enable CommLink for ally.
         state.commlink_enabled.add(1)
     if tank is None:
@@ -140,7 +95,7 @@ def _dispatch(opcode, state=None, tank=None, pcode_tail=None,
     tail = pcode_tail or []
     # Branch targets need 2-byte label operand; provide zeroed padding.
     payload = [opcode] + list(tail) + [0x00] * 16
-    _set_pcode(tank, payload)
+    set_pcode(tank, payload)
     tank.pc = 0  # dispatcher expects PC pre-positioned
 
     # Reset cycle counter, then dispatch.
@@ -445,14 +400,14 @@ class CycleCostTest(unittest.TestCase):
 
     def test_fire_at_enemy_tank_uses_weapon_cycles(self):
         for weapon_id in (1, 4, 6):  # sample: Piercing, Laser, Gauss
-            state = _make_state(weapon=weapon_id, special_items=_all_specials())
-            _place(state, 0, 20, 20)
-            _place(state, 1, 21, 20)
+            state = make_state(weapon=weapon_id, special_items=_all_specials(), fuel_cells=50)
+            place(state, 0, 20, 20)
+            place(state, 1, 21, 20)
             tank = state.tanks[0]
             tank.shield_up = False
             tank.set_var('ENEMYX', 21)
             tank.set_var('ENEMYY', 20)
-            _set_pcode(tank, [0x1E] + [0x00] * 16)
+            set_pcode(tank, [0x1E] + [0x00] * 16)
             tank.pc = 1
             tank.needed_cycles = 0
             OPCODE_TABLE[0x1E](state, tank)
@@ -461,59 +416,59 @@ class CycleCostTest(unittest.TestCase):
                              f'fire_at_enemy w/ weapon {weapon_id}')
 
     def test_fire_at_closest_object_uses_weapon_cycles(self):
-        state = _make_state(weapon=4, special_items=_all_specials())  # Laser=30
-        _place(state, 0, 20, 20)
+        state = make_state(weapon=4, special_items=_all_specials(), fuel_cells=50)  # Laser=30
+        place(state, 0, 20, 20)
         tank = state.tanks[0]
         tank.shield_up = False
         tank.set_var('OBJX', 21)
         tank.set_var('OBJY', 20)
-        _set_pcode(tank, [0x03] + [0x00] * 16)
+        set_pcode(tank, [0x03] + [0x00] * 16)
         tank.pc = 1
         tank.needed_cycles = 0
         OPCODE_TABLE[0x03](state, tank)
         self.assertEqual(tank.needed_cycles, 30)
 
     def test_fire_at_xy_uses_weapon_cycles(self):
-        state = _make_state(weapon=6, special_items=_all_specials())  # Gauss=40
-        _place(state, 0, 20, 20)
+        state = make_state(weapon=6, special_items=_all_specials(), fuel_cells=50)  # Gauss=40
+        place(state, 0, 20, 20)
         tank = state.tanks[0]
         tank.shield_up = False
-        _set_pcode(tank, [0x35, 21, 20] + [0x00] * 16)
+        set_pcode(tank, [0x35, 21, 20] + [0x00] * 16)
         tank.pc = 1
         tank.needed_cycles = 0
         OPCODE_TABLE[0x35](state, tank)
         self.assertEqual(tank.needed_cycles, 40)
 
     def test_fire_at_tank_dir_uses_weapon_cycles(self):
-        state = _make_state(weapon=8, special_items=_all_specials())  # Nuke=50
-        _place(state, 0, 20, 20)
+        state = make_state(weapon=8, special_items=_all_specials(), fuel_cells=50)  # Nuke=50
+        place(state, 0, 20, 20)
         tank = state.tanks[0]
         tank.shield_up = False
-        _set_pcode(tank, [0x5A] + [0x00] * 16)
+        set_pcode(tank, [0x5A] + [0x00] * 16)
         tank.pc = 1
         tank.needed_cycles = 0
         OPCODE_TABLE[0x5A](state, tank)
         self.assertEqual(tank.needed_cycles, 50)
 
     def test_fire_at_scanner_dir_uses_weapon_cycles(self):
-        state = _make_state(weapon=5, special_items=_all_specials())  # Turbo=30
-        _place(state, 0, 20, 20)
+        state = make_state(weapon=5, special_items=_all_specials(), fuel_cells=50)  # Turbo=30
+        place(state, 0, 20, 20)
         tank = state.tanks[0]
         tank.shield_up = False
-        _set_pcode(tank, [0x5B] + [0x00] * 16)
+        set_pcode(tank, [0x5B] + [0x00] * 16)
         tank.pc = 1
         tank.needed_cycles = 0
         OPCODE_TABLE[0x5B](state, tank)
         self.assertEqual(tank.needed_cycles, 30)
 
     def test_fire_at_enemy_hq_uses_weapon_cycles(self):
-        state = _make_state(weapon=2, special_items=_all_specials())  # Explosive=50
-        _place(state, 0, 20, 20)
+        state = make_state(weapon=2, special_items=_all_specials(), fuel_cells=50)  # Explosive=50
+        place(state, 0, 20, 20)
         tank = state.tanks[0]
         tank.shield_up = False
         tank.set_var('ENEMYHQX', 21)
         tank.set_var('ENEMYHQY', 20)
-        _set_pcode(tank, [0x63] + [0x00] * 16)
+        set_pcode(tank, [0x63] + [0x00] * 16)
         tank.pc = 1
         tank.needed_cycles = 0
         OPCODE_TABLE[0x63](state, tank)
@@ -578,12 +533,12 @@ class CycleCostTest(unittest.TestCase):
 
         for tank_class in (1, 3, 7):
             for drive in (1, 4, 9):
-                state = _make_state(special_items=_all_specials())
+                state = make_state(special_items=_all_specials(), fuel_cells=50)
                 tank = state.tanks[0]
                 tank.tank_class = tank_class
                 tank.drive_system = drive
                 # Set destination != position to trigger movement.
-                _place(state, 0, 20, 20)
+                place(state, 0, 20, 20)
                 tank.set_var('TANKDESTY', 21)
                 tank.set_var('TANKDESTX', 20)
                 tank.set_var('TANKDIR', 4)  # south

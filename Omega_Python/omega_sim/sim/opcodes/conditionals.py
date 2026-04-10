@@ -202,9 +202,18 @@ def op_if_obstruction_is_enemy_hq(state, tank):
 def op_if_obstruction_ally_hq(state, tank):
     """0x57: If obstruction is ally HQ then branch.
 
-    Without HQ ownership tracking this is always False.
+    Checks whether the last detected obstruction is an HQ tile owned
+    by this tank's team. Requires both that OBSTACLETYPE indicates an
+    HQ and that SimState's ``hq_team_at`` resolves the tile to the
+    tank's own team.
     """
-    do_branch(tank, False)
+    if tank.get_var('OBSTACLETYPE') != OBJECT_TYPE_HOUSES_HQ:
+        do_branch(tank, False)
+        return
+    ox = tank.get_var('OBSTACLEX')
+    oy = tank.get_var('OBSTACLEY')
+    owner = state.hq_team_at(oy, ox)
+    do_branch(tank, owner == tank.team)
 
 
 # ================================================================

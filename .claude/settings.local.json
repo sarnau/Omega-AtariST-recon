@@ -193,7 +193,30 @@
       "Bash(python3 -m pytest tests/opcodes/test_control.py -v)",
       "Bash(python3 /tmp/audit_final.py)",
       "Bash(grep -rn \"\\\\.op_\" /Users/sarnau/GitHub/Omega-Origin-Systems/Omega_Python/Omega-Origin-Systems/keen-feistel/Omega_Python/tests/opcodes/*.py)",
-      "Bash(python3 /tmp/extract_tested.py)"
+      "Bash(python3 /tmp/extract_tested.py)",
+      "Bash(python -m unittest tests.test_cycle_costs.CycleCostTest.test_fire_at_enemy_tank_uses_weapon_cycles)",
+      "Bash(python -m unittest tests.test_special_items.LockJamListenerIntegrationTest.test_lock_then_jam_then_listen)",
+      "Bash(python -m unittest tests.test_special_items.CommLinkTest.test_on_off_toggle)",
+      "Bash(python -m unittest tests.test_opcode_behavior)",
+      "Bash(python -m unittest tests.test_cycle_costs)",
+      "Bash(python -m unittest tests.test_special_items)",
+      "Bash(grep -n \"pass$\" /Users/sarnau/GitHub/Omega-Origin-Systems/Omega_Python/Omega-Origin-Systems/keen-feistel/Omega_Python/omega_sim/sim/opcodes/*.py)",
+      "Bash(grep -E \"\\\\.\\(TN|SIM|CCL|CAP\\)$\")",
+      "Bash(grep -n \"def load_scantbl\" /Users/sarnau/GitHub/Omega-Origin-Systems/Omega_Python/Omega-Origin-Systems/keen-feistel/Omega_Python/omega_sim/data/*.py)",
+      "Bash(wc -l /Users/sarnau/GitHub/Omega-Origin-Systems/Omega_Python/Omega-Origin-Systems/keen-feistel/Omega_Python/omega_sim/sim/opcodes/*.py /Users/sarnau/GitHub/Omega-Origin-Systems/Omega_Python/Omega-Origin-Systems/keen-feistel/Omega_Python/omega_sim/sim/*.py)",
+      "Bash(ls /Users/sarnau/GitHub/Omega-Origin-Systems/Omega_Python/Omega-Origin-Systems/keen-feistel/Omega_Python/omega_sim/sim/opcodes/*.py)",
+      "Bash(sed -n '670,695p' /Users/sarnau/GitHub/Omega-Origin-Systems/Omega_Python/Omega-Origin-Systems/keen-feistel/Omega_Python/omega_sim/render/renderer.py)",
+      "Bash(sed -n '540,561p' /Users/sarnau/GitHub/Omega-Origin-Systems/Omega_Python/Omega-Origin-Systems/keen-feistel/Omega_Python/omega_sim/render/web_renderer.py)",
+      "Bash(grep -A5 -B5 \"earlier impl\" /Users/sarnau/GitHub/Omega-Origin-Systems/Omega_Python/Omega-Origin-Systems/keen-feistel/Omega_Python/omega_sim/sim/opcodes/*.py)",
+      "Bash(find . -name \"*.py\" -type f ! -path \"./tests/*\" -exec grep -l \"class.*Tank\\\\|position\\\\|\\\\.x\\\\s*=\\\\|\\\\.y\\\\s*=\" {} \\\\;)",
+      "Bash(find omega_sim/sim -name \"*.py\" -type f -exec basename {} \\\\;)",
+      "Bash(find /Users/sarnau/GitHub/Omega-Origin-Systems -type f \\\\\\( -name \"*.md\" -o -name \"*.txt\" \\\\\\) -exec grep -l \"battle.*end\\\\|defeat\\\\|surrender\\\\|HQ.*destroy\\\\|headquarters\\\\|scoring\\\\|points\\\\|winner\" {} \\\\;)",
+      "Bash(find /Users/sarnau/GitHub/Omega-Origin-Systems -type f -name \"*.py\" -exec grep -l \"ranking\\\\|tankRankings\" {} \\\\;)",
+      "Bash(python -m pytest tests/test_hq_victory.py -v)",
+      "Bash(python -m unittest tests.test_hq_victory -v)",
+      "Bash(python -m unittest tests.test_golden_battles tests.test_scout_striker_commlink tests.test_sim_state_multi -v)",
+      "Bash(python -m unittest tests.test_sim_save_and_rankings -v)",
+      "Bash(python -m unittest tests.test_sim_runner -v)"
     ]
   }
 }

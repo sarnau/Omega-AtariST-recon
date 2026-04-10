@@ -12,18 +12,14 @@ depletion, multi-tank interactions, and end-to-end integration through
 the VM.
 """
 
-import os
 import random
-import sys
 import unittest
 
-_HERE = os.path.dirname(os.path.abspath(__file__))
-_REPO = os.path.dirname(_HERE)
-if _REPO not in sys.path:
-    sys.path.insert(0, _REPO)
+from tests.opcodes._common import (
+    empty_grid, fake_tank_data, make_state, place, set_pcode,
+)
 
-from omega_sim.config import (  # noqa: E402
-    BATTLEFIELD_SIZE,
+from omega_sim.config import (
     DRIVE_WEIGHTS,
     SHIELD_PROTECTION_SHIFT,
     SPECIAL_ACCELERATOR,
@@ -36,8 +32,8 @@ from omega_sim.config import (  # noqa: E402
     SPECIAL_SCANNER_LOCK,
     SPECIAL_SHIELD,
 )
-from omega_sim.sim.opcodes import special, combat  # noqa: E402
-from omega_sim.sim.opcodes.conditionals import (  # noqa: E402
+from omega_sim.sim.opcodes import special, combat
+from omega_sim.sim.opcodes.conditionals import (
     op_if_being_scanned,
     op_if_kit_available,
     op_if_kit_unavailable,
@@ -49,47 +45,30 @@ from omega_sim.sim.opcodes.conditionals import (  # noqa: E402
     op_if_shield_down,
     op_if_shield_up,
 )
-from omega_sim.sim.opcodes.scanning import (  # noqa: E402
+from omega_sim.sim.opcodes.scanning import (
     LOCK_IS_ENEMY,
     LOCK_IS_OBJECT,
     LOCK_LOST_LOCK,
     op_lock_scanner,
     op_unlock_scanner,
 )
-from omega_sim.sim.sim_state import SimState  # noqa: E402
-from omega_sim.sim.vm import run_one_tick  # noqa: E402
+from omega_sim.sim.sim_state import SimState
+from omega_sim.sim.vm import run_one_tick
 
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
 
-
-def _empty_grid():
-    return [[0] * BATTLEFIELD_SIZE for _ in range(BATTLEFIELD_SIZE)]
-
-
-def _tank_data(name='T', pcode=b'\x00', drive=3, weapon=1, scanner=1,
-               tank_class=1, fuel_cells=10, special_items=None):
-    import types
-    if special_items is None:
-        special_items = [False] * 9
-    return types.SimpleNamespace(
-        name=name, pcode=pcode, drive_system=drive, weapon=weapon,
-        scanner=scanner, tank_class=tank_class, fuel_cells=fuel_cells,
-        special_items=list(special_items),
-    )
-
-
-def _make_state(n=2, **tank_kw):
-    random.seed(0)
-    tanks = [_tank_data(name=f'T{i}', **tank_kw) for i in range(n)]
-    return SimState(_empty_grid(), tanks, teams=list(range(1, n + 1)))
+# Aliases for backward compat within this file
+_make_state = make_state
+_place = place
+_set_pcode = set_pcode
 
 
 def _team_state(team_sizes, **tank_kw):
     """Build a state with explicit team assignment.
 
-    ``team_sizes`` is e.g. ``[2, 2]`` → 4 tanks, first two on team 1,
+    ``team_sizes`` is e.g. ``[2, 2]`` -> 4 tanks, first two on team 1,
     next two on team 2.
     """
     random.seed(0)
@@ -98,25 +77,10 @@ def _team_state(team_sizes, **tank_kw):
     idx = 0
     for team_id, count in enumerate(team_sizes, start=1):
         for _ in range(count):
-            tanks.append(_tank_data(name=f'T{idx}', **tank_kw))
+            tanks.append(fake_tank_data(name=f'T{idx}', **tank_kw))
             teams.append(team_id)
             idx += 1
-    return SimState(_empty_grid(), tanks, teams=teams)
-
-
-def _place(state, idx, y, x):
-    t = state.tanks[idx]
-    state.battlefield.clear_tank_flag(t.get_var('TANKY'), t.get_var('TANKX'))
-    t.set_var('TANKX', x)
-    t.set_var('TANKY', y)
-    t.set_var('TANKDESTX', x)
-    t.set_var('TANKDESTY', y)
-    state.battlefield.set_tank_flag(y, x)
-
-
-def _set_pcode(tank, payload):
-    tank.pcode = bytes(payload)
-    tank.pc = 0
+    return SimState(empty_grid(), tanks, teams=teams)
 
 
 # The branch target for conditional opcodes: they read 2 bytes (label)
@@ -959,12 +923,12 @@ class LockJamListenerIntegrationTest(unittest.TestCase):
 
         import types
         tanks = [
-            _tank_data(name='LISTENER', special_items=specials_listener),
-            _tank_data(name='JAMMER', special_items=specials_jammer),
-            _tank_data(name='LOCKER', special_items=specials_lock),
+            fake_tank_data(name='LISTENER', special_items=specials_listener),
+            fake_tank_data(name='JAMMER', special_items=specials_jammer),
+            fake_tank_data(name='LOCKER', special_items=specials_lock),
         ]
         random.seed(0)
-        state = SimState(_empty_grid(), tanks, teams=[1, 1, 2])
+        state = SimState(empty_grid(), tanks, teams=[1, 1, 2])
 
         listener = state.tanks[0]
         jammer = state.tanks[1]

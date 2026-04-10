@@ -3,7 +3,7 @@
 import os
 from omega_sim.data.file_readers import (
     TLBReader, load_tank, load_battlefield, load_scantbl, load_font,
-    load_btx, load_newsyn, load_sim,
+    load_btx, load_newsyn, load_sim, save_sim,
 )
 
 
@@ -140,3 +140,14 @@ class GameData:
         if path is None:
             raise FileNotFoundError(f'.SIM file not found: {name}')
         return load_sim(path)
+
+    def save_sim(self, name, sim):
+        """Save a .SIM configuration file back to disk.
+
+        Writes to the USER/ subdirectory (creating it if needed).
+        Used after running a .SIM series to persist updated rankings.
+        """
+        user_dir = os.path.join(self.disk_path, 'USER')
+        os.makedirs(user_dir, exist_ok=True)
+        path = os.path.join(user_dir, name.upper() + '.SIM')
+        save_sim(path, sim)

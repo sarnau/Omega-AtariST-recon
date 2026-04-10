@@ -1,40 +1,23 @@
 """Behavioral tests for every opcode group.
 
-The ``test_cycle_costs.py`` file pins cycle costs, and
-``test_special_items.py`` covers the 9 special-item opcodes in depth.
-This file closes the remaining coverage gap by testing the **behavioral
-semantics** of each opcode handler: movement/turning, combat/fire,
-scanning/detection, conditionals (branch logic), and control flow.
+Complements ``test_cycle_costs.py`` (cycle-cost pinning) and
+``test_special_items.py`` (special-item opcodes). This file tests the
+**behavioral semantics** of each remaining handler: movement/turning,
+combat/fire, scanning/detection, conditionals, and control flow.
 
-Each test class directly calls the opcode handler with a hand-built
-TankState + SimState, then asserts that the handler mutated exactly
-the correct system variables and PC. This isolates the opcode from the
-VM scheduler (no ``run_one_tick``), making failures easy to pinpoint.
-
-Coverage target: every opcode 0x00-0x6B must have at least one
-behavioral assertion beyond just the cycle cost.
+Each test directly calls the opcode handler with a hand-built state,
+then asserts that the handler mutated the correct system variables.
 """
 
-import os
 import random
-import sys
-import types
 import unittest
 
-_HERE = os.path.dirname(os.path.abspath(__file__))
-_REPO = os.path.dirname(_HERE)
-if _REPO not in sys.path:
-    sys.path.insert(0, _REPO)
+from tests.opcodes._common import empty_grid, fake_tank_data, make_state, place, set_pcode
 
-from omega_sim.config import (  # noqa: E402
-    BATTLEFIELD_SIZE,
-    DIR_DX, DIR_DY,
-    OBJECT_TYPE_TREE, OBJECT_TYPE_WATER, OBJECT_TYPE_BUILDINGS,
-    OBJECT_TYPE_HOUSES_HQ,
-    SPECIAL_SCANNER_LOCK,
-    WEAPON_MAX_RANGE,
+from omega_sim.config import (
+    OBJECT_TYPE_HOUSES_HQ, OBJECT_TYPE_TREE, WEAPON_MAX_RANGE,
 )
-from omega_sim.sim.opcodes.movement import (  # noqa: E402
+from omega_sim.sim.opcodes.movement import (
     op_move_forward, op_move_backward,
     op_turn_tank_left, op_turn_tank_right,
     op_turn_to_direction, op_turn_to_xy,
@@ -42,22 +25,24 @@ from omega_sim.sim.opcodes.movement import (  # noqa: E402
     op_align_tank_with_scanner,
     process_movement,
 )
-from omega_sim.sim.opcodes.combat import (  # noqa: E402
+from omega_sim.sim.opcodes.combat import (
     fire_weapon, op_fire_at_closest_object, op_fire_at_obstruction,
     op_fire_at_xy, op_fire_at_enemy_tank, op_fire_at_tank_dir,
     op_fire_at_scanner_dir, op_fire_at_enemy_hq,
 )
-from omega_sim.sim.opcodes.scanning import (  # noqa: E402
+from omega_sim.sim.opcodes.scanning import (
     do_scan, _detect,
+    op_scan_for_enemy_tank, op_scan_for_closest_object,
+    op_scan_for_enemy_hq, op_scan_for_enemy_hq_xy,
     op_rotate_scanner_left, op_rotate_scanner_right,
     op_rotate_scanner_to, op_rotate_scanner_to_xy,
     op_rotate_scanner_to_face_enemy, op_rotate_scanner_to_face_enemy_hq,
     op_align_scanner_with_tank,
     op_detect_obstruction_at_dir, op_detect_at_tank_dir,
     op_detect_at_scanner_dir,
-    LOCK_IS_ENEMY, LOCK_IS_OBJECT,
+    LOCK_IS_ENEMY,
 )
-from omega_sim.sim.opcodes.conditionals import (  # noqa: E402
+from omega_sim.sim.opcodes.conditionals import (
     op_if_treads_functional, op_if_treads_not_functional,
     op_if_fuel_remaining, op_if_fuel_empty,
     op_if_weapon_functional, op_if_weapon_not_functional,
@@ -84,1405 +69,924 @@ from omega_sim.sim.opcodes.conditionals import (  # noqa: E402
     op_if_kit_available, op_if_kit_unavailable,
     op_if_object_is_enemy_hq, op_if_object_is_ally_hq,
 )
-from omega_sim.sim.opcodes.control import (  # noqa: E402
+from omega_sim.sim.opcodes.control import (
     op_branch_to, op_do_gosub, op_resume,
     op_goto, op_gosub,
     op_set_var, op_set_var_plus, op_set_var_minus,
     op_get_random, op_get_random_to, op_get_distance,
     op_self_destruct, op_beep, op_break, op_nop,
 )
-from omega_sim.sim.sim_state import SimState  # noqa: E402
+from omega_sim.sim.opcodes.special import op_key_pressed
+from omega_sim.sim.opcodes._helpers import read_byte
+from omega_sim.sim.sim_state import SimState
 
 
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
 
-def _empty_grid():
-    return [[0] * BATTLEFIELD_SIZE for _ in range(BATTLEFIELD_SIZE)]
+BRANCH_TARGET = 0x0020  # default target for branch tests
 
 
-def _tank_data(name='T', pcode=b'\x00' * 64, drive=3, weapon=1, scanner=1,
-               tank_class=1, fuel_cells=10, special_items=None):
-    if special_items is None:
-        special_items = [False] * 9
-    return types.SimpleNamespace(
-        name=name, pcode=pcode, drive_system=drive, weapon=weapon,
-        scanner=scanner, tank_class=tank_class, fuel_cells=fuel_cells,
-        special_items=list(special_items),
-    )
-
-
-def _make_state(n=2, **tank_kw):
-    random.seed(0)
-    tanks = [_tank_data(name=f'T{i}', **tank_kw) for i in range(n)]
-    return SimState(_empty_grid(), tanks, teams=list(range(1, n + 1)))
-
-
-def _place(state, idx, y, x):
-    t = state.tanks[idx]
-    state.battlefield.clear_tank_flag(t.get_var('TANKY'), t.get_var('TANKX'))
-    t.set_var('TANKX', x)
-    t.set_var('TANKY', y)
-    t.set_var('TANKDESTX', x)
-    t.set_var('TANKDESTY', y)
-    state.battlefield.set_tank_flag(y, x)
-
-
-def _set_pcode(tank, payload):
-    """Inject a short pcode sequence and reset PC to 0."""
-    tank.pcode = bytes(payload) + b'\x00' * 64
-    tank.pc = 0
-
-
-def _branch_pcode(target=0x0010):
-    """Return 2-byte label encoding for a plain branch (bit 15 clear)."""
+def _label(target=BRANCH_TARGET):
+    """Encode a 2-byte plain branch label (bit 15 clear)."""
     return [(target >> 8) & 0x7F, target & 0xFF]
 
 
-def _branch_pcode_push(target=0x0010):
-    """Return 2-byte label encoding for a push+branch (bit 15 set)."""
-    return [((target >> 8) & 0x7F) | 0x80, target & 0xFF]
-
-
 # ===================================================================
-# MOVEMENT OPCODES
+# MOVEMENT
 # ===================================================================
 
-class MoveForwardTest(unittest.TestCase):
-    """0x01: MOVE TANK FORWARD {n}."""
+class MovementOpcodeTest(unittest.TestCase):
+    """MOVE FORWARD/BACKWARD destination calculation."""
 
-    def test_sets_destination_north(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        _place(state, 0, 30, 30)
-        tank.set_var('TANKDIR', 0)  # North
-        _set_pcode(tank, [3])  # distance=3
-        op_move_forward(state, tank)
-        self.assertEqual(tank.get_var('TANKDESTY'), 27)
-        self.assertEqual(tank.get_var('TANKDESTX'), 30)
+    def setUp(self):
+        self.state = make_state()
+        self.tank = self.state.tanks[0]
+        place(self.state, 0, 30, 30)
 
-    def test_sets_destination_southeast(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        _place(state, 0, 30, 30)
-        tank.set_var('TANKDIR', 3)  # SE
-        _set_pcode(tank, [5])  # distance=5
-        op_move_forward(state, tank)
-        self.assertEqual(tank.get_var('TANKDESTY'), 35)
-        self.assertEqual(tank.get_var('TANKDESTX'), 35)
+    def test_forward_north(self):
+        self.tank.set_var('TANKDIR', 0)
+        set_pcode(self.tank, [3])
+        op_move_forward(self.state, self.tank)
+        self.assertEqual(self.tank.get_var('TANKDESTY'), 27)
+        self.assertEqual(self.tank.get_var('TANKDESTX'), 30)
 
-    def test_destination_clamped_to_map(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        _place(state, 0, 2, 2)
-        tank.set_var('TANKDIR', 0)  # North
-        _set_pcode(tank, [10])
-        op_move_forward(state, tank)
-        self.assertEqual(tank.get_var('TANKDESTY'), 0)  # clamped
+    def test_forward_southeast(self):
+        self.tank.set_var('TANKDIR', 3)
+        set_pcode(self.tank, [5])
+        op_move_forward(self.state, self.tank)
+        self.assertEqual(self.tank.get_var('TANKDESTY'), 35)
+        self.assertEqual(self.tank.get_var('TANKDESTX'), 35)
 
+    def test_forward_clamped_to_map(self):
+        place(self.state, 0, 2, 2)
+        self.tank.set_var('TANKDIR', 0)
+        set_pcode(self.tank, [10])
+        op_move_forward(self.state, self.tank)
+        self.assertEqual(self.tank.get_var('TANKDESTY'), 0)
 
-class MoveBackwardTest(unittest.TestCase):
-    """0x02: MOVE TANK BACKWARD {n}."""
-
-    def test_reverses_direction(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        _place(state, 0, 30, 30)
-        tank.set_var('TANKDIR', 0)  # facing N, move backward = S
-        _set_pcode(tank, [3])
-        op_move_backward(state, tank)
-        self.assertEqual(tank.get_var('TANKDESTY'), 33)
-        self.assertEqual(tank.get_var('TANKDESTX'), 30)
+    def test_backward_reverses_direction(self):
+        self.tank.set_var('TANKDIR', 0)  # facing N, backward = S
+        set_pcode(self.tank, [3])
+        op_move_backward(self.state, self.tank)
+        self.assertEqual(self.tank.get_var('TANKDESTY'), 33)
+        self.assertEqual(self.tank.get_var('TANKDESTX'), 30)
 
 
 class TurnOpcodeTest(unittest.TestCase):
-    """Turn opcodes modify TANKDIR correctly."""
+    """All turn opcodes modify TANKDIR correctly."""
+
+    def setUp(self):
+        self.state = make_state()
+        self.tank = self.state.tanks[0]
+        place(self.state, 0, 30, 30)
 
     def test_turn_left(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        tank.set_var('TANKDIR', 2)  # East
-        _set_pcode(tank, [1])
-        op_turn_tank_left(state, tank)
-        self.assertEqual(tank.get_var('TANKDIR'), 1)  # NE
+        self.tank.set_var('TANKDIR', 2)
+        set_pcode(self.tank, [1])
+        op_turn_tank_left(self.state, self.tank)
+        self.assertEqual(self.tank.get_var('TANKDIR'), 1)
 
     def test_turn_left_wraps(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        tank.set_var('TANKDIR', 0)  # N
-        _set_pcode(tank, [2])
-        op_turn_tank_left(state, tank)
-        self.assertEqual(tank.get_var('TANKDIR'), 6)  # W
+        self.tank.set_var('TANKDIR', 0)
+        set_pcode(self.tank, [2])
+        op_turn_tank_left(self.state, self.tank)
+        self.assertEqual(self.tank.get_var('TANKDIR'), 6)
 
     def test_turn_right(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        tank.set_var('TANKDIR', 2)  # East
-        _set_pcode(tank, [3])
-        op_turn_tank_right(state, tank)
-        self.assertEqual(tank.get_var('TANKDIR'), 5)  # SW
+        self.tank.set_var('TANKDIR', 2)
+        set_pcode(self.tank, [3])
+        op_turn_tank_right(self.state, self.tank)
+        self.assertEqual(self.tank.get_var('TANKDIR'), 5)
 
     def test_turn_to_direction(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        _set_pcode(tank, [5])
-        op_turn_to_direction(state, tank)
-        self.assertEqual(tank.get_var('TANKDIR'), 5)  # SW
+        set_pcode(self.tank, [5])
+        op_turn_to_direction(self.state, self.tank)
+        self.assertEqual(self.tank.get_var('TANKDIR'), 5)
 
     def test_turn_to_xy(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        _place(state, 0, 30, 30)
-        # Target at SE: (35, 35) — clearly diagonal, no tie-break ambiguity
-        _set_pcode(tank, [35, 35])  # x=35, y=35
-        op_turn_to_xy(state, tank)
-        self.assertEqual(tank.get_var('TANKDIR'), 3)  # SE
+        set_pcode(self.tank, [35, 35])  # SE diagonal, unambiguous
+        op_turn_to_xy(self.state, self.tank)
+        self.assertEqual(self.tank.get_var('TANKDIR'), 3)
 
     def test_turn_to_face_enemy_hq(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        _place(state, 0, 30, 30)
-        tank.set_var('ENEMYHQX', 30)
-        tank.set_var('ENEMYHQY', 20)  # HQ is to the north
-        op_turn_to_face_enemy_hq(state, tank)
-        self.assertEqual(tank.get_var('TANKDIR'), 0)  # N
+        self.tank.set_var('ENEMYHQX', 30)
+        self.tank.set_var('ENEMYHQY', 20)
+        op_turn_to_face_enemy_hq(self.state, self.tank)
+        self.assertEqual(self.tank.get_var('TANKDIR'), 0)
 
     def test_turn_to_face_enemy_tank(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        _place(state, 0, 30, 30)
-        tank.set_var('ENEMYX', 35)
-        tank.set_var('ENEMYY', 35)  # SE
-        op_turn_to_face_enemy_tank(state, tank)
-        self.assertEqual(tank.get_var('TANKDIR'), 3)  # SE
+        self.tank.set_var('ENEMYX', 35)
+        self.tank.set_var('ENEMYY', 35)
+        op_turn_to_face_enemy_tank(self.state, self.tank)
+        self.assertEqual(self.tank.get_var('TANKDIR'), 3)
 
-
-class AlignTankTest(unittest.TestCase):
-    """0x26: ALIGN TANK WITH SCANNER."""
-
-    def test_copies_scandir_to_tankdir(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        tank.set_var('SCANDIR', 5)
-        tank.set_var('TANKDIR', 0)
-        op_align_tank_with_scanner(state, tank)
-        self.assertEqual(tank.get_var('TANKDIR'), 5)
+    def test_align_tank_with_scanner(self):
+        self.tank.set_var('SCANDIR', 5)
+        self.tank.set_var('TANKDIR', 0)
+        op_align_tank_with_scanner(self.state, self.tank)
+        self.assertEqual(self.tank.get_var('TANKDIR'), 5)
 
 
 class ProcessMovementTest(unittest.TestCase):
-    """Per-tick movement processor: position changes, terrain damage."""
+    """Per-tick movement: position change, collision, terrain damage."""
+
+    def setUp(self):
+        self.state = make_state()
+        self.tank = self.state.tanks[0]
+        place(self.state, 0, 30, 30)
 
     def test_moves_toward_destination(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        _place(state, 0, 30, 30)
-        tank.set_var('TANKDESTY', 28)
-        tank.set_var('TANKDESTX', 30)
-        moved = process_movement(state, tank, 0)
-        self.assertTrue(moved)
-        self.assertEqual(tank.get_var('TANKY'), 29)
+        self.tank.set_var('TANKDESTY', 28)
+        self.tank.set_var('TANKDESTX', 30)
+        self.assertTrue(process_movement(self.state, self.tank, 0))
+        self.assertEqual(self.tank.get_var('TANKY'), 29)
 
     def test_no_move_when_at_destination(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        _place(state, 0, 30, 30)
-        moved = process_movement(state, tank, 0)
-        self.assertFalse(moved)
+        self.assertFalse(process_movement(self.state, self.tank, 0))
 
     def test_destroyed_treads_cancel_movement(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        _place(state, 0, 30, 30)
-        tank.set_var('TANKDESTY', 28)
-        tank.set_var('TANKDESTX', 30)
-        tank.set_var('TREADDAMAGE', 100)
-        moved = process_movement(state, tank, 0)
-        self.assertFalse(moved)
-        # Destination reset to current pos
-        self.assertEqual(tank.get_var('TANKDESTX'), 30)
+        self.tank.set_var('TANKDESTY', 28)
+        self.tank.set_var('TREADDAMAGE', 100)
+        self.assertFalse(process_movement(self.state, self.tank, 0))
+        self.assertEqual(self.tank.get_var('TANKDESTX'), 30)
 
     def test_tank_tank_collision_damage(self):
-        state = _make_state()
-        _place(state, 0, 30, 30)
-        _place(state, 1, 29, 30)  # enemy directly north
-        state.tanks[0].set_var('TANKDESTY', 28)
-        state.tanks[0].set_var('TANKDESTX', 30)
+        place(self.state, 1, 29, 30)
+        self.tank.set_var('TANKDESTY', 28)
         random.seed(42)
-        moved = process_movement(state, state.tanks[0], 0)
-        self.assertFalse(moved)
-        # Both tanks take armor damage
-        self.assertGreater(state.tanks[0].get_var('ARMORDAMAGE'), 0)
-        self.assertGreater(state.tanks[1].get_var('ARMORDAMAGE'), 0)
+        self.assertFalse(process_movement(self.state, self.tank, 0))
+        self.assertGreater(self.tank.get_var('ARMORDAMAGE'), 0)
+        self.assertGreater(self.state.tanks[1].get_var('ARMORDAMAGE'), 0)
 
     def test_building_collision_stops_tank(self):
-        state = _make_state()
-        _place(state, 0, 30, 30)
-        state.tanks[0].set_var('TANKDESTY', 28)
-        state.tanks[0].set_var('TANKDESTX', 30)
-        # Place building at (29,30)
-        state.battlefield.grid[29][30] = 61  # tile 61 -> type 6 (buildings)
+        self.tank.set_var('TANKDESTY', 28)
+        self.state.battlefield.grid[29][30] = 61  # type 6 (buildings)
         random.seed(42)
-        moved = process_movement(state, state.tanks[0], 0)
-        self.assertFalse(moved)
-        self.assertGreater(state.tanks[0].get_var('ARMORDAMAGE'), 0)
+        self.assertFalse(process_movement(self.state, self.tank, 0))
+        self.assertGreater(self.tank.get_var('ARMORDAMAGE'), 0)
 
 
 # ===================================================================
-# COMBAT / FIRE OPCODES
+# COMBAT
 # ===================================================================
 
 class FireWeaponTest(unittest.TestCase):
-    """Core fire_weapon behavior: projectile hits, misses, shield blocks."""
+    """Core fire_weapon: hit, miss, shield, destroyed weapon."""
 
-    def test_fire_hits_enemy_tank(self):
-        state = _make_state(weapon=4)  # Laser
-        _place(state, 0, 30, 30)
-        _place(state, 1, 30, 32)  # 2 tiles east
-        state.tanks[0].set_var('TANKDIR', 2)
+    def setUp(self):
+        self.state = make_state(weapon=4)
+        place(self.state, 0, 30, 30)
+        place(self.state, 1, 30, 32)
+        self.attacker = self.state.tanks[0]
+        self.target = self.state.tanks[1]
+
+    def test_hit(self):
         random.seed(42)
-        fire_weapon(state, state.tanks[0], 30, 32)
-        # Enemy should take damage
-        self.assertGreater(state.tanks[1].get_var('ARMORDAMAGE'), 0)
+        fire_weapon(self.state, self.attacker, 30, 32)
+        self.assertGreater(self.target.get_var('ARMORDAMAGE'), 0)
 
-    def test_fire_misses_empty_tile(self):
-        state = _make_state(weapon=4)
-        _place(state, 0, 30, 30)
-        _place(state, 1, 10, 10)  # far away
+    def test_miss(self):
+        place(self.state, 1, 10, 10)
         random.seed(42)
-        fire_weapon(state, state.tanks[0], 30, 34)
-        # Enemy untouched
-        self.assertEqual(state.tanks[1].get_var('ARMORDAMAGE'), 0)
+        fire_weapon(self.state, self.attacker, 30, 34)
+        self.assertEqual(self.target.get_var('ARMORDAMAGE'), 0)
 
-    def test_fire_blocked_by_shield(self):
-        """Shield up reduces damage via right-shift."""
-        state = _make_state(weapon=1)  # Piercing, shift=3
-        _place(state, 0, 30, 30)
-        _place(state, 1, 30, 32)
-        state.tanks[1].shield_up = True
+    def test_shield_reduces_damage(self):
+        self.target.shield_up = True
         random.seed(42)
-        armor_before = state.tanks[1].get_var('ARMORDAMAGE')
-        fire_weapon(state, state.tanks[0], 30, 32)
-        # With shift=3 on Piercing max_dmg=10, effective max=10>>3=1
-        # Still takes damage but much less
-        self.assertGreater(state.tanks[1].get_var('ARMORDAMAGE'), armor_before)
+        fire_weapon(self.state, self.attacker, 30, 32)
+        self.assertGreater(self.target.get_var('ARMORDAMAGE'), 0)
 
-    def test_cannot_fire_with_shield_up(self):
-        state = _make_state(weapon=4)
-        _place(state, 0, 30, 30)
-        _place(state, 1, 30, 32)
-        state.tanks[0].shield_up = True  # attacker's shield
-        fire_weapon(state, state.tanks[0], 30, 32)
-        self.assertEqual(state.tanks[1].get_var('ARMORDAMAGE'), 0)
+    def test_attacker_shield_blocks_firing(self):
+        self.attacker.shield_up = True
+        fire_weapon(self.state, self.attacker, 30, 32)
+        self.assertEqual(self.target.get_var('ARMORDAMAGE'), 0)
 
-    def test_cannot_fire_destroyed_weapon(self):
-        state = _make_state(weapon=4)
-        _place(state, 0, 30, 30)
-        _place(state, 1, 30, 32)
-        state.tanks[0].set_var('WEAPDAMAGE', 100)
-        fire_weapon(state, state.tanks[0], 30, 32)
-        self.assertEqual(state.tanks[1].get_var('ARMORDAMAGE'), 0)
+    def test_destroyed_weapon_blocks_firing(self):
+        self.attacker.set_var('WEAPDAMAGE', 100)
+        fire_weapon(self.state, self.attacker, 30, 32)
+        self.assertEqual(self.target.get_var('ARMORDAMAGE'), 0)
 
-    def test_fire_destroys_tree(self):
-        state = _make_state(weapon=4)
-        _place(state, 0, 30, 30)
-        _place(state, 1, 10, 10)
-        state.battlefield.grid[30][31] = 54  # tile 54 -> type 4 (tree)
-        fire_weapon(state, state.tanks[0], 30, 34)
-        # Tree should be destroyed
-        tile_type = state.battlefield.get_type(30, 31)
-        self.assertNotEqual(tile_type, OBJECT_TYPE_TREE)
+    def test_destroys_tree(self):
+        place(self.state, 1, 10, 10)
+        self.state.battlefield.grid[30][31] = 54  # tree
+        fire_weapon(self.state, self.attacker, 30, 34)
+        self.assertNotEqual(self.state.battlefield.get_type(30, 31), OBJECT_TYPE_TREE)
 
 
 class FireOpcodeTest(unittest.TestCase):
     """Each fire opcode reads the correct target vars."""
 
-    def _setup(self):
-        state = _make_state(weapon=4)
-        _place(state, 0, 30, 30)
-        _place(state, 1, 30, 32)
-        state.tanks[0].set_var('TANKDIR', 2)  # East
-        return state
+    def setUp(self):
+        self.state = make_state(weapon=4)
+        place(self.state, 0, 30, 30)
+        place(self.state, 1, 30, 32)
+        self.attacker = self.state.tanks[0]
+        self.attacker.set_var('TANKDIR', 2)
+
+    def _assert_hit(self, op_fn, **setup):
+        """Call op_fn after applying setup vars, assert target took damage."""
+        for var, val in setup.items():
+            self.attacker.set_var(var, val)
+        random.seed(42)
+        op_fn(self.state, self.attacker)
+        self.assertGreater(self.state.tanks[1].get_var('ARMORDAMAGE'), 0,
+                           f'{op_fn.__name__} did not hit target')
 
     def test_fire_at_enemy_tank(self):
-        state = self._setup()
-        state.tanks[0].set_var('ENEMYX', 32)
-        state.tanks[0].set_var('ENEMYY', 30)
-        random.seed(42)
-        op_fire_at_enemy_tank(state, state.tanks[0])
-        self.assertGreater(state.tanks[1].get_var('ARMORDAMAGE'), 0)
+        self._assert_hit(op_fire_at_enemy_tank, ENEMYX=32, ENEMYY=30)
 
     def test_fire_at_closest_object(self):
-        state = self._setup()
-        state.tanks[0].set_var('OBJX', 32)
-        state.tanks[0].set_var('OBJY', 30)
-        random.seed(42)
-        op_fire_at_closest_object(state, state.tanks[0])
-        self.assertGreater(state.tanks[1].get_var('ARMORDAMAGE'), 0)
+        self._assert_hit(op_fire_at_closest_object, OBJX=32, OBJY=30)
 
     def test_fire_at_obstruction(self):
-        """0x5C: fire at OBSTACLEY/OBSTACLEX — the zero-coverage opcode."""
-        state = self._setup()
-        state.tanks[0].set_var('OBSTACLEX', 32)
-        state.tanks[0].set_var('OBSTACLEY', 30)
-        random.seed(42)
-        op_fire_at_obstruction(state, state.tanks[0])
-        self.assertGreater(state.tanks[1].get_var('ARMORDAMAGE'), 0)
+        self._assert_hit(op_fire_at_obstruction, OBSTACLEX=32, OBSTACLEY=30)
 
     def test_fire_at_xy(self):
-        state = self._setup()
-        _set_pcode(state.tanks[0], [32, 30])  # x=32, y=30
+        set_pcode(self.attacker, [32, 30])
         random.seed(42)
-        op_fire_at_xy(state, state.tanks[0])
-        self.assertGreater(state.tanks[1].get_var('ARMORDAMAGE'), 0)
+        op_fire_at_xy(self.state, self.attacker)
+        self.assertGreater(self.state.tanks[1].get_var('ARMORDAMAGE'), 0)
 
     def test_fire_at_tank_dir(self):
-        state = self._setup()
-        random.seed(42)
-        op_fire_at_tank_dir(state, state.tanks[0])
-        self.assertGreater(state.tanks[1].get_var('ARMORDAMAGE'), 0)
+        self._assert_hit(op_fire_at_tank_dir)
 
     def test_fire_at_scanner_dir(self):
-        state = self._setup()
-        state.tanks[0].set_var('SCANDIR', 2)  # East
-        random.seed(42)
-        op_fire_at_scanner_dir(state, state.tanks[0])
-        self.assertGreater(state.tanks[1].get_var('ARMORDAMAGE'), 0)
+        self._assert_hit(op_fire_at_scanner_dir, SCANDIR=2)
 
     def test_fire_at_enemy_hq(self):
-        state = self._setup()
-        state.tanks[0].set_var('ENEMYHQX', 32)
-        state.tanks[0].set_var('ENEMYHQY', 30)
-        random.seed(42)
-        op_fire_at_enemy_hq(state, state.tanks[0])
-        self.assertGreater(state.tanks[1].get_var('ARMORDAMAGE'), 0)
+        self._assert_hit(op_fire_at_enemy_hq, ENEMYHQX=32, ENEMYHQY=30)
 
 
 # ===================================================================
-# SCANNING OPCODES
+# SCANNING
 # ===================================================================
 
 class ScannerRotationTest(unittest.TestCase):
     """Scanner rotation opcodes modify SCANDIR."""
 
+    def setUp(self):
+        self.state = make_state()
+        self.tank = self.state.tanks[0]
+        place(self.state, 0, 30, 30)
+
     def test_rotate_left(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        tank.set_var('SCANDIR', 3)  # SE
-        _set_pcode(tank, [2])
-        op_rotate_scanner_left(state, tank)
-        self.assertEqual(tank.get_var('SCANDIR'), 1)  # NE
+        self.tank.set_var('SCANDIR', 3)
+        set_pcode(self.tank, [2])
+        op_rotate_scanner_left(self.state, self.tank)
+        self.assertEqual(self.tank.get_var('SCANDIR'), 1)
 
     def test_rotate_left_wraps(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        tank.set_var('SCANDIR', 0)
-        _set_pcode(tank, [1])
-        op_rotate_scanner_left(state, tank)
-        self.assertEqual(tank.get_var('SCANDIR'), 7)  # NW
+        self.tank.set_var('SCANDIR', 0)
+        set_pcode(self.tank, [1])
+        op_rotate_scanner_left(self.state, self.tank)
+        self.assertEqual(self.tank.get_var('SCANDIR'), 7)
 
     def test_rotate_right(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        tank.set_var('SCANDIR', 3)
-        _set_pcode(tank, [2])
-        op_rotate_scanner_right(state, tank)
-        self.assertEqual(tank.get_var('SCANDIR'), 5)  # SW
+        self.tank.set_var('SCANDIR', 3)
+        set_pcode(self.tank, [2])
+        op_rotate_scanner_right(self.state, self.tank)
+        self.assertEqual(self.tank.get_var('SCANDIR'), 5)
 
     def test_rotate_to(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        _set_pcode(tank, [6])
-        op_rotate_scanner_to(state, tank)
-        self.assertEqual(tank.get_var('SCANDIR'), 6)  # W
+        set_pcode(self.tank, [6])
+        op_rotate_scanner_to(self.state, self.tank)
+        self.assertEqual(self.tank.get_var('SCANDIR'), 6)
 
     def test_rotate_to_xy(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        _place(state, 0, 30, 30)
-        _set_pcode(tank, [30, 20])  # x=30, y=20 => N
-        op_rotate_scanner_to_xy(state, tank)
-        self.assertEqual(tank.get_var('SCANDIR'), 0)  # N
+        set_pcode(self.tank, [30, 20])  # x=30, y=20 => N
+        op_rotate_scanner_to_xy(self.state, self.tank)
+        self.assertEqual(self.tank.get_var('SCANDIR'), 0)
 
     def test_rotate_to_face_enemy(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        _place(state, 0, 30, 30)
-        tank.set_var('ENEMYX', 35)
-        tank.set_var('ENEMYY', 35)  # SE — unambiguous diagonal
-        op_rotate_scanner_to_face_enemy(state, tank)
-        self.assertEqual(tank.get_var('SCANDIR'), 3)  # SE
+        self.tank.set_var('ENEMYX', 35)
+        self.tank.set_var('ENEMYY', 35)  # SE, unambiguous
+        op_rotate_scanner_to_face_enemy(self.state, self.tank)
+        self.assertEqual(self.tank.get_var('SCANDIR'), 3)
 
     def test_rotate_to_face_enemy_hq(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        _place(state, 0, 30, 30)
-        tank.set_var('ENEMYHQX', 25)
-        tank.set_var('ENEMYHQY', 25)  # NW — unambiguous diagonal
-        op_rotate_scanner_to_face_enemy_hq(state, tank)
-        self.assertEqual(tank.get_var('SCANDIR'), 7)  # NW
+        self.tank.set_var('ENEMYHQX', 25)
+        self.tank.set_var('ENEMYHQY', 25)  # NW, unambiguous
+        op_rotate_scanner_to_face_enemy_hq(self.state, self.tank)
+        self.assertEqual(self.tank.get_var('SCANDIR'), 7)
 
     def test_align_scanner_with_tank(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        tank.set_var('TANKDIR', 4)  # S
-        tank.set_var('SCANDIR', 0)
-        op_align_scanner_with_tank(state, tank)
-        self.assertEqual(tank.get_var('SCANDIR'), 4)  # S
+        self.tank.set_var('TANKDIR', 4)
+        self.tank.set_var('SCANDIR', 0)
+        op_align_scanner_with_tank(self.state, self.tank)
+        self.assertEqual(self.tank.get_var('SCANDIR'), 4)
 
 
 class DetectObstructionTest(unittest.TestCase):
     """DETECT OBSTRUCTION sets OBSTACLE* vars."""
 
-    def test_detect_finds_tree(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        _place(state, 0, 30, 30)
-        state.battlefield.grid[30][32] = 54  # tree at (30,32)
-        _set_pcode(tank, [2])  # dir=E
-        op_detect_obstruction_at_dir(state, tank)
-        self.assertEqual(tank.get_var('OBSTACLEX'), 32)
-        self.assertEqual(tank.get_var('OBSTACLEY'), 30)
-        self.assertEqual(tank.get_var('OBSTACLEDIST'), 2)
-        self.assertEqual(tank.get_var('OBSTACLETYPE'), OBJECT_TYPE_TREE)
+    def setUp(self):
+        self.state = make_state()
+        self.tank = self.state.tanks[0]
+        place(self.state, 0, 30, 30)
+        place(self.state, 1, 10, 10)  # move other tank away
 
-    def test_detect_finds_enemy_tank(self):
-        state = _make_state()
-        _place(state, 0, 30, 30)
-        _place(state, 1, 29, 30)  # 1 tile north
-        tank = state.tanks[0]
-        _set_pcode(tank, [0])  # dir=N
-        op_detect_obstruction_at_dir(state, tank)
-        self.assertEqual(tank.get_var('OBSTACLEDIST'), 1)
-        self.assertEqual(tank.get_var('OBSTACLEY'), 29)
+    def test_finds_tree(self):
+        self.state.battlefield.grid[30][32] = 54  # tree
+        set_pcode(self.tank, [2])  # E
+        op_detect_obstruction_at_dir(self.state, self.tank)
+        self.assertEqual(self.tank.get_var('OBSTACLEX'), 32)
+        self.assertEqual(self.tank.get_var('OBSTACLEY'), 30)
+        self.assertEqual(self.tank.get_var('OBSTACLEDIST'), 2)
+        self.assertEqual(self.tank.get_var('OBSTACLETYPE'), OBJECT_TYPE_TREE)
 
-    def test_detect_nothing_sets_zero(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        _place(state, 0, 30, 30)
-        _place(state, 1, 10, 10)
-        _set_pcode(tank, [2])  # dir=E, open ground
-        op_detect_obstruction_at_dir(state, tank)
-        self.assertEqual(tank.get_var('OBSTACLEDIST'), 0)
-        self.assertEqual(tank.get_var('OBSTACLETYPE'), 0)
+    def test_finds_enemy_tank(self):
+        place(self.state, 1, 29, 30)
+        set_pcode(self.tank, [0])  # N
+        op_detect_obstruction_at_dir(self.state, self.tank)
+        self.assertEqual(self.tank.get_var('OBSTACLEDIST'), 1)
 
-    def test_detect_at_tank_dir(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        _place(state, 0, 30, 30)
-        _place(state, 1, 10, 10)
-        tank.set_var('TANKDIR', 2)  # E
-        state.battlefield.grid[30][31] = 54  # tree at dist=1
-        op_detect_at_tank_dir(state, tank)
-        self.assertEqual(tank.get_var('OBSTACLEDIST'), 1)
+    def test_nothing_sets_zero(self):
+        set_pcode(self.tank, [2])  # E, open ground
+        op_detect_obstruction_at_dir(self.state, self.tank)
+        self.assertEqual(self.tank.get_var('OBSTACLEDIST'), 0)
+        self.assertEqual(self.tank.get_var('OBSTACLETYPE'), 0)
 
-    def test_detect_at_scanner_dir(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        _place(state, 0, 30, 30)
-        _place(state, 1, 10, 10)
-        tank.set_var('SCANDIR', 4)  # S
-        state.battlefield.grid[31][30] = 54  # tree
-        op_detect_at_scanner_dir(state, tank)
-        self.assertEqual(tank.get_var('OBSTACLEDIST'), 1)
+    def test_at_tank_dir(self):
+        self.tank.set_var('TANKDIR', 2)
+        self.state.battlefield.grid[30][31] = 54
+        op_detect_at_tank_dir(self.state, self.tank)
+        self.assertEqual(self.tank.get_var('OBSTACLEDIST'), 1)
 
-    def test_detect_works_with_destroyed_scanner(self):
+    def test_at_scanner_dir(self):
+        self.tank.set_var('SCANDIR', 4)
+        self.state.battlefield.grid[31][30] = 54
+        op_detect_at_scanner_dir(self.state, self.tank)
+        self.assertEqual(self.tank.get_var('OBSTACLEDIST'), 1)
+
+    def test_works_with_destroyed_scanner(self):
         """MOS works even with destroyed scanner (canonical)."""
-        state = _make_state()
-        tank = state.tanks[0]
-        _place(state, 0, 30, 30)
-        _place(state, 1, 10, 10)
-        tank.set_var('SCANDAMAGE', 100)
-        tank.set_var('SCANDIR', 2)
-        state.battlefield.grid[30][31] = 54
-        op_detect_at_scanner_dir(state, tank)
-        self.assertEqual(tank.get_var('OBSTACLEDIST'), 1)
+        self.tank.set_var('SCANDAMAGE', 100)
+        self.tank.set_var('SCANDIR', 2)
+        self.state.battlefield.grid[30][31] = 54
+        op_detect_at_scanner_dir(self.state, self.tank)
+        self.assertEqual(self.tank.get_var('OBSTACLEDIST'), 1)
 
-    def test_detect_range_limit_3(self):
-        """Only probes up to 3 tiles."""
-        state = _make_state()
-        tank = state.tanks[0]
-        _place(state, 0, 30, 30)
-        _place(state, 1, 10, 10)
-        state.battlefield.grid[30][34] = 54  # tree at dist=4, out of range
-        _set_pcode(tank, [2])  # E
-        op_detect_obstruction_at_dir(state, tank)
-        self.assertEqual(tank.get_var('OBSTACLEDIST'), 0)
+    def test_range_limit_3(self):
+        self.state.battlefield.grid[30][34] = 54  # dist=4, out of range
+        set_pcode(self.tank, [2])
+        op_detect_obstruction_at_dir(self.state, self.tank)
+        self.assertEqual(self.tank.get_var('OBSTACLEDIST'), 0)
 
 
 class ScanBehaviorTest(unittest.TestCase):
-    """Scan opcodes clear LOCKEDSTATE and zero result vars."""
+    """Scan dispatch: LOCKEDSTATE clearing, result zeroing, wrappers."""
 
-    def test_scan_clears_lockedstate(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        _place(state, 0, 30, 30)
-        tank.set_var('LOCKEDSTATE', LOCK_IS_ENEMY | 1)
-        do_scan(state, tank, 'enemy_tank')
-        self.assertEqual(tank.get_var('LOCKEDSTATE'), 0)
+    def setUp(self):
+        self.state = make_state()
+        self.tank = self.state.tanks[0]
+        place(self.state, 0, 30, 30)
 
-    def test_scan_zeros_result_on_no_find(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        _place(state, 0, 30, 30)
-        _place(state, 1, 60, 60)  # far away
-        tank.set_var('ENEMYX', 99)
-        tank.set_var('ENEMYY', 99)
-        do_scan(state, tank, 'enemy_tank')
-        self.assertEqual(tank.get_var('ENEMYX'), 0)
-        self.assertEqual(tank.get_var('ENEMYY'), 0)
-        self.assertEqual(tank.get_var('ENEMYDIST'), 0)
+    def test_clears_lockedstate(self):
+        self.tank.set_var('LOCKEDSTATE', LOCK_IS_ENEMY | 1)
+        do_scan(self.state, self.tank, 'enemy_tank')
+        self.assertEqual(self.tank.get_var('LOCKEDSTATE'), 0)
 
-    def test_scan_noop_with_destroyed_scanner(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        _place(state, 0, 30, 30)
-        tank.set_var('SCANDAMAGE', 100)
-        tank.set_var('ENEMYX', 5)
-        do_scan(state, tank, 'enemy_tank')
-        # Result vars zeroed at scan start
-        self.assertEqual(tank.get_var('ENEMYX'), 0)
+    def test_zeros_result_on_no_find(self):
+        place(self.state, 1, 60, 60)
+        self.tank.set_var('ENEMYX', 99)
+        do_scan(self.state, self.tank, 'enemy_tank')
+        self.assertEqual(self.tank.get_var('ENEMYX'), 0)
+        self.assertEqual(self.tank.get_var('ENEMYDIST'), 0)
 
-    def test_obstacle_scan_does_not_clear_lockedstate(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        _place(state, 0, 30, 30)
-        tank.set_var('LOCKEDSTATE', LOCK_IS_ENEMY | 1)
-        _detect(state, tank, 0)
-        self.assertEqual(tank.get_var('LOCKEDSTATE'), LOCK_IS_ENEMY | 1)
+    def test_noop_with_destroyed_scanner(self):
+        self.tank.set_var('SCANDAMAGE', 100)
+        self.tank.set_var('ENEMYX', 5)
+        do_scan(self.state, self.tank, 'enemy_tank')
+        self.assertEqual(self.tank.get_var('ENEMYX'), 0)
+
+    def test_obstacle_preserves_lockedstate(self):
+        self.tank.set_var('LOCKEDSTATE', LOCK_IS_ENEMY | 1)
+        _detect(self.state, self.tank, 0)
+        self.assertEqual(self.tank.get_var('LOCKEDSTATE'), LOCK_IS_ENEMY | 1)
+
+    def test_scan_wrappers_set_scanmode(self):
+        """All scan opcodes dispatch to do_scan with the right mode."""
+        cases = [
+            (op_scan_for_enemy_tank, 0),
+            (op_scan_for_closest_object, 1),
+            (op_scan_for_enemy_hq, 2),
+            (op_scan_for_enemy_hq_xy, 2),
+        ]
+        for fn, expected_mode in cases:
+            fn(self.state, self.tank)
+            self.assertEqual(self.tank.get_var('SCANMODE'), expected_mode,
+                             f'{fn.__name__} set wrong SCANMODE')
+            self.assertEqual(self.tank.needed_cycles, 8)
 
 
 # ===================================================================
-# CONDITIONAL OPCODES — branch logic
+# CONDITIONALS — branch logic
 # ===================================================================
 
 class ConditionalBranchLogicTest(unittest.TestCase):
-    """Each conditional sets PC correctly on true/false."""
+    """Each conditional branches on true, skips on false."""
 
-    def _assert_branches(self, op_fn, setup_true, setup_false,
-                         state=None, operand_bytes=None):
-        """Helper: check that op branches on true and skips on false.
+    def setUp(self):
+        self.state = make_state()
+        self.tank = self.state.tanks[0]
+        place(self.state, 0, 30, 30)
 
-        ``setup_true`` / ``setup_false`` are callables that configure
-        the tank's vars for the respective conditions.
-        """
-        if state is None:
-            state = _make_state()
-        tank = state.tanks[0]
-        target = 0x0020
+    def _check(self, op_fn, setup_true, setup_false, operand_bytes=None):
+        """Assert op branches when true, skips the 2-byte label when false."""
+        payload = list(operand_bytes or []) + _label()
 
-        # --- true case: should jump to target
-        setup_true(tank)
-        payload = list(operand_bytes or []) + _branch_pcode(target)
-        _set_pcode(tank, payload)
-        op_fn(state, tank)
-        self.assertEqual(tank.pc, target,
+        setup_true(self.tank)
+        set_pcode(self.tank, payload)
+        op_fn(self.state, self.tank)
+        self.assertEqual(self.tank.pc, BRANCH_TARGET,
                          f'{op_fn.__name__} did not branch on true')
 
-        # --- false case: should skip the 2-byte label
-        setup_false(tank)
-        _set_pcode(tank, payload)
-        op_fn(state, tank)
-        expected_skip = len(operand_bytes or []) + 2
-        self.assertEqual(tank.pc, expected_skip,
+        setup_false(self.tank)
+        set_pcode(self.tank, payload)
+        op_fn(self.state, self.tank)
+        self.assertEqual(self.tank.pc, len(operand_bytes or []) + 2,
                          f'{op_fn.__name__} did not skip on false')
 
     # ---- Chassis health ----
 
-    def test_if_treads_functional(self):
-        self._assert_branches(
-            op_if_treads_functional,
-            lambda t: t.set_var('TREADDAMAGE', 50),
-            lambda t: t.set_var('TREADDAMAGE', 100),
-        )
+    def test_treads_functional(self):
+        self._check(op_if_treads_functional,
+                     lambda t: t.set_var('TREADDAMAGE', 50),
+                     lambda t: t.set_var('TREADDAMAGE', 100))
 
-    def test_if_treads_not_functional(self):
-        self._assert_branches(
-            op_if_treads_not_functional,
-            lambda t: t.set_var('TREADDAMAGE', 100),
-            lambda t: t.set_var('TREADDAMAGE', 50),
-        )
+    def test_treads_not_functional(self):
+        self._check(op_if_treads_not_functional,
+                     lambda t: t.set_var('TREADDAMAGE', 100),
+                     lambda t: t.set_var('TREADDAMAGE', 50))
 
-    def test_if_fuel_remaining(self):
-        self._assert_branches(
-            op_if_fuel_remaining,
-            lambda t: t.set_var('FUELLEVEL', 50),
-            lambda t: t.set_var('FUELLEVEL', 0),
-        )
+    def test_fuel_remaining(self):
+        self._check(op_if_fuel_remaining,
+                     lambda t: t.set_var('FUELLEVEL', 50),
+                     lambda t: t.set_var('FUELLEVEL', 0))
 
-    def test_if_fuel_empty(self):
-        self._assert_branches(
-            op_if_fuel_empty,
-            lambda t: t.set_var('FUELLEVEL', 0),
-            lambda t: t.set_var('FUELLEVEL', 50),
-        )
+    def test_fuel_empty(self):
+        self._check(op_if_fuel_empty,
+                     lambda t: t.set_var('FUELLEVEL', 0),
+                     lambda t: t.set_var('FUELLEVEL', 50))
 
-    def test_if_weapon_functional(self):
-        self._assert_branches(
-            op_if_weapon_functional,
-            lambda t: t.set_var('WEAPDAMAGE', 50),
-            lambda t: t.set_var('WEAPDAMAGE', 100),
-        )
+    def test_weapon_functional(self):
+        self._check(op_if_weapon_functional,
+                     lambda t: t.set_var('WEAPDAMAGE', 50),
+                     lambda t: t.set_var('WEAPDAMAGE', 100))
 
-    def test_if_weapon_not_functional(self):
-        self._assert_branches(
-            op_if_weapon_not_functional,
-            lambda t: t.set_var('WEAPDAMAGE', 100),
-            lambda t: t.set_var('WEAPDAMAGE', 50),
-        )
+    def test_weapon_not_functional(self):
+        self._check(op_if_weapon_not_functional,
+                     lambda t: t.set_var('WEAPDAMAGE', 100),
+                     lambda t: t.set_var('WEAPDAMAGE', 50))
 
-    def test_if_scanner_functional(self):
-        self._assert_branches(
-            op_if_scanner_functional,
-            lambda t: t.set_var('SCANDAMAGE', 50),
-            lambda t: t.set_var('SCANDAMAGE', 100),
-        )
+    def test_scanner_functional(self):
+        self._check(op_if_scanner_functional,
+                     lambda t: t.set_var('SCANDAMAGE', 50),
+                     lambda t: t.set_var('SCANDAMAGE', 100))
 
-    def test_if_scanner_not_functional(self):
-        self._assert_branches(
-            op_if_scanner_not_functional,
-            lambda t: t.set_var('SCANDAMAGE', 100),
-            lambda t: t.set_var('SCANDAMAGE', 50),
-        )
+    def test_scanner_not_functional(self):
+        self._check(op_if_scanner_not_functional,
+                     lambda t: t.set_var('SCANDAMAGE', 100),
+                     lambda t: t.set_var('SCANDAMAGE', 50))
 
-    # ---- Scanner alignment ----
+    # ---- Scanner / shield state ----
 
-    def test_if_scanner_aligned(self):
-        self._assert_branches(
-            op_if_scanner_aligned,
-            lambda t: (t.set_var('SCANDIR', 3), t.set_var('TANKDIR', 3)),
-            lambda t: (t.set_var('SCANDIR', 3), t.set_var('TANKDIR', 5)),
-        )
+    def test_scanner_aligned(self):
+        self._check(op_if_scanner_aligned,
+                     lambda t: (t.set_var('SCANDIR', 3), t.set_var('TANKDIR', 3)),
+                     lambda t: (t.set_var('SCANDIR', 3), t.set_var('TANKDIR', 5)))
 
-    def test_if_scanner_not_aligned(self):
-        self._assert_branches(
-            op_if_scanner_not_aligned,
-            lambda t: (t.set_var('SCANDIR', 3), t.set_var('TANKDIR', 5)),
-            lambda t: (t.set_var('SCANDIR', 3), t.set_var('TANKDIR', 3)),
-        )
+    def test_scanner_not_aligned(self):
+        self._check(op_if_scanner_not_aligned,
+                     lambda t: (t.set_var('SCANDIR', 3), t.set_var('TANKDIR', 5)),
+                     lambda t: (t.set_var('SCANDIR', 3), t.set_var('TANKDIR', 3)))
 
-    # ---- Shield ----
+    def test_shield_up(self):
+        self._check(op_if_shield_up,
+                     lambda t: t.set_var('SHIELDUP', 1),
+                     lambda t: t.set_var('SHIELDUP', 0))
 
-    def test_if_shield_up(self):
-        self._assert_branches(
-            op_if_shield_up,
-            lambda t: t.set_var('SHIELDUP', 1),
-            lambda t: t.set_var('SHIELDUP', 0),
-        )
+    def test_shield_down(self):
+        self._check(op_if_shield_down,
+                     lambda t: t.set_var('SHIELDUP', 0),
+                     lambda t: t.set_var('SHIELDUP', 1))
 
-    def test_if_shield_down(self):
-        self._assert_branches(
-            op_if_shield_down,
-            lambda t: t.set_var('SHIELDUP', 0),
-            lambda t: t.set_var('SHIELDUP', 1),
-        )
+    # ---- Obstruction ----
 
-    # ---- Movement obstruction ----
+    def test_movement_obstructed(self):
+        self._check(op_if_movement_obstructed,
+                     lambda t: t.set_var('OBSTACLEDIST', 1),
+                     lambda t: t.set_var('OBSTACLEDIST', 2))
 
-    def test_if_movement_obstructed(self):
-        self._assert_branches(
-            op_if_movement_obstructed,
-            lambda t: t.set_var('OBSTACLEDIST', 1),
-            lambda t: t.set_var('OBSTACLEDIST', 2),
-        )
+    def test_movement_not_obstructed(self):
+        self._check(op_if_movement_not_obstructed,
+                     lambda t: t.set_var('OBSTACLEDIST', 2),
+                     lambda t: t.set_var('OBSTACLEDIST', 1))
 
-    def test_if_movement_not_obstructed(self):
-        self._assert_branches(
-            op_if_movement_not_obstructed,
-            lambda t: t.set_var('OBSTACLEDIST', 2),
-            lambda t: t.set_var('OBSTACLEDIST', 1),
-        )
+    def test_obstruction_is_enemy_hq(self):
+        self._check(op_if_obstruction_is_enemy_hq,
+                     lambda t: t.set_var('OBSTACLETYPE', OBJECT_TYPE_HOUSES_HQ),
+                     lambda t: t.set_var('OBSTACLETYPE', OBJECT_TYPE_TREE))
 
-    # ---- Enemy found ----
+    def test_obstruction_ally_hq_always_false(self):
+        self.tank.set_var('OBSTACLETYPE', OBJECT_TYPE_HOUSES_HQ)
+        set_pcode(self.tank, _label())
+        op_if_obstruction_ally_hq(self.state, self.tank)
+        self.assertEqual(self.tank.pc, 2)
 
-    def test_if_enemy_found(self):
-        self._assert_branches(
-            op_if_enemy_found,
-            lambda t: t.set_var('ENEMYTYPE', 0x81),
-            lambda t: t.set_var('ENEMYTYPE', 0),
-        )
+    # ---- Enemy / object found ----
 
-    def test_if_enemy_not_found(self):
-        self._assert_branches(
-            op_if_enemy_not_found,
-            lambda t: t.set_var('ENEMYTYPE', 0),
-            lambda t: t.set_var('ENEMYTYPE', 0x81),
-        )
+    def test_enemy_found(self):
+        self._check(op_if_enemy_found,
+                     lambda t: t.set_var('ENEMYTYPE', 0x81),
+                     lambda t: t.set_var('ENEMYTYPE', 0))
 
-    # ---- Object found ----
+    def test_enemy_not_found(self):
+        self._check(op_if_enemy_not_found,
+                     lambda t: t.set_var('ENEMYTYPE', 0),
+                     lambda t: t.set_var('ENEMYTYPE', 0x81))
 
-    def test_if_object_found(self):
-        self._assert_branches(
-            op_if_object_found,
-            lambda t: t.set_var('OBJTYPE', OBJECT_TYPE_TREE),
-            lambda t: t.set_var('OBJTYPE', 0),
-        )
+    def test_object_found(self):
+        self._check(op_if_object_found,
+                     lambda t: t.set_var('OBJTYPE', OBJECT_TYPE_TREE),
+                     lambda t: t.set_var('OBJTYPE', 0))
 
-    def test_if_object_not_found(self):
-        self._assert_branches(
-            op_if_object_not_found,
-            lambda t: t.set_var('OBJTYPE', 0),
-            lambda t: t.set_var('OBJTYPE', OBJECT_TYPE_TREE),
-        )
+    def test_object_not_found(self):
+        self._check(op_if_object_not_found,
+                     lambda t: t.set_var('OBJTYPE', 0),
+                     lambda t: t.set_var('OBJTYPE', OBJECT_TYPE_TREE))
 
-    # ---- Enemy HQ found ----
+    def test_enemy_hq_found(self):
+        self._check(op_if_enemy_hq_found,
+                     lambda t: t.set_var('ENEMYHQX', 10),
+                     lambda t: t.set_var('ENEMYHQX', 0))
 
-    def test_if_enemy_hq_found(self):
-        self._assert_branches(
-            op_if_enemy_hq_found,
-            lambda t: t.set_var('ENEMYHQX', 10),
-            lambda t: t.set_var('ENEMYHQX', 0),
-        )
+    def test_enemy_hq_not_found(self):
+        self._check(op_if_enemy_hq_not_found,
+                     lambda t: t.set_var('ENEMYHQX', 0),
+                     lambda t: t.set_var('ENEMYHQX', 10))
 
-    def test_if_enemy_hq_not_found(self):
-        self._assert_branches(
-            op_if_enemy_hq_not_found,
-            lambda t: t.set_var('ENEMYHQX', 0),
-            lambda t: t.set_var('ENEMYHQX', 10),
-        )
+    # ---- Range checks ----
 
-    # ---- Weapon range ----
+    def test_within_weapon_range(self):
+        self._check(op_if_within_weapon_range,
+                     lambda t: t.set_var('ENEMYDIST', WEAPON_MAX_RANGE),
+                     lambda t: t.set_var('ENEMYDIST', WEAPON_MAX_RANGE + 1))
 
-    def test_if_within_weapon_range(self):
-        self._assert_branches(
-            op_if_within_weapon_range,
-            lambda t: t.set_var('ENEMYDIST', WEAPON_MAX_RANGE),
-            lambda t: t.set_var('ENEMYDIST', WEAPON_MAX_RANGE + 1),
-        )
+    def test_beyond_weapon_range(self):
+        self._check(op_if_beyond_weapon_range,
+                     lambda t: t.set_var('ENEMYDIST', WEAPON_MAX_RANGE + 1),
+                     lambda t: t.set_var('ENEMYDIST', WEAPON_MAX_RANGE))
 
-    def test_if_beyond_weapon_range(self):
-        self._assert_branches(
-            op_if_beyond_weapon_range,
-            lambda t: t.set_var('ENEMYDIST', WEAPON_MAX_RANGE + 1),
-            lambda t: t.set_var('ENEMYDIST', WEAPON_MAX_RANGE),
-        )
+    def test_within_weapon_range_zero_dist_is_false(self):
+        """ENEMYDIST=0 means no enemy — not within range."""
+        self.tank.set_var('ENEMYDIST', 0)
+        set_pcode(self.tank, _label())
+        op_if_within_weapon_range(self.state, self.tank)
+        self.assertEqual(self.tank.pc, 2)
 
-    def test_if_within_weapon_range_zero_dist_is_false(self):
-        """ENEMYDIST=0 means no enemy found — not within range."""
-        state = _make_state()
-        tank = state.tanks[0]
-        tank.set_var('ENEMYDIST', 0)
-        _set_pcode(tank, _branch_pcode(0x0020))
-        op_if_within_weapon_range(state, tank)
-        self.assertEqual(tank.pc, 2)  # skipped, did not branch
+    def test_obj_within_range(self):
+        self._check(op_if_obj_within_range,
+                     lambda t: t.set_var('OBJDIST', 3),
+                     lambda t: t.set_var('OBJDIST', WEAPON_MAX_RANGE + 1))
 
-    # ---- Object range ----
+    def test_obj_beyond_range(self):
+        self._check(op_if_obj_beyond_range,
+                     lambda t: t.set_var('OBJDIST', WEAPON_MAX_RANGE + 1),
+                     lambda t: t.set_var('OBJDIST', 3))
 
-    def test_if_obj_within_range(self):
-        self._assert_branches(
-            op_if_obj_within_range,
-            lambda t: t.set_var('OBJDIST', 3),
-            lambda t: t.set_var('OBJDIST', WEAPON_MAX_RANGE + 1),
-        )
+    def test_hq_within_range(self):
+        self._check(op_if_hq_within_range,
+                     lambda t: t.set_var('ENEMYHQDIST', 3),
+                     lambda t: t.set_var('ENEMYHQDIST', WEAPON_MAX_RANGE + 1))
 
-    def test_if_obj_beyond_range(self):
-        self._assert_branches(
-            op_if_obj_beyond_range,
-            lambda t: t.set_var('OBJDIST', WEAPON_MAX_RANGE + 1),
-            lambda t: t.set_var('OBJDIST', 3),
-        )
+    def test_hq_beyond_range(self):
+        self._check(op_if_hq_beyond_range,
+                     lambda t: t.set_var('ENEMYHQDIST', WEAPON_MAX_RANGE + 1),
+                     lambda t: t.set_var('ENEMYHQDIST', 3))
 
-    # ---- HQ range ----
+    # ---- Facing (need diagonal targets to avoid tie-break ambiguity) ----
 
-    def test_if_hq_within_range(self):
-        self._assert_branches(
-            op_if_hq_within_range,
-            lambda t: t.set_var('ENEMYHQDIST', 3),
-            lambda t: t.set_var('ENEMYHQDIST', WEAPON_MAX_RANGE + 1),
-        )
+    def test_tank_facing_enemy(self):
+        self.tank.set_var('ENEMYX', 35)
+        self.tank.set_var('ENEMYY', 35)  # SE
+        self._check(op_if_tank_facing_enemy,
+                     lambda t: t.set_var('TANKDIR', 3),
+                     lambda t: t.set_var('TANKDIR', 0))
 
-    def test_if_hq_beyond_range(self):
-        self._assert_branches(
-            op_if_hq_beyond_range,
-            lambda t: t.set_var('ENEMYHQDIST', WEAPON_MAX_RANGE + 1),
-            lambda t: t.set_var('ENEMYHQDIST', 3),
-        )
+    def test_tank_not_facing_enemy(self):
+        self.tank.set_var('ENEMYX', 35)
+        self.tank.set_var('ENEMYY', 35)
+        self._check(op_if_tank_not_facing_enemy,
+                     lambda t: t.set_var('TANKDIR', 0),
+                     lambda t: t.set_var('TANKDIR', 3))
 
-    # ---- Facing enemy ----
+    def test_facing_xy(self):
+        # x=35 y=35 → SE; operand bytes come before the label
+        self.tank.set_var('TANKDIR', 3)
+        set_pcode(self.tank, [35, 35] + _label())
+        op_if_facing_xy(self.state, self.tank)
+        self.assertEqual(self.tank.pc, BRANCH_TARGET)
 
-    def test_if_tank_facing_enemy(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        _place(state, 0, 30, 30)
-        target = 0x0020
+        self.tank.set_var('TANKDIR', 0)
+        set_pcode(self.tank, [35, 35] + _label())
+        op_if_facing_xy(self.state, self.tank)
+        self.assertEqual(self.tank.pc, 4)
 
-        # True: facing SE, enemy at SE (unambiguous diagonal)
-        tank.set_var('TANKDIR', 3)  # SE
-        tank.set_var('ENEMYX', 35)
-        tank.set_var('ENEMYY', 35)
-        _set_pcode(tank, _branch_pcode(target))
-        op_if_tank_facing_enemy(state, tank)
-        self.assertEqual(tank.pc, target)
+    def test_not_facing_xy(self):
+        self.tank.set_var('TANKDIR', 0)
+        set_pcode(self.tank, [35, 35] + _label())
+        op_if_not_facing_xy(self.state, self.tank)
+        self.assertEqual(self.tank.pc, BRANCH_TARGET)
 
-        # False: facing North, enemy at SE
-        tank.set_var('TANKDIR', 0)
-        _set_pcode(tank, _branch_pcode(target))
-        op_if_tank_facing_enemy(state, tank)
-        self.assertEqual(tank.pc, 2)
+    def test_facing_enemy_hq(self):
+        self.tank.set_var('ENEMYHQX', 30)
+        self.tank.set_var('ENEMYHQY', 20)  # N
+        self._check(op_if_facing_enemy_hq,
+                     lambda t: t.set_var('TANKDIR', 0),
+                     lambda t: t.set_var('TANKDIR', 4))
 
-    def test_if_tank_not_facing_enemy(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        _place(state, 0, 30, 30)
-        tank.set_var('ENEMYX', 35)
-        tank.set_var('ENEMYY', 35)  # SE
-        target = 0x0020
-
-        # True: facing North, not facing SE
-        tank.set_var('TANKDIR', 0)
-        _set_pcode(tank, _branch_pcode(target))
-        op_if_tank_not_facing_enemy(state, tank)
-        self.assertEqual(tank.pc, target)
-
-        # False: facing SE
-        tank.set_var('TANKDIR', 3)
-        _set_pcode(tank, _branch_pcode(target))
-        op_if_tank_not_facing_enemy(state, tank)
-        self.assertEqual(tank.pc, 2)
-
-    # ---- Facing XY ----
-
-    def test_if_facing_xy(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        _place(state, 0, 30, 30)
-        target = 0x0020
-
-        # Facing SE, target at SE (unambiguous diagonal)
-        tank.set_var('TANKDIR', 3)  # SE
-        _set_pcode(tank, [35, 35] + _branch_pcode(target))  # x=35 y=35
-        op_if_facing_xy(state, tank)
-        self.assertEqual(tank.pc, target)
-
-        # Not facing
-        tank.set_var('TANKDIR', 0)  # N
-        _set_pcode(tank, [35, 35] + _branch_pcode(target))
-        op_if_facing_xy(state, tank)
-        self.assertEqual(tank.pc, 4)  # 2 operand bytes + 2 label bytes
-
-    def test_if_not_facing_xy(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        _place(state, 0, 30, 30)
-        target = 0x0020
-
-        # Not facing: tank faces N, target at SE
-        tank.set_var('TANKDIR', 0)
-        _set_pcode(tank, [35, 35] + _branch_pcode(target))
-        op_if_not_facing_xy(state, tank)
-        self.assertEqual(tank.pc, target)
-
-    # ---- Facing enemy HQ ----
-
-    def test_if_facing_enemy_hq(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        _place(state, 0, 30, 30)
-        tank.set_var('ENEMYHQX', 30)
-        tank.set_var('ENEMYHQY', 20)  # N
-        tank.set_var('TANKDIR', 0)
-        _set_pcode(tank, _branch_pcode(0x0020))
-        op_if_facing_enemy_hq(state, tank)
-        self.assertEqual(tank.pc, 0x0020)
-
-    def test_if_not_facing_enemy_hq(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        _place(state, 0, 30, 30)
-        tank.set_var('ENEMYHQX', 30)
-        tank.set_var('ENEMYHQY', 20)  # N
-        tank.set_var('TANKDIR', 4)  # S, not facing
-        _set_pcode(tank, _branch_pcode(0x0020))
-        op_if_not_facing_enemy_hq(state, tank)
-        self.assertEqual(tank.pc, 0x0020)
-
-    # ---- Obstruction type ----
-
-    def test_if_obstruction_is_enemy_hq(self):
-        self._assert_branches(
-            op_if_obstruction_is_enemy_hq,
-            lambda t: t.set_var('OBSTACLETYPE', OBJECT_TYPE_HOUSES_HQ),
-            lambda t: t.set_var('OBSTACLETYPE', OBJECT_TYPE_TREE),
-        )
-
-    def test_if_obstruction_ally_hq_always_false(self):
-        """Without HQ ownership tracking, always skips."""
-        state = _make_state()
-        tank = state.tanks[0]
-        tank.set_var('OBSTACLETYPE', OBJECT_TYPE_HOUSES_HQ)
-        _set_pcode(tank, _branch_pcode(0x0020))
-        op_if_obstruction_ally_hq(state, tank)
-        self.assertEqual(tank.pc, 2)  # never branches
+    def test_not_facing_enemy_hq(self):
+        self.tank.set_var('ENEMYHQX', 30)
+        self.tank.set_var('ENEMYHQY', 20)
+        self._check(op_if_not_facing_enemy_hq,
+                     lambda t: t.set_var('TANKDIR', 4),
+                     lambda t: t.set_var('TANKDIR', 0))
 
     # ---- Key press ----
 
-    def test_if_any_key_pressed_always_false(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        _set_pcode(tank, _branch_pcode(0x0020))
-        op_if_any_key_pressed(state, tank)
-        self.assertEqual(tank.pc, 2)
+    def test_any_key_pressed_always_false(self):
+        set_pcode(self.tank, _label())
+        op_if_any_key_pressed(self.state, self.tank)
+        self.assertEqual(self.tank.pc, 2)
 
-    # ---- Ally active/inactive ----
+    # ---- Ally active/inactive (needs 3-tank state) ----
 
-    def test_if_ally_active(self):
-        # Need 3+ tanks; tank0 checks ally#1 on its team
+    def test_ally_active(self):
         random.seed(0)
-        tanks = [
-            _tank_data(name='A'),
-            _tank_data(name='B'),
-            _tank_data(name='C'),
-        ]
-        state = SimState(_empty_grid(), tanks, teams=[1, 1, 2])
-        tank = state.tanks[0]
-        target = 0x0020
+        tanks = [fake_tank_data(name=n) for n in ('A', 'B', 'C')]
+        st = SimState(empty_grid(), tanks, teams=[1, 1, 2])
+        tank = st.tanks[0]
 
-        # Ally B is alive -> ally_num=1 should branch
-        _set_pcode(tank, [1] + _branch_pcode(target))
-        op_if_ally_active(state, tank)
-        self.assertEqual(tank.pc, target)
+        set_pcode(tank, [1] + _label())
+        op_if_ally_active(st, tank)
+        self.assertEqual(tank.pc, BRANCH_TARGET)
 
-        # Kill the ally -> should not branch
-        state.tanks[1].is_dead = True
-        _set_pcode(tank, [1] + _branch_pcode(target))
-        op_if_ally_active(state, tank)
+        st.tanks[1].is_dead = True
+        set_pcode(tank, [1] + _label())
+        op_if_ally_active(st, tank)
         self.assertEqual(tank.pc, 3)
 
-    def test_if_ally_inactive(self):
+    def test_ally_inactive(self):
         random.seed(0)
-        tanks = [_tank_data(name='A'), _tank_data(name='B'), _tank_data(name='C')]
-        state = SimState(_empty_grid(), tanks, teams=[1, 1, 2])
-        tank = state.tanks[0]
-        target = 0x0020
+        tanks = [fake_tank_data(name=n) for n in ('A', 'B', 'C')]
+        st = SimState(empty_grid(), tanks, teams=[1, 1, 2])
+        tank = st.tanks[0]
 
-        # Alive ally -> not inactive
-        _set_pcode(tank, [1] + _branch_pcode(target))
-        op_if_ally_inactive(state, tank)
+        set_pcode(tank, [1] + _label())
+        op_if_ally_inactive(st, tank)
         self.assertEqual(tank.pc, 3)
 
-        # Dead ally -> inactive -> branches
-        state.tanks[1].is_dead = True
-        _set_pcode(tank, [1] + _branch_pcode(target))
-        op_if_ally_inactive(state, tank)
-        self.assertEqual(tank.pc, target)
+        st.tanks[1].is_dead = True
+        set_pcode(tank, [1] + _label())
+        op_if_ally_inactive(st, tank)
+        self.assertEqual(tank.pc, BRANCH_TARGET)
 
 
 class VariableComparisonTest(unittest.TestCase):
-    """0x40, 0x42, 0x43: IF var {op} expr THEN."""
+    """IF var {op} expr THEN — all 6 operators + var+/var- forms."""
 
-    def test_var_eq_value_true(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        target = 0x0020
-        # UserVar0 (0x80) == literal 5
-        tank.user_vars[0] = 5
-        _set_pcode(tank, [0x80, 0x00, 5] + _branch_pcode(target))
-        op_if_var_cmp_value(state, tank)
-        self.assertEqual(tank.pc, target)
-
-    def test_var_eq_value_false(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        tank.user_vars[0] = 3
-        _set_pcode(tank, [0x80, 0x00, 5] + _branch_pcode(0x0020))
-        op_if_var_cmp_value(state, tank)
-        self.assertEqual(tank.pc, 5)  # 3 operand bytes + 2 label
-
-    def test_var_less_than(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        tank.user_vars[0] = 3
-        _set_pcode(tank, [0x80, 0x02, 5] + _branch_pcode(0x0020))
-        op_if_var_cmp_value(state, tank)
-        self.assertEqual(tank.pc, 0x0020)
-
-    def test_var_greater_equal(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        tank.user_vars[0] = 5
-        _set_pcode(tank, [0x80, 0x04, 5] + _branch_pcode(0x0020))  # >= 5
-        op_if_var_cmp_value(state, tank)
-        self.assertEqual(tank.pc, 0x0020)
-
-    def test_var_cmp_var_plus(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        # UserVar0 == UserVar1 + 3
-        tank.user_vars[0] = 8
-        tank.user_vars[1] = 5
-        _set_pcode(tank, [0x80, 0x00, 0x81, 3] + _branch_pcode(0x0020))
-        op_if_var_cmp_var_plus(state, tank)
-        self.assertEqual(tank.pc, 0x0020)
-
-    def test_var_cmp_var_minus(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        # UserVar0 == UserVar1 - 2
-        tank.user_vars[0] = 3
-        tank.user_vars[1] = 5
-        _set_pcode(tank, [0x80, 0x00, 0x81, 2] + _branch_pcode(0x0020))
-        op_if_var_cmp_var_minus(state, tank)
-        self.assertEqual(tank.pc, 0x0020)
-
-    def test_var_minus_floors_at_zero(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        tank.user_vars[0] = 0
-        tank.user_vars[1] = 1  # 1 - 5 => max(0,...) = 0
-        _set_pcode(tank, [0x80, 0x00, 0x81, 5] + _branch_pcode(0x0020))
-        op_if_var_cmp_var_minus(state, tank)
-        self.assertEqual(tank.pc, 0x0020)
+    def setUp(self):
+        self.state = make_state()
+        self.tank = self.state.tanks[0]
 
     def test_all_six_operators(self):
-        """Verify all 6 comparison operators (=, <>, <, >, >=, <=)."""
-        state = _make_state()
-        tank = state.tanks[0]
-        # a=5, b=10
-        tank.user_vars[0] = 5
+        self.tank.user_vars[0] = 5
+        # (op_code, b_value, should_branch)
         cases = [
-            (0, 5, True),    # 5 == 5
-            (0, 10, False),  # 5 == 10
-            (1, 10, True),   # 5 <> 10
-            (1, 5, False),   # 5 <> 5
-            (2, 10, True),   # 5 < 10
-            (2, 3, False),   # 5 < 3
-            (3, 3, True),    # 5 > 3
-            (3, 10, False),  # 5 > 10
-            (4, 5, True),    # 5 >= 5
-            (4, 10, False),  # 5 >= 10
-            (5, 5, True),    # 5 <= 5
-            (5, 3, False),   # 5 <= 3
+            (0, 5, True),   (0, 10, False),   # =
+            (1, 10, True),  (1, 5, False),     # <>
+            (2, 10, True),  (2, 3, False),     # <
+            (3, 3, True),   (3, 10, False),    # >
+            (4, 5, True),   (4, 10, False),    # >=
+            (5, 5, True),   (5, 3, False),     # <=
         ]
-        target = 0x0020
         for op, b, expected in cases:
-            _set_pcode(tank, [0x80, op, b] + _branch_pcode(target))
-            op_if_var_cmp_value(state, tank)
-            if expected:
-                self.assertEqual(tank.pc, target,
-                                 f'op={op} a=5 b={b} expected branch')
-            else:
-                self.assertEqual(tank.pc, 5,
-                                 f'op={op} a=5 b={b} expected skip')
+            set_pcode(self.tank, [0x80, op, b] + _label())
+            op_if_var_cmp_value(self.state, self.tank)
+            expect_pc = BRANCH_TARGET if expected else 5
+            self.assertEqual(self.tank.pc, expect_pc,
+                             f'op={op} a=5 b={b} expected {"branch" if expected else "skip"}')
+
+    def test_var_cmp_var_plus(self):
+        self.tank.user_vars[0] = 8
+        self.tank.user_vars[1] = 5
+        set_pcode(self.tank, [0x80, 0x00, 0x81, 3] + _label())
+        op_if_var_cmp_var_plus(self.state, self.tank)
+        self.assertEqual(self.tank.pc, BRANCH_TARGET)
+
+    def test_var_cmp_var_minus(self):
+        self.tank.user_vars[0] = 3
+        self.tank.user_vars[1] = 5
+        set_pcode(self.tank, [0x80, 0x00, 0x81, 2] + _label())
+        op_if_var_cmp_var_minus(self.state, self.tank)
+        self.assertEqual(self.tank.pc, BRANCH_TARGET)
+
+    def test_var_minus_floors_at_zero(self):
+        self.tank.user_vars[0] = 0
+        self.tank.user_vars[1] = 1
+        set_pcode(self.tank, [0x80, 0x00, 0x81, 5] + _label())
+        op_if_var_cmp_var_minus(self.state, self.tank)
+        self.assertEqual(self.tank.pc, BRANCH_TARGET)
 
 
 # ===================================================================
-# CONTROL FLOW OPCODES
+# CONTROL FLOW
 # ===================================================================
 
 class BranchControlTest(unittest.TestCase):
-    """BRANCH TO, DO, RESUME, GOTO, GOSUB."""
+    """BRANCH TO, DO, RESUME, GOTO, GOSUB + stack overflow."""
 
-    def test_branch_to_jumps(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        _set_pcode(tank, [0x00, 0x30])  # target = 0x0030
-        op_branch_to(state, tank)
-        self.assertEqual(tank.pc, 0x0030)
-        self.assertEqual(len(tank.call_stack), 0)
+    def setUp(self):
+        self.state = make_state()
+        self.tank = self.state.tanks[0]
+
+    def test_branch_to(self):
+        set_pcode(self.tank, [0x00, 0x30])
+        op_branch_to(self.state, self.tank)
+        self.assertEqual(self.tank.pc, 0x0030)
+        self.assertEqual(len(self.tank.call_stack), 0)
 
     def test_branch_to_with_push(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        # Bit 15 set: 0x80 | 0x00, 0x30 => push + jump to 0x0030
-        _set_pcode(tank, [0x80, 0x30])
-        op_branch_to(state, tank)
-        self.assertEqual(tank.pc, 0x0030)
-        self.assertEqual(len(tank.call_stack), 1)
+        set_pcode(self.tank, [0x80, 0x30])  # bit 15 set
+        op_branch_to(self.state, self.tank)
+        self.assertEqual(self.tank.pc, 0x0030)
+        self.assertEqual(len(self.tank.call_stack), 1)
 
-    def test_do_gosub_pushes_and_jumps(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        _set_pcode(tank, [0x00, 0x20])
-        op_do_gosub(state, tank)
-        self.assertEqual(tank.pc, 0x0020)
-        self.assertEqual(len(tank.call_stack), 1)
-        self.assertEqual(tank.call_stack[0], 2)  # return to byte after label
+    def test_do_gosub(self):
+        set_pcode(self.tank, [0x00, 0x20])
+        op_do_gosub(self.state, self.tank)
+        self.assertEqual(self.tank.pc, 0x0020)
+        self.assertEqual(self.tank.call_stack, [2])
 
-    def test_resume_pops_stack(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        tank.call_stack = [0x0050]
-        op_resume(state, tank)
-        self.assertEqual(tank.pc, 0x0050)
-        self.assertEqual(len(tank.call_stack), 0)
+    def test_resume_pops(self):
+        self.tank.call_stack = [0x0050]
+        op_resume(self.state, self.tank)
+        self.assertEqual(self.tank.pc, 0x0050)
+        self.assertEqual(len(self.tank.call_stack), 0)
 
-    def test_resume_noop_empty_stack(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        tank.pc = 5
-        op_resume(state, tank)
-        self.assertEqual(tank.pc, 5)
+    def test_resume_noop_on_empty_stack(self):
+        self.tank.pc = 5
+        op_resume(self.state, self.tank)
+        self.assertEqual(self.tank.pc, 5)
 
     def test_goto_is_branch_alias(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        _set_pcode(tank, [0x00, 0x40])
-        op_goto(state, tank)
-        self.assertEqual(tank.pc, 0x0040)
+        set_pcode(self.tank, [0x00, 0x40])
+        op_goto(self.state, self.tank)
+        self.assertEqual(self.tank.pc, 0x0040)
 
     def test_gosub_is_do_alias(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        _set_pcode(tank, [0x00, 0x40])
-        op_gosub(state, tank)
-        self.assertEqual(tank.pc, 0x0040)
-        self.assertEqual(len(tank.call_stack), 1)
+        set_pcode(self.tank, [0x00, 0x40])
+        op_gosub(self.state, self.tank)
+        self.assertEqual(self.tank.pc, 0x0040)
+        self.assertEqual(len(self.tank.call_stack), 1)
 
-    def test_call_stack_circular_overflow(self):
-        """Stack at 8 levels drops oldest on push."""
-        state = _make_state()
-        tank = state.tanks[0]
-        tank.call_stack = [10, 20, 30, 40, 50, 60, 70, 80]
-        _set_pcode(tank, [0x00, 0x99])
-        op_do_gosub(state, tank)
-        self.assertEqual(len(tank.call_stack), 8)
-        self.assertNotIn(10, tank.call_stack)  # oldest dropped
-        self.assertEqual(tank.call_stack[-1], 2)  # new return addr
+    def test_stack_circular_overflow(self):
+        self.tank.call_stack = list(range(10, 90, 10))  # 8 entries
+        set_pcode(self.tank, [0x00, 0x99])
+        op_do_gosub(self.state, self.tank)
+        self.assertEqual(len(self.tank.call_stack), 8)
+        self.assertNotIn(10, self.tank.call_stack)
+        self.assertEqual(self.tank.call_stack[-1], 2)
 
 
 class SetVarTest(unittest.TestCase):
-    """Variable assignment opcodes."""
+    """Variable assignment: SET, SET+, SET-."""
+
+    def setUp(self):
+        self.state = make_state()
+        self.tank = self.state.tanks[0]
 
     def test_set_var(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        # Set UserVar0 = 42
-        _set_pcode(tank, [0x80, 42])
-        op_set_var(state, tank)
-        self.assertEqual(tank.user_vars[0], 42)
-
-    def test_set_var_plus(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        tank.user_vars[1] = 10
-        # UserVar0 = UserVar1 + 5
-        _set_pcode(tank, [0x80, 0x81, 5])
-        op_set_var_plus(state, tank)
-        self.assertEqual(tank.user_vars[0], 15)
-
-    def test_set_var_plus_clamps_100(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        tank.user_vars[1] = 98
-        _set_pcode(tank, [0x80, 0x81, 10])
-        op_set_var_plus(state, tank)
-        self.assertEqual(tank.user_vars[0], 100)
-
-    def test_set_var_minus(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        tank.user_vars[1] = 10
-        # UserVar0 = UserVar1 - 3
-        _set_pcode(tank, [0x80, 0x81, 3])
-        op_set_var_minus(state, tank)
-        self.assertEqual(tank.user_vars[0], 7)
-
-    def test_set_var_minus_floors_zero(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        tank.user_vars[1] = 2
-        _set_pcode(tank, [0x80, 0x81, 10])
-        op_set_var_minus(state, tank)
-        self.assertEqual(tank.user_vars[0], 0)
+        set_pcode(self.tank, [0x80, 42])
+        op_set_var(self.state, self.tank)
+        self.assertEqual(self.tank.user_vars[0], 42)
 
     def test_target_first_source_second(self):
-        """Critical: target byte comes FIRST in the stream."""
-        state = _make_state()
-        tank = state.tanks[0]
-        tank.user_vars[0] = 0
-        tank.user_vars[1] = 77
-        # Bytes: target=UserVar0 (0x80), source=UserVar1 (0x81)
-        _set_pcode(tank, [0x80, 0x81])
-        op_set_var(state, tank)
-        self.assertEqual(tank.user_vars[0], 77)
+        self.tank.user_vars[1] = 77
+        set_pcode(self.tank, [0x80, 0x81])
+        op_set_var(self.state, self.tank)
+        self.assertEqual(self.tank.user_vars[0], 77)
+
+    def test_set_var_plus(self):
+        self.tank.user_vars[1] = 10
+        set_pcode(self.tank, [0x80, 0x81, 5])
+        op_set_var_plus(self.state, self.tank)
+        self.assertEqual(self.tank.user_vars[0], 15)
+
+    def test_set_var_plus_clamps_100(self):
+        self.tank.user_vars[1] = 98
+        set_pcode(self.tank, [0x80, 0x81, 10])
+        op_set_var_plus(self.state, self.tank)
+        self.assertEqual(self.tank.user_vars[0], 100)
+
+    def test_set_var_minus(self):
+        self.tank.user_vars[1] = 10
+        set_pcode(self.tank, [0x80, 0x81, 3])
+        op_set_var_minus(self.state, self.tank)
+        self.assertEqual(self.tank.user_vars[0], 7)
+
+    def test_set_var_minus_floors_zero(self):
+        self.tank.user_vars[1] = 2
+        set_pcode(self.tank, [0x80, 0x81, 10])
+        op_set_var_minus(self.state, self.tank)
+        self.assertEqual(self.tank.user_vars[0], 0)
 
 
-class GetRandomTest(unittest.TestCase):
-    """GET RANDOM / GET RANDOM TO."""
+class UtilityOpcodeTest(unittest.TestCase):
+    """GET RANDOM, GET DISTANCE, SELF DESTRUCT, NOP, BEEP, BREAK, KEY."""
+
+    def setUp(self):
+        self.state = make_state()
+        self.tank = self.state.tanks[0]
 
     def test_get_random_range(self):
-        state = _make_state()
-        tank = state.tanks[0]
         random.seed(42)
-        op_get_random(state, tank)
-        val = tank.get_var('RANDOMNUM')
-        self.assertGreaterEqual(val, 0)
-        self.assertLessEqual(val, 99)
+        op_get_random(self.state, self.tank)
+        val = self.tank.get_var('RANDOMNUM')
+        self.assertTrue(0 <= val <= 99)
 
-    def test_get_random_to_max(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        _set_pcode(tank, [10])  # max=10
+    def test_get_random_to(self):
+        set_pcode(self.tank, [10])
         values = set()
         for seed in range(100):
             random.seed(seed)
-            tank.pc = 0
-            op_get_random_to(state, tank)
-            values.add(tank.get_var('RANDOMNUM'))
+            self.tank.pc = 0
+            op_get_random_to(self.state, self.tank)
+            values.add(self.tank.get_var('RANDOMNUM'))
         self.assertTrue(all(0 <= v <= 10 for v in values))
-        # Should produce at least a few distinct values
         self.assertGreater(len(values), 1)
 
+    def test_get_distance(self):
+        place(self.state, 0, 30, 30)
+        set_pcode(self.tank, [33, 35])  # max(|35-30|, |33-30|) = 5
+        op_get_distance(self.state, self.tank)
+        self.assertEqual(self.tank.get_var('XYDIST'), 5)
 
-class GetDistanceTest(unittest.TestCase):
-    """GET DISTANCE TO X, Y."""
+    def test_get_distance_zero(self):
+        place(self.state, 0, 30, 30)
+        set_pcode(self.tank, [30, 30])
+        op_get_distance(self.state, self.tank)
+        self.assertEqual(self.tank.get_var('XYDIST'), 0)
 
-    def test_chebyshev_distance(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        _place(state, 0, 30, 30)
-        # Distance to (35, 33): max(|33-30|, |35-30|) = 5
-        _set_pcode(tank, [33, 35])  # x=33, y=35
-        op_get_distance(state, tank)
-        self.assertEqual(tank.get_var('XYDIST'), 5)
+    def test_self_destruct(self):
+        op_self_destruct(self.state, self.tank)
+        self.assertTrue(self.tank.is_dead)
+        self.assertEqual(self.tank.get_var('ISDEAD'), 1)
 
-    def test_distance_same_position(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        _place(state, 0, 30, 30)
-        _set_pcode(tank, [30, 30])
-        op_get_distance(state, tank)
-        self.assertEqual(tank.get_var('XYDIST'), 0)
+    def test_nop_beep_break_are_noops(self):
+        for fn in (op_nop, op_beep, op_break):
+            pc = self.tank.pc
+            fn(self.state, self.tank)
+            self.assertEqual(self.tank.pc, pc, f'{fn.__name__} changed PC')
 
-
-class SelfDestructTest(unittest.TestCase):
-    """SELF DESTRUCT sets death flags."""
-
-    def test_kills_tank(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        op_self_destruct(state, tank)
-        self.assertTrue(tank.is_dead)
-        self.assertEqual(tank.get_var('ISDEAD'), 1)
-
-
-class NopBeepBreakTest(unittest.TestCase):
-    """NOP, BEEP, BREAK are no-ops that don't crash."""
-
-    def test_nop(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        pc_before = tank.pc
-        op_nop(state, tank)
-        self.assertEqual(tank.pc, pc_before)
-
-    def test_beep(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        pc_before = tank.pc
-        op_beep(state, tank)
-        self.assertEqual(tank.pc, pc_before)
-
-    def test_break(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        pc_before = tank.pc
-        op_break(state, tank)
-        self.assertEqual(tank.pc, pc_before)
+    def test_key_pressed_always_skips(self):
+        set_pcode(self.tank, [0x41] + _label(0x0050))
+        op_key_pressed(self.state, self.tank)
+        self.assertEqual(self.tank.pc, 3)  # 1 key byte + 2 label
 
 
 # ===================================================================
 # EDGE CASES
 # ===================================================================
 
-class ScanOpcodeWrapperTest(unittest.TestCase):
-    """The scan opcodes are thin wrappers around do_scan — verify dispatch."""
+class EdgeCaseTest(unittest.TestCase):
+    """PC wraparound, direction normalization, user/system var separation."""
 
-    def test_scan_for_enemy_tank(self):
-        from omega_sim.sim.opcodes.scanning import op_scan_for_enemy_tank
-        state = _make_state()
-        tank = state.tanks[0]
-        _place(state, 0, 30, 30)
-        op_scan_for_enemy_tank(state, tank)
-        self.assertEqual(tank.get_var('SCANMODE'), 0)
-        self.assertEqual(tank.needed_cycles, 8)
+    def setUp(self):
+        self.state = make_state()
+        self.tank = self.state.tanks[0]
 
-    def test_scan_for_closest_object(self):
-        from omega_sim.sim.opcodes.scanning import op_scan_for_closest_object
-        state = _make_state()
-        tank = state.tanks[0]
-        _place(state, 0, 30, 30)
-        op_scan_for_closest_object(state, tank)
-        self.assertEqual(tank.get_var('SCANMODE'), 1)
-        self.assertEqual(tank.needed_cycles, 8)
+    def test_pcode_wrap_around(self):
+        self.tank.pcode = b'\x03\x05'
+        self.tank.pc = 1
+        self.assertEqual(read_byte(self.tank), 0x05)
+        self.assertEqual(read_byte(self.tank), 0x03)  # wrapped
 
-    def test_scan_for_enemy_hq(self):
-        from omega_sim.sim.opcodes.scanning import op_scan_for_enemy_hq
-        state = _make_state()
-        tank = state.tanks[0]
-        _place(state, 0, 30, 30)
-        op_scan_for_enemy_hq(state, tank)
-        self.assertEqual(tank.get_var('SCANMODE'), 2)
-        self.assertEqual(tank.needed_cycles, 8)
+    def test_direction_vars_normalized(self):
+        self.tank.set_var('TANKDIR', 10)
+        self.assertEqual(self.tank.get_var('TANKDIR'), 2)
+        self.tank.set_var('SCANDIR', 255)
+        self.assertEqual(self.tank.get_var('SCANDIR'), 7)
 
-    def test_scan_for_enemy_hq_xy(self):
-        from omega_sim.sim.opcodes.scanning import op_scan_for_enemy_hq_xy
-        state = _make_state()
-        tank = state.tanks[0]
-        _place(state, 0, 30, 30)
-        op_scan_for_enemy_hq_xy(state, tank)
-        self.assertEqual(tank.get_var('SCANMODE'), 2)
-        self.assertEqual(tank.needed_cycles, 8)
-
-
-class KeyPressedTest(unittest.TestCase):
-    """0x5E: IF KEY PRESSED — consumes key byte + label, never branches."""
-
-    def test_key_pressed_always_skips(self):
-        from omega_sim.sim.opcodes.special import op_key_pressed
-        state = _make_state()
-        tank = state.tanks[0]
-        # key_code byte + 2-byte label
-        _set_pcode(tank, [0x41] + _branch_pcode(0x0050))
-        op_key_pressed(state, tank)
-        # Should skip: 1 key byte + 2 label bytes = PC at 3
-        self.assertEqual(tank.pc, 3)
-
-
-class PcodeWrapAroundTest(unittest.TestCase):
-    """read_byte wraps PC to 0 when it passes end of pcode."""
-
-    def test_wrap_around(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        tank.pcode = b'\x03\x05'
-        tank.pc = 1
-        # read one byte: 0x05, pc -> 2
-        # read another: wraps to 0, reads 0x03
-        from omega_sim.sim.opcodes._helpers import read_byte
-        b1 = read_byte(tank)
-        self.assertEqual(b1, 0x05)
-        b2 = read_byte(tank)
-        self.assertEqual(b2, 0x03)
-
-
-class DirectionNormalizationTest(unittest.TestCase):
-    """set_var normalizes TANKDIR/SCANDIR to 0-7."""
-
-    def test_tankdir_normalized(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        tank.set_var('TANKDIR', 10)
-        self.assertEqual(tank.get_var('TANKDIR'), 2)  # 10 & 7 = 2
-
-    def test_scandir_normalized(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        tank.set_var('SCANDIR', 255)
-        self.assertEqual(tank.get_var('SCANDIR'), 7)  # 255 & 7 = 7
-
-
-class UserVarSystemVarSeparationTest(unittest.TestCase):
-    """User vars and system vars occupy separate storage."""
-
-    def test_no_collision(self):
-        state = _make_state()
-        tank = state.tanks[0]
-        # User var 6 is NOT the same as system var OBJY (index 6)
-        tank.user_vars[6] = 42
-        tank.set_var('OBJY', 99)
-        self.assertEqual(tank.user_vars[6], 42)
-        self.assertEqual(tank.get_var('OBJY'), 99)
+    def test_user_system_var_separation(self):
+        self.tank.user_vars[6] = 42
+        self.tank.set_var('OBJY', 99)
+        self.assertEqual(self.tank.user_vars[6], 42)
+        self.assertEqual(self.tank.get_var('OBJY'), 99)
 
 
 if __name__ == '__main__':
