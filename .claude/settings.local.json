@@ -216,7 +216,8 @@
       "Bash(python -m unittest tests.test_hq_victory -v)",
       "Bash(python -m unittest tests.test_golden_battles tests.test_scout_striker_commlink tests.test_sim_state_multi -v)",
       "Bash(python -m unittest tests.test_sim_save_and_rankings -v)",
-      "Bash(python -m unittest tests.test_sim_runner -v)"
+      "Bash(python -m unittest tests.test_sim_runner -v)",
+      "Bash(find /Users/sarnau/GitHub/Omega-Origin-Systems/Omega_Python/Omega-Origin-Systems/keen-feistel/Omega_Python -name \"*.py\" -exec wc -l {} +)"
     ]
   }
 }
