@@ -1,0 +1,38 @@
+* SCOUT.CCL — CommLink team-play example, reconnaissance half.
+*
+* SCOUT is the "eyes" of a two-tank team. It runs a full 360-degree
+* scanner sweep looking for enemy tanks. The moment it finds one, its
+* own ENEMYX/ENEMYY/ENEMYDIST system variables are populated by the
+* normal SCAN FOR ENEMY TANK handler — and because SCOUT is
+* broadcasting on CommLink (``SWITCH COMMLINK ON`` in ENTRY), any
+* teammate that runs ``COPY COMMLINK DATA`` will pull those
+* coordinates into its own ALLYENEMY* vars.
+*
+* Behavior:
+*
+* 1. ``ENTRY`` — turn the CommLink on so allies can read from us.
+*    (The CommLink special item must be equipped via ``--special`` on
+*    the compiler; see SCOUTSTR.SIM for a ready-to-run lineup.)
+*
+* 2. ``SEEK`` — scan the current arc. If nothing is found, rotate the
+*    scanner 2 steps clockwise and loop. Every successful scan refreshes
+*    ENEMY*, which is what the striker is reading.
+*
+* 3. Stand still. SCOUT never moves — it's a turret on a tripod.
+*    Staying put maximizes broadcast time because the striker's
+*    ``COPY COMMLINK DATA`` only works while the scout is alive, and
+*    a moving scout gets cornered and killed.
+*
+* Pair with STRIKER.CCL. Run via::
+*
+*     python -m omega_sim.tools.ccl_compile_cli \
+*         disk/USER/SCOUT.CCL --special 7  # 7 = CommLink
+*     python main.py --sim SCOUTSTR --headless --max-ticks 20000 --seed 7
+
+ENTRY
+	SWITCH COMMLINK ON
+
+SEEK
+	SCAN FOR ENEMY TANK
+	ROTATE SCANNER RIGHT 2
+	BRANCH TO SEEK

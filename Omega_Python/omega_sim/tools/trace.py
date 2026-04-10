@@ -19,12 +19,17 @@ Typical usage::
     # tracer.lines now holds every (tick, tank, pc, text) record.
 """
 
-from typing import List, Optional, Set, TextIO, Tuple
+from typing import Dict, List, Optional, Set, TextIO, Tuple
 
+from omega_sim.tools.ccl.sourcemap import SourceMap
 from omega_sim.tools.disasm import IllegalOpcodeError, PcodeDisassembler
 
 
-TraceLine = Tuple[int, str, int, str]  # (tick, tank_name, pc, disasm)
+# (tick, tank_name, pc, disasm_text, source_line_no, source_text)
+# ``source_line_no`` is 0 and ``source_text`` is '' when no source
+# map was provided for the tank, so callers can treat the last two
+# fields as optional without a None check.
+TraceLine = Tuple[int, str, int, str, int, str]
 
 
 class VmTracer:
@@ -44,11 +49,21 @@ class VmTracer:
         live as it happens in addition to being appended to
         ``self.lines``. Pass ``sys.stdout`` for CLI use or ``None``
         for purely programmatic access.
+    source_maps:
+        Optional ``{tank_name_upper: SourceMap}`` dict. When a tank's
+        dispatch fires and a matching source map is present, the
+        tracer adds the resolved ``(source_line, source_text)`` to
+        the record and appends the source text to the live-stream
+        output so humans can read the trace in their own code
+        instead of the disassembler's token soup. Tanks without a
+        source map still trace their disassembly — the source
+        overlay is purely additive.
     """
 
     def __init__(self, newsyn, *,
                  tank_filter: Optional[Set[str]] = None,
-                 out: Optional[TextIO] = None):
+                 out: Optional[TextIO] = None,
+                 source_maps: Optional[Dict[str, SourceMap]] = None):
         if newsyn is None:
             raise ValueError(
                 'VmTracer needs a loaded NEW_SYN.DAT (GameData.newsyn)'
@@ -56,6 +71,12 @@ class VmTracer:
         self._disasm = PcodeDisassembler(newsyn)
         self._filter = tank_filter
         self._out = out
+        # Normalize the map keys to upper-case so lookups don't care
+        # whether the user typed the tank name in the CLI in lower
+        # or mixed case.
+        self._source_maps: Dict[str, SourceMap] = {
+            k.upper(): v for k, v in (source_maps or {}).items()
+        }
         self.lines: List[TraceLine] = []
 
     def hook(self, state, tank, pc_before, opcode):
@@ -79,11 +100,26 @@ class VmTracer:
         except IndexError:
             text = f'; short read at pc={pc_before}'
 
-        record: TraceLine = (state.tick_count, tank.name, pc_before, text)
+        # Resolve source overlay from the per-tank map, if any.
+        src_line = 0
+        src_text = ''
+        sm = self._source_maps.get(tank.name.upper())
+        if sm is not None:
+            result = sm.lookup(pc_before)
+            if result is not None:
+                src_line, src_text = result
+
+        record: TraceLine = (
+            state.tick_count, tank.name, pc_before, text, src_line, src_text,
+        )
         self.lines.append(record)
         if self._out is not None:
-            print(
+            head = (
                 f'T{record[0]:6d} {record[1]:<12} pc=0x{record[2]:04x}  '
-                f'{record[3]}',
-                file=self._out,
+                f'{record[3]}'
             )
+            if src_line:
+                # Show source as a trailing comment so the disassembly
+                # column stays aligned and greppable.
+                head = f'{head}    ; {src_line}: {src_text.strip()}'
+            print(head, file=self._out)

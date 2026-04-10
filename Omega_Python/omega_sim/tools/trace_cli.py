@@ -16,6 +16,7 @@ import sys
 
 from omega_sim.data.game_data import GameData
 from omega_sim.tools.battle import build_state, run_headless_battle
+from omega_sim.tools.ccl.sourcemap import SourceMap
 from omega_sim.tools.trace import VmTracer
 
 
@@ -42,6 +43,13 @@ def main(argv=None):
                     help='RNG seed for reproducible traces')
     ap.add_argument('--only', action='append', default=None,
                     help='Limit trace to this tank name (repeatable)')
+    ap.add_argument('--source', action='append', default=None,
+                    metavar='TANK=PATH.MAP',
+                    help='Overlay a CCL .MAP sidecar for a tank '
+                         '(repeatable). Example: '
+                         '--source MYTANK=disk/USER/MYTANK.MAP. Each trace '
+                         'line for MYTANK will include the source line '
+                         'from the .CCL file the .MAP was compiled from.')
     args = ap.parse_args(argv)
 
     disk_path = os.path.abspath(args.disk_path)
@@ -64,7 +72,29 @@ def main(argv=None):
     if args.only:
         tank_filter = {n.upper() for n in args.only}
 
-    tracer = VmTracer(gd.newsyn, tank_filter=tank_filter, out=sys.stdout)
+    # Parse --source TANK=PATH.MAP overlays. The key-value split here
+    # is intentionally strict: a missing ``=`` is a user error we'd
+    # rather catch loudly than silently ignore.
+    source_maps = {}
+    if args.source:
+        for spec in args.source:
+            if '=' not in spec:
+                print(f'error: --source {spec!r} missing TANK=PATH.MAP',
+                      file=sys.stderr)
+                return 2
+            name, path = spec.split('=', 1)
+            if not os.path.isfile(path):
+                print(f'error: source map {path!r} not found',
+                      file=sys.stderr)
+                return 2
+            source_maps[name.upper()] = SourceMap.load(path)
+
+    tracer = VmTracer(
+        gd.newsyn,
+        tank_filter=tank_filter,
+        out=sys.stdout,
+        source_maps=source_maps,
+    )
     state.trace_hook = tracer.hook
 
     result = run_headless_battle(state, max_ticks=args.ticks)

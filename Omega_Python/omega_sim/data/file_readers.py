@@ -430,6 +430,117 @@ def load_newsyn(filepath):
 
 
 # ================================================================
+# SYNTAX.DAT Parser-Table Reader
+# ================================================================
+#
+# SYNTAX.DAT is the forward-direction counterpart of NEW_SYN.DAT: where
+# NEW_SYN.DAT tells the disassembler how to display each opcode,
+# SYNTAX.DAT is the actual CCL compiler parse table the original game
+# used to turn source text into p-code. It is the authoritative grammar.
+#
+# File layout (1364 bytes total, verified against the game disk):
+#
+#     0x000..0x3B7   data table (952 bytes)
+#     0x3B8..0x553   offset table (0x19C bytes = 206 big-endian shorts)
+#
+# Each entry in the offset table points into the data table at the
+# start of one parser state. A state is a variable-length sequence of
+# bytes that drive a simple walker: match the next CCL token against
+# alternatives, branch to a new state offset, emit a p-code byte, etc.
+# Special meta-tokens used inside a state:
+#
+#     0xAB <tok>     optional token (skip if missing)
+#     0xAC           class: 8-direction constant (0..7)
+#     0xAD           class: 64-wide battlefield coordinate (0..63)
+#     0xAF           class: label reference (16-bit p-code offset)
+#     0xB0           class: user-var NUMBER (single byte)
+#     0xB1           class: assignable lvalue (variable name)
+#     0xB2           class: variable rvalue
+#     0xB3           class: condition (=, <>, <, <=, >, >=)
+#     0xB4           class: key code for IF KEY PRESSED
+#     0xB5           class: THEN-label (branch target inside IF)
+#     0xEC <off>     XY pair follow-up (expect a second coordinate)
+#     0xED <off>     skip (no-op transition for parser bookkeeping)
+#     0xEE <byte>    emit the given byte into the p-code output stream
+#     0xFA <tok>     required token (error if missing)
+#
+# This module only *reads* the file and slices it into per-state byte
+# blobs. The SYNTAX.DAT-driven state machine in
+# ``omega_sim/tools/ccl/compiler.py`` interprets those blobs during
+# compilation.
+#
+# Ported from ``Scripts/SYNTAX_DAT_reader.py`` which documents the same
+# layout and is the reference implementation.
+
+
+class SyntaxTable:
+    """Parsed SYNTAX.DAT parser table.
+
+    Attributes
+    ----------
+    states : list[bytes]
+        206 per-state byte sequences, indexed by state number. Each
+        entry is the raw slice of the data table between consecutive
+        offset-table entries.
+    raw : bytes
+        Full file bytes, preserved so a caller that wants to reason
+        about absolute offsets (e.g. when debugging the walker) still
+        has them.
+    """
+
+    SIZE = 0x554              # 1364 bytes, full file
+    DATA_TABLE_SIZE = 0x3B8   # 952 bytes of state payload
+    OFFSET_TABLE_SIZE = 0x19C # 412 bytes = 206 BE shorts
+    STATE_COUNT = OFFSET_TABLE_SIZE // 2  # 206
+
+    def __init__(self, states, raw):
+        self.states = states
+        self.raw = raw
+
+    def __len__(self):
+        return len(self.states)
+
+    def __getitem__(self, index):
+        return self.states[index]
+
+
+def load_syntax(filepath):
+    """Load SYNTAX.DAT and return a :class:`SyntaxTable`.
+
+    The split between data table and offset table is fixed by the
+    file's original on-disk layout (see the module-level comment). We
+    validate the file size up-front because SYNTAX.DAT has no header
+    or magic number — a truncated or padded file would otherwise slice
+    cleanly and produce subtly wrong states.
+    """
+    with open(filepath, 'rb') as fh:
+        data = fh.read()
+    if len(data) != SyntaxTable.SIZE:
+        raise ValueError(
+            f'{filepath}: SYNTAX.DAT wrong size {len(data)} '
+            f'(expected {SyntaxTable.SIZE})'
+        )
+    data_table = data[:SyntaxTable.DATA_TABLE_SIZE]
+    offsets = list(struct.unpack(
+        '>%dH' % SyntaxTable.STATE_COUNT,
+        data[SyntaxTable.DATA_TABLE_SIZE:],
+    ))
+    states = []
+    for i, start in enumerate(offsets):
+        if i + 1 < len(offsets):
+            end = offsets[i + 1]
+        else:
+            end = SyntaxTable.DATA_TABLE_SIZE
+        if not (0 <= start <= end <= SyntaxTable.DATA_TABLE_SIZE):
+            raise ValueError(
+                f'{filepath}: state {i} has invalid offset range '
+                f'[{start}, {end}]'
+            )
+        states.append(bytes(data_table[start:end]))
+    return SyntaxTable(states=states, raw=bytes(data))
+
+
+# ================================================================
 # .SIM Simulation Configuration Reader
 # ================================================================
 
@@ -453,16 +564,22 @@ class SimConfig:
     tank_rankings : list[list[int]]
         15×7 cumulative ranking grid (raw bytes, semantics defined by the
         original game's ranking system).
+    name : str
+        Source filename (without extension) of the .SIM file, or ``''``
+        if the config wasn't loaded from disk. Used by the scoreboard
+        formatter as the lineup title; ``file_readers.load_sim`` fills
+        this in from ``os.path.basename`` automatically.
     """
 
     def __init__(self, number_of_tanks, number_of_battles, tank_names,
-                 tank_teams, battlefield_name, tank_rankings):
+                 tank_teams, battlefield_name, tank_rankings, name=''):
         self.number_of_tanks = number_of_tanks
         self.number_of_battles = number_of_battles
         self.tank_names = tank_names
         self.tank_teams = tank_teams
         self.battlefield_name = battlefield_name
         self.tank_rankings = tank_rankings
+        self.name = name
 
     def active_tank_names(self):
         """Return only the names of the tanks actually in the battle."""
@@ -526,5 +643,12 @@ def load_sim(filepath):
         row = list(data[0xA7 + i * 7:0xA7 + (i + 1) * 7])
         tank_rankings.append(row)
 
+    # Derive a short lineup name from the source filename so downstream
+    # scoreboards have something nicer than "(unnamed)" to print. Strip
+    # the ``.SIM`` suffix and uppercase to match the convention used
+    # elsewhere ("ORIENTAT.SIM" → "ORIENTAT").
+    sim_name = os.path.splitext(os.path.basename(filepath))[0].upper()
+
     return SimConfig(number_of_tanks, number_of_battles, tank_names,
-                     tank_teams, battlefield_name, tank_rankings)
+                     tank_teams, battlefield_name, tank_rankings,
+                     name=sim_name)

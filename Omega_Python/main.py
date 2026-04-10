@@ -14,6 +14,12 @@ Two ways to start a battle:
    game saved its battle line-ups in):
 
        python main.py --disk-path ./disk --sim ORIENTAT
+
+3. Round-robin tournament across N tanks (always headless):
+
+       python main.py --tournament OGRE,EIDOLON,PANDA,MIRAGE \
+           --tournament-rounds 2 --seed 42
+       python main.py --tournament-all --tournament-matrix
 """
 
 import argparse
@@ -76,11 +82,43 @@ def parse_args():
                    help='Tick budget per headless battle (default 100000)')
     p.add_argument('--seed', type=int, default=None,
                    help='RNG seed for headless runs. Omitted = nondeterministic.')
+    p.add_argument('--record', metavar='FILE',
+                   help='After a --headless --tankN battle completes, '
+                        'write a reproducible BattleRecord JSON to FILE. '
+                        'Requires --seed.')
+    p.add_argument('--replay', metavar='FILE',
+                   help='Replay a BattleRecord JSON produced by --record '
+                        'and assert the outcome matches. Ignores --tankN, '
+                        '--sim, and --seed (all come from the record file). '
+                        'Exits 1 on mismatch.')
+    p.add_argument('--tournament', metavar='TANK1,TANK2,...',
+                   help='Run a round-robin tournament over the given tanks '
+                        '(comma-separated, case-insensitive). Mutually '
+                        'exclusive with --tankN / --sim / --replay. Always '
+                        'headless: prints a per-match progress line and a '
+                        'final ranking table.')
+    p.add_argument('--tournament-all', action='store_true',
+                   help='Tournament shortcut: use every .TN file in '
+                        '--disk-path as a contestant. Mutually exclusive '
+                        'with --tournament.')
+    p.add_argument('--tournament-rounds', type=int, default=2,
+                   help='Matches per pair in tournament mode (default 2 — '
+                        'home + away, balances spawn-quadrant bias).')
+    p.add_argument('--tournament-matrix', action='store_true',
+                   help='In tournament mode, also print a pairwise win '
+                        'matrix after the ranking table.')
     return p.parse_args()
 
 
 def _resolve_battle_setup(args, game_data):
-    """Resolve CLI args into ``(tank_data_list, teams, battlefield_name)``."""
+    """Resolve CLI args into ``(tank_data_list, teams, battlefield_name, sim)``.
+
+    The fourth return value is the loaded ``SimConfig`` when ``--sim``
+    was used, or ``None`` for an ad-hoc ``--tankN`` line-up. Callers
+    that need to know the battle count (e.g. the live renderer loops)
+    read ``sim.number_of_battles``; callers that only care about the
+    first battle can ignore it.
+    """
     if args.sim:
         sim = game_data.load_sim(args.sim)
         names = sim.active_tank_names()
@@ -93,7 +131,7 @@ def _resolve_battle_setup(args, game_data):
         if not battlefield_name:
             raise SystemExit(f'.SIM {args.sim!r} has no battlefield')
         tank_data_list = [game_data.load_tank(name) for name in names]
-        return tank_data_list, teams, battlefield_name
+        return tank_data_list, teams, battlefield_name, sim
 
     # Ad-hoc tankN line-up
     tank_names = []
@@ -117,19 +155,56 @@ def _resolve_battle_setup(args, game_data):
         teams = [0] * len(tank_names)  # free-for-all
 
     tank_data_list = [game_data.load_tank(n) for n in tank_names]
-    return tank_data_list, teams, args.battlefield
+    return tank_data_list, teams, args.battlefield, None
 
 
 def main():
     args = parse_args()
 
+    # --replay is a self-contained mode: it loads everything from the
+    # record file and doesn't need any other setup flags. Handle it
+    # before the normal resolve+dispatch so users aren't forced to
+    # pass placeholder --tankN args.
+    if args.replay:
+        print(f'Loading game data from {args.disk_path}...')
+        game_data = GameData(args.disk_path)
+        return _run_replay(args.replay, game_data)
+
+    # --tournament is also self-contained: it pulls its own tank list
+    # from --tournament / --tournament-all and doesn't share the
+    # --tankN / --sim plumbing. Reject conflicting flags loudly so a
+    # user typing both doesn't get a surprise behavior.
+    if args.tournament or args.tournament_all:
+        if args.sim or args.tank1 or args.tank2 or args.replay:
+            raise SystemExit('--tournament is mutually exclusive with '
+                             '--sim / --tankN / --replay')
+        if args.tournament and args.tournament_all:
+            raise SystemExit('--tournament and --tournament-all are '
+                             'mutually exclusive')
+        print(f'Loading game data from {args.disk_path}...')
+        game_data = GameData(args.disk_path, load_assets=False)
+        return _run_tournament(args, game_data)
+
     if args.sim and (args.tank1 or args.tank2 or args.teams):
         raise SystemExit('--sim is mutually exclusive with --tankN / --teams')
+
+    if args.record:
+        if args.sim:
+            raise SystemExit(
+                '--record currently supports single --tankN battles only '
+                '(--sim records would need per-battle file naming)'
+            )
+        if args.seed is None:
+            raise SystemExit('--record requires --seed to be reproducible')
+        if not args.headless:
+            raise SystemExit('--record only works with --headless')
 
     print(f'Loading game data from {args.disk_path}...')
     game_data = GameData(args.disk_path)
 
-    tank_data_list, teams, battlefield_name = _resolve_battle_setup(args, game_data)
+    tank_data_list, teams, battlefield_name, sim = _resolve_battle_setup(
+        args, game_data,
+    )
 
     print(f'Loading battlefield: {battlefield_name}')
     battlefield = game_data.load_battlefield(battlefield_name)
@@ -148,9 +223,29 @@ def main():
         return _run_headless(args, game_data, tank_data_list, teams,
                              battlefield_name)
 
+    # Battle count: --sim honors ``number_of_battles`` (treating 0 as
+    # "at least one", matching ``run_sim_file``); ad-hoc --tankN always
+    # runs exactly one battle.
+    total_battles = max(1, sim.number_of_battles) if sim is not None else 1
+
+    def make_state(battle_index):
+        """Construct a fresh ``SimState`` for battle #``battle_index``.
+
+        Each battle gets its own SimState — this drops the ``visual_events``
+        queue, re-places tanks, re-rolls equipment RNG, and generally
+        behaves the way the headless runner already does. The RNG seed
+        derives from ``args.seed + battle_index`` when a base seed was
+        supplied so repeats are reproducible; otherwise each battle is
+        nondeterministic, matching the 1-battle behavior.
+        """
+        if args.seed is not None:
+            import random as _rnd
+            _rnd.seed(args.seed + battle_index)
+        return SimState(battlefield, tank_data_list, teams=teams,
+                        scan_table=game_data.scantbl)
+
     print('Initializing simulation...')
-    state = SimState(battlefield, tank_data_list, teams=teams,
-                     scan_table=game_data.scantbl)
+    state = make_state(0)
 
     if args.web:
         # Web preview mode: PIL renderer + tiny HTTP server, no SDL2.
@@ -160,13 +255,29 @@ def main():
         from omega_sim.render.web_renderer import WebRenderer
         from omega_sim.render.web_server import WebPreviewServer
         web_renderer = WebRenderer(game_data, state, scale=args.scale)
+
+        # ``next_battle_factory`` is called by the sim thread each time
+        # a battle ends while more battles remain in the lineup. It
+        # returns (new_state, None) or (None, None) to stop.
+        def advance_battle(current_battle_index):
+            nxt = current_battle_index + 1
+            if nxt >= total_battles:
+                return None
+            print(f'Starting battle {nxt + 1}/{total_battles}...')
+            return make_state(nxt)
+
         server = WebPreviewServer(
             state=state, renderer=web_renderer, run_one_tick=run_one_tick,
             host=args.web_host, port=args.web_port,
             ticks_per_frame=args.speed,
+            advance_battle=advance_battle,
         )
         server.start()
-        print(f'Battle running at {server.url}  (Ctrl-C to stop)')
+        if total_battles > 1:
+            print(f'Running {total_battles} battles at {server.url}  '
+                  f'(Ctrl-C to stop)')
+        else:
+            print(f'Battle running at {server.url}  (Ctrl-C to stop)')
         try:
             server.serve_forever()
         finally:
@@ -177,30 +288,83 @@ def main():
     print('Starting renderer...')
     renderer = Renderer(game_data, state, scale=args.scale)
     print('Battle starting! Controls: SPACE=pause, TAB=switch view, +/-=speed, ESC=quit')
+    if total_battles > 1:
+        print(f'Lineup: {total_battles} battles queued from {args.sim}.SIM')
     try:
-        _run_sdl2_loop(state, renderer, args.speed)
+        _run_sdl2_multi_battle(renderer, make_state, total_battles, args.speed)
     finally:
         renderer.cleanup()
     print('Done.')
 
 
-def _run_sdl2_loop(state, renderer, ticks_per_frame):
-    """Drive the SDL2 event/tick/draw loop until the user quits."""
+def _run_sdl2_multi_battle(renderer, make_state, total_battles,
+                           ticks_per_frame):
+    """Run ``total_battles`` battles back-to-back in the SDL2 window.
+
+    Each battle gets its own ``SimState`` via ``make_state(idx)``. When
+    a battle ends, we pause briefly on the winner screen (ENTER or
+    SPACE advances immediately; after 120 frames / ~2 seconds of the
+    post-battle pause we auto-advance), rebuild the state for the next
+    battle, and rebind the renderer. ESC still quits at any time.
+
+    When ``total_battles == 1`` this collapses to the old single-battle
+    behavior — the post-battle screen just stays up until the user
+    quits, matching the prior semantics.
+    """
+    battle_index = 0
+    state = renderer.state  # set by make_state(0) in main()
+    while battle_index < total_battles:
+        keep_running = _run_sdl2_battle(
+            state, renderer, ticks_per_frame,
+            battle_index=battle_index, total_battles=total_battles,
+        )
+        if not keep_running:
+            return
+        battle_index += 1
+        if battle_index >= total_battles:
+            return
+        state = make_state(battle_index)
+        renderer.state = state
+        print(f'\n--- Battle {battle_index + 1}/{total_battles} starting ---')
+
+
+def _run_sdl2_battle(state, renderer, ticks_per_frame, *,
+                     battle_index=0, total_battles=1):
+    """Drive the SDL2 event/tick/draw loop for a single battle.
+
+    Returns ``True`` if the caller should proceed to the next battle
+    (user didn't quit) and ``False`` if the user quit mid-battle.
+    """
     paused = False
     running = True
     battle_over = False
+    # Frames spent on the post-battle "winner" screen before the multi-
+    # battle wrapper auto-advances. Only relevant when there ARE more
+    # battles queued; the last battle stays up until the user quits.
+    post_frames = 0
+    post_frame_budget = 120  # ~2 seconds at 60 FPS
+    has_more = battle_index + 1 < total_battles
 
     while running:
         for event_type, event_data in renderer.poll_events():
             if event_type == 'QUIT':
                 running = False
+                return False
             elif event_type == 'KEY':
                 key = event_data
                 if key == 'ESCAPE':
                     running = False
+                    return False
                 elif key == 'SPACE':
+                    if battle_over and has_more:
+                        # SPACE on the winner screen skips the auto-
+                        # advance delay rather than toggling pause.
+                        return True
                     paused = not paused
                     print('PAUSED' if paused else 'RESUMED')
+                elif key in ('RETURN', 'ENTER'):
+                    if battle_over and has_more:
+                        return True
                 elif key == 'TAB':
                     state.tracked_tank = (state.tracked_tank + 1) % len(state.tanks)
                     print(f'Tracking: {state.tanks[state.tracked_tank].name}')
@@ -217,18 +381,27 @@ def _run_sdl2_loop(state, renderer, ticks_per_frame):
                 winner_team = state.battle_winner()
                 if winner_team != 0:
                     battle_over = True
+                    tag = f'Battle {battle_index + 1}/{total_battles}' \
+                        if total_battles > 1 else 'BATTLE OVER'
                     if winner_team < 0:
-                        print('\n=== BATTLE OVER === Draw!')
+                        print(f'\n=== {tag} === Draw!')
                     else:
                         survivors = [t.name for t in state.tanks
                                      if not t.is_dead and t.team == winner_team]
-                        print(f'\n=== BATTLE OVER === Winning team {winner_team}: '
+                        print(f'\n=== {tag} === Winning team {winner_team}: '
                               f'{", ".join(survivors)}')
                     break
+
+        if battle_over and has_more:
+            post_frames += 1
+            if post_frames >= post_frame_budget:
+                return True
 
         renderer.draw_frame()
         renderer.present()
         renderer.delay(16)  # ~60 FPS
+
+    return False
 
 
 def _run_headless(args, game_data, tank_data_list, teams, battlefield_name):
@@ -275,11 +448,39 @@ def _run_headless(args, game_data, tank_data_list, teams, battlefield_name):
     # --tankN path: run exactly one battle and print its outcome.
     # Reuses ``build_state`` so seed semantics match the tournament
     # runner and the golden tests.
+    tank_names = [td.name for td in tank_data_list]
     state = build_state(
-        game_data, [td.name for td in tank_data_list], battlefield_name,
+        game_data, tank_names, battlefield_name,
         teams=teams, seed=args.seed,
     )
     result = run_headless_battle(state, max_ticks=args.max_ticks)
+
+    # Optional --record: recompute pcode hashes + assemble a
+    # BattleRecord and write it out. We can't use ``record_battle``
+    # from replay.py here because that would run the battle a second
+    # time — instead we mirror its BattleRecord construction using
+    # the result we already have.
+    if args.record:
+        from omega_sim.tools.replay import (
+            BattleRecord, RECORD_VERSION, hash_pcode, outcome_to_dict,
+            save_record,
+        )
+        hashes = [hash_pcode(td.pcode) for td in tank_data_list]
+        record = BattleRecord(
+            seed=args.seed,
+            battlefield=battlefield_name,
+            tank_names=tank_names,
+            teams=list(teams),
+            max_ticks=args.max_ticks,
+            tank_pcode_hashes=hashes,
+            winner_team=result.winner_team,
+            ticks=result.ticks,
+            timed_out=result.timed_out,
+            outcomes=[outcome_to_dict(o) for o in result.outcomes],
+            version=RECORD_VERSION,
+        )
+        save_record(record, args.record)
+        print(f'Recorded battle → {args.record}')
     print(f'Battlefield: {battlefield_name}')
     print(f'Ticks: {result.ticks}  timed_out={result.timed_out}')
     if result.timed_out and result.winner_team <= 0:
@@ -298,6 +499,99 @@ def _run_headless(args, game_data, tank_data_list, teams, battlefield_name):
               f'{"ALIVE" if o.alive else "DEAD "} '
               f'fuel={o.fuel:3d} dmg={dmg:3d}')
     return 0
+
+
+def _run_tournament(args, game_data):
+    """Run a round-robin tournament from ``main.py`` flags.
+
+    Mirrors the standalone ``omega_sim.tools.tournament_cli`` entry
+    point but reads its arguments from the unified ``main.py`` parser
+    so users don't have to remember a separate command line. Always
+    headless — a 28-battle round-robin would otherwise sit silent for
+    minutes inside the SDL2/web renderer.
+
+    Returns ``0`` on success, a non-zero exit code on argument errors
+    so CI scripts can detect bad invocations.
+    """
+    import glob
+    from omega_sim.tools.battle import DEFAULT_MAX_TICKS
+    from omega_sim.tools.tournament import (
+        format_matrix, format_ranking_table, run_tournament,
+    )
+
+    if args.tournament_all:
+        # Discover every .TN file in the disk path. Sorted so the
+        # tournament is byte-deterministic given a fixed disk image.
+        paths = sorted(glob.glob(os.path.join(args.disk_path, '*.TN')))
+        tank_names = [os.path.splitext(os.path.basename(p))[0] for p in paths]
+    else:
+        tank_names = [t.strip().upper()
+                      for t in args.tournament.split(',') if t.strip()]
+
+    if len(tank_names) < 2:
+        print(f'error: tournament needs at least 2 tanks (got {len(tank_names)})',
+              file=sys.stderr)
+        return 2
+
+    max_ticks = args.max_ticks if args.max_ticks else DEFAULT_MAX_TICKS
+    seed = args.seed if args.seed is not None else 42  # stable default
+
+    print(f'Tournament: {len(tank_names)} tanks × {args.tournament_rounds} '
+          f'round(s) on {args.battlefield}  (seed={seed})')
+
+    def progress(n, total, a, b, result):
+        if result.timed_out and result.winner_team <= 0:
+            tag = 'TIMEOUT'
+        elif result.winner_team == -1:
+            tag = 'DRAW'
+        else:
+            winner_name = a if result.winner_team == 1 else b
+            tag = f'WIN {winner_name}'
+        print(f'[{n:3d}/{total}] {a:<12} vs {b:<12} {tag:<14} '
+              f'ticks={result.ticks}', flush=True)
+
+    result = run_tournament(
+        game_data, tank_names,
+        battlefield_name=args.battlefield,
+        rounds=args.tournament_rounds,
+        max_ticks=max_ticks,
+        seed=seed,
+        progress=progress,
+    )
+
+    print()
+    print(format_ranking_table(result))
+    if args.tournament_matrix:
+        print()
+        print('Win matrix (row beat column):')
+        print(format_matrix(result, tank_names))
+    return 0
+
+
+def _run_replay(record_path, game_data):
+    """Replay a recorded battle and assert the outcome still matches.
+
+    Returns 0 on a clean match, 1 on any divergence. Prints a readable
+    diff to stdout so CI logs and bug reports can see which counter
+    drifted.
+    """
+    from omega_sim.tools.replay import load_record, verify_replay
+
+    try:
+        record = load_record(record_path)
+    except (OSError, ValueError) as e:
+        print(f'error: {e}', file=sys.stderr)
+        return 2
+
+    print(f'Replaying {record_path}:')
+    print(f'  battlefield={record.battlefield} seed={record.seed} '
+          f'tanks={record.tank_names} teams={record.teams}')
+    print(f'  recorded: winner_team={record.winner_team} '
+          f'ticks={record.ticks} timed_out={record.timed_out}')
+
+    verification = verify_replay(record, game_data)
+    print(verification.format())
+    return 0 if verification.success else 1
 
 
 if __name__ == '__main__':
