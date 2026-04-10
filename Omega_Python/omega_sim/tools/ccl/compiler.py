@@ -525,6 +525,23 @@ class CCLCompiler:
                      META_LABEL, META_THEN_LABEL, META_COND, META_KEY):
                 if not self._class_might_match(b):
                     continue
+                # Post-EMIT standalone class consume: once an opcode
+                # has been emitted, a class entry whose ``nb`` byte
+                # is itself a meta directive (>= 0xAB) is a standalone
+                # operand consume, not a dispatch to ``nb`` as a state.
+                # The ``nb`` byte starts the *next* entry in this state.
+                # State 187 (TRANSMIT) is the canonical case: ``b0 ab``
+                # means "consume VARNUM, then process the OPT TO / OPT
+                # TEAM entries that follow." States 29 (``ad ad``), 38
+                # (``b0 b5``), 100 (``b4 b5``) also land here and work
+                # correctly: after the standalone consume, the loop
+                # picks up ``nb`` as the next entry (or handles it as a
+                # terminator if it's the final byte).
+                if opcode_emitted and nb >= META_OPT:
+                    self._consume_class(b)
+                    self.emitter.flush_pending()
+                    i -= 1          # back up to reprocess nb
+                    continue
                 if self._try_class_dispatch(b, nb, opcode_emitted):
                     return
                 continue
@@ -538,19 +555,20 @@ class CCLCompiler:
                         and tok.kind == 'keyword'
                         and tok.keyword_index == b):
                     self._advance()
-                    # Post-EMIT class-terminal rule: once an opcode
-                    # has been emitted in this state, a class-meta
-                    # arg (0xAC..0xB5) is a terminal consume for that
-                    # class, not a state dispatch. This resolves the
-                    # numeric collision where bytes like 0xAD or 0xB5
-                    # are *also* valid state ids but the grammar
-                    # author meant "take one more operand and stop."
-                    # States 29, 38, 39, 80, 85, 100, 132, 133, 139,
-                    # 143 all land here; see the state dump in
-                    # docs/ccl/syntax_dat.md for the exhaustive list.
-                    if opcode_emitted and 0xAC <= nb <= 0xB5:
-                        self._handle_terminator(nb)
-                        return
+                    # Post-EMIT meta-byte continuation: once an opcode
+                    # has been emitted, a keyword entry whose ``nb``
+                    # is a meta directive (>= 0xAB) means "consume the
+                    # keyword and continue processing the remaining
+                    # entries in this state" — ``nb`` is the start of
+                    # the next entry, not a state id. When ``nb`` is
+                    # the last byte (e.g. 0xB5 in state 60), the main
+                    # loop's ``i == n-1`` check handles it as a
+                    # terminator. When it's mid-state (e.g. 0xAB in
+                    # state 187's TO entry), we process the OPT/REQ
+                    # entries that follow.
+                    if opcode_emitted and nb >= META_OPT:
+                        i -= 1      # back up to reprocess nb
+                        continue
                     return self._walk(nb)
                 continue
 
@@ -690,27 +708,16 @@ class CCLCompiler:
         restore everything and return False so the walker can slide
         to the next entry in the current state.
 
-        ``opcode_emitted`` is the current state's EMIT flag — if an
-        ``ee XX`` has already fired earlier in the state and
-        ``next_state`` is 0xB5, we route through the META_THEN_LABEL
-        terminator instead of dispatching to state 181 (see the
-        ``_walk`` docstring for the data-quirk rationale).
+        Note: the caller in ``_walk`` now handles the post-EMIT
+        standalone consume case (``next_state >= META_OPT``) before
+        reaching this method, so ``next_state`` here is always a real
+        state id.
         """
         saved_pos = self._pos
         saved_emitter = self.emitter.snapshot()
         try:
             self._consume_class(cls)
-            # Post-EMIT class-terminal rule (see _walk for the full
-            # explanation): after an opcode has been emitted in this
-            # state, a class-meta next_state byte (0xAC..0xB5) is a
-            # second terminal consume, not a state dispatch. This
-            # covers state 29's `ad ad` (GET DISTANCE TO <x> <y>),
-            # state 38/39's `b0 b5` (IF <var> THEN <label>), and
-            # state 100's `b4 b5` (IF KEY PRESSED <key> THEN <label>).
-            if opcode_emitted and 0xAC <= next_state <= 0xB5:
-                self._handle_terminator(next_state)
-            else:
-                self._walk(next_state)
+            self._walk(next_state)
         except CCLCompileError:
             self._pos = saved_pos
             self.emitter.restore(saved_emitter)
