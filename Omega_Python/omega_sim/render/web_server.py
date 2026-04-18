@@ -26,8 +26,9 @@ Endpoints
 ``GET /state.json`` Lightweight battle status (winner, idle counter,
                     tick number) used by the viewer to overlay text.
 ``POST /control``   Body: ``action=pause|resume|toggle_satellite|
-                    track_next|faster|slower``. Toggles simulation
-                    flags from the browser's keyboard handler.
+                    toggle_code|track_next|faster|slower``. Toggles
+                    simulation flags from the browser's keyboard
+                    handler.
 """
 
 from __future__ import annotations
@@ -54,20 +55,36 @@ _INDEX_HTML = """<!doctype html>
         box-shadow: 0 0 12px #000; }
   .hud { font-size: 12px; opacity: 0.85; text-align: center; }
   .keys { font-size: 11px; opacity: 0.6; }
+  .controls { display: flex; gap: 8px; }
+  .controls button {
+    font: inherit; font-size: 12px; padding: 6px 12px;
+    background: #1b2a1b; color: #cde6cd; border: 1px solid #4a6a4a;
+    border-radius: 4px; cursor: pointer;
+  }
+  .controls button:hover { background: #223522; }
+  .controls button.on { background: #3c7a3c; color: #f0fff0; border-color: #8dd48d; }
+  .controls button.hidden { display: none; }
 </style>
 </head>
 <body>
   <div class="stage">
     <img id="frame" alt="OMEGA frame">
     <div class="hud" id="hud">loading…</div>
+    <div class="controls">
+      <button id="btnCode" class="hidden" onclick="send('toggle_code')">
+        CODE: OFF
+      </button>
+    </div>
     <div class="keys">
       Space = pause/resume &nbsp;·&nbsp; Tab = next tank
-      &nbsp;·&nbsp; S = satellite &nbsp;·&nbsp; +/- = speed
+      &nbsp;·&nbsp; S = satellite &nbsp;·&nbsp; C = code view
+      &nbsp;·&nbsp; +/- = speed
     </div>
   </div>
 <script>
   const frameImg = document.getElementById('frame');
   const hud = document.getElementById('hud');
+  const btnCode = document.getElementById('btnCode');
   let inflight = false;
   let lastTick = 0;
 
@@ -87,6 +104,15 @@ _INDEX_HTML = """<!doctype html>
           `teams=${j.teams_alive}  ` +
           (j.paused ? '[PAUSED]  ' : '') +
           (j.winner ? `WINNER: ${j.winner}` : '');
+        // Only expose the Code button when the server was started
+        // with --show-code (otherwise clicking it would be a no-op).
+        if (j.code_available) {
+          btnCode.classList.remove('hidden');
+          btnCode.textContent = j.show_code ? 'CODE: ON' : 'CODE: OFF';
+          btnCode.classList.toggle('on', !!j.show_code);
+        } else {
+          btnCode.classList.add('hidden');
+        }
       }
     } catch (e) {
       hud.textContent = 'connection error';
@@ -108,6 +134,7 @@ _INDEX_HTML = """<!doctype html>
     if (ev.key === ' ') { send('toggle_pause'); ev.preventDefault(); }
     else if (ev.key === 'Tab') { send('track_next'); ev.preventDefault(); }
     else if (ev.key === 's' || ev.key === 'S') { send('toggle_satellite'); }
+    else if (ev.key === 'c' || ev.key === 'C') { send('toggle_code'); }
     else if (ev.key === '+' || ev.key === '=') { send('faster'); }
     else if (ev.key === '-') { send('slower'); }
   });
@@ -229,6 +256,11 @@ class _SimRunner:
 
     def get_state_json(self):
         alive = self.state.alive_teams()
+        # ``code_available`` tells the browser whether the live code
+        # view can be toggled at all — set when the server was
+        # started with ``--show-code``. ``show_code`` is the current
+        # toggle state so the button label can reflect ON / OFF.
+        code_available = getattr(self.renderer, 'code_trace', None) is not None
         return {
             'tick': self.tick_count,
             'active': self.state.active_count,
@@ -240,6 +272,8 @@ class _SimRunner:
             'tracked': self.state.tracked_tank,
             'speed': self.ticks_per_frame,
             'battle_index': self.battle_index,
+            'code_available': code_available,
+            'show_code': getattr(self.renderer, 'show_code', False),
         }
 
     # Control surface --------------------------------------------------
@@ -249,6 +283,9 @@ class _SimRunner:
 
     def toggle_satellite(self):
         self.renderer.toggle_satellite()
+
+    def toggle_code(self):
+        self.renderer.toggle_code()
 
     def track_next(self):
         self.state.tracked_tank = (self.state.tracked_tank + 1) % len(self.state.tanks)
@@ -308,6 +345,7 @@ def _make_handler(runner):
             handlers = {
                 'toggle_pause': runner.toggle_pause,
                 'toggle_satellite': runner.toggle_satellite,
+                'toggle_code': runner.toggle_code,
                 'track_next': runner.track_next,
                 'faster': runner.faster,
                 'slower': runner.slower,

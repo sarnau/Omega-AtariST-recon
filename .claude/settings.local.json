@@ -217,7 +217,13 @@
       "Bash(python -m unittest tests.test_golden_battles tests.test_scout_striker_commlink tests.test_sim_state_multi -v)",
       "Bash(python -m unittest tests.test_sim_save_and_rankings -v)",
       "Bash(python -m unittest tests.test_sim_runner -v)",
-      "Bash(find /Users/sarnau/GitHub/Omega-Origin-Systems/Omega_Python/Omega-Origin-Systems/keen-feistel/Omega_Python -name \"*.py\" -exec wc -l {} +)"
+      "Bash(find /Users/sarnau/GitHub/Omega-Origin-Systems/Omega_Python/Omega-Origin-Systems/keen-feistel/Omega_Python -name \"*.py\" -exec wc -l {} +)",
+      "Bash(git -C /Users/sarnau/GitHub/Omega-Origin-Systems/Omega_Python/Omega-Origin-Systems/keen-feistel status --short)",
+      "Bash(git -C /Users/sarnau/GitHub/Omega-Origin-Systems/Omega_Python/Omega-Origin-Systems/keen-feistel status --short -- Omega_Python/)",
+      "Bash(git -C /Users/sarnau/GitHub/Omega-Origin-Systems/Omega_Python/Omega-Origin-Systems/keen-feistel diff --stat -- Omega_Python/)",
+      "Bash(git -C /Users/sarnau/GitHub/Omega-Origin-Systems/Omega_Python/Omega-Origin-Systems/keen-feistel log --oneline -5)",
+      "Bash(python -m unittest tests.test_live_code_trace -v)",
+      "Bash(python -m unittest tests.test_code_view_ui -v)"
     ]
   }
 }

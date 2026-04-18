@@ -15,6 +15,7 @@ This project was built by reverse-engineering the original Atari ST binary (`OME
 - **Scanner lock, jammer, and listener** special-item interactions
 - **Three display modes**: SDL2 desktop window, web browser preview, and headless
 - **Developer tools**: P-code disassembler, execution tracer, tank inspector, tournament runner
+- **Live code view**: `--show-code` overlays each tank's currently executing opcodes inside the running battle display
 - **648 tests** covering all opcodes, game mechanics, compiler, and integration scenarios
 
 ## Requirements
@@ -37,6 +38,22 @@ pip install pysdl2 pysdl2-dll pillow
 ```bash
 python main.py --tank1 OGRE --tank2 EIDOLON --battlefield AUSTIN --speed 5 --scale 3
 ```
+
+### See the Executing Code Live
+
+```bash
+python main.py --tank1 OGRE --tank2 EIDOLON --show-code
+```
+
+Toggle the live P-code view in three ways:
+
+* Press **C** on the keyboard (SDL2 window or web browser).
+* Click the **CODE: ON / CODE: OFF** button in the SDL2 debug panel (top-center above the minimap region).
+* Click the matching button below the web viewer's frame.
+
+The panel shows the most recent opcode dispatches with their program-counter addresses, re-disassembled at the exact moment the VM executes them. Press TAB to switch which tank's trace is displayed. When the view is on, the minimap region is replaced by the code trace; press the button (or `C`) again to restore the minimap.
+
+The button is hidden when the simulator is running without `--show-code` so it never appears as a dead control.
 
 ### Run a Battle (Web Browser)
 
@@ -87,6 +104,7 @@ python main.py --replay battle.json
 | Space | Pause / Resume |
 | Tab | Cycle tracked tank |
 | S | Toggle satellite (minimap) view |
+| C | Toggle live P-code view (requires `--show-code`) |
 | +/- | Increase / Decrease simulation speed |
 | Q / Escape | Quit |
 
@@ -114,6 +132,7 @@ python main.py [options]
 |------|---------|-------------|
 | `--speed` | `5` | Ticks per rendered frame (1 = slow, 20 = fast) |
 | `--scale` | `3` | Pixel scale factor (1--5) |
+| `--show-code` | off | Enable the live P-code view (toggle with `C` at runtime) |
 | `--web` | off | Run as HTTP server for browser-based preview |
 | `--web-host` | `127.0.0.1` | Web server bind address |
 | `--web-port` | `8765` | Web server port |

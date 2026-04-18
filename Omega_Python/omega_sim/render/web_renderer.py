@@ -53,11 +53,16 @@ class WebRenderer:
     suitable for serving over HTTP.
     """
 
-    def __init__(self, game_data, state, scale=3):
+    def __init__(self, game_data, state, scale=3, *, code_trace=None):
         self.game_data = game_data
         self.state = state
         self.scale = scale
         self.show_satellite = False
+        # Matches the SDL2 renderer: when ``code_trace`` is supplied
+        # the server's ``toggle_code`` endpoint swaps the minimap for
+        # a live P-code view of the tracked tank.
+        self.code_trace = code_trace
+        self.show_code = False
 
         self.battle_w = VIEW_TILES_X * TILE_SIZE * scale
         self.battle_h = VIEW_TILES_Y * TILE_SIZE * scale
@@ -95,6 +100,11 @@ class WebRenderer:
 
     def toggle_satellite(self):
         self.show_satellite = not self.show_satellite
+
+    def toggle_code(self):
+        """Toggle the live P-code view. No-op when ``code_trace`` is None."""
+        if self.code_trace is not None:
+            self.show_code = not self.show_code
 
     def render_frame(self):
         """Build and return a fresh PIL.Image for the current state."""
@@ -486,9 +496,14 @@ class WebRenderer:
                    f'Teams alive: {len(alive)}  Idle: {self.state.idle_counter}',
                    8, self.win_h - 14, (150, 150, 150))
 
+        # Minimap OR live code trace — the 'toggle_code' control swaps
+        # them. Mirrors the SDL2 renderer's 'C' key behavior.
         mm_x = self.win_w - MINIMAP_SIZE - MINIMAP_MARGIN
         mm_y = y0 + (PANEL_H - MINIMAP_SIZE) // 2
-        self._draw_minimap(draw, mm_x, mm_y)
+        if self.show_code and self.code_trace is not None:
+            self._draw_code_panel(draw, mm_x, mm_y)
+        else:
+            self._draw_minimap(draw, mm_x, mm_y)
 
     def _draw_minimap(self, draw, x0, y0):
         """64×64 battlefield overview with team-colored tank dots."""
@@ -536,6 +551,44 @@ class WebRenderer:
                     [tx - 1, ty - 1, tx + dot, ty + dot],
                     outline=(255, 255, 255),
                 )
+
+    def _draw_code_panel(self, draw, x0, y0):
+        """Live P-code view of the tracked tank (swaps for the minimap).
+
+        Layout matches the SDL2 renderer's ``_draw_code_panel``: header
+        line with tank name and current PC, then a bottom-anchored list
+        of the most recent opcode dispatches (PC + disassembly).
+        """
+        tank = self.state.tanks[self.state.tracked_tank]
+        lines = self.code_trace.get_lines(tank.name)
+
+        # Panel background + border so the region reads as a distinct
+        # block even before any trace lines have arrived.
+        draw.rectangle(
+            [x0 - 1, y0 - 1, x0 + MINIMAP_SIZE, y0 + MINIMAP_SIZE],
+            fill=(15, 15, 25), outline=(80, 80, 100),
+        )
+
+        pc = tank.pc
+        self._text(draw, f'{tank.name}  PC=0x{pc:04x}',
+                   x0 + 4, y0 + 2, (255, 220, 120))
+
+        if not lines:
+            self._text(draw, '(no opcodes yet)', x0 + 4, y0 + 14,
+                       (150, 150, 150))
+            return
+
+        row_h = 10
+        available = (MINIMAP_SIZE - 14) // row_h
+        visible = lines[-available:]
+        y = y0 + 14 + max(0, available - len(visible)) * row_h
+        for _tick, line_pc, text in visible:
+            max_text_chars = (MINIMAP_SIZE - 8) // 7 - 7
+            if len(text) > max_text_chars:
+                text = text[:max_text_chars - 1] + '…'
+            self._text(draw, f'{line_pc:04x} {text}',
+                       x0 + 4, y, (180, 220, 180))
+            y += row_h
 
     def _draw_tank_compact(self, draw, tank, x0, y):
         if tank.is_dead:

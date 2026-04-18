@@ -477,6 +477,7 @@ The simulator provides two parallel renderer implementations sharing a common la
 - **`renderer.py`** (734 lines) -- SDL2-based desktop renderer using PySDL2. Renders terrain tiles from TLB sprite sheets, team-tinted tank sprites, projectile/beam trail animations, and a debug panel.
 - **`web_renderer.py`** (693 lines) -- PIL-based renderer that generates PNG frames. Served by `web_server.py` as an HTTP endpoint for browser-based preview.
 - **`_layout.py`** (119 lines) -- Shared constants: viewport dimensions, panel geometry, color palettes, damage subsystem labels, and special-item abbreviations.
+- **`code_trace.py`** -- Per-tank ring-buffered execution trace that feeds the optional live P-code view overlay in both renderers.
 
 Both renderers produce identical layouts. The split is necessary because SDL2 and PIL have fundamentally different drawing APIs (texture blitting vs. pixel drawing).
 
@@ -518,6 +519,27 @@ Combat actions queue visual events that the renderer animates:
 | `explosion` | Point bloom, then fade | 8 frames |
 
 Trail events carry a `path` (list of `(y, x)` tiles) that the renderer interpolates for sliding projectiles or flashes for beams.
+
+### Live P-code View
+
+When the user passes `--show-code`, the main entry point constructs a `LiveCodeTrace` (from `code_trace.py`) and wires it into every SimState via `state.trace_hook`. The VM dispatcher in `vm.py` invokes this hook once per opcode dispatch (only when the attribute is present -- zero cost otherwise):
+
+```python
+hook = getattr(state, 'trace_hook', None)
+if hook is not None:
+    hook(state, tank, pc_before, opcode)
+```
+
+The `LiveCodeTrace` maintains a per-tank `collections.deque(maxlen=N)` (default 16 entries). Each entry is `(tick, pc, disassembled_text)`. The renderer queries `trace.get_lines(tank_name)` each frame to populate the code panel, which replaces the minimap region when toggled on.
+
+Between battles in a `.SIM` lineup, `make_state()` calls `trace.clear()` so the new battle starts with an empty trace rather than showing stale opcodes from the previous matchup.
+
+The toggle surface:
+
+- **SDL2 keyboard** -- press `C` in the window; `renderer.toggle_code()` flips `show_code` and the next `draw_frame()` swaps the minimap for the code panel.
+- **SDL2 button** -- click the `CODE: ON / CODE: OFF` button drawn in the top-center of the debug panel. `_draw_code_button()` records its hit rectangle in `_code_btn_rect`; `poll_events()` yields `CLICK` events for every left mouse-button press; `handle_click(x, y)` checks the rect and calls `toggle_code()` on a hit.
+- **Web keyboard** -- press `C` in the browser; JavaScript sends `POST /control` with `action=toggle_code`.
+- **Web button** -- click the HTML `<button id="btnCode">` below the frame. The browser polls `/state.json` every 100 ms and updates the button's label (`CODE: ON` / `CODE: OFF`) and active-state CSS class from the `show_code` and `code_available` fields. The button hides itself entirely when `code_available` is false, so running without `--show-code` doesn't surface a dead control.
 
 ---
 
