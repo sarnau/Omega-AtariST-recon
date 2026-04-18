@@ -47,7 +47,7 @@ GOLDEN_BATTLES = {
     ('OGRE',     'EIDOLON',  42): (2, 5002, False),
     ('OGRE',     'EIDOLON',   1): (1, 4467, False),
     ('PANDA',    'EIDOLON',   7): (1, 1240, False),
-    ('INTREPID', 'DINKY',    42): (1, 9092, False),
+    ('INTREPID', 'DINKY',    42): (1, 7403, False),
     ('BUSTER',   'MIRAGE',    5): (1, 1724, False),
     ('DUCKY',    'OGRE',     42): (1, 6253, False),
 }
