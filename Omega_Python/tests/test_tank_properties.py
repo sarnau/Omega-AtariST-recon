@@ -366,15 +366,16 @@ class WaterTraversalTest(unittest.TestCase):
     # into water with random.randint pinned high. Reduction comes
     # from TANK_CLASS_DAMAGE_REDUCTION (right-shift on the raw
     # 2/25/4 max), then apply_damage adds +1 to whatever the roll
-    # returned. The canonical water branch calls
-    # ``apply_damage(ARMORDAMAGE, 2)`` TWICE (omega.py L645-646),
-    # so the armor column is twice what a single hit would deal.
+    # returned. The canonical water branch
+    # (Ghidra SIM_tank_process_move) calls
+    # ``apply_damage(ARMORDAMAGE, 2)`` ONCE — see
+    # OPCODE_VERIFICATION.md Discrepancy 2.
     EXPECTED_NON_SWIMMER_DAMAGE = {
-        1: (6, 26, 5),    # Cougar X    (reduction 0)
-        3: (2, 7,  2),    # Olympia     (reduction 2: max>>2)
-        4: (6, 26, 5),    # Bradley M4  (reduction 0)
-        6: (4, 13, 3),    # Centaur     (reduction 1: max>>1)
-        7: (2, 7,  2),    # Challenger  (reduction 2: max>>2)
+        1: (3, 26, 5),    # Cougar X    (reduction 0)
+        3: (1, 7,  2),    # Olympia     (reduction 2: max>>2)
+        4: (3, 26, 5),    # Bradley M4  (reduction 0)
+        6: (2, 13, 3),    # Centaur     (reduction 1: max>>1)
+        7: (1, 7,  2),    # Challenger  (reduction 2: max>>2)
     }
 
     def test_non_swimmer_classes_take_canonical_damage_in_water(self):

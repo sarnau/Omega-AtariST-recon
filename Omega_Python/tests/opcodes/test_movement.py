@@ -146,13 +146,13 @@ class MovementCanonicalFidelityTest(unittest.TestCase):
     back to the pre-fix form one of these will start failing.
     """
 
-    def test_water_collision_applies_armor_damage_twice(self):
-        # Canonical omega.py lines 645-648 issue two back-to-back
-        # SIM_TankCmd_apply_damage(ARMORDAMAGE, 2) calls when a
-        # non-swimmer drives into water. The earlier impl only issued
-        # one. We check the call count via apply_damage monkey-patch
-        # rather than the resulting damage value (apply_damage rolls
-        # randint internally so the exact value is noisy).
+    def test_water_collision_applies_armor_damage_once(self):
+        # SIM_tank_process_move (Ghidra decomp ~line 13880) issues a
+        # SINGLE SIM_tank_specific_damage(ARMORDAMAGE, 2) call when a
+        # non-swimmer drives into water (verified in
+        # OPCODE_VERIFICATION.md). An earlier impl issued two against
+        # an unrelated reference; this test pins the binary-correct
+        # single call.
         grid = empty_grid()
         grid[20][21] = 44       # water tile
         state = make_state(grid=grid)
@@ -171,8 +171,9 @@ class MovementCanonicalFidelityTest(unittest.TestCase):
 
         armor_calls = [m for (v, m) in applied if v == 'ARMORDAMAGE']
         self.assertEqual(
-            armor_calls, [2, 2],
-            'water should apply ARMORDAMAGE 2 TWICE (omega.py L645-646)',
+            armor_calls, [2],
+            'water should apply ARMORDAMAGE 2 ONCE (Ghidra '
+            'SIM_tank_process_move water branch)',
         )
         # Sanity: the other water-damage vars each hit once.
         int_calls = [m for (v, m) in applied if v == 'INTDAMAGE']

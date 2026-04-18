@@ -223,7 +223,14 @@
       "Bash(git -C /Users/sarnau/GitHub/Omega-Origin-Systems/Omega_Python/Omega-Origin-Systems/keen-feistel diff --stat -- Omega_Python/)",
       "Bash(git -C /Users/sarnau/GitHub/Omega-Origin-Systems/Omega_Python/Omega-Origin-Systems/keen-feistel log --oneline -5)",
       "Bash(python -m unittest tests.test_live_code_trace -v)",
-      "Bash(python -m unittest tests.test_code_view_ui -v)"
+      "Bash(python -m unittest tests.test_code_view_ui -v)",
+      "Bash(python -m omega_sim.tools.tournament_cli OGRE EIDOLON PANDA MIRAGE BUSTER DINKY DUCKY INTREPID HUNTER SCOUT STRIKER WANDER VIPER --rounds 4 --seed 42 --matrix --quiet)",
+      "Bash(tee /tmp/omega_tournament.txt)",
+      "Bash(python -m omega_sim.tools.ccl_format_cli VIPER)",
+      "Bash(python -m omega_sim.tools.ccl_format_cli disk/USER/VIPER.TNK)",
+      "mcp__ghidra__check_connection",
+      "mcp__ghidra__query_knowledge_context",
+      "mcp__ghidra__decompile_function"
     ]
   }
 }

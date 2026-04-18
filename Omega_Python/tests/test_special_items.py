@@ -115,12 +115,28 @@ class ShieldTest(unittest.TestCase):
         self.assertTrue(tank.shield_up)
         self.assertEqual(tank.needed_cycles, 10)
 
-    def test_lower_shield_works_without_item(self):
-        """Lower shield always works (you don't need the item to drop it)."""
+    def test_lower_shield_requires_item(self):
+        """Lower shield no-ops without the Shield special item.
+
+        Mirrors SIM_OPCODE_4E_LOWER_SHIELD in OMEGA.PRG: only flips
+        SHIELDUP and sets the 5-cycle cost when the Shield special is
+        equipped (the conditional drop only matters for tanks that
+        could have raised one in the first place).
+        """
         state = _make_state()
         tank = state.tanks[0]
         tank.shield_up = True
         tank.special_items[SPECIAL_SHIELD] = False
+        special.op_lower_shield(state, tank)
+        # Without the item, the body of the if is skipped — shield
+        # state is preserved and no cycle cost is paid.
+        self.assertTrue(tank.shield_up)
+
+    def test_lower_shield_with_item_drops_and_costs_5(self):
+        state = _make_state()
+        tank = state.tanks[0]
+        tank.shield_up = True
+        tank.special_items[SPECIAL_SHIELD] = True
         special.op_lower_shield(state, tank)
         self.assertFalse(tank.shield_up)
         self.assertEqual(tank.needed_cycles, 5)
@@ -233,18 +249,24 @@ class RepairKitTest(unittest.TestCase):
     def test_repair_does_nothing_without_charges(self):
         """_repair only checks KITSLEFT, not the item flag. A tank
         without the repair kit item has KITSLEFT=0 at init, so repairs
-        are inherently no-ops."""
+        are inherently no-ops.
+
+        SIM_tank_repair returns immediately when KITSLEFT == 0 — no
+        cycle cost, no fuel burn (Discrepancy 5 fix in
+        OPCODE_VERIFICATION.md).
+        """
         state = _make_state()
         tank = state.tanks[0]
         tank.special_items[SPECIAL_REPAIR_KIT] = False
         # Without the item, KITSLEFT was never initialized → stays 0.
         self.assertEqual(tank.get_var('KITSLEFT'), 0)
         tank.set_var('TREADDAMAGE', 80)
+        cycles_before = tank.needed_cycles
         special.op_repair_treads(state, tank)
         self.assertEqual(tank.get_var('TREADDAMAGE'), 80,
                          'repair should no-op with 0 kits left')
-        # Still costs cycles regardless.
-        self.assertEqual(tank.needed_cycles, 60)
+        # No charge consumed, no cycle cost paid.
+        self.assertEqual(tank.needed_cycles, cycles_before)
 
     def test_charges_deplete_to_zero(self):
         state, tank = self._equipped_tank(kits=1)
@@ -259,17 +281,27 @@ class RepairKitTest(unittest.TestCase):
     def test_repair_does_not_go_negative(self):
         state, tank = self._equipped_tank()
         tank.set_var('ARMORDAMAGE', 5)
-        random.seed(0)  # random.randint(10,30) ≥ 10 > 5
+        # Repair reduction is rand(0,15) + rand(0,15) + 5, so
+        # always ≥ 5 — guaranteed to clamp to 0 from a 5-point hit.
+        random.seed(0)
         special.op_repair_armor(state, tank)
         self.assertEqual(tank.get_var('ARMORDAMAGE'), 0,
                          'damage should clamp to 0, not go negative')
 
-    def test_repair_does_nothing_when_damage_is_zero(self):
+    def test_repair_consumes_charge_even_when_damage_is_zero(self):
+        """SIM_tank_repair decrements KITSLEFT before checking damage,
+        so a wasted-on-healthy repair still costs a kit. The cycle
+        cost and fuel burn however do NOT apply when there's nothing
+        to fix (the early return inside the ``if (cur != 0)`` block).
+        """
         state, tank = self._equipped_tank()
         tank.set_var('SCANDAMAGE', 0)
+        cycles_before = tank.needed_cycles
         special.op_repair_scanner(state, tank)
-        self.assertEqual(tank.get_var('KITSLEFT'), 4,
-                         'repairing 0 damage should not consume a charge')
+        self.assertEqual(tank.get_var('KITSLEFT'), 3,
+                         'repair on zero damage still consumes one kit')
+        self.assertEqual(tank.needed_cycles, cycles_before,
+                         'no cycle cost when there was nothing to repair')
 
     def test_kit_conditional_branches(self):
         state, tank = self._equipped_tank(kits=1)

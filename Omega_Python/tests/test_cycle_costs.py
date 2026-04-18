@@ -333,24 +333,40 @@ class CycleCostTest(unittest.TestCase):
         cycles = _dispatch(0x23)
         self.assertEqual(cycles, 15)
 
+    # The repair opcodes only set ``needed_cycles = 60`` when an
+    # actual repair happens (KITSLEFT > 0 AND the target subsystem
+    # has nonzero damage). The Ghidra ``SIM_tank_repair`` returns
+    # without touching cycles when there's nothing to fix.
+    # OPCODE_VERIFICATION.md Discrepancy 5 covers this.
+
+    def _repair_test(self, opcode, var_name):
+        state = make_state(weapon=1, special_items=_all_specials(),
+                           fuel_cells=50)
+        place(state, 0, 20, 20)
+        place(state, 1, 30, 30)
+        tank = state.tanks[0]
+        tank.set_var('KITSLEFT', 4)
+        tank.set_var(var_name, 50)  # damage so the repair actually runs
+        return _dispatch(opcode, state=state, tank=tank)
+
     def test_repair_internal_costs_60(self):
-        cycles = _dispatch(0x51)
+        cycles = self._repair_test(0x51, 'INTDAMAGE')
         self.assertEqual(cycles, 60)
 
     def test_repair_armor_costs_60(self):
-        cycles = _dispatch(0x52)
+        cycles = self._repair_test(0x52, 'ARMORDAMAGE')
         self.assertEqual(cycles, 60)
 
     def test_repair_treads_costs_60(self):
-        cycles = _dispatch(0x53)
+        cycles = self._repair_test(0x53, 'TREADDAMAGE')
         self.assertEqual(cycles, 60)
 
     def test_repair_scanner_costs_60(self):
-        cycles = _dispatch(0x54)
+        cycles = self._repair_test(0x54, 'SCANDAMAGE')
         self.assertEqual(cycles, 60)
 
     def test_repair_weapon_costs_60(self):
-        cycles = _dispatch(0x55)
+        cycles = self._repair_test(0x55, 'WEAPDAMAGE')
         self.assertEqual(cycles, 60)
 
     # ---------------------------------------------------------------

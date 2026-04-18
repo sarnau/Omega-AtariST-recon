@@ -9,7 +9,8 @@ from omega_sim.config import (
     SPECIAL_COMMLINK, SPECIAL_JAMMER, SPECIAL_SHIELD,
 )
 from omega_sim.sim.opcodes._helpers import (
-    calc_direction_to, calc_distance, do_branch, read_byte, read_var_or_value,
+    burn_fuel, calc_direction_to, calc_distance, do_branch, read_byte,
+    read_var_or_value,
 )
 
 
@@ -18,16 +19,39 @@ from omega_sim.sim.opcodes._helpers import (
 # ================================================================
 
 def op_raise_shield(state, tank):
-    """0x14: Raise defense shield."""
-    if tank.special_items[SPECIAL_SHIELD]:
+    """0x4D: Raise defense shield.
+
+    Mirrors SIM_OPCODE_4D_RAISE_SHIELD (decomp ~line 14600):
+        burn_fuel_cycle()
+        if (Shield && FUELLEVEL > 0):
+            SHIELDUP = true
+            neededCPUCycles = 10
+
+    Fuel always burns; the cycle cost and shield raise only apply
+    when the special item is equipped and there's fuel left.
+    """
+    burn_fuel(tank)
+    if tank.special_items[SPECIAL_SHIELD] and tank.get_var('FUELLEVEL') > 0:
         tank.shield_up = True
-    tank.needed_cycles = 10
+        tank.needed_cycles = 10
 
 
 def op_lower_shield(state, tank):
-    """0x15: Lower defense shield."""
-    tank.shield_up = False
-    tank.needed_cycles = 5
+    """0x4E: Lower defense shield.
+
+    Mirrors SIM_OPCODE_4E_LOWER_SHIELD (decomp ~line 14620):
+        burn_fuel_cycle()
+        if (Shield):
+            SHIELDUP = false
+            neededCPUCycles = 5
+
+    Fuel always burns; lowering and the 5-cycle cost only apply when
+    the Shield special is equipped (no FUELLEVEL gate).
+    """
+    burn_fuel(tank)
+    if tank.special_items[SPECIAL_SHIELD]:
+        tank.shield_up = False
+        tank.needed_cycles = 5
 
 
 # ================================================================
@@ -35,13 +59,38 @@ def op_lower_shield(state, tank):
 # ================================================================
 
 def _repair(tank, var_name):
-    """Apply one repair charge to a subsystem."""
-    if tank.get_var('KITSLEFT') > 0:
-        current = tank.get_var(var_name)
-        if current > 0:
-            tank.set_var(var_name, max(0, current - random.randint(10, 30)))
-            tank.set_var('KITSLEFT', tank.get_var('KITSLEFT') - 1)
+    """Apply one repair charge to a subsystem.
+
+    Mirrors SIM_tank_repair (decomp ~line 13800):
+        if (KITSLEFT == 0): return
+        KITSLEFT -= 1                # decremented BEFORE the damage check
+        cur = vars[varIndex]
+        if (cur != 0):
+            v = cur - rand_value(16) - rand_value(16) - 5
+            vars[varIndex] = max(0, v)
+            neededCPUCycles = 60
+            burn_fuel_cycle()        # 2 fuel
+            burn_fuel_cycle()
+
+    Two random rolls in [0, 15] plus a constant -5 give a damage
+    reduction in [5, 35] with a triangular-ish distribution. The
+    cycle cost and 2-fuel-burn only apply when an actual repair
+    happened (kit available AND subsystem damaged).
+    """
+    if tank.get_var('KITSLEFT') == 0:
+        return
+    # Decrement the kit count even if the subsystem is at 0 — that
+    # matches the binary: KITSLEFT goes down on every attempt, the
+    # repair just no-ops if there's nothing to fix.
+    tank.set_var('KITSLEFT', tank.get_var('KITSLEFT') - 1)
+    current = tank.get_var(var_name)
+    if current == 0:
+        return
+    reduction = random.randint(0, 15) + random.randint(0, 15) + 5
+    tank.set_var(var_name, max(0, current - reduction))
     tank.needed_cycles = 60
+    burn_fuel(tank)
+    burn_fuel(tank)
 
 
 def op_repair_treads(state, tank):
