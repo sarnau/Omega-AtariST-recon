@@ -120,25 +120,32 @@ class ListenerTest(unittest.TestCase):
         enemy = _StubTank(1, team=2, locked_state=LOCK_IS_ENEMY | 2)
         self.assertFalse(self._call(me, [enemy]))
 
-    def test_object_lock_does_not_count(self):
-        # LOCK_IS_OBJECT (0x80) encodes object locks; never counts as a
-        # tank-tracking lock even if the low nibble happens to equal
-        # our tank index.
+    def test_object_lock_with_matching_low_nibble_counts(self):
+        # SIM_OPCODE_22_IF_BEING_SCANNED filters JUST on
+        # ``locked != 0 && (locked & 0xf) == self_idx`` — see
+        # ADDITIONAL_VERIFICATION.md #12. Object locks (high bit
+        # 0x80) whose low nibble (the tile-type byte) coincidentally
+        # equals our tank index DO trigger the listener alarm. The
+        # original binary makes no distinction between lock kinds
+        # here.
         me = _StubTank(0, team=1, listener=True)
         enemy = _StubTank(1, team=2, locked_state=LOCK_IS_OBJECT | 0)
-        self.assertFalse(self._call(me, [enemy]))
+        self.assertTrue(self._call(me, [enemy]))
 
     def test_no_listener_means_blind(self):
         me = _StubTank(0, team=1, listener=False)
         enemy = _StubTank(1, team=2, locked_state=LOCK_IS_ENEMY | 0)
         self.assertFalse(self._call(me, [enemy]))
 
-    def test_friendly_lock_is_ignored(self):
-        # A teammate holding a lock on us (e.g. after a Copy CommLink
-        # Data mishap) should not fire the listener alarm.
+    def test_friendly_lock_also_triggers_listener(self):
+        # SIM_OPCODE_22_IF_BEING_SCANNED iterates ALL tanks, not just
+        # enemies — see ADDITIONAL_VERIFICATION.md #12. A friendly
+        # lock with the right low nibble triggers the alarm too.
+        # (In practice this rarely matters: friendlies don't usually
+        # lock onto each other.)
         me = _StubTank(0, team=1, listener=True)
         ally = _StubTank(1, team=1, locked_state=LOCK_IS_ENEMY | 0)
-        self.assertFalse(self._call(me, [ally]))
+        self.assertTrue(self._call(me, [ally]))
 
     def test_dead_enemy_lock_is_ignored(self):
         me = _StubTank(0, team=1, listener=True)
@@ -203,11 +210,15 @@ class JammerTest(unittest.TestCase):
         op_jam_scanner(_StubState([me, enemy]), me)
         self.assertEqual(enemy.get_var('LOCKEDSTATE'), LOCK_IS_ENEMY | 2)
 
-    def test_jammer_leaves_object_locks_alone(self):
+    def test_jammer_clears_object_locks_too(self):
+        # SIM_OPCODE_21 filters JUST on the low nibble — see
+        # ADDITIONAL_VERIFICATION.md #11. An object lock whose low
+        # nibble equals the jammer's tank index gets cleared along
+        # with the enemy locks. Quirky, but matches the binary.
         me = _StubTank(0, team=1, jammer=True)
         enemy = _StubTank(1, team=2, locked_state=LOCK_IS_OBJECT | 0)
         op_jam_scanner(_StubState([me, enemy]), me)
-        self.assertEqual(enemy.get_var('LOCKEDSTATE'), LOCK_IS_OBJECT | 0)
+        self.assertEqual(enemy.get_var('LOCKEDSTATE'), 0)
 
     def test_no_jammer_means_no_effect(self):
         me = _StubTank(0, team=1, jammer=False)
@@ -215,17 +226,33 @@ class JammerTest(unittest.TestCase):
         op_jam_scanner(_StubState([me, enemy]), me)
         self.assertEqual(enemy.get_var('LOCKEDSTATE'), LOCK_IS_ENEMY | 0)
 
-    def test_jammer_still_costs_cycles_without_equipment(self):
-        # Canonical cycle cost is paid even when the jammer is absent.
+    def test_jammer_no_cycle_cost_without_equipment(self):
+        # SIM_OPCODE_21 only sets needed_cycles INSIDE the
+        # ``if (Jammer)`` block — fuel still burns from the
+        # unconditional ``burn_fuel_cycle()`` at the top, but
+        # ``needed_cycles`` stays at whatever it was. Earlier impl
+        # paid the 8-cycle cost unconditionally; the binary doesn't.
         me = _StubTank(0, team=1, jammer=False)
+        me.needed_cycles = 0
         op_jam_scanner(_StubState([me]), me)
-        self.assertEqual(me.needed_cycles, 8)
+        self.assertEqual(me.needed_cycles, 0)
 
-    def test_jammer_does_not_clear_friendly_lock(self):
+    def test_jammer_clears_friendly_lock_too(self):
+        # The binary doesn't filter on team — any tank whose
+        # LOCKEDSTATE low nibble matches the jammer's index loses
+        # the lock, including friendlies.
         me = _StubTank(0, team=1, jammer=True)
         ally = _StubTank(1, team=1, locked_state=LOCK_IS_ENEMY | 0)
         op_jam_scanner(_StubState([me, ally]), me)
-        self.assertEqual(ally.get_var('LOCKEDSTATE'), LOCK_IS_ENEMY | 0)
+        self.assertEqual(ally.get_var('LOCKEDSTATE'), 0)
+
+    def test_jammer_clears_own_lock(self):
+        # SIM_OPCODE_21 ends with ``self.LOCKEDSTATE = 0``. A tank
+        # with a held lock that calls JAM drops the lock as a side
+        # effect — see ADDITIONAL_VERIFICATION.md #11.
+        me = _StubTank(0, team=1, jammer=True, locked_state=LOCK_IS_ENEMY | 1)
+        op_jam_scanner(_StubState([me]), me)
+        self.assertEqual(me.get_var('LOCKEDSTATE'), 0)
 
 
 # ----------------------------------------------------------------------

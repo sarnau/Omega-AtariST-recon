@@ -167,79 +167,91 @@ class CommLinkTest(unittest.TestCase):
         op_commlink_on(self.state, t)
         self.assertNotIn(0, self.state.commlink_enabled)
 
-    def test_transmit_code_stores_broadcast(self):
-        t = self.state.tanks[0]
-        # Splice a literal 42 into the pcode for op_transmit_code to read
-        t.pcode = bytes([42] + list(t.pcode))
-        t.pc = 0
-        op_transmit_code(self.state, t)
-        self.assertEqual(self.state.broadcast_codes.get(0), 42)
+    # CommLink uses the canonical PUSH model — see
+    # ADDITIONAL_VERIFICATION.md #7. TRANSMIT writes into teammates'
+    # ALLY* slots; COPY snapshots ALLY* → COPY*.
 
-    def test_copy_data_from_ally_fills_ally_vars(self):
-        # Tank 0 (team 1) copies from tank 1 (team 1, broadcasting)
-        team_ally = self.state.tanks[1]
-        op_commlink_on(self.state, team_ally)
-        team_ally.pcode = bytes([99]) + team_ally.pcode
-        team_ally.pc = 0
-        op_transmit_code(self.state, team_ally)
+    def test_transmit_pushes_position_to_teammate(self):
+        # Tank 0 (team 1) transmits → tank 1 (team 1) gets ALLY* set.
+        sender = self.state.tanks[0]
+        receiver = self.state.tanks[1]
+        op_commlink_on(self.state, sender)
+        op_commlink_on(self.state, receiver)
+        sender.set_var('TANKX', 11)
+        sender.set_var('TANKY', 22)
+        sender.pcode = bytes([42] + list(sender.pcode))
+        sender.pc = 0
+        op_transmit_code(self.state, sender)
+        self.assertEqual(receiver.get_var('ALLYX'), 11)
+        self.assertEqual(receiver.get_var('ALLYY'), 22)
+        self.assertEqual(receiver.get_var('ALLYCODE'), 42)
 
-        # Give the ally a known scanned-enemy state
-        team_ally.set_var('ENEMYX', 40)
-        team_ally.set_var('ENEMYY', 30)
-        team_ally.set_var('ENEMYDIST', 5)
+    def test_transmit_then_copy_snapshots_to_copy_slots(self):
+        # End-to-end: SCOUT-style sender transmits, STRIKER-style
+        # receiver COPYs the latest ALLY* into COPY* for comparison.
+        sender = self.state.tanks[1]
+        receiver = self.state.tanks[0]
+        op_commlink_on(self.state, sender)
+        op_commlink_on(self.state, receiver)
+        sender.set_var('TANKX', 50)
+        sender.set_var('TANKY', 50)
+        sender.set_var('ENEMYX', 40)
+        sender.set_var('ENEMYY', 30)
+        sender.pcode = bytes([99] + list(sender.pcode))
+        sender.pc = 0
+        op_transmit_code(self.state, sender)
+        # ALLY* now populated on receiver.
+        self.assertEqual(receiver.get_var('ALLYX'), 50)
+        self.assertEqual(receiver.get_var('ALLYENEMYX'), 40)
+        self.assertEqual(receiver.get_var('ALLYCODE'), 99)
+        # COPY snapshots them into COPY*.
+        op_copy_commlink_data(self.state, receiver)
+        self.assertEqual(receiver.get_var('COPYX'), 50)
+        self.assertEqual(receiver.get_var('COPYENEMYX'), 40)
+        self.assertEqual(receiver.get_var('COPYCODE'), 99)
 
-        requester = self.state.tanks[0]
-        op_copy_commlink_data(self.state, requester)
+    def test_copy_without_transmit_leaves_ally_unset(self):
+        # Pure pull from "nearest ally with CL" no longer happens. If
+        # nobody TRANSMITs, ALLY*/COPY* both stay at zero.
+        receiver = self.state.tanks[0]
+        op_commlink_on(self.state, receiver)
+        op_copy_commlink_data(self.state, receiver)
+        self.assertEqual(receiver.get_var('ALLYX'), 0)
+        self.assertEqual(receiver.get_var('COPYX'), 0)
 
-        self.assertEqual(requester.get_var('ALLYX'), team_ally.get_var('TANKX'))
-        self.assertEqual(requester.get_var('ALLYY'), team_ally.get_var('TANKY'))
-        self.assertEqual(requester.get_var('ALLYCODE'), 99)
-        self.assertEqual(requester.get_var('ALLYNUM'), 1)
-        self.assertEqual(requester.get_var('ALLYENEMYX'), 40)
-        self.assertEqual(requester.get_var('ALLYENEMYY'), 30)
-        self.assertEqual(requester.get_var('ALLYENEMYDIST'), 5)
-
-    def test_copy_data_ignores_non_broadcasting_ally(self):
-        requester = self.state.tanks[0]
-        # Ally exists (tank 1, same team) but is not broadcasting
-        op_copy_commlink_data(self.state, requester)
-        # No ally found → ALLY* stays at defaults (0)
-        self.assertEqual(requester.get_var('ALLYX'), 0)
-        self.assertEqual(requester.get_var('ALLYY'), 0)
-
-    def test_copy_data_ignores_enemy_team(self):
-        # Turn on commlink for an enemy-team tank
-        enemy = self.state.tanks[2]  # team 2
-        op_commlink_on(self.state, enemy)
-        enemy.pcode = bytes([77]) + enemy.pcode
-        enemy.pc = 0
-        op_transmit_code(self.state, enemy)
-
-        requester = self.state.tanks[0]  # team 1
-        op_copy_commlink_data(self.state, requester)
-
-        # Enemy broadcasts are ignored
-        self.assertEqual(requester.get_var('ALLYCODE'), 0)
-        self.assertEqual(requester.get_var('ALLYX'), 0)
+    def test_transmit_does_not_leak_to_enemy_team(self):
+        sender = self.state.tanks[2]  # team 2
+        enemy_receiver = self.state.tanks[0]  # team 1
+        op_commlink_on(self.state, sender)
+        op_commlink_on(self.state, enemy_receiver)
+        sender.set_var('TANKX', 99)
+        sender.pcode = bytes([77] + list(sender.pcode))
+        sender.pc = 0
+        op_transmit_code(self.state, sender)
+        self.assertEqual(enemy_receiver.get_var('ALLYX'), 0,
+                         'enemy team must not receive the broadcast')
+        self.assertEqual(enemy_receiver.get_var('ALLYCODE'), 0)
 
     def test_clear_commlink_data_zeros_ally_vars(self):
-        requester = self.state.tanks[0]
-        requester.set_var('ALLYX', 42)
-        requester.set_var('ALLYY', 13)
-        requester.set_var('ALLYCODE', 99)
-        op_clear_commlink_data(self.state, requester)
-        self.assertEqual(requester.get_var('ALLYX'), 0)
-        self.assertEqual(requester.get_var('ALLYY'), 0)
-        self.assertEqual(requester.get_var('ALLYCODE'), 0)
+        receiver = self.state.tanks[0]
+        receiver.set_var('ALLYX', 42)
+        receiver.set_var('ALLYY', 13)
+        # Note: ALLYCODE is OUTSIDE the 8-slot CLEAR range — only
+        # ALLYX..ALLYENEMYDIR are zeroed (matches binary intent
+        # without the off-by-2 bug; see op_clear_commlink_data).
+        receiver.set_var('ALLYCODE', 99)
+        op_clear_commlink_data(self.state, receiver)
+        self.assertEqual(receiver.get_var('ALLYX'), 0)
+        self.assertEqual(receiver.get_var('ALLYY'), 0)
+        self.assertEqual(receiver.get_var('ALLYCODE'), 99,
+                         'ALLYCODE is past the 8-slot CLEAR range')
 
     def test_clear_does_not_disable_broadcast(self):
         t = self.state.tanks[0]
         self.state.commlink_enabled.add(0)
-        self.state.broadcast_codes[0] = 5
         op_clear_commlink_data(self.state, t)
-        # Clear only zeros the local ALLY* copy; broadcasting is unchanged
+        # Clear only zeros the local ALLY* copy; broadcasting is unchanged.
         self.assertIn(0, self.state.commlink_enabled)
-        self.assertEqual(self.state.broadcast_codes[0], 5)
 
 
 if __name__ == '__main__':

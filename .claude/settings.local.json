@@ -232,7 +232,9 @@
       "mcp__ghidra__query_knowledge_context",
       "mcp__ghidra__decompile_function",
       "Bash(python -m unittest tests.test_ghidra_verification_fixes -v)",
-      "Bash(tee /tmp/omega_tournament_v2.txt)"
+      "Bash(tee /tmp/omega_tournament_v2.txt)",
+      "Bash(python -m omega_sim.tools.ccl_compile_cli disk/USER/SCOUT.CCL -o disk/USER/SCOUT.TN --special-items \"0,1,0,0,0,0,0,0,0\")",
+      "Bash(python -m omega_sim.tools.ccl_format_cli SCOUT)"
     ]
   }
 }

@@ -581,12 +581,15 @@ class JammerTest(unittest.TestCase):
         special.op_jam_scanner(state, state.tanks[0])
         self.assertEqual(state.tanks[0].needed_cycles, 8)
 
-    def test_jam_costs_cycles_even_without_item(self):
+    def test_jam_no_cycle_cost_without_item(self):
+        # SIM_OPCODE_21 only sets needed_cycles inside the
+        # ``if (Jammer)`` block — see ADDITIONAL_VERIFICATION.md #11.
         state = _team_state([1, 1])
         us = state.tanks[0]
         us.special_items[SPECIAL_JAMMER] = False
+        us.needed_cycles = 0
         special.op_jam_scanner(state, us)
-        self.assertEqual(us.needed_cycles, 8)
+        self.assertEqual(us.needed_cycles, 0)
 
     def test_jam_ignores_dead_enemies(self):
         state = self._jam_state()
@@ -599,18 +602,20 @@ class JammerTest(unittest.TestCase):
         # Dead enemy's lock shouldn't be touched (though it doesn't matter).
         self.assertEqual(enemy.get_var('LOCKEDSTATE'), LOCK_IS_ENEMY | our_idx)
 
-    def test_jam_ignores_friendly_tanks(self):
+    def test_jam_clears_friendly_locks_too(self):
+        # SIM_OPCODE_21 doesn't filter on team — any tank whose
+        # LOCKEDSTATE low nibble matches the jammer's index loses
+        # the lock. See ADDITIONAL_VERIFICATION.md #11.
         specials = [False] * 9
         specials[SPECIAL_JAMMER] = True
         state = _team_state([2, 1], special_items=specials)
         us = state.tanks[0]
         ally = state.tanks[1]
         our_idx = us.get_var('TANKNUM')
-        # Ally has a lock on us (weird but possible).
         ally.set_var('LOCKEDSTATE', LOCK_IS_ENEMY | our_idx)
         special.op_jam_scanner(state, us)
-        self.assertEqual(ally.get_var('LOCKEDSTATE'), LOCK_IS_ENEMY | our_idx,
-                         'friendly locks should not be jammed')
+        self.assertEqual(ally.get_var('LOCKEDSTATE'), 0,
+                         'friendly locks ARE cleared by JAM (binary behavior)')
 
 
 # ===================================================================
@@ -666,8 +671,12 @@ class ListenerTest(unittest.TestCase):
         op_if_not_being_scanned(state, us)
         self.assertNotEqual(us.pc, 2, 'should branch when not scanned')
 
-    def test_object_lock_not_detected(self):
-        """Object locks (LOCK_IS_OBJECT) should not trigger listener."""
+    def test_object_lock_with_matching_low_nibble_triggers_listener(self):
+        """Per ADDITIONAL_VERIFICATION.md #12, the binary's listener
+        check is just ``locked != 0 && (locked & 0xf) == self_idx``.
+        Object locks whose low nibble (the tile-type) coincidentally
+        matches our index DO trigger the listener alarm — quirky but
+        accurate to the original."""
         state = self._listener_state()
         us = state.tanks[0]
         enemy = state.tanks[1]
@@ -675,8 +684,9 @@ class ListenerTest(unittest.TestCase):
         enemy.set_var('LOCKEDSTATE', LOCK_IS_OBJECT | our_idx)
         _set_pcode(us, BRANCH_PCODE_SUFFIX)
         op_if_being_scanned(state, us)
-        self.assertEqual(us.pc, 2,
-                         'object lock should not trigger listener')
+        self.assertNotEqual(us.pc, 2,
+                            'object lock with matching low nibble '
+                            'triggers listener (binary behavior)')
 
     def test_dead_enemy_lock_not_detected(self):
         state = self._listener_state()
@@ -724,88 +734,166 @@ class CommLinkTest(unittest.TestCase):
         special.op_commlink_on(state, tank)
         self.assertEqual(len(state.commlink_enabled), 0)
 
-    def test_transmit_code(self):
-        state = self._comm_state()
-        tank = state.tanks[0]
-        idx = tank.get_var('TANKNUM')
-        _set_pcode(tank, [42])  # literal 42
-        special.op_transmit_code(state, tank)
-        self.assertEqual(state.broadcast_codes[idx], 42)
+    # The CommLink semantics now match the binary's PUSH model
+    # (see ADDITIONAL_VERIFICATION.md #7):
+    #   - TRANSMIT writes the sender's data INTO every alive teammate's
+    #     ALLY* system variables (only when both ends have CL on, the
+    #     sender is on a non-zero team, and they're same-team).
+    #   - COPY snapshots the receiver's own ALLY* slots into its
+    #     COPY* slots so scripts can compare new vs previous frames.
+    #   - CLEAR zeros the 8 ALLY* slots (NOT 10 — the original has a
+    #     known off-by-2 bug that we deliberately don't reproduce).
 
-    def test_transmit_without_item_does_not_store(self):
-        state = _team_state([1, 1])
-        tank = state.tanks[0]
-        tank.special_items[SPECIAL_COMMLINK] = False
-        idx = tank.get_var('TANKNUM')
-        _set_pcode(tank, [42])
-        special.op_transmit_code(state, tank)
-        self.assertNotIn(idx, state.broadcast_codes)
-
-    def test_copy_pulls_ally_position_and_enemy(self):
+    def test_transmit_pushes_position_to_teammate(self):
         state = self._comm_state()
-        us = state.tanks[0]
-        ally = state.tanks[1]
-        ally_idx = ally.get_var('TANKNUM')
-        # Turn on ally's commlink.
-        special.op_commlink_on(state, ally)
-        # Simulate ally scanned an enemy.
-        ally.set_var('ENEMYX', 30)
-        ally.set_var('ENEMYY', 30)
-        ally.set_var('ENEMYDIST', 5)
-        # Enable our commlink too.
-        special.op_commlink_on(state, us)
-        special.op_copy_commlink_data(state, us)
-        self.assertEqual(us.get_var('ALLYX'), ally.get_var('TANKX'))
-        self.assertEqual(us.get_var('ALLYY'), ally.get_var('TANKY'))
-        self.assertEqual(us.get_var('ALLYENEMYX'), 30)
-        self.assertEqual(us.get_var('ALLYENEMYY'), 30)
-        self.assertGreater(us.get_var('ALLYENEMYDIST'), 0)
+        sender = state.tanks[0]
+        receiver = state.tanks[1]   # same team
+        special.op_commlink_on(state, sender)
+        special.op_commlink_on(state, receiver)
+        sender.set_var('TANKX', 11)
+        sender.set_var('TANKY', 22)
+        _set_pcode(sender, [42])    # literal code 42
+        special.op_transmit_code(state, sender)
+        self.assertEqual(receiver.get_var('ALLYX'), 11)
+        self.assertEqual(receiver.get_var('ALLYY'), 22)
+        self.assertEqual(receiver.get_var('ALLYCODE'), 42)
 
-    def test_copy_ignores_enemy_team(self):
+    def test_transmit_pushes_scan_target(self):
         state = self._comm_state()
-        us = state.tanks[0]
-        enemy = state.tanks[2]
+        sender = state.tanks[0]
+        receiver = state.tanks[1]
+        special.op_commlink_on(state, sender)
+        special.op_commlink_on(state, receiver)
+        sender.set_var('ENEMYX', 50)
+        sender.set_var('ENEMYY', 40)
+        _set_pcode(sender, [0])
+        special.op_transmit_code(state, sender)
+        self.assertEqual(receiver.get_var('ALLYENEMYX'), 50)
+        self.assertEqual(receiver.get_var('ALLYENEMYY'), 40)
+
+    def test_transmit_without_item_does_not_push(self):
+        state = self._comm_state()
+        sender = state.tanks[0]
+        receiver = state.tanks[1]
+        special.op_commlink_on(state, receiver)
+        sender.special_items[SPECIAL_COMMLINK] = False
+        sender.set_var('TANKX', 99)
+        _set_pcode(sender, [7])
+        special.op_transmit_code(state, sender)
+        self.assertEqual(receiver.get_var('ALLYX'), 0,
+                         'sender without CL item must not push')
+
+    def test_transmit_without_switched_on_does_not_push(self):
+        state = self._comm_state()
+        sender = state.tanks[0]
+        receiver = state.tanks[1]
+        special.op_commlink_on(state, receiver)
+        # sender has CL item but never switched on
+        sender.set_var('TANKX', 99)
+        _set_pcode(sender, [7])
+        special.op_transmit_code(state, sender)
+        self.assertEqual(receiver.get_var('ALLYX'), 0)
+
+    def test_transmit_skips_receivers_without_commlink_on(self):
+        state = self._comm_state()
+        sender = state.tanks[0]
+        receiver = state.tanks[1]
+        special.op_commlink_on(state, sender)
+        # Receiver has CL item but did not switch on.
+        sender.set_var('TANKX', 33)
+        _set_pcode(sender, [5])
+        special.op_transmit_code(state, sender)
+        self.assertEqual(receiver.get_var('ALLYX'), 0)
+
+    def test_transmit_skips_enemy_team_receivers(self):
+        state = self._comm_state()
+        sender = state.tanks[0]   # team 1
+        enemy = state.tanks[2]    # team 2
+        special.op_commlink_on(state, sender)
         special.op_commlink_on(state, enemy)
-        enemy.set_var('ENEMYX', 50)
-        special.op_commlink_on(state, us)
-        special.op_copy_commlink_data(state, us)
-        self.assertEqual(us.get_var('ALLYENEMYX'), 0,
-                         'should not copy from enemy team')
+        sender.set_var('TANKX', 88)
+        _set_pcode(sender, [9])
+        special.op_transmit_code(state, sender)
+        self.assertEqual(enemy.get_var('ALLYX'), 0,
+                         'TRANSMIT must not leak to enemy team')
 
-    def test_copy_ignores_non_broadcasting_ally(self):
+    def test_transmit_skips_dead_receivers(self):
         state = self._comm_state()
-        us = state.tanks[0]
-        ally = state.tanks[1]
-        ally.set_var('ENEMYX', 50)
-        # Ally has CommLink item but hasn't turned it on.
-        special.op_commlink_on(state, us)
-        special.op_copy_commlink_data(state, us)
-        self.assertEqual(us.get_var('ALLYENEMYX'), 0)
+        sender = state.tanks[0]
+        receiver = state.tanks[1]
+        special.op_commlink_on(state, sender)
+        special.op_commlink_on(state, receiver)
+        receiver.is_dead = True
+        sender.set_var('TANKX', 99)
+        _set_pcode(sender, [9])
+        special.op_transmit_code(state, sender)
+        self.assertEqual(receiver.get_var('ALLYX'), 0,
+                         'dead receivers do not get data')
 
-    def test_copy_when_ally_has_no_enemy(self):
-        state = self._comm_state()
-        us = state.tanks[0]
-        ally = state.tanks[1]
-        special.op_commlink_on(state, ally)
-        ally.set_var('ENEMYDIST', 0)
-        special.op_commlink_on(state, us)
-        special.op_copy_commlink_data(state, us)
-        self.assertEqual(us.get_var('ALLYENEMYDIR'), 0,
-                         'ALLYENEMYDIR should be 0 when ally has no enemy')
-
-    def test_clear_zeros_all_ally_vars(self):
+    def test_copy_snapshots_ally_to_copy_slots(self):
         state = self._comm_state()
         tank = state.tanks[0]
-        # Seed some non-zero values.
+        # Pre-load ALLY* with some values (as if a teammate had
+        # transmitted earlier).
+        tank.set_var('ALLYX', 11)
+        tank.set_var('ALLYY', 22)
+        tank.set_var('ALLYDIST', 5)
+        tank.set_var('ALLYDIR', 3)
+        tank.set_var('ALLYENEMYX', 30)
+        tank.set_var('ALLYENEMYY', 40)
+        tank.set_var('ALLYENEMYDIST', 7)
+        tank.set_var('ALLYENEMYDIR', 6)
+        tank.set_var('ALLYCODE', 99)
+        tank.set_var('ALLYNUM', 1)
+        special.op_copy_commlink_data(state, tank)
+        # All 10 vars should be snapshotted into COPY*.
+        self.assertEqual(tank.get_var('COPYX'), 11)
+        self.assertEqual(tank.get_var('COPYY'), 22)
+        self.assertEqual(tank.get_var('COPYDIST'), 5)
+        self.assertEqual(tank.get_var('COPYDIR'), 3)
+        self.assertEqual(tank.get_var('COPYENEMYX'), 30)
+        self.assertEqual(tank.get_var('COPYENEMYY'), 40)
+        self.assertEqual(tank.get_var('COPYENEMYDIST'), 7)
+        self.assertEqual(tank.get_var('COPYENEMYDIR'), 6)
+        self.assertEqual(tank.get_var('COPYCODE'), 99)
+        self.assertEqual(tank.get_var('COPYNUM'), 1)
+
+    def test_copy_without_item_is_noop(self):
+        state = self._comm_state()
+        tank = state.tanks[0]
+        tank.set_var('ALLYX', 99)
+        tank.special_items[SPECIAL_COMMLINK] = False
+        special.op_copy_commlink_data(state, tank)
+        self.assertEqual(tank.get_var('COPYX'), 0,
+                         'no CL item → COPY is a no-op')
+
+    def test_clear_zeros_eight_ally_slots_only(self):
+        # The binary's CLEAR has an off-by-2 bug clearing 10 vars
+        # (also zaps KITSLEFT and REMOTESLEFT). We deliberately
+        # implement the corrected 8-slot clear — see the docstring
+        # of op_clear_commlink_data for the rationale.
+        state = self._comm_state()
+        tank = state.tanks[0]
         for var in ('ALLYX', 'ALLYY', 'ALLYDIST', 'ALLYDIR',
                     'ALLYENEMYX', 'ALLYENEMYY', 'ALLYENEMYDIST',
-                    'ALLYENEMYDIR', 'ALLYCODE', 'ALLYNUM'):
+                    'ALLYENEMYDIR'):
             tank.set_var(var, 42)
+        # Sentinels for the slots NOT cleared.
+        tank.set_var('KITSLEFT', 4)
+        tank.set_var('REMOTESLEFT', 4)
+        tank.set_var('ALLYCODE', 7)
+        tank.set_var('ALLYNUM', 1)
         special.op_clear_commlink_data(state, tank)
         for var in ('ALLYX', 'ALLYY', 'ALLYDIST', 'ALLYDIR',
                     'ALLYENEMYX', 'ALLYENEMYY', 'ALLYENEMYDIST',
-                    'ALLYENEMYDIR', 'ALLYCODE', 'ALLYNUM'):
+                    'ALLYENEMYDIR'):
             self.assertEqual(tank.get_var(var), 0, f'{var} not cleared')
+        # KITSLEFT/REMOTESLEFT preserved (we don't reproduce the bug).
+        self.assertEqual(tank.get_var('KITSLEFT'), 4)
+        self.assertEqual(tank.get_var('REMOTESLEFT'), 4)
+        # ALLYCODE/ALLYNUM live past the contiguous 8 — also untouched.
+        self.assertEqual(tank.get_var('ALLYCODE'), 7)
+        self.assertEqual(tank.get_var('ALLYNUM'), 1)
 
     def test_clear_does_not_disable_broadcast(self):
         state = self._comm_state()
@@ -816,20 +904,16 @@ class CommLinkTest(unittest.TestCase):
         self.assertIn(idx, state.commlink_enabled,
                       'clear should not disable broadcast')
 
-    def test_copy_from_dead_ally_is_skipped(self):
+    def test_clear_without_item_is_noop(self):
         state = self._comm_state()
-        us = state.tanks[0]
-        ally = state.tanks[1]
-        special.op_commlink_on(state, ally)
-        ally.set_var('ENEMYX', 50)
-        ally.set_var('ENEMYDIST', 5)
-        ally.is_dead = True
-        special.op_commlink_on(state, us)
-        special.op_copy_commlink_data(state, us)
-        self.assertEqual(us.get_var('ALLYENEMYX'), 0,
-                         'dead ally data should not be copied')
+        tank = state.tanks[0]
+        tank.set_var('ALLYX', 99)
+        tank.special_items[SPECIAL_COMMLINK] = False
+        special.op_clear_commlink_data(state, tank)
+        self.assertEqual(tank.get_var('ALLYX'), 99,
+                         'no CL item → CLEAR is a no-op')
 
-    def test_transmit_code_copied_by_ally(self):
+    def test_transmit_then_copy_carries_code_through_pipeline(self):
         state = self._comm_state()
         scout = state.tanks[1]
         striker = state.tanks[0]
@@ -837,8 +921,11 @@ class CommLinkTest(unittest.TestCase):
         special.op_commlink_on(state, striker)
         _set_pcode(scout, [99])
         special.op_transmit_code(state, scout)
-        special.op_copy_commlink_data(state, striker)
+        # After TRANSMIT, striker.ALLYCODE = 99 (pushed by SCOUT)
         self.assertEqual(striker.get_var('ALLYCODE'), 99)
+        # COPY snapshots ALLY* → COPY*
+        special.op_copy_commlink_data(state, striker)
+        self.assertEqual(striker.get_var('COPYCODE'), 99)
 
 
 # ===================================================================

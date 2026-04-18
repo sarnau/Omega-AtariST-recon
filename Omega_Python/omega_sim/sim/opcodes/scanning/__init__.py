@@ -272,9 +272,20 @@ def op_lock_scanner(state, tank):
 def op_unlock_scanner(state, tank):
     """0x19: Unlock scanner.
 
-    Mirrors SIM_OPCODE_19_UNLOCK from OMEGA.PRG. Just clears
-    LOCKEDSTATE; no LOST_LOCK bookkeeping.
+    Mirrors SIM_OPCODE_19_UNLOCK from OMEGA.PRG (decomp ~line 15400):
+
+        if (specialItems.ScannerLock):
+            LOCKEDSTATE = 0
+            neededCPUCycles = 5
+
+    Requires the Scanner Lock special item — without it the lock
+    cannot be cleared (matches the binary's gate). An earlier impl
+    cleared LOCKEDSTATE unconditionally, which let tanks without
+    Scanner Lock free-drop locks they shouldn't have been able to
+    set in the first place.
     """
+    if not tank.special_items[SPECIAL_SCANNER_LOCK]:
+        return
     tank.set_var('LOCKEDSTATE', 0)
     tank.needed_cycles = 5
 

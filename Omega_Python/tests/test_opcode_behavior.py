@@ -914,12 +914,14 @@ class UtilityOpcodeTest(unittest.TestCase):
         self.tank = self.state.tanks[0]
 
     def test_get_random_range(self):
+        # Mirrors SIM_OPCODE_68_GET_RANDOM: rand_value(99) + 1 → [1, 100].
         random.seed(42)
         op_get_random(self.state, self.tank)
         val = self.tank.get_var('RANDOMNUM')
-        self.assertTrue(0 <= val <= 99)
+        self.assertTrue(1 <= val <= 100)
 
     def test_get_random_to(self):
+        # Mirrors SIM_OPCODE_69_GET_RANDOM_TO: rand_value(N) + 1 → [1, N+1].
         set_pcode(self.tank, [10])
         values = set()
         for seed in range(100):
@@ -927,7 +929,7 @@ class UtilityOpcodeTest(unittest.TestCase):
             self.tank.pc = 0
             op_get_random_to(self.state, self.tank)
             values.add(self.tank.get_var('RANDOMNUM'))
-        self.assertTrue(all(0 <= v <= 10 for v in values))
+        self.assertTrue(all(1 <= v <= 11 for v in values))
         self.assertGreater(len(values), 1)
 
     def test_get_distance(self):
