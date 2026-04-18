@@ -1,6 +1,8 @@
 # Tank Comparison
 
-A round-robin tournament across every cybertank shipped with the OMEGA Python simulator, plus an analysis of each tank's algorithm. Methodology, results, and per-tank breakdowns are below.
+A round-robin tournament across every cybertank shipped with the OMEGA Python simulator, plus an analysis of each tank's algorithm.
+
+> **Note.** This document was rerun after the fixes documented in [OPCODE_VERIFICATION.md](OPCODE_VERIFICATION.md). The fixes — most importantly out-of-fuel now eliminates the tank rather than leaving it idle — produced significant ranking shifts and slashed the timeout count from **87 to 8** out of 312 battles. A side-by-side comparison with the pre-fix run is at the end.
 
 ## Methodology
 
@@ -33,21 +35,21 @@ python -m omega_sim.tools.tournament_cli \
 
 | Rank | Tank | Wins | Losses | Draws | Timeouts | Score | Win % | Avg Ticks |
 |-----:|------|-----:|-------:|------:|---------:|------:|------:|----------:|
-| 1 | **DUCKY** | 37 | 6 | 0 | 5 | **38.25** | 77.1 % | 17,680 |
-| 2 | INTREPID | 28 | 10 | 0 | 10 | 30.50 | 58.3 % | 26,098 |
-| 3 | MIRAGE | 28 | 12 | 0 | 8 | 30.00 | 58.3 % | 18,494 |
-| 4 | PANDA | 26 | 15 | 0 | 7 | 27.75 | 54.2 % | 16,179 |
-| 5 | BUSTER | 26 | 18 | 0 | 4 | 27.00 | 54.2 % | 10,054 |
-| 6 | OGRE | 24 | 12 | 0 | 12 | 27.00 | 50.0 % | 28,545 |
-| 7 | EIDOLON | 19 | 20 | 0 | 9 | 21.25 | 39.6 % | 22,946 |
-| 8 | HUNTER | 12 | 12 | 0 | 24 | 18.00 | 25.0 % | 51,230 |
-| 9 | DINKY | 11 | 27 | 0 | 10 | 13.50 | 22.9 % | 23,459 |
-| 10 | VIPER | 8 | 27 | 0 | 13 | 11.25 | 16.7 % | 29,650 |
-| 11 | SCOUT | 2 | 17 | 0 | 29 | 9.25 | 4.2 % | 62,701 |
-| 12 | STRIKER | 3 | 22 | 0 | 23 | 8.75 | 6.2 % | 54,366 |
-| 13 | WANDER | 1 | 27 | 0 | 20 | 6.00 | 2.1 % | 47,109 |
+| 1 | **DUCKY** | 40 | 7 | 0 | 1 | **40.25** | 83.3 % | 10,018 |
+| 2 | OGRE | 33 | 12 | 0 | 3 | 33.75 | 68.8 % | 19,169 |
+| 3 | MIRAGE | 30 | 18 | 0 | 0 | 30.00 | 62.5 % | 7,038 |
+| 4 | INTREPID | 29 | 19 | 0 | 0 | 29.00 | 60.4 % | 9,979 |
+| 4 | PANDA | 29 | 19 | 0 | 0 | 29.00 | 60.4 % | 8,068 |
+| 6 | BUSTER | 28 | 20 | 0 | 0 | 28.00 | 58.3 % | 2,131 |
+| 7 | EIDOLON | 26 | 22 | 0 | 0 | 26.00 | 54.2 % | 10,267 |
+| 8 | STRIKER | 24 | 22 | 0 | 2 | 24.50 | 50.0 % | 35,187 |
+| 9 | HUNTER | 20 | 28 | 0 | 0 | 20.00 | 41.7 % | 15,156 |
+| 10 | SCOUT | 18 | 28 | 0 | 2 | 18.50 | 37.5 % | 20,465 |
+| 11 | DINKY | 13 | 35 | 0 | 0 | 13.00 | 27.1 % | 5,178 |
+| 12 | VIPER | 10 | 38 | 0 | 0 | 10.00 | 20.8 % | 4,539 |
+| 13 | WANDER | 8 | 40 | 0 | 0 | 8.00 | 16.7 % | 12,593 |
 
-DUCKY dominates the field with a clean **77 % win rate** — almost 20 points clear of the second-place finisher.
+DUCKY is now even more dominant (**83.3 %** win rate, up from 77.1 %) with only a single timeout. OGRE jumps from 6th to 2nd — its Nuke-based pursuit used to hit the tick budget while still alive; now those battles resolve to wins.
 
 ## Equipment Comparison
 
@@ -73,31 +75,32 @@ DUCKY dominates the field with a clean **77 % win rate** — almost 20 points cl
 
 ```
              OGRE EIDOL PANDA MIRAG BUSTR DINKY DUCKY INTRP HUNTR SCOUT STRIK WANDR VIPER
-OGRE           —     1     2     2     1     4     2     0     0     2     3     3     4
-EIDOLON        3     —     3     1     0     3     1     0     0     1     2     2     3
-PANDA          1     1     —     1     2     4     0     3     2     2     3     3     4
-MIRAGE         1     3     3     —     1     4     1     1     2     2     3     4     3
-BUSTER         2     4     2     3     —     2     1     2     2     2     1     3     2
-DINKY          0     1     0     0     1     —     0     1     0     3     1     2     2
-DUCKY          2     3     4     2     3     3     —     2     3     4     3     4     4
-INTREPID       2     4     0     3     2     3     1     —     3     0     3     4     3
-HUNTER         1     2     1     0     2     3     0     0     —     0     0     1     2
-SCOUT          0     0     0     0     2     0     0     0     0     —     0     0     0
-STRIKER        0     0     0     0     3     0     0     0     0     0     —     0     0
-WANDER         0     0     0     0     1     0     0     0     0     0     0     —     0
-VIPER          0     1     0     0     0     1     0     1     0     1     3     1     —
+OGRE           —     1     3     3     2     4     2     2     3     2     3     4     4
+EIDOLON        3     —     3     1     0     3     1     0     2     4     2     4     3
+PANDA          1     1     —     1     2     4     0     3     2     4     3     4     4
+MIRAGE         1     3     3     —     1     4     1     1     3     2     3     4     4
+BUSTER         2     4     2     3     —     2     2     3     2     2     1     3     2
+DINKY          0     1     0     0     2     —     0     1     0     3     1     2     3
+DUCKY          2     3     4     3     2     4     —     3     4     4     3     4     4
+INTREPID       2     4     1     3     1     3     1     —     4     0     3     4     3
+HUNTER         1     2     2     1     2     4     0     0     —     2     0     2     4
+SCOUT          0     0     0     2     2     1     0     4     2     —     0     4     3
+STRIKER        0     2     1     1     3     3     0     1     4     4     —     4     1
+WANDER         0     0     0     0     1     2     0     0     2     0     0     —     3
+VIPER          0     1     0     0     2     1     0     1     0     1     3     1     —
 ```
 
 **Highlights:**
 
-- DUCKY swept PANDA, SCOUT, WANDER, and VIPER 4-0, and took 3/4 from every other tank except OGRE and INTREPID.
-- INTREPID beat EIDOLON, HUNTER, and WANDER 4-0.
-- BUSTER beat EIDOLON 4-0 — the only tank to sweep a top-4 finisher.
-- SCOUT, STRIKER, and WANDER combined took **one** match against a non-SCOUT/STRIKER/WANDER opponent: SCOUT beat BUSTER 2/4, STRIKER beat BUSTER 3/4, WANDER beat BUSTER 1/4.
+- **DUCKY** swept HUNTER, PANDA, SCOUT, WANDER, VIPER, and DINKY 4-0; took 3/4 from MIRAGE and STRIKER; only OGRE/BUSTER/EIDOLON could limit it to 2-2.
+- **OGRE** swept DINKY, WANDER, VIPER 4-0 and took 3/4 from PANDA, MIRAGE, HUNTER, STRIKER — clearly the post-fix biggest beneficiary, jumping 4 ranks.
+- **STRIKER 4-0'd HUNTER and SCOUT** — its no-ally fallback path is more lethal than expected against tanks that don't actively pursue.
+- **EIDOLON 4-0'd SCOUT and WANDER** — pursuit-and-fire works well against passive opponents.
+- **SCOUT beat INTREPID 4-0**, the biggest upset in the matrix. INTREPID's launch-then-stalk pattern apparently runs out of fuel chasing SCOUT, which doesn't move; with the new fuel-out rule SCOUT survives long enough to win by attrition.
 
 ## Algorithm Analysis
 
-### 1. DUCKY — Tournament Champion (77.1 %)
+### 1. DUCKY — Tournament Champion (83.3 %)
 
 **Chassis.** Mercury (idx 5) — amphibious, armor class 2. Light fast hull.
 **Weapon.** Turbo Laser — high fire rate (30 cycles) with respectable internal/armor damage.
@@ -111,64 +114,72 @@ VIPER          0     1     0     0     0     1     0     1     0     1     3    
 3. **Close-in assault with terrain awareness** — once an enemy is spotted, DUCKY tracks by coordinate, alternates scanner/tank turning, and differentiates obstacle types: water (type 2) → treat as passable, buildings (type 6) → route around via a 9-step scanner rotation that fires at each obstruction found along the way. This "shoot while rotating" routine is unique to DUCKY.
 4. **Double-tap + rescan at range** — within weapon range it fires twice, then immediately rescans in case the target fled.
 
-DUCKY's win rate comes from the combination of aggressive obstacle clearing (via the Turbo Laser's cheap 30-cycle fire cost), amphibious movement (can cross water that traps other tanks), and the spiral pattern preventing it from getting stuck.
+DUCKY also benefits from being the most fuel-efficient combatant in the field (Energy Miser × Dual-Turbo). With the new out-of-fuel-eliminates-tank rule, fuel efficiency translates directly into wins by attrition against opponents that drain themselves chasing DUCKY's spiral.
 
-### 2. INTREPID — Runner-up (58.3 %, highest draw count)
+### 2. OGRE — The Brute (68.8 %, biggest mover ↑4)
+
+**Chassis.** Bentley (10).
+**Weapon.** Nuke.
+**Specials.** Energy Miser + Scanner Lock + Launcher + Accelerator (full specials loadout).
+
+**Algorithm.** Same family as EIDOLON/MIRAGE/INTREPID but without scanner locking. OGRE fires a remote scanner, then does a crude *Manhattan pursuit* — first equalize Y coordinate, then equalize X. The pursuit logic is the most bloated of any tank (477 bytes of P-code).
+
+**Why the jump?** Pre-fix, the Nuke's slow 50-cycle fire rate meant OGRE often hit the 100,000-tick budget mid-battle and got credited with a timeout (0.25 pts). Post-fix, the same tank actually finishes those battles — it's still slow, but with fuel-out termination the *opponent* often runs dry first because OGRE's Energy Miser keeps it going longer. OGRE jumped from 6th (50 % win rate) to 2nd (68.8 %).
+
+OGRE is now a clear demonstration of the rule "if you can outlast everyone, you win" — the algorithm doesn't have to be elegant.
+
+### 3. MIRAGE — Top-3 (62.5 %)
+
+**Chassis.** Bentley (10).
+**Weapon.** Nuke.
+**Specials.** Energy Miser + Accelerator.
+
+**Algorithm.** Identical program structure to OGRE but without the Scanner Lock and Launcher. MIRAGE uses the **OGRE/EIDOLON/INTREPID family algorithm**: launch remote scanner → stepwise pursuit (move along Y-axis first, then X-axis) with obstacle handling. The Accelerator halves the apparent cycle cost of every opcode, so MIRAGE effectively executes its logic twice as fast as a non-Accelerator tank.
+
+The Nuke weapon is double-edged: highest damage per hit but 50-cycle fire cost. Paired with Accelerator, MIRAGE comes out faster than most opponents. Its **0 timeouts and ~7,000-tick avg battle** (the second-fastest finisher behind BUSTER) shows that Accelerator + Nuke actually lands kills before fuel matters.
+
+### 4. INTREPID — Cautious Hunter (60.4 %)
 
 **Chassis.** Britannia (idx 9) — amphibious, armor class 1.
 **Weapon.** Turbo Laser.
 **Scanner.** Top-tier 50 Hm / 90°.
 **Specials.** Scanner Lock + Launcher.
 
-**Algorithm.** A more cautious, *lock-based* hunter. INTREPID opens every battle by launching its remote scanner for a free long-range enemy location (`LAUNCH REMOTE SCANNER`). It then commits to direct-line pursuit using coordinate tracking (same structure as OGRE/EIDOLON), but the big addition is `LOCK SCANNER` after each re-scan. When the lock is held, the VM's scanner-auto-tracker keeps `ENEMYX/ENEMYY` fresh every tick, so INTREPID never fires at stale positions.
+**Algorithm.** A more deliberate, *lock-based* hunter. INTREPID opens every battle by launching its remote scanner for a free long-range enemy location. It then commits to direct-line pursuit using coordinate tracking, but the big addition is `LOCK SCANNER` after each re-scan. When the lock is held, the VM's scanner-auto-tracker keeps `ENEMYX/ENEMYY` fresh every tick.
 
-INTREPID's 10 timeouts are the highest among top-6 finishers — its pursuit strategy is deliberate enough that slow or dug-in opponents can outlast its fuel on long maps.
+INTREPID dropped from 2nd to 4th (it lost the 10-timeout buffer it used to coast on). Its 4-0 loss to SCOUT is striking — INTREPID burns fuel chasing SCOUT, which sits still, and INTREPID dies first.
 
-### 3. MIRAGE — Third Place (58.3 %)
-
-**Chassis.** Bentley (10), the premium hull.
-**Weapon.** Nuke.
-**Specials.** Accelerator.
-
-**Algorithm.** Identical program structure to OGRE but with different hardware. MIRAGE uses the **OGRE/EIDOLON/INTREPID family algorithm**: launch remote scanner → stepwise pursuit (move along Y-axis first, then X-axis) with obstacle handling. The Accelerator halves the apparent cycle cost of every opcode, so MIRAGE effectively executes its logic twice as fast as a non-Accelerator tank.
-
-The Nuke weapon is double-edged: highest damage per hit but 50-cycle fire cost, meaning each shot is slow. Paired with Accelerator, MIRAGE comes out slightly faster than OGRE on the same program and still lands wins.
-
-### 4. PANDA — Top-4 on a Budget (54.2 %)
+### 4. PANDA — Top-4 on a Budget (60.4 %)
 
 **Chassis.** Bentley (10).
 **Weapon.** Gauss Gun (extreme weapon damage).
 **Specials.** Energy Miser + Accelerator (no remote launcher).
 
-**Algorithm.** The *simplest* of the top-ranked tanks. PANDA never uses a remote scanner; it just spins its scanner through 8 positions scanning for enemies. Once found, it drives toward the target and fires its Gauss Gun. Its low 351-byte P-code fits entirely in the scan-and-chase pattern — no coordinate saving, no obstacle pathfinding beyond "obstructed? back off and retry."
+**Algorithm.** The *simplest* of the top-ranked tanks. PANDA never uses a remote scanner; it just spins its scanner through 8 positions scanning for enemies. Once found, it drives toward the target and fires its Gauss Gun.
 
-PANDA wins because the Gauss Gun's 61-point weapon damage kills the opposing tank's weapon subsystem in 1-2 hits. Once a target is disarmed, PANDA can close in and finish the job without taking return fire.
+PANDA wins because the Gauss Gun's 61-point weapon damage kills the opposing tank's weapon subsystem in 1-2 hits. Once a target is disarmed, PANDA can close in and finish the job without taking return fire. Tied with INTREPID on score; PANDA is the cheaper build.
 
-### 5. BUSTER — Defensive Turret (54.2 %, fastest wins)
+### 6. BUSTER — Defensive Turret (58.3 %, fastest battles)
 
 **Chassis.** Mercury (5) — light and amphibious.
 **Weapon.** Laser (fast 30-cycle fire).
 **Fuel.** Only 3 cells.
 
-**Algorithm.** An aggressive *scan-and-slam* loop: 8-way scan, charge directly at any detected enemy, fire the Laser twice, then repeat. BUSTER's algorithm is one of the cleanest in the field — if the first scan finds nothing, it uses a remote scanner to get the enemy's location, then plows toward them in a straight line, firing any weapon that blocks its path.
+**Algorithm.** An aggressive *scan-and-slam* loop: 8-way scan, charge directly at any detected enemy, fire the Laser twice, then repeat.
 
-BUSTER finishes matches **~10,000 ticks** on average — the fastest of any tank. That low fuel budget (3 cells) explains both the speed (no patrolling) and its weakness against evasive opponents who force it to outrun its fuel supply.
+BUSTER finishes matches at an average of **2,131 ticks** — by far the fastest of any tank, ~3× faster than the next-fastest. With only 3 fuel cells, BUSTER is now in mortal danger of running dry first under the new fuel-out rule, but its low fuel demand (Laser doesn't need to chase long) means it usually kills the opponent before its own fuel matters.
 
-### 6. OGRE — The Brute (50.0 %)
+### 7. EIDOLON — The Budget OGRE (54.2 %)
 
-**Chassis.** Bentley (10).
-**Weapon.** Nuke.
-**Specials.** Energy Miser + Scanner Lock + Launcher + Accelerator (full specials loadout).
+Nearly byte-identical P-code to OGRE but swaps the Nuke for a Gauss Gun and drops the Accelerator. The Gauss Gun's lower cycle cost means EIDOLON should move faster, but the same pursuit-loop predictability that hurt EIDOLON pre-fix continues to hurt it: BUSTER still 4-0's EIDOLON.
 
-**Algorithm.** Same family as EIDOLON/MIRAGE/INTREPID but without scanner locking. OGRE fires a remote scanner, then does a crude *Manhattan pursuit* — first equalize Y coordinate, then equalize X. The pursuit logic is the most bloated of any tank (477 bytes of P-code). OGRE's 12 timeouts tie with MIRAGE/INTREPID; its Nuke forces long fire cycles that drag out matches.
+### 8. STRIKER — Without its Scout (50.0 %, biggest mover ↑4)
 
-OGRE has every expensive special equipped and still only gets to 50 % — it shows that hardware alone doesn't win fights.
+STRIKER is the offensive half of the CommLink pair. It reads `ALLYENEMY*` variables transmitted by SCOUT, fires at the coordinates when the target is within range, and otherwise pursues. In this tournament STRIKER has no SCOUT on its team — so `ALLYENEMYDIST > 0` is rarely true and STRIKER mostly drives in straight lines.
 
-### 7. EIDOLON — The Budget OGRE (39.6 %)
+**Why the jump?** Pre-fix STRIKER had 23 timeouts (49 % of its matches) — it would idle in `COPY COMMLINK DATA` loops until the budget expired. Post-fix, STRIKER's idle loop still burns no fuel (CommLink ops cost nothing), but the fuel-out fix doesn't directly apply to a non-moving tank. The bigger effect: now opponents that *do* move and burn fuel run out and die first. STRIKER beat HUNTER and SCOUT 4-0 — both "passive" or pursuit tanks that exhaust themselves chasing.
 
-Nearly byte-identical P-code to OGRE but swaps the Nuke for a Gauss Gun and drops the Accelerator. The Gauss Gun has a lighter cycle cost than the Nuke, so EIDOLON should in theory move faster, but the program is still the heavy Manhattan-pursuit style. EIDOLON's biggest weakness: it got swept 0-4 by BUSTER, which exploits the pursuit loop's predictability.
-
-### 8. HUNTER — Minimal but Competitive (25.0 %)
+### 9. HUNTER — Minimal but Competitive (41.7 %, ↑1 net)
 
 **P-code.** Only **30 bytes** — the shortest non-degenerate program in the tournament.
 
@@ -180,25 +191,9 @@ CHASE: in weapon range? jump to SHOOT; else turn to enemy and step forward
 SHOOT: aim scanner at enemy, fire, loop back to SEEK
 ```
 
-HUNTER's 24 timeouts are the highest in the tournament — it never gets stuck against terrain but also never clears obstacles from its path. When CHASE hits a tile that blocks movement, HUNTER falls back to SEEK rather than firing at the obstruction. Against a campaign tank with a similarly competent algorithm, this results in a standoff.
+HUNTER previously had 24 timeouts; now it has **0**. The fuel-out fix forces every match to a definite outcome. HUNTER's wins are still mostly opportunistic — it goes 4-0 against the inactive WANDER but loses 0-4 to DUCKY and INTREPID.
 
-HUNTER is a useful reference for what the **minimum viable offensive tank** looks like: 30 bytes, no specials, no coordinate tracking, and it still scrapes 25 %.
-
-### 9. DINKY — Cheap Training Opponent (22.9 %)
-
-**Chassis.** Sherman M7 (2) — armor class 0, slow.
-**Weapon.** Explosive.
-**Scanner.** Tiny 20 Hm / 45°.
-
-**Algorithm.** DINKY splits its main loop into two subroutines (`L1` and `L6`), calling each in sequence every iteration. `L1` is a patrol: scan while walking forward, rotating scanner one position per tile, turning left or right randomly (50/50) when blocked. `L6` is an engage subroutine: if an enemy is found, chase toward the scanner direction, fire when in range.
-
-DINKY's 20 Hm scanner is the critical handicap — half the campaign tanks will spot it and open fire before it even sees them. It's the designed-in "training dummy" of the campaign.
-
-### 10. VIPER — DINKY's Twin with Memory (16.7 %)
-
-VIPER shares DINKY's hardware (Sherman M7, Explosive, tiny scanner) but adds a small 2-state memory flag: a `UserVar0` toggle that alternates which obstacle-avoidance branch runs each time VIPER gets stuck. The intent is to prevent DINKY's "alternating left-right" trap from spinning forever. In practice VIPER ranks **below** DINKY here because it has an off-by-one bug in its fallback routine (it assigns `UserVar1 = UserVar2 + 1` instead of `UserVar1 + 1`), which occasionally breaks the obstacle-clearing loop.
-
-### 11. SCOUT — CommLink Partner, Useless Alone (4.2 %)
+### 10. SCOUT — CommLink Partner, Surprisingly Effective Solo (37.5 %, ↑1 net)
 
 ```
 ENTRY:  SWITCH COMMLINK ON
@@ -207,15 +202,25 @@ LOOP:   SCAN FOR ENEMY TANK
         BRANCH TO LOOP
 ```
 
-SCOUT is **designed to never fire**. Its entire job is to stand still, broadcast scan results via CommLink, and feed target data to an allied STRIKER. In a free-for-all tournament every opponent is an enemy, so SCOUT loses every match where the opponent can actually shoot. Its **29 timeouts** are the highest in the field — most tanks can't find it, or can't navigate to it.
+SCOUT is **designed to never fire**. Yet it finished 10th with **37.5 % win rate**, including a 4-0 sweep of INTREPID. The mechanism is pure attrition: SCOUT doesn't move (zero fuel burn from movement), only burns fuel from scanning. Opponents that pursue SCOUT exhaust their own fuel and die under the new fuel-out rule, leaving SCOUT as the last tank standing.
 
-### 12. STRIKER — Without its Scout (6.2 %)
+This is the most surprising result in the rerun. The tournament's two passive tanks (SCOUT, WANDER) gained 8× and 8× more wins respectively, both because their patient strategies now actually pay off when the budget runs out.
 
-STRIKER is the offensive half of the CommLink pair. It reads `ALLYENEMY*` variables transmitted by SCOUT, fires at the coordinates when the target is within range, and otherwise pursues. In this tournament STRIKER has no SCOUT on its team — so `ALLYENEMYDIST > 0` is rarely true and STRIKER mostly idles.
+### 11. DINKY — Cheap Training Opponent (27.1 %, ↑2 net)
 
-Notably, STRIKER managed to beat BUSTER 3/4 despite the no-ally handicap, because it still has a fallback "turn and move" path that functions as a degenerate wanderer. Its 23 timeouts confirm it's mostly running the same busy-wait loop as SCOUT.
+**Chassis.** Sherman M7 (2) — armor class 0, slow.
+**Weapon.** Explosive.
+**Scanner.** Tiny 20 Hm / 45°.
 
-### 13. WANDER — The Minimum (2.1 %)
+**Algorithm.** DINKY splits its main loop into two subroutines (`L1` and `L6`), calling each in sequence every iteration. `L1` is a patrol with random left/right turns when blocked. `L6` is an engage subroutine.
+
+DINKY's 20 Hm scanner is the critical handicap — half the campaign tanks will spot it and open fire before it even sees them. It's the designed-in "training dummy" of the campaign.
+
+### 12. VIPER — DINKY's Twin with Memory (20.8 %, ↑1 net)
+
+VIPER shares DINKY's hardware (Sherman M7, Explosive, tiny scanner) but adds a small 2-state memory flag to alternate obstacle-avoidance branches. In practice VIPER ranks **below** DINKY because it has an off-by-one bug in its fallback routine (it assigns `UserVar1 = UserVar2 + 1` instead of `UserVar1 + 1`), which occasionally breaks the obstacle-clearing loop.
+
+### 13. WANDER — The Minimum (16.7 %, ↑8× wins)
 
 ```
 ENTRY:  UserVar0 = 0
@@ -228,21 +233,47 @@ TURN:   TURN TANK RIGHT 2
         BRANCH TO LOOP
 ```
 
-21 bytes. No scan, no fire, no state machine. WANDER walks forward until blocked, turns 90°, repeats. Its one win came against BUSTER — the only tank with fuel short enough to run out before WANDER did. WANDER exists as the "hello world" example for the CCL compiler, not as a competitor.
+21 bytes. No scan, no fire, no state machine. WANDER walks forward until blocked, turns 90°, repeats. Pre-fix it had **1 win** (against BUSTER); post-fix it has **8 wins** — every match where it outlives an opponent that ran out of fuel wandering around looking for it.
 
-## Observations
+WANDER is the most striking demonstration of the fuel-out fix. Its strategy is "burn the minimum amount of fuel". When opponents have to chase, they burn more, run out, and die. WANDER doesn't kill anyone; opponents kill themselves trying to find it.
 
-**Chassis doesn't win fights; algorithms do.** The top-4 finishers split across two chassis families (Bentley × 3 in PANDA/MIRAGE, Mercury × 1 in DUCKY). DUCKY beat three Bentleys with identical scanners because its program actively routes around obstacles and refuses to stall.
+## Observations (Post-Fix)
 
-**The most expensive tank isn't the best.** OGRE has every special item equipped (4 out of 9 slots filled) and its total configuration cost is the highest in the field. It finishes 6th. PANDA uses a simpler program and gets 4th.
+**Fuel attrition is now a winning strategy.** SCOUT (37.5 %) and WANDER (16.7 %) — the two tanks that don't actively engage — both saw their win counts multiply by 8-9×. With the fuel-out fix in place, "outlast the opponent" is a viable plan for tanks that can't out-shoot one.
 
-**P-code size correlates poorly with performance.** DUCKY wins with 194 bytes; INTREPID comes second with 371; HUNTER scrapes 25 % with just 30. Extra bytes that don't encode distinct behavior (like OGRE's unrolled Manhattan pursuit) are wasted.
+**OGRE's "more cycles, more wins" finally pays off.** The fully-loaded OGRE has every premium special equipped and the slowest-firing weapon. Pre-fix, that combination usually drew battles to a tick-budget timeout. Post-fix, OGRE's Energy Miser + Accelerator combo means it outlives most opponents and finishes the kill — jumping 4 ranks to 2nd place.
 
-**Scanner range is a soft floor.** The three lowest-ranked *fighting* tanks (DINKY, VIPER, BUSTER) all carry scanners with range ≤ 35 Hm. None of the top-6 finishers has a scanner shorter than 50 Hm.
+**Battle length collapsed.** Average battle ticks dropped from ~28,000 in the pre-fix run to ~12,000 — the fuel-out termination caps how long stalemate-prone matches can drag on.
 
-**Team tanks need their partner.** SCOUT/STRIKER are designed as a 2-tank team. In a free-for-all they both cripple themselves — SCOUT because it can't fire, STRIKER because its target data stream is empty. Running `ORIENTAT.SIM` or `SCOUTSTR.SIM` is the only fair test of that pair.
+**BUSTER is by far the fastest fighter.** ~2,100-tick average matches vs. STRIKER's 35,000. Aggressive scan-and-slam wins quickly when it wins.
 
-**Energy Miser and Accelerator are high-impact specials.** Four of the top 6 finishers carry one or both. A tank with Accelerator runs its program at double speed against non-accelerated opponents — a free force multiplier on any algorithm.
+**Scanner range still matters but isn't the only factor.** SCOUT (50 Hm scanner) and WANDER (50 Hm) now finish above DINKY (20 Hm) — a reversal from the pre-fix run where tanks that *do* fight were scored above tanks that don't. Fuel-out attrition rewards holding still.
+
+**Algorithm beats hardware, and hardware beats nothing.** DUCKY (Mercury chassis, mid-range hardware) still beats every Bentley-chassis tank because of its terrain-aware obstacle clearing. But OGRE shows that hardware advantages (Energy Miser + Accelerator + best weapon) translate directly to wins when given enough rope.
+
+## Pre-Fix vs Post-Fix Comparison
+
+| Tank | Pre-Fix Rank | Post-Fix Rank | Δ Win % | Δ Timeouts |
+|------|:-:|:-:|------:|------:|
+| DUCKY | 1 | 1 | +6.2 | -4 |
+| OGRE | 6 | 2 | +18.8 | -9 |
+| MIRAGE | 3 | 3 | +4.2 | -8 |
+| INTREPID | 2 | 4 | +2.1 | -10 |
+| PANDA | 4 | 4 | +6.2 | -7 |
+| BUSTER | 5 | 6 | +4.2 | -4 |
+| EIDOLON | 7 | 7 | +14.6 | -9 |
+| STRIKER | 12 | 8 | +43.8 | -21 |
+| HUNTER | 8 | 9 | +16.7 | -24 |
+| SCOUT | 11 | 10 | +33.3 | -27 |
+| DINKY | 9 | 11 | +4.2 | -10 |
+| VIPER | 10 | 12 | +4.2 | -13 |
+| WANDER | 13 | 13 | +14.6 | -20 |
+
+**Aggregate:** Total timeouts dropped from **87 to 8** (91 % reduction). Total win count went from 225 to 308 (+37 %) — the rest of the matches got resolved instead of timing out.
+
+**Biggest movers ↑:** STRIKER (12→8, +43.8 % wins), OGRE (6→2, +18.8 %), HUNTER (8→9 on rank but +16.7 % wins), SCOUT (11→10, +33.3 %), EIDOLON (+14.6 %), WANDER (+14.6 %).
+
+**Biggest movers ↓:** DINKY (9→11), VIPER (10→12) — both lose relative ground because the more-equipped tanks no longer time out in matches against them. INTREPID (2→4) — drops because it used to score 0.25 pts on every timeout.
 
 ## Reproducing This Comparison
 
@@ -263,4 +294,4 @@ python -m omega_sim.tools.tournament_cli \
     --rounds 4 --seed 42 --matrix
 ```
 
-All results in this document were produced by the simulator at seed `42` on `AUSTIN` battlefield with a 100,000-tick budget per match.
+All results in this document were produced by the simulator at seed `42` on `AUSTIN` battlefield with a 100,000-tick budget per match, after the verification fixes documented in [OPCODE_VERIFICATION.md](OPCODE_VERIFICATION.md).

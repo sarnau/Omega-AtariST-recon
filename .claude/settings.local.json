@@ -230,7 +230,9 @@
       "Bash(python -m omega_sim.tools.ccl_format_cli disk/USER/VIPER.TNK)",
       "mcp__ghidra__check_connection",
       "mcp__ghidra__query_knowledge_context",
-      "mcp__ghidra__decompile_function"
+      "mcp__ghidra__decompile_function",
+      "Bash(python -m unittest tests.test_ghidra_verification_fixes -v)",
+      "Bash(tee /tmp/omega_tournament_v2.txt)"
     ]
   }
 }

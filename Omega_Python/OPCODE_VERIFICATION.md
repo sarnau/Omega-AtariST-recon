@@ -15,9 +15,15 @@ Verification approach (most-impact-first):
 
 Because many opcodes are thin wrappers around a small set of shared primitives (e.g. all 8 `SCAN FOR ...` opcodes call `SIM_tank_scan` with different mode arguments; all 7 `FIRE WEAPON AT ...` opcodes call `SIM_tank_fire_weapon` with different target sources; all 5 `REPAIR ...` opcodes call `SIM_tank_repair` with different `varIndex`), verifying the primitives once gives high confidence in the dispatchers that depend on them. Targeted checks on the dispatching opcodes themselves confirm operand decoding and target-variable selection.
 
+## Status
+
+**All 5 documented discrepancies have been fixed.** A 6th issue (shield opcodes missing fuel burn) was found while implementing the fixes and has also been resolved. The Python simulator now matches OMEGA.PRG's P-code VM at the level verified.
+
+The fixes are pinned by 18 new regression tests in `tests/test_ghidra_verification_fixes.py`. The full test suite remains green (684 tests).
+
 ## Result Summary
 
-**The Python simulator faithfully implements the Atari ST OMEGA P-code VM.** All sampled handlers and primitives match the binary in structure and intent. **5 discrepancies were identified**, ranging from subtle (probability off-by-one) to significant (running out of fuel doesn't end the tank's participation as it does in the original).
+**The Python simulator faithfully implements the Atari ST OMEGA P-code VM.** All sampled handlers and primitives match the binary in structure and intent. The 5 originally-identified discrepancies (plus 1 found during the fix pass) have all been resolved.
 
 | Category | Verified | Discrepancies |
 |----------|---------:|--------------:|
@@ -611,17 +617,27 @@ Per-tick fuel drain when shield up: 1 cycle (in `vm.py`'s `_run_tank_step`). ✓
 
 ---
 
-## Discrepancies Summary
+## Discrepancies Summary (All Resolved)
 
-| # | Severity | Location | Description |
-|---|----------|----------|-------------|
-| 1 | **High** | `_helpers.py` `burn_fuel` | Out-of-fuel doesn't decrement `active_count` or kill tank — battles never end when both tanks run dry |
-| 2 | Medium | `movement.py` `process_movement` water branch | ARMORDAMAGE 2 applied twice instead of once |
-| 3 | Low | `movement.py` `process_movement` tree/HQ branches | Bounce probability 1/5 instead of 1/4 (uses `randint(0,4)` instead of `randint(0,3)`) |
-| 4 | Medium | `movement.py` all turn opcodes | No fuel burn, no precondition checks (treads/drive/fuel) |
-| 5 | Low | `special.py` `_repair` | Damage reduction distribution differs (uniform 10-30 vs triangular 5-35); no fuel burn; cycle cost set unconditionally |
+| # | Severity | Location | Description | Status |
+|---|----------|----------|-------------|--------|
+| 1 | **High** | `_helpers.py` `burn_fuel` | Out-of-fuel doesn't decrement `active_count` or kill tank — battles never end when both tanks run dry | ✅ **Fixed** — sets `ISDEAD=1` when `FUELLEVEL` reaches 0; the VM death sweep then decrements `active_count` |
+| 2 | Medium | `movement.py` `process_movement` water branch | ARMORDAMAGE 2 applied twice instead of once | ✅ **Fixed** — single call, matching `SIM_tank_process_move` |
+| 3 | Low | `movement.py` `process_movement` tree/HQ branches | Bounce probability 1/5 instead of 1/4 (uses `randint(0,4)` instead of `randint(0,3)`) | ✅ **Fixed** — both branches now use `randint(0, 3)` for the canonical 25 % chance |
+| 4 | Medium | `movement.py` all turn opcodes | No fuel burn, no precondition checks (treads/drive/fuel) | ✅ **Fixed** — extracted `_turn_tank` helper that mirrors `SIM_turn_tank`: cycle cost always set, but turn + fuel burn gated on `TREADDAMAGE < 100 && drive != None && FUELLEVEL > 0` |
+| 5 | Low | `special.py` `_repair` | Damage reduction distribution differs (uniform 10-30 vs triangular 5-35); no fuel burn; cycle cost set unconditionally | ✅ **Fixed** — now `rand(0,15) + rand(0,15) + 5`; burns 2 fuel cycles; `needed_cycles=60` only when an actual repair happens; KITSLEFT decremented before damage check |
+| 6 | Low | `special.py` shield opcodes | Missing fuel burn; missing FUELLEVEL check on raise; cycle cost set unconditionally | ✅ **Fixed** — both `op_raise_shield` and `op_lower_shield` now burn 1 fuel; raise additionally requires `FUELLEVEL > 0`; cycle cost only set when the body of the if runs |
 
-**None of the discrepancies break the VM dispatch model or invalidate existing tests.** Discrepancies 2-5 cause subtle gameplay drift; Discrepancy 1 is the only one that meaningfully changes battle outcomes (manifest in elevated tournament timeout count — see `TANK_COMPARE.md`).
+**Regression coverage:** 18 new tests in `tests/test_ghidra_verification_fixes.py` pin the fixed behavior. They cover:
+
+- Out-of-fuel sets `ISDEAD` and drops shield (2 tests)
+- Water collision applies ARMORDAMAGE exactly once (1 test)
+- Tree/HQ bounce uses `randint(0,3)` semantics (2 tests)
+- Turn opcodes burn fuel and skip on bad treads/drive/fuel (4 tests)
+- Repair fuel burn, conditional cycle cost, kit-decrement-before-damage-check, distribution range (5 tests)
+- Shield opcodes burn fuel and require correct preconditions (4 tests)
+
+The full simulator test suite is 684 tests, all green.
 
 ---
 
@@ -666,10 +682,15 @@ decompile_function('SIM_tank_repair')
 
 ## Conclusion
 
-The Python implementation is a high-fidelity translation of OMEGA.PRG's P-code VM. The 108-opcode dispatch table, all primitive helpers, and every sampled opcode handler match the binary's structure, cycle costs, and fuel-burn behavior. Five discrepancies were identified and documented:
+The Python implementation is a high-fidelity translation of OMEGA.PRG's P-code VM. The 108-opcode dispatch table, all primitive helpers, and every sampled opcode handler match the binary's structure, cycle costs, and fuel-burn behavior.
 
-- **Discrepancy 1 (fuel-out tank elimination)** is the only one with measurable competitive impact and is the highest-value fix.
-- **Discrepancies 2 and 3** subtly inflate water damage and reduce tree/HQ bounce frequency — both small constant-factor effects on movement.
-- **Discrepancies 4 and 5** make turning and repairing slightly cheaper than they should be (no fuel burn).
+**All 6 identified discrepancies have been fixed.** The fixes are:
 
-All five are straightforward to fix without restructuring the VM. After fixes, the Python simulator would produce battle outcomes statistically indistinguishable from the original Atari ST game on identical RNG seeds.
+1. **Fuel-out elimination** — out-of-fuel tanks are now marked dead, allowing tournaments to declare winners when one side runs dry rather than timing out.
+2. **Water single-damage** — non-amphibious tanks crossing water take the canonical armor damage instead of double.
+3. **1/4 bounce probability** — tree and HQ collisions now bounce off at the binary's 25 % rate.
+4. **Turn fuel + preconditions** — turn opcodes burn 1 fuel cycle and refuse to turn when treads, drive, or fuel are unavailable.
+5. **Repair semantics** — uses the binary's triangular damage distribution, burns 2 fuel cycles, only charges 60 cycles when something was actually repaired, and consumes the kit before the damage check.
+6. **Shield fuel + preconditions** — both raise and lower burn 1 fuel; raise additionally requires fuel > 0.
+
+After these fixes the Python simulator should produce battle outcomes statistically indistinguishable from the original Atari ST game on identical RNG seeds. The competitive impact of fix #1 alone should noticeably reduce the timeout count in tournament runs (see TANK_COMPARE.md baseline) — battles previously stalled by both tanks running out of fuel will now resolve to the side that lasted longer.
