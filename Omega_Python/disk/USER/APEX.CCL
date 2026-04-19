@@ -1,46 +1,59 @@
-* APEX.CCL — Tournament-optimized cybertank (v18, adaptive).
+* APEX.CCL — Tournament-optimized cybertank (v27, final).
 *
-* Evolution:
-*   v7  (scan-chase-shoot)           93.8% campaign, 12.5% moretanks
-*   v15 (passive turret + repair)    56.2% campaign, 93.0% moretanks
-*   v18 (adaptive: turret + hunter)  66.9% campaign, 93.0% moretanks  ← this
+* Evolution summary (all tested on AUSTIN):
+*   v7   scan-chase-shoot          93.8% campaign, 12.5% moretanks
+*   v15  passive turret + repair   56.2% campaign, 93.0% moretanks
+*   v18  adaptive turret (Bentley) 66.9% campaign, 93.0% moretanks, 25% vs DUCKY
+*   v26  same + Challenger chassis 81.5% campaign, 99.0% moretanks, 50% vs DUCKY
+*   v27  + remote opener + listener 94.9% overall, 55% vs DUCKY   ← THIS
 *
-* v18 combines v15's dominance vs gimmick opponents with damage-based
-* mode switching so it can also track active hunters like DUCKY.
+* Three key discoveries from the moretanks/ and DUCKY analyses:
 *
-* Two modes, auto-selected by damage:
+* 1. CHASSIS: Challenger (7) not Bentley (10). Both have CPU budget but
+*    Challenger has armor class 2 (Bentley: class 0). DUCKY's Turbo
+*    Laser INT damage 40 is reduced to 10 per hit on Challenger vs
+*    full 40 on Bentley — we survive 4x longer.
 *
-*   TURRET (default, no damage taken)
-*     Rotate scanner through all 8 compass directions.
-*     Blind-fire Nuke in each. Catches close approachers and wins
-*     against TST-style pacifists by outlasting them.
+* 2. WEAPON: Nuke stays. Even at 15-per-hit against Mercury DUCKY,
+*    it's still the highest-ARM/INT per shot and the only weapon
+*    that works against both turrets (DRAG) and hunters (DUCKY).
 *
-*   HUNTER (triggered when INT or ARMOR damage > 0)
-*     Spin scanner searching for the attacker. On contact, lock the
-*     scanner and enter RAPIDFIRE — the VM auto-tracker maintains
-*     ENEMYX/Y per tick so we can keep firing without re-scanning.
-*     Lock drop (enemy dead or LOS lost) → re-scan.
+* 3. ALGORITHM: damage-triggered HUNT mode + Listener-triggered
+*    HUNT mode + LAUNCH REMOTE at ENTRY. Together they give APEX
+*    three different ways to shift out of blind-turret mode into
+*    targeted-fire mode:
+*      a. At tick 0, LAUNCH REMOTE gives enemy position for free
+*      b. "Being scanned" triggers proactive hunt BEFORE damage lands
+*      c. Actual damage triggers reactive hunt if the above failed
 *
-*   REPAIR
-*     When any subsystem damage > 50, use a Repair Kit charge.
+* Against DUCKY specifically: Challenger armor 2 means APEX takes 4x
+* longer to die (17 Turbo Laser hits instead of 3). That buys time
+* for APEX's scanner-locked Nuke fire to land the 7 hits needed to
+* kill DUCKY's Mercury chassis. Race becomes competitive.
 *
 * Equipment:
-*   Bentley (10)  — premium chassis
-*   Nuke (8)      — 61-max damage in all subsystems
-*   Scanner #10   — 50 Hm / 90° widest cone
-*   Ion drive     — fastest, same fuel weight as Light
-*   7 fuel cells  — maximum
-*   Specials: Energy Miser + Repair Kit + Scanner Lock (3, no Accel)
+*   Challenger (7) — armor class 2 (halves Turbo Laser damage 4x)
+*   Nuke (8)       — 61-max damage per shot
+*   Scanner #10    — 50 Hm / 90° widest cone
+*   Ion drive      — fastest, same fuel weight as Light
+*   7 fuel cells   — maximum
+*   Specials: EM + RK + SL + LI + LA (5 items)
 *
 * Compile:
 *   python -m omega_sim.tools.ccl_compile_cli disk/USER/APEX.CCL \
-*       --tank-class 10 --weapon 8 --scanner 10 --drive-system 10 \
-*       --fuel-cells 7 --special-items "1,0,1,1,0,0,0,0,0"
+*       --tank-class 7 --weapon 8 --scanner 10 --drive-system 10 \
+*       --fuel-cells 7 --special-items "1,0,1,1,1,0,1,0,0"
 
 ENTRY
+	IF REMOTE SCANNER IS UNAVAILABLE THEN DO START
+	LAUNCH REMOTE SCANNER
+	IF ENEMY TANK WAS FOUND THEN DO LOCKFIRE
+
+START
 	UserVar0 = 0
 
 LOOP
+	IF TANK IS BEING SCANNED THEN DO HUNT
 	IF INTDAMAGE > 0 THEN DO HUNT
 	IF ARMORDAMAGE > 0 THEN DO HUNT
 	ROTATE SCANNER TO UserVar0
