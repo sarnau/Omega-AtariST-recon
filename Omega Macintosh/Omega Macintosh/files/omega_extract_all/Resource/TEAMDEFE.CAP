@@ -1,0 +1,198 @@
+DEFENSE
+
+	RAISE SHIELD
+	
+	HomeSpot = 0
+
+* Calculate where this tank must
+* move to so it can protect the
+* home base.  It will keep trying
+* to move until it can find an
+* open spot one away from the
+* base.
+
+Start
+
+	If HomeSpot > 0 then Go:Top
+	HomeX = AllyHQX
+	HomeY = AllyHQY + 1
+	HomeSpot = 1
+	If HomeY <= 62 then MovetoBase
+
+Go:Top
+	If HomeSpot > 1 then Go:Left
+	HomeY = AllyHQY - 1
+	HomeSpot = 2
+	If HomeY >= 1 then MovetoBase
+
+Go:Left
+	If HomeSpot > 2 then Go:Right
+	HomeY = AllyHQY
+	HomeX = AllyHQX - 1
+	HomeSpot = 3
+	If HomeX >= 1 then MovetoBase
+
+Go:Right
+	If HomeSpot > 3 then Go:TR
+	HomeX = AllyHQX + 1
+	HomeSpot = 4
+	If HomeX <= 62 then MovetoBase
+
+Go:TR
+	If HomeSpot > 4 then Go:TL
+	HomeY = AllyHQY - 1
+	HomeSpot = 5
+	If HomeY >= 1 then MovetoBase
+
+Go:TL
+	If HomeSpot > 5 then Go:BL
+	HomeX = AllyHQX - 1
+	HomeSpot = 6
+	If HomeX >= 1 then MovetoBase
+
+Go:BL
+	If HomeSpot > 6 then Go:BR
+	HomeY = AllyHQY + 1
+	HomeSpot = 7
+	If HomeY <= 62 then MovetoBase
+
+Go:BR
+	HomeX = AllyHQX + 1
+	HomeSpot = 0
+	If HomeX > 62 then Defense
+
+
+********* MOVE TO BASE **********
+
+
+MovetoBase
+
+	IF TANKX <> HomeX THEN Move:0
+	IF TANKY = HomeY THEN Protect
+
+Move:0
+	If tank is facing HomeX HomeY then Move:1
+	Turn tank to HomeX HomeY
+Move:1
+	Detect obstruction at tank direction
+	If movement is not obstructed then Move:2
+
+* Is it possible to move to the
+* location selected?
+
+	Get Distance to HomeX HomeY
+	If XYDist > 1 then Blocked
+	If ObstacleType >= 6 then Start
+	If Obstruction is Ally HQ then Start
+	Lower shield
+	Fire weapon at obstruction
+	Raise shield
+
+Move:2
+	Move tank forward 1
+	Branch to MovetoBase
+
+Blocked
+	If ObstacleType >= 6 then Bypass
+	If ObstacleType = 2 then Move:2
+	If Obstruction is Ally HQ then Bypass
+	Lower shield
+	Fire weapon at obstruction
+	Raise shield
+	Branch to Move:2
+
+Bypass
+	GET DISTANCE TO HomeX HomeY
+	L.RANGE = XYDIST
+
+	L.MOVEDIR = TANKDIR + 8
+	L.COUNT = 1
+	L.DIR = L.MOVEDIR + 1
+	DETECT OBSTRUCTION AT L.DIR
+	IF MOVEMENT IS NOT OBSTRUCTED THEN BP.LEFT
+	L.DIR = L.MOVEDIR - 1
+	DETECT OBSTRUCTION AT L.DIR
+	IF MOVEMENT IS NOT OBSTRUCTED THEN BP.RIGHT
+	L.COUNT = 0
+	L.DIR = L.MOVEDIR + 2
+	DETECT OBSTRUCTION AT L.DIR
+	IF MOVEMENT IS NOT OBSTRUCTED THEN BP.LEFT
+	L.DIR = L.MOVEDIR - 2
+	DETECT OBSTRUCTION AT L.DIR
+	IF MOVEMENT IS NOT OBSTRUCTED THEN BP.RIGHT
+	L.COUNT = 1
+	L.DIR = L.MOVEDIR + 3
+	DETECT OBSTRUCTION AT L.DIR
+	IF MOVEMENT IS NOT OBSTRUCTED THEN BP.LEFT
+	L.DIR = L.MOVEDIR - 3
+	DETECT OBSTRUCTION AT L.DIR
+	IF MOVEMENT IS NOT OBSTRUCTED THEN BP.RIGHT
+
+* The tank is trapped. Backup
+* until it can move around trap
+
+	MOVE TANK BACKWARD 1
+	BRANCH TO Bypass
+
+BP.LEFT
+
+* Follow the blockade until the
+* tank is closer to destination
+* keeping to blockade on the left
+* side of the tank
+
+	IF TANKDIR = L.DIR THEN BPL.0
+	TURN TANK TO L.DIR
+BPL.0
+	MOVE TANK FORWARD 1
+	GET DISTANCE TO HomeX HomeY
+	IF XYDIST < L.RANGE THEN MovetoBase
+
+	L.DIR = TANKDIR
+	IF TANKDIR > 0 THEN BPL.1
+	L.DIR = 8
+BPL.1
+	L.DIR = L.DIR - 1
+	IF L.DIR > 0 THEN BPL.2
+	L.DIR = 8
+BPL.2
+	L.DIR = L.DIR - L.COUNT
+	IF L.COUNT = 1 THEN BPL.4
+	
+BPL.3
+	L.COUNT = 1
+	DETECT OBSTRUCTION AT L.DIR
+	IF MOVEMENT IS NOT OBSTRUCTED THEN BP.LEFT
+	L.DIR = L.DIR + 1
+BPL.4
+	L.COUNT = 0
+	DETECT OBSTRUCTION AT L.DIR
+	IF MOVEMENT IS NOT OBSTRUCTED THEN BP.LEFT
+	L.DIR = L.DIR + 1
+	BRANCH TO BPL.3
+
+
+BP.RIGHT
+	IF TANKDIR = L.DIR THEN BPR.0
+	TURN TANK TO L.DIR
+BPR.0
+	MOVE TANK FORWARD 1
+	GET DISTANCE TO HomeX HomeY
+	IF XYDIST < L.RANGE THEN MovetoBase
+
+	L.DIR = TANKDIR + 9
+	L.DIR = L.DIR + L.COUNT
+	IF L.COUNT = 1 THEN BPR.2
+	
+BPR.1
+	L.COUNT = 1
+	DETECT OBSTRUCTION AT L.DIR
+	IF MOVEMENT IS NOT OBSTRUCTED THEN BP.RIGHT
+	L.DIR = L.DIR - 1
+BPR.2
+	L.COUNT = 0
+	DETECT OBSTRUCTION AT L.DIR
+	IF MOVEMENT IS NOT OBSTRUCTED THEN BP.RIGHT
+	L.DIR = L.DIR - 1
+	BRANCH TO BPR.1
+

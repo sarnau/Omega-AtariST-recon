@@ -1,0 +1,70 @@
+TRACK
+
+* Initialize the user variables
+
+	L.DAMAGE? = 0
+	L.ENEMYLOST? = 0
+	L.INRANGE? = 0
+	L.INTDMG = INTDAMAGE
+
+	L.RANGE = 100
+
+ST.RESET
+
+* Reset the 'move in' counter
+	
+	L.COUNT = 60
+
+ST.SCAN
+
+* Check the tank for damage
+
+	IF L.ABORT = 0 THEN ST.NOABORT
+	IF L.INTDMG <> INTDAMAGE THEN ST.DAMAGE
+
+ST.NOABORT
+
+* Keep rescanning the tank to
+* keep tabs on what it is doing
+
+	SCAN FOR ENEMY TANK
+	IF ENEMY TANK NOT FOUND THEN ST.LOST
+	IF ENEMY TANK IS WITHIN RANGE THEN ST.RANGE
+	IF L.RANGE > ENEMYDIST THEN ST.STAY
+	L.RANGE = ENEMYDIST
+	BRANCH TO ST.RESET
+
+ST.STAY
+
+* Stay put long enough to let the
+* enemy come closer to your tank
+
+	L.COUNT = L.COUNT - 1
+	IF L.COUNT > 0 THEN ST.SCAN
+
+* The enemy isn't coming to you.
+* Track him by moving in closer
+
+	DETECT OBSTRUCTION AT SCANNER DIRECTION
+	IF MOVEMENT IS NOT OBSTRUCTED THEN ST.MOVE
+	FIRE WEAPON AT OBSTRUCTION
+	BRANCH TO ST.RESET
+
+ST.MOVE
+	ALIGN TANK WITH SCANNER
+	MOVE TANK FORWARD 1
+	BRANCH TO ST.RESET
+
+ST.RANGE
+	L.INRANGE? = 1
+	BRANCH TO ST.RESUME
+
+ST.LOST
+	L.ENEMYLOST? = 1
+	BRANCH TO ST.RESUME
+
+ST.DAMAGE
+	L.DAMAGE? = 1
+
+ST.RESUME
+	RESUME
