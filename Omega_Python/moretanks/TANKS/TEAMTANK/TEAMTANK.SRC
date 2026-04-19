@@ -1,0 +1,411 @@
+*            TEAMTANK
+*
+* Tank Class    : Bentley
+* Fuel Cells    : 700 units
+* Drive System  : Ion
+* Weapon Type   : Nuke
+* Scanner       : 50 Hm - 90 deg
+* Special Items :
+*                 Energy Miser
+*                 Comm-link
+*                 Repair Kit
+*                 Scanner Lock
+*                 Listener
+*                 Jammer
+*                 Launcher
+*                 Shield
+*                 Accelerator
+
+	If TankNum < 3 Then L000
+	Goto L030
+L000
+	Raise
+	VAR0 = 0
+L001
+	If VAR0 > 0 Then L002
+	VAR1 = AllyHQX
+	VAR2 = AllyHQY + 1
+	VAR0 = 1
+	If VAR2 <= 62 Then L009
+L002
+	If VAR0 > 1 Then L003
+	VAR2 = AllyHQY - 1
+	VAR0 = 2
+	If VAR2 >= 1 Then L009
+L003
+	If VAR0 > 2 Then L004
+	VAR2 = AllyHQY
+	VAR1 = AllyHQX - 1
+	VAR0 = 3
+	If VAR1 >= 1 Then L009
+L004
+	If VAR0 > 3 Then L005
+	VAR1 = AllyHQX + 1
+	VAR0 = 4
+	If VAR1 <= 62 Then L009
+L005
+	If VAR0 > 4 Then L006
+	VAR2 = AllyHQY - 1
+	VAR0 = 5
+	If VAR2 >= 1 Then L009
+L006
+	If VAR0 > 5 Then L007
+	VAR1 = AllyHQX - 1
+	VAR0 = 6
+	If VAR1 >= 1 Then L009
+L007
+	If VAR0 > 6 Then L008
+	VAR2 = AllyHQY + 1
+	VAR0 = 7
+	If VAR2 <= 62 Then L009
+L008
+	VAR1 = AllyHQX + 1
+	VAR0 = 0
+	If VAR1 > 62 Then L000
+L009
+	If TankX <> VAR1 Then L010
+	If TankY = VAR2 Then L025
+L010
+	If Tank Is Facing VAR1 VAR2 Then L011
+	Turn Tank To VAR1 VAR2
+L011
+	Detect Obstruction At Tank Direction
+	If Movement Is Not Obstructed Then L012
+	Get Distance To VAR1 VAR2
+	If XYDist > 1 Then L013
+	If ObstacleType >= 6 Then L001
+	If Obstruction Is Ally Hq Then L001
+	Lower
+	Fire Weapon At Obstruction
+	Raise
+L012
+	Move Tank Forward 1
+	Goto L009
+L013
+	If ObstacleType >= 6 Then L014
+	If ObstacleType = 2 Then L012
+	If Obstruction Is Ally Hq Then L014
+	Lower
+	Fire Weapon At Obstruction
+	Raise
+	Goto L012
+L014
+	Get Distance To VAR1 VAR2
+	VAR3 = XYDist
+	VAR4 = TankDir + 8
+	VAR5 = 1
+	VAR6 = VAR4 + 1
+	Detect Obstruction At VAR6
+	If Movement Is Not Obstructed Then L015
+	VAR6 = VAR4 - 1
+	Detect Obstruction At VAR6
+	If Movement Is Not Obstructed Then L021
+	VAR5 = 0
+	VAR6 = VAR4 + 2
+	Detect Obstruction At VAR6
+	If Movement Is Not Obstructed Then L015
+	VAR6 = VAR4 - 2
+	Detect Obstruction At VAR6
+	If Movement Is Not Obstructed Then L021
+	VAR5 = 1
+	VAR6 = VAR4 + 3
+	Detect Obstruction At VAR6
+	If Movement Is Not Obstructed Then L015
+	VAR6 = VAR4 - 3
+	Detect Obstruction At VAR6
+	If Movement Is Not Obstructed Then L021
+	Move Tank Backward 1
+	Goto L014
+L015
+	If TankDir = VAR6 Then L016
+	Turn Tank To VAR6
+L016
+	Move Tank Forward 1
+	Get Distance To VAR1 VAR2
+	If XYDist < VAR3 Then L009
+	VAR6 = TankDir
+	If TankDir > 0 Then L017
+	VAR6 = 8
+L017
+	VAR6 = VAR6 - 1
+	If VAR6 > 0 Then L018
+	VAR6 = 8
+L018
+	VAR6 = VAR6 - VAR5
+	If VAR5 = 1 Then L020
+L019
+	VAR5 = 1
+	Detect Obstruction At VAR6
+	If Movement Is Not Obstructed Then L015
+	VAR6 = VAR6 + 1
+L020
+	VAR5 = 0
+	Detect Obstruction At VAR6
+	If Movement Is Not Obstructed Then L015
+	VAR6 = VAR6 + 1
+	Goto L019
+L021
+	If TankDir = VAR6 Then L022
+	Turn Tank To VAR6
+L022
+	Move Tank Forward 1
+	Get Distance To VAR1 VAR2
+	If XYDist < VAR3 Then L009
+	VAR6 = TankDir + 9
+	VAR6 = VAR6 + VAR5
+	If VAR5 = 1 Then L024
+L023
+	VAR5 = 1
+	Detect Obstruction At VAR6
+	If Movement Is Not Obstructed Then L021
+	VAR6 = VAR6 - 1
+L024
+	VAR5 = 0
+	Detect Obstruction At VAR6
+	If Movement Is Not Obstructed Then L021
+	VAR6 = VAR6 - 1
+	Goto L023
+L025
+	Scan For Enemy Tank
+	If Enemy Tank Was Found Then L026
+	Rotate Scanner Right 2
+	Goto L025
+L026
+	Transmit Code 1 To Team
+	Lower
+	Lock Scanner
+L027
+	If Scanner Is Unlocked Then L028
+	If Enemy Tank Beyond Range Then L027
+	Fire Weapon At Enemy Tank
+	Fire Weapon At Enemy Tank
+	Fire Weapon At Enemy Tank
+	Fire Weapon At Enemy Tank
+	Goto L027
+L028
+	Raise
+	Transmit Code 2 To Team
+	If Repair Kit Is Unavailable Then L025
+	If IntDamage < 50 Then L029
+	Repair Internal
+L029
+	If Repair Kit Is Unavailable Then L025
+	If ArmorDamage < 50 Then L025
+	Repair Armor
+	Goto L025
+L030
+	If EnemyHQX > 0 Then L078
+	VAR7 = 4
+	Gosub L055
+	If Remote Unavailable Then L030
+	Launch Remote Scanner
+	If Enemy Tank Beyond Range Then L031
+	VAR8 = EnemyX
+	VAR9 = EnemyY
+	Rotate To Face Enemy Tank
+	Goto L050
+L031
+	VAR8 = EnemyX
+	VAR9 = EnemyY
+L032
+	Gosub L055
+	Get Distance To VAR8 VAR9
+	If XYDist <= VAR7 Then L050
+L033
+	If VAR9 > TankY Then L035
+	If VAR9 < TankY Then L036
+L034
+	Gosub L055
+	Get Distance To VAR8 VAR9
+	If XYDist <= VAR7 Then L050
+	If TankY <> VAR9 Then L033
+	If VAR8 > TankX Then L041
+	If VAR8 < TankX Then L040
+	Goto L030
+L035
+	VAR10 = 4
+	Goto L037
+L036
+	VAR10 = 0
+L037
+	If TankDir = VAR10 Then L038
+	Turn Tank To VAR10
+L038
+	If Scanner Aligned Then L039
+	Align Scanner
+L039
+	Detect Obstruction At Tank Direction
+	If Movement Is Obstructed Then GOSUB L045
+	Move Tank Forward 1
+	Goto L032
+L040
+	VAR10 = 6
+	Goto L042
+L041
+	VAR10 = 2
+L042
+	If TankDir = VAR10 Then L043
+	Turn Tank To VAR10
+L043
+	If Scanner Aligned Then L044
+	Align Scanner
+L044
+	Detect Obstruction At Tank Direction
+	If Movement Is Obstructed Then GOSUB L045
+	Move Tank Forward 1
+	Goto L034
+L045
+	If ObstacleType = 2 Then L068
+	If ObstacleType = 6 Then L046
+	Fire Weapon At Obstruction
+	Detect Obstruction At Tank Direction
+	If Movement Is Obstructed Then L045
+	Return
+L046
+	VAR11 = ScanDir
+L047
+	Detect Obstruction At VAR11
+	If Movement Is Not Obstructed Then L048
+	If ObstacleType = 2 Then L048
+	VAR11 = VAR11 + 1
+	Goto L047
+L048
+	If TankDir = VAR11 Then L049
+	Turn Tank To VAR11
+L049
+	If Scanner Aligned Then L068
+	Move Tank Forward 1
+	Goto L046
+L050
+	VAR12 = 0
+L051
+	Scan For Enemy Tank
+	If Enemy Tank Was Not Found Then L052
+	Lock Scanner
+	If Scanner Is Unlocked Then L052
+	VAR13 = 0
+	Gosub L058
+	Goto L030
+L052
+	VAR12 = VAR12 + 1
+	Gosub L053
+	If VAR12 <= 5 Then L051
+	Goto L030
+L053
+	Scan For Closest Object
+	If Object Not Found Then L068
+	If ObjType <> 6 Then L054
+	VAR7 = VAR7 - 1
+	If VAR7 > 0 Then L032
+	Goto L030
+L054
+	Fire Weapon At Closest Object
+	Return
+L055
+	VAR13 = 0
+L056
+	Scan For Enemy Hq
+	If Enemy Hq Was Found Then L077
+	Scan For Enemy Tank
+	If Enemy Tank Was Not Found Then L076
+L057
+	VAR14 = EnemyX
+	VAR15 = EnemyY
+	Lock Scanner
+L058
+	If Enemy Tank Is Within Range Then L073
+	If Scanner Is Unlocked Then L075
+	If Tank Is Facing Enemy Tank Then L059
+	Turn Tank To Face Enemy Tank
+L059
+	If Scanner Aligned Then L060
+	Align Scanner
+L060
+	If EnemyDist < 7 Then L062
+	VAR16 = TankDir + 4
+	Detect Obstruction At VAR16
+	If Movement Is Not Obstructed Then L061
+	Fire Weapon At Obstruction
+	Detect Obstruction At VAR16
+L061
+	VAR17 = ObstacleDist - 1
+	Goto L063
+L062
+	VAR17 = 0
+L063
+	VAR18 = 0
+	VAR19 = EnemyDist
+L064
+	If Scanner Is Unlocked Then L075
+	If Enemy Tank Is Within Range Then L073
+	If EnemyDist < VAR19 Then L063
+	If EnemyDist > VAR19 Then L065
+	VAR18 = VAR18 + 1
+	If VAR18 = 90 Then L065
+	Goto L064
+L065
+	Detect Obstruction At Tank Direction
+	If Movement Is Not Obstructed Then L066
+	Fire Weapon At Obstruction
+	Goto L063
+L066
+	Move Tank Forward 1
+	VAR17 = VAR17 + 1
+	Goto L063
+L067
+	If ObstacleType = 2 Then L068
+	If ObstacleType = 6 Then L069
+	Fire Weapon At Obstruction
+	Detect Obstruction At Tank Direction
+	If Movement Is Obstructed Then L067
+L068
+	Return
+L069
+	VAR11 = ScanDir
+L070
+	Detect Obstruction At VAR11
+	If Movement Is Not Obstructed Then L071
+	If ObstacleType = 2 Then L071
+	VAR11 = VAR11 + 1
+	Goto L070
+L071
+	If TankDir = VAR11 Then L072
+	Turn Tank To VAR11
+L072
+	Move Tank Forward 1
+	Return
+L073
+	Fire Weapon At Enemy Tank
+	Fire Weapon At Enemy Tank
+	If VAR17 = 0 Then L074
+	Move Tank Backward 1
+	VAR17 = VAR17 - 1
+L074
+	If Scanner Is Unlocked Then L075
+	If Enemy Tank Is Within Range Then L073
+	Goto L063
+L075
+	VAR8 = VAR14
+	VAR9 = VAR15
+L076
+	Rotate Scanner Right 2
+	VAR13 = VAR13 + 1
+	If VAR13 < 4 Then L056
+	Return
+L077
+	Transmit Code 3 To Team
+L078
+	If Enemy Hq Is Within Range Then L080
+	If Tank Facing Enemy Hq Then L079
+	Turn Tank To Face Enemy Hq
+L079
+	Detect Obstruction At Tank Direction
+	If Movement Is Obstructed Then GOSUB L067
+	Move Tank Forward 1
+	Goto L078
+L080
+	Fire Weapon At Enemy Hq
+	Align Scanner
+	Scan For Enemy Tank
+	If Enemy Tank Was Not Found Then L079
+	Goto L057
