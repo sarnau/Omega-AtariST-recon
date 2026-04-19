@@ -1,98 +1,98 @@
-* APEX.CCL — Tournament-optimized cybertank, final (v7).
+* APEX.CCL — Tournament-optimized cybertank (v18, adaptive).
 *
-* Developed through iterative tournament testing on AUSTIN.
-* Progression of win rates:
+* Evolution:
+*   v7  (scan-chase-shoot)           93.8% campaign, 12.5% moretanks
+*   v15 (passive turret + repair)    56.2% campaign, 93.0% moretanks
+*   v18 (adaptive: turret + hunter)  66.9% campaign, 93.0% moretanks  ← this
 *
-*   v1 (lock-pursuit, no Scanner Lock item)   9.2 %   — broken: LOCK no-op
-*   v2 (simplified scan-step-fire)           85.4 %   — first working version
-*   v3 (LOCK pursuit with auto-tracker)      61.5 %   — lock drops on LOS
-*   v4 (v2 + Launcher opener)                84.6 %   — launcher wastes a cycle
-*   v5 (v2 + Gauss Gun instead of Turbo)     86.9 %   — Gauss disarms faster
-*   v6 (aim at map center opener)            86.2 %   — wrong for half the spawns
-*   v7 (scan-step-scan-step tight loop)      93.8 %   — winning breakthrough
-*   v8 (v7 + Launcher)                       93.1 %   — opener doesn't help
-*   v9 (v7 with Turbo Laser)                 90.0 %   — Gauss > Turbo here
-*   v10 (v7 with Plasma Gun)                 93.8 %   — ties Gauss
-*   v11 (v7 with Nuke)                       93.8 %   — same win %, +2 timeouts
-*   v12 (v7 dropping Scanner Lock)           93.8 %   — lock was wasted
+* v18 combines v15's dominance vs gimmick opponents with damage-based
+* mode switching so it can also track active hunters like DUCKY.
 *
-* Key insight: the tight scan-step loop (scan once, step once, rotate
-* scanner 90 degrees) covers 4x more tiles per scan-cycle than the
-* scan-4-times-then-step pattern. This closes on stationary targets
-* (STRIKER, SCOUT, WANDER) in a fraction of the fuel, which is what
-* turns the fuel-attrition rule into a reliable win condition.
+* Two modes, auto-selected by damage:
+*
+*   TURRET (default, no damage taken)
+*     Rotate scanner through all 8 compass directions.
+*     Blind-fire Nuke in each. Catches close approachers and wins
+*     against TST-style pacifists by outlasting them.
+*
+*   HUNTER (triggered when INT or ARMOR damage > 0)
+*     Spin scanner searching for the attacker. On contact, lock the
+*     scanner and enter RAPIDFIRE — the VM auto-tracker maintains
+*     ENEMYX/Y per tick so we can keep firing without re-scanning.
+*     Lock drop (enemy dead or LOS lost) → re-scan.
+*
+*   REPAIR
+*     When any subsystem damage > 50, use a Repair Kit charge.
 *
 * Equipment:
-*   Chassis:   Mercury (5)  — amphibious, armor 2
-*   Weapon:    Gauss Gun (6)— 40-cycle fire, 56 INT + 61 WPN damage
-*   Scanner:   #10 (50/90)  — widest cone, longest range
-*   Drive:     Dual-Turbo(5)— speed 3, weight 159
-*   Fuel:      7 cells      — maximum
-*   Specials:  Energy Miser + Accelerator (2 specials, no waste)
+*   Bentley (10)  — premium chassis
+*   Nuke (8)      — 61-max damage in all subsystems
+*   Scanner #10   — 50 Hm / 90° widest cone
+*   Ion drive     — fastest, same fuel weight as Light
+*   7 fuel cells  — maximum
+*   Specials: Energy Miser + Repair Kit + Scanner Lock (3, no Accel)
 *
 * Compile:
 *   python -m omega_sim.tools.ccl_compile_cli disk/USER/APEX.CCL \
-*       --tank-class 5 --weapon 6 --scanner 10 --drive-system 5 \
-*       --fuel-cells 7 --special-items "1,0,0,0,0,0,0,0,1"
+*       --tank-class 10 --weapon 8 --scanner 10 --drive-system 10 \
+*       --fuel-cells 7 --special-items "1,0,1,1,0,0,0,0,0"
 
 ENTRY
-	UserVar1 = 0
+	UserVar0 = 0
 
-MAINLOOP
+LOOP
+	IF INTDAMAGE > 0 THEN DO HUNT
+	IF ARMORDAMAGE > 0 THEN DO HUNT
+	ROTATE SCANNER TO UserVar0
+	FIRE WEAPON AT SCANNER DIRECTION
+	IF INTDAMAGE > 50 THEN DO HEAL
+	IF ARMORDAMAGE > 50 THEN DO HEALARM
+	IF WEAPDAMAGE > 50 THEN DO HEALWEP
+	UserVar0 = UserVar0 + 1
+	IF UserVar0 = 8 THEN DO RESET
+	BRANCH TO LOOP
+
+RESET
+	UserVar0 = 0
+	BRANCH TO LOOP
+
+HUNT
 	SCAN FOR ENEMY TANK
-	IF ENEMY TANK WAS FOUND THEN DO ENGAGE
-	ROTATE SCANNER RIGHT 2
-	DETECT OBSTRUCTION AT TANK DIRECTION
-	IF MOVEMENT IS OBSTRUCTED THEN DO BLOCKED
-	MOVE TANK FORWARD 1
+	IF ENEMY TANK WAS FOUND THEN DO LOCKFIRE
+	ROTATE SCANNER RIGHT 1
 	UserVar1 = UserVar1 + 1
-	IF UserVar1 = 5 THEN DO ARCTURN
-	BRANCH TO MAINLOOP
+	IF UserVar1 = 8 THEN DO HUNTGIVEUP
+	BRANCH TO HUNT
 
-ARCTURN
+HUNTGIVEUP
 	UserVar1 = 0
-	TURN TANK LEFT 1
-	BRANCH TO MAINLOOP
+	BRANCH TO LOOP
 
-BLOCKED
-	IF OBSTACLETYPE = 2 THEN DO STEPTHROUGH
-	IF OBSTACLETYPE = 6 THEN DO TURNAWAY
-	FIRE WEAPON AT OBSTRUCTION
-	BRANCH TO MAINLOOP
+LOCKFIRE
+	UserVar1 = 0
+	LOCK SCANNER
 
-STEPTHROUGH
-	MOVE TANK FORWARD 1
-	BRANCH TO MAINLOOP
-
-TURNAWAY
-	TURN TANK RIGHT 2
-	BRANCH TO MAINLOOP
-
-ENGAGE
-	IF ENEMY TANK IS WITHIN WEAPON RANGE THEN DO STRIKE
-	ROTATE SCANNER TO FACE ENEMY TANK
-	TURN TANK TO FACE ENEMY TANK
-	DETECT OBSTRUCTION AT TANK DIRECTION
-	IF MOVEMENT IS OBSTRUCTED THEN DO CHASEBLOCKED
-	MOVE TANK FORWARD 1
-	BRANCH TO MAINLOOP
-
-CHASEBLOCKED
-	IF OBSTACLETYPE = 2 THEN DO CHASETHROUGH
-	IF OBSTACLETYPE = 6 THEN DO CHASEAROUND
-	FIRE WEAPON AT OBSTRUCTION
-	BRANCH TO MAINLOOP
-
-CHASETHROUGH
-	MOVE TANK FORWARD 1
-	BRANCH TO MAINLOOP
-
-CHASEAROUND
-	TURN TANK RIGHT 1
-	BRANCH TO MAINLOOP
-
-STRIKE
-	ROTATE SCANNER TO FACE ENEMY TANK
+RAPIDFIRE
 	FIRE WEAPON AT ENEMY TANK
-	FIRE WEAPON AT ENEMY TANK
-	BRANCH TO MAINLOOP
+	IF INTDAMAGE > 50 THEN DO HEAL
+	IF ARMORDAMAGE > 50 THEN DO HEALARM
+	IF WEAPDAMAGE > 50 THEN DO HEALWEP
+	IF SCANNER IS UNLOCKED THEN DO LOCKDROPPED
+	BRANCH TO RAPIDFIRE
+
+LOCKDROPPED
+	SCAN FOR ENEMY TANK
+	IF ENEMY TANK WAS FOUND THEN DO LOCKFIRE
+	BRANCH TO LOOP
+
+HEAL
+	REPAIR INTERNAL
+	BRANCH TO LOOP
+
+HEALARM
+	REPAIR ARMOR
+	BRANCH TO LOOP
+
+HEALWEP
+	REPAIR WEAPON
+	BRANCH TO LOOP
