@@ -235,7 +235,21 @@
       "Bash(tee /tmp/omega_tournament_v2.txt)",
       "Bash(python -m omega_sim.tools.ccl_compile_cli disk/USER/SCOUT.CCL -o disk/USER/SCOUT.TN --special-items \"0,1,0,0,0,0,0,0,0\")",
       "Bash(python -m omega_sim.tools.ccl_format_cli SCOUT)",
-      "Bash(python -m unittest tests.test_additional_verification_fixes -v)"
+      "Bash(python -m unittest tests.test_additional_verification_fixes -v)",
+      "Bash(python -m unittest tests.test_fuel_burn_audit -v)",
+      "Bash(python -m omega_sim.tools.tournament_cli OGRE EIDOLON PANDA MIRAGE BUSTER DINKY DUCKY INTREPID HUNTER SCOUT STRIKER WANDER VIPER --battlefield AUSTIN --rounds 10 --seed 42 --quiet)",
+      "Bash(tee /tmp/omega_austin.txt)",
+      "Bash(python -m omega_sim.tools.tournament_cli OGRE EIDOLON PANDA MIRAGE BUSTER DINKY DUCKY INTREPID HUNTER SCOUT STRIKER WANDER VIPER --battlefield HOUSTON --rounds 10 --seed 142 --quiet)",
+      "Bash(tee /tmp/omega_houston.txt)",
+      "Bash(python -m omega_sim.tools.tournament_cli OGRE EIDOLON PANDA MIRAGE BUSTER DINKY DUCKY INTREPID HUNTER SCOUT STRIKER WANDER VIPER --battlefield SMALL --rounds 10 --seed 242 --quiet)",
+      "Bash(tee /tmp/omega_small.txt)",
+      "Bash(python -m omega_sim.tools.ccl_compile_cli disk/USER/APEX.CCL --tank-class 5 --weapon 5 --scanner 10 --drive-system 5 --fuel-cells 7 --special-items \"1,0,0,0,0,0,0,0,1\" -v)",
+      "Bash(python -m omega_sim.tools.inspect_cli APEX)",
+      "Bash(python -m omega_sim.tools.tournament_cli APEX OGRE EIDOLON PANDA MIRAGE BUSTER DINKY DUCKY INTREPID HUNTER SCOUT STRIKER WANDER VIPER --battlefield AUSTIN --rounds 10 --seed 42 --matrix --quiet)",
+      "Bash(tee /tmp/apex_tournament.txt)",
+      "Bash(python -m omega_sim.tools.trace_cli --tank1 APEX --tank2 HUNTER --battlefield AUSTIN --ticks 300 --seed 42 --only APEX)",
+      "Bash(python -m omega_sim.tools.ccl_compile_cli disk/USER/APEX.CCL --tank-class 5 --weapon 5 --scanner 10 --drive-system 5 --fuel-cells 7 --special-items \"1,0,0,1,0,0,0,0,1\" -v)",
+      "Bash(python -m omega_sim.tools.tournament_cli APEX OGRE EIDOLON PANDA MIRAGE BUSTER DINKY DUCKY INTREPID HUNTER SCOUT STRIKER WANDER VIPER --battlefield AUSTIN --rounds 10 --seed 42 --quiet)"
     ]
   }
 }

@@ -1,0 +1,94 @@
+* APEX.CCL — Tournament-optimized cybertank (v2, simplified).
+*
+* v1 included a lock-pursuit loop but forgot the Scanner Lock
+* special item — LOCK SCANNER was a no-op and the unlocked-check
+* jumped straight to SEARCH, preventing APEX from ever actually
+* closing with the enemy.
+*
+* v2 drops the lock pattern and uses DUCKY's simpler "scan + drive +
+* shoot" idiom that scored 82 % on AUSTIN, but keeps APEX's superior
+* hardware (Mercury + Turbo Laser + 50 Hm/90° scanner + Dual-Turbo +
+* EM + AC).
+*
+* Equipment (re-derived after v1's misfire):
+*   Chassis:   Mercury (5)    — amphibious, armor 2
+*   Weapon:    Turbo Laser    — 30-cycle fire rate, strong int/armor
+*   Scanner:   #10 (50/90)    — widest cone, longest range
+*   Drive:     Dual-Turbo     — speed 3, weight 159
+*   Fuel:      7 cells        — maximum
+*   Specials:  Energy Miser   — halves fuel drain
+*              Scanner Lock   — so LOCK SCANNER actually locks
+*              Accelerator    — 2x effective cycle budget
+*
+* Compile:
+*   python -m omega_sim.tools.ccl_compile_cli disk/USER/APEX.CCL \
+*       --tank-class 5 --weapon 5 --scanner 10 --drive-system 5 \
+*       --fuel-cells 7 --special-items "1,0,0,1,0,0,0,0,1"
+
+ENTRY
+	UserVar0 = 0
+
+MAINLOOP
+	SCAN FOR ENEMY TANK
+	IF ENEMY TANK WAS FOUND THEN DO ENGAGE
+	ROTATE SCANNER RIGHT 2
+	UserVar0 = UserVar0 + 1
+	IF UserVar0 = 4 THEN DO STEP
+	BRANCH TO MAINLOOP
+
+STEP
+	UserVar0 = 0
+	DETECT OBSTRUCTION AT TANK DIRECTION
+	IF MOVEMENT IS OBSTRUCTED THEN DO BLOCKED
+	MOVE TANK FORWARD 1
+	UserVar1 = UserVar1 + 1
+	IF UserVar1 = 5 THEN DO ARCTURN
+	RESUME
+
+ARCTURN
+	UserVar1 = 0
+	TURN TANK LEFT 1
+	RESUME
+
+BLOCKED
+	IF OBSTACLETYPE = 2 THEN DO STEPTHROUGH
+	IF OBSTACLETYPE = 6 THEN DO TURNAWAY
+	FIRE WEAPON AT OBSTRUCTION
+	RESUME
+
+STEPTHROUGH
+	MOVE TANK FORWARD 1
+	RESUME
+
+TURNAWAY
+	TURN TANK RIGHT 2
+	RESUME
+
+ENGAGE
+	IF ENEMY TANK IS WITHIN WEAPON RANGE THEN DO STRIKE
+	ROTATE SCANNER TO FACE ENEMY TANK
+	TURN TANK TO FACE ENEMY TANK
+	DETECT OBSTRUCTION AT TANK DIRECTION
+	IF MOVEMENT IS OBSTRUCTED THEN DO CHASEBLOCKED
+	MOVE TANK FORWARD 1
+	BRANCH TO MAINLOOP
+
+CHASEBLOCKED
+	IF OBSTACLETYPE = 2 THEN DO CHASETHROUGH
+	IF OBSTACLETYPE = 6 THEN DO CHASEAROUND
+	FIRE WEAPON AT OBSTRUCTION
+	BRANCH TO MAINLOOP
+
+CHASETHROUGH
+	MOVE TANK FORWARD 1
+	BRANCH TO MAINLOOP
+
+CHASEAROUND
+	TURN TANK RIGHT 1
+	BRANCH TO MAINLOOP
+
+STRIKE
+	ROTATE SCANNER TO FACE ENEMY TANK
+	FIRE WEAPON AT ENEMY TANK
+	FIRE WEAPON AT ENEMY TANK
+	BRANCH TO MAINLOOP
