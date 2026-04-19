@@ -249,7 +249,31 @@
       "Bash(tee /tmp/apex_tournament.txt)",
       "Bash(python -m omega_sim.tools.trace_cli --tank1 APEX --tank2 HUNTER --battlefield AUSTIN --ticks 300 --seed 42 --only APEX)",
       "Bash(python -m omega_sim.tools.ccl_compile_cli disk/USER/APEX.CCL --tank-class 5 --weapon 5 --scanner 10 --drive-system 5 --fuel-cells 7 --special-items \"1,0,0,1,0,0,0,0,1\" -v)",
-      "Bash(python -m omega_sim.tools.tournament_cli APEX OGRE EIDOLON PANDA MIRAGE BUSTER DINKY DUCKY INTREPID HUNTER SCOUT STRIKER WANDER VIPER --battlefield AUSTIN --rounds 10 --seed 42 --quiet)"
+      "Bash(python -m omega_sim.tools.tournament_cli APEX OGRE EIDOLON PANDA MIRAGE BUSTER DINKY DUCKY INTREPID HUNTER SCOUT STRIKER WANDER VIPER --battlefield AUSTIN --rounds 10 --seed 42 --quiet)",
+      "Bash(python -m omega_sim.tools.ccl_compile_cli disk/USER/APEX3.CCL --tank-class 5 --weapon 5 --scanner 10 --drive-system 5 --fuel-cells 7 --special-items \"1,0,0,1,0,0,0,0,1\")",
+      "Bash(python -m omega_sim.tools.tournament_cli APEX3 OGRE EIDOLON PANDA MIRAGE BUSTER DINKY DUCKY INTREPID HUNTER SCOUT STRIKER WANDER VIPER --battlefield AUSTIN --rounds 10 --seed 42 --quiet)",
+      "Bash(python -m omega_sim.tools.ccl_compile_cli disk/USER/APEX4.CCL --tank-class 5 --weapon 5 --scanner 10 --drive-system 5 --fuel-cells 7 --special-items \"1,0,0,1,0,0,1,0,1\")",
+      "Bash(python -m omega_sim.tools.tournament_cli APEX4 OGRE EIDOLON PANDA MIRAGE BUSTER DINKY DUCKY INTREPID HUNTER SCOUT STRIKER WANDER VIPER --battlefield AUSTIN --rounds 10 --seed 42 --quiet)",
+      "Bash(python -m omega_sim.tools.ccl_compile_cli disk/USER/APEX.CCL --tank-class 5 --weapon 6 --scanner 10 --drive-system 5 --fuel-cells 7 --special-items \"1,0,0,1,0,0,0,0,1\" -o disk/USER/APEX5.TN)",
+      "Bash(python -m omega_sim.tools.tournament_cli APEX5 OGRE EIDOLON PANDA MIRAGE BUSTER DINKY DUCKY INTREPID HUNTER SCOUT STRIKER WANDER VIPER --battlefield AUSTIN --rounds 10 --seed 42 --quiet)",
+      "Bash(python -m omega_sim.tools.tournament_cli APEX5 OGRE EIDOLON PANDA MIRAGE BUSTER DINKY DUCKY INTREPID HUNTER SCOUT STRIKER WANDER VIPER --battlefield AUSTIN --rounds 10 --seed 42 --matrix --quiet)",
+      "Bash(python -m omega_sim.tools.battle_cli)",
+      "Bash(python -m omega_sim.tools.ccl_compile_cli disk/USER/APEX6.CCL --tank-class 5 --weapon 6 --scanner 10 --drive-system 5 --fuel-cells 7 --special-items \"1,0,0,1,0,0,0,0,1\")",
+      "Bash(python -m omega_sim.tools.tournament_cli APEX6 OGRE EIDOLON PANDA MIRAGE BUSTER DINKY DUCKY INTREPID HUNTER SCOUT STRIKER WANDER VIPER --battlefield AUSTIN --rounds 10 --seed 42 --quiet)",
+      "Bash(python -m omega_sim.tools.ccl_compile_cli disk/USER/APEX7.CCL --tank-class 5 --weapon 6 --scanner 10 --drive-system 5 --fuel-cells 7 --special-items \"1,0,0,1,0,0,0,0,1\")",
+      "Bash(python -m omega_sim.tools.tournament_cli APEX7 OGRE EIDOLON PANDA MIRAGE BUSTER DINKY DUCKY INTREPID HUNTER SCOUT STRIKER WANDER VIPER --battlefield AUSTIN --rounds 10 --seed 42 --quiet)",
+      "Bash(python -m omega_sim.tools.tournament_cli APEX7 OGRE EIDOLON PANDA MIRAGE BUSTER DINKY DUCKY INTREPID HUNTER SCOUT STRIKER WANDER VIPER --battlefield AUSTIN --rounds 10 --seed 42 --matrix --quiet)",
+      "Bash(python -m omega_sim.tools.ccl_compile_cli disk/USER/APEX8.CCL --tank-class 5 --weapon 6 --scanner 10 --drive-system 5 --fuel-cells 7 --special-items \"1,0,0,1,0,0,1,0,1\")",
+      "Bash(python -m omega_sim.tools.tournament_cli APEX8 OGRE EIDOLON PANDA MIRAGE BUSTER DINKY DUCKY INTREPID HUNTER SCOUT STRIKER WANDER VIPER --battlefield AUSTIN --rounds 10 --seed 42 --quiet)",
+      "Bash(python -m omega_sim.tools.ccl_compile_cli disk/USER/APEX7.CCL --tank-class 5 --weapon 5 --scanner 10 --drive-system 5 --fuel-cells 7 --special-items \"1,0,0,1,0,0,0,0,1\" -o disk/USER/APEX9.TN)",
+      "Bash(python -m omega_sim.tools.tournament_cli APEX9 OGRE EIDOLON PANDA MIRAGE BUSTER DINKY DUCKY INTREPID HUNTER SCOUT STRIKER WANDER VIPER --battlefield AUSTIN --rounds 10 --seed 42 --quiet)",
+      "Bash(python -m omega_sim.tools.ccl_compile_cli disk/USER/APEX7.CCL --tank-class 5 --weapon 7 --scanner 10 --drive-system 5 --fuel-cells 7 --special-items \"1,0,0,1,0,0,0,0,1\" -o disk/USER/APEX10.TN)",
+      "Bash(python -m omega_sim.tools.tournament_cli APEX10 OGRE EIDOLON PANDA MIRAGE BUSTER DINKY DUCKY INTREPID HUNTER SCOUT STRIKER WANDER VIPER --battlefield AUSTIN --rounds 10 --seed 42 --quiet)",
+      "Bash(python -m omega_sim.tools.ccl_compile_cli disk/USER/APEX7.CCL --tank-class 5 --weapon 8 --scanner 10 --drive-system 5 --fuel-cells 7 --special-items \"1,0,0,1,0,0,0,0,1\" -o disk/USER/APEX11.TN)",
+      "Bash(python -m omega_sim.tools.tournament_cli APEX11 OGRE EIDOLON PANDA MIRAGE BUSTER DINKY DUCKY INTREPID HUNTER SCOUT STRIKER WANDER VIPER --battlefield AUSTIN --rounds 10 --seed 42 --quiet)",
+      "Bash(python -m omega_sim.tools.ccl_compile_cli disk/USER/APEX7.CCL --tank-class 5 --weapon 6 --scanner 10 --drive-system 5 --fuel-cells 7 --special-items \"1,0,0,0,0,0,0,0,1\" -o disk/USER/APEX12.TN)",
+      "Bash(python -m omega_sim.tools.tournament_cli APEX12 OGRE EIDOLON PANDA MIRAGE BUSTER DINKY DUCKY INTREPID HUNTER SCOUT STRIKER WANDER VIPER --battlefield AUSTIN --rounds 10 --seed 42 --quiet)",
+      "Bash(python -m omega_sim.tools.ccl_compile_cli disk/USER/APEX.CCL --tank-class 5 --weapon 6 --scanner 10 --drive-system 5 --fuel-cells 7 --special-items \"1,0,0,0,0,0,0,0,1\")"
     ]
   }
 }
