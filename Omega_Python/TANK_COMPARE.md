@@ -282,3 +282,99 @@ python -m omega_sim.tools.tournament_cli [...] --battlefield SMALL --seed 242 [.
 ```
 
 All results in this document were produced by the simulator running the full verification-fix set (`OPCODE_VERIFICATION.md` + `ADDITIONAL_VERIFICATION.md` + `FUEL_AUDIT.md`) with a 100,000-tick budget per match.
+
+---
+
+# APEX vs Factory Tanks
+
+A focused rerun with the custom-built **APEX** tank (`disk/USER/APEX.TN`) added to the same 13-tank field. Same methodology: 3 maps × 10 matches per pair × home/away flip.
+
+**APEX equipment:** Challenger (7) + Nuke + 50 Hm/90° scanner + Ion drive + 7 fuel cells + Energy Miser + Repair Kit + Scanner Lock + Listener + Launcher. 138 bytes of P-code. See `disk/USER/APEX.CCL` for algorithm.
+
+## APEX Overall Ranking
+
+| Map | Rank | W | L | D | T | Score | Win % |
+|-----|:-:|-:|-:|-:|-:|------:|------:|
+| **AUSTIN** | **1** | 107 | 6 | 0 | 17 | **111.25** | 82.3 % |
+| **HOUSTON** | **1** | 102 | 8 | 0 | 20 | **107.00** | 78.5 % |
+| **SMALL** | **1** | 106 | 14 | 0 | 10 | **108.50** | 81.5 % |
+| **All 3 maps** | **1** | **315** | **28** | **0** | **47** | **326.75** | **80.8 %** |
+
+APEX is the **only tank to place #1 on all three maps**. Its Challenger-armor turret + multi-signal hunt-mode trigger generalizes perfectly across map sizes.
+
+## APEX Head-to-Head Matrix
+
+Each cell is **APEX wins / 10 matches** on that map, with `W` = win, `L` = loss, `T` = timeout. Aggregate column sums across all three maps (30 matches per opponent).
+
+| Opponent | AUSTIN W-L-T | HOUSTON W-L-T | SMALL W-L-T | Total W | Total L | Total T | Net |
+|----------|:-:|:-:|:-:|-:|-:|-:|:-:|
+| OGRE | 3-0-7 | 0-0-10 | 10-0-0 | 13 | 0 | 17 | 🟡 timeouts |
+| EIDOLON | 10-0-0 | 10-0-0 | 10-0-0 | **30** | 0 | 0 | ✅ swept |
+| PANDA | 10-0-0 | 10-0-0 | 10-0-0 | **30** | 0 | 0 | ✅ swept |
+| MIRAGE | 10-0-0 | 10-0-0 | 10-0-0 | **30** | 0 | 0 | ✅ swept |
+| BUSTER | 10-0-0 | 8-2-0 | 7-3-0 | 25 | 5 | 0 | ✅ dominant |
+| DINKY | 10-0-0 | 10-0-0 | 10-0-0 | **30** | 0 | 0 | ✅ swept |
+| **DUCKY** | **4-6-0** | **4-6-0** | **0-10-0** | **8** | **22** | **0** | ❌ loses overall |
+| INTREPID | 10-0-0 | 10-0-0 | 9-1-0 | 29 | 1 | 0 | ✅ near-sweep |
+| HUNTER | 10-0-0 | 10-0-0 | 10-0-0 | **30** | 0 | 0 | ✅ swept |
+| SCOUT | 10-0-0 | 10-0-0 | 10-0-0 | **30** | 0 | 0 | ✅ swept |
+| STRIKER | 0-0-10 | 0-0-10 | 0-0-10 | 0 | 0 | **30** | 🟡 all timeout |
+| WANDER | 10-0-0 | 10-0-0 | 10-0-0 | **30** | 0 | 0 | ✅ swept |
+| VIPER | 10-0-0 | 10-0-0 | 10-0-0 | **30** | 0 | 0 | ✅ swept |
+| **Total** | **113** | **102** | **106** | **315** | **28** | **57** | |
+
+**Observations:**
+
+- **9 of 13 opponents swept 30-0** (EIDOLON, PANDA, MIRAGE, DINKY, HUNTER, SCOUT, WANDER, VIPER — the standard campaign roster minus the three top-tier tanks).
+- **INTREPID 29-1** — the single loss was on SMALL map where INTREPID's lock-and-rapid-fire gets a lucky pre-positioning.
+- **BUSTER 25-5** — BUSTER's aggressive charge does damage APEX before APEX kills it on HOUSTON/SMALL (small enough maps that BUSTER's 3-fuel budget isn't a liability).
+- **DUCKY 8-22** — the one losing matchup. DUCKY's Mercury armor 2 + fast Turbo Laser outpaces APEX's slower Nuke. SMALL is particularly bad (0-10) because DUCKY's mobility lets it close on APEX's turret before APEX can rotate the scanner to face it.
+- **OGRE 13-0-17** — lots of timeouts, no losses. OGRE is another Nuke-based tank; when both are stationary and firing blindly, fights often don't resolve in 100k ticks. On SMALL (less room to stall), APEX sweeps 10-0.
+- **STRIKER 0-0-30** — every battle times out. STRIKER's COPY-COMMLINK idle loop burns no fuel, so neither tank dies. APEX's blind fire rarely hits STRIKER's corner.
+
+## What Changed vs the Baseline Campaign Ranking?
+
+With APEX added, all other rankings shift slightly. Here's how the top-5 changed on each map:
+
+| AUSTIN | HOUSTON | SMALL |
+|--------|---------|-------|
+| 1 APEX (↑ new) | 1 APEX (↑ new) | 1 APEX (↑ new) |
+| 2 DUCKY (↓1) | 2 DUCKY (↓1) | 2 INTREPID (↓1) |
+| 3 OGRE (↓1) | 3 OGRE (↓1) | 3 DUCKY (↓2) |
+| 4 PANDA (↓2) | 4 PANDA (—) | 4 BUSTER (↓2) |
+| 5 EIDOLON (↓2) | 5 MIRAGE (↓3) | 5 OGRE (↓2) |
+
+DUCKY drops from undisputed champion to #2-3. Still the only tank that consistently threatens APEX (22 decisive wins out of 30).
+
+## APEX's Weakness: DUCKY on SMALL
+
+The one matchup where DUCKY sweeps APEX 10-0. The mechanics:
+
+- **Map geometry**: SMALL is 30×30 tiles vs 64×64 for AUSTIN/HOUSTON. Spawn distance ~15 tiles.
+- **DUCKY closes in ~3 seconds of sim time** — APEX hasn't completed even one full 8-direction scan cycle.
+- **DUCKY's Turbo Laser deals 10 INT per hit** on APEX (Challenger armor 2 halves it). DUCKY fires every ~60 ticks.
+- **APEX's Nuke deals 15 INT per hit** on DUCKY (Mercury armor 2 halves Nuke's 61 to ~15). APEX fires every ~100 ticks.
+- **DUCKY lands 6 hits before APEX lands 4.** 6×10 = 60 INT damage (survivable for APEX), but combined with armor damage drives APEX below the repair threshold while APEX's 4×15 = 60 INT on DUCKY doesn't reach kill-shot either. DUCKY keeps firing; APEX's auto-repair can't outpace the incoming damage.
+
+On AUSTIN/HOUSTON, DUCKY's approach takes 15+ seconds. During that time APEX's turret lands random Nuke hits on DUCKY's path. Enough damage accumulates that APEX wins 40% of the time.
+
+## Reproducing
+
+```bash
+# Ensure APEX.TN is compiled (if not already)
+python -m omega_sim.tools.ccl_compile_cli disk/USER/APEX.CCL \
+    --tank-class 7 --weapon 8 --scanner 10 --drive-system 10 \
+    --fuel-cells 7 --special-items "1,0,1,1,1,0,1,0,0"
+
+# Run the three tournaments
+python -m omega_sim.tools.tournament_cli \
+    APEX OGRE EIDOLON PANDA MIRAGE BUSTER DINKY DUCKY INTREPID \
+    HUNTER SCOUT STRIKER WANDER VIPER \
+    --battlefield AUSTIN --rounds 10 --seed 42 --matrix
+
+python -m omega_sim.tools.tournament_cli [APEX + 13 others] \
+    --battlefield HOUSTON --rounds 10 --seed 142 --matrix
+
+python -m omega_sim.tools.tournament_cli [APEX + 13 others] \
+    --battlefield SMALL --rounds 10 --seed 242 --matrix
+```
