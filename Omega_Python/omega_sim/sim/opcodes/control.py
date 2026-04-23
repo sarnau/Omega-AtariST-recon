@@ -125,14 +125,35 @@ def op_gosub(state, tank):
 # ================================================================
 
 def op_get_random(state, tank):
-    """0x68: Get random value 0-99."""
-    tank.set_var('RANDOMNUM', random.randint(0, 99))
+    """0x68: Get random value 1-100.
+
+    Mirrors SIM_OPCODE_68_GET_RANDOM (decomp ~line 16100):
+
+        RANDOMNUM = rand_value(99) + 1   # range 1..100
+
+    The manual gives ``If RandomNum > 50`` as the canonical 50/50
+    coin-flip. That works exactly when RANDOMNUM ∈ [1,100] (50
+    outcomes ≤ 50, 50 outcomes > 50). An earlier impl used
+    ``randint(0, 99)`` which silently shifted every script's
+    distribution by one and made the 50/50 split slightly biased.
+    """
+    tank.set_var('RANDOMNUM', random.randint(1, 100))
 
 
 def op_get_random_to(state, tank):
-    """0x69: Get random value 0-N."""
+    """0x69: Get random value 1-(N+1).
+
+    Mirrors SIM_OPCODE_69_GET_RANDOM_TO (decomp ~line 16125):
+
+        N = read_operand()
+        RANDOMNUM = rand_value(N) + 1    # range 1..N+1
+
+    Returns N+1 distinct values in [1, N+1]. Note the upper bound is
+    one HIGHER than the operand — a quirk inherited from the binary's
+    ``rand_value(N) + 1`` pattern.
+    """
     n = read_var_or_value(tank)
-    tank.set_var('RANDOMNUM', random.randint(0, max(0, n)))
+    tank.set_var('RANDOMNUM', random.randint(1, max(1, n + 1)))
 
 
 def op_get_distance(state, tank):

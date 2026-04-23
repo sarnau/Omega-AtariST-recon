@@ -116,6 +116,60 @@ class CompileRoundTripThroughDisassemblerTest(unittest.TestCase):
         self.assertIn('RESUME', text)
 
 
+class CompileTransmitCodeTest(unittest.TestCase):
+    """Pin the TRANSMIT CODE grammar, which routes through state 187.
+
+    State 187's byte layout ``ee 56 ab 29 b0 ab 99 ab 96`` interleaves
+    class markers with OPT directives in a way that trips up the walker
+    if it always reads class entries as 2-byte (class, next_state) pairs.
+    The ``b0`` (VARNUM) is a standalone consume — the following ``ab`` is
+    META_OPT, not a state dispatch.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        newsyn = load_newsyn(os.path.join(DISK_DIR, 'NEW_SYN.DAT'))
+        cls.disasm = PcodeDisassembler(newsyn)
+
+    def _compile_and_disasm(self, stmt):
+        pcode = _compile('ENTRY\n\t' + stmt + '\n')
+        offset, text = self.disasm.disassemble(pcode, 0, show_label=False)
+        return pcode, text.lstrip('\t').strip()
+
+    def test_transmit_code_literal_to_team(self):
+        pcode, text = self._compile_and_disasm('TRANSMIT CODE 5 TO TEAM')
+        self.assertEqual(pcode, b'\x56\x05')
+        self.assertIn('TRANSMIT', text)
+        self.assertIn('5', text)
+
+    def test_transmit_code_literal_no_to_team(self):
+        pcode, _ = self._compile_and_disasm('TRANSMIT CODE 5')
+        self.assertEqual(pcode, b'\x56\x05')
+
+    def test_transmit_bare_literal(self):
+        pcode, _ = self._compile_and_disasm('TRANSMIT 5')
+        self.assertEqual(pcode, b'\x56\x05')
+
+    def test_transmit_code_variable(self):
+        src = 'ENTRY\n\tL.CODE = 3\n\tTRANSMIT CODE L.CODE TO TEAM\n'
+        pcode = _compile(src)
+        # First instruction: L.CODE = 3 → opcode 0x34, var slot, literal 3
+        # Second instruction starts at some offset with 0x56
+        self.assertIn(0x56, pcode)
+
+    def test_transmit_all_optional_keywords(self):
+        """All four surface forms compile to the same two bytes."""
+        forms = [
+            'TRANSMIT CODE 5 TO TEAM',
+            'TRANSMIT CODE 5',
+            'TRANSMIT 5 TO TEAM',
+            'TRANSMIT 5',
+        ]
+        for form in forms:
+            pcode, _ = self._compile_and_disasm(form)
+            self.assertEqual(pcode, b'\x56\x05', f'{form!r} compiled wrong')
+
+
 class CompileErrorReportingTest(unittest.TestCase):
     """The compiler must fail loudly and at the right source line."""
 

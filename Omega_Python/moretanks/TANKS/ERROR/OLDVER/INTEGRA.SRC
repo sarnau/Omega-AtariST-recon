@@ -1,0 +1,111 @@
+*            Integra
+*
+* Tank Class    : unknown (0D)
+* Fuel Cells    : unknown (0A)
+* Drive System  : Flux
+* Weapon Type   : unknown (0D)
+* Scanner       : 50 Hm - 90 deg
+* Special Items :
+*                 Energy Miser
+*                 Comm-link
+*                 Repair Kit
+*                 Scanner Lock
+*                 Jammer
+*                 Launcher
+*                 Shield
+*                 Accelerator
+
+	Goto L-01
+	Lock Scanner
+	Return
+	Jam
+	Return
+	If Shield Down Then L-01
+	Return
+	Raise
+	Return
+	Lower
+	Return
+	Rotate Scanner Right 2
+	VAR0 = VAR0 + 1
+	If VAR0 >= 4 Then L-01
+	Goto L-01
+	Fire Weapon At Enemy Tank
+	Fire Weapon At Enemy Tank
+	Goto L-01
+	Fire Weapon At Enemy Tank
+	Fire Weapon At Enemy Tank
+	Return
+	Return
+	Launch Remote Scanner
+	VAR1 = EnemyX
+	VAR2 = EnemyY
+	Turn Tank To Face Enemy Tank
+	Align Scanner
+	Return
+	If EnemyDist > 4 Then L002
+	Fire Weapon At EnemyX EnemyY
+	Fire Weapon At EnemyX EnemyY
+	Scan For Enemy Tank
+	Fire Weapon At EnemyX EnemyY
+	If Enemy Tank Was Not Found Then L002
+	Gosub L-01
+	Goto L-01
+	Scan For Enemy Tank
+	If Enemy Tank Was Not Found Then L-01
+	VAR1 = EnemyX
+	VAR2 = EnemyY
+	Gosub L-01
+	Goto L-01
+	If ArmorDamage > 30 Then GOSUB L-01
+	If ScanDamage > 30 Then GOSUB L010
+	Return
+	Detect Obstruction At Scanner Direction
+	If Movement Is Obstructed Then L-01
+	If Scanner Aligned Then L-01
+	Align Tank With Scanner
+	Move Tank Forward 1
+	If Scanner Is Locked Then L002
+	If RemotesLeft > 0 Then L-01
+	Goto L002
+	If ObstacleType = 2 Then L-01
+	If ObstacleType >= 6 Then L-01
+	If Shield Up Then GOSUB L-01
+	Detect Obstruction At 92
+	Goto L014
+	Rotate Scanner Right 1
+	Goto L-01
+	If Tank Is Facing VAR1 VAR2 Then L002
+	Get Distance To VAR1 VAR2
+	If XYDist <= 1 Then L002
+	Rotate Scanner To VAR1 VAR2
+	Goto L017
+	If Shield Up Then GOSUB L016
+	Detect Obstruction At 26
+	Fire Weapon At Enemy Tank
+	Gosub L-01
+	If ScanDamage > 80 Then L-01
+	If ArmorDamage > 80 Then L019
+	Goto L-01
+	VAR3 = 0
+	If EnemyDist = 4 Then L-01
+	If EnemyDist = 3 Then L-01
+	If EnemyDist = 2 Then L-01
+	Move Tank Backward 4
+	Goto L-01
+	Move Tank Backward 1
+	Goto L024
+	Move Tank Backward 2
+	Goto L024
+	Move Tank Backward 3
+	Scan For Enemy Tank
+	If Enemy Tank Is Within Range Then L-01
+	VAR3 = VAR3 + 1
+	If VAR3 >= 55 Then L020
+	Goto L024
+	Gosub L-01
+	VAR4 = 30
+	VAR5 = 0
+	If IntDamage < VAR4 Then L-01
+	Detect Obstruction At 52
+Unknown instruction @010E : 84

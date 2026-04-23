@@ -141,25 +141,49 @@ def op_scan_for_enemy_hq_xy(state, tank):
 # SCANNER ROTATION
 # ================================================================
 
-def op_rotate_scanner_left(state, tank):
-    """0x08: Rotate scanner left N positions."""
-    n = read_var_or_value(tank)
-    tank.set_var('SCANDIR', (tank.get_var('SCANDIR') - n) % 8)
+def _turn_scanner(tank, new_dir):
+    """Set SCANDIR with the canonical preconditions and fuel burn.
+
+    Mirrors ``SIM_turn_scanner`` from OMEGA.PRG (decomp ~line 14050):
+
+        neededCPUCycles = 16   # always set, even if the rotation fails
+        if (WEAPDAMAGE < 100 && weapon != None && FUELLEVEL > 0):
+            burn_fuel_cycle()
+            SCANDIR = dir & 7
+
+    The scanner is mounted on the gun in the OMEGA chassis, so it
+    requires a functional WEAPON (not a functional scanner) to
+    rotate. A destroyed weapon, no weapon, or empty fuel tank will
+    silently leave SCANDIR unchanged but still pay the 16-cycle
+    "attempted-rotation" cost. Used by every ROTATE/ALIGN SCANNER
+    opcode below so the fuel + precondition logic isn't duplicated
+    six times.
+    """
     tank.needed_cycles = 16
+    if (tank.get_var('WEAPDAMAGE') >= 100
+            or tank.weapon == 0
+            or tank.get_var('FUELLEVEL') <= 0):
+        return
+    burn_fuel(tank)
+    tank.set_var('SCANDIR', new_dir & 7)
+
+
+def op_rotate_scanner_left(state, tank):
+    """0x15: Rotate scanner left N positions."""
+    n = read_var_or_value(tank)
+    _turn_scanner(tank, tank.get_var('SCANDIR') - n)
 
 
 def op_rotate_scanner_right(state, tank):
-    """0x18: Rotate scanner right N positions."""
+    """0x16: Rotate scanner right N positions."""
     n = read_var_or_value(tank)
-    tank.set_var('SCANDIR', (tank.get_var('SCANDIR') + n) % 8)
-    tank.needed_cycles = 16
+    _turn_scanner(tank, tank.get_var('SCANDIR') + n)
 
 
 def op_rotate_scanner_to(state, tank):
     """0x17: Rotate scanner to specific direction."""
     direction = read_var_or_value(tank)
-    tank.set_var('SCANDIR', direction % 8)
-    tank.needed_cycles = 16
+    _turn_scanner(tank, direction)
 
 
 def op_rotate_scanner_to_xy(state, tank):
@@ -167,30 +191,28 @@ def op_rotate_scanner_to_xy(state, tank):
     x = read_var_or_value(tank)
     y = read_var_or_value(tank)
     d = calc_direction_to(tank.get_var('TANKY'), tank.get_var('TANKX'), y, x)
-    tank.set_var('SCANDIR', d)
-    tank.needed_cycles = 16
+    _turn_scanner(tank, d)
 
 
 def op_rotate_scanner_to_face_enemy(state, tank):
     """0x39: Rotate scanner to face last scanned enemy."""
     d = calc_direction_to(tank.get_var('TANKY'), tank.get_var('TANKX'),
                           tank.get_var('ENEMYY'), tank.get_var('ENEMYX'))
-    tank.set_var('SCANDIR', d)
-    tank.needed_cycles = 16
+    _turn_scanner(tank, d)
 
 
 def op_rotate_scanner_to_face_enemy_hq(state, tank):
-    """0x3A: Rotate scanner to face enemy HQ."""
+    """Rotate scanner to face enemy HQ. Not in the canonical 108-opcode
+    table; kept for callers that want the helper. Same fuel + cycle
+    semantics as the other ROTATE SCANNER ops."""
     d = calc_direction_to(tank.get_var('TANKY'), tank.get_var('TANKX'),
                           tank.get_var('ENEMYHQY'), tank.get_var('ENEMYHQX'))
-    tank.set_var('SCANDIR', d)
-    tank.needed_cycles = 16
+    _turn_scanner(tank, d)
 
 
 def op_align_scanner_with_tank(state, tank):
-    """0x2D: Align scanner direction with tank direction."""
-    tank.set_var('SCANDIR', tank.get_var('TANKDIR'))
-    tank.needed_cycles = 16
+    """0x50: Align scanner direction with tank direction."""
+    _turn_scanner(tank, tank.get_var('TANKDIR'))
 
 
 # ================================================================
@@ -272,9 +294,20 @@ def op_lock_scanner(state, tank):
 def op_unlock_scanner(state, tank):
     """0x19: Unlock scanner.
 
-    Mirrors SIM_OPCODE_19_UNLOCK from OMEGA.PRG. Just clears
-    LOCKEDSTATE; no LOST_LOCK bookkeeping.
+    Mirrors SIM_OPCODE_19_UNLOCK from OMEGA.PRG (decomp ~line 15400):
+
+        if (specialItems.ScannerLock):
+            LOCKEDSTATE = 0
+            neededCPUCycles = 5
+
+    Requires the Scanner Lock special item — without it the lock
+    cannot be cleared (matches the binary's gate). An earlier impl
+    cleared LOCKEDSTATE unconditionally, which let tanks without
+    Scanner Lock free-drop locks they shouldn't have been able to
+    set in the first place.
     """
+    if not tank.special_items[SPECIAL_SCANNER_LOCK]:
+        return
     tank.set_var('LOCKEDSTATE', 0)
     tank.needed_cycles = 5
 

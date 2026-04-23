@@ -100,12 +100,11 @@ def process_movement(state, tank, tank_index):
 
     if tile_type == OBJECT_TYPE_WATER:
         if not TANK_CLASS_CAN_SWIM[tank.tank_class]:
-            # Canonical omega.py lines 645-648 apply ARMORDAMAGE 2
-            # TWICE (the binary has two back-to-back calls, not a
-            # single combined one). Omitting the second call made a
-            # non-amphibious tank that drove into water take about
-            # half the armor hit the original game doled out.
-            apply_damage(state, tank_index, 'ARMORDAMAGE', 2)
+            # SIM_tank_process_move (decomp ~line 13880) applies
+            # ARMORDAMAGE 2 ONCE, INTDAMAGE 25, TREADDAMAGE 4. An
+            # earlier impl doubled the ARMORDAMAGE call against an
+            # unrelated reference (omega.py); the actual binary makes
+            # one call per subsystem.
             apply_damage(state, tank_index, 'ARMORDAMAGE', 2)
             apply_damage(state, tank_index, 'INTDAMAGE', 25)
             apply_damage(state, tank_index, 'TREADDAMAGE', 4)
@@ -115,13 +114,12 @@ def process_movement(state, tank, tank_index):
         apply_damage(state, tank_index, 'ARMORDAMAGE', 5)
         apply_damage(state, tank_index, 'INTDAMAGE', 2)
         apply_damage(state, tank_index, 'TREADDAMAGE', 3)
-        # Canonical omega.py line 657: ``random.randint(0, 4) == 0``
-        # — a 1-in-5 bounce-off chance, not 1-in-4. The inline comment
-        # in the reference says "25%" but the actual code rolls on 5
-        # outcomes, and we mirror the code. An earlier impl used 1/4,
-        # which made tree collisions stop tanks slightly more often
-        # than the original.
-        if random.randint(0, 4) == 0:
+        # SIM_tank_process_move uses ``rand_value(4)`` which returns
+        # 0..3 (4 outcomes). ``if (!collided)`` triggers only on 0,
+        # giving a 1/4 = 25 % bounce-off probability. We mirror with
+        # ``randint(0, 3) == 0`` — note ``randint(0, 4)`` would be
+        # 1/5 = 20 % because Python's randint endpoint is inclusive.
+        if random.randint(0, 3) == 0:
             tank.set_var('TANKDESTX', cur_x)
             tank.set_var('TANKDESTY', cur_y)
             return False
@@ -130,9 +128,8 @@ def process_movement(state, tank, tank_index):
         apply_damage(state, tank_index, 'ARMORDAMAGE', 3)
         apply_damage(state, tank_index, 'INTDAMAGE', 2)
         apply_damage(state, tank_index, 'TREADDAMAGE', 2)
-        # Same 1-in-5 bounce chance as the tree case — canonical
-        # omega.py line 666 rolls on ``random.randint(0, 4) == 0``.
-        if random.randint(0, 4) == 0:
+        # Same 1/4 bounce as the tree branch — see comment above.
+        if random.randint(0, 3) == 0:
             tank.set_var('TANKDESTX', cur_x)
             tank.set_var('TANKDESTY', cur_y)
             return False
@@ -184,53 +181,70 @@ def op_move_backward(state, tank):
 # TURNING OPCODES
 # ================================================================
 
-def op_turn_tank_left(state, tank):
-    """0x0A: Turn tank left N positions."""
-    n = read_var_or_value(tank)
-    tank.set_var('TANKDIR', (tank.get_var('TANKDIR') - n) % 8)
+def _turn_tank(tank, new_dir):
+    """Set TANKDIR with the canonical preconditions and fuel burn.
+
+    Mirrors ``SIM_turn_tank`` from OMEGA.PRG (decomp ~line 14000):
+
+        neededCPUCycles = 16   # always set, even if the turn is rejected
+        if (TREADDAMAGE < 100 && driveSystem != None && FUELLEVEL > 0):
+            burn_fuel_cycle()
+            TANKDIR = dir & 7
+
+    Tanks with destroyed treads, no drive system, or empty fuel cannot
+    turn — but they still pay the 16-cycle "attempted-turn" cost. Used
+    by every TURN/ALIGN opcode below so the precondition logic isn't
+    duplicated 7 times.
+    """
     tank.needed_cycles = 16
+    if (tank.get_var('TREADDAMAGE') >= 100
+            or tank.drive_system == 0
+            or tank.get_var('FUELLEVEL') <= 0):
+        return
+    burn_fuel(tank)
+    tank.set_var('TANKDIR', new_dir & 7)
+
+
+def op_turn_tank_left(state, tank):
+    """0x05: Turn tank left N positions."""
+    n = read_var_or_value(tank)
+    _turn_tank(tank, tank.get_var('TANKDIR') - n)
 
 
 def op_turn_tank_right(state, tank):
-    """0x24/variant: Turn tank right N positions."""
+    """0x06: Turn tank right N positions."""
     n = read_var_or_value(tank)
-    tank.set_var('TANKDIR', (tank.get_var('TANKDIR') + n) % 8)
-    tank.needed_cycles = 16
+    _turn_tank(tank, tank.get_var('TANKDIR') + n)
 
 
 def op_turn_to_direction(state, tank):
-    """0x25/variant: Turn tank to specific direction."""
+    """0x07: Turn tank to specific direction."""
     direction = read_var_or_value(tank)
-    tank.set_var('TANKDIR', direction % 8)
-    tank.needed_cycles = 16
+    _turn_tank(tank, direction)
 
 
 def op_turn_to_xy(state, tank):
-    """0x26: Turn tank to face coordinates."""
+    """0x08: Turn tank to face coordinates."""
     x = read_var_or_value(tank)
     y = read_var_or_value(tank)
     d = calc_direction_to(tank.get_var('TANKY'), tank.get_var('TANKX'), y, x)
-    tank.set_var('TANKDIR', d)
-    tank.needed_cycles = 16
+    _turn_tank(tank, d)
 
 
 def op_turn_to_face_enemy_hq(state, tank):
     """0x0B: Turn tank to face enemy HQ."""
     d = calc_direction_to(tank.get_var('TANKY'), tank.get_var('TANKX'),
                           tank.get_var('ENEMYHQY'), tank.get_var('ENEMYHQX'))
-    tank.set_var('TANKDIR', d)
-    tank.needed_cycles = 16
+    _turn_tank(tank, d)
 
 
 def op_turn_to_face_enemy_tank(state, tank):
     """0x0C: Turn tank to face last scanned enemy."""
     d = calc_direction_to(tank.get_var('TANKY'), tank.get_var('TANKX'),
                           tank.get_var('ENEMYY'), tank.get_var('ENEMYX'))
-    tank.set_var('TANKDIR', d)
-    tank.needed_cycles = 16
+    _turn_tank(tank, d)
 
 
 def op_align_tank_with_scanner(state, tank):
-    """0x2E: Align tank direction with scanner direction."""
-    tank.set_var('TANKDIR', tank.get_var('SCANDIR'))
-    tank.needed_cycles = 16
+    """0x26: Align tank direction with scanner direction."""
+    _turn_tank(tank, tank.get_var('SCANDIR'))

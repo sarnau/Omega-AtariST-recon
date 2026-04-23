@@ -78,7 +78,7 @@ def write_var_at(tank, target_byte, value):
 
 # ---------------------------------------------------------------- fuel
 
-def burn_fuel(tank):
+def burn_fuel(tank, state=None):
     """Consume one fuel cycle.
 
     Mirrors SIM_tank_burn_fuel_cycle from OMEGA.PRG (decomp line 13610):
@@ -88,13 +88,25 @@ def burn_fuel(tank):
             weight = drive_system_weight_table[driveSystem]
             if Energy Miser: weight <<= 1
             FUELLEVEL -= 1
+            if FUELLEVEL hit 0:
+                SHIELDUP = false
+                teamMemberCount[team] -= 1
+                outOfFuelTanks[...] = idx
+                activeTankCount -= 1     # ← tank eliminated
 
     The per-tank ``fuel_cycle_weight`` counter (initialized in
     TankState) decrements by 3 every call. Only when it drops below 1
-    does the actual FUELLEVEL go down by 1. This makes fuel drain
-    proportional to the drive system's weight value (1/95..1/159 per
-    burn_fuel call), which is roughly 30-50x slower than the earlier
-    implementation that burned 1 fuel per call.
+    does the actual FUELLEVEL go down by 1.
+
+    When ``state`` is supplied AND the fuel decrement empties the
+    tank, the tank is marked dead and removed from the active count
+    — matching the canonical binary's behavior of treating
+    out-of-fuel tanks as eliminated. The ``state`` argument is
+    optional only because a handful of unit-test call sites
+    construct fake tanks without a SimState; in normal VM dispatch
+    it is always passed via the call chain (see
+    ``movement.process_movement`` and ``combat.fire_weapon`` for
+    examples).
     """
     if tank.get_var('FUELLEVEL') <= 0:
         return
@@ -109,8 +121,14 @@ def burn_fuel(tank):
         new_fuel = fuel - 1
         tank.set_var('FUELLEVEL', new_fuel)
         if new_fuel <= 0:
-            # Out of fuel: shield drops, tank effectively dead.
+            # Out of fuel: shield drops AND tank is eliminated.
+            # In OMEGA.PRG the canonical decrements teamMemberCount
+            # and activeTankCount and adds the tank to a global
+            # gSimCPU_OutOfFuelTanks list. We compress that to
+            # ISDEAD=1, which is the same end state and what the
+            # win-condition checker (battle_winner) reads.
             tank.set_var('SHIELDUP', 0)
+            tank.set_var('ISDEAD', 1)
 
 
 # ---------------------------------------------------------------- branching

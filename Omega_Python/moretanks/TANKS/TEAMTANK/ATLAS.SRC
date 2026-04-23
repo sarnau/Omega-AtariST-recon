@@ -1,0 +1,222 @@
+*            ATLAS
+*
+* Tank Class    : Bentley
+* Fuel Cells    : 700 units
+* Drive System  : Ion
+* Weapon Type   : Plasma Gun
+* Scanner       : 50 Hm - 90 deg
+* Special Items :
+*                 Energy Miser
+*                 Comm-link
+*                 Repair Kit
+*                 Scanner Lock
+*                 Listener
+*                 Jammer
+*                 Launcher
+*                 Shield
+*                 Accelerator
+
+L000
+	VAR0 = VAR0 + 1
+	If VAR0 > 6 Then L032
+	Switch On
+	If CopyCode = 1 Then L033
+	If CopyCode = 2 Then L040
+	If CopyCode = 3 Then L041
+	If Repair Kit Is Unavailable Then L001
+	VAR1 = 0
+	Gosub L015
+L001
+	Lower
+	If FuelLevel < 5 Then L021
+	Goto L009
+L002
+	Raise
+	Turn Tank Right 4
+	Goto L004
+L003
+	Jam
+	Transmit Code 1 To Team
+	Switch Off
+	Turn Tank Right 4
+	Goto L000
+L004
+	Detect Obstruction At TankDir
+	If Movement Is Obstructed Then L006
+L005
+	VAR1 = VAR1 + 1
+	Move Tank Forward 3
+	Jam
+	If VAR1 > 3 Then L003
+	Goto L004
+L006
+	If ObstacleType < 3 Then L005
+	If ObstacleType < 6 Then L014
+	Gosub L007
+	Goto L004
+	Fire Weapon At ObstacleX ObstacleY
+	Goto L004
+L007
+	Turn Tank Left 1
+	Goto L004
+L008
+	Turn Tank Left 1
+	Return
+L009
+	VAR2 = VAR2 + 1
+	Scan For Enemy Hq
+	If Enemy Hq Was Found Then GOSUB L031
+	Scan For Enemy Tank
+L010
+	If Enemy Tank Was Found Then L026
+	Rotate Scanner Right 2
+	If VAR2 > 3 Then L011
+	Goto L009
+L011
+	VAR2 = 0
+	Detect Obstruction At TankDir
+	If Movement Is Obstructed Then L013
+	Goto L012
+L012
+	Move Tank Forward 1
+	Goto L000
+L013
+	If ObstacleType < 3 Then L012
+	If ObstacleType < 6 Then L014
+	Gosub L008
+	Goto L009
+L014
+	Fire Weapon At ObstacleX ObstacleY
+	Goto L011
+L015
+	Raise
+	If TreadDamage > 80 Then L016
+	If IntDamage > 70 Then L017
+	If ArmorDamage > 70 Then L018
+	If ScanDamage > 80 Then L019
+	If WeapDamage > 70 Then L020
+	Return
+L016
+	Repair Treads
+	Goto L015
+L017
+	Repair Internal
+	Goto L015
+L018
+	Repair Armor
+	Goto L015
+L019
+	Repair Scanner
+	Goto L015
+L020
+	Repair Weapon
+	Goto L015
+	Return
+L021
+	Goto L022
+L022
+	Align Scanner
+	Scan For Enemy Tank
+	If Enemy Tank Was Found Then L024
+	Rotate Scanner Right 2
+	If Being Scanned Then GOSUB L023
+	Goto L022
+L023
+	Jam
+	Raise
+	Return
+L024
+	Gosub L023
+	If Enemy Tank Beyond Range Then L025
+	Lock Scanner
+	Lower
+	Fire Weapon At Enemy Tank
+	Fire Weapon At Enemy Tank
+	Scan For Enemy Tank
+	If Enemy Tank Was Found Then L024
+	Goto L022
+L025
+	Rotate Scanner Right 2
+	Goto L021
+L026
+	VAR0 = 0
+	Lower
+	Transmit Code 3 To Team
+	Switch Off
+	Lock Scanner
+L027
+	If Repair Kit Is Unavailable Then L028
+	If ArmorDamage > 85 Then L002
+	If IntDamage > 85 Then L002
+	If WeapDamage > 95 Then L002
+	If ScanDamage > 95 Then L002
+L028
+	If Scanner Is Unlocked Then L009
+	If Enemy Tank Beyond Range Then L029
+	Fire Weapon At Enemy Tank
+	Fire Weapon At Enemy Tank
+	Fire Weapon At Enemy Tank
+	Goto L027
+L029
+	Detect Obstruction At Tank Direction
+	If Movement Is Obstructed Then L030
+	Turn Tank To Face Enemy Tank
+	Move Tank Forward 2
+	Goto L027
+L030
+	Turn Tank Left 1
+	Goto L027
+L031
+	If EnemyHQDist > 9 Then L010
+	Turn Tank To Face Enemy Hq
+	Detect Obstruction At Tank Direction
+	Fire Weapon At Obstruction
+	Move Tank Forward 1
+	Goto L031
+L032
+	VAR0 = 0
+	If Remote Unavailable Then L000
+	Launch Remote Scanner
+	Turn Tank To EnemyX EnemyY
+	Goto L000
+L033
+	Switch Off
+	Raise
+	Turn Tank To CopyX CopyY
+	Align Scanner
+L034
+	Detect Obstruction At TankDir
+	If Movement Is Obstructed Then L036
+L035
+	Move Tank Forward 3
+	Jam
+	If CopyDist < 3 Then L039
+	Turn Tank To CopyX CopyY
+	Goto L034
+L036
+	If ObstacleType < 3 Then L035
+	If ObstacleType < 6 Then L037
+	Goto L038
+L037
+	Fire Weapon At ObstacleX ObstacleY
+	Goto L034
+L038
+	Turn Tank Left 1
+	Goto L034
+L039
+	Clear Data
+	Goto L009
+L040
+	Copy Data
+	Switch Off
+	Turn Tank To EnemyX EnemyY
+	Goto L009
+	If WeapDamage < 98 Then L028
+	Self Destruct
+L041
+	Copy Data
+	If CopyEnemyDist > 16 Then L001
+	Turn Tank To CopyEnemyX CopyEnemyY
+	Switch Off
+	Clear Data
+	Goto L001

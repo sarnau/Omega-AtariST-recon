@@ -1,0 +1,359 @@
+FILE DIRECTORY OF LIB TANKS   Authorized Tank Files for Competition
+
+     File           Bytes  Source     Description
+     ----           -----  ------     -----------
+     3HYENA.TNK      2176  Nymless    The improved hyena                      
+     6000.OCT         512  Fireball   simple ternament level tank             
+     A7.CAP          2176  Boomer     movement cap for g3 tank                
+     AGENTOR.TNK      896  Grey       excellent defoilant                     
+     ALEXIUS.TNK      564  Godfrey    powerful omega level tank               
+     AMBLE2.CAP         0  Boomer     cap for tai'chi3                        
+     AMOVEN.CAP         0  Magik      birddog capsule                         
+     ANDROMED.        640  Arcticfox  Melee:  Good.  1 On 1:  Excellent       
+     ANIMAL2.TNK      528  Agima      Omega Class Tank                        
+     ANTARES.OCT     1024  Firetrap   APPLEII TANK OBJECT CODE FOR CONTEST    
+     AQUADDET.CAP       0  Magik      birddog capsule                         
+     ARCTURUS.        384  Hammer     omega level tank                        
+     AREPAIR.CAP        0  Magik      birddog capsule                         
+     ARGONAUT.TNK     640  Khim       My first Omega level tank               
+     ARUNAWAY.CAP       0  Magik      birddog capsule                         
+     ASCANMEL.CAP       0  Magik      birddog capsule                         
+     ASSASSIN.NOV     896  Morcol     NOVEMBER CONTEST ENTRY                  
+     ATLAS.TNK        640  Hornet     TANK WITH ESCAPE BUDDY SYSTEM REPAIRS   
+     AVATAR.TNK      1024  Lowe       A fun tank to look at.                  
+     AXIS.OCT         896  Nav        Hard to keep up with....                
+     BAD.TNK          512  Caveman    FIRST TANK DESIGN 2 DAYS AFTER PURCHASE!
+     BANSHEE.         640  Winder     OMEGA TANK BEATS ALL I'VE TRYED         
+     BARCODE1.OCT    1152  Barcode    October entry, OK vs September winners  
+     BARCODE2.TNK    1152  Barcode    OMEGA level, slightly improved Barcode1 
+     BASHER_2.TNK     768  Cato       Not flashy, but he usually does well.   
+     BASHER_3.TNK     896  Cato       Passive-Aggressive killer               
+     BASILISK.NOV     813  Subutai    If you look into his eyes you will die!!
+     BEGINNER.TNK     256  Mage       First design to kill OGRE               
+     BEN.TNK         1280  Keeling    Defensive oriented Omega lvl tank.      
+     BENNY.TNK        768  Benny      omega tank                              
+     BE_HAPPY.TNK     896  Nymless    Run in an empty fld vs stupid tanks.    
+     BLIP.TNK         256  Hessiv     Omega level tank                        
+     BLITZ7.TNK       525  Arcticfox                                          
+     BLITZWNG.        512  Arcticfox  Brute Force!  Never Retreats!           
+     BLOKHED2.        256  Goody      Nobody can beat this in 1-on-1 combat!  
+     BLUDGEON.TNK     384  Tony       HARD TO KILL                            
+     BODACI.OUS       768  Lowe       Omega-type "fun" tank.                  
+     BOLO.            512  Lowe       Omega class cybertank                   
+     BOLO_MK1.TNK    1152  Doug       Deadly to tanks that wait at range 5    
+     BOOKER_X.TNK     640  Booker     omega level ice cool killer             
+     BOOMER1.CAP     2560  Boomer     Cap for Boomer1.tnk                     
+     BOOMER1.TNK     1280  Boomer     My best as of 24 Feb 90. Req Boomer1.cap
+     BOSSLORD.        512  Tarbaby    OK                                      
+     BOUNCER.TNK      640  Nav        Attack and retreat Omega level tank.    
+     BROADSWD.TNK     512  Tony       CONTEST KILLER                          
+     BUBBA.TNK        384  Apollo     *SWAN* BUBBA BEAT LASSWAN 8 OUT OF 10   
+     BUGGYONE.TNK     768  Dale       CONTEST TANK OMIGA LEVEL                
+     CARP.NOV        1152  Swan       A Tourney Tank                          
+     CENT_A7.OCT      640  Honcho     A cautious approach                     
+     CEREBUS.OCT      768  Gabriel    oct tank                                
+     CHAOS.TNK        384  Denniswar  OMEGA Class TNK for September Melee     
+     CHARON1.TNK      640  Charon     Murderous in open field (SMALL)         
+     CHARON2.TNK      640  Charon     Charon1 heavy armor for non-IBM         
+     CHASER.NOV       780  Dudemon                                            
+     CHASER.TNK       270  Wheels     tHIS IS A TANK FOR COMPITETION          
+     CHEESE.TNK       512  Blackwolf  As effective as Cheez-Whiz.             
+     CHESS_IV.TNK     128  Sean       NOT TOO SHABBY (OMEGA LEVEL)            
+     CHICKEN.TNK      384  Leroy      First effort-omega                      
+     CHIMERA.OCT      640  Longshot   oct. contest entry, by LONGSHOT         
+     CHIMERA.TNK      640  Longshot   OMEGA PASSIVE KILLER                    
+     CLASH.NOV        768  Thor       ENTRY FOR NOV TOURNY                    
+     COLOSSUS.        384  Abaddon    Experimental but nasty                  
+     COMANCHI.TNK     384  Wiz        Like the Indian, it tracks unerringly.  
+     CONC7DEF.TNK     768  Concord    STANDARD OMEGA LEVEL TANK               
+     CONDOR.NOV       640  Fetus      Good Hunter, Very annoying to fight     
+     COOL.TNK         896  Redheat    LEAN MEAN FIGHTING MACINE               
+     COR11.TNK        256  Cor        Omega class Cor11                       
+     CORSAIR.OCT      896  Morcol     OCTOBER ENTRY, ATTACK STYLE TANK        
+     CROMTANK.TNK     640  Crom       omega level canadian killer             
+     CRUNCH.NOV       768  Thor       NOV ENTRY                               
+     CUJO6.TNK        640  Anarchy    Pretty good, built to beat another tank 
+     DAGGER.OCT       640  Tony       MY BEST SO FAR                          
+     DALEK.TNK        384  Hessiv     Omega Level Tank                        
+     DEADHEAD.TNK     384  Capone     OMEGA DALLAS ENTRY                      
+     DELTA.TNK        640  Apoc       Delta tank for contest                  
+     DENETHOR.NOV     768  Denethor   Denethor                                
+     DETHWISH.TNK    1024  Turbo      VERY AGGRESSIVE, WILL NOT BACK DOWN     
+     DIRK.OCT         768  Tony       VARIATION OF DAGGER                     
+     DJUARA'S.NOV     640  Djuara     Djuara's First Omega Level Tank         
+     DJUARA'S.TNK     640  Djuara     Djuara's First Omega Level Tank         
+     DORSAI.DEC      1683  Gus        Yet another incarnation of Dorsai       
+     DORSAI.NOV      1275  Gus        Omega level tank for Nov. Tourney       
+     DORSAI2.NOV     1744  Gus        Please rename to Dorsai.TNK             
+     DORSAIL2.NOV    1744  Gus        Please rename to Dorsai_L.Tnk           
+     DORSAI_L.NOV    1275  Gus        Omega level entry for November          
+     DRACO.           640  Dragon     An Omega level design.                  
+     DRAGON.NOV       768  Killu      TOUGH AS NAILS                          
+     DRAGON2.DEC      896  Sysop      Dragon2 tank entered in Dec. Tourney    
+     DTANKMK2.        512  Pendragon  this is my first omega level tank       
+     EAGLE.TNK        640  Wiz        A good all-around tank.                 
+     ELECTRO.TNK     1034  Andyc                                              
+     ENDER.NOV        512  Edroz      Omega level tank for Nov. Tournament    
+     ENOCH.NOV       1412  Gus        Omega level entry for November          
+     ENOCH2.NOV      1657  Gus        Please rename to Enoch.Tnk              
+     EXP.TNK          256  Wiz        A turret-like tank.                     
+     FASTONE.         384  Tarbaby    Pretty Simple (but Good) omega level tan
+     FENRIS.TNK       768  Fenris     Omega class, beats Dorsai.              
+     FERRET.TNK       640  Wiz        Seek and destroy.                       
+     FILES.         28269  Sysop      File Directory for the "TANKS" LIB.     
+     FINALE.NOV       512  Sysop      November Tourney entry                  
+     FIREANT.TNK      256  Neutron    Nice STANDARD level Tank                
+     FIREANT2.OCT     512  Neutron    Omega Class Tank                        
+     FIREFLY.NOV      640  Neutron    Omega contest entry november by neutron 
+     FLAIL2.OCT       896  Peaches    all he does is shoot??                  
+     FRED.            256  Oneman     land rover                              
+     G3.TNK          1280  Boomer     Improved Gandalf. Reqr a7.cap           
+     GALVTRON.TNK     512  Dragon     OMEGA LEVEL TANK. TOUGH ONE-ON-ONE      
+     GAMMA.TNK        276  Dyspare    A Top Secret Level Tank                 
+     GARGOYLE.NOV    1280  Morcol     NOVEMBER CONTEST ENTRY                  
+     GENESIS.NOV      512  Megamech   This is my entry for Tournement         
+     GHIDRAH.         256  Tgb        RESTRICTED UPGRADE TO RODAN - DEADLY    
+     GIGANTOR.TNK     384  Tgb        KILLER                                  
+     GM002.NOV        896  Bschulze   Nuttink Shpectakular, Chust Gummo #2    
+     GODZILLA.NOV     768  Tgb        thie is the entry for the Nov. tourney  
+     GODZILLA.TNK    1152  Tgb        omega level-slow but deadly             
+     GOFER.           384  Oneman     go fer yer throat                       
+     GOMER.TNK        384  Hessiv     omega level tanks                       
+     GRIMACE.TNK      672  Glitch     omega level - ok, but not to good       
+     GROND.TNK        640  Resolve    omega level killer                      
+     GRUBLE.NOV       384  Gruble     HOT-HOT-HOT-HOT-HOT-HOT                 
+     GUARDIAN.TNK     768  Wiz        A tracker.                              
+     GUNDAM.NOV       384  Robocoder  NOVEMBER ENTRY                          
+     GYRUSS.NOV       640  Thor       NOV ENTRY                               
+     GYRUSS2.NOV      512  Thor       NOV ENTRY                               
+     HAGS.OCT        1152  Peaches    MY  smart repairing tank for tourney    
+     HALSTORM.TNK     896  Dragon     OMEGA LEVEL TANK. WILL CREAM YOUR TANK. 
+     HAVOCI.TNK       384  Moc        Havoci - Turbo laser monster            
+     HELIVES.NOV     1438  Dudemon    King of Kings                           
+     HELLION.TNK     1034  Andyc                                              
+     HERCULES.TNK     640  Hornet     OMEGA NU~KE REPAIRS                     
+     HIBLE.DEC        512  Gruble     Born TO Win                             
+     HOOFER.NOV       768  Chris      tank for competition                    
+     HUNTER.NOV       384  Swan       A new breed of Killer                   
+     HUNTER.OCT       384  Swan       Fun Tank, Omega lvl tester              
+     HUNTER.TNK       384  Swan       Omega level fun tank to test others     
+     HUNTSMAN.TNK     384  Wiz        A fast-moving OMEGA level Killer...     
+     HYAENE.NOV      1152  Swan       New style defensive tank                
+     HYENA.TNK       1920  Nymless    a true scavenger, omega level of course.
+     IGOR.NOV        1576  Gus        Experiment with Laser/Shield tactics    
+     INDEX.         93470  Sysop      Index of files in the "TANKS" LIB.      
+     INFERNO.TNK     1034  Andyc                                              
+     INQUEST.         384  Kodiak     Armored Inquest                         
+     INQUEST.TNK     1152  Kodiak     Dec. contest                            
+     INTEGRA.TNK      576  Arcticfox                                          
+     INTREPID.TNK     640  Data       FILE FROM GAME MODIFIED FOR COMBAT      
+     IRONMAN.TNK      384  Omegaman   IRONMAN: AN OMEGA LEVEL TANK (TEAM OK)  
+     IXNAYIV.TNK      512  Tonyv      He's quick, evasive and RESTRICTED lvl! 
+     JAEGER.OCT      1536  Dudemon    Elusive yet agressive                   
+     JEKLHYDE.NOV     640  Hitech     May run away (fast) or all out attack!  
+     JESTER1.         512  Jester     BATTLE TANK WITH TURBO LASER            
+     JESTER2.         512  Jester     OMEGA LEVEL CYBERTANK                   
+     JESTER2.NOV      512  Sysop      November tourney entry                  
+     JIMRUIZ1.TNK    1024  Jimruiz    A well-practiced tank                   
+     JOE.TNK          512  Ascii      Omega class persuit tank                
+     JUGRNOT.        1024  Murphy     TOUGH TO BEAT 1 ON 1                    
+     KATANA.NOV       640  Tony       AGRESSIVE                               
+     KILLER.OCT       768  Sottile    OMEGA class entry for Oct. Competition. 
+     KILLER2.NOV      768  Sottile    Better version of the original.         
+     KILLU.OCT        512  Killu      OMEGA CLASS "TOUGH SURVIVOR" HIT AND RUN
+     KOBRON.OCT       896  Peaches    BASIC HUNT & DESTROY (A LITTLE STUPID)  
+     KRAKEN.OCT       640  Morcol     OCTOBER ENTRY 1 ON 1 SPECIALIST         
+     LASERUS.NOV     1438  Dudemon                                            
+     LASSWAN.NOV      640  Swan       Last Months Champ                       
+     LASSWAN.OCT      640  Swan       Laser Style Swan with slight twist      
+     LAZARUS.TNK      506  Countzero  Lazarus : Omega Level Contest Entry     
+     LEECH.OCT        768  Schafer    Omega october tourney entry             
+     LOBO.            512  Lowe       Omega type tank                         
+     LUMIX.NOV        384  Gamesman   Can't hit it with it's shield down.     
+     MAD-DASH.NOV     640  Hitech     Runs when it can, fights when cornered! 
+     MADMAX.TNK       640  Hornet     OMEGA GUASS REPAIR                      
+     MAGAT.TNK        512  Starmann   Awsome Killer !                         
+     MALATECH.TNK    1124  Cromwell   Omega-level Cybertank                   
+     MANTIS.          512  Mad        a                                       
+     MANTIS.NOV       640  Neutron    A nuke with clout.  by Neutron          
+     MANTIS.TNK         0  Mad        A real survivor                         
+     MANTIS2.TNK      384  Mad        A TURNEMENT HOPEFUL                     
+     MARAUDER.TNK     640  Blackwolf  Great-grandson of Cheese! (350% better) 
+     MARK1.           384  Piper      draws with vomitron                     
+     MARK2.TNK        384  Piper      Relentless pursuit from, omega killer   
+     MARK4.OCT        640  Killer     OMEGA LEVEL HUNTER/KILLER               
+     MARK5.NOV        640  Killer     AGRESSIVE HUNTER/KILLER                 
+     MATTPLUS.JAN     640  Drkenfp    Omega level tank for contest            
+     MEDUSA.OCT       256  Longshot   SIMPLE AI, BUT CAN BE VERY EFFECTIVE    
+     MEGAMOGR.TNK     512  Turbo      ONE MEAN ASS TANK....WATCH OUT!!!!      
+     MONGOOSE.        512  Caid       THE OMEGA LEV LIGHTNING STRIKE,MONGOOSE 
+     MOODYB1.OCT     1152  Honcho     Another Turtle!                         
+     MOODYB2.OCT     1152  Honcho     Yet another turle!                      
+     MR-KHAN.JAN      512  Sysop      January finalist. From Caid.            
+     MR_TOXIC.JAN    1408  Sysop      January finalist. From Toxic.           
+     NEDIA.           384  Winder     BERT'S FIRST TANK                       
+     NEDJUARA.NOV     640  Djuara     Omega Level Tank - No. 3                
+     NIMBUS1.NOV      400  Bob        Original NIMBUS1 - probably doomed      
+     NIMBUS1.TNK      400  Bob        Nimbus Mark 1, for competition          
+     NINJA.NOV        384  Hitech     Uses hit & run tactics, plus end runs.  
+     NUCLEO.TNK      1034  Andyc                                              
+     NUKELS.NOV      1438  Dudemon                                            
+     NUKLES.OCT      1792  Dudemon    smarter than it's creator               
+     OGK425.TNK       768  Xeno       425 REVISION OF OGRE KILLER OMEGA CLASS 
+     OGRE400.TNK      640  Xeno       400 REVISION OF OGRE HIMSELF            
+     OGREATER.        896  Mudman     Goes to the center and waits for you Ha!
+     OGRKLR.TNK       640  Xeno       OMEGA-411TH REVISION OF OGRE KILLER     
+     OMEGAMAN.TNK     512  Tony       SABRE2 RATTLER                          
+     PACE.TNK         256  Ascii      Omega Level UL by ASCII  Pacer          
+     PANTHER1.JAN    1408  Sysop      January finalist. From Bambi.           
+     PANZER_I.TNK     256  Panzer     Brute force, but very effective         
+     PARTISAN.          0  Lerekhov   One of the best one-on-one tanks made   
+     PHANTOM.OCT     1024  Morcol     OCTOBER CONTEST ENTRY OMEGA LEVEL       
+     PLANT-1.TNK      398  Torquemst  Nice Standard level Tank                
+     PLASMOID.OCT     384  Wayne      october tourney tank                    
+     POISON.OCT       768  Poison     THE TANK FILE FOR MY TANK               
+     PREDATOR.       1024  Arcticfox  The ultimate in sophistication!!!!      
+     PUFF2.TNK       1280  Keeling    Aggressive OMEGA lvl tank.              
+     PUNCH.TNK        512  Hessiv     omega level tank                        
+     QUIKSWAN.NOV     384  Swan       Half a Swan                             
+     QUIKSWAN.OCT     384  Swan       Half a real Swan                        
+     R2D2.TNK         384  Hessiv     omega level tank                        
+     RADICAL1.TNK    1408  Radant     A very aggressive and smart tank.       
+     RADICAL2.JAN    1408  Sysop      January finalist. From Radant.          
+     RADICAL2.TNK    1408  Radant     A kinder, gentler tank.                 
+     RADICAL6.TNK    1024  Radant     JUGRNOT again                           
+     RAFK2.TNK       1280  Rafowell   entry to Sept tournament, rafowell #2   
+     RAFKISS.TNK     1280  Rafowell   entry to Sept Tourney from rafowell     
+     RAFKISS2.NOV    1280  Rafowell   rafowell tourney entry                  
+     RAFKISS2.OCT    1280  Rafowell   Omega Oct. entry - rafowell. Avg. armor 
+     RAFKISS3.OCT    1280  Rafowell   omega oct entry #2 rafowell - agressive!
+     RAFKISS5.NOV    1616  Rafowell   rafowell november entry                 
+     RAPIDTNK.OCT     384  Nav        Fast but stupid tank...                 
+     RAPIER.TNK       512  Tony       SWIFT ATTACK                            
+     RED-DRGN.TNK    1152  Enchanter  Finite state automaton.  Looks smart.   
+     RHINO.           256  Oneman     the watcher                             
+     RHION2.          256  Oneman     the tracker                             
+     RHION3.          640  Oneman     come and get me.                        
+     ROBBIE.TNK       384  Hessiv     omega level tank                        
+     ROBORAT.         384  Oneman     mech rat                                
+     RODAN.TNK        256  Tgb        VERY STRONG HUNTER-KILLER               
+     ROVER.OCT        512  Logsdon    tourney tank for october                
+     RRR-BENT.TNK    1024  Radant     Radical for Murphy                      
+     RRR1ON1.TNK     1408  Radant     Single RADICAL combat                   
+     RRR1ON1A.TNK    1408  Radant     Bane of JUGRNOT                         
+     RUNNER.TNK      1792  Nymless    Just try to catch it.                   
+     RX-93.NOV        384  Robocoder  NOVEMBER CONTEST ENTRY                  
+     R_U_S_H.TNK     2176  Turbo      TAKE NOTE OF THE FILE SIZE.....         
+     S1000.TNK        384  Neutron    Standard version of Scorpion.           
+     S2000.TNK        384  Neutron    Confidential version of Scorpion.       
+     S3000.TNK        384  Neutron    Sensitive version of Scorpion.          
+     S4000.TNK        384  Neutron    Restricted version of Scorpion.         
+     S5000.TNK        512  Neutron    Classified version of Scorpion.         
+     S6000.TNK        512  Neutron    Priveleged version of Scorpion.         
+     S7000.TNK        640  Neutron    This is the Secret version of Scorpion. 
+     S9000.TNK        640  Neutron    This is the Eyes Only version of Scorpio
+     SABRE1.TNK       407  Lion                                               
+     SABRE1A.TNK      401  Lion                                               
+     SABRE2.TNK       512  Joel       This is an all new and improved Sabre!  
+     SAIBEAST.TNK     339  Lantern    Well it's ready to fight, use your best!
+     SAMURAI.TNK      925  Gus        Entry for the Sept. Tourney             
+     SATIN.TNK        256  Pershing   RESTRICTED. EXCELS IN MELEE             
+     SAURIAN.        1152  Bonehead   An Omega Level Ta                       
+     SCHISM.          640  Herbie     OMEGA PASSIVE - EXPERIMENTAL            
+     SCHISM.TNK       512  Herbie     PASSIVE OMEGA KILLER                    
+     SCIMITAR.NOV     768  Tony       AVOIDS THE FIGHT                        
+     SCORP2.NOV       640  Neutron    Improved Scorpion.November Entry        
+     SCREAMER.OCT    1280  Toast      Screamer: Omega Level Smart Machine     
+     SEEKER.NOV      1024  Swan       Revised Hunter                          
+     SEEKER.OCT      1024  Swan       Updated Tracker                         
+     SHARK2.JAN      1280  Sysop      January finalist. From Douglas.         
+     SHOGUN.NOV       768  Morcol     NOVEMBER CONTEST ENTRY                  
+     SHTNRNO.TNK      896  Ithil      Omega level, hit & run                  
+     SIVAT.NOV        896  Growl      NOVEMBER OMEGA KILLER                   
+     SLAYER-6.TNK     640  Vamp       This tank beat MIRAGE, OGRE and DRAGO   
+     SNEEZY.TNK       384  Hessiv     Omega level tank                        
+     SPART.           512  Oneman     attacker rev.2                          
+     SPEEDY.TNK       384  Hessiv     omega level tank                        
+     SPIDER.TNK      1024  Lizard     An omega class tank for Oct competition 
+     SPIRIT.TNK       512  Data       OK OMEGA TANK FOR BATTLE                
+     STATUE.TNK       512  Goody      Beat thiS!!!!!                          
+     STINGER.NOV      640  Ace        Ultimate killing machine. Flee!         
+     STINGER.TNK      896  Sabot      Smart and aggressive                    
+     STINGER2.OCT     896  Sabot      My best one yet.                        
+     STINGER2.TNK     896  Sabot      SMARTER VERSION OF STINGER.             
+     STINGERX.OCT     384  Neutron    Omega Class. A sure winner.(I'm modest) 
+     STINGRAY.TNK     768  Sabot      Fights it out to the end                
+     STRIKER!.NOV    1024  Schafer    Striker design, minus flaw              
+     STRIKER!.TNK     768  Schafer    OMEGA class tank.  Agressive killer.    
+     STRIKER.TNK      768  Schafer    Authorized "STRIKER" tank (Sept. Tourn) 
+     STRIKER1.OCT     768  Schafer    Modification of STRIKER.  OMEGA level   
+     STRIKER1.TNK     768  Schafer    Revised version of STRIKER (Omega level)
+     STRIKER2.DEC    1024  Schafer    Original Striker series                 
+     STRIKERX.NOV    1024  Schafer    Striker design tank                     
+     STRIKERX.OCT    1024  Schafer    Omega entry for Oct. Tourney            
+     STRIKERZ.NOV    1024  Schafer    Random search Striker design            
+     STRIKERZ.OCT    1024  Schafer    Omega October tourney entry             
+     STRYKB2.DEC     1280  Schafer    Striker tourney series                  
+     STRYKBOK.NOV    1280  Schafer    Tourney Striker design                  
+     STYXATK.OCT      640  Djali      Oct entry                               
+     STYXTRN.OCT      768  Djali      Oct entry                               
+     SUNRAY.TNK       512  Beowolf    A good offensive Omega tank             
+     SWAN.NOV         640  Swan       The original one                        
+     SWAN.TNK         640  Swan       Omega Level, Killer                     
+     SWIFT2.TNK       384  Ascii      Omega level by ascii  action tank       
+     SWORD.           128  Hammer     OMEGA LEVEL                             
+     TALON-C.JAN     1152  Sysop      January Tournament winner. From Robin.  
+     TAS.TNK          640  Greyhelm   Omega level tank. Slow but sure!        
+     THETA.ARC       2304  Cook       THETA, STANDARD level tank.  ARCed      
+     THETA.TNK       1024  Hammer     Omega Level VERY good 1 on 1 plays fair 
+     THORNE.TNK       325  Countzero  Thorne : Omega Level Contest Entry      
+     THUMPER3.NOV    1280  Lucky      omega level hunter-killer               
+     TIGER.TNK        384  Doug       OMEGA level tank                        
+     TITAN.NOV        384  Abaddon    Could be ugly ...                       
+     TOMAHAWK.        768  Dragon     OMEGA LEVEL TANK. BEATS UP PEOPLE       
+     TOPSWAN.         640  Swan       Revision of SWAN w/o the logic errors   
+     TOPSWAN.NOV      640  Swan       Improved Swan                           
+     TOPSWAN.OCT      640  Swan       Re-Done Swan w/o the Logic flaw OMEGA   
+     TORCH5.TNK       256  Rabbit     My Killer Tank                          
+     TRACKER.NOV     1024  Swan       Attempted Survivalist                   
+     TRACKER.OCT      896  Swan       1st attempt at a survivalist            
+     TRIDENT.NOV      768  Tony       MINDS HIS OWN BUSINESS                  
+     TRIXIE.TNK       256  Gme        Confidential-Level tank                 
+     TRIXIE2.TNK      384  Gme        Omega-version of Trixie                 
+     TRON.TNK         384  Hessiv     And yet another Omega tank              
+     TT1.TNK         1024  Rws        A first shot at a tournament tank.      
+     TURTLE.TNK       256  Hawkwind   Simple but methodical.  CLASSIFIED level
+     TWM600!.TNK      512  Case       Bug fixed!  Use this one in tournament. 
+     TYSON.TNK        768  Hasod      december contest tank                   
+     UHAIGS.OCT      1280  Peaches    U Hide And I Go Seek, Oct entry, 10/19  
+     VELODINK.TNK     512  Bluedun    it's flakey, but it's mine.  Omega Class
+     VIXEN.TNK        512  Gme        Entry for September Tou                 
+     VOGON-3.OCT      640  Zaphod     Omega level tank for October Tournament 
+     VOGON-3.TNK      640  Zaphod     OMEGA level tank. Beats NIMBUS1 often!  
+     VOGON-5.NOV      640  Zaphod     Vogon-5 Tank for Nov. Tournament        
+     VOGON-6.NOV      640  Zaphod     Vogon-6 Tank for November Tournament    
+     VOGON-7.NOV      640  Zaphod     Vogon-8 Tank for November Tournament    
+     VOGON-8.TNK      640  Zaphod     Vogon-7 Tank for November Tournament    
+     VOLS.TNK         512  Apollo     *SWAN THIS IS THE TANK TO BATTLE *APOLLO
+     VOMITRON.TNK     348  Maxwell    Omega level death merchant              
+     VULGAR.NOV      1152  Swan       Rework of Hyaene                        
+     VULTURE.OCT      640  Sysop      Vulture tank uploaded by Grymouser      
+     VYPER1.TNK         0  Substance                                          
+     WARLORD.TNK      256  Omegaman   WARLORD: AN OMEGA LEVEL TANK            
+     WARLORD2.TNK     384  Sysop      Warlord for Classified level employees. 
+     WEASEL.TNK       640  Wiz        tOUGH FIGHTER                           
+     WEREWOLF.TNK     512  Wolfco     Omega lvl tank.  Try and beat this!     
+     WETWORK.TNK      640  Xplant     OMEGA class. A few bugs left, but deadly
+     WOLF.            640  Wulf       Nasty.                                  
+     WRACK.NOV        256  Abaddon    Fast, no-nuke bugger ...                
+     WRAITH-2.DSN    3968  Pagan      HITS HARD, MOVES QUICK, --MORTALIS--    
+     WRAITH-2.TNK     512  Pagan      A dodger, then a destoyer--a finisher...
+     ZERP.            256  Oneman     attack!!!                               
+     ZIGGYUP.TNK      512  Tarbaby    MY BEST...FOR NOW.                      
+     ZOOMER1.TNK      768  Des        Fairly successful against scorpion      
+     ZORCH.           768  Tarbaby    IT WORKS WELL FOR ME                    
+                    -----
+                   377084 bytes
+                      350 files
+
+

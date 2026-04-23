@@ -1,0 +1,125 @@
+*            IRONMAN
+*
+* Tank Class    : Bentley
+* Fuel Cells    : 700 units
+* Drive System  : Ion
+* Weapon Type   : Plasma Gun
+* Scanner       : 50 Hm - 90 deg
+* Special Items :
+*                 Energy Miser
+*                 Comm-link
+*                 Repair Kit
+*                 Scanner Lock
+*                 Listener
+*                 Jammer
+*                 Launcher
+*                 Shield
+*                 Accelerator
+
+L000
+	Align Scanner
+	VAR0 = 1
+	Gosub L017
+	Gosub L012
+	If EnemyHQX > 0 Then L011
+L001
+	Scan For Enemy Hq
+	If Enemy Hq Was Found Then L010
+	Scan For Enemy Tank
+	If Enemy Tank Was Found Then L003
+	If VAR0 = 4 Then L002
+	VAR0 = VAR0 + 1
+	Rotate Scanner Right 2
+	Goto L001
+L002
+	Gosub L006
+	Rotate Scanner Right 2
+	Goto L000
+L003
+	Align Tank With Scanner
+L004
+	Scan For Enemy Tank
+	If Enemy Tank Was Not Found Then L000
+	If Enemy Tank Is Within Range Then L005
+	If EnemyDist > 4 Then GOSUB L006
+	Goto L004
+L005
+	Fire Weapon At Enemy Tank
+	Fire Weapon At Enemy Tank
+	Fire Weapon At Enemy Tank
+	Goto L004
+L006
+	Detect Obstruction At Tank Direction
+	If ObstacleType > 6 Then L004
+	If ObstacleType = 6 Then L008
+	If ObstacleType > 2 Then L007
+	Goto L009
+L007
+	Fire Weapon At Obstruction
+	Scan For Enemy Tank
+	If Enemy Tank Was Found Then L004
+	Goto L006
+L008
+	Turn Tank Right 3
+	Align Scanner
+	VAR0 = 1
+	Goto L006
+L009
+	Move Tank Forward 3
+	Return
+L010
+	VAR1 = EnemyHQX
+	VAR2 = EnemyHQY
+	Transmit Code 10 To Team
+L011
+	Turn Tank To VAR1 VAR3
+	If EnemyHQDist < 5 Then L019
+	Gosub L006
+	Scan For Enemy Tank
+	If Enemy Tank Was Found Then L021
+	Goto L011
+L012
+	If ScanDamage > 50 Then GOSUB L013
+	If WeapDamage > 50 Then GOSUB L015
+	Return
+L013
+	If Repair Kit Is Unavailable Then L014
+	Repair Scanner
+L014
+	Return
+L015
+	If Repair Kit Is Unavailable Then L016
+	Repair Weapon
+L016
+	Return
+L017
+	If AllyCode = 0 Then L018
+	Switch Off
+	Copy Data
+	Switch On
+	If CopyCode = 10 Then L020
+L018
+	Clear Data
+	Return
+L019
+	Fire Weapon At Enemy Hq
+	Return
+L020
+	VAR1 = EnemyHQX
+	VAR3 = EnemyHQY
+	Goto L011
+L021
+	Align Tank With Scanner
+L022
+	Scan For Enemy Tank
+	If Enemy Tank Was Not Found Then L024
+	If EnemyDist < 5 Then L023
+	Gosub L006
+	Goto L022
+L023
+	Fire Weapon At Enemy Tank
+	Fire Weapon At Enemy Tank
+	Fire Weapon At Enemy Tank
+	Goto L022
+L024
+	Return

@@ -9,19 +9,31 @@ from omega_sim.sim.opcodes._helpers import (
 
 
 def _is_being_scanned(state, tank):
-    """True if an alive enemy has its scanner locked onto ``tank``.
+    """True if any alive tank has its scanner locked onto ``tank``.
+
+    Mirrors SIM_OPCODE_22_IF_BEING_SCANNED from OMEGA.PRG (decomp
+    ~line 15580):
+
+        if (Listener):
+            for each tank:
+                if (lockedState != 0 && (lockedState & 0xf) == self_idx):
+                    return true
+        return false
 
     Requires the Listener special item — without it the tank has no
-    way to sense that a lock has been established, and the opcode
-    reports "not being scanned" regardless of reality. This matches
-    the manual: the LD LED "turns on when an enemy cybertank has
-    locked its scanner onto the cybertank", and that LED is wired to
-    the Listener device.
+    way to sense that a lock has been established. Per the manual:
+    the LD LED "turns on when an enemy cybertank has locked its
+    scanner onto the cybertank", and the LED is wired to the
+    Listener device.
 
-    The enemy's ``LOCKEDSTATE`` encodes ``(LOCK_IS_ENEMY | idx)``
-    where ``LOCK_IS_ENEMY == 0x20`` — so ``(state >> 4) == 2`` means
-    "this scanner is tracking a tank" and the low nibble is that
-    tank's index in ``state.tanks`` (see ``op_lock_scanner``).
+    The binary's filter is JUST the low-nibble check on a non-zero
+    LOCKEDSTATE — it doesn't restrict to enemy locks or to enemy
+    tanks. Object locks whose low nibble (the tile-type byte)
+    coincidentally matches our index also report as "being scanned".
+    Tank indices are 0..N-1 (small) and tile types are 0..7, so
+    coincidental matches are rare but possible. An earlier impl
+    over-restricted to ``(locked >> 4) == 2 && other.team != self.team``
+    which missed both same-team scans and object-lock collisions.
     """
     if not tank.special_items[SPECIAL_LISTENER]:
         return False
@@ -29,10 +41,8 @@ def _is_being_scanned(state, tank):
     for other in state.tanks:
         if other is tank or other.is_dead:
             continue
-        if other.team == tank.team:
-            continue
         locked = other.get_var('LOCKEDSTATE')
-        if (locked >> 4) == 2 and (locked & 0x0F) == self_idx:
+        if locked != 0 and (locked & 0x0F) == self_idx:
             return True
     return False
 
@@ -202,9 +212,18 @@ def op_if_obstruction_is_enemy_hq(state, tank):
 def op_if_obstruction_ally_hq(state, tank):
     """0x57: If obstruction is ally HQ then branch.
 
-    Without HQ ownership tracking this is always False.
+    Checks whether the last detected obstruction is an HQ tile owned
+    by this tank's team. Requires both that OBSTACLETYPE indicates an
+    HQ and that SimState's ``hq_team_at`` resolves the tile to the
+    tank's own team.
     """
-    do_branch(tank, False)
+    if tank.get_var('OBSTACLETYPE') != OBJECT_TYPE_HOUSES_HQ:
+        do_branch(tank, False)
+        return
+    ox = tank.get_var('OBSTACLEX')
+    oy = tank.get_var('OBSTACLEY')
+    owner = state.hq_team_at(oy, ox)
+    do_branch(tank, owner == tank.team)
 
 
 # ================================================================

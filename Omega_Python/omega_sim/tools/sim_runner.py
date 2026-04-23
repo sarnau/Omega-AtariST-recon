@@ -106,6 +106,7 @@ def run_sim_file(game_data, sim: SimConfig, *,
         )
         battle = run_headless_battle(state, max_ticks=max_ticks)
         _fold_battle(result, state, battle)
+        update_sim_rankings(sim, state, battle)
         result.battles.append(battle)
         result.battles_run += 1
         if progress is not None:
@@ -140,6 +141,55 @@ def _fold_battle(result: SimRunResult, state, battle: BattleResult) -> None:
             result.tank_wins[outcome.name] = (
                 result.tank_wins.get(outcome.name, 0) + 1
             )
+
+
+def rank_tanks_from_battle(state, battle: BattleResult) -> List[int]:
+    """Determine placement order for all tanks after a single battle.
+
+    Returns a list of 0-based placement values (0 = 1st place, 1 = 2nd,
+    etc.) parallel to ``state.tanks``. The ranking criteria, matching
+    the original game's ``Simulation Statistics`` screen:
+
+    1. Alive tanks outrank dead tanks.
+    2. Among alive tanks, lower average damage ranks higher.
+    3. Among dead tanks, those with more fuel remaining at death rank
+       higher (they were killed more recently / put up more resistance).
+    4. Ties are broken by tank index (lower index = better).
+    """
+    n = len(state.tanks)
+
+    def sort_key(idx):
+        o = battle.outcomes[idx]
+        avg_dmg = (o.armor_dmg + o.int_dmg + o.tread_dmg
+                   + o.scan_dmg + o.weap_dmg) / 5.0
+        # Alive = 0 (sorts first), dead = 1
+        alive_rank = 0 if o.alive else 1
+        # Lower damage → better; negate fuel so higher fuel sorts first
+        return (alive_rank, avg_dmg, -o.fuel, idx)
+
+    order = sorted(range(n), key=sort_key)
+    placements = [0] * n
+    for rank, idx in enumerate(order):
+        placements[idx] = rank
+    return placements
+
+
+def update_sim_rankings(sim: SimConfig, state, battle: BattleResult) -> None:
+    """Update ``sim.tank_rankings`` with the result of one battle.
+
+    Increments the placement column (0 = 1st place, ..., 6 = 7th place)
+    for each active tank based on :func:`rank_tanks_from_battle`. Placements
+    beyond 7th are silently clamped (only 7 columns in the .SIM format).
+
+    This mirrors the original game's behavior of writing updated stats
+    after each simulation run (see Manual, Diagram 1.2).
+    """
+    placements = rank_tanks_from_battle(state, battle)
+    n = min(len(placements), sim.number_of_tanks, 15)
+    for i in range(n):
+        col = placements[i]
+        if col < 7:
+            sim.tank_rankings[i][col] += 1
 
 
 def format_sim_scoreboard(result: SimRunResult, names: List[str],
@@ -183,4 +233,29 @@ def format_sim_scoreboard(result: SimRunResult, names: List[str],
         lines.append(f'Overall winner: team {winner}')
     else:
         lines.append('Overall winner: (none — tied or no-decision)')
+    return '\n'.join(lines)
+
+
+def format_sim_rankings(sim: SimConfig) -> str:
+    """Render the cumulative placement grid from a ``.SIM`` file.
+
+    Mirrors the original game's "Simulation Statistics" display
+    (Manual, Diagram 1.2): a table showing how many times each tank
+    placed 1st through 7th across all simulations.
+    """
+    names = sim.active_tank_names()
+    if not names:
+        return '(no active tanks)'
+
+    # Header
+    lines = [f'{"Tank":<14}' + ''.join(f'{p:>6}' for p in
+                                        ['1st', '2nd', '3rd', '4th',
+                                         '5th', '6th', '7th'])]
+    lines.append('-' * (14 + 7 * 6))
+
+    for i, name in enumerate(names):
+        row = sim.tank_rankings[i] if i < len(sim.tank_rankings) else [0] * 7
+        cells = ''.join(f'{v:>6}' for v in row[:7])
+        lines.append(f'{name:<14}{cells}')
+
     return '\n'.join(lines)

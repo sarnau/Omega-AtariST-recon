@@ -237,13 +237,49 @@ class SimState:
         """Return the set of team ids that still have at least one alive tank."""
         return {t.team for t in self.tanks if not t.is_dead}
 
+    def teams_with_intact_hq(self):
+        """Return the set of teams that still have at least one intact HQ.
+
+        Checks the actual battlefield tile at each owned HQ position.
+        A team whose HQs have ALL been destroyed (converted from
+        ``TILE_HQ_PYRAMID`` to ``TILE_DAMAGED_HQ``) is not in the
+        returned set.  Teams that were never assigned any HQ tiles are
+        also absent — they are unaffected by HQ-based elimination.
+        """
+        intact = set()
+        for team, hq_list in self.team_hqs.items():
+            for hy, hx in hq_list:
+                if self.battlefield.get_tile_index(hy, hx) == TILE_HQ_PYRAMID:
+                    intact.add(team)
+                    break  # one intact HQ is enough
+        return intact
+
     def battle_winner(self):
         """Return the winning team id, or 0 if the battle is not over.
 
-        The battle is over when only one team has tanks alive (or zero,
-        for a draw). Returns -1 for a draw.
+        Two routes to victory (per the OMEGA manual, Section 3):
+
+        1. Terminate all opposing team members.
+        2. Destroy the enemy team's headquarters.
+
+        A team is considered eliminated if all its tanks are dead **or**
+        if every HQ tile assigned to it has been destroyed (converted
+        to ``TILE_DAMAGED_HQ``). Teams that were never assigned any HQ
+        tiles can only be eliminated by route 1.
+
+        Returns ``-1`` for a draw (no teams left).
         """
         alive = self.alive_teams()
+
+        # HQ elimination: a team whose HQs have ALL been destroyed
+        # is removed from the alive set even if it still has tanks.
+        if self.team_hqs:
+            hq_intact = self.teams_with_intact_hq()
+            # Only penalize teams that actually *had* HQs assigned.
+            hq_teams = set(self.team_hqs.keys())
+            hq_eliminated = hq_teams - hq_intact
+            alive = alive - hq_eliminated
+
         if len(alive) > 1:
             return 0
         if len(alive) == 1:

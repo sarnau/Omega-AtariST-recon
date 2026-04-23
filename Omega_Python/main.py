@@ -107,6 +107,13 @@ def parse_args():
     p.add_argument('--tournament-matrix', action='store_true',
                    help='In tournament mode, also print a pairwise win '
                         'matrix after the ranking table.')
+    p.add_argument('--show-code', action='store_true',
+                   help='Enable the live P-code view overlay. Adds a '
+                        'toggleable panel (press C in SDL2 mode, or '
+                        'the "C" key in the --web browser viewer) that '
+                        'replaces the minimap with the tracked tank\'s '
+                        'most recent opcode dispatches, re-disassembled '
+                        'at the moment the VM runs them.')
     return p.parse_args()
 
 
@@ -228,6 +235,19 @@ def main():
     # runs exactly one battle.
     total_battles = max(1, sim.number_of_battles) if sim is not None else 1
 
+    # Optional live P-code trace. Constructed once and shared across
+    # every battle in a --sim lineup; the hook is re-attached to each
+    # fresh SimState inside ``make_state`` and the per-tank buffers
+    # are cleared so a new battle starts with a clean trace display.
+    code_trace = None
+    if args.show_code:
+        if game_data.newsyn is None:
+            print('Warning: --show-code requires NEW_SYN.DAT on disk; '
+                  'disabling the code view.')
+        else:
+            from omega_sim.render.code_trace import LiveCodeTrace
+            code_trace = LiveCodeTrace(game_data.newsyn)
+
     def make_state(battle_index):
         """Construct a fresh ``SimState`` for battle #``battle_index``.
 
@@ -241,8 +261,15 @@ def main():
         if args.seed is not None:
             import random as _rnd
             _rnd.seed(args.seed + battle_index)
-        return SimState(battlefield, tank_data_list, teams=teams,
-                        scan_table=game_data.scantbl)
+        state = SimState(battlefield, tank_data_list, teams=teams,
+                         scan_table=game_data.scantbl)
+        if code_trace is not None:
+            # Wire the live trace to the VM dispatch hook. Clearing
+            # the per-tank buffers here means the new battle doesn't
+            # open with stale opcodes from the previous matchup.
+            code_trace.clear()
+            state.trace_hook = code_trace.hook
+        return state
 
     print('Initializing simulation...')
     state = make_state(0)
@@ -254,7 +281,8 @@ def main():
         # Code Preview integration but also works in any browser.
         from omega_sim.render.web_renderer import WebRenderer
         from omega_sim.render.web_server import WebPreviewServer
-        web_renderer = WebRenderer(game_data, state, scale=args.scale)
+        web_renderer = WebRenderer(game_data, state, scale=args.scale,
+                                   code_trace=code_trace)
 
         # ``next_battle_factory`` is called by the sim thread each time
         # a battle ends while more battles remain in the lineup. It
@@ -286,8 +314,12 @@ def main():
 
     from omega_sim.render.renderer import Renderer
     print('Starting renderer...')
-    renderer = Renderer(game_data, state, scale=args.scale)
-    print('Battle starting! Controls: SPACE=pause, TAB=switch view, +/-=speed, ESC=quit')
+    renderer = Renderer(game_data, state, scale=args.scale,
+                        code_trace=code_trace)
+    controls = 'SPACE=pause, TAB=switch view, S=satellite, +/-=speed, ESC=quit'
+    if code_trace is not None:
+        controls += ', C=code view'
+    print(f'Battle starting! Controls: {controls}')
     if total_battles > 1:
         print(f'Lineup: {total_battles} battles queued from {args.sim}.SIM')
     try:
@@ -374,6 +406,14 @@ def _run_sdl2_battle(state, renderer, ticks_per_frame, *,
                     ticks_per_frame = max(1, ticks_per_frame - 1)
                 elif key == 'S':
                     renderer.toggle_satellite()
+                elif key == 'C':
+                    renderer.toggle_code()
+            elif event_type == 'CLICK':
+                # Let the renderer claim UI-button clicks. Currently
+                # only the CODE toggle is clickable; future clickable
+                # controls slot in here without touching main.py.
+                x, y = event_data
+                renderer.handle_click(x, y)
 
         if not paused and not battle_over:
             for _ in range(ticks_per_frame):

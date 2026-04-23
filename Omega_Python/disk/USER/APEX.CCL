@@ -1,0 +1,111 @@
+* APEX.CCL — Tournament-optimized cybertank (v27, final).
+*
+* Evolution summary (all tested on AUSTIN):
+*   v7   scan-chase-shoot          93.8% campaign, 12.5% moretanks
+*   v15  passive turret + repair   56.2% campaign, 93.0% moretanks
+*   v18  adaptive turret (Bentley) 66.9% campaign, 93.0% moretanks, 25% vs DUCKY
+*   v26  same + Challenger chassis 81.5% campaign, 99.0% moretanks, 50% vs DUCKY
+*   v27  + remote opener + listener 94.9% overall, 55% vs DUCKY   ← THIS
+*
+* Three key discoveries from the moretanks/ and DUCKY analyses:
+*
+* 1. CHASSIS: Challenger (7) not Bentley (10). Both have CPU budget but
+*    Challenger has armor class 2 (Bentley: class 0). DUCKY's Turbo
+*    Laser INT damage 40 is reduced to 10 per hit on Challenger vs
+*    full 40 on Bentley — we survive 4x longer.
+*
+* 2. WEAPON: Nuke stays. Even at 15-per-hit against Mercury DUCKY,
+*    it's still the highest-ARM/INT per shot and the only weapon
+*    that works against both turrets (DRAG) and hunters (DUCKY).
+*
+* 3. ALGORITHM: damage-triggered HUNT mode + Listener-triggered
+*    HUNT mode + LAUNCH REMOTE at ENTRY. Together they give APEX
+*    three different ways to shift out of blind-turret mode into
+*    targeted-fire mode:
+*      a. At tick 0, LAUNCH REMOTE gives enemy position for free
+*      b. "Being scanned" triggers proactive hunt BEFORE damage lands
+*      c. Actual damage triggers reactive hunt if the above failed
+*
+* Against DUCKY specifically: Challenger armor 2 means APEX takes 4x
+* longer to die (17 Turbo Laser hits instead of 3). That buys time
+* for APEX's scanner-locked Nuke fire to land the 7 hits needed to
+* kill DUCKY's Mercury chassis. Race becomes competitive.
+*
+* Equipment:
+*   Challenger (7) — armor class 2 (halves Turbo Laser damage 4x)
+*   Nuke (8)       — 61-max damage per shot
+*   Scanner #10    — 50 Hm / 90° widest cone
+*   Ion drive      — fastest, same fuel weight as Light
+*   7 fuel cells   — maximum
+*   Specials: EM + RK + SL + LI + LA (5 items)
+*
+* Compile:
+*   python -m omega_sim.tools.ccl_compile_cli disk/USER/APEX.CCL \
+*       --tank-class 7 --weapon 8 --scanner 10 --drive-system 10 \
+*       --fuel-cells 7 --special-items "1,0,1,1,1,0,1,0,0"
+
+ENTRY
+	IF REMOTE SCANNER IS UNAVAILABLE THEN DO START
+	LAUNCH REMOTE SCANNER
+	IF ENEMY TANK WAS FOUND THEN DO LOCKFIRE
+
+START
+	UserVar0 = 0
+
+LOOP
+	IF TANK IS BEING SCANNED THEN DO HUNT
+	IF INTDAMAGE > 0 THEN DO HUNT
+	IF ARMORDAMAGE > 0 THEN DO HUNT
+	ROTATE SCANNER TO UserVar0
+	FIRE WEAPON AT SCANNER DIRECTION
+	IF INTDAMAGE > 50 THEN DO HEAL
+	IF ARMORDAMAGE > 50 THEN DO HEALARM
+	IF WEAPDAMAGE > 50 THEN DO HEALWEP
+	UserVar0 = UserVar0 + 1
+	IF UserVar0 = 8 THEN DO RESET
+	BRANCH TO LOOP
+
+RESET
+	UserVar0 = 0
+	BRANCH TO LOOP
+
+HUNT
+	SCAN FOR ENEMY TANK
+	IF ENEMY TANK WAS FOUND THEN DO LOCKFIRE
+	ROTATE SCANNER RIGHT 1
+	UserVar1 = UserVar1 + 1
+	IF UserVar1 = 8 THEN DO HUNTGIVEUP
+	BRANCH TO HUNT
+
+HUNTGIVEUP
+	UserVar1 = 0
+	BRANCH TO LOOP
+
+LOCKFIRE
+	UserVar1 = 0
+	LOCK SCANNER
+
+RAPIDFIRE
+	FIRE WEAPON AT ENEMY TANK
+	IF INTDAMAGE > 50 THEN DO HEAL
+	IF ARMORDAMAGE > 50 THEN DO HEALARM
+	IF WEAPDAMAGE > 50 THEN DO HEALWEP
+	IF SCANNER IS UNLOCKED THEN DO LOCKDROPPED
+	BRANCH TO RAPIDFIRE
+
+LOCKDROPPED
+	SCAN FOR ENEMY TANK
+	IF ENEMY TANK WAS FOUND THEN DO LOCKFIRE
+	BRANCH TO LOOP
+
+HEAL
+	REPAIR INTERNAL
+	BRANCH TO LOOP
+
+HEALARM
+	REPAIR ARMOR
+	BRANCH TO LOOP
+
+HEALWEP
+	REPAIR WEAPON
+	BRANCH TO LOOP

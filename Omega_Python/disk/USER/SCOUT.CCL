@@ -3,30 +3,31 @@
 * SCOUT is the "eyes" of a two-tank team. It runs a full 360-degree
 * scanner sweep looking for enemy tanks. The moment it finds one, its
 * own ENEMYX/ENEMYY/ENEMYDIST system variables are populated by the
-* normal SCAN FOR ENEMY TANK handler — and because SCOUT is
-* broadcasting on CommLink (``SWITCH COMMLINK ON`` in ENTRY), any
-* teammate that runs ``COPY COMMLINK DATA`` will pull those
-* coordinates into its own ALLYENEMY* vars.
+* SCAN FOR ENEMY TANK handler. The TRANSMIT CODE call after each scan
+* PUSHES the freshly-scanned coordinates into every teammate's
+* ALLY*/ALLYENEMY* slots — without TRANSMIT no data flows.
 *
 * Behavior:
 *
-* 1. ``ENTRY`` — turn the CommLink on so allies can read from us.
+* 1. ``ENTRY`` — turn the CommLink on so we can broadcast.
 *    (The CommLink special item must be equipped via ``--special`` on
 *    the compiler; see SCOUTSTR.SIM for a ready-to-run lineup.)
 *
-* 2. ``SEEK`` — scan the current arc. If nothing is found, rotate the
-*    scanner 2 steps clockwise and loop. Every successful scan refreshes
-*    ENEMY*, which is what the striker is reading.
+* 2. ``SEEK`` — scan the current arc, then TRANSMIT a heartbeat code
+*    so any newly-detected enemy gets pushed to teammates' ALLY* slots.
+*    If nothing is found, rotate the scanner 2 steps clockwise and loop.
+*    The TRANSMIT must come AFTER each scan because the binary's push
+*    captures sender's ENEMY* at TRANSMIT time, not at scan time.
 *
 * 3. Stand still. SCOUT never moves — it's a turret on a tripod.
-*    Staying put maximizes broadcast time because the striker's
-*    ``COPY COMMLINK DATA`` only works while the scout is alive, and
-*    a moving scout gets cornered and killed.
+*    Staying put maximizes broadcast time because each teammate's
+*    ALLY* only refreshes when SCOUT calls TRANSMIT, and a moving
+*    scout gets cornered and killed before sending.
 *
 * Pair with STRIKER.CCL. Run via::
 *
 *     python -m omega_sim.tools.ccl_compile_cli \
-*         disk/USER/SCOUT.CCL --special 7  # 7 = CommLink
+*         disk/USER/SCOUT.CCL --special-items "0,1,0,0,0,0,0,0,0"
 *     python main.py --sim SCOUTSTR --headless --max-ticks 20000 --seed 7
 
 ENTRY
@@ -34,5 +35,6 @@ ENTRY
 
 SEEK
 	SCAN FOR ENEMY TANK
+	TRANSMIT CODE 1 TO TEAM
 	ROTATE SCANNER RIGHT 2
 	BRANCH TO SEEK
