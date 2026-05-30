@@ -251,6 +251,14 @@ class ScantblDistanceIsChebyshevTest(unittest.TestCase):
                                           t2.get_var('TANKX'))
         t1.set_var('TANKX', 25); t1.set_var('TANKY', 25)
         t2.set_var('TANKX', 35); t2.set_var('TANKY', 35)
+        # Clear the bounding box so the scan has a clean line of sight.
+        # Enemy detection is now LOS-gated (mirrors check_line_of_sight),
+        # and the real AUSTIN map happens to have a tree at (31,31) on
+        # this diagonal — without clearing it the enemy is (correctly)
+        # hidden. This test is about distance reporting, not occlusion.
+        for yy in range(25, 36):
+            for xx in range(25, 36):
+                state.battlefield.grid[yy][xx] = 0
         state.battlefield.set_tank_flag(25, 25)
         state.battlefield.set_tank_flag(35, 35)
         t1.set_var('SCANDIR', 3)        # SE

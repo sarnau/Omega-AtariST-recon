@@ -125,35 +125,40 @@ def op_gosub(state, tank):
 # ================================================================
 
 def op_get_random(state, tank):
-    """0x68: Get random value 1-100.
+    """0x68: Get random value 1-99.
 
-    Mirrors SIM_OPCODE_68_GET_RANDOM (decomp ~line 16100):
+    Mirrors SIM_OPCODE_68_GET_RANDOM:
 
-        RANDOMNUM = rand_value(99) + 1   # range 1..100
+        RANDOMNUM = rand_value(99) + 1
 
-    The manual gives ``If RandomNum > 50`` as the canonical 50/50
-    coin-flip. That works exactly when RANDOMNUM ∈ [1,100] (50
-    outcomes ≤ 50, 50 outcomes > 50). An earlier impl used
-    ``randint(0, 99)`` which silently shifted every script's
-    distribution by one and made the 50/50 split slightly biased.
+    ``rand_value(n)`` returns [0, n-1] (proven from the m68k at
+    0x25972: it divides a masked 30-bit LCG output into ``n`` buckets),
+    so ``rand_value(99)`` is [0, 98] and ``RANDOMNUM`` is [1, 99] — NOT
+    [1, 100]. The binary's "1-100 random" is a one-short quirk in the
+    original; the manual's ``If RandomNum > 50`` therefore splits 50/49
+    rather than exactly 50/50. We reproduce the binary, not the manual.
+    An earlier impl used ``randint(1, 100)`` which can return 100, a
+    value the original never produces.
     """
-    tank.set_var('RANDOMNUM', random.randint(1, 100))
+    tank.set_var('RANDOMNUM', random.randint(1, 99))
 
 
 def op_get_random_to(state, tank):
-    """0x69: Get random value 1-(N+1).
+    """0x69: Get random value 1-N.
 
-    Mirrors SIM_OPCODE_69_GET_RANDOM_TO (decomp ~line 16125):
+    Mirrors SIM_OPCODE_69_GET_RANDOM_TO:
 
         N = read_operand()
-        RANDOMNUM = rand_value(N) + 1    # range 1..N+1
+        RANDOMNUM = rand_value(N) + 1
 
-    Returns N+1 distinct values in [1, N+1]. Note the upper bound is
-    one HIGHER than the operand — a quirk inherited from the binary's
-    ``rand_value(N) + 1`` pattern.
+    With ``rand_value(N)`` in [0, N-1], ``RANDOMNUM`` is [1, N]. For
+    N < 2 the binary's ``rand_value`` returns 0, so RANDOMNUM is 1.
+    ``max(1, n)`` keeps ``randint`` well-formed for those small N. An
+    earlier impl used ``n + 1`` as the upper bound, returning one value
+    too high (the original never produces N+1).
     """
     n = read_var_or_value(tank)
-    tank.set_var('RANDOMNUM', random.randint(1, max(1, n + 1)))
+    tank.set_var('RANDOMNUM', random.randint(1, max(1, n)))
 
 
 def op_get_distance(state, tank):

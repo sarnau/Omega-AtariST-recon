@@ -10,8 +10,9 @@ The five issues addressed:
 1. ``burn_fuel`` now sets ``ISDEAD`` when FUELLEVEL hits 0 (matches
    ``SIM_tank_burn_fuel_cycle`` decrementing ``activeTankCount``).
 2. Water collision applies ARMORDAMAGE 2 ONCE (not twice).
-3. Tree/HQ bounce-off probability is 1/4 (not 1/5) — fixed by
-   switching ``randint(0, 4)`` → ``randint(0, 3)``.
+3. Tree/HQ bounce-off probability is 3/4: the tank crushes through
+   only when ``rand_value(4) == 0`` (raw asm 0x2bdfe `beq crush`) and
+   bounces on 1..3. The Ghidra decompiler inverts this branch.
 4. Turn opcodes burn 1 fuel cycle and skip the turn when treads,
    drive, or fuel are unavailable.
 5. Repair opcodes use the binary's ``rand(0,15) + rand(0,15) + 5``
@@ -111,11 +112,16 @@ class WaterDamageTest(unittest.TestCase):
 
 
 # ================================================================
-# Discrepancy 3: 1/4 bounce probability
+# Discrepancy 3: 3/4 bounce probability (binary crushes only on roll 0)
 # ================================================================
 
 class BounceProbabilityTest(unittest.TestCase):
-    """Tree/HQ bounce-off must use ``randint(0, 3)`` not ``randint(0, 4)``."""
+    """Tree/HQ bounce-off: crush through only on ``randint(0, 3) == 0``.
+
+    Raw asm 0x2bdfe / 0x2be84: ``beq`` after ``rand_value(4)`` jumps to
+    the crush-and-move path, so roll 0 (1/4) crushes through and rolls
+    1..3 (3/4) bounce. The Ghidra decompiler inverts the branch.
+    """
 
     TREE_TILE = 54  # OBJECT_TYPE_TREE
     HQ_TILE = 83    # OBJECT_TYPE_HOUSES_HQ (TILE_HQ_PYRAMID)
@@ -130,29 +136,29 @@ class BounceProbabilityTest(unittest.TestCase):
         tank.set_var('TANKDESTX', 21)
         return state, tank
 
-    def test_tree_bounce_calls_randint_with_inclusive_range_0_3(self):
-        """The new code calls ``random.randint(0, 3)`` — verify that
-        a value of 3 (the upper bound) is sampled and triggers the
-        non-bounce path. ``randint(0, 4)`` would also yield 3 but
-        would additionally yield 4; we just need to confirm 3 is in
-        range (so bounce happens at 1/4)."""
-        # Patch randint to always return 3 → no bounce, tile crushed.
-        state, tank = self._setup_tile(self.TREE_TILE)
-        with _pinned_randint(3):
-            moved = movement.process_movement(state, tank, 0)
-        self.assertTrue(moved, 'randint==3 should NOT bounce (move)')
-
-        # Patch to always return 0 → bounce, tank stays put.
+    def test_tree_crushes_only_on_roll_zero(self):
+        # roll 0 → crush through (tank moves).
         state, tank = self._setup_tile(self.TREE_TILE)
         with _pinned_randint(0):
             moved = movement.process_movement(state, tank, 0)
-        self.assertFalse(moved, 'randint==0 should bounce (no move)')
+        self.assertTrue(moved, 'randint==0 should crush through (move)')
 
-    def test_hq_bounce_uses_same_1_in_4_distribution(self):
+        # roll 3 (any non-zero) → bounce (tank stays put).
+        state, tank = self._setup_tile(self.TREE_TILE)
+        with _pinned_randint(3):
+            moved = movement.process_movement(state, tank, 0)
+        self.assertFalse(moved, 'randint==3 should bounce (no move)')
+
+    def test_hq_crushes_only_on_roll_zero(self):
+        state, tank = self._setup_tile(self.HQ_TILE)
+        with _pinned_randint(0):
+            moved = movement.process_movement(state, tank, 0)
+        self.assertTrue(moved)
+
         state, tank = self._setup_tile(self.HQ_TILE)
         with _pinned_randint(3):
             moved = movement.process_movement(state, tank, 0)
-        self.assertTrue(moved)
+        self.assertFalse(moved)
 
 
 # ================================================================

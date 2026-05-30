@@ -114,12 +114,18 @@ def process_movement(state, tank, tank_index):
         apply_damage(state, tank_index, 'ARMORDAMAGE', 5)
         apply_damage(state, tank_index, 'INTDAMAGE', 2)
         apply_damage(state, tank_index, 'TREADDAMAGE', 3)
-        # SIM_tank_process_move uses ``rand_value(4)`` which returns
-        # 0..3 (4 outcomes). ``if (!collided)`` triggers only on 0,
-        # giving a 1/4 = 25 % bounce-off probability. We mirror with
-        # ``randint(0, 3) == 0`` — note ``randint(0, 4)`` would be
-        # 1/5 = 20 % because Python's randint endpoint is inclusive.
-        if random.randint(0, 3) == 0:
+        # SIM_tank_process_move, validated from raw m68k at 0x2bdfe:
+        #
+        #     jsr rand_value(4)      ; -> 0..3
+        #     beq  crush_and_proceed ; rand == 0 (1/4): crush tree, MOVE
+        #     jsr reset_destination  ; rand != 0 (3/4): BOUNCE, stay put
+        #
+        # So the tank bounces 3/4 of the time and only crushes through
+        # 1/4 of the time. The Ghidra decompiler INVERTS this branch
+        # (rendering it ``if (!collided) bounce``), and an earlier
+        # "fix" cemented that wrong 1/4 bounce. ``rand_value(n)`` is
+        # [0, n-1], so ``randint(0, 3)`` mirrors ``rand_value(4)``.
+        if random.randint(0, 3) != 0:
             tank.set_var('TANKDESTX', cur_x)
             tank.set_var('TANKDESTY', cur_y)
             return False
@@ -128,8 +134,9 @@ def process_movement(state, tank, tank_index):
         apply_damage(state, tank_index, 'ARMORDAMAGE', 3)
         apply_damage(state, tank_index, 'INTDAMAGE', 2)
         apply_damage(state, tank_index, 'TREADDAMAGE', 2)
-        # Same 1/4 bounce as the tree branch — see comment above.
-        if random.randint(0, 3) == 0:
+        # Same 3/4 bounce as the tree branch (raw asm at 0x2be84) —
+        # see comment above. Bounce when rand_value(4) != 0.
+        if random.randint(0, 3) != 0:
             tank.set_var('TANKDESTX', cur_x)
             tank.set_var('TANKDESTY', cur_y)
             return False

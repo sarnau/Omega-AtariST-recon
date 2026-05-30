@@ -116,10 +116,11 @@ class ScoutStrikerCommLinkTest(unittest.TestCase):
         striker = next(t for t in state.tanks if t.name == 'STRIKER')
 
         # Tick until the striker's ALLYENEMY* slots fill in, or give
-        # up after the budget. 500 ticks is generous — in practice the
-        # handoff lands within 60 ticks (scout sweeps the scanner once,
-        # striker does a COPY on its next cycle).
-        TICK_BUDGET = 500
+        # up after the budget. Scan detection is LOS-gated (mirrors
+        # check_line_of_sight), so scout must manoeuvre into a clear
+        # line on the real SCOUTSTR map before it can broadcast — on
+        # this scenario the handoff lands around tick ~2100.
+        TICK_BUDGET = 6000
         handoff_tick = None
         for tick in range(TICK_BUDGET):
             run_one_tick(state)
@@ -188,8 +189,10 @@ class ScoutStrikerCommLinkTest(unittest.TestCase):
         scout = next(t for t in state.tanks if t.name == 'SCOUT')
         striker = next(t for t in state.tanks if t.name == 'STRIKER')
 
-        # Advance until striker has copied at least once.
-        for _ in range(500):
+        # Advance until striker has copied at least once. LOS-gated
+        # scan acquisition makes this take longer on the real map
+        # (~tick 2100), so the budget is generous.
+        for _ in range(6000):
             run_one_tick(state)
             if striker.get_var('ALLYENEMYX') != 0:
                 break

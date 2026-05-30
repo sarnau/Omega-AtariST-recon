@@ -8,6 +8,50 @@ single source of truth for both ``do_scan``'s clear-at-start step and
 ``_commit_scan_result``'s write-on-find step, so they share this table.
 """
 
+from omega_sim.config import OBJECT_TYPE_TREE
+from omega_sim.sim.opcodes._helpers import calc_line_to_destination
+
+
+def line_of_sight_clear(state, src_y, src_x, dst_y, dst_x):
+    """Return True if the straight line src -> dst is unobstructed.
+
+    Direct port of ``SIM_tank_check_line_of_sight`` (OMEGA.PRG at
+    0x00028b90), reconstructed from the raw m68k because the Ghidra
+    decompiler INVERTS this function's boolean result and its callers'
+    branches. The asm semantics:
+
+        cur = src
+        loop:
+            cur = step one tile toward dst   (calc_line_to_destination)
+            if cur == dst:  return TRUE       # reached target = clear
+            if tile(cur) is a tank:  return FALSE
+            if type(tile(cur)) >= TREE: return FALSE
+
+    The target tile itself is never treated as a blocker (reaching it
+    returns clear before the obstacle test), so scanning to an enemy
+    standing next to a tree still works. Intermediate tank tiles and
+    any tile of type >= TREE (tree / HQ / building) block the line.
+
+    ``battlefield.get_type`` already reports a tank-flagged tile as the
+    cybertank type (>= TREE), so the explicit tank test is belt-and-
+    suspenders that mirrors the binary's separate ``tile & 0x80`` check.
+    """
+    cur_y, cur_x = src_y, src_x
+    for _ in range(64):
+        new_y, new_x = calc_line_to_destination(
+            src_y, src_x, cur_y, cur_x, dst_y, dst_x,
+        )
+        if (new_y, new_x) == (cur_y, cur_x):
+            return True  # no further progress — treat as reached
+        cur_y, cur_x = new_y, new_x
+        if (cur_y, cur_x) == (dst_y, dst_x):
+            return True  # reached the target tile: clear
+        if state.battlefield.is_occupied_by_tank(cur_y, cur_x):
+            return False
+        if state.battlefield.get_type(cur_y, cur_x) >= OBJECT_TYPE_TREE:
+            return False
+    return True
+
 
 # Mapping of scan_mode -> (TYPE, DIST, Y, X) variable names. Each
 # scan kind writes its result into a quartet of variables that are
