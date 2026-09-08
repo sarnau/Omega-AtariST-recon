@@ -420,3 +420,42 @@ Its remaining differences are all visible now:
 - `move.w #0,d0` against our `clr.w %d0`: `c168` emits `clr` where the original emitted a
   move. A fifth difference in this revision, and not caused by the new passes -- they skip
   register destinations precisely so as not to introduce it.
+
+## The -n conflict, fixed in as68
+
+`-n` did two jobs at once. In `dir.c` it suppresses `pass1a()`, the pass that resolves short
+branches, and that single pass both shortens a word-displacement `Bcc` and rewrites `jsr`
+into `bsr`. We needed the second suppressed and the first left alone.
+
+`pass1a.c` gates both on one condition, roughly
+`(format == 6 && p1inlen == 4) || opcpt == jsrptr`. Adding a `-j` flag and guarding only the
+`jsr` half separates them:
+
+	(format == 6 && p1inlen == 4) || (!nojsropt && opcpt == jsrptr)
+
+`cmd1.c` and `cmd3.c` now assemble with `-j` instead of `-n`. `crunts1.s` keeps `-n`, since
+its `beq` at `0x14` is word-sized in the original and would otherwise be shortened. `cmd2.c`
+still takes no flag, so its two calls to `PTPut` stay `bsr.s`.
+
+**`_Load`'s conditional branches now match the original**: two `bges`, one `bles`, `bras`
+for the rest.
+
+### And the file went 49% back to 45%
+
+The long branches had been padding `_Load` by 10 bytes and hiding the fact that its body is
+12 bytes short. With them shortened it is 178 against 190, and everything after it is
+displaced.
+
+What is actually missing is source, not assembly:
+
+- **The infinite loop.** The original is `nop`, `move.b #-1,d0`, `bne.s` -- eight bytes that
+  materialise a byte-sized all-ones TRUE and branch on it. Ours is a two-byte `bra.s` to
+  itself, from `for (;;)`. That accounts for six of the twelve. The `#-1` byte is the same
+  all-ones boolean representation noticed at the very start of this work.
+- **Taking the address of a parameter.** The original uses `lea 8(a6),a0` then
+  `move.l a0,d0`; ours uses `move.l a6,d0` then `addq.l #8,d0`, two bytes shorter.
+- `lea 12(sp),sp` against our `adda.w #12,sp`, and `move.w #0,d0` against our `clr.w d0` --
+  same sizes, different selection.
+
+`_Load` also still wants 32 bytes of locals, which changes its `link` displacement but not
+its size.

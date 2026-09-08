@@ -69,7 +69,7 @@ VOID pass1a(NOTHING)
 		{								/* not a directive */
 			format = opcpt->flags & OPFF;
 			p1inlen = stbuf[1].itrl;	/* pass 1 instr length guess */
-			if (((format == 6 && p1inlen == 4) || opcpt == jsrptr) && (rlflg = stbuf[3].itrl) == TEXT)
+			if (((format == 6 && p1inlen == 4) || (!nojsropt && opcpt == jsrptr)) && (rlflg = stbuf[3].itrl) == TEXT)
 			{
 				nite = stbuf[0].itrl & 0xff;	/* # of it entries */
 				pnite = &stbuf[nite];	/* ptr to end of stmt */

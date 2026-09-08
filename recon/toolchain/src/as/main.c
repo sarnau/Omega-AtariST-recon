@@ -110,6 +110,7 @@ char *sfname;				/* Source filename */
 
 /* assembler flag variables */
 short didorg;
+short nojsropt;					/* -j: keep jsr, do not make it bsr */
 short shortadr;         /* short addresses if set */
 short m68010;           /* 68010 code */
 short aesflag;
@@ -1081,7 +1082,7 @@ static VOID usage(NOTHING)
 	rpterr(_("Options:"));
 	rpterr(_("    -p   produce a listing"));
 	rpterr(_("    -u   make undefined symbols external"));
-	rpterr(_("    -n   no branch optimization"));
+	rpterr(_("    -n   no branch optimization\n    -j   keep jsr, still shorten branches"));
 	rpterr(_("    -l   use long addresses (default)"));
 	rpterr(_("    -a   use short addresses"));
 	rpterr(_("    -t   generating code suitable for the 68010"));
@@ -1148,6 +1149,11 @@ PP(char **argv;)
 		case 'N':						/* no branch optimization */
 		case 'n':
 			didorg++;
+			break;
+
+		case 'J':						/* keep jsr; still shorten branches */
+		case 'j':
+			nojsropt++;
 			break;
 
 		case 'L':						/* OBSOLETE, long addresses only */

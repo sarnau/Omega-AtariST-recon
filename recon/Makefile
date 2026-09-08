@@ -65,9 +65,9 @@ $(BUILD)/crunts1.o: $(SRC)/crunts1.s | toolchain
 	@mkdir -p $(BUILD)
 	@$(CC) $< $(BUILD)
 
-# -n: every call in this module is a jsr in the original, including Load's
-# recursive self-call.
-$(BUILD)/cmd1.o: ASFLAGS := -n
+# -j keeps jsr from becoming bsr, which the original never does here, while
+# still letting as68 shorten conditional branches.  -n would do both.
+$(BUILD)/cmd1.o: ASFLAGS := -j
 $(BUILD)/cmd1.o: $(SRC)/cmd1.c $(HEADERS) | toolchain
 	@mkdir -p $(BUILD)
 	@$(CC) $< $(BUILD)
@@ -79,8 +79,9 @@ $(BUILD)/initar.o: $(SRC)/initar.s | toolchain
 	@mkdir -p $(BUILD)
 	@$(CC) $< $(BUILD)
 
-# The loader.  -n for the same reason as cmd1: Load's recursive call is a jsr.
-$(BUILD)/cmd3.o: ASFLAGS := -n
+# The loader.  -j for the same reason as cmd1: Load's recursive call is a jsr,
+# but its conditional branches are short in the original.
+$(BUILD)/cmd3.o: ASFLAGS := -j
 $(BUILD)/cmd3.o: $(SRC)/cmd3.c $(HEADERS) | toolchain
 	@mkdir -p $(BUILD)
 	@$(CC) $< $(BUILD)

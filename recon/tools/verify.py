@@ -22,13 +22,12 @@ BASELINE = {
     "_doset":    (0,  0),   # exact
     "_main":     (0, 16),   # structurally exact; add-before-push, plus relocation
     "__initar":  (0,  0),   # its own assembly module
-    "_Load":     (-2, 0),   # 32 bytes of locals not yet reconstructed
+    "_Load":     (-12, 0),  # infinite-loop shape, address selection, locals
     "_PTPut":    (0,  2),   # relocation only
     "_puts":     (0,  0),   # exact
     "_putchar":  (0,  0),   # exact
 }
-C_MODULE_BYTES = 412        # target region is 416: 2 bytes of module
-                            # padding, and _Load is still 2 short
+C_MODULE_BYTES = 402        # target region is 416: 2 bytes of module\n                            # padding, and _Load is still 12 short
 ASM_MODULE_BYTES = 116      # target text 0x00..0x74
 LABEL = re.compile(r"L\d+$")
 
