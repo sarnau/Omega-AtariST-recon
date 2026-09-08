@@ -184,3 +184,37 @@ The 1984 preprocessor takes `*/` literally wherever it appears. A comment contai
 cascade of unrelated errors ("old fashion initialization", "string cannot cross line" on an
 apostrophe, "undefined label" for ordinary comment words) pointing at lines that looked
 fine. Worth remembering for OMEGA, where the reconstruction will carry a lot of prose.
+
+## PORTAB.H types
+
+Applied only where the binary actually pins the width down:
+
+| declaration | PORTAB type | evidence in the target |
+|---|---|---|
+| `PTPut`/`putchar` parameter `ch` | `BYTE` | `moveb %fp@(9),%d0`, `cmpib #10,%fp@(9)` |
+| `puts` parameter `sp` | `BYTE *` | `moveb %a0@,%d0`, `tstb %a0@` |
+| `Load` parameter `endadr` | `LONG` | `cmpl %fp@(8),%d0`, `movel %fp@(8),%sp@-` |
+| `EndExt` return | `LONG` | `movel 0x21c,%d0` |
+| `trap`/`trap14` return | `LONG` | `tstl %d0` after the call in `_Load` |
+| `Load` return | `WORD` | `movew #0,%d0` on both error paths |
+| `doset`, `main`, `_main`, `_initar` | `VOID` | reach `unlk` without setting `d0` |
+| `_PSPVal`, `_endgbl` | `EXTERN LONG` | `movel 0x218,...` |
+
+`Load`'s `filename` is the one weaker case: it is only passed through to `Pexec`, never
+dereferenced, so all the binary shows is a 4-byte pointer. `BYTE *` is the natural spelling
+for a filename and is used, but that is convention rather than evidence.
+
+`basepage.h` now uses `BYTE`/`LONG` as the CP/M original does.
+
+The rebuild is byte-for-byte identical, as it must be: `BYTE` is `char`, `WORD` is `int`,
+`LONG` is `long` and `VOID` expands to nothing, so none of this can shift code generation.
+That is what makes it safe cleanup rather than guesswork -- the types document what the
+binary already proves, without asserting anything new.
+
+`PORTAB.H` is copied from the kit into the build directory rather than vendored into this
+repository.
+
+**Not** applied: `PTPut` is left non-`MLOCAL`. The two `bsr` in the target are best explained
+by a compiler that emits `bsr` for a known-local function, which would make `PTPut` static -
+but that was tested and not confirmed, so marking it `MLOCAL` would encode an unverified
+hypothesis in the source.

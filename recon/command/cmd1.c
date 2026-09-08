@@ -5,23 +5,24 @@
  * Load's recursive self-call, which only a suppressed branch optimisation
  * explains.
  */
+#include "portab.h"
 #include "osbind.h"
 #include "basepage.h"
 
-extern long _PSPVal;			/* basepage, set by crunts1.s */
-extern long _endgbl;			/* end of BSS, set by crunts1.s */
+EXTERN LONG _PSPVal;			/* basepage, set by crunts1.s */
+EXTERN LONG _endgbl;			/* end of BSS, set by crunts1.s */
 
-long EndExt()
+LONG EndExt()
 {
 	return (_endgbl);
 }
 
-_main()
+VOID _main()
 {
 	main();
 }
 
-doset()
+VOID doset()
 {
 	long *p;
 
@@ -29,20 +30,20 @@ doset()
 	*p = 0L;
 }
 
-main()
+VOID main()
 {
 	puts("Loading...\n");
 	Supexec(doset);
 	Load(EndExt() + 0x100L, "OMEGA.PRG");
 }
 
-_initar()
+VOID _initar()
 {
 }
 
-Load(endadr, filename)
-long endadr;
-char *filename;
+WORD Load(endadr, filename)
+LONG endadr;
+BYTE *filename;
 {
 	if ((long)&endadr > endadr)
 		Load(endadr, filename);

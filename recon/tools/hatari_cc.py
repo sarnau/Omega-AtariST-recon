@@ -34,6 +34,7 @@ def main(src, outdir=None):
         shutil.copy(KIT / "C068.PRG", work / "C068.TTP")
         shutil.copy(KIT / "C168.PRG", work / "C168.TTP")
         shutil.copy(DK / "AS68.PRG", work / "AS68.TTP")
+        shutil.copy(DK / "PORTAB.H", work / "PORTAB.H")
         for extra in ("AS68INIT", "AS68SYMB.DAT"):
             shutil.copy(DK / extra, work / extra)
         shutil.copy(src, work / f"{base}.C")
