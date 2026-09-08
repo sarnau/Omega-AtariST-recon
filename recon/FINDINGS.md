@@ -166,3 +166,30 @@ The kit's real `C.BAT` is `cp68` -> `c068 -f` -> `c168` -> `as68 -l -u`, with no
 pass (the `mac -6` line belongs to the older CP/M-era `c.bat`). Assembling with `MAC.PRG`
 anyway gives a worse result than `as68` + `optimize`: no `~` symbols at all, no `pea`
 folding (`_puts` 44 bytes against the target's 34), and nothing byte-identical.
+
+## The search for an older compiler revision is closed
+
+Every avenue checked, all negative:
+
+| source | result |
+|---|---|
+| Local: `comparison/ALCYON`, `Compiler/Alcyon/alcyon2`, `ATARI_DK`, all five `STD*.IMG` | one revision |
+| `SegHaxx/atari-st-devkit` (independent GitHub archive of the kit) | identical sizes |
+| `dev-docs.atariforge.org/files/atari_dk.zip`, recovered from the Wayback Machine | `cp68`/`c068`/`c168`/`as68` **byte-identical** to the local copies (the local `ATARI_DK` is this archive extracted). Its only extra is a second, different `mac.prg` under `DISK_3/madmac` -- Atari's MadMac assembler, same filename, different program |
+| atarimania | lists a distinct 1986 Alcyon C toolkit, but the dump is missing and downloads are zero |
+| archive.org | the 1985 "Development Kit 1/2" items are documentation, not software |
+| atari-forum | no working download links |
+
+**More usefully, the premise is falsified.** Four independent `c168` builds -- the authentic
+1990 `C168.PRG`, th-otto's native build, `tos1x/bin/tos/c168.ttp` (TOS 1.x era) and
+`tos3x` -- all emit `link R14,#-4`. So do all six probe source shapes, every `optimize`
+flag (`-l`, `-s`, `-q`), and every `c168` option (`-L`, `-a`, `-d`, `-g`). `MAC.PRG` as the
+assembler is worse than `as68` in every respect.
+
+The difference is narrower than "older revision". The target shows *two* behaviours
+coexisting: `_PTPut`/`_puts`/`_putchar` reserve the slot and use it for **word** arguments
+-- and those are exactly the functions that come out byte-identical -- while
+`_EndExt`/`__main`/`_main` reserve nothing, their arguments being **longs** pushed with
+`pea`. Every obtainable `c168` reserves unconditionally.
+
+That is the thing to attack, not the compiler catalogue.
