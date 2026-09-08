@@ -29,3 +29,83 @@ WORD mode;
 	strupper(name);
 	return ((WORD) _gemdos(0x3d, name, mode));
 }
+
+WORD Fcreate(fname)
+BYTE *fname;
+{
+	BYTE name[80];
+
+	strcpy(name, fname);
+	strupper(name);
+	return ((WORD) _gemdos(0x3c, name, 0));
+}
+
+WORD Fread(handle, buf, count)
+WORD handle;
+BYTE *buf;
+WORD count;
+{
+	return ((WORD) _gemdos(0x3f, handle, (LONG) count, buf));
+}
+
+WORD Fwrite(handle, buf, count)
+WORD handle;
+BYTE *buf;
+WORD count;
+{
+	return ((WORD) _gemdos(0x40, handle, (LONG) count, buf));
+}
+
+WORD Fclose(handle)
+WORD handle;
+{
+	return ((WORD) _gemdos(0x3e, handle));
+}
+
+WORD Fdelete(fname)
+BYTE *fname;
+{
+	BYTE name[80];
+
+	strcpy(name, fname);
+	strupper(name);
+	return ((WORD) _gemdos(0x41, name));
+}
+
+WORD Frename(oldname, newname)
+BYTE *oldname;
+BYTE *newname;
+{
+	BYTE name1[80];
+	BYTE name2[80];
+
+	strcpy(name1, oldname);
+	strupper(name1);
+	strcpy(name2, newname);
+	strupper(name2);
+	return ((WORD) _gemdos(0x56, 0, name1, name2));
+}
+
+LONG Fseek(handle, offset, mode)
+WORD handle;
+LONG offset;
+WORD mode;
+{
+	return (_gemdos(0x42, offset, handle, mode));
+}
+
+/*
+ * Unused in the shipped game, but present: a Fseek in 128-byte units.
+ */
+WORD Fseek128(handle, position)
+WORD handle;
+UWORD position;
+{
+	LONG l;
+
+	l = position;
+	l = l << 7;
+	if (_gemdos(0x42, l, handle, 0) < 0L)
+		return (-1);
+	return (0);
+}

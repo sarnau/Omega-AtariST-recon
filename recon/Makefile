@@ -34,8 +34,9 @@ CGFLAGS = $(S) -p -b -r
 # Likewise, Origin's revision zeroed a data register with move #0 where the
 # kit's used clr -- 194 register clr's in the shipped library, none in the
 # original binary, and the reverse in COMMAND.PRG.
+OPTR    = -r
 OPTX    =
-OPTFLAGS = -r $(OPTX)
+OPTFLAGS = $(OPTR) $(OPTX)
 # -j and -q are ours too: as68's own binary has neither.  Collecting all four
 # revision flags here lets `compare` clear them in one place, so both sides of
 # that comparison run as the kit's revision -- the only way the kit's own
@@ -141,8 +142,9 @@ OSRC   := $(CURDIR)/omega
 OMEGA_OBJS = $(BUILD)/crunts1.o $(BUILD)/cmd2.o $(BUILD)/gemdos.o
 
 # OMEGA-only modules, written from Ghidra's typed decompilation.
+$(BUILD)/gemdos.o: ASFLAGS :=
+$(BUILD)/gemdos.o: OPTR :=
 $(BUILD)/gemdos.o: OPTX := -x
-$(BUILD)/gemdos.o: ASFLAGS := $(AS_J) $(AS_Q) $(AS_K)
 $(BUILD)/gemdos.o: $(OSRC)/gemdos.c | toolchain
 	@mkdir -p $(BUILD)
 	@$(CC) $< $(BUILD)
@@ -157,7 +159,7 @@ omega: $(OMEGA_OBJS)
 # tools match the originals, which is what it is for, not the reconstruction.
 # Sections where the two toolchains are expected to disagree.  Nothing, now:
 # the objects are identical.  Any entry appearing here again is a regression.
-KITREV := S= OPTX= CFLAGS= CGFLAGS= OPTFLAGS= AS_J= AS_Q= AS_K=
+KITREV := S= OPTR= OPTX= CFLAGS= CGFLAGS= OPTFLAGS= AS_J= AS_Q= AS_K=
 
 KNOWN_crunts1 :=
 KNOWN_cmd1    :=

@@ -280,7 +280,79 @@ of its 62 exact matches, which is precisely what the corpus is for. And the old
 `usesslot` machinery in c068 is gone, since nothing decides the slot per
 function any more.
 
-## What reconstructing the rest would take## What reconstructing the rest would take
+## The gemdos module: ten functions, 506 bytes, exact
+
+`omega/gemdos.c` now holds the whole run from `0x2f72c` to `0x2f926` and matches
+byte for byte: `Pterm`, `Fopen`, `Fcreate`, `Fread`, `Fwrite`, `Fclose`,
+`Fdelete`, `Frename`, `Fseek` and an unused 128-byte-unit `Fseek128`. Each was
+read off Ghidra's typed decompilation and checked against the disassembly for
+argument order and widths -- Ghidra prints the GEMDOS argument list in call
+order, which is the reverse of the push order, and its `lVar1` temporaries are
+not locals.
+
+`tools/omega_diff.py` was added for this: where `omega_verify.py` only says found
+or not found, it lines a module up at the offset it should occupy and names the
+first word that differs.
+
+### The older modules take a different flag set entirely
+
+Extending the module turned up two more per-module differences, both visible in
+`Fseek128`:
+
+- it ends `moveq #-1,%d0` / `clr.w %d0`, so as68's `-q` is off here -- the
+  moveq folding that `cmd1` and `cmd3` have to suppress is wanted;
+- `clr.w %d0` survives into a scratch register, so `optimize -r` is off too;
+- and `0x2f94c` reaches its neighbour with `bsr`, so `-j` is off as well.
+
+Put together with the slot and the `pea` fold, the picture is simple: **the
+older modules are the stock toolchain, and the newer ones carry every flag.**
+
+	older (slot-bearing)   optimize -x, and nothing else
+	newer                  c068/c168 -s -p -b -r, optimize -r, as68 -j -q -k
+
+That is what an upgraded compiler and a prebuilt runtime linked in unchanged
+would look like, and it means a new module's flags follow from which cluster it
+falls in.
+
+	726 of 199568 text bytes (0.36%), 13 of 1037 functions
+
+## What reconstructing the rest would take## The gemdos module: ten functions, 506 bytes, exact
+
+`omega/gemdos.c` now holds the whole run from `0x2f72c` to `0x2f926` and matches
+byte for byte: `Pterm`, `Fopen`, `Fcreate`, `Fread`, `Fwrite`, `Fclose`,
+`Fdelete`, `Frename`, `Fseek` and an unused 128-byte-unit `Fseek128`. Each was
+read off Ghidra's typed decompilation and checked against the disassembly for
+argument order and widths -- Ghidra prints the GEMDOS argument list in call
+order, which is the reverse of the push order, and its `lVar1` temporaries are
+not locals.
+
+`tools/omega_diff.py` was added for this: where `omega_verify.py` only says found
+or not found, it lines a module up at the offset it should occupy and names the
+first word that differs.
+
+### The older modules take a different flag set entirely
+
+Extending the module turned up two more per-module differences, both visible in
+`Fseek128`:
+
+- it ends `moveq #-1,%d0` / `clr.w %d0`, so as68's `-q` is off here -- the
+  moveq folding that `cmd1` and `cmd3` have to suppress is wanted;
+- `clr.w %d0` survives into a scratch register, so `optimize -r` is off too;
+- and `0x2f94c` reaches its neighbour with `bsr`, so `-j` is off as well.
+
+Put together with the slot and the `pea` fold, the picture is simple: **the
+older modules are the stock toolchain, and the newer ones carry every flag.**
+
+	older (slot-bearing)   optimize -x, and nothing else
+	newer                  c068/c168 -s -p -b -r, optimize -r, as68 -j -q -k
+
+That is what an upgraded compiler and a prebuilt runtime linked in unchanged
+would look like, and it means a new module's flags follow from which cluster it
+falls in.
+
+	726 of 199568 text bytes (0.36%), 13 of 1037 functions
+
+## What reconstructing the rest would take
 
 `COMMAND.PRG` is 532 bytes and ten functions, and reaching byte-identical text
 took the whole of this work: nine compiler flags, a 112-object regression
