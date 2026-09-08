@@ -65,7 +65,7 @@ def main(prg, outdir):
     funcs = boundaries(p)
     for f in funcs:
         body = disasm(text_bin, f['start'], f['end'])
-        with open(os.path.join(outdir, f"{f['name'].lstrip('_')}.s"), 'w') as fh:
+        with open(os.path.join(outdir, f"{f['name']}.s"), 'w') as fh:
             fh.write(f"* {f['name']}  text {f['start']:#x}-{f['end']:#x}"
                      f"  ({f['size']} bytes)\n{body}\n")
 

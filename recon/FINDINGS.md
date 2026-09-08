@@ -1,0 +1,68 @@
+# Reconstruction findings
+
+## Status
+
+| module | status |
+|---|---|
+| `crunts1.s` (`__start`, `_trap`, `_trap13`, `_trap14`) | byte-identical modulo relocation |
+| `_puts` | **byte-identical** |
+| `_PTPut` | byte-identical modulo relocation (only the unresolved `_trap` address differs) |
+| `_EndExt` | one real difference: `link a6,#0` vs `#-4` |
+| `__main`, `_doset`, `_main`, `__initar`, `_Load`, `_putchar` | size differs |
+
+## Toolchain facts established
+
+- Stage order (from the kit's `c.bat`): `cp68` -> `c068` -> `c168` -> `optimize` -> assembler.
+- `as68` requires comments in column 1; an indented `*` is the location counter.
+- `as68` ignores a `.w` suffix on branches. Word-displacement branches need the global
+  `-n` flag, so hand-written assembly assembles with `ASFLAGS=-n` while C modules must
+  not (their short branches have to stay short).
+- `as68` performs peephole work of its own: it turns `move #1,R0` into `moveq #1,d0`
+  and shortens `jsr` to `bsr.s` for backward references.
+- `optimize` performs the `mv2pea` fold; `-s` *disables* it in favour of an `adda.l`
+  improvement, so `-s` is not the default behaviour.
+- `c168` is faithful. Fed the original `ATOD.1`/`ATOD.2` intermediates it reproduces the
+  original `ATOD.S` exactly (the only diff is CRLF vs LF line endings).
+
+## Root blocker: c068 is a different revision
+
+`c068` assigns the stack frame layout and names local symbols, and the local copy is not
+the revision that built the reference files.
+
+Feeding the **original** `ATOD.I` to the local `c068` and comparing against the original
+`ATOD.1`:
+
+- without `-g`, the original emits `~~atod:`, `~num=8`, `~str=R13`, `~i=R7`, `~res=-4`,
+  `~base=-8`; the local one emits none of these.
+- with `-g`, the local one emits `~_EnD__=12` and an extra `~_lE40:` label that the
+  original does not have.
+
+`.2` is identical in both cases; only `.1` differs.
+
+This single difference explains both open problems:
+
+1. **Frame reserve.** The local `c068` reserves 4 bytes in every function's `link`. The
+   original reserves the slot only when it actually stores a *word*-sized argument there.
+   Target `_PTPut`/`_puts`/`_putchar` do use it (`link #-4`, and `_puts` is byte-identical
+   as a result); target `_EndExt`, `__main` and `_main` do not (`link #0`), because their
+   call arguments are longs pushed with `pea`. The local compiler uses the slot for longs
+   too, which is why `_main` diverges.
+2. **Symbol naming.** COMMAND.PRG's symbol table contains `~puts` x5, `~PTPut` x3,
+   `~putchar` x2, `~_PSPVal` x2 -- one per control-flow point, all named after the
+   enclosing function. The local `c068` produces `L%d` (no `-g`) or `~~name`/`~_lE%d`
+   (with `-g`). Neither shape matches.
+
+## Compiler copies available locally are all the same build
+
+`comparison/ALCYON`, `Compiler/Alcyon/alcyon2` and `Compiler/ATARI_DK/DISK_1/COMPILER`
+hold byte-identical `C068.PRG` / `C168.PRG` / `CP68.PRG` (matching MD5s), so there is no
+alternative revision on hand to try.
+
+Note also that the kit's `c.bat` assembles with `mac -6` (MAC.PRG), not `as68`. MAC.PRG is
+present in `ATARI_DK/DISK_1/COMPILER` but has no native build, so its behaviour is untested.
+
+## Consequence
+
+Byte-identity for the whole file is not reachable with the toolchain as it stands. What is
+reachable today is byte-identity for functions whose frame layout happens to coincide --
+already demonstrated by `_puts`, `_PTPut` and the entire assembly runtime.

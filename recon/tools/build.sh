@@ -19,7 +19,7 @@ case "$cmd" in
 cc)
     src=$1; base=${src%.c}
     "$BIN/cp68" -I "$INC" "$src" "$base.i"
-    "$BIN/c068" "$base.i" "$base.1" "$base.2" "$base.3" -f
+    "$BIN/c068" "$base.i" "$base.1" "$base.2" "$base.3" ${CFLAGS:-}
     "$BIN/c168" "$base.1" "$base.2" "$base.s"
     [ "${OPTIMIZE:-1}" = 0 ] || "$BIN/optimize" "$base.s" >/dev/null
     "$BIN/as68" -u "$base.s"
