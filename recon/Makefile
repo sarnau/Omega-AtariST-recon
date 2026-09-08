@@ -31,7 +31,8 @@ else
 endif
 
 HEADERS = $(SRC)/osbind.h $(SRC)/basepage.h
-OBJS    = $(BUILD)/crunts1.o $(BUILD)/cmd1.o $(BUILD)/cmd2.o
+OBJS    = $(BUILD)/crunts1.o $(BUILD)/cmd1.o $(BUILD)/initar.o \
+          $(BUILD)/cmd3.o $(BUILD)/cmd2.o
 GROUND  = $(BUILD)/target/manifest.json
 
 TOOLSRC   := $(ALCYON)/src
@@ -71,6 +72,19 @@ $(BUILD)/cmd1.o: $(SRC)/cmd1.c $(HEADERS) | toolchain
 	@mkdir -p $(BUILD)
 	@$(CC) $< $(BUILD)
 
+# __initar is a bare rts in the original, which no C function produces.  Its own
+# module is also what places it between _main and _Load.
+$(BUILD)/initar.o: ASFLAGS := -n
+$(BUILD)/initar.o: $(SRC)/initar.s | toolchain
+	@mkdir -p $(BUILD)
+	@$(CC) $< $(BUILD)
+
+# The loader.  -n for the same reason as cmd1: Load's recursive call is a jsr.
+$(BUILD)/cmd3.o: ASFLAGS := -n
+$(BUILD)/cmd3.o: $(SRC)/cmd3.c $(HEADERS) | toolchain
+	@mkdir -p $(BUILD)
+	@$(CC) $< $(BUILD)
+
 # No -n: this is the module whose two calls to PTPut are bsr.s in the original.
 $(BUILD)/cmd2.o: $(SRC)/cmd2.c $(SRC)/osbind.h | toolchain
 	@mkdir -p $(BUILD)
@@ -82,7 +96,7 @@ $(BUILD)/cmd2.o: $(SRC)/cmd2.c $(SRC)/osbind.h | toolchain
 # which overshoots -- see MISMATCHES.md.
 $(BUILD)/command.prg: $(OBJS)
 	@cd $(BUILD) && $(ALCYON)/bin/link68 "[SYMBOLS]" command.68k = \
-	    crunts1.o,cmd1.o,cmd2.o >/dev/null
+	    crunts1.o,cmd1.o,initar.o,cmd3.o,cmd2.o >/dev/null
 	@cd $(BUILD) && $(ALCYON)/bin/relmod command.68k command.prg >/dev/null
 
 verify: $(GROUND) $(OBJS) $(BUILD)/command.prg

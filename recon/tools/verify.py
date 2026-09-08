@@ -17,17 +17,18 @@ import json, pathlib, re, struct, sys
 # Everything non-zero here is accounted for in MISMATCHES.md.
 BASELINE = {
     "_ASM_":     (0, 17),   # relocation only
-    "_EndExt":   (+4, 0),   # bra not shortened, a consequence of as68 -n
+    "_EndExt":   (0,  2),   # relocation only
     "__main":    (0,  1),   # relocation only
-    "_doset":    (+4, 0),   # same bra
+    "_doset":    (0,  0),   # exact
     "_main":     (0, 16),   # structurally exact; add-before-push, plus relocation
-    "__initar":  (+6, 0),   # cannot be expressed in C
+    "__initar":  (0,  0),   # its own assembly module
     "_Load":     (-2, 0),   # 32 bytes of locals not yet reconstructed
     "_PTPut":    (0,  2),   # relocation only
     "_puts":     (0,  0),   # exact
     "_putchar":  (0,  0),   # exact
 }
-C_MODULE_BYTES = 426        # target is 416; see MISMATCHES.md
+C_MODULE_BYTES = 412        # target region is 416: 2 bytes of module
+                            # padding, and _Load is still 2 short
 ASM_MODULE_BYTES = 116      # target text 0x00..0x74
 LABEL = re.compile(r"L\d+$")
 
@@ -65,7 +66,7 @@ def main(build):
            json.loads((build / "target/manifest.json").read_text())["functions"]}
 
     got, cbytes = {}, 0
-    for mod in ("cmd1.o", "cmd2.o"):
+    for mod in ("cmd1.o", "initar.o", "cmd3.o", "cmd2.o"):
         fs, tl = functions(build / mod)
         got.update(fs); cbytes += tl
     _, abytes = functions(build / "crunts1.o")

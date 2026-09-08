@@ -378,3 +378,45 @@ difference in this `c168` revision, after the argument slot, the literal alignme
 absent `pea`.
 
 The whole-file figure is unchanged at 37%, since none of this alters sizes.
+
+## __initar and the bra, both fixed
+
+**`__initar`** is now byte-identical. It could never come from C -- `c168` always emits a
+frame, so an empty function is `link`/`unlk`/`rts`, eight bytes against the original's two.
+It is hand-written assembly in `command/initar.s`, and giving it its own module is also what
+places it between `_main` and `_Load`, which is where the original has it. That forced the
+split of the old `cmd1.c` into `cmd1.c` (glue and entry point) and `cmd3.c` (the loader),
+linked as `crunts1, cmd1, initar, cmd3, cmd2`.
+
+**The `bra`** was two separate faults, not one.
+
+- `_EndExt` really was a redundant `bra Lx` immediately followed by `Lx:`. Assembling
+  without `-n` elides it, but `-n` is needed for the `jsr` encodings, so the removal went
+  into the optimizer as a new `nextbra()` pass. `_EndExt` is now the right size, differing
+  only in its relocated address.
+- `_doset` was **not** a `bra` at all, despite my having said so. It was `move.l #$0,(R8)`,
+  six bytes, where the original has `clr.l (a0)`, two. A second new pass, `mvi2clr()`,
+  converts `move.x #0,<memory>` into `clr.x`. It deliberately leaves data-register
+  destinations alone, because the original keeps `move.w #0,d0` in `_Load` while using
+  `clr.w -(sp)` for a pushed zero. **`_doset` is now byte-identical.**
+
+Four functions are now byte-identical: `_doset`, `__initar`, `_puts`, `_putchar`. The file
+went from 37% to **49%**, and text from 384 differing bytes to 244.
+
+### What still holds `_Load` back
+
+Its remaining differences are all visible now:
+
+- `link #-32` against our `#-4`: the 32 bytes of locals still not reconstructed. A source
+  gap, not a compiler one.
+- `lea 8(a6),a0` + `move.l a0,d0` against our `move.l a6,d0` + `addq.l #8,d0` -- different
+  instruction selection for the same address, and two bytes shorter, which is the whole of
+  the size difference.
+- `bles`/`bges`/`bras` against our `blew`/`bgew`/`braw`. This is `-n`, which we need to stop
+  as68 turning `jsr` into `bsr`, and which also forces every conditional branch to word
+  size. Fixing it properly means changing as68 to separate the two behaviours, and then
+  making `c168` emit `bsr` for calls to static functions so that `_puts` and `_putchar` keep
+  the two short calls the original has.
+- `move.w #0,d0` against our `clr.w %d0`: `c168` emits `clr` where the original emitted a
+  move. A fifth difference in this revision, and not caused by the new passes -- they skip
+  register destinations precisely so as not to introduce it.
