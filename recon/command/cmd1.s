@@ -5,7 +5,7 @@
 _EndExt:
 ~~EndExt:
 link R14,#-4
-*line 15
+*line 16
 move.l __endgbl,R0
 bra L1
 L1:unlk R14
@@ -15,7 +15,7 @@ rts
 __main:
 ~~_main:
 link R14,#-4
-*line 20
+*line 21
 jsr _main
 L2:unlk R14
 rts
@@ -25,9 +25,9 @@ _doset:
 ~~doset:
 link R14,#-8
 ~p=-4
-*line 27
-move.l #$420,-4(R14)
 *line 28
+move.l #$420,-4(R14)
+*line 29
 move.l -4(R14),R8
 move.l #$0,(R8)
 L3:unlk R14
@@ -37,15 +37,15 @@ rts
 _main:
 ~~main:
 link R14,#-4
-*line 33
+*line 34
 move.l #L5,(sp)
 jsr _puts
-*line 34
+*line 35
 move.l #_doset,(sp)
 move #38,-(sp)
 jsr _trap14
 addq.l #2,sp
-*line 35
+*line 36
 move.l #L6,(sp)
 jsr _EndExt
 move.l R0,-(sp)
@@ -68,20 +68,20 @@ _Load:
 ~endadr=8
 ~filename=12
 link R14,#-4
-*line 46
 *line 47
+*line 48
 move.l R14,R0
 add.l #8,R0
 cmp.l 8(R14),R0
 ble L9
-*line 47
+*line 48
 move.l 12(R14),(sp)
 move.l 8(R14),-(sp)
 jsr _Load
 addq.l #4,sp
 L9:
-*line 48
-*line 48
+*line 49
+*line 49
 move.l 8(R14),R0
 sub.l __PSPVal,R0
 move.l R0,(sp)
@@ -92,16 +92,16 @@ jsr _trap
 addq.l #8,sp
 tst.l R0
 bge L10
-*line 49
+*line 50
 move.l #L11,(sp)
 jsr _puts
-*line 50
+*line 51
 clr R0
 bra L8
-*line 51
+*line 52
 L10:
-*line 52
-*line 52
+*line 53
+*line 53
 move.l __PSPVal,R8
 move.l 44(R8),(sp)
 move.l #L12,-(sp)
@@ -112,22 +112,22 @@ jsr _trap
 adda.w #12,sp
 tst.l R0
 bge L13
-*line 53
+*line 54
 move.l #L14,(sp)
 jsr _puts
-*line 54
+*line 55
 clr R0
 bra L8
-*line 55
-L13:
 *line 56
+L13:
+*line 57
 move.l #L15,(sp)
 jsr _puts
 L18:
-*line 57
+*line 58
 L17:bra L18
 L16:
-*line 59
+*line 60
 clr (sp)
 move #76,-(sp)
 jsr _trap

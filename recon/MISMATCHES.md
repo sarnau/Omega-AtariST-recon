@@ -158,3 +158,29 @@ defined alongside the rest.
 There is no basepage structure anywhere in the kit's headers, so the environment pointer
 stays as `((long *)_PSPVal)[11]` -- offset 44 -- which is what the original source would
 have had to write too.
+
+## BASEPAGE.H
+
+Alcyon does ship one, with its CP/M-68K clib: `struct b_page` -- ltpa, htpa, lcode,
+codelen, ldata, datalen, lbss, bsslen, freelen, a 20-byte reserved area, two FCBs, and
+`buff[128]` for the command tail. That is exactly the layout `crunts1.s` walks: `$18` is
+`lbss`, `$1c` is `bsslen`, `$80` is `buff`.
+
+It does not cover what COMMAND.PRG needs, though. TOS repurposes the reserved area, and the
+environment pointer at offset 44 falls inside it. `recon/command/basepage.h` therefore
+follows the CP/M structure with the Atari tail filled in, so `_Load` reads
+
+	Pexec(0, filename, " ", ((struct b_page *)_PSPVal)->p_env)
+
+instead of indexing a `long *` by 11. Rebuilt byte-for-byte identical.
+
+No basepage header ships with the ST kit itself -- `apstart.s` and `gemstart.s` just use raw
+offsets with comments.
+
+## A trap when writing headers for this compiler
+
+The 1984 preprocessor takes `*/` literally wherever it appears. A comment containing
+`char*/long` ends there, and everything after it is parsed as code -- which surfaced as a
+cascade of unrelated errors ("old fashion initialization", "string cannot cross line" on an
+apostrophe, "undefined label" for ordinary comment words) pointing at lines that looked
+fine. Worth remembering for OMEGA, where the reconstruction will carry a lot of prose.

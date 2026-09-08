@@ -6,6 +6,7 @@
  * explains.
  */
 #include "osbind.h"
+#include "basepage.h"
 
 extern long _PSPVal;			/* basepage, set by crunts1.s */
 extern long _endgbl;			/* end of BSS, set by crunts1.s */
@@ -49,7 +50,7 @@ char *filename;
 		puts("Can't free memory\n");
 		return (0);
 	}
-	if (Pexec(0, filename, " ", ((long *)_PSPVal)[11]) < 0L) {
+	if (Pexec(0, filename, " ", ((struct b_page *)_PSPVal)->p_env) < 0L) {
 		puts("Unable to exec\n");
 		return (0);
 	}
