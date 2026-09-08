@@ -300,3 +300,46 @@ already aligns initializers, but the binary does not prove what Origin's `c068` 
 `make compare` records the consequence. The native chain now deliberately differs from the
 shipped `C068.PRG` in `cmd1.o`'s text, data and symbols, and those sections are listed as
 expected so the check stays meaningful for everything else.
+
+## The frame reserve, changed in both passes
+
+`c068` decides the frame size and `c168` decides whether to use the `(sp)` slot, so matching
+the original needed a coordinated change.
+
+- `parser/icode.c`, `outbexit()`: `nlocs += 4` now happens only when a call in the function
+  actually needs the slot, tracked by a new `usesslot` flag set in `tree.c` and reset per
+  function in `decl.c`.
+- `cgen/codegen.c`, `dofarg()`: the slot now holds only a **word-sized** deepest argument;
+  anything else is pushed, as the original does.
+
+The mechanism, for the record: when a function has register variables the prologue's `movem`
+saves one register more than the epilogue restores, and the epilogue drops it with
+`tst.l (sp)+`. That extra 4 bytes *is* the argument slot -- which explains the odd
+save/restore mask asymmetry seen in OMEGA's library routines. With no register variables
+there is no `movem`, so the slot has to come out of the frame instead.
+
+**Result: `_main` is now the correct 68 bytes**, its `link a6,#0` matches the original, and
+all three argument-cleanup sizes (`addq #4`, `#6`, `#8`) match. `_Load` moved from 180 to
+188 against a target of 190.
+
+### But the file percentage went down, 40% to 37%
+
+The size errors that remain no longer cancel. Previously the C modules totalled exactly 416
+bytes by luck -- `_main` was 2 short and `_Load` 10 short, offsetting `__initar` being 6
+long and two functions 4 long. Now that `_main` and `_Load` are nearly right, the total is
+426, so everything downstream is displaced and more bytes differ.
+
+Per function the reconstruction is closer: six functions now have the correct size against
+five before. By whole-file bytes it is worse. Both statements are true, and the aggregate
+metric was flattering an accident.
+
+### Two corrections this turned up
+
+- **The reserve never affected `_EndExt` or `_doset`'s size.** A `link` is four bytes
+  whatever its displacement. Their `+4` is the unshortened `bra`, a consequence of
+  assembling that module with `-n`, and is unrelated to the frame.
+- **`pea` does not come from the optimizer.** It reports zero immediate-to-`pea`
+  conversions, and the generated assembly contains none. The original's `pea 0x220` was
+  emitted by `c168` directly for an address constant, where ours emits
+  `move.l #label,-(sp)`. That is a third `c168` difference, and closing it would likely make
+  `_main` exact.

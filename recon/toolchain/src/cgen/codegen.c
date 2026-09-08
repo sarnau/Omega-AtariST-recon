@@ -674,8 +674,10 @@ PP(struct tnode *tp;)						/* pointer to expression tree */
 	if (tp->t_op == SYMBOL && tp->t_sc == STRUCT)
 	{
 		error(_("structure operation not implemented"));
-	} else if (stacksize)
+	} else if (stacksize || cdsize(tp) != 2)
 	{
+		/* the (sp) slot holds only a word-sized deepest argument; anything
+		   else is pushed, as in the original compiler */
 		codegen(tp, FORSTACK, 0);
 		nb = cdsize(tp);
 	} else
