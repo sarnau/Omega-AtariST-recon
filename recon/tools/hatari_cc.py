@@ -37,6 +37,8 @@ def main(src, outdir=None):
         for extra in ("AS68INIT", "AS68SYMB.DAT"):
             shutil.copy(DK / extra, work / extra)
         shutil.copy(src, work / f"{base}.C")
+        for h in src.parent.glob("*.h"):          # headers cp68 will #include
+            shutil.copy(h, work / h.name.upper())
 
         server.start()
         for prog, args in (

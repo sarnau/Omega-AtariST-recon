@@ -128,3 +128,33 @@ Either setting costs a little:
 The tree keeps the `-n` build, since it matches the target's total exactly and gets three of
 the four function sizes closer. For OMEGA the branch-width behaviour matters far more than
 the call encoding, so that choice should be revisited per module.
+
+# Using the developer kit's headers
+
+The kit's `OSBIND.H` reaches the OS through `gemdos()`, `bios()` and `xbios()`, declared
+`extern long`. COMMAND.PRG calls `_trap`, `_trap13` and `_trap14` instead -- the same three
+wrappers under different names, matching `crunts1.s` -- so Origin used a renamed variant of
+that header. `recon/command/osbind.h` reconstructs it with just the bindings COMMAND.PRG
+uses.
+
+The sources now read as period code: `Cconout('\r')`, `Mshrink(0, _PSPVal, ...)`,
+`Pexec(0, filename, " ", ...)`, `Pterm(0)`, `Supexec(doset)`.
+
+Rebuilding through the macros produced **byte-for-byte identical objects**, which is a
+useful independent check: the macro expansions match the calls that had been decoded by hand
+from the disassembly.
+
+Two things the header settles that had been inferred from the binary alone:
+
+- **The `long` return type.** The kit declares these `extern long`, matching the `tst.l`
+  seen in `_Load`. Declaring them `int` produces `tst.w`.
+- **`Mshrink`'s leading zero.** The kit's own comment on that macro is
+  "NOTE:Null parameter added", explaining the `clr.w -(sp)` in the target that sits between
+  the address and the function number.
+
+`Supexec` is not in this revision of the header (it is XBIOS 38, added later), so it is
+defined alongside the rest.
+
+There is no basepage structure anywhere in the kit's headers, so the environment pointer
+stays as `((long *)_PSPVal)[11]` -- offset 44 -- which is what the original source would
+have had to write too.
