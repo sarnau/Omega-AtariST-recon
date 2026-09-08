@@ -66,3 +66,45 @@ present in `ATARI_DK/DISK_1/COMPILER` but has no native build, so its behaviour 
 Byte-identity for the whole file is not reachable with the toolchain as it stands. What is
 reachable today is byte-identity for functions whose frame layout happens to coincide --
 already demonstrated by `_puts`, `_PTPut` and the entire assembly runtime.
+
+## Attempt to build the authentic c068 (unsuccessful)
+
+`src/orig/parser` is a genuinely different source tree from `src/parser` -- every `.c`
+file differs -- and it is the one documented to compile to a binary identical to the
+developer kit's `C068.PRG`. It does build natively on arm64 with these flags:
+
+```
+make CPPFLAGS="-I ../hostinc -include compiler.h -include sys/types.h \
+      -include unistd.h -include stdlib.h -include string.h -include stdarg.h \
+      -Dsighandler_t=sig_t" \
+     CFLAGS="-w -Wno-error=implicit-function-declaration \
+      -Wno-error=int-conversion -Wno-error=incompatible-pointer-types"
+```
+
+Notes on getting that far: the target `include/stdio.h` must be kept off the include
+path (under `__GNUC__` it declares `extern FILE *stderr`, which has no host definition),
+`compiler.h` must be force-included because it was previously reached only via those
+target headers, and `hostinc/stdarg.h` -- not `varargs.h` -- provides ANSI-compatible
+`_va_alist`/`_va_dcl` macros that coexist with the prototypes in `parser.h`.
+
+**The resulting binary parses correctly but segfaults before writing its output.** It
+emits exactly the same diagnostics as the reference compiler on `ATOD.I`, then dies with
+a null `FILE *` inside stdio.
+
+Cause: the `orig` sources are built around their own "klib" I/O layer, which uses the
+target's `struct _iobuf` rather than the host's `FILE`. That layer lives in
+`src/orig/libsrc`, which is the *target* C library -- it includes 68000 assembly
+(`crt0.S`, `aldiv.S`, `almul.S`) and cannot be linked on arm64. Porting the I/O layer to
+the host is exactly the work th-otto did in the modified tree, and that port is what
+changed the observable behaviour, so redoing it would defeat the purpose.
+
+## Emulation is not currently available either
+
+`/Applications/Hatari.app` is a 936-byte macOS alias file, not an application, and no
+`hatari` binary is installed (Homebrew has only a stale formula lock). So the authentic
+`C068.PRG`, `C168.PRG` and `MAC.PRG` cannot be run at present.
+
+Installing Hatari would unblock this without needing an MCP server: it can mount a host
+directory as a GEMDOS drive and auto-start a program, which is enough to drive the
+original compiler from a script. It would also make `MAC.PRG` testable -- the kit's own
+`c.bat` assembles with `mac -6`, not `as68`, and that path is currently untested.
