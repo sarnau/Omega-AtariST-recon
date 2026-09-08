@@ -218,3 +218,51 @@ repository.
 by a compiler that emits `bsr` for a known-local function, which would make `PTPut` static -
 but that was tested and not confirmed, so marking it `MLOCAL` would encode an unverified
 hypothesis in the source.
+
+# Whole-file status
+
+`make` now links the modules and compares the result with the original, which is the
+actual goal and should have been measured much earlier -- the per-function table above
+describes code shape, not the file.
+
+    region    orig  built  differing
+    header      28     28    3
+    text       532    532  348
+    data       104    104   49
+    sym        378    210  285
+    reloc       38     38    8
+    TOTAL     1080    912  693   ->  35% reproduced
+
+## The symbol table: partly recovered
+
+`link68` was stripping it. The linker takes `[SYMBOLS]`, which brings back all 15 global
+symbols -- 210 of the 378 bytes -- and the count matches the original's exactly.
+
+`[SYMBOLS,LOCALS]` does not finish the job: it emits 476 bytes against the original's 378,
+because this `c068` revision produces 19 `~` locals where the original has 12. Same root
+cause as everything else.
+
+Two further differences remain in the entries that are present:
+
+- **Values are shifted.** `_Load` sits at `0xf8` instead of `0xec`, `__main` at `0x86`
+  instead of `0x82`, and so on -- the cascade from `_EndExt` being 4 bytes too long.
+- **A type bit differs.** The original sets `0x0001` on `__start`, `_trap`, `_trap13`,
+  `_trap14`, `__PSPVal`, `__endgbl`, `_PTPut` and `_putchar`, and leaves it clear on
+  `_EndExt`, `__main`, `_doset`, `_main`, `__initar`, `_Load` and `_puts`. Ours are all
+  clear. This is the `0xa200` versus `0xa201` distinction noticed when the symbol table
+  was first dumped; it is now pinned to a specific set of symbols but its meaning is still
+  unknown, and it does not follow module boundaries -- `_puts` is clear while `_PTPut` and
+  `_putchar`, in the same module, are set.
+
+## The data padding: not fixable from source
+
+The original pads `"Can't free memory\n"` (19 bytes, so it ends odd) to an even boundary
+before `" "`. Every literal in the original lands on an even address, and the segment adds
+up as 12 + 10 + 19 + **1** + 2 + 16 + 32 = 92. Ours is 12 + 10 + 19 + 2 + 16 + 32 = 91 with
+a single pad byte at the end, so the totals agree but everything after the third string is
+off by one, costing 49 bytes.
+
+This cannot be fixed in the C. `c168` emits the literals as consecutive `.dc.b` directives
+with no `.even` between them, and the emulated and native builds produce byte-identical
+data, so the alignment is not something the source or the assembler flags control. It is
+another difference in the revision Origin used.

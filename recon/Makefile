@@ -76,7 +76,16 @@ $(BUILD)/cmd2.o: $(SRC)/cmd2.c $(SRC)/osbind.h | toolchain
 	@mkdir -p $(BUILD)
 	@$(CC) $< $(BUILD)
 
-verify: $(GROUND) $(OBJS)
+# Link the modules into a GEMDOS executable.  SYMBOLS keeps the symbol table,
+# which is 378 of the original's 1080 bytes.  LOCALS would also emit the "~"
+# locals, but this c068 revision produces 19 of them where the original has 12,
+# which overshoots -- see MISMATCHES.md.
+$(BUILD)/command.prg: $(OBJS)
+	@cd $(BUILD) && $(ALCYON)/bin/link68 "[SYMBOLS]" command.68k = \
+	    crunts1.o,cmd1.o,cmd2.o >/dev/null
+	@cd $(BUILD) && $(ALCYON)/bin/relmod command.68k command.prg >/dev/null
+
+verify: $(GROUND) $(OBJS) $(BUILD)/command.prg
 	@python3 $(TOOLS)/verify.py $(BUILD)
 
 # Build the same sources with both toolchains and compare the objects.

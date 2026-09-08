@@ -32,6 +32,15 @@ ASM_MODULE_BYTES = 116      # target text 0x00..0x74
 LABEL = re.compile(r"L\d+$")
 
 
+def regions(p):
+    d = pathlib.Path(p).read_bytes()
+    _, tl, dl, bl, syl = struct.unpack(">HIIII", d[:18])
+    o = 28
+    return {"header": d[:28], "text": d[o:o + tl], "data": d[o + tl:o + tl + dl],
+            "sym": d[o + tl + dl:o + tl + dl + syl],
+            "reloc": d[o + tl + dl + syl:]}
+
+
 def functions(obj):
     o = obj.read_bytes()
     _, tl, dl, bl, syl = struct.unpack(">HIIII", o[:18])
@@ -98,6 +107,24 @@ def main(build):
         bad.append(f"C modules total {cbytes} bytes, expected {C_MODULE_BYTES}")
     exact = sum(1 for r in rows if "BYTE-IDENTICAL" in r)
     print(f"\n  {exact} byte-identical, C modules {cbytes}/{C_MODULE_BYTES} bytes")
+
+    prg = build / "command.prg"
+    if prg.exists():
+        orig = pathlib.Path(__file__).parent.parent.parent / \
+               "Omega Game Code/AUTO/COMMAND.PRG"
+        print("\n  whole file, against the original:")
+        print(f"    {'region':<8} {'orig':>5} {'built':>6}  differing")
+        total = 0
+        A, B = regions(orig), regions(prg)
+        for k in ("header", "text", "data", "sym", "reloc"):
+            o, x = A[k], B[k]
+            n = sum(1 for i in range(min(len(o), len(x))) if o[i] != x[i]) \
+                + abs(len(o) - len(x))
+            total += n
+            print(f"    {k:<8} {len(o):>5} {len(x):>6}  {n}")
+        size = sum(len(v) for v in A.values())
+        print(f"    {'TOTAL':<8} {size:>5} {sum(len(v) for v in B.values()):>6}  "
+              f"{total}  ->  {100 * (size - total) // size}% reproduced")
     if bad:
         print("\nREGRESSION:")
         for b in bad:
