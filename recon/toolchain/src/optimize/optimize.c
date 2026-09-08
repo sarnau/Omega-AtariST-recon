@@ -49,7 +49,6 @@ static int adda_total;
 static int ipea_total;
 static int izero_total;
 static int nbra_total;
-static int rclr_total;
 
 static long size;
 static char *in_buff;
@@ -990,73 +989,6 @@ static VOID clrop(NOTHING)
  *     clr.x <memory>
  * A data register destination is left alone, as the original does.
  */
-/*
- * change
- *     clr.x Rn        (a data register)
- * into
- *     move.x #0,Rn
- * The original uses clr for memory and a move for a register; mvi2clr()
- * handles the memory direction.
- */
-static VOID clr2mvi(NOTHING)
-{
-	register long in_ind;
-	register long out_ind;
-	long i;
-	long j;
-	char sfx;
-
-	in_ind = 0;
-	out_ind = 0;
-	while (in_ind < size)
-	{
-		while (in_buff[in_ind] != 'c' && in_ind < size)
-		{
-			COPYC();
-		}
-		if ((in_buff + in_ind)[0] == 'c' &&
-			(in_buff + in_ind)[1] == 'l' &&
-			(in_buff + in_ind)[2] == 'r')
-		{
-			i = in_ind + 3;
-			sfx = '\0';
-			if ((i + in_buff)[0] == '.')
-			{
-				sfx = (i + in_buff)[1];
-				i += 2;
-			}
-			if ((i + in_buff)[0] == ' ' && (i + in_buff)[1] == 'R' &&
-				(i + in_buff)[2] >= '0' && (i + in_buff)[2] <= '7' &&
-				ISNL((i + in_buff)[3]))
-			{
-				ADDC('m');
-				ADDC('o');
-				ADDC('v');
-				ADDC('e');
-				if (sfx)
-				{
-					ADDC('.');
-					ADDC(sfx);
-				}
-				ADDC(' ');
-				ADDC('#');
-				ADDC('0');
-				ADDC(',');
-				ADDC('R');
-				ADDC((i + in_buff)[2]);
-				ADDC('\n');
-				++rclr_total;
-				in_ind = i + 4;
-				continue;
-			}
-		}
-		COPYC();
-	}
-
-	size = out_ind - 1;
-}
-
-
 static VOID mvi2clr(NOTHING)
 {
 	register long in_ind;
@@ -1777,9 +1709,6 @@ static VOID do_optimize(NOTHING)
 	mvi2clr();
 	SWAP();
 
-	clr2mvi();
-	SWAP();
-
 	nextbra();
 	SWAP();
 
@@ -2037,7 +1966,6 @@ PP(register char **argv;)
 		printf(_("%6d Total adda.l's improved (2 bytes)\n"), adda_total);
 		printf(_("%6d Total immediate pushes made pea's\n"), ipea_total);
 		printf(_("%6d Total move #0's made clr's\n"), izero_total);
-		printf(_("%6d Total register clr's made move #0's\n"), rclr_total);
 		printf(_("%6d Total branches to the next label removed\n"), nbra_total);
 	}
 	
