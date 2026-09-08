@@ -490,3 +490,38 @@ What is left in `_Load` is instruction selection only, at equal size:
 - the loop sequence above
 - `link #-32` against `#-4`, the 32 bytes of locals still not reconstructed, which changes
   the displacement but not the size
+
+## lea: stack cleanup fixed, address-of-parameter not
+
+Two separate `lea` differences, with very different costs.
+
+**Stack cleanup, fixed.** `popstack()` in `cgen/util.c` emitted `addq.l` up to 8 bytes and
+`adda.l` beyond, which as68 then narrowed to `adda.w`. The original agrees on `addq` for
+8 and under -- `_main` has `addq #4`, `#6`, `#8` -- but uses `lea` past that. One line:
+
+	else if (nb > 0)
+		oprintf("lea %d(sp),sp\n", nb);
+
+`_Load`'s two cleanups, of 12 and 16 bytes, now match the original exactly.
+
+**Address of a parameter, not fixed.** The original forms `&endadr` as
+`lea 8(a6),a0` then `move.l a0,d0`; ours is `move.l a6,d0` then `addq.l #8,d0`, two bytes
+shorter. That sequence does not come from `codegen.c` -- its `ADDR` case only handles a
+special condition -- but from the table-driven skeletons in `cskels.c`, 2100 lines of
+encoded templates. Those tables already emit `lea` in several places, so the capability
+exists, unlike `pea`; what is needed is selecting it for `ADDR` of a frame object with a
+register cookie.
+
+An optimizer peephole is not a safe substitute here. The original's sequence uses `a0` as a
+scratch, and a text pass cannot know whether `a0` is live.
+
+### Why the byte count did not move
+
+`_Load` still reports 147 differing bytes despite being the right size and gaining two
+correct instructions. Almost all of those bytes are *correct code at the wrong offset*: the
+address-of-parameter sequence is two bytes short, so everything from there to the loop is
+displaced by two, and a compensating two bytes later brings the total back to 190.
+
+That single two-byte difference is worth most of `_Load`. Closing it would collapse its 147
+differing bytes to roughly the relocation count, which is around 140 of the file's remaining
+483.

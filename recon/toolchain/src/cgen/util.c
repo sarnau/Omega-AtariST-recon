@@ -614,5 +614,5 @@ VOID popstack(P(int) nb)
 	if (nb > 0 && nb <= 8)
 		oprintf("addq.l #%d,sp\n", nb);
 	else if (nb > 0)
-		oprintf("adda.l #%d,sp\n", nb);
+		oprintf("lea %d(sp),sp\n", nb);	/* the original uses lea past 8 */
 }
