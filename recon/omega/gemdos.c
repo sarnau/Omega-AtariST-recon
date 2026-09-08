@@ -20,11 +20,23 @@ UWORD retcode;
 }
 
 /*
- * Fopen is left out of this module deliberately.  Its frame is link #-84 --
- * eighty bytes of name[] plus the four-byte argument slot -- and it delivers
- * all three of its calls through that slot.  Our c068 will not reserve one for
- * a frame that has locals, so we produce eighty bytes of locals and no slot
- * and push instead.  That is the last unresolved flag; see OMEGA.md.  Ghidra's
- * lVar1 there is a decompiler temporary, not a local: the original returns the
- * _gemdos result directly, which is why its frame is 84 and not 88.
+ * Fopen belongs here, immediately after Pterm at 0x2f744, and its source is
+ * known -- Ghidra's lVar1 is a decompiler temporary rather than a local, so the
+ * original returns the _gemdos result directly and its frame is 84, not 88:
+ *
+ *	WORD Fopen(fname, mode)
+ *	BYTE *fname;
+ *	WORD mode;
+ *	{
+ *		BYTE name[80];
+ *
+ *		strcpy(name, fname);
+ *		strupper(name);
+ *		return ((WORD) _gemdos(0x3d, name, mode));
+ *	}
+ *
+ * It is left out because we cannot yet compile it correctly.  Its 84 bytes are
+ * 80 of name[] plus the 4-byte argument slot, and all three calls go through
+ * that slot; our c068 refuses a slot to any frame with locals and pushes
+ * instead.  Reinstate it when that condition is settled -- see OMEGA.md.
  */

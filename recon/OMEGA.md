@@ -248,9 +248,34 @@ unresolved condition exactly:
 	ours       link #-84   80 bytes of locals and no slot, everything pushed
 
 Our c068 refuses a slot to a frame that has locals. `Fopen` has 80 bytes of them
-and a slot; `COMMAND.PRG`'s `_Load` has 32 and none. Both are now compilable, so
-the two halves of the contradiction can be tested against each other directly
-rather than argued from disassembly.
+and a slot; `COMMAND.PRG`'s `_Load` has 32 and none.
+
+### What compiling both establishes
+
+Dropping the `!nlocs` condition and giving `_Load` 28 bytes of pad rather than 32
+brings it out at the **right size with only two differing bytes in the whole
+program**, both in one place: `Pterm(0)`, where the original pushes the zero
+with `clr.w -(sp)` and we write it into the slot. So `_Load` really does carry a
+slot, its pad is 28 bytes, and the frame half of the rule is `usesslot` with no
+`!nlocs` -- which is also what OMEGA says, with 14 frames carrying locals and a
+slot.
+
+The obvious fix for the residue does not work. OMEGA pushes a zero argument 759
+times against 5 slot writes, but making c168 push zero constants costs `_Load`
+eight bytes rather than two: other calls change with it. So the exception is not
+simply "a zero is pushed".
+
+Nor is the frame condition simply `usesslot`: `_Load` pushes *every* argument,
+including non-zero ones like `filename`, while `Fopen` slots every one. Under
+`usesslot` alone `_Load` would slot `filename` too.
+
+Two features distinguish them that nothing so far has tested: `_Load` is
+recursive, and it takes the address of a **parameter** where `Fopen` takes the
+address of a **local**. Both are cheap to probe and neither has been.
+
+The flag therefore stays as it is. It is wrong -- `Fopen` proves that -- but the
+replacement is not yet known, and `COMMAND.PRG` is byte-identical with the
+current one.
 
 ## What reconstructing the rest would take
 
