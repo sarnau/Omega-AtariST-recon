@@ -47,6 +47,7 @@ short gflag; /* bool: generate line labels for cdb */
 short sflag; /* bool: only a word fits the (sp) argument slot */
 short pflag; /* bool: form &frameobj in a scratch address register */
 short bflag; /* bool: (char)const is a byte immediate, not int + ext.w */
+short hasslot; /* bool: this frame reserves the (sp) argument slot */
 short m68010; /* bool: generate code for m68010 */
 short lflag = 1; /* bool: assume long address variables */
 short aesflag; /* bool: hack for TOS 1.x AES */
@@ -350,8 +351,58 @@ static VOID readicode(NOTHING)
 		case '%':
 			while ((c = getc(ifil)) > 0 && c != '\n')
 				;						/* skip over carriage return */
-			while ((c = getc(lfil)) > 0 && c != '%')
-				oputchar(c);
+			{
+				/* The prologue comes from the link file.  c068 marks a frame
+				   that reserves the (sp) argument slot with a "*slot" line;
+				   note it and drop it, so dofarg() knows whether (sp) is ours
+				   to write to.  Anything else is copied through. */
+				char lbuf[8];
+				int n = 0;
+
+				hasslot = 0;
+				while ((c = getc(lfil)) > 0 && c != '%')
+				{
+					if (n >= 0 && n < (int)sizeof(lbuf) - 1 && c != '\n')
+					{
+						lbuf[n++] = c;
+						continue;
+					}
+					if (c == '\n' && n >= 0)
+					{
+						lbuf[n] = '\0';
+						if (strcmp(lbuf, "*slot") == 0)
+						{
+							hasslot = 1;
+						} else
+						{
+							int k;
+
+							for (k = 0; k < n; k++)
+								oputchar(lbuf[k]);
+							oputchar('\n');
+						}
+						n = 0;
+						continue;
+					}
+					/* a line longer than the marker: flush and stream it */
+					if (n > 0)
+					{
+						int k;
+
+						for (k = 0; k < n; k++)
+							oputchar(lbuf[k]);
+					}
+					n = -1;
+					oputchar(c);
+				}
+				if (n > 0)
+				{
+					int k;
+
+					for (k = 0; k < n; k++)
+						oputchar(lbuf[k]);
+				}
+			}
 			if (c < 0)
 				fatal(_("early termination of link file"));
 			break;

@@ -22,9 +22,8 @@ BASELINE = {
     "_doset":    (0,  0),   # exact
     "_main":     (0, 16),   # structurally exact; add-before-push, plus relocation
     "__initar":  (0,  0),   # its own assembly module
-    "_Load":     (0,  27),  # right size; unresolved relocations plus the link
-                            # displacement and Pterm's argument.  In the linked
-                            # file the whole text is 9 bytes from the original.
+    "_Load":     (0,  24),  # right size; all 24 are unresolved relocations --
+                            # in the linked file it is byte-identical
     "_PTPut":    (0,  2),   # relocation only
     "_puts":     (0,  0),   # exact
     "_putchar":  (0,  0),   # exact
@@ -128,6 +127,23 @@ def main(build):
         size = sum(len(v) for v in A.values())
         print(f"    {'TOTAL':<8} {size:>5} {sum(len(v) for v in B.values()):>6}  "
               f"{total}  ->  {100 * (size - total) // size}% reproduced")
+
+        # The table above compares objects, where every external reference still
+        # reads as a difference.  Once linked those are resolved, so say which
+        # functions actually came out identical in the program itself.
+        ours = B["text"]
+        if len(ours) == len(tgt):
+            named = [("_ASM_", 0, ASM_MODULE_BYTES)] + \
+                    [(n, man[n]["start"], man[n]["end"])
+                     for n in ("_EndExt", "__main", "_doset", "_main",
+                               "__initar", "_Load", "_PTPut", "_puts",
+                               "_putchar")]
+            same = [n for n, a, b in named if tgt[a:b] == ours[a:b]]
+            off = [n for n, a, b in named if tgt[a:b] != ours[a:b]]
+            print(f"\n  in the linked file: {len(same)}/{len(named)} functions "
+                  f"byte-identical")
+            if off:
+                print(f"    still differing: {', '.join(off)}")
     if bad:
         print("\nREGRESSION:")
         for b in bad:

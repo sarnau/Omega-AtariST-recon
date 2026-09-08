@@ -900,3 +900,81 @@ Nine bytes of text, from three known causes and nothing else:
 Data and relocations are now exact. The remaining shortfall is almost entirely
 the symbol table -- 292 of the 304 differing bytes -- which is the native c068
 omitting the `~` locals, a known and deliberate divergence.
+
+## _Load's 32 bytes of locals: 71% -> 72%, and _Load is exact
+
+The 32 bytes are never referenced. There is not one `%fp@(-n)` anywhere in the
+original `_Load` -- the frame is allocated and untouched. What they are for is
+the test at the top:
+
+	if ((long)&endadr > endadr)
+		Load(endadr, filename);
+
+`_Load` compares the address of its own parameter against `endadr` and recurses
+until the stack has descended past it, so that the `Mshrink` below can free
+everything above. Padding the frame makes each level of that descent bigger.
+`command/cmd3.c` declares them as `BYTE stkpad[32]`, with a comment saying they
+are never read.
+
+### The slot rule needed one more condition
+
+Declaring them alone gave `link R14,#-36`: 32 locals plus the 4-byte argument
+slot, against the original's `#-32`. The original's `_Load` reserves no slot at
+all, and pushes `Pterm`'s argument -- `clr -(sp)` with `addq #4` -- where we used
+the slot with `addq #2`.
+
+All eight functions in the file agree on a mechanical rule: **the (sp) slot is
+only available when the frame bottom is free, which it is not once there are
+locals.**
+
+	fn        locals  slot   why
+	_EndExt        0    no   no calls
+	__main         0    no   its one call takes no arguments
+	_main          0    no   every call's last argument is a long
+	_doset         4    no   no calls
+	_Load         32    no   has locals
+	_PTPut         0   yes   trap(2,13), trap(2,c) -- word last arguments
+	_puts          0   yes   PTPut(c)
+	_putchar       0   yes   PTPut(c)
+
+So c068's condition gains `!nlocs`:
+
+	if (!nds && !nas && (!sflag || (usesslot && !nlocs)))
+
+c168 has to agree, or it would write to `(sp)` in a frame that reserved nothing
+and corrupt a local. It cannot work this out for itself -- it sees one call at a
+time, not the whole frame -- so c068 marks a slot-bearing frame with a `*slot`
+line in the link file, which c168 already copies verbatim at function entry.
+c168 notes it, drops it, and `dofarg()` becomes:
+
+	} else if (stacksize || (sflag && (!hasslot || cdsize(tp) != 2)))
+
+### Where this leaves it
+
+	corpus        62 byte-identical of 112, frames 159/165   (unchanged)
+	COMMAND.PRG   72% reproduced
+
+	region    orig  built  differing
+	text       532    532  6
+	data       104    104  0
+	reloc       38     38  0
+
+**Nine of the ten functions are byte-identical in the linked file.** `verify.py`
+now says so directly: its per-function table compares objects, where every
+external reference still reads as a difference, which is why `_Load` shows 24
+differing bytes there while being exact in the program.
+
+One difference is left in the text, six bytes, all in `_main`:
+
+	orig   d0bc 0000 0100   add.l #$100,d0
+	       2f00             move.l d0,-(sp)
+	ours   2f00             move.l d0,-(sp)
+	       0697 0000 0100   add.l #$100,(sp)
+
+The original evaluates `EndExt() + 0x100L` and then pushes it; we push and add in
+place. Same size, same effect, different order -- and the last instruction
+selection difference in the file.
+
+The remaining shortfall is now entirely the symbol table: 292 of the 301
+differing bytes, which is the native c068 omitting the `~` locals the original
+emits, plus the 3 header bytes that record its length.

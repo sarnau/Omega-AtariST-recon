@@ -138,8 +138,14 @@ PP(int nas;)								/* number of A registers */
 	}
 
 	SAVESTATE(savep, lfil, sbol);
-	if (!nds && !nas && (!sflag || usesslot))	/* adjust for 1 arg */
+	if (!nds && !nas && (!sflag || (usesslot && !nlocs)))
+	{							/* adjust for 1 arg.  With -s the (sp) slot is
+								   only available when the frame bottom is free,
+								   which it is not once there are locals. */
 		nlocs += 4;
+		if (sflag)
+			oprintf("*slot\n");	/* c168 reads this back, then drops it */
+	}
 	oprintf("link R14,#%d\n", -nlocs);
 	if (nds || nas)
 	{

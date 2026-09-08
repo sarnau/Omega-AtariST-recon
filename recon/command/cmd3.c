@@ -16,6 +16,11 @@ WORD Load(endadr, filename)
 LONG endadr;
 BYTE *filename;
 {
+	BYTE stkpad[32];			/* never read.  The test below compares this
+								   frame's address with endadr and recurses
+								   until the stack has descended past it, so
+								   the frame is padded to get there faster. */
+
 	if ((long)&endadr > endadr)
 		Load(endadr, filename);
 	if (Mshrink(0, _PSPVal, endadr - _PSPVal) < 0L) {
