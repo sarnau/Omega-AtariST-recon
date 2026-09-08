@@ -46,6 +46,7 @@ static int bra_total;
 static int mv1_total;
 static int mv2_total;
 static int adda_total;
+static int ipea_total;
 
 static long size;
 static char *in_buff;
@@ -973,6 +974,65 @@ static VOID clrop(NOTHING)
  * into
  *     pea x(an)
  */
+/*
+ * change
+ *     move.l #x,-(sp)
+ * into
+ *     pea x
+ */
+static VOID mvi2pea(NOTHING)
+{
+	register long in_ind;
+	register long out_ind;
+	long i;
+	long j;
+
+	in_ind = 0;
+	out_ind = 0;
+	while (in_ind < size)
+	{
+		while (in_buff[in_ind] != 'm' && in_ind < size)
+		{
+			COPYC();
+		}
+		if ((in_buff + in_ind)[0] == 'm' &&
+			(in_buff + in_ind)[1] == 'o' &&
+			(in_buff + in_ind)[4] == '.' &&
+			(in_buff + in_ind)[5] == 'l' &&
+			(in_buff + in_ind)[6] == ' ' &&
+			(in_buff + in_ind)[7] == '#')
+		{
+			i = in_ind + 8;
+			while (i < size && (i + in_buff)[0] != ',' && !ISNL((i + in_buff)[0]))
+				i++;
+			if ((i + in_buff)[0] == ',' &&
+				(i + in_buff)[1] == '-' &&
+				(i + in_buff)[2] == '(' &&
+				(i + in_buff)[3] == 's' &&
+				(i + in_buff)[4] == 'p' &&
+				(i + in_buff)[5] == ')' &&
+				ISNL((i + in_buff)[6]))
+			{
+				ADDC('p');
+				ADDC('e');
+				ADDC('a');
+				ADDC(' ');
+				for (j = in_ind + 8; j < i; j++)
+				{
+					ADDC(in_buff[j]);
+				}
+				ADDC('\n');
+				++ipea_total;
+				in_ind = i + 7;
+				continue;
+			}
+		}
+		COPYC();
+	}
+
+	size = out_ind - 1;
+}
+
 static VOID mv2pea1(NOTHING)
 {
 	register long i;
@@ -1519,6 +1579,9 @@ static VOID do_optimize(NOTHING)
 	clrop();
 	SWAP();
 
+	mvi2pea();
+	SWAP();
+
 	mv2pea1();
 	SWAP();
 
@@ -1768,6 +1831,7 @@ PP(register char **argv;)
 		printf(_("%6d Total pea's used (4 bytes)\n"), mv1_total);
 		printf(_("%6d Total pea's used (w/stk mod) (2 or 4 bytes)\n"), mv2_total);
 		printf(_("%6d Total adda.l's improved (2 bytes)\n"), adda_total);
+		printf(_("%6d Total immediate pushes made pea's\n"), ipea_total);
 	}
 	
 	return EXIT_SUCCESS;

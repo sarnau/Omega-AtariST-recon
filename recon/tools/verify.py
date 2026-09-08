@@ -20,7 +20,7 @@ BASELINE = {
     "_EndExt":   (+4, 0),   # bra not shortened, a consequence of as68 -n
     "__main":    (0,  1),   # relocation only
     "_doset":    (+4, 0),   # same bra
-    "_main":     (0, 22),   # right size and shape; pea vs move.l #imm,-(sp)
+    "_main":     (0, 16),   # structurally exact; add-before-push, plus relocation
     "__initar":  (+6, 0),   # cannot be expressed in C
     "_Load":     (-2, 0),   # 32 bytes of locals not yet reconstructed
     "_PTPut":    (0,  2),   # relocation only

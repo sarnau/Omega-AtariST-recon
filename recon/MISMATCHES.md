@@ -343,3 +343,38 @@ metric was flattering an accident.
   emitted by `c168` directly for an address constant, where ours emits
   `move.l #label,-(sp)`. That is a third `c168` difference, and closing it would likely make
   `_main` exact.
+
+## pea for immediate pushes
+
+`c168` cannot emit `pea` at all -- the string does not occur anywhere in its sources. Only
+the optimizer has it, in `mv2pea1`/`mv2pea2`, and those produce `pea x(an)` from an address
+register, never `pea <absolute>`. So the original's `pea 0x220` came from a capability ours
+simply lacks.
+
+Rather than add skeleton templates to `c168`'s table-driven generator, the transformation
+went where `pea` already lives: a new `mvi2pea()` pass in `optimize.c`, modelled on
+`samebra()`, rewriting
+
+	move.l #x,-(sp)   ->   pea x
+
+Both are six bytes, so this changes no sizes; `pea` is simply what the original emitted.
+Checked first that the target never keeps an unfolded immediate push -- its only `move.l #`
+is `_doset` storing to a frame slot, not a push.
+
+**`_main` is now structurally identical to the original**: every instruction matches, and
+the `pea` operands differ only because they are unrelocated in the object. Its differing
+byte count fell from 22 to 16.
+
+### A fourth c168 difference
+
+One transposition remains in `_main`:
+
+	original:  add.l #256,d0   then   move.l d0,-(sp)
+	ours:      move.l d0,-(sp) then   addi.l #256,(sp)
+
+The original computes into the register before pushing; ours pushes and then adjusts the
+stack slot. Same effect, different instruction selection. This is the fourth measured
+difference in this `c168` revision, after the argument slot, the literal alignment and the
+absent `pea`.
+
+The whole-file figure is unchanged at 37%, since none of this alters sizes.
