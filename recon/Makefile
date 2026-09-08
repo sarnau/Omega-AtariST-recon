@@ -23,11 +23,27 @@ BUILD  := $(CURDIR)/build
 PRG    := $(CURDIR)/../Omega Game Code/AUTO/COMMAND.PRG
 
 ASFLAGS =
+# Origin's c068/c168 reserved the (sp) argument slot only where a call used it;
+# the kit's revision always reserves it.  -s selects Origin's behaviour.  The
+# library corpus was built by the kit's revision and so is compiled without it.
+CFLAGS  = -s
+# Likewise, Origin's revision zeroed a data register with move #0 where the
+# kit's used clr -- 194 register clr's in the shipped library, none in the
+# original binary, and the reverse in COMMAND.PRG.
+OPTFLAGS = -r
+# -j and -q are ours too: as68's own binary has neither.  Collecting all four
+# revision flags here lets `compare` clear them in one place, so both sides of
+# that comparison run as the kit's revision -- the only way the kit's own
+# binaries can take part in it.
+AS_J = -j
+AS_Q = -q
 ifdef EMULATED
-  CC = cd $(HATARI_MCP) && ASFLAGS="$(ASFLAGS)" ALCYON="$(ALCYON)" \
+  CC = cd $(HATARI_MCP) && ASFLAGS="$(ASFLAGS)" CFLAGS="$(CFLAGS)" \
+       OPTFLAGS="$(OPTFLAGS)" ALCYON="$(ALCYON)" \
        HATARI_MCP="$(HATARI_MCP)" uv run python $(TOOLS)/hatari_cc.py
 else
-  CC = ASFLAGS="$(ASFLAGS)" ALCYON="$(ALCYON)" python3 $(TOOLS)/alcyon_cc.py
+  CC = ASFLAGS="$(ASFLAGS)" CFLAGS="$(CFLAGS)" OPTFLAGS="$(OPTFLAGS)" \
+       ALCYON="$(ALCYON)" python3 $(TOOLS)/alcyon_cc.py
 endif
 
 HEADERS = $(SRC)/osbind.h $(SRC)/basepage.h
@@ -67,7 +83,7 @@ $(BUILD)/crunts1.o: $(SRC)/crunts1.s | toolchain
 
 # -j keeps jsr from becoming bsr, which the original never does here, while
 # still letting as68 shorten conditional branches.  -n would do both.
-$(BUILD)/cmd1.o: ASFLAGS := -j -q
+$(BUILD)/cmd1.o: ASFLAGS := $(AS_J) $(AS_Q)
 $(BUILD)/cmd1.o: $(SRC)/cmd1.c $(HEADERS) | toolchain
 	@mkdir -p $(BUILD)
 	@$(CC) $< $(BUILD)
@@ -81,7 +97,7 @@ $(BUILD)/initar.o: $(SRC)/initar.s | toolchain
 
 # The loader.  -j for the same reason as cmd1: Load's recursive call is a jsr,
 # but its conditional branches are short in the original.
-$(BUILD)/cmd3.o: ASFLAGS := -j -q
+$(BUILD)/cmd3.o: ASFLAGS := $(AS_J) $(AS_Q)
 $(BUILD)/cmd3.o: $(SRC)/cmd3.c $(HEADERS) | toolchain
 	@mkdir -p $(BUILD)
 	@$(CC) $< $(BUILD)
@@ -104,21 +120,29 @@ verify: $(GROUND) $(OBJS) $(BUILD)/command.prg
 	@python3 $(TOOLS)/verify.py $(BUILD)
 
 # Build the same sources with both toolchains and compare the objects.
+# The emulated side runs the kit's own binaries, which have no -s/-r: those
+# flags select Origin's compiler revision and exist only in our sources.  So
+# compare runs both sides as the kit's revision -- it checks that the native
+# tools match the originals, which is what it is for, not the reconstruction.
 # Sections where the two toolchains are expected to disagree.  The native c068
-# omits the "~" symbols the original emits, and it carries a local patch that
-# aligns string literals (see MISMATCHES.md), which moves data and the
-# pre-relocation offsets embedded in text.
+# omits the "~" local and debug symbols the original emits by default, so the
+# symbol tables differ in every C module.  cmd1's relocations differ for that
+# reason and no other: its two disagreeing words are both type-4 external
+# references whose symbol index shifts by one, 0x1c/0x24 and 0x14/0x1c.  Text
+# and data agree everywhere.
+KITREV := CFLAGS= OPTFLAGS= AS_J= AS_Q=
+
 KNOWN_crunts1 :=
-KNOWN_cmd1    := sym,data,text
+KNOWN_cmd1    := sym,reloc
 KNOWN_cmd2    := sym
 
 compare:
 	@stash=$$(mktemp -d); \
 	 $(MAKE) --no-print-directory clean; \
-	 $(MAKE) --no-print-directory verify >/dev/null; \
+	 $(MAKE) --no-print-directory $(KITREV) $(BUILD)/command.prg >/dev/null; \
 	 cp $(BUILD)/*.o $$stash/; \
 	 $(MAKE) --no-print-directory clean; \
-	 $(MAKE) --no-print-directory EMULATED=1 verify >/dev/null; \
+	 $(MAKE) --no-print-directory EMULATED=1 $(KITREV) $(BUILD)/command.prg >/dev/null; \
 	 ok=1; \
 	 echo "  crunts1.o"; python3 $(TOOLS)/cmpobj.py $$stash/crunts1.o \
 	   $(BUILD)/crunts1.o native emulated "$(KNOWN_crunts1)" || ok=0; \

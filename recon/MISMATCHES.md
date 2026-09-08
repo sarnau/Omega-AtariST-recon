@@ -580,3 +580,83 @@ closer than the earlier byte counts implied.
 So the honest position is that 14 points of `COMMAND.PRG` were bought by breaking the
 compiler on 52 independent objects. That trade is not worth taking, and the two changes
 should not be kept in their current form.
+
+## Two compiler revisions, not one wrong compiler
+
+Reverting `clr2mvi` and re-deriving the frame rule from the corpus produced the
+same answer twice, and it is not the answer the bisect implied.
+
+### The frame rule is already right
+
+`frames.py` lines up every `link a6,#d` our chain emits against the shipped one:
+165 sites in 105 objects. Pristine agrees at **159 of 165**. The six that differ
+are not frame-rule errors at all:
+
+- `atof.o` (-34, +38) -- the same frame set `{-8, -42}` emitted in the other
+  order. Function ordering, not size.
+- `calloc.o` -- the original allocates a register variable for the multiply
+  temporary where we allocate none, so `nds` is 1 and the `+4` correctly does
+  not apply. Its prologue saves `%d6-%d7` and its epilogue restores only `%d7`;
+  `d6` *is* the slot.
+- `fabs.o`, `wrtchr.o`, `doscan.o` -- 4, 4 and 2 bytes of *locals*, not slot.
+
+So `if (!nds && !nas) nlocs += 4;` is faithful, and the rule needs no
+rederivation. Applying my conditional version to it cost 35 correct sites.
+
+### But COMMAND.PRG cannot have been built by that rule
+
+Not one function in `COMMAND.PRG` saves a register, so `nds == nas == 0`
+throughout, and every frame would have to be at least `-4`. Three are
+`link #0`. The rule cannot produce that binary.
+
+`COMMAND.PRG` is internally consistent the other way, 8 functions out of 8:
+`link #-4` exactly when the function writes into `(sp)` -- `_PTPut`, `_puts`,
+`_putchar` -- and `link #0` when it does not, including `_main`, which makes
+four calls and pushes every argument with `pea`. `_doset`'s `-4` is a real local
+at `fp@(-4)`, not a slot. `_Load`'s `-32` is 32 bytes of locals.
+
+The kit's library is equally consistent: `ctype.o` and `nodisk.o`'s first
+function are empty leaves -- `link #-4; unlk; rts`, no call, no slot -- and
+still reserve the 4.
+
+Two self-consistent behaviours, no counterexample on either side. That is what
+two compiler revisions look like, and it means the corpus cannot arbitrate this
+change: it was built by the other one.
+
+### The same shape, again, for register zeroing
+
+`clr2mvi` is not overfitting either, for the same reason. The shipped library
+has **194 `clr.[bwl] Dn` sites in 77 objects and zero `move.w #0,Dn`**.
+`COMMAND.PRG` has the reverse -- two `move.w #0,%d0`, no register `clr` -- while
+still using `clr` on the stack, which both revisions agree on (`clrw %sp@-`).
+The COMMAND.PRG sample is only two sites, but nothing contradicts it.
+
+This does not rehabilitate the bisect's verdict on `clr2mvi` as written. It ran
+unconditionally, so it broke 34 corpus objects; the fault was making it
+unconditional, not the transformation.
+
+### Flags, not forks
+
+All three revision differences are now flags, defaulting to the kit's behaviour,
+joining `-j` and `-q` which were already this:
+
+	c068 -s     reserve the (sp) slot only where a call uses it
+	c168 -s     only a word-sized deepest argument goes in the slot
+	optimize -r zero a data register with move #0 rather than clr
+
+The corpus and `frames.py` pass none of them and score the kit's revision;
+the `Makefile` passes all five and scores Origin's. Both now hold at once:
+
+	corpus     62 byte-identical of 112, frames 159/165   (unchanged baseline)
+	COMMAND.PRG   55% reproduced, 4 byte-identical functions
+
+### make compare was broken and is fixed
+
+It had been failing since `-j` was introduced: the emulated side runs the kit's
+own `AS68.PRG`, which rejects `-j` and `-q`, so `cmd1.o` never built. The five
+revision flags are now collected in one place so `compare` can clear them all
+and run both sides as the kit's revision, which is what it is for.
+
+With that, text and data are **identical in every module**. Only the symbol
+tables differ, and `cmd1`'s two relocation words follow from that -- both are
+type-4 external references whose symbol index shifts by one.

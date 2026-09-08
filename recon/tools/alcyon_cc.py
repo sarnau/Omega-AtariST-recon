@@ -10,7 +10,9 @@ byte-identical objects for this project; `make compare` checks that.
 A .c file runs cp68 -> c068 -> c168 -> optimize -> as68.  A .s file is
 hand-written assembly and only gets as68, with no optimize pass.
 
-Set ASFLAGS=-n to suppress as68's branch optimisation.
+Set ASFLAGS=-n to suppress as68's branch optimisation, and CFLAGS=-s to
+reserve the (sp) argument slot only where a call uses it, and OPTFLAGS=-r
+to zero a data register with move #0 rather than clr.
 
 IMPORTANT: c068 and c168 must come from the same chain.  The native and
 original pairs encode a long constant differently in the .1 intermediate, so
@@ -21,6 +23,8 @@ import os, pathlib, re, shutil, subprocess, sys, tempfile
 ALCYON = pathlib.Path(os.environ["ALCYON"])   # supplied by the Makefile
 BIN, INC = ALCYON / "bin", ALCYON / "include"
 ASFLAGS = [f for f in os.environ.get("ASFLAGS", "").split() if f]
+CFLAGS  = [f for f in os.environ.get("CFLAGS", "").split() if f]
+OPTFLAGS = [f for f in os.environ.get("OPTFLAGS", "").split() if f]
 
 
 NOISE = re.compile(r"^\s*(\d+ Total\b|\d+\.\s|$)")
@@ -50,10 +54,11 @@ def main(src, outdir):
                 shutil.copy(h, work / h.name)
             shutil.copy(INC / "PORTAB.H", work / "portab.h")
             run([BIN / "cp68", f"{stem}.c", f"{stem}.i"], work, "cp68")
-            run([BIN / "c068", f"{stem}.i", f"{stem}.1", f"{stem}.2", f"{stem}.3"],
-                work, "c068")
-            run([BIN / "c168", f"{stem}.1", f"{stem}.2", f"{stem}.s"], work, "c168")
-            run([BIN / "optimize", f"{stem}.s"], work, "optimize")
+            run([BIN / "c068", f"{stem}.i", f"{stem}.1", f"{stem}.2", f"{stem}.3",
+                 *CFLAGS], work, "c068")
+            run([BIN / "c168", f"{stem}.1", f"{stem}.2", f"{stem}.s", *CFLAGS],
+                work, "c168")
+            run([BIN / "optimize", *OPTFLAGS, f"{stem}.s"], work, "optimize")
         run([BIN / "as68", "-u", *ASFLAGS, f"{stem}.s"], work, "as68")
 
         for ext in (("1", "2", "s", "o") if is_c else ("o",)):

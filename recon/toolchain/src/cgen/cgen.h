@@ -127,7 +127,8 @@ extern short cflag; /* bool: debug code reader */
 extern short eflag; /* bool: debug skeleton expansion */
 extern short mflag; /* bool: debug skeleton match */
 extern short oflag; /* bool: debug operators */
-extern short gflag; /* bool: generate line labels for cdb */
+extern short gflag;
+extern short sflag;					/* -s: only a word fits the (sp) arg slot */ /* bool: generate line labels for cdb */
 extern short lflag; /* bool: assume long address variables */
 extern short aesflag; /* bool: hack for TOS 1.x AES */
 

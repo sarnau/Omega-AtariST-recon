@@ -44,6 +44,7 @@ short eflag; /* bool: debug skeleton expansion */
 short mflag; /* bool: debug skeleton match */
 short oflag; /* bool: debug operators */
 short gflag; /* bool: generate line labels for cdb */
+short sflag; /* bool: only a word fits the (sp) argument slot */
 short m68010; /* bool: generate code for m68010 */
 short lflag = 1; /* bool: assume long address variables */
 short aesflag; /* bool: hack for TOS 1.x AES */
@@ -519,6 +520,10 @@ PP(char **argv;)
 
 			case 'g':					/* generate line labels for cdb */
 				gflag++;
+				continue;
+
+			case 's':					/* only a word fits the (sp) arg slot */
+				sflag++;
 				continue;
 
 			case 'D':

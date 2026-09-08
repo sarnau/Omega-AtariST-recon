@@ -311,6 +311,10 @@ PP(char **argv;)							/* argument pointers */
 				}
 				continue;
 
+			case 's':					/* reserve the arg slot only when used */
+				sflag++;
+				continue;
+
 			case 'A':
 				aesflag = 1;
 				continue;

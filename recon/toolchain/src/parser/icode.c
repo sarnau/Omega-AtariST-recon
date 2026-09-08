@@ -99,6 +99,7 @@ VOID outfpdata(NOTHING)
 
 /* outbexit - output function exit code */
 int usesslot;					/* a call needs the (sp) argument slot */
+int sflag;						/* -s: reserve that slot only when it is used */
 
 VOID outbexit(P(int) nlocs, P(int) nds, P(int) nas)
 PP(int nlocs;)
@@ -137,7 +138,7 @@ PP(int nas;)								/* number of A registers */
 	}
 
 	SAVESTATE(savep, lfil, sbol);
-	if (!nds && !nas && usesslot)		/* adjust for 1 arg, only if used */
+	if (!nds && !nas && (!sflag || usesslot))	/* adjust for 1 arg */
 		nlocs += 4;
 	oprintf("link R14,#%d\n", -nlocs);
 	if (nds || nas)

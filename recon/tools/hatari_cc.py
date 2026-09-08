@@ -8,7 +8,9 @@ the natively built c168 word-swaps long constants) -> optimize (native) ->
 as68 (emulated).  A .s file is hand-written assembly and only gets as68 -- no
 optimize pass.
 
-Set ASFLAGS=-n to suppress as68's branch optimisation.  Outputs land in
+Set ASFLAGS=-n to suppress as68's branch optimisation.  CFLAGS is not
+honoured here: the emulated c068/c168 are the kit's own binaries and have
+no -s.  OPTFLAGS reaches the native optimize pass, which is ours.  Outputs land in
 <outdir>; the source directory keeps only sources.
 
 Reads $ALCYON for the toolchain folder and $HATARI_MCP for the emulator
@@ -21,6 +23,7 @@ ORIG, INC = ALCYON / "orig", ALCYON / "include"
 OPT = ALCYON / "bin" / "optimize"        # the kit ships no optimize pass
 MCP = os.environ["HATARI_MCP"]
 ASFLAGS = os.environ.get("ASFLAGS", "")
+OPTFLAGS = [f for f in os.environ.get("OPTFLAGS", "").split() if f]
 
 
 def run(server, work, prog, args, what):
@@ -62,7 +65,7 @@ def main(src, outdir):
             run(server, work, "C068.TTP",
                 rf"C:\{base}.I C:\{base}.1 C:\{base}.2 C:\{base}.3", "c068")
             run(server, work, "C168.TTP", rf"C:\{base}.1 C:\{base}.2 C:\{base}.S", "c168")
-            subprocess.run([str(OPT), f"{base}.S"], cwd=work,
+            subprocess.run([str(OPT), *OPTFLAGS, f"{base}.S"], cwd=work,
                            capture_output=True, check=True)
         run(server, work, "AS68.TTP",
             rf"-l -u {ASFLAGS} C:\{base}.S".replace("  ", " "), "as68")
