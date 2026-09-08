@@ -301,6 +301,7 @@ PP(int lab;)
 	int sbol;
 
 	SAVESTATE(savep, sfil, sbol);		/* save to restore later... */
+	OUTEVEN();							/* literals start on an even address */
 	oprintf("\tL%d:", lab);
 	outstr((int32_t) cstrsize, (int32_t) cstrsize);
 	RESTORSTATE(savep, sbol);

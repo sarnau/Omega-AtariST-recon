@@ -67,3 +67,10 @@ pointer conversions are errors in modern C and were not when this was written.
 A caveat worth knowing: these tools keep their own program path in a
 fixed-size buffer and segfault if it is long.  Installing them somewhere with
 a deep path will produce mystifying crashes that look like miscompilation.
+
+LOCAL PATCH
+-----------
+parser/icode.c, outtstr(): emits OUTEVEN() before each string literal, so
+literals start on an even address as they do in the original COMMAND.PRG.
+This makes the native chain deliberately differ from orig/C068.PRG; `make
+compare` lists the affected sections as expected.

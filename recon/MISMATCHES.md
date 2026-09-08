@@ -266,3 +266,37 @@ This cannot be fixed in the C. `c168` emits the literals as consecutive `.dc.b` 
 with no `.even` between them, and the emulated and native builds produce byte-identical
 data, so the alignment is not something the source or the assembler flags control. It is
 another difference in the revision Origin used.
+
+## The data padding, fixed in c068
+
+The alignment turned out to be reachable after all, but not where I expected. `c168` never
+emits the literals -- they arrive already formed in the `.1` intermediate, tagged with `(`
+for pass-through -- so the change belongs in `c068`.
+
+`parser/icode.c`, function `outtstr()`, which its own comment describes as handling strings
+that cannot go straight to data space, "such as in the middle of expressions". It writes an
+`L%d:` label and calls `outstr()` for the bytes, with no alignment. One line, using the
+`OUTEVEN()` macro `parser.h` already defines:
+
+	SAVESTATE(savep, sfil, sbol);
+	OUTEVEN();                    /* literals start on an even address */
+	oprintf("\tL%d:", lab);
+
+The asymmetry that pointed here: `outstr()` has a second caller in `init.c`, the
+array-initializer path, and that one *already* aligns, via `OUTEVEN()` at lines 39 and 471
+and `OUTPAD()` at 600. This compiler aligned initialized data and not literals; the original
+evidently aligned both.
+
+**Result: the data segment is now byte-identical, 104 of 104 bytes.** The file went from 35%
+to 40% reproduced, 693 differing bytes down to 644.
+
+Two things worth recording. The linked file's `text` count did not move (348 either way),
+though `cmd1.o`'s text *did* change -- an object holds data offsets inline before
+relocation, and `" "` moved from +0x29 to +0x2a. And this is the first change made to the
+compiler rather than to the reconstructed source, so it rests on inference: the evidence is
+that every literal in the original lands on an even address and that this same source
+already aligns initializers, but the binary does not prove what Origin's `c068` did.
+
+`make compare` records the consequence. The native chain now deliberately differs from the
+shipped `C068.PRG` in `cmd1.o`'s text, data and symbols, and those sections are listed as
+expected so the check stays meaningful for everything else.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compare two DRI objects section by section.
 
-    cmpobj.py <a.o> <b.o> [label-a] [label-b]
+    cmpobj.py <a.o> <b.o> [label-a] [label-b] [known-differing-sections]
 
 Code differences (text, data, relocations) are failures.  A symbol-table
 difference is reported but tolerated: the native c068 does not emit the
@@ -21,19 +21,22 @@ def sections(p):
             "reloc": d[o + tl + dl + syl:]}
 
 
-def main(a, b, la="a", lb="b"):
+def main(a, b, la="a", lb="b", known=""):
+    """known: comma-separated sections whose difference is expected here."""
+    expected = {k for k in known.split(",") if k}
     A, B = sections(a), sections(b)
-    code_ok, sym_ok = True, True
+    unexpected = []
     for k in ("text", "data", "reloc", "sym"):
         same = A[k] == B[k]
-        if not same:
-            (code_ok, sym_ok) = (code_ok, False) if k == "sym" else (False, sym_ok)
+        if not same and k not in expected:
+            unexpected.append(k)
+        tag = ("identical" if same else
+               "differs (expected)" if k in expected else "DIFFERS")
         note = "" if same else f"   {la} {len(A[k])}, {lb} {len(B[k])}"
-        print(f"    {k:<6} {'identical' if same else 'DIFFERS'}{note}")
-    if not sym_ok and code_ok:
-        print("    (symbol tables differ, code does not -- expected: the native "
-              "c068 omits the ~ symbols)")
-    return 0 if code_ok else 1
+        print(f"    {k:<6} {tag}{note}")
+    if unexpected:
+        print(f"    unexpected: {', '.join(unexpected)}")
+    return 1 if unexpected else 0
 
 
 if __name__ == "__main__":

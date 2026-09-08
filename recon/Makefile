@@ -89,6 +89,14 @@ verify: $(GROUND) $(OBJS) $(BUILD)/command.prg
 	@python3 $(TOOLS)/verify.py $(BUILD)
 
 # Build the same sources with both toolchains and compare the objects.
+# Sections where the two toolchains are expected to disagree.  The native c068
+# omits the "~" symbols the original emits, and it carries a local patch that
+# aligns string literals (see MISMATCHES.md), which moves data and the
+# pre-relocation offsets embedded in text.
+KNOWN_crunts1 :=
+KNOWN_cmd1    := sym,data,text
+KNOWN_cmd2    := sym
+
 compare:
 	@stash=$$(mktemp -d); \
 	 $(MAKE) --no-print-directory clean; \
@@ -96,12 +104,15 @@ compare:
 	 cp $(BUILD)/*.o $$stash/; \
 	 $(MAKE) --no-print-directory clean; \
 	 $(MAKE) --no-print-directory EMULATED=1 verify >/dev/null; \
-	 ok=1; for o in crunts1 cmd1 cmd2; do \
-	   echo "  $$o.o"; \
-	   python3 $(TOOLS)/cmpobj.py $$stash/$$o.o $(BUILD)/$$o.o native emulated \
-	     || ok=0; done; \
+	 ok=1; \
+	 echo "  crunts1.o"; python3 $(TOOLS)/cmpobj.py $$stash/crunts1.o \
+	   $(BUILD)/crunts1.o native emulated "$(KNOWN_crunts1)" || ok=0; \
+	 echo "  cmd1.o";    python3 $(TOOLS)/cmpobj.py $$stash/cmd1.o \
+	   $(BUILD)/cmd1.o native emulated "$(KNOWN_cmd1)" || ok=0; \
+	 echo "  cmd2.o";    python3 $(TOOLS)/cmpobj.py $$stash/cmd2.o \
+	   $(BUILD)/cmd2.o native emulated "$(KNOWN_cmd2)" || ok=0; \
 	 rm -rf $$stash; \
-	 [ $$ok = 1 ] && echo "  both toolchains generate identical code" || exit 1
+	 [ $$ok = 1 ] && echo "  only the documented divergences" || exit 1
 
 # Rebuild the native tools from the vendored sources in toolchain/src.
 # Keep the install path short: these tools hold their own program path in a
