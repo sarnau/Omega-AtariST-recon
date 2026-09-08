@@ -6,9 +6,8 @@
 #   make clean        discard everything generated
 #
 # The native tools in $(ALCYON)/bin and the original ones in $(ALCYON)/orig
-# generate identical code here -- text, data and relocations all match.  They
-# differ in the symbol table of C modules: the native c068 omits the "~" local
-# and debug symbols the original emits by default.  `make compare` checks this.
+# generate identical objects here -- text, data, relocations and symbol tables
+# all match, in every module.  `make compare` checks this.
 # c068 and c168 must always come from the same chain -- see that folder's
 # README, and FINDINGS.md.
 
@@ -131,17 +130,13 @@ verify: $(GROUND) $(OBJS) $(BUILD)/command.prg
 # flags select Origin's compiler revision and exist only in our sources.  So
 # compare runs both sides as the kit's revision -- it checks that the native
 # tools match the originals, which is what it is for, not the reconstruction.
-# Sections where the two toolchains are expected to disagree.  The native c068
-# omits the "~" local and debug symbols the original emits by default, so the
-# symbol tables differ in every C module.  cmd1's relocations differ for that
-# reason and no other: its two disagreeing words are both type-4 external
-# references whose symbol index shifts by one, 0x1c/0x24 and 0x14/0x1c.  Text
-# and data agree everywhere.
+# Sections where the two toolchains are expected to disagree.  Nothing, now:
+# the objects are identical.  Any entry appearing here again is a regression.
 KITREV := CFLAGS= CGFLAGS= OPTFLAGS= AS_J= AS_Q= AS_K=
 
 KNOWN_crunts1 :=
-KNOWN_cmd1    := sym,reloc
-KNOWN_cmd2    := sym
+KNOWN_cmd1    :=
+KNOWN_cmd2    :=
 
 compare:
 	@stash=$$(mktemp -d); \

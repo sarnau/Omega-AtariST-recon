@@ -388,7 +388,10 @@ extern short frstp;
 /* output a label */
 #define OUTLAB(lab) 	oprintf("\tL%d:", lab)
 /* output function label */
-#define OUTFLAB(sym)	oprintf("\t_%.*s:\n", SSIZE, sym); if (gflag) oprintf("\t~~%.*s:\n", SSIZE, sym)
+/* The kit's own c068 emits the ~~name marker and the parameter equates below
+   without -g -- see the symbol table of any member of its LIBF archive -- so
+   they are not gated here.  Only the line labels and _EnD__ need -g. */
+#define OUTFLAB(sym)	oprintf("\t_%.*s:\n", SSIZE, sym); oprintf("\t~~%.*s:\n", SSIZE, sym)
 #ifndef NOPROFILE
 /* output function label */
 #define OUTPCALL(sym)	oprintf("\tmove.l _%.*s,(sp)\n\tjsr ___popen\n", SSIZE, sym)

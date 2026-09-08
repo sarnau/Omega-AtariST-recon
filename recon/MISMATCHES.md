@@ -1054,3 +1054,63 @@ The five flags that select Origin's revision over the kit's are now:
 
 None of them is passed by `corpus.py` or `frames.py`, which score the kit's own
 revision and are unchanged at 62/112 and 159/165 throughout.
+
+## The symbol table: not reproducible, but the toolchain gap is closed
+
+`COMMAND.PRG`'s symbol table cannot be matched with the binaries available, and
+three independent pieces of evidence say so. What *could* be fixed was a real
+gap in our toolchain, and that is now closed.
+
+### Why the original's table is out of reach
+
+**The flag bit.** 20 of the original's 27 symbols carry `0x0001` in their flags
+(`0xa201` where we write `0xa200`). Nothing in this toolchain sets it: the
+shipped `LIBF` and `GEMLIB` archives hold **3113 symbols and not one has it**,
+the only low bytes present being `0x00` and `0x40`. Neither our as68 nor the
+kit's own `AS68.PRG` produces it.
+
+**The label convention.** The original carries `~puts` five times, at `_puts`'s
+entry and at each of its four generated labels -- exactly the addresses of our
+`L3`-`L6`, which link68 drops because their names begin with `L`. Same for
+`~PTPut` (3) and `~putchar` (2). But the kit's compiler emits a different
+scheme: `~~puts` once at the entry, plus `~sp`-style parameter equates. And the
+names cannot have been the branch targets, because **both** our as68 and the
+original `AS68.PRG` turn a reference to a `~` label into an external reference
+rather than binding it -- verified with a probe assembled by each.
+
+**The order.** The original's symbols are not in definition order, and not in
+bucket order for link68's hash either (it sums the 8 name bytes mod 64; the
+emitted sequence is not non-decreasing in that value, and `_putchar` and `_trap`
+share bucket 22 while sitting 20 entries apart).
+
+All three point the same way as every other difference in this file: a different
+as68/link68 revision. Since the symbol table is not loaded or executed, it
+changes nothing about the program.
+
+### What was actually broken, and is now fixed
+
+Our natively built c068 was emitting *fewer* debug symbols than the kit's own
+binaries do, which is what `make compare` had reported since the beginning. Two
+causes, both in the reconstruction rather than in the original:
+
+- `OUTFLAB` gated the `~~name` function marker behind `-g`, and `outlocal()`
+  returned early without it, so parameter equates were never emitted. The kit's
+  `C068.PRG` emits both **without** `-g` -- visible in any `LIBF` member. Only
+  the line labels and `_EnD__` actually need `-g`, so `_EnD__` moved behind it
+  and the other two came out.
+- `.globl` was suppressed for `extern` data by `sp->s_sc != DEXTERN`, carrying
+  the comment "BUG: causes assembler to spit out unresolved reference". It is
+  not a bug: that global external reference is exactly what the kit's objects
+  carry, and dropping it is why `__PSPVal` was missing from our `cmd1.o`
+  entirely and `__endgbl` lacked its `SYGL` bit.
+
+	                        before          after
+	crunts1.o   sym       identical       identical
+	cmd1.o      sym       266 vs 280      identical
+	cmd1.o      reloc     differed        identical
+	cmd2.o      sym       154 vs 238      identical
+
+**`make compare` now reports every section of every module identical**, and its
+list of expected divergences is empty, so any that reappear are regressions.
+`COMMAND.PRG` is untouched by this -- link68 drops local symbols and external
+references from the linked table -- and the corpus is unchanged at 62/112.

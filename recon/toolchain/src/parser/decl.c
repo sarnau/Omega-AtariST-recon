@@ -332,7 +332,8 @@ PP(struct symbol *fsp;)
 			if (sp->s_sc == STATIC || sp->s_sc == AUTO)
 				outlocal(sp->s_type, sp->s_sc, sp->s_symbol, sp->s_offset);
 		}
-		outlocal(CHAR, AUTO, "_EnD__", offset);
+		if (gflag)					/* the kit's c068 does not emit this one */
+			outlocal(CHAR, AUTO, "_EnD__", offset);
 		offset += 2;					/* for cdb, argument end argument */
 		OUTBENTRY();					/* must be before declarations */
 		dlist(TYPELESS);
@@ -396,8 +397,12 @@ VOID doextdef(NOTHING)
 				return;
 			}
 			if (!ISTYPEDEF(sp) && sc != STATIC)
-				if (NOTFUNCTION(sp->s_type) && sp->s_sc != DEXTERN)	/* .globl ext. vars */
-					OUTEXTDEF(sp->s_symbol);	/* BUG: causes assembler to spit out unresolved reference */
+				if (NOTFUNCTION(sp->s_type))	/* .globl ext. vars */
+					OUTEXTDEF(sp->s_symbol);	/* Yes, even for DEXTERN: the
+												   kit's own c068 does this, and
+												   the resulting global external
+												   reference is what its objects
+												   carry -- see any LIBF member */
 			if (NOTFUNCTION(sp->s_type))
 			{							/* not function, check init */
 				if (!ISTYPEDEF(sp))
