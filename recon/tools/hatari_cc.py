@@ -11,10 +11,12 @@ identical given the same intermediates.
 usage: hatari_cc.py <file.c> [outdir]
 produces <base>.1 and <base>.2 next to the source (or in outdir).
 """
-import pathlib, shutil, sys, tempfile
+import pathlib, shutil, subprocess, sys, tempfile
 
 KIT = pathlib.Path("/Users/sarnau/Hatari_C/comparison/ALCYON")
 MCP = "/Users/sarnau/Downloads/Hatari/hatari-mcp"
+DK = pathlib.Path("/Users/sarnau/Hatari_C/Compiler/ATARI_DK/DISK_1/COMPILER")
+OPT = pathlib.Path("/Users/sarnau/Hatari_C/hatari-c/bin/optimize")
 
 
 def main(src, outdir=None):
@@ -30,6 +32,9 @@ def main(src, outdir=None):
         shutil.copy(KIT / "CP68.PRG", work / "CP68.TTP")
         shutil.copy(KIT / "C068.PRG", work / "C068.TTP")
         shutil.copy(KIT / "C168.PRG", work / "C168.TTP")
+        shutil.copy(DK / "AS68.PRG", work / "AS68.TTP")
+        for extra in ("AS68INIT", "AS68SYMB.DAT"):
+            shutil.copy(DK / extra, work / extra)
         shutil.copy(src, work / f"{base}.C")
 
         server.start()
@@ -48,12 +53,19 @@ def main(src, outdir=None):
                 if s and not s.startswith(("cold booted", "console output")):
                     print(f"  {s}")
 
-        for ext in ("1", "2", "S"):
+        subprocess.run([str(OPT), f"{base}.S"], cwd=work,
+                       capture_output=True, check=True)
+        reply = server.run_program(str(work / "AS68.TTP"),
+                                   args=rf"-l -u C:\{base}.S", wait=True, timeout_s=150)
+        if "it terminated" not in reply:
+            print(reply, file=sys.stderr); sys.exit("as68 did not terminate cleanly")
+
+        for ext in ("1", "2", "S", "O"):
             produced = work / f"{base}.{ext}"
             if not produced.exists():
                 sys.exit(f"pipeline produced no .{ext}")
             shutil.copy(produced, outdir / f"{src.stem}.{ext.lower()}")
-        print(f"{src.name}: .1 / .2 / .s written to {outdir}")
+        print(f"{src.name}: .1 / .2 / .s / .o written to {outdir}")
     finally:
         try:
             server.quit()

@@ -9,6 +9,10 @@
 extern long _PSPVal;			/* basepage, set by crunts1.s */
 extern long _endgbl;			/* end of BSS, set by crunts1.s */
 
+/* the trap wrappers return a long: _Load tests the result with tst.l */
+extern long trap();
+extern long trap14();
+
 long EndExt()
 {
 	return (_endgbl);
