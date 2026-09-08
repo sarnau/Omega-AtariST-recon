@@ -27,7 +27,8 @@ BASELINE = {
     "_puts":     (0,  0),   # exact
     "_putchar":  (0,  0),   # exact
 }
-C_MODULE_BYTES = 402        # target region is 416: 2 bytes of module\n                            # padding, and _Load is still 12 short
+C_MODULE_BYTES = 414        # target region is 416, of which 2 bytes are
+                            # module padding not present in the objects
 ASM_MODULE_BYTES = 116      # target text 0x00..0x74
 LABEL = re.compile(r"L\d+$")
 
