@@ -140,7 +140,8 @@ verify: $(GROUND) $(OBJS) $(BUILD)/command.prg
 # relocation table does not mark as a fixup.  Both modules listed here are
 # shared with COMMAND.PRG; see OMEGA.md.
 OSRC   := $(CURDIR)/omega
-OMEGA_OBJS = $(BUILD)/crunts1.o $(BUILD)/cmd2.o $(BUILD)/gemdos.o
+OMEGA_OBJS = $(BUILD)/crunts1.o $(BUILD)/cmd2.o $(BUILD)/gemdos.o \
+             $(BUILD)/fileio.o
 
 # OMEGA-only modules, written from Ghidra's typed decompilation.
 $(BUILD)/gemdos.o: CG :=
@@ -148,6 +149,14 @@ $(BUILD)/gemdos.o: ASFLAGS :=
 $(BUILD)/gemdos.o: OPTR :=
 $(BUILD)/gemdos.o: OPTX := -x
 $(BUILD)/gemdos.o: $(OSRC)/gemdos.c | toolchain
+	@mkdir -p $(BUILD)
+	@$(CC) $< $(BUILD)
+
+$(BUILD)/fileio.o: CG :=
+$(BUILD)/fileio.o: ASFLAGS :=
+$(BUILD)/fileio.o: OPTR :=
+$(BUILD)/fileio.o: OPTX := -x
+$(BUILD)/fileio.o: $(OSRC)/fileio.c | toolchain
 	@mkdir -p $(BUILD)
 	@$(CC) $< $(BUILD)
 

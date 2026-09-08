@@ -326,6 +326,39 @@ falls in.
 
 	830 of 199568 text bytes (0.42%), 16 of 1037 functions
 
+## The fileio module: four functions, 648 bytes, exact
+
+`omega/fileio.c` covers `0x2f98e` to `0x2fc16`. It is a separate module from
+`gemdos.c` -- it reaches `Fopen` with `jsr` but its own `appendsep` with `bsr`,
+and that pairing is what fixes the boundary. `bsr` is PC-relative and so is not
+masked by the relocation table, which means a module has to contain every
+function between two of its own that call each other, or the match fails.
+
+	fopensearch   opens a file, retrying under A:\etc or A:\bin
+	Fsize         seek to end, seek back, return the end position
+	addext        append an extension unless one is already there
+	appendsep     append the path separator unless the path ends in one
+
+Only `Fsize` is reachable in the shipped game; the linker kept the other three
+because they share the module.
+
+One correction was needed after the first attempt, and it is the kind that will
+recur. Written as
+
+	h = Fopen(filename, mode);
+	if (h >= 0)
+
+it produced a `tst.w` the original does not have: the original leans on the
+`move.w %d0,h` to set the condition codes, so the assignment belongs inside the
+test.
+
+	if ((h = Fopen(filename, mode)) >= 0)
+
+`omega_diff.py` located it immediately -- first divergence at module offset
+`0x18` -- which is what makes this practical at four functions a time.
+
+	1478 of 199568 text bytes (0.74%), 20 of 1037 functions
+
 ## What reconstructing the rest would take## The gemdos module: thirteen functions, 610 bytes, exact
 
 `omega/gemdos.c` now holds the whole run from `0x2f72c` to `0x2f98e` and matches
@@ -371,6 +404,39 @@ would look like, and it means a new module's flags follow from which cluster it
 falls in.
 
 	830 of 199568 text bytes (0.42%), 16 of 1037 functions
+
+## The fileio module: four functions, 648 bytes, exact
+
+`omega/fileio.c` covers `0x2f98e` to `0x2fc16`. It is a separate module from
+`gemdos.c` -- it reaches `Fopen` with `jsr` but its own `appendsep` with `bsr`,
+and that pairing is what fixes the boundary. `bsr` is PC-relative and so is not
+masked by the relocation table, which means a module has to contain every
+function between two of its own that call each other, or the match fails.
+
+	fopensearch   opens a file, retrying under A:\etc or A:\bin
+	Fsize         seek to end, seek back, return the end position
+	addext        append an extension unless one is already there
+	appendsep     append the path separator unless the path ends in one
+
+Only `Fsize` is reachable in the shipped game; the linker kept the other three
+because they share the module.
+
+One correction was needed after the first attempt, and it is the kind that will
+recur. Written as
+
+	h = Fopen(filename, mode);
+	if (h >= 0)
+
+it produced a `tst.w` the original does not have: the original leans on the
+`move.w %d0,h` to set the condition codes, so the assignment belongs inside the
+test.
+
+	if ((h = Fopen(filename, mode)) >= 0)
+
+`omega_diff.py` located it immediately -- first divergence at module offset
+`0x18` -- which is what makes this practical at four functions a time.
+
+	1478 of 199568 text bytes (0.74%), 20 of 1037 functions
 
 ## What reconstructing the rest would take
 
