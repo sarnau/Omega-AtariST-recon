@@ -43,6 +43,7 @@ static int mov1_total;
 static int imov_total;
 static int imov1_total;
 static int bra_total;
+static int xflag;						/* -x: no push-and-add to pea folding */
 static int mv1_total;
 static int mv2_total;
 static int adda_total;
@@ -1818,11 +1819,16 @@ static VOID do_optimize(NOTHING)
 	mvi2pea();
 	SWAP();
 
-	mv2pea1();
-	SWAP();
+	if (!xflag)						/* the modules that carry an argument slot
+									   never fold a push and an add into a pea:
+									   0 of OMEGA's 672 pea d(a6) are in them */
+	{
+		mv2pea1();
+		SWAP();
 
-	mv2pea2();
-	SWAP();
+		mv2pea2();
+		SWAP();
+	}
 
 	adda();
 	SWAP();
@@ -2028,6 +2034,10 @@ PP(register char **argv;)
 		} else if (c == 'r' || c == 'R')
 		{
 			rflag = TRUE;
+			argi++;
+		} else if (c == 'x' || c == 'X')
+		{
+			xflag = TRUE;
 			argi++;
 		} else
 		{

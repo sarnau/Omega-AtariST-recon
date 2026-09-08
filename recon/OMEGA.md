@@ -238,46 +238,49 @@ directly, which is why its frame is 84 rather than 88. And OMEGA's OS bindings
 are real functions where COMMAND.PRG's are macros, so `command/osbind.h` does
 not carry over.
 
-### Fopen is the test case for the last open flag
+### The slot is a per-module property -- settled
 
-`Fopen` sits right after `Pterm` and does not match, in a way that isolates the
-unresolved condition exactly:
+`Fopen` was the test case, and probing it settled the last open flag.
 
-	original   link #-84   80 bytes of name[] plus a 4-byte slot,
-	                       all three calls delivered through the slot
-	ours       link #-84   80 bytes of locals and no slot, everything pushed
+Recursion is not the determinant: 3 of OMEGA's 13 recursive frames use the slot.
+Address-of-parameter looked possible -- 0 of 8 such frames use one -- but against
+a 3.3% base rate that proves nothing.
 
-Our c068 refuses a slot to a frame that has locals. `Fopen` has 80 bytes of them
-and a slot; `COMMAND.PRG`'s `_Load` has 32 and none.
+What settles it is where the slot-using frames **are**. All 34 lie in the last
+5.5KB of a 199568-byte text, in two tight clusters:
 
-### What compiling both establishes
+	0x2f614 .. 0x30156   27 frames
+	0x30676 .. 0x30b4e    7 frames
 
-Dropping the `!nlocs` condition and giving `_Load` 28 bytes of pad rather than 32
-brings it out at the **right size with only two differing bytes in the whole
-program**, both in one place: `Pterm(0)`, where the original pushes the zero
-with `clr.w -(sp)` and we write it into the slot. So `_Load` really does carry a
-slot, its pad is 28 bytes, and the frame half of the rule is `usesslot` with no
-`!nlocs` -- which is also what OMEGA says, with 14 frames carrying locals and a
-slot.
+`cmd2` sits at `0x307a2`, inside the second one. And in `COMMAND.PRG` exactly
+`cmd2`'s three functions use the slot while `cmd1`'s and `cmd3`'s five do not.
+So the slot is **a property of the module, not of the function**, and every
+per-function rule tried against it was fitting noise.
 
-The obvious fix for the residue does not work. OMEGA pushes a zero argument 759
-times against 5 slot writes, but making c168 push zero constants costs `_Load`
-eight bytes rather than two: other calls change with it. So the exception is not
-simply "a zero is pushed".
+The same is true of the push-and-add-to-`pea` fold, with a perfectly
+complementary distribution: **0 of OMEGA's 672 `pea d(a6)` sites are in those two
+clusters**. The modules that carry a slot also never fold.
 
-Nor is the frame condition simply `usesslot`: `_Load` pushes *every* argument,
-including non-zero ones like `filename`, while `Fopen` slots every one. Under
-`usesslot` alone `_Load` would slot `filename` too.
+So both are per-module flags now, set per target in the `Makefile` the way
+`ASFLAGS` already was:
 
-Two features distinguish them that nothing so far has tested: `_Load` is
-recursive, and it takes the address of a **parameter** where `Fopen` takes the
-address of a **local**. Both are cheap to probe and neither has been.
+	c068/c168 -s   this module has no argument slot
+	optimize  -x   this module does not fold a push and an add into a pea
 
-The flag therefore stays as it is. It is wrong -- `Fopen` proves that -- but the
-replacement is not yet known, and `COMMAND.PRG` is byte-identical with the
-current one.
+`cmd1` and `cmd3` get `-s`; `cmd2` and OMEGA's `gemdos` get `-x`. With that,
+`Fopen` compiles byte-identically and `omega/gemdos.c` is back in the build at
+90 bytes.
 
-## What reconstructing the rest would take
+Two details fell out of the implementation. c168 learns whether the frame has a
+slot from a `*slot` marker c068 writes into the link file, and that marker has to
+be emitted whenever the slot **exists** -- not only when it costs four frame
+bytes. With registers saved it is instead the extra register the `movem` saves
+and the epilogue's `tst.l (sp)+` discards. Getting that wrong cost the corpus 40
+of its 62 exact matches, which is precisely what the corpus is for. And the old
+`usesslot` machinery in c068 is gone, since nothing decides the slot per
+function any more.
+
+## What reconstructing the rest would take## What reconstructing the rest would take
 
 `COMMAND.PRG` is 532 bytes and ten functions, and reaching byte-identical text
 took the whole of this work: nine compiler flags, a 112-object regression

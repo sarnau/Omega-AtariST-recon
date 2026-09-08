@@ -98,7 +98,6 @@ VOID outfpdata(NOTHING)
 
 
 /* outbexit - output function exit code */
-int usesslot;					/* a call needs the (sp) argument slot */
 int sflag;						/* -s: reserve that slot only when it is used */
 
 VOID outbexit(P(int) nlocs, P(int) nds, P(int) nas)
@@ -138,17 +137,25 @@ PP(int nas;)								/* number of A registers */
 	}
 
 	SAVESTATE(savep, lfil, sbol);
-	if (!nds && !nas && (!sflag || (usesslot && !nlocs)))
-	{							/* adjust for 1 arg.  UNRESOLVED: this says a
-								   frame with locals never carries the slot,
-								   which fits COMMAND.PRG's eight frames but
-								   not OMEGA.PRG, where fourteen carry both.
-								   Dropping the !nlocs makes _Load reserve a
-								   slot it does not have, so the real rule is
-								   neither.  See OMEGA.md. */
-		nlocs += 4;
-		if (sflag)
-			oprintf("*slot\n");	/* c168 reads this back, then drops it */
+	if (!sflag)
+	{							/* This module carries the (sp) argument slot.
+								   It is a per-module property, not a
+								   per-function one: in COMMAND.PRG exactly cmd2
+								   carries one and cmd1 and cmd3 do not, and in
+								   OMEGA.PRG all 34 frames that use one lie in
+								   two clusters at the end of a 199568-byte
+								   text.  See OMEGA.md.
+
+								   Where the slot lives depends on the frame.
+								   With no registers saved it is four bytes of
+								   frame; otherwise it is the extra register the
+								   movem below saves and the epilogue's
+								   tst.l (sp)+ discards.  Either way c168 may
+								   use it, so the marker goes out in both
+								   cases -- it reads it back and drops it. */
+		if (!nds && !nas)
+			nlocs += 4;
+		oprintf("*slot\n");
 	}
 	oprintf("link R14,#%d\n", -nlocs);
 	if (nds || nas)

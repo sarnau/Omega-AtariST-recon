@@ -19,24 +19,13 @@ UWORD retcode;
 	_gemdos(0x4c, retcode);
 }
 
-/*
- * Fopen belongs here, immediately after Pterm at 0x2f744, and its source is
- * known -- Ghidra's lVar1 is a decompiler temporary rather than a local, so the
- * original returns the _gemdos result directly and its frame is 84, not 88:
- *
- *	WORD Fopen(fname, mode)
- *	BYTE *fname;
- *	WORD mode;
- *	{
- *		BYTE name[80];
- *
- *		strcpy(name, fname);
- *		strupper(name);
- *		return ((WORD) _gemdos(0x3d, name, mode));
- *	}
- *
- * It is left out because we cannot yet compile it correctly.  Its 84 bytes are
- * 80 of name[] plus the 4-byte argument slot, and all three calls go through
- * that slot; our c068 refuses a slot to any frame with locals and pushes
- * instead.  Reinstate it when that condition is settled -- see OMEGA.md.
- */
+WORD Fopen(fname, mode)
+BYTE *fname;
+WORD mode;
+{
+	BYTE name[80];
+
+	strcpy(name, fname);
+	strupper(name);
+	return ((WORD) _gemdos(0x3d, name, mode));
+}

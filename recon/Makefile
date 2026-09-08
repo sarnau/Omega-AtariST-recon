@@ -24,15 +24,18 @@ PRG    := $(CURDIR)/../Omega Game Code/AUTO/COMMAND.PRG
 OPRG   := $(CURDIR)/../Omega Game Code/OMEGA.PRG
 
 ASFLAGS =
-# Origin's c068/c168 reserved the (sp) argument slot only where a call used it;
-# the kit's revision always reserves it.  -s selects Origin's behaviour.  The
-# library corpus was built by the kit's revision and so is compiled without it.
-CFLAGS  = -s
-CGFLAGS = -s -p -b -r
+# The (sp) argument slot is a per-module property, so -s is set per module
+# below rather than here: in COMMAND.PRG exactly cmd2 carries a slot, and cmd1
+# and cmd3 do not.  -s says "this module has none".  The corpus is compiled
+# without it and so keeps the kit's behaviour of always reserving one.
+S       =
+CFLAGS  = $(S)
+CGFLAGS = $(S) -p -b -r
 # Likewise, Origin's revision zeroed a data register with move #0 where the
 # kit's used clr -- 194 register clr's in the shipped library, none in the
 # original binary, and the reverse in COMMAND.PRG.
-OPTFLAGS = -r
+OPTX    =
+OPTFLAGS = -r $(OPTX)
 # -j and -q are ours too: as68's own binary has neither.  Collecting all four
 # revision flags here lets `compare` clear them in one place, so both sides of
 # that comparison run as the kit's revision -- the only way the kit's own
@@ -91,6 +94,7 @@ $(BUILD)/crunts1.o: $(SRC)/crunts1.s | toolchain
 
 # -j keeps jsr from becoming bsr, which the original never does here, while
 # still letting as68 shorten conditional branches.  -n would do both.
+$(BUILD)/cmd1.o: S := -s
 $(BUILD)/cmd1.o: ASFLAGS := $(AS_J) $(AS_Q) $(AS_K)
 $(BUILD)/cmd1.o: $(SRC)/cmd1.c $(HEADERS) | toolchain
 	@mkdir -p $(BUILD)
@@ -105,6 +109,7 @@ $(BUILD)/initar.o: $(SRC)/initar.s | toolchain
 
 # The loader.  -j for the same reason as cmd1: Load's recursive call is a jsr,
 # but its conditional branches are short in the original.
+$(BUILD)/cmd3.o: S := -s
 $(BUILD)/cmd3.o: ASFLAGS := $(AS_J) $(AS_Q) $(AS_K)
 $(BUILD)/cmd3.o: $(SRC)/cmd3.c $(HEADERS) | toolchain
 	@mkdir -p $(BUILD)
@@ -136,6 +141,7 @@ OSRC   := $(CURDIR)/omega
 OMEGA_OBJS = $(BUILD)/crunts1.o $(BUILD)/cmd2.o $(BUILD)/gemdos.o
 
 # OMEGA-only modules, written from Ghidra's typed decompilation.
+$(BUILD)/gemdos.o: OPTX := -x
 $(BUILD)/gemdos.o: ASFLAGS := $(AS_J) $(AS_Q) $(AS_K)
 $(BUILD)/gemdos.o: $(OSRC)/gemdos.c | toolchain
 	@mkdir -p $(BUILD)
@@ -151,7 +157,7 @@ omega: $(OMEGA_OBJS)
 # tools match the originals, which is what it is for, not the reconstruction.
 # Sections where the two toolchains are expected to disagree.  Nothing, now:
 # the objects are identical.  Any entry appearing here again is a regression.
-KITREV := CFLAGS= CGFLAGS= OPTFLAGS= AS_J= AS_Q= AS_K=
+KITREV := S= OPTX= CFLAGS= CGFLAGS= OPTFLAGS= AS_J= AS_Q= AS_K=
 
 KNOWN_crunts1 :=
 KNOWN_cmd1    :=

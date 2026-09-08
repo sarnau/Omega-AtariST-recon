@@ -708,11 +708,11 @@ PP(struct tnode *tp;)						/* pointer to expression tree */
 	if (tp->t_op == SYMBOL && tp->t_sc == STRUCT)
 	{
 		error(_("structure operation not implemented"));
-	} else if (stacksize || (sflag && (!hasslot || cdsize(tp) != 2)))
+	} else if (stacksize || !hasslot)
 	{
-		/* with -s the (sp) slot holds only a word-sized deepest argument, and
-		   only when the frame reserved one at all -- a frame with locals has
-		   no free bottom, so everything is pushed, as Origin's compiler did */
+		/* The last argument goes in the (sp) slot when the frame has one --
+		   any size, since OMEGA.PRG puts a long in it as often as a word.
+		   A module compiled with -s has no slot, so everything is pushed. */
 		codegen(tp, FORSTACK, 0);
 		nb = cdsize(tp);
 	} else

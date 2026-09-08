@@ -527,7 +527,6 @@ int delspchk PROTO((int type));
 int dosizeof PROTO((struct tnode *tp, int tbool));
 int32_t psize PROTO((struct tnode *tp));
 int32_t dsize PROTO((int type, int dp, int sp));
-extern int usesslot;
 extern int sflag;
 VOID integral PROTO((struct tnode *tp, int atype));
 

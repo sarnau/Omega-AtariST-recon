@@ -297,7 +297,6 @@ PP(struct symbol *fsp;)
 	} else
 	{
 		localsize = 0;					/* end of first auto offset from l.e.p. */
-		usesslot = 0;					/* no call has needed the slot yet */
 		offset = 8;						/* first arg offset from l.e.p. */
 		scope_level = FUNC_SCOPE;
 		scope_decls[FUNC_SCOPE] = 1;	/* force at this level */

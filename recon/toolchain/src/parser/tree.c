@@ -137,15 +137,7 @@ PP(register struct tnode *rtp;)						/* right subtree pointer */
 				fprintf(stderr, "illegal call...................\n");
 #endif
 		}
-		if (op == CALL && rtp)
-		{
-			/* args are pushed right to left, so the deepest is the
-			   rightmost: c168 takes t_right of the top COMMA first */
-			register struct tnode *atp =
-				(rtp->t_op == COMMA) ? rtp->t_right : rtp;
-			if (dsize(atp->t_type, atp->t_dp, atp->t_ssp) <= 2)
-				usesslot = 1;
-		}
+
 		ltp = tnalloc(op, delspchk(type), ltp->t_dp, ltp->t_ssp, ltp, rtp);
 		break;
 
