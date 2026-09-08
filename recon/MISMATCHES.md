@@ -67,3 +67,64 @@ explain.
   binary and have deliberately not been invented here.
 - Hex constants are fine in the source; the earlier `$4200000` was a defect in the natively
   built `c168`, not in the 1984 front end.
+
+# The module split
+
+## What the call encodings prove
+
+`c168` emits `jsr` for every call, so each `bsr` is chosen downstream. as68 shortens any
+reference it can resolve inside the module -- confirmed by experiment, and it does so for
+`.globl` symbols too, so globality is not the discriminator. Making `PTPut` `static` does
+remove its `.globl`, but as68 still shortened 10 of 16 calls, so that is not it either.
+
+The target contains exactly two `bsr`, both to `_PTPut` from `_puts` and `_putchar`. The
+other fifteen are `jsr`.
+
+## Two modules, in the target's own address order
+
+Splitting at that boundary reproduces the target's function order exactly:
+
+| module | functions | target range |
+|---|---|---|
+| `cmd1.c` | `EndExt`, `_main`, `doset`, `main`, `_initar`, `Load` | 0x74-0x1aa |
+| `cmd2.c` | `PTPut`, `puts`, `putchar` | 0x1aa-0x214 |
+
+With `cmd1` assembled `-n` and `cmd2` without, the **combined text is exactly 416 bytes --
+the target's C-module size** -- and `__main` reaches its correct 14 bytes, differing only in
+the `link` displacement.
+
+## But no single as68 setting reproduces the original
+
+The constraints are mutually exclusive:
+
+- `_Load`'s conditional branches are **short** in the target (`bges`, `bles`, `bnes`,
+  `bras`), so its module was assembled **without** `-n`.
+- `_Load`'s recursive self-call is **`jsr`**, which this as68 only leaves unshortened
+  **with** `-n`.
+- `_EndExt` has no `bra` at all in the target. `c168` emits a redundant `bra L1` before
+  `L1:`, `optimize` does not remove it (its "redundant bra's removed" counter stays 0), and
+  only as68's branch optimisation eliminates it -- so `_EndExt`'s module also ran without
+  `-n`.
+
+So the original assembler **shortened conditional branches but did not convert `jsr` into
+`bsr`**, which no flag on the available as68 reproduces. The two `bsr` to `_PTPut` therefore
+came from the *compiler*, not the assembler -- consistent with `PTPut` being `static` in a
+`c168` revision that emits `bsr` for a known-local function. The revision available to us
+emits `jsr` unconditionally.
+
+That is the same class of difference as the argument-slot reserve: this Alcyon revision is
+uniformly less precise than the one Origin used.
+
+## Practical consequence
+
+Either setting costs a little:
+
+| | `_EndExt` | `__main` | `_main` | `_Load` | total |
+|---|---:|---:|---:|---:|---:|
+| target | 14 | 14 | 68 | 190 | 416 |
+| `cmd1` without `-n` | 14 | 10 | 58 | 166 | 386 |
+| `cmd1` with `-n` | 18 | 14 | 66 | 180 | **416** |
+
+The tree keeps the `-n` build, since it matches the target's total exactly and gets three of
+the four function sizes closer. For OMEGA the branch-width behaviour matters far more than
+the call encoding, so that choice should be revisited per module.

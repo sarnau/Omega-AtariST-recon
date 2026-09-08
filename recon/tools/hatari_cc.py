@@ -11,11 +11,12 @@ identical given the same intermediates.
 usage: hatari_cc.py <file.c> [outdir]
 produces <base>.1 and <base>.2 next to the source (or in outdir).
 """
-import pathlib, shutil, subprocess, sys, tempfile
+import os, pathlib, shutil, subprocess, sys, tempfile
 
 KIT = pathlib.Path("/Users/sarnau/Hatari_C/comparison/ALCYON")
 MCP = "/Users/sarnau/Downloads/Hatari/hatari-mcp"
 DK = pathlib.Path("/Users/sarnau/Hatari_C/Compiler/ATARI_DK/DISK_1/COMPILER")
+ASFLAGS = os.environ.get("ASFLAGS", "")   # e.g. "-n" to suppress branch optimisation
 OPT = pathlib.Path("/Users/sarnau/Hatari_C/hatari-c/bin/optimize")
 
 
@@ -56,7 +57,8 @@ def main(src, outdir=None):
         subprocess.run([str(OPT), f"{base}.S"], cwd=work,
                        capture_output=True, check=True)
         reply = server.run_program(str(work / "AS68.TTP"),
-                                   args=rf"-l -u C:\{base}.S", wait=True, timeout_s=150)
+                                   args=rf"-l -u {ASFLAGS} C:\{base}.S".replace("  ", " "),
+                                   wait=True, timeout_s=150)
         if "it terminated" not in reply:
             print(reply, file=sys.stderr); sys.exit("as68 did not terminate cleanly")
 
