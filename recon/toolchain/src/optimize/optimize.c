@@ -1794,8 +1794,13 @@ static VOID do_optimize(NOTHING)
 	mvwtol();
 	SWAP();
 
-	mv2wtol();
-	SWAP();
+	if (!xflag)					/* -x: the older modules push two word
+								   arguments separately rather than merging
+								   them into one long push */
+	{
+		mv2wtol();
+		SWAP();
+	}
 
 	imoveop();
 	SWAP();

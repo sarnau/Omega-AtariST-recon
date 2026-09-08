@@ -144,7 +144,8 @@ OSRC   := $(CURDIR)/omega
 # The OMEGA modules reconstructed so far all fall in the older, slot-bearing
 # cluster, so they take the same flags: the stock toolchain plus optimize -x.
 # A newer-cluster module would need its own rule with the nine flags.
-OMEGA_C    = gemdos fileio string strsearch parse doprint
+# doprint is written but not yet exact -- see OMEGA.md and the file itself.
+OMEGA_C    = gemdos fileio string strsearch parse
 OMEGA_CObj = $(patsubst %,$(BUILD)/%.o,$(OMEGA_C))
 OMEGA_OBJS = $(BUILD)/crunts1.o $(BUILD)/cmd2.o $(OMEGA_CObj)
 

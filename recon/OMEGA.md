@@ -457,48 +457,59 @@ unaffected.
 
 	2764 of 199568 text bytes (1.38%), 48 of 1037 functions
 
-## The doprint module: started, one of four functions
+## The doprint module: written, four bytes short
 
-`omega/doprint.c` covers `0x3011c` to `0x30156` so far -- `fmtchr`, 58 bytes,
-exact. The module runs to `0x307a2` and holds four functions; the other three
-are not done.
+`omega/doprint.c` holds all four functions of the module at `0x3011c` --
+`fmtchr`, `doprnt`, `putnum` and `putlnum` -- and **1664 of its 1668 bytes come
+out right**. It is not in `OMEGA_OBJS`, because the harness only counts an exact
+match, and two things remain.
 
-`fmtchr` is worth recording for one pattern. The original saves and restores the
-condition codes across a pointer increment:
+Walking the jump table was the first step. The `DSW` dispatch puts the case
+values at `0x36398` and the targets 120 bytes further on, so the thirty cases
+and their code blocks read straight out of the data segment. The format language
+turns out to be far larger than printf: alongside `%c %d %u %x %o %s %l` there
+is an arithmetic set that rewrites the current argument in place and re-parses
+(`%+ %- %* %/ %# %& %| %^ %~ %< %> %\ %b`), a repeat block `%N(...%)`, a select
+`%[...%;...%]`, argument positioning `%g`, recursion `%r`, and `%z` for N nuls.
+A caller may also supply a parse table, whose matching entry is called through a
+function pointer indexed out of the variadic arguments.
 
-	cmpb %fp@(13),%d0
-	movew %sr,%d0
-	addql #1,%fp@(8)
-	movew %d0,%ccr
+Six corrections were needed along the way, four of them new kinds:
 
-That is a comparison made before a postfix increment is applied, and it falls
-out of `if (*s++ == ch)` without any special handling.
+- **`VOID (*f)()` is rejected** as a parameter type; `WORD (*f)()` is accepted.
+- **`(&p)[n]` is rejected** where `p` is a parameter, but `*(&p)[n]` and
+  `*(&p + n)` are accepted, and calling one needs the cast written out:
+  `(*(WORD (*)()) *(&parsetab + n))(...)`.
+- **`while (1)` and `for (;;)` differ.** The former emits the entry branch to a
+  folded always-true test that the original has; the latter emits nothing.
+- **A skip loop with the test at the top** and no entry branch is a `while` with
+  an *empty* body and the condition inverted -- `while (*fmt && (*fmt++ != '%'
+  || *fmt != ')')) ;` -- whose entry `bra` as68 then deletes.
 
-### What the formatter needs
+Plus two already-familiar ones: an assignment belongs inside its test where the
+original leans on the move's flags, and an `ext.w` before a byte store means an
+explicit `(BYTE)` cast.
 
-`doprnt` at `0x30156` is 1312 bytes, the largest function attempted so far, and
-Ghidra cannot recover its jump table. Its anatomy, read off the disassembly:
+### One more per-module optimizer pass
 
-- a frame of `-38`, and five parameters: format, an argument pointer, an
-  `addchar` routine, a parse table, and the variadic arguments themselves;
-- `%*` and a digit run parsed into a width, with `%0` setting a zero-pad flag;
-- an optional caller-supplied **parse table**: `fmtchr` finds the format letter
-  in it, and a matching entry dispatches through a function pointer read out of
-  the argument list with `moveal %fp@(14,%a0:l),%a0` -- indexed varargs;
-- otherwise a **thirty-case switch** through Alcyon's `outswitch` table at
-  `0x36398`, dispatched by the `DSW` idiom, `cmp.l (R8)+,R0 / dbeq / jmp`.
+`optimize -x` now also suppresses `mv2wtol`, which merges two adjacent word
+pushes into one long push. The original pushes `doprnt`'s width and argument
+separately. Gating all four word-to-long passes overshoots by eighteen bytes --
+only the stack-modification variant is wrong here.
 
-The cases are, in the sorted order c168 emits them:
+### What is left
 
-	# & ( ) * + - / : ; < > [ \ ] ^ b c d g l o r s u x z | ~ and 0
+	putlnum's remainder folds to divs.w where the original calls the long helper
+	one bra short, around instruction 390 of 511
 
-So this is not the standard printf: Origin extended it heavily, and the thirty
-cases have to be recovered one at a time from the jump table before the function
-can be written. The two remaining helpers, a recursive radix printer at
-`0x30676` and `0x30700`, are straightforward by comparison but cannot be added
-until `doprnt` sits between them and `fmtchr`.
-
-	2822 of 199568 text bytes (1.41%), 49 of 1037 functions
+The first is the interesting one. `smatch.c` strips a conversion off a binary
+operand only when the underlying type is not unsigned, so a `UWORD` divisor
+should block it -- and does not. Every way of writing the expression folds the
+same, including explicit `(WORD)`, `(UWORD)` and `(ULONG)` casts and
+`v - v / b * b`. The division one line above *does* call the helper, because its
+result is used as a long; it is the assignment to a word that permits the fold.
+So this reads as c068 not marking `unsigned`, which is worth confirming against
+the corpus before changing anything.
 
 ## What reconstructing the rest would take## The gemdos module: thirteen functions, 610 bytes, exact
 
