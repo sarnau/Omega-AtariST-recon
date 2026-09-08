@@ -7,9 +7,6 @@
 #include "portab.h"
 #include "osbind.h"
 
-EXTERN LONG _PSPVal;			/* basepage, set by crunts1.s */
-EXTERN LONG _endgbl;			/* end of BSS, set by crunts1.s */
-
 VOID PTPut(ch)
 BYTE ch;
 {

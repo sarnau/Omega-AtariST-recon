@@ -1,76 +1,76 @@
 #!/usr/bin/env python3
-"""Run the authentic Alcyon front end (cp68 + c068) under Hatari.
+"""Build one module with the authentic Alcyon toolchain under Hatari.
 
-The natively-built c068 is a different revision from the one Origin used: it
-reserves 4 bytes in every function's `link` and names local symbols differently.
-The original C068.PRG is faithful -- verified byte-exact against the reference
-ATOD.1/ATOD.2 intermediates -- so the front end runs emulated and the rest of
-the pipeline (c168, optimize, as68) runs natively, c168 having been proven
-identical given the same intermediates.
+    hatari_cc.py <file.c|file.s> <outdir>
 
-usage: hatari_cc.py <file.c> [outdir]
-produces <base>.1 and <base>.2 next to the source (or in outdir).
+A .c file runs the full pipeline: cp68 -> c068 -> c168 (all emulated, because
+the natively built c168 word-swaps long constants) -> optimize (native) ->
+as68 (emulated).  A .s file is hand-written assembly and only gets as68 -- no
+optimize pass.
+
+Set ASFLAGS=-n to suppress as68's branch optimisation.  Outputs land in
+<outdir>; the source directory keeps only sources.
 """
 import os, pathlib, shutil, subprocess, sys, tempfile
 
 KIT = pathlib.Path("/Users/sarnau/Hatari_C/comparison/ALCYON")
-MCP = "/Users/sarnau/Downloads/Hatari/hatari-mcp"
 DK = pathlib.Path("/Users/sarnau/Hatari_C/Compiler/ATARI_DK/DISK_1/COMPILER")
-ASFLAGS = os.environ.get("ASFLAGS", "")   # e.g. "-n" to suppress branch optimisation
+MCP = "/Users/sarnau/Downloads/Hatari/hatari-mcp"
 OPT = pathlib.Path("/Users/sarnau/Hatari_C/hatari-c/bin/optimize")
+ASFLAGS = os.environ.get("ASFLAGS", "")
 
 
-def main(src, outdir=None):
+def run(server, work, prog, args, what):
+    reply = server.run_program(str(work / prog), args=args, wait=True, timeout_s=180)
+    if "it terminated" not in reply:
+        sys.exit(f"{what}: did not terminate cleanly\n{reply}")
+    for line in reply.splitlines():
+        s = line.strip()
+        if s and not s.startswith(("cold booted", "console output", "It wrote nothing")):
+            print(f"  {s}")
+
+
+def main(src, outdir):
     src = pathlib.Path(src).resolve()
-    outdir = pathlib.Path(outdir).resolve() if outdir else src.parent
+    outdir = pathlib.Path(outdir).resolve()
+    outdir.mkdir(parents=True, exist_ok=True)
     base = src.stem.upper()[:8]
+    is_c = src.suffix == ".c"
 
     sys.path.insert(0, MCP)
     from hatari_mcp import server
 
     work = pathlib.Path(tempfile.mkdtemp(prefix="alcyon-"))
     try:
-        shutil.copy(KIT / "CP68.PRG", work / "CP68.TTP")
-        shutil.copy(KIT / "C068.PRG", work / "C068.TTP")
-        shutil.copy(KIT / "C168.PRG", work / "C168.TTP")
         shutil.copy(DK / "AS68.PRG", work / "AS68.TTP")
-        shutil.copy(DK / "PORTAB.H", work / "PORTAB.H")
-        for extra in ("AS68INIT", "AS68SYMB.DAT"):
+        for extra in ("AS68INIT", "AS68SYMB.DAT", "PORTAB.H"):
             shutil.copy(DK / extra, work / extra)
-        shutil.copy(src, work / f"{base}.C")
-        for h in src.parent.glob("*.h"):          # headers cp68 will #include
-            shutil.copy(h, work / h.name.upper())
+        if is_c:
+            shutil.copy(KIT / "CP68.PRG", work / "CP68.TTP")
+            shutil.copy(KIT / "C068.PRG", work / "C068.TTP")
+            shutil.copy(KIT / "C168.PRG", work / "C168.TTP")
+            for h in src.parent.glob("*.h"):
+                shutil.copy(h, work / h.name.upper())
+        shutil.copy(src, work / f"{base}{src.suffix.upper()}")
 
         server.start()
-        for prog, args in (
-            ("CP68.TTP", rf"C:\{base}.C C:\{base}.I"),
-            ("C068.TTP", rf"C:\{base}.I C:\{base}.1 C:\{base}.2 C:\{base}.3"),
-            ("C168.TTP", rf"C:\{base}.1 C:\{base}.2 C:\{base}.S"),
-        ):
-            reply = server.run_program(str(work / prog), args=args,
-                                       wait=True, timeout_s=120)
-            if "it terminated" not in reply:
-                print(reply, file=sys.stderr)
-                sys.exit(f"{prog} did not terminate cleanly")
-            for line in reply.splitlines():
-                s = line.strip()
-                if s and not s.startswith(("cold booted", "console output")):
-                    print(f"  {s}")
+        if is_c:
+            run(server, work, "CP68.TTP", rf"C:\{base}.C C:\{base}.I", "cp68")
+            run(server, work, "C068.TTP",
+                rf"C:\{base}.I C:\{base}.1 C:\{base}.2 C:\{base}.3", "c068")
+            run(server, work, "C168.TTP", rf"C:\{base}.1 C:\{base}.2 C:\{base}.S", "c168")
+            subprocess.run([str(OPT), f"{base}.S"], cwd=work,
+                           capture_output=True, check=True)
+        run(server, work, "AS68.TTP",
+            rf"-l -u {ASFLAGS} C:\{base}.S".replace("  ", " "), "as68")
 
-        subprocess.run([str(OPT), f"{base}.S"], cwd=work,
-                       capture_output=True, check=True)
-        reply = server.run_program(str(work / "AS68.TTP"),
-                                   args=rf"-l -u {ASFLAGS} C:\{base}.S".replace("  ", " "),
-                                   wait=True, timeout_s=150)
-        if "it terminated" not in reply:
-            print(reply, file=sys.stderr); sys.exit("as68 did not terminate cleanly")
-
-        for ext in ("1", "2", "S", "O"):
-            produced = work / f"{base}.{ext}"
-            if not produced.exists():
-                sys.exit(f"pipeline produced no .{ext}")
-            shutil.copy(produced, outdir / f"{src.stem}.{ext.lower()}")
-        print(f"{src.name}: .1 / .2 / .s / .o written to {outdir}")
+        produced = ["1", "2", "S", "O"] if is_c else ["O"]
+        for ext in produced:
+            f = work / f"{base}.{ext}"
+            if not f.exists():
+                sys.exit(f"{src.name}: pipeline produced no .{ext}")
+            shutil.copy(f, outdir / f"{src.stem}.{ext.lower()}")
+        print(f"{src.name} -> {outdir.name}/{src.stem}.o")
     finally:
         try:
             server.quit()
@@ -80,4 +80,6 @@ def main(src, outdir=None):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:])
+    if len(sys.argv) != 3:
+        sys.exit(__doc__)
+    main(sys.argv[1], sys.argv[2])
