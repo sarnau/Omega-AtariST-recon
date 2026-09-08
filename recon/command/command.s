@@ -1,6 +1,9 @@
+.globl __PSPVal
+.globl __endgbl
 .globl _EndExt
 .text
 _EndExt:
+~~EndExt:
 link R14,#-4
 *line 14
 move.l __endgbl,R0
@@ -10,6 +13,7 @@ rts
 .globl __main
 .text
 __main:
+~~_main:
 link R14,#-4
 *line 19
 jsr _main
@@ -18,14 +22,16 @@ rts
 .globl _doset
 .text
 _doset:
+~~doset:
 link R14,#-4
 *line 24
-clr.l $420
+clr.l $4200000
 L3:unlk R14
 rts
 .globl _main
 .text
 _main:
+~~main:
 link R14,#-4
 *line 29
 move.l #L5,(sp)
@@ -38,8 +44,8 @@ addq.l #2,sp
 *line 31
 move.l #L6,(sp)
 jsr _EndExt
+add.l #$1000000,R0
 move.l R0,-(sp)
-add.l #$100,(sp)
 jsr _Load
 addq.l #4,sp
 L4:unlk R14
@@ -47,12 +53,16 @@ rts
 .globl __initar
 .text
 __initar:
+~~_initar:
 link R14,#-4
 L7:unlk R14
 rts
 .globl _Load
 .text
 _Load:
+~~Load:
+~endadr=8
+~filename=12
 link R14,#-4
 *line 42
 *line 43
@@ -123,6 +133,8 @@ rts
 .globl _PTPut
 .text
 _PTPut:
+~~PTPut:
+~ch=9
 link R14,#-4
 *line 61
 *line 62
@@ -146,6 +158,8 @@ rts
 .globl _puts
 .text
 _puts:
+~~puts:
+~sp=8
 link R14,#-4
 *line 69
 bra L24
@@ -168,6 +182,8 @@ rts
 .globl _putchar
 .text
 _putchar:
+~~putchar:
+~ch=9
 link R14,#-4
 *line 78
 move.b 9(R14),R0
