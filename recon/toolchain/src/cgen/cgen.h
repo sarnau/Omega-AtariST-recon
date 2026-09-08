@@ -133,6 +133,7 @@ extern short pflag; /* bool: -p, &frameobj via a scratch address register */
 extern short bflag; /* bool: -b, (char)const is a byte immediate */
 extern short hasslot; /* bool: this frame reserves the (sp) arg slot */
 extern short rflag; /* bool: -r, stack-bound binary ops go via a register */
+extern short kflag; /* bool: -k, lea for stack cleanup past 8 bytes */
 extern short lflag; /* bool: assume long address variables */
 extern short aesflag; /* bool: hack for TOS 1.x AES */
 

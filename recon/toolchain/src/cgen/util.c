@@ -613,6 +613,9 @@ VOID popstack(P(int) nb)
 {
 	if (nb > 0 && nb <= 8)
 		oprintf("addq.l #%d,sp\n", nb);
+	else if (nb > 0 && kflag)
+		oprintf("lea %d(sp),sp\n", nb);	/* -k: the newer modules clean up
+											   with lea past 8 bytes */
 	else if (nb > 0)
-		oprintf("lea %d(sp),sp\n", nb);	/* the original uses lea past 8 */
+		oprintf("adda.l #%d,sp\n", nb);	/* the older ones with adda.l */
 }

@@ -411,6 +411,52 @@ This one matched on the first attempt, the first module to do so.
 
 	2034 of 199568 text bytes (1.02%), 32 of 1037 functions
 
+## The parse module: sixteen functions, 730 bytes, exact
+
+`omega/parse.c` covers `0x2fe42` to `0x3011c`: token scanning, a
+case-insensitive prefix match, the console layer -- `kbhit`, blocking and timed
+waits, raw in and out, a line reader -- a busy-wait `tick`, and `printf` and
+`sprintf` over a shared `_doprint`. Sixteen functions, and the largest module so
+far.
+
+The `bsr` web fixes its extent at both ends: `0x2ff4a` reaches `0x2ff9a` and
+`0x2ff64` reaches `0x3008a`, so all of that is one unit, while `0x30156` is
+reached by `jsr` and `0x3011c` is `bsr`-ed from inside `0x30156`, which puts the
+far end at `0x3011c`.
+
+Four corrections were needed, and three are new kinds:
+
+- **Eight-character significance.** `conwait` and `conwaitfor` both truncate to
+  `_conwait`, which as68 rejects as a redefinition. Names have to be distinct
+  inside eight characters including the leading underscore.
+- **`if`/`else` versus early return.** An `else` after a returning block emits a
+  dead branch. Two functions here have that branch and two do not, so the source
+  distinguishes them: with `else` for `prnready` in `string.c`, without for
+  `kbhit` and the timed wait.
+- **`ext.w` means an explicit cast.** `pstr[0] = min(maxlen, 128)` stores
+  directly; the original sign-extends first, which is `TOCHAR`, so the source
+  reads `pstr[0] = (BYTE) min(maxlen, 128)`. Declaring `min` as returning `char`
+  does *not* produce it -- the cast has to be written.
+- **`&fmt + 1`** is how both `printf` and `sprintf` reach their variadic
+  arguments.
+
+### Three more per-module flags
+
+This module also needed three toolchain behaviours turned off for the older
+cluster, all of which the earlier modules simply never exercised -- the whole
+range `0x2f72c`-`0x30156` contains no absolute `pea`, no `lea` stack cleanup and
+two long-form `adda.l`:
+
+	optimize -x   now also suppresses mvi2pea, the immediate-push pea fold,
+	              and the adda.l-to-adda.w narrowing
+	c168 -k       lea for stack cleanup past 8 bytes; without it, adda.l
+
+`popstack()` had lost its `adda.l` branch entirely when the `lea` went in, so
+that is restored and now selected by `-k`. `COMMAND.PRG` takes `-k` and is
+unaffected.
+
+	2764 of 199568 text bytes (1.38%), 48 of 1037 functions
+
 ## What reconstructing the rest would take## The gemdos module: thirteen functions, 610 bytes, exact
 
 `omega/gemdos.c` now holds the whole run from `0x2f72c` to `0x2f98e` and matches
@@ -541,6 +587,52 @@ are `strcspn` and `strspn` in effect.
 This one matched on the first attempt, the first module to do so.
 
 	2034 of 199568 text bytes (1.02%), 32 of 1037 functions
+
+## The parse module: sixteen functions, 730 bytes, exact
+
+`omega/parse.c` covers `0x2fe42` to `0x3011c`: token scanning, a
+case-insensitive prefix match, the console layer -- `kbhit`, blocking and timed
+waits, raw in and out, a line reader -- a busy-wait `tick`, and `printf` and
+`sprintf` over a shared `_doprint`. Sixteen functions, and the largest module so
+far.
+
+The `bsr` web fixes its extent at both ends: `0x2ff4a` reaches `0x2ff9a` and
+`0x2ff64` reaches `0x3008a`, so all of that is one unit, while `0x30156` is
+reached by `jsr` and `0x3011c` is `bsr`-ed from inside `0x30156`, which puts the
+far end at `0x3011c`.
+
+Four corrections were needed, and three are new kinds:
+
+- **Eight-character significance.** `conwait` and `conwaitfor` both truncate to
+  `_conwait`, which as68 rejects as a redefinition. Names have to be distinct
+  inside eight characters including the leading underscore.
+- **`if`/`else` versus early return.** An `else` after a returning block emits a
+  dead branch. Two functions here have that branch and two do not, so the source
+  distinguishes them: with `else` for `prnready` in `string.c`, without for
+  `kbhit` and the timed wait.
+- **`ext.w` means an explicit cast.** `pstr[0] = min(maxlen, 128)` stores
+  directly; the original sign-extends first, which is `TOCHAR`, so the source
+  reads `pstr[0] = (BYTE) min(maxlen, 128)`. Declaring `min` as returning `char`
+  does *not* produce it -- the cast has to be written.
+- **`&fmt + 1`** is how both `printf` and `sprintf` reach their variadic
+  arguments.
+
+### Three more per-module flags
+
+This module also needed three toolchain behaviours turned off for the older
+cluster, all of which the earlier modules simply never exercised -- the whole
+range `0x2f72c`-`0x30156` contains no absolute `pea`, no `lea` stack cleanup and
+two long-form `adda.l`:
+
+	optimize -x   now also suppresses mvi2pea, the immediate-push pea fold,
+	              and the adda.l-to-adda.w narrowing
+	c168 -k       lea for stack cleanup past 8 bytes; without it, adda.l
+
+`popstack()` had lost its `adda.l` branch entirely when the `lea` went in, so
+that is restored and now selected by `-k`. `COMMAND.PRG` takes `-k` and is
+unaffected.
+
+	2764 of 199568 text bytes (1.38%), 48 of 1037 functions
 
 ## What reconstructing the rest would take
 

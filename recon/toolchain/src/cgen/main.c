@@ -49,6 +49,7 @@ short pflag; /* bool: form &frameobj in a scratch address register */
 short bflag; /* bool: (char)const is a byte immediate, not int + ext.w */
 short hasslot; /* bool: this frame reserves the (sp) argument slot */
 short rflag; /* bool: compute a stack-bound binary op in a register first */
+short kflag; /* bool: clean the stack with lea past 8 bytes, not adda */
 short m68010; /* bool: generate code for m68010 */
 short lflag = 1; /* bool: assume long address variables */
 short aesflag; /* bool: hack for TOS 1.x AES */
@@ -590,6 +591,10 @@ PP(char **argv;)
 
 			case 'r':					/* evaluate into a register, then push, */
 				rflag++;				/* rather than operating on (sp) */
+				continue;
+
+			case 'k':					/* lea for stack cleanup past 8 bytes */
+				kflag++;
 				continue;
 
 			case 'D':

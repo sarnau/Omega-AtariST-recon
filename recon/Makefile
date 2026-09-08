@@ -30,7 +30,7 @@ ASFLAGS =
 # without it and so keeps the kit's behaviour of always reserving one.
 S       =
 CFLAGS  = $(S)
-CG      = -p -b -r
+CG      = -p -b -r -k
 CGFLAGS = $(S) $(CG)
 # Likewise, Origin's revision zeroed a data register with move #0 where the
 # kit's used clr -- 194 register clr's in the shipped library, none in the
@@ -140,40 +140,20 @@ verify: $(GROUND) $(OBJS) $(BUILD)/command.prg
 # relocation table does not mark as a fixup.  Both modules listed here are
 # shared with COMMAND.PRG; see OMEGA.md.
 OSRC   := $(CURDIR)/omega
-OMEGA_OBJS = $(BUILD)/crunts1.o $(BUILD)/cmd2.o $(BUILD)/gemdos.o \
-             $(BUILD)/fileio.o $(BUILD)/string.o \
-             $(BUILD)/strsearch.o
 
-# OMEGA-only modules, written from Ghidra's typed decompilation.
-$(BUILD)/gemdos.o: CG :=
-$(BUILD)/gemdos.o: ASFLAGS :=
-$(BUILD)/gemdos.o: OPTR :=
-$(BUILD)/gemdos.o: OPTX := -x
-$(BUILD)/gemdos.o: $(OSRC)/gemdos.c | toolchain
-	@mkdir -p $(BUILD)
-	@$(CC) $< $(BUILD)
+# The OMEGA modules reconstructed so far all fall in the older, slot-bearing
+# cluster, so they take the same flags: the stock toolchain plus optimize -x.
+# A newer-cluster module would need its own rule with the nine flags.
+OMEGA_C    = gemdos fileio string strsearch parse
+OMEGA_CObj = $(patsubst %,$(BUILD)/%.o,$(OMEGA_C))
+OMEGA_OBJS = $(BUILD)/crunts1.o $(BUILD)/cmd2.o $(OMEGA_CObj)
 
-$(BUILD)/fileio.o: CG :=
-$(BUILD)/fileio.o: ASFLAGS :=
-$(BUILD)/fileio.o: OPTR :=
-$(BUILD)/fileio.o: OPTX := -x
-$(BUILD)/fileio.o: $(OSRC)/fileio.c | toolchain
-	@mkdir -p $(BUILD)
-	@$(CC) $< $(BUILD)
+$(OMEGA_CObj): CG :=
+$(OMEGA_CObj): ASFLAGS :=
+$(OMEGA_CObj): OPTR :=
+$(OMEGA_CObj): OPTX := -x
 
-$(BUILD)/string.o: CG :=
-$(BUILD)/string.o: ASFLAGS :=
-$(BUILD)/string.o: OPTR :=
-$(BUILD)/string.o: OPTX := -x
-$(BUILD)/string.o: $(OSRC)/string.c | toolchain
-	@mkdir -p $(BUILD)
-	@$(CC) $< $(BUILD)
-
-$(BUILD)/strsearch.o: CG :=
-$(BUILD)/strsearch.o: ASFLAGS :=
-$(BUILD)/strsearch.o: OPTR :=
-$(BUILD)/strsearch.o: OPTX := -x
-$(BUILD)/strsearch.o: $(OSRC)/strsearch.c | toolchain
+$(BUILD)/%.o: $(OSRC)/%.c | toolchain
 	@mkdir -p $(BUILD)
 	@$(CC) $< $(BUILD)
 

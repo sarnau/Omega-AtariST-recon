@@ -1816,8 +1816,12 @@ static VOID do_optimize(NOTHING)
 	nextbra();
 	SWAP();
 
-	mvi2pea();
-	SWAP();
+	if (!xflag)					/* -x: the older modules do not fold an
+								   immediate push into a pea either */
+	{
+		mvi2pea();
+		SWAP();
+	}
 
 	if (!xflag)						/* the modules that carry an argument slot
 									   never fold a push and an add into a pea:
@@ -1830,8 +1834,12 @@ static VOID do_optimize(NOTHING)
 		SWAP();
 	}
 
-	adda();
-	SWAP();
+	if (!xflag)					/* -x: nor do they narrow adda.l to
+								   adda.w -- OMEGA keeps the long form */
+	{
+		adda();
+		SWAP();
+	}
 
 	samebra();
 
