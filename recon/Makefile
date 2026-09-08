@@ -1,12 +1,18 @@
 # Rebuild COMMAND.PRG from reconstructed source and check it against the original.
 #
-# The compiler passes run inside Hatari: the natively built c168 word-swaps long
-# constants, so only `optimize` is trusted natively.  See FINDINGS.md.
+#   make              rebuild what changed and verify (native toolchain)
+#   make EMULATED=1   same, but run the original binaries under Hatari
+#   make compare      build both ways and prove they agree
+#   make clean        discard everything generated
 #
-#   make            rebuild what changed and verify
-#   make verify     verify (rebuilding if needed)
-#   make clean      discard everything generated
+# The native tools in $(ALCYON)/bin and the original ones in $(ALCYON)/orig
+# generate identical code here -- text, data and relocations all match.  They
+# differ in the symbol table of C modules: the native c068 omits the "~" local
+# and debug symbols the original emits by default.  `make compare` checks this.
+# c068 and c168 must always come from the same chain -- see that folder's
+# README, and FINDINGS.md.
 
+ALCYON := /Users/sarnau/Hatari_C/toolchain
 MCP    := /Users/sarnau/Downloads/Hatari/hatari-mcp
 SRC    := $(CURDIR)/command
 TOOLS  := $(CURDIR)/tools
@@ -14,40 +20,60 @@ BUILD  := $(CURDIR)/build
 PRG    := $(CURDIR)/../Omega Game Code/AUTO/COMMAND.PRG
 
 ASFLAGS =
-HCC     = cd $(MCP) && ASFLAGS="$(ASFLAGS)" uv run python $(TOOLS)/hatari_cc.py
+ifdef EMULATED
+  CC = cd $(MCP) && ASFLAGS="$(ASFLAGS)" uv run python $(TOOLS)/hatari_cc.py
+else
+  CC = ASFLAGS="$(ASFLAGS)" ALCYON=$(ALCYON) python3 $(TOOLS)/alcyon_cc.py
+endif
+
 HEADERS = $(SRC)/osbind.h $(SRC)/basepage.h
 OBJS    = $(BUILD)/crunts1.o $(BUILD)/cmd1.o $(BUILD)/cmd2.o
 GROUND  = $(BUILD)/target/manifest.json
 
-.PHONY: all verify clean
+.PHONY: all verify compare clean
 all: verify
 
 # Ground truth, sliced out of the original at its own symbol boundaries.
 $(GROUND): $(TOOLS)/extract_target.py
 	@mkdir -p $(BUILD)
-	python3 $(TOOLS)/extract_target.py "$(PRG)" $(BUILD)/target >/dev/null
+	@python3 $(TOOLS)/extract_target.py "$(PRG)" $(BUILD)/target >/dev/null
 	@echo "ground truth extracted from COMMAND.PRG"
 
 # Hand-written runtime.  -n because the original's beq at 0x14 is word-sized.
 $(BUILD)/crunts1.o: ASFLAGS := -n
 $(BUILD)/crunts1.o: $(SRC)/crunts1.s
 	@mkdir -p $(BUILD)
-	$(HCC) $< $(BUILD)
+	@$(CC) $< $(BUILD)
 
 # -n: every call in this module is a jsr in the original, including Load's
 # recursive self-call.
 $(BUILD)/cmd1.o: ASFLAGS := -n
 $(BUILD)/cmd1.o: $(SRC)/cmd1.c $(HEADERS)
 	@mkdir -p $(BUILD)
-	$(HCC) $< $(BUILD)
+	@$(CC) $< $(BUILD)
 
 # No -n: this is the module whose two calls to PTPut are bsr.s in the original.
 $(BUILD)/cmd2.o: $(SRC)/cmd2.c $(SRC)/osbind.h
 	@mkdir -p $(BUILD)
-	$(HCC) $< $(BUILD)
+	@$(CC) $< $(BUILD)
 
 verify: $(GROUND) $(OBJS)
 	@python3 $(TOOLS)/verify.py $(BUILD)
 
+# Build the same sources with both toolchains and compare the objects.
+compare:
+	@stash=$$(mktemp -d); \
+	 $(MAKE) --no-print-directory clean; \
+	 $(MAKE) --no-print-directory verify >/dev/null; \
+	 cp $(BUILD)/*.o $$stash/; \
+	 $(MAKE) --no-print-directory clean; \
+	 $(MAKE) --no-print-directory EMULATED=1 verify >/dev/null; \
+	 ok=1; for o in crunts1 cmd1 cmd2; do \
+	   echo "  $$o.o"; \
+	   python3 $(TOOLS)/cmpobj.py $$stash/$$o.o $(BUILD)/$$o.o native emulated \
+	     || ok=0; done; \
+	 rm -rf $$stash; \
+	 [ $$ok = 1 ] && echo "  both toolchains generate identical code" || exit 1
+
 clean:
-	rm -rf $(BUILD)
+	@rm -rf $(BUILD)

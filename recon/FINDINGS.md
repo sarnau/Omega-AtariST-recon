@@ -193,3 +193,42 @@ coexisting: `_PTPut`/`_puts`/`_putchar` reserve the slot and use it for **word**
 `pea`. Every obtainable `c168` reserves unconditionally.
 
 That is the thing to attack, not the compiler catalogue.
+
+## A native toolchain, and a correction
+
+Everything now lives in one folder, `/Users/sarnau/Hatari_C/toolchain` (948K):
+
+	bin/      native arm64 builds of cp68, c068, c168, optimize, as68,
+	          link68, relmod, ar68
+	include/  the developer kit headers, plus as68's data files
+	orig/     the original Atari binaries, for running under Hatari
+
+`make` uses the native chain and takes about two seconds; `make EMULATED=1`
+runs the originals under Hatari and takes about three minutes; `make compare`
+builds both ways and checks them section by section.
+
+**The two chains generate identical code.** Text, data and relocations match
+exactly in all three modules, and `crunts1.o` matches completely, symbol table
+included, since only `as68` is involved there. The C modules differ *only* in
+their symbol tables -- the native `c068` omits the `~` local and debug symbols
+the original emits by default (`cmd1.o` 406 bytes against 532).
+
+That still matters for the end goal: COMMAND.PRG is 1080 bytes of which 378 are
+its symbol table, so reproducing the whole file needs the emulated chain.
+Running the native `c068` with `-g` does not close the gap -- it emits
+`~_EnD__` and `~_lE` labels the original does not have.
+
+### Correction: the long-constant word swap is a mixing hazard, not a c168 bug
+
+This file previously recorded the native `c168` as defective because it turned
+`0x420` into `$4200000`. That is wrong, and the fix matters.
+
+`c068` and `c168` must come from the **same** chain. The native and original
+pairs encode a long constant differently in the `.1` intermediate, so feeding
+the original `c068`'s output to the native `c168` swaps the two halves of every
+long constant. Each pair on its own is correct: the fully native chain emits
+`move.l #$420` exactly as the fully emulated one does.
+
+The earlier conclusion came from a hybrid build -- emulated front end, native
+back end -- which is precisely the combination that breaks. Neither tool is at
+fault; mixing them is.
