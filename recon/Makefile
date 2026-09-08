@@ -38,6 +38,10 @@ OPTFLAGS = -r
 # binaries can take part in it.
 AS_J = -j
 AS_Q = -q
+# -k keeps a branch to the next instruction as a short branch, so pass 2 turns
+# it into the nop the original has at the head of _Load's loop.  Stock as68
+# deletes such a branch outright.
+AS_K = -k
 ifdef EMULATED
   CC = cd $(HATARI_MCP) && ASFLAGS="$(ASFLAGS)" CFLAGS="$(CFLAGS)" \
        CGFLAGS="$(CGFLAGS)" \
@@ -86,7 +90,7 @@ $(BUILD)/crunts1.o: $(SRC)/crunts1.s | toolchain
 
 # -j keeps jsr from becoming bsr, which the original never does here, while
 # still letting as68 shorten conditional branches.  -n would do both.
-$(BUILD)/cmd1.o: ASFLAGS := $(AS_J) $(AS_Q)
+$(BUILD)/cmd1.o: ASFLAGS := $(AS_J) $(AS_Q) $(AS_K)
 $(BUILD)/cmd1.o: $(SRC)/cmd1.c $(HEADERS) | toolchain
 	@mkdir -p $(BUILD)
 	@$(CC) $< $(BUILD)
@@ -100,7 +104,7 @@ $(BUILD)/initar.o: $(SRC)/initar.s | toolchain
 
 # The loader.  -j for the same reason as cmd1: Load's recursive call is a jsr,
 # but its conditional branches are short in the original.
-$(BUILD)/cmd3.o: ASFLAGS := $(AS_J) $(AS_Q)
+$(BUILD)/cmd3.o: ASFLAGS := $(AS_J) $(AS_Q) $(AS_K)
 $(BUILD)/cmd3.o: $(SRC)/cmd3.c $(HEADERS) | toolchain
 	@mkdir -p $(BUILD)
 	@$(CC) $< $(BUILD)
@@ -133,7 +137,7 @@ verify: $(GROUND) $(OBJS) $(BUILD)/command.prg
 # reason and no other: its two disagreeing words are both type-4 external
 # references whose symbol index shifts by one, 0x1c/0x24 and 0x14/0x1c.  Text
 # and data agree everywhere.
-KITREV := CFLAGS= CGFLAGS= OPTFLAGS= AS_J= AS_Q=
+KITREV := CFLAGS= CGFLAGS= OPTFLAGS= AS_J= AS_Q= AS_K=
 
 KNOWN_crunts1 :=
 KNOWN_cmd1    := sym,reloc

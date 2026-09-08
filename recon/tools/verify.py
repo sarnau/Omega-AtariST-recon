@@ -22,16 +22,15 @@ BASELINE = {
     "_doset":    (0,  0),   # exact
     "_main":     (0, 16),   # structurally exact; add-before-push, plus relocation
     "__initar":  (0,  0),   # its own assembly module
-    "_Load":     (-2,  0),  # every instruction matches; -2 is the one nop the
-                            # original has at the head of its loop, which no
-                            # configuration of this as68 will produce
+    "_Load":     (0,  27),  # right size; unresolved relocations plus the link
+                            # displacement and Pterm's argument.  In the linked
+                            # file the whole text is 9 bytes from the original.
     "_PTPut":    (0,  2),   # relocation only
     "_puts":     (0,  0),   # exact
     "_putchar":  (0,  0),   # exact
 }
-C_MODULE_BYTES = 412        # the target region is 416: 414 of code plus 2 bytes
-                            # of text padding.  We are 4 short -- _Load's
-                            # missing nop and that padding.  See MISMATCHES.md.
+C_MODULE_BYTES = 414        # the target region is 416: 414 of code plus the two
+                            # bytes link68 now pads the text segment with.
 ASM_MODULE_BYTES = 116      # target text 0x00..0x74
 LABEL = re.compile(r"L\d+$")
 

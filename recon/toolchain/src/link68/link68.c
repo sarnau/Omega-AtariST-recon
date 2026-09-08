@@ -78,6 +78,7 @@ static FILE *rdbuf;
 
 
 static int32_t textbase;
+static int32_t textend;			/* text end, padded to a longword */
 static int32_t database;
 static int32_t bssbase;
 
@@ -1335,12 +1336,18 @@ PP(register struct ovtrnode *opt;)		/* pointer to node in command tree */
 		/* get the next file */
 		fpt = fpt->fnnext;
 	}
-	opt->ovdtbase = Dflag ? datastart : (textbase + 1) & ~1;
+	/* The text segment is padded to a longword, as the data and bss bases
+	   below are padded to a word.  Both surviving Origin binaries have a
+	   4-aligned text: COMMAND.PRG's ends in two zero bytes after the last
+	   rts, taking 530 to 532.  finalwr() writes the pad itself, since the
+	   text goes straight to the output file while the data is buffered. */
+	textend = (textbase + 3) & ~3;
+	opt->ovdtbase = Dflag ? datastart : textend;
 	opt->ovbsbase = Bflag ? bssstart : (opt->ovdtbase + database + 1) & ~1;
 	opt->ovcap = (opt->ovbsbase + bssbase + 1) & ~1;
 	if (ovpath[ovpathtp] == ROOT)
 	{
-		rtxsize = textbase - textstart;
+		rtxsize = textend - textstart;
 		rdtsize = database;
 	}
 }
@@ -2320,14 +2327,19 @@ static VOID closetemps(NOTHING)
  ************************************************************************/
 static VOID finalwr(NOTHING)
 {
+	int32_t pad;
+
 	if (ovflag && !chnflg)
 		wrjumps();
-	if ((textsize + textstart) != textbase)
+	pad = (textsize + textstart) - textbase;
+	if (pad < 0 || pad > 3)
 	{
 		errorx(_("text size error in %s\n"), outfname);
 	}
 	if (ovflag && !chnflg && (ovpath[ovpathtp] == ROOT))
 		wrovtab();
+	while (pad-- > 0)					/* longword-align the text segment */
+		putc(0, obuf);
 	/* copy initialized data segment to output file */
 	cpdata(&tbuf, dafnc, datasize);
 	/* write the symbol table */

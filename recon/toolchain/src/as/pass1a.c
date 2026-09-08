@@ -94,10 +94,10 @@ VOID pass1a(NOTHING)
 						stbuf[2].itop.ptrw2 = bsrptr;	/* chng to bsr */
 					} else if (ival.l >= -128 && ival.l <= 127)
 					{
-						if (ival.l == 2)	/* branch to next instr - delete */
-							i = 4;
+						if (ival.l == 2 && !keepnextbr)
+							i = 4;		/* branch to next instr - delete */
 						else			/* reduce long branch to short */
-							i = 2;
+							i = 2;		/* -k leaves it for pass 2 to nop */
 					} else
 					{
 						continue;

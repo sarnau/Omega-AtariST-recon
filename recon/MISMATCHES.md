@@ -824,3 +824,79 @@ one missing one.
 argument on the stack, `clr -(sp)` with `addq #4`, where the argument slot rule
 gives us `clr (sp)` with `addq #2`. The original's `_Load` never uses the slot
 at all, and its `link #-32` is 32 bytes of locals with no slot in them.
+
+## as68 -k and the text padding: 58% -> 71%
+
+Both were implemented, and they had to land together -- the padding is invisible
+without the nop, because 528 is already a multiple of 4.
+
+### as68 -k
+
+`pass1a.c`'s reduction pass deletes a branch to the next instruction before
+pass 2 can turn it into a `nop`:
+
+	if (ival.l == 2 && !keepnextbr)
+		i = 4;		/* branch to next instr - delete */
+	else			/* reduce long branch to short */
+		i = 2;		/* -k leaves it for pass 2 to nop */
+
+With `-k` the branch is merely shortened to two bytes, so its displacement
+becomes 0 and `pass2.c`'s existing rule makes it a `nop` -- one nop, not the two
+that `-n` would give by leaving the branch word-sized.
+
+`-k` alone is not enough, and this is what made the earlier attempt look
+contradictory. `_EndExt` also ends in a redundant branch, `bra L1` before
+`L1:unlk R14`, and the original has *no* nop there. The two cases differ in the
+assembly text: `_EndExt`'s target is the label that starts the next line, while
+`_Load`'s `bra L11` is followed by `L10:L11:`, where the target is the *second*
+label. So `nextbra()` is restored, deleting exactly the first kind, and `-k`
+nops what survives. `_EndExt` stays 14 bytes and `_Load` gets its nop.
+
+That is why removing `nextbra()` and making it emit nops both failed: one pass
+has to delete and the other has to nop, and which applies depends on the label
+form. `nextbra()` scored zero against the corpus when bisected, and still does.
+
+### The padding
+
+`link68` pads the text segment to a longword, the same way it already pads the
+data and bss bases to a word:
+
+	textend = (textbase + 3) & ~3;
+	opt->ovdtbase = Dflag ? datastart : textend;
+
+`rtxsize` comes from `textend`, so addresses and relocations account for the pad.
+The bytes themselves are written in `finalwr()`, because the text goes straight
+to the output file while the data is buffered in a temp file and appended after:
+
+	pad = (textsize + textstart) - textbase;
+	...
+	while (pad-- > 0)
+		putc(0, obuf);
+
+The size check that used to demand exact equality now allows 0..3 and reports
+anything else. Our text ends `619c 4e5e 4e75 0000`, identical to the original's,
+padding included.
+
+### What is left
+
+	corpus        62 byte-identical of 112, frames 159/165   (unchanged)
+	COMMAND.PRG   71% reproduced
+
+	region    orig  built  differing
+	text       532    532  9
+	data       104    104  0
+	reloc       38     38  0
+
+Nine bytes of text, from three known causes and nothing else:
+
+- `0xd6`-`0xdc` -- `_main` adds before pushing, `add.l #$100,d0` then
+  `move.l d0,-(sp)`, where we push and then `add.l #$100,(sp)`.
+- `0xef` -- `_Load`'s `link #-32` against our `#-4`: the 32 bytes of locals that
+  have not been reconstructed. One byte, and no size cost.
+- `0x199` and `0x1a4` -- `_Load` passes `Pterm`'s argument in the slot,
+  `clr (sp)` with `addq #2`, where the original pushes it, `clr -(sp)` with
+  `addq #4`. The original's `_Load` never uses the slot at all.
+
+Data and relocations are now exact. The remaining shortfall is almost entirely
+the symbol table -- 292 of the 304 differing bytes -- which is the native c068
+omitting the `~` locals, a known and deliberate divergence.
