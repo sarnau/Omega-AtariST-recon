@@ -30,3 +30,40 @@ elsewhere.
 Provenance: bin/ is th-otto's native reconstruction of the DRI tools, include/
 and orig/ come from the Atari Developer's Kit (January 1990).  Third-party
 components under their own terms, kept here for reproducibility.
+
+
+BUILDING THE TOOLS FROM SOURCE
+------------------------------
+
+  make tools         build src/ and install into bin/
+  make tools-clean   remove the objects
+
+src/ holds the C sources for all eight tools.  A from-scratch build takes about
+half a minute.  Freshly built tools produce byte-identical objects to the ones
+shipped in bin/, verified by compiling recon/command with both.  The binaries
+themselves differ, since they are built with different flags.
+
+Four changes were needed to build 1980s sources with a current clang.  They are
+confined to the per-directory GNUmakefiles; no C source was touched.
+
+  cpp, cgen, as   used -I$(INC), the *target* headers.  Their sys/types.h
+                  typedefs off_t as long, which collides with the macOS SDK.
+                  Switched to -I../hostinc, the host-side shim set, which is
+                  what parser and optimize already use.
+
+  cpp             uses __intptr_t, the glibc spelling; mapped to intptr_t.
+                  Losing the target stdlib.h also lost its mapping of
+                  lmalloc/lrealloc/lfree onto the host allocator, so that is
+                  supplied on the command line instead.
+
+  as              force-including unistd.h broke it: as68 defines its own
+                  static getmode(), and BSD declares one.  Left out.
+
+  util            needed -I../hostinc for cout.h.
+
+The Makefile passes a WARN override, since implicit declarations and loose
+pointer conversions are errors in modern C and were not when this was written.
+
+A caveat worth knowing: these tools keep their own program path in a
+fixed-size buffer and segfault if it is long.  Installing them somewhere with
+a deep path will produce mystifying crashes that look like miscompilation.

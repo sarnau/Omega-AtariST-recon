@@ -34,7 +34,16 @@ HEADERS = $(SRC)/osbind.h $(SRC)/basepage.h
 OBJS    = $(BUILD)/crunts1.o $(BUILD)/cmd1.o $(BUILD)/cmd2.o
 GROUND  = $(BUILD)/target/manifest.json
 
-.PHONY: all verify compare clean toolchain
+TOOLSRC   := $(ALCYON)/src
+TOOLDIRS  := as cgen cpp link68 optimize parser util
+NATIVE     = as/as68 cgen/c168 cpp/cp68 link68/link68 link68/relmod \
+             optimize/optimize parser/c068 util/ar68
+# These are 1980s sources built by a 2020s clang: implicit declarations and
+# loose pointer conversions are errors now, and were not then.
+HOSTWARN  := -w -Wno-error=implicit-function-declaration \
+             -Wno-error=int-conversion -Wno-error=incompatible-pointer-types
+
+.PHONY: all verify compare clean toolchain tools tools-clean
 all: verify
 
 # Fail early and clearly if the toolchain folder is not where we think.
@@ -84,6 +93,20 @@ compare:
 	     || ok=0; done; \
 	 rm -rf $$stash; \
 	 [ $$ok = 1 ] && echo "  both toolchains generate identical code" || exit 1
+
+# Rebuild the native tools from the vendored sources in toolchain/src.
+# Keep the install path short: these tools hold their own program path in a
+# fixed-size buffer and crash if it is long.
+tools:
+	@$(MAKE) --no-print-directory -C $(TOOLSRC) SUBDIRS="$(TOOLDIRS)" \
+	    WARN="$(HOSTWARN)" all
+	@for t in $(NATIVE); do \
+	   test -x $(TOOLSRC)/$$t || { echo "not built: $$t"; exit 1; }; \
+	   cp $(TOOLSRC)/$$t $(ALCYON)/bin/; done
+	@echo "installed $(words $(NATIVE)) tools into $(ALCYON)/bin"
+
+tools-clean:
+	@$(MAKE) --no-print-directory -C $(TOOLSRC) SUBDIRS="$(TOOLDIRS)" clean
 
 clean:
 	@rm -rf $(BUILD)
