@@ -280,11 +280,14 @@ of its 62 exact matches, which is precisely what the corpus is for. And the old
 `usesslot` machinery in c068 is gone, since nothing decides the slot per
 function any more.
 
-## The gemdos module: ten functions, 506 bytes, exact
+## The gemdos module: thirteen functions, 610 bytes, exact
 
-`omega/gemdos.c` now holds the whole run from `0x2f72c` to `0x2f926` and matches
+`omega/gemdos.c` now holds the whole run from `0x2f72c` to `0x2f98e` and matches
 byte for byte: `Pterm`, `Fopen`, `Fcreate`, `Fread`, `Fwrite`, `Fclose`,
-`Fdelete`, `Frename`, `Fseek` and an unused 128-byte-unit `Fseek128`. Each was
+`Fdelete`, `Frename`, `Fseek`, an unused 128-byte-unit `Fseek128`, and the
+three-function bump allocator -- `get_BSS_top`, an unused stack probe, and
+`alloc`, which takes memory from the end of BSS upward and refuses to come
+within about 2K of the stack. Each was
 read off Ghidra's typed decompilation and checked against the disassembly for
 argument order and widths -- Ghidra prints the GEMDOS argument list in call
 order, which is the reverse of the push order, and its `lVar1` temporaries are
@@ -307,20 +310,30 @@ Extending the module turned up two more per-module differences, both visible in
 Put together with the slot and the `pea` fold, the picture is simple: **the
 older modules are the stock toolchain, and the newer ones carry every flag.**
 
-	older (slot-bearing)   optimize -x, and nothing else
+	older (slot-bearing)   optimize -x, and nothing else at all
 	newer                  c068/c168 -s -p -b -r, optimize -r, as68 -j -q -k
+
+The `alloc` function proved the "nothing at all" half. Written with `-p` still
+on it produced `cmp.l #-2040(R14),R0`, which as68 rejects as an invalid
+instruction length: with `-p` the ADDR node survives `canon.c` and the compare
+skeleton then uses a frame-relative address as an immediate. Dropping every
+c168 flag for the module gives the original's `move.l fp,d1 / add.l #-2040,d1 /
+cmp.l d1,d0`.
 
 That is what an upgraded compiler and a prebuilt runtime linked in unchanged
 would look like, and it means a new module's flags follow from which cluster it
 falls in.
 
-	726 of 199568 text bytes (0.36%), 13 of 1037 functions
+	830 of 199568 text bytes (0.42%), 16 of 1037 functions
 
-## What reconstructing the rest would take## The gemdos module: ten functions, 506 bytes, exact
+## What reconstructing the rest would take## The gemdos module: thirteen functions, 610 bytes, exact
 
-`omega/gemdos.c` now holds the whole run from `0x2f72c` to `0x2f926` and matches
+`omega/gemdos.c` now holds the whole run from `0x2f72c` to `0x2f98e` and matches
 byte for byte: `Pterm`, `Fopen`, `Fcreate`, `Fread`, `Fwrite`, `Fclose`,
-`Fdelete`, `Frename`, `Fseek` and an unused 128-byte-unit `Fseek128`. Each was
+`Fdelete`, `Frename`, `Fseek`, an unused 128-byte-unit `Fseek128`, and the
+three-function bump allocator -- `get_BSS_top`, an unused stack probe, and
+`alloc`, which takes memory from the end of BSS upward and refuses to come
+within about 2K of the stack. Each was
 read off Ghidra's typed decompilation and checked against the disassembly for
 argument order and widths -- Ghidra prints the GEMDOS argument list in call
 order, which is the reverse of the push order, and its `lVar1` temporaries are
@@ -343,14 +356,21 @@ Extending the module turned up two more per-module differences, both visible in
 Put together with the slot and the `pea` fold, the picture is simple: **the
 older modules are the stock toolchain, and the newer ones carry every flag.**
 
-	older (slot-bearing)   optimize -x, and nothing else
+	older (slot-bearing)   optimize -x, and nothing else at all
 	newer                  c068/c168 -s -p -b -r, optimize -r, as68 -j -q -k
+
+The `alloc` function proved the "nothing at all" half. Written with `-p` still
+on it produced `cmp.l #-2040(R14),R0`, which as68 rejects as an invalid
+instruction length: with `-p` the ADDR node survives `canon.c` and the compare
+skeleton then uses a frame-relative address as an immediate. Dropping every
+c168 flag for the module gives the original's `move.l fp,d1 / add.l #-2040,d1 /
+cmp.l d1,d0`.
 
 That is what an upgraded compiler and a prebuilt runtime linked in unchanged
 would look like, and it means a new module's flags follow from which cluster it
 falls in.
 
-	726 of 199568 text bytes (0.36%), 13 of 1037 functions
+	830 of 199568 text bytes (0.42%), 16 of 1037 functions
 
 ## What reconstructing the rest would take
 

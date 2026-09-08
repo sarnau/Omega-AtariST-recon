@@ -30,7 +30,8 @@ ASFLAGS =
 # without it and so keeps the kit's behaviour of always reserving one.
 S       =
 CFLAGS  = $(S)
-CGFLAGS = $(S) -p -b -r
+CG      = -p -b -r
+CGFLAGS = $(S) $(CG)
 # Likewise, Origin's revision zeroed a data register with move #0 where the
 # kit's used clr -- 194 register clr's in the shipped library, none in the
 # original binary, and the reverse in COMMAND.PRG.
@@ -142,6 +143,7 @@ OSRC   := $(CURDIR)/omega
 OMEGA_OBJS = $(BUILD)/crunts1.o $(BUILD)/cmd2.o $(BUILD)/gemdos.o
 
 # OMEGA-only modules, written from Ghidra's typed decompilation.
+$(BUILD)/gemdos.o: CG :=
 $(BUILD)/gemdos.o: ASFLAGS :=
 $(BUILD)/gemdos.o: OPTR :=
 $(BUILD)/gemdos.o: OPTX := -x
@@ -159,7 +161,7 @@ omega: $(OMEGA_OBJS)
 # tools match the originals, which is what it is for, not the reconstruction.
 # Sections where the two toolchains are expected to disagree.  Nothing, now:
 # the objects are identical.  Any entry appearing here again is a regression.
-KITREV := S= OPTR= OPTX= CFLAGS= CGFLAGS= OPTFLAGS= AS_J= AS_Q= AS_K=
+KITREV := S= CG= OPTR= OPTX= CFLAGS= CGFLAGS= OPTFLAGS= AS_J= AS_Q= AS_K=
 
 KNOWN_crunts1 :=
 KNOWN_cmd1    :=

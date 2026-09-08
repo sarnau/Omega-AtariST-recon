@@ -10,6 +10,8 @@
 #include "portab.h"
 
 EXTERN LONG _gemdos();
+EXTERN LONG _endgbl;			/* end of BSS, set by crunts1.s */
+EXTERN BYTE *_allocTop;			/* bump pointer for alloc() below */
 EXTERN VOID strcpy();
 EXTERN VOID strupper();
 
@@ -108,4 +110,35 @@ UWORD position;
 	if (_gemdos(0x42, l, handle, 0) < 0L)
 		return (-1);
 	return (0);
+}
+
+/*
+ * A bump allocator taking memory from the end of BSS upward, stopping short of
+ * the stack.  get_BSS_top and the probe below are its two helpers; the probe is
+ * unused in the shipped game.
+ */
+BYTE *get_BSS_top()
+{
+	return ((BYTE *) _endgbl);
+}
+
+BYTE *stackprobe()
+{
+	BYTE here[2];
+
+	return (here);
+}
+
+BYTE *alloc(size)
+WORD size;
+{
+	BYTE *p;
+
+	if (_allocTop == (BYTE *) 0)
+		_allocTop = get_BSS_top();
+	if (_allocTop + size > (BYTE *) &p - 2036)
+		return ((BYTE *) 0);
+	p = _allocTop;
+	_allocTop += size;
+	return (p);
 }
