@@ -390,6 +390,27 @@ Everything before it -- 302 of the 372 bytes -- was already right, so
 
 	1850 of 199568 text bytes (0.93%), 29 of 1037 functions
 
+## The strsearch module: three functions, 184 bytes, exact
+
+`omega/strsearch.c` covers `0x2fd8a` to `0x2fe42`: `strchr` and two span
+routines. The printf layer above reaches `strchr` with `jsr`, which is what puts
+the boundary here rather than further on.
+
+Ghidra's prototype for the span routines is confused -- it folds the four
+parameters into two and reads the loop counter as part of a pointer -- so these
+came off the disassembly instead. The parameter layout there is unambiguous:
+`+8` long, `+12` word, `+14` long, `+18` word, and the call passes the last
+three of them as `memchr(set, setlen, *p)`.
+
+`memchr` at `0x308fe` returns an **index** rather than a pointer, and returns
+the set length when the character is absent. That is what the two routines test:
+one spans while the result equals the length, the other while it is less. They
+are `strcspn` and `strspn` in effect.
+
+This one matched on the first attempt, the first module to do so.
+
+	2034 of 199568 text bytes (1.02%), 32 of 1037 functions
+
 ## What reconstructing the rest would take## The gemdos module: thirteen functions, 610 bytes, exact
 
 `omega/gemdos.c` now holds the whole run from `0x2f72c` to `0x2f98e` and matches
@@ -499,6 +520,27 @@ Everything before it -- 302 of the 372 bytes -- was already right, so
 `omega_diff.py` pointed straight at the one function that was not.
 
 	1850 of 199568 text bytes (0.93%), 29 of 1037 functions
+
+## The strsearch module: three functions, 184 bytes, exact
+
+`omega/strsearch.c` covers `0x2fd8a` to `0x2fe42`: `strchr` and two span
+routines. The printf layer above reaches `strchr` with `jsr`, which is what puts
+the boundary here rather than further on.
+
+Ghidra's prototype for the span routines is confused -- it folds the four
+parameters into two and reads the loop counter as part of a pointer -- so these
+came off the disassembly instead. The parameter layout there is unambiguous:
+`+8` long, `+12` word, `+14` long, `+18` word, and the call passes the last
+three of them as `memchr(set, setlen, *p)`.
+
+`memchr` at `0x308fe` returns an **index** rather than a pointer, and returns
+the set length when the character is absent. That is what the two routines test:
+one spans while the result equals the length, the other while it is less. They
+are `strcspn` and `strspn` in effect.
+
+This one matched on the first attempt, the first module to do so.
+
+	2034 of 199568 text bytes (1.02%), 32 of 1037 functions
 
 ## What reconstructing the rest would take
 

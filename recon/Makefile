@@ -141,7 +141,8 @@ verify: $(GROUND) $(OBJS) $(BUILD)/command.prg
 # shared with COMMAND.PRG; see OMEGA.md.
 OSRC   := $(CURDIR)/omega
 OMEGA_OBJS = $(BUILD)/crunts1.o $(BUILD)/cmd2.o $(BUILD)/gemdos.o \
-             $(BUILD)/fileio.o $(BUILD)/string.o
+             $(BUILD)/fileio.o $(BUILD)/string.o \
+             $(BUILD)/strsearch.o
 
 # OMEGA-only modules, written from Ghidra's typed decompilation.
 $(BUILD)/gemdos.o: CG :=
@@ -165,6 +166,14 @@ $(BUILD)/string.o: ASFLAGS :=
 $(BUILD)/string.o: OPTR :=
 $(BUILD)/string.o: OPTX := -x
 $(BUILD)/string.o: $(OSRC)/string.c | toolchain
+	@mkdir -p $(BUILD)
+	@$(CC) $< $(BUILD)
+
+$(BUILD)/strsearch.o: CG :=
+$(BUILD)/strsearch.o: ASFLAGS :=
+$(BUILD)/strsearch.o: OPTR :=
+$(BUILD)/strsearch.o: OPTX := -x
+$(BUILD)/strsearch.o: $(OSRC)/strsearch.c | toolchain
 	@mkdir -p $(BUILD)
 	@$(CC) $< $(BUILD)
 
