@@ -137,10 +137,34 @@ locals and a slot -- nor "whenever some call uses one". The c168 half is wrong
 too: it restricts the slot to a word-sized last argument, and OMEGA puts a long
 in it 39 times against a word 30.
 
-Both halves need a determinant that none of `COMMAND.PRG`'s eight frames and
-none of the measurements so far distinguishes. It is flagged in `icode.c` at the
-condition itself. Until it is found, the flag stays because `COMMAND.PRG` is
-byte-identical with it and the harness would catch any regression.
+### The call-site census
+
+`tools/callsites.py` extracts all **5027 call sites** in OMEGA.PRG with the
+enclosing frame, any write to the `(sp)` slot, and the bytes cleaned up
+afterwards. What it establishes:
+
+	slot-using frames                    32 of 1037
+	slot-using calls                     67 of 5027
+	calls in a link #0 frame           1336, none using a slot
+	what goes in the slot              37 long, 30 word
+	calls inside slot-bearing frames     84, of which 67 use the slot,
+	                                     2 have no arguments, 15 push
+
+Three things follow. The slot is **rare** -- three per cent of frames, not the
+common case COMMAND.PRG's eight made it look. **Both sizes go in it**, 37 longs
+against 30 words, so `c168 -s` restricting it to a word-sized last argument is
+refuted outright rather than merely unsupported. And within a frame that has
+one, c168 uses it for 67 of the 82 calls that carry arguments, so the c168 side
+is close to "use it whenever the frame has one" and the real determinant sits in
+c068's reservation.
+
+What that condition is remains unknown. It is not "no locals" (14 frames carry
+both), not "any call with arguments" (`_main` has three and no slot), and not
+"any call whose last argument is word-sized" (`_Load`'s `Pterm(0)` is exactly
+that and it has no slot). The census is the dataset to fit against, and the
+condition is commented as unresolved in `icode.c` where it is applied. The flag
+stays meanwhile because `COMMAND.PRG` is byte-identical with it and `make
+verify` would catch any regression.
 
 ## The standing lesson
 
