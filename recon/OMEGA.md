@@ -457,6 +457,49 @@ unaffected.
 
 	2764 of 199568 text bytes (1.38%), 48 of 1037 functions
 
+## The doprint module: started, one of four functions
+
+`omega/doprint.c` covers `0x3011c` to `0x30156` so far -- `fmtchr`, 58 bytes,
+exact. The module runs to `0x307a2` and holds four functions; the other three
+are not done.
+
+`fmtchr` is worth recording for one pattern. The original saves and restores the
+condition codes across a pointer increment:
+
+	cmpb %fp@(13),%d0
+	movew %sr,%d0
+	addql #1,%fp@(8)
+	movew %d0,%ccr
+
+That is a comparison made before a postfix increment is applied, and it falls
+out of `if (*s++ == ch)` without any special handling.
+
+### What the formatter needs
+
+`doprnt` at `0x30156` is 1312 bytes, the largest function attempted so far, and
+Ghidra cannot recover its jump table. Its anatomy, read off the disassembly:
+
+- a frame of `-38`, and five parameters: format, an argument pointer, an
+  `addchar` routine, a parse table, and the variadic arguments themselves;
+- `%*` and a digit run parsed into a width, with `%0` setting a zero-pad flag;
+- an optional caller-supplied **parse table**: `fmtchr` finds the format letter
+  in it, and a matching entry dispatches through a function pointer read out of
+  the argument list with `moveal %fp@(14,%a0:l),%a0` -- indexed varargs;
+- otherwise a **thirty-case switch** through Alcyon's `outswitch` table at
+  `0x36398`, dispatched by the `DSW` idiom, `cmp.l (R8)+,R0 / dbeq / jmp`.
+
+The cases are, in the sorted order c168 emits them:
+
+	# & ( ) * + - / : ; < > [ \ ] ^ b c d g l o r s u x z | ~ and 0
+
+So this is not the standard printf: Origin extended it heavily, and the thirty
+cases have to be recovered one at a time from the jump table before the function
+can be written. The two remaining helpers, a recursive radix printer at
+`0x30676` and `0x30700`, are straightforward by comparison but cannot be added
+until `doprnt` sits between them and `fmtchr`.
+
+	2822 of 199568 text bytes (1.41%), 49 of 1037 functions
+
 ## What reconstructing the rest would take## The gemdos module: thirteen functions, 610 bytes, exact
 
 `omega/gemdos.c` now holds the whole run from `0x2f72c` to `0x2f98e` and matches
@@ -633,6 +676,49 @@ that is restored and now selected by `-k`. `COMMAND.PRG` takes `-k` and is
 unaffected.
 
 	2764 of 199568 text bytes (1.38%), 48 of 1037 functions
+
+## The doprint module: started, one of four functions
+
+`omega/doprint.c` covers `0x3011c` to `0x30156` so far -- `fmtchr`, 58 bytes,
+exact. The module runs to `0x307a2` and holds four functions; the other three
+are not done.
+
+`fmtchr` is worth recording for one pattern. The original saves and restores the
+condition codes across a pointer increment:
+
+	cmpb %fp@(13),%d0
+	movew %sr,%d0
+	addql #1,%fp@(8)
+	movew %d0,%ccr
+
+That is a comparison made before a postfix increment is applied, and it falls
+out of `if (*s++ == ch)` without any special handling.
+
+### What the formatter needs
+
+`doprnt` at `0x30156` is 1312 bytes, the largest function attempted so far, and
+Ghidra cannot recover its jump table. Its anatomy, read off the disassembly:
+
+- a frame of `-38`, and five parameters: format, an argument pointer, an
+  `addchar` routine, a parse table, and the variadic arguments themselves;
+- `%*` and a digit run parsed into a width, with `%0` setting a zero-pad flag;
+- an optional caller-supplied **parse table**: `fmtchr` finds the format letter
+  in it, and a matching entry dispatches through a function pointer read out of
+  the argument list with `moveal %fp@(14,%a0:l),%a0` -- indexed varargs;
+- otherwise a **thirty-case switch** through Alcyon's `outswitch` table at
+  `0x36398`, dispatched by the `DSW` idiom, `cmp.l (R8)+,R0 / dbeq / jmp`.
+
+The cases are, in the sorted order c168 emits them:
+
+	# & ( ) * + - / : ; < > [ \ ] ^ b c d g l o r s u x z | ~ and 0
+
+So this is not the standard printf: Origin extended it heavily, and the thirty
+cases have to be recovered one at a time from the jump table before the function
+can be written. The two remaining helpers, a recursive radix printer at
+`0x30676` and `0x30700`, are straightforward by comparison but cannot be added
+until `doprnt` sits between them and `fmtchr`.
+
+	2822 of 199568 text bytes (1.41%), 49 of 1037 functions
 
 ## What reconstructing the rest would take
 
