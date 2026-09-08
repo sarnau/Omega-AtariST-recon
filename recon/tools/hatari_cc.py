@@ -29,12 +29,14 @@ def main(src, outdir=None):
     try:
         shutil.copy(KIT / "CP68.PRG", work / "CP68.TTP")
         shutil.copy(KIT / "C068.PRG", work / "C068.TTP")
+        shutil.copy(KIT / "C168.PRG", work / "C168.TTP")
         shutil.copy(src, work / f"{base}.C")
 
         server.start()
         for prog, args in (
             ("CP68.TTP", rf"C:\{base}.C C:\{base}.I"),
             ("C068.TTP", rf"C:\{base}.I C:\{base}.1 C:\{base}.2 C:\{base}.3"),
+            ("C168.TTP", rf"C:\{base}.1 C:\{base}.2 C:\{base}.S"),
         ):
             reply = server.run_program(str(work / prog), args=args,
                                        wait=True, timeout_s=120)
@@ -46,12 +48,12 @@ def main(src, outdir=None):
                 if s and not s.startswith(("cold booted", "console output")):
                     print(f"  {s}")
 
-        for ext in ("1", "2"):
+        for ext in ("1", "2", "S"):
             produced = work / f"{base}.{ext}"
             if not produced.exists():
-                sys.exit(f"c068 produced no .{ext}")
-            shutil.copy(produced, outdir / f"{src.stem}.{ext}")
-        print(f"{src.name}: {src.stem}.1 / {src.stem}.2 written to {outdir}")
+                sys.exit(f"pipeline produced no .{ext}")
+            shutil.copy(produced, outdir / f"{src.stem}.{ext.lower()}")
+        print(f"{src.name}: .1 / .2 / .s written to {outdir}")
     finally:
         try:
             server.quit()

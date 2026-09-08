@@ -21,7 +21,10 @@ _main()
 
 doset()
 {
-	*((long *)0x420L) = 0L;
+	long *p;
+
+	p = (long *)0x420;
+	*p = 0L;
 }
 
 main()

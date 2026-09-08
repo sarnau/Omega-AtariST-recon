@@ -23,9 +23,13 @@ rts
 .text
 _doset:
 ~~doset:
-link R14,#-4
-*line 24
-clr.l $4200000
+link R14,#-8
+~p=-4
+*line 26
+move.l #$420,-4(R14)
+*line 27
+move.l -4(R14),R8
+move.l #$0,(R8)
 L3:unlk R14
 rts
 .globl _main
@@ -33,19 +37,19 @@ rts
 _main:
 ~~main:
 link R14,#-4
-*line 29
+*line 32
 move.l #L5,(sp)
 jsr _puts
-*line 30
+*line 33
 move.l #_doset,(sp)
 move #38,-(sp)
 jsr _trap14
 addq.l #2,sp
-*line 31
+*line 34
 move.l #L6,(sp)
 jsr _EndExt
-add.l #$1000000,R0
 move.l R0,-(sp)
+add.l #$100,(sp)
 jsr _Load
 addq.l #4,sp
 L4:unlk R14
@@ -64,20 +68,20 @@ _Load:
 ~endadr=8
 ~filename=12
 link R14,#-4
-*line 42
-*line 43
+*line 45
+*line 46
 move.l R14,R0
 add.l #8,R0
 cmp.l 8(R14),R0
 ble L9
-*line 43
+*line 46
 move.l 12(R14),(sp)
 move.l 8(R14),-(sp)
 jsr _Load
 addq.l #4,sp
 L9:
-*line 44
-*line 44
+*line 47
+*line 47
 move.l 8(R14),R0
 sub.l __PSPVal,R0
 move.l R0,(sp)
@@ -88,16 +92,16 @@ jsr _trap
 addq.l #8,sp
 tst R0
 bge L10
-*line 45
+*line 48
 move.l #L11,(sp)
 jsr _puts
-*line 46
+*line 49
 clr R0
 bra L8
-*line 47
+*line 50
 L10:
-*line 48
-*line 48
+*line 51
+*line 51
 move.l __PSPVal,R8
 move.l 44(R8),(sp)
 move.l #L12,-(sp)
@@ -108,22 +112,22 @@ jsr _trap
 adda.w #12,sp
 tst R0
 bge L13
-*line 49
+*line 52
 move.l #L14,(sp)
 jsr _puts
-*line 50
+*line 53
 clr R0
 bra L8
-*line 51
+*line 54
 L13:
-*line 52
+*line 55
 move.l #L15,(sp)
 jsr _puts
 L18:
-*line 53
+*line 56
 L17:bra L18
 L16:
-*line 55
+*line 58
 clr (sp)
 move #76,-(sp)
 jsr _trap
@@ -136,17 +140,17 @@ _PTPut:
 ~~PTPut:
 ~ch=9
 link R14,#-4
-*line 61
-*line 62
+*line 64
+*line 65
 cmp.b #10,9(R14)
 bne L20
-*line 62
+*line 65
 move #13,(sp)
 move #2,-(sp)
 jsr _trap
 addq.l #2,sp
 L20:
-*line 63
+*line 66
 move.b 9(R14),R0
 ext.w R0
 move R0,(sp) 
@@ -161,19 +165,19 @@ _puts:
 ~~puts:
 ~sp=8
 link R14,#-4
-*line 69
+*line 72
 bra L24
 L23:
-*line 70
+*line 73
 move.l 8(R14),R8
 move.b (R8),R0
 ext.w R0
 move R0,(sp)
 jsr _PTPut
-*line 71
+*line 74
 add.l #1,8(R14)
 L24:
-*line 72
+*line 75
 move.l 8(R14),R8
 tst.b (R8)
 bne L23
@@ -185,7 +189,7 @@ _putchar:
 ~~putchar:
 ~ch=9
 link R14,#-4
-*line 78
+*line 81
 move.b 9(R14),R0
 ext.w R0
 move R0,(sp) 

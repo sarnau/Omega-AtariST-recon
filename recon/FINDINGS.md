@@ -108,3 +108,61 @@ Installing Hatari would unblock this without needing an MCP server: it can mount
 directory as a GEMDOS drive and auto-start a program, which is enough to drive the
 original compiler from a script. It would also make `MAC.PRG` testable -- the kit's own
 `c.bat` assembles with `mac -6`, not `as68`, and that path is currently untested.
+
+## Hatari makes the authentic front end usable (and corrects the diagnosis)
+
+Hatari is at `~/Downloads/Hatari` (patched emulator + `hatari-mcp`). When the MCP server is
+not registered in the session, its Python API can be driven directly:
+
+```bash
+cd ~/Downloads/Hatari/hatari-mcp && uv run python -c "
+from hatari_mcp import server; server.start()
+server.run_program('/host/dir/C068.TTP', args=r'C:\\X.I C:\\X.1 C:\\X.2 C:\\X.3',
+                   wait=True, timeout_s=120)"
+```
+
+The program's directory becomes the ST's `C:` drive, so it is host file in, host file out.
+`recon/tools/hatari_cc.py` wraps this for `cp68` -> `c068` -> `c168`.
+
+**Oracle verified.** Fed the reference `ATOD.I`, the emulated `C068.PRG` reproduces `ATOD.1`
+and `ATOD.2` **byte-exactly**.
+
+### The native c168 has a real defect: long constants come out word-swapped
+
+`c068` encodes a long constant in the `.1` intermediate as a high/low word pair
+(`44.14.0.420` for `0x420`). The natively-built `c168` recombines those the wrong way round
+and emits `#$4200000` -- `0x00000420` with its words exchanged. `0x10000L` likewise becomes
+`$1`. Every spelling is affected, decimal included, so it is not a literal-parsing issue.
+
+Running the authentic `C168.PRG` under Hatari emits `#$420` correctly.
+
+This matters well beyond COMMAND.PRG: OMEGA.PRG is full of long constants, so the native
+back end cannot be trusted for the main reconstruction. Use `hatari_cc.py` through `c168`.
+
+ATOD did not catch this because it exercises no long constants.
+
+### The link reserve is a compiler revision difference, not a source or host issue
+
+Earlier this file blamed the `c068` revision. That was only half right: the revision explains
+the `~` symbol naming (the authentic front end now emits `~~EndExt`-style entry labels), but
+**not** the frame reserve, which survives the fully authentic pipeline unchanged.
+
+Six function shapes probed through the authentic front end -- empty body, `int` and `long`
+returns, a local, a call, a parameter -- all produce `link R14,#-4`. No C source yields the
+target's `link a6,#0`.
+
+The rule the original follows is *reserve only what is needed*: `_PTPut`, `_puts`,
+`_putchar` and `_doset` reserve (and `_puts` is byte-identical as a result), while `_EndExt`,
+`__main` and `_main` reserve nothing because their call arguments are longs pushed with
+`pea`. This Alcyon always reserves at least 4.
+
+Only one ST Alcyon revision exists on this machine: `comparison/ALCYON`,
+`Compiler/Alcyon/alcyon2`, `Compiler/ATARI_DK/DISK_1/COMPILER` and all five `STD*.IMG`
+floppy images carry the same `C068.PRG` (51968) and `C168.PRG` (47104).
+
+### MAC.PRG is not the answer
+
+The kit's real `C.BAT` is `cp68` -> `c068 -f` -> `c168` -> `as68 -l -u`, with no optimize
+pass (the `mac -6` line belongs to the older CP/M-era `c.bat`). Assembling with `MAC.PRG`
+anyway gives a worse result than `as68` + `optimize`: no `~` symbols at all, no `pea`
+folding (`_puts` 44 bytes against the target's 34), and nothing byte-identical.
