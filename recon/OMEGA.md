@@ -213,6 +213,45 @@ and turned out to be genuinely shared.
 The startup is likewise byte-for-byte identical; its 18 differing words against
 COMMAND.PRG's copy all begin longwords listed in OMEGA's relocation table.
 
+## Ghidra's annotations make this tractable
+
+The program in Ghidra has types and variable names on essentially every
+function, which changes the method entirely. `Pterm` at `0x2f72c` decompiles to
+
+	void Pterm(uint16_t retcode)
+	{
+	  _gemdos(GEMDOS_Pterm,retcode);
+	}
+
+and written back as K&R C in `omega/gemdos.c` it compiles **byte-for-byte
+identical** to the original, `4e56 fffc / 3eae 0008 / 3f3c 004c / jsr / 548f /
+4e5e / 4e75`, the only masked word being the relocated `jsr` target. `make
+omega` finds it at `0x2f72c`, which is where Ghidra said it was.
+
+So the workflow is: read the typed decompilation, write K&R C in the style the
+compiler expects, compile with the nine flags, and let the harness confirm the
+bytes. Names cost nothing here because OMEGA has no symbol table.
+
+Two cautions from the first two functions. Ghidra's `lVar1` in `Fopen` is a
+decompiler temporary, not a local -- the original returns the `_gemdos` result
+directly, which is why its frame is 84 rather than 88. And OMEGA's OS bindings
+are real functions where COMMAND.PRG's are macros, so `command/osbind.h` does
+not carry over.
+
+### Fopen is the test case for the last open flag
+
+`Fopen` sits right after `Pterm` and does not match, in a way that isolates the
+unresolved condition exactly:
+
+	original   link #-84   80 bytes of name[] plus a 4-byte slot,
+	                       all three calls delivered through the slot
+	ours       link #-84   80 bytes of locals and no slot, everything pushed
+
+Our c068 refuses a slot to a frame that has locals. `Fopen` has 80 bytes of them
+and a slot; `COMMAND.PRG`'s `_Load` has 32 and none. Both are now compilable, so
+the two halves of the contradiction can be tested against each other directly
+rather than argued from disassembly.
+
 ## What reconstructing the rest would take
 
 `COMMAND.PRG` is 532 bytes and ten functions, and reaching byte-identical text

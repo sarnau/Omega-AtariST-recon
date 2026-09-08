@@ -132,7 +132,14 @@ verify: $(GROUND) $(OBJS) $(BUILD)/command.prg
 # located inside the original instead, matching everything the object's own
 # relocation table does not mark as a fixup.  Both modules listed here are
 # shared with COMMAND.PRG; see OMEGA.md.
-OMEGA_OBJS = $(BUILD)/crunts1.o $(BUILD)/cmd2.o
+OSRC   := $(CURDIR)/omega
+OMEGA_OBJS = $(BUILD)/crunts1.o $(BUILD)/cmd2.o $(BUILD)/gemdos.o
+
+# OMEGA-only modules, written from Ghidra's typed decompilation.
+$(BUILD)/gemdos.o: ASFLAGS := $(AS_J) $(AS_Q) $(AS_K)
+$(BUILD)/gemdos.o: $(OSRC)/gemdos.c | toolchain
+	@mkdir -p $(BUILD)
+	@$(CC) $< $(BUILD)
 
 omega: $(OMEGA_OBJS)
 	@python3 $(TOOLS)/omega_verify.py "$(OPRG)" $(OMEGA_OBJS)
