@@ -22,7 +22,7 @@ BASELINE = {
     "_doset":    (0,  0),   # exact
     "_main":     (0, 16),   # structurally exact; add-before-push, plus relocation
     "__initar":  (0,  0),   # its own assembly module
-    "_Load":     (-12, 0),  # infinite-loop shape, address selection, locals
+    "_Load":     (0, 147),  # right size; instruction selection and relocation
     "_PTPut":    (0,  2),   # relocation only
     "_puts":     (0,  0),   # exact
     "_putchar":  (0,  0),   # exact

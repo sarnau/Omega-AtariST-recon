@@ -459,3 +459,34 @@ What is actually missing is source, not assembly:
 
 `_Load` also still wants 32 bytes of locals, which changes its `link` displacement but not
 its size.
+
+## The endless loop, and two more as68 substitutions
+
+The loop is a **do/while on a byte-typed all-ones constant**, not `for (;;)`. Written as
+`for (;;)`, or as `do ; while (-1)`, or `while (1)`, this `c168` folds the condition away
+and emits a two-byte `bra` to itself. Written as `do ; while ((BYTE)-1)` it materialises the
+constant and tests it every iteration, which is the shape the original has:
+
+	original:  nop / move.b #-1,d0 / bne.s
+	ours:      moveq #-1,d0 / ext.w d0 / tst.b d0 / bne.s
+
+Eight bytes either way. The `#-1` in a byte is the same all-ones boolean representation
+noticed at the very beginning of this work.
+
+Two further as68 substitutions had to be separated from branch shortening, the same way `-j`
+separated the `jsr` rewrite:
+
+- **`-q`** stops `move #n` becoming `moveq`. `_Load` returns zero twice, and the original
+  emits `move.w #0,d0` where as68 was folding it to a two-byte `moveq`. Its existing gate
+  already exempts explicit sizes, so suppressing it needed one condition.
+
+**`_Load` is now the correct size, 190 bytes**, and the file reached **55%** -- text
+differing bytes fell from 294 to 185, and relocations from 4 to 2.
+
+What is left in `_Load` is instruction selection only, at equal size:
+
+- `lea 8(a6),a0` + `move.l a0,d0` against our `move.l a6,d0` + `addq.l #8,d0`
+- `lea 12(sp),sp` and `lea 16(sp),sp` against our `adda.w`
+- the loop sequence above
+- `link #-32` against `#-4`, the 32 bytes of locals still not reconstructed, which changes
+  the displacement but not the size

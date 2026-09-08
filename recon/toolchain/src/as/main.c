@@ -111,6 +111,7 @@ char *sfname;				/* Source filename */
 /* assembler flag variables */
 short didorg;
 short nojsropt;					/* -j: keep jsr, do not make it bsr */
+short nomoveq;					/* -q: keep move #n, do not make it moveq */
 short shortadr;         /* short addresses if set */
 short m68010;           /* 68010 code */
 short aesflag;
@@ -814,6 +815,8 @@ static VOID tryquick(NOTHING)
 	p = stbuf[2].itop.ptrw2;
 	if (p == moveptr)
 	{
+		if (nomoveq)					/* -q: leave the move alone */
+			return;
 		if (explmode && modelen != LONGSIZ)	/* dont change .w or .b */
 			return;
 		if (l >= -128 && l <= 127)
@@ -1154,6 +1157,11 @@ PP(char **argv;)
 		case 'J':						/* keep jsr; still shorten branches */
 		case 'j':
 			nojsropt++;
+			break;
+
+		case 'Q':						/* keep move #n, do not make it moveq */
+		case 'q':
+			nomoveq++;
 			break;
 
 		case 'L':						/* OBSOLETE, long addresses only */

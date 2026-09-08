@@ -67,7 +67,7 @@ $(BUILD)/crunts1.o: $(SRC)/crunts1.s | toolchain
 
 # -j keeps jsr from becoming bsr, which the original never does here, while
 # still letting as68 shorten conditional branches.  -n would do both.
-$(BUILD)/cmd1.o: ASFLAGS := -j
+$(BUILD)/cmd1.o: ASFLAGS := -j -q
 $(BUILD)/cmd1.o: $(SRC)/cmd1.c $(HEADERS) | toolchain
 	@mkdir -p $(BUILD)
 	@$(CC) $< $(BUILD)
@@ -81,7 +81,7 @@ $(BUILD)/initar.o: $(SRC)/initar.s | toolchain
 
 # The loader.  -j for the same reason as cmd1: Load's recursive call is a jsr,
 # but its conditional branches are short in the original.
-$(BUILD)/cmd3.o: ASFLAGS := -j
+$(BUILD)/cmd3.o: ASFLAGS := -j -q
 $(BUILD)/cmd3.o: $(SRC)/cmd3.c $(HEADERS) | toolchain
 	@mkdir -p $(BUILD)
 	@$(CC) $< $(BUILD)
