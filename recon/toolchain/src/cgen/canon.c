@@ -688,8 +688,12 @@ PP(struct tnode **tpp;)
 				tp = ltp->t_left;
 				continue;
 			}
-			if (ltp->t_op == SYMBOL && ltp->t_sc == REGOFF)
+			if (!pflag && ltp->t_op == SYMBOL && ltp->t_sc == REGOFF)
 			{
+				/* Rewriting &frameobj to reg+offset is what makes the kit's
+				   revision emit move.l R14,Rn plus an add.  Origin's kept the
+				   ADDR and gave it to a scratch address register; -p does
+				   that, and codegen's ADDR case takes it from here. */
 				tp->t_op = ADD;
 				tp->t_right = cnalloc(INT, (short) ltp->t_offset);
 				ltp->t_type = tp->t_type;

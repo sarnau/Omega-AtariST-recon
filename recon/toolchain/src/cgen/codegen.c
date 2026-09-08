@@ -397,6 +397,15 @@ PP(int reg;)								/* first available register */
 			oprintf(",-(sp)\ntst.l (sp)+\n");
 			return reg;
 		}
+		if (pflag && ltp->t_op == SYMBOL && ltp->t_sc == REGOFF)
+		{
+			r = AREG(reg);				/* a lea needs an address register */
+			oprintf("lea ");
+			outaexpr(ltp, A_NOIMMED);
+			oprintf(",R%d\n", r);
+			outmovr(r, reg, tp);		/* no-op when the caller wanted an areg */
+			return fixresult(tp, cookie, reg);
+		}
 		break;
 
 	case ASSIGN:

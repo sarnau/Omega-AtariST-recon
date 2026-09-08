@@ -660,3 +660,67 @@ and run both sides as the kit's revision, which is what it is for.
 With that, text and data are **identical in every module**. Only the symbol
 tables differ, and `cmd1`'s two relocation words follow from that -- both are
 type-4 external references whose symbol index shifts by one.
+
+## lea for the address of a frame object: not cskels.c, and not a defect
+
+The premise needed two corrections before anything could be fixed.
+
+**It is not in `cskels.c`.** `ADDR` is opcode 60 and `icode.h` says outright that
+only 1-59 are "entries in code gen optab"; the table has 59 rows. The address of
+a frame object never reaches a skeleton, because `canon.c` rewrites it first:
+
+	case ADDR:
+		if (ltp->t_op == SYMBOL && ltp->t_sc == REGOFF)
+		{
+			tp->t_op = ADD;			/* &frameobj -> reg + offset */
+
+So `&endadr` becomes `ADD(a6, 8)` and generates `move.l R14,R0` plus an add.
+
+**It is not a defect.** `leascan.py` counts both forms across the corpus:
+19 `lea d(a6),An` and 4 `move.l a6,Dn` in the shipped library, the same in ours,
+and **not one object where the counts differ**. We already emit `lea` when the
+destination is an address register -- `getw.o` is byte-identical and contains
+`lea %fp@(-2),%a4` for `p = (char *) &w`. And the shipped `prtint.o` contains
+our exact `_Load` form for the data-register case:
+
+	32: movel %fp,%d0
+	34: addl #-16,%d0
+	3a: cmpal %d0,%a5
+
+So the kit's compiler agrees with ours: `lea` into an address register, move plus
+add into a data register. `COMMAND.PRG` uses `lea 8(a6),a0` then `move.l a0,d0`
+even for a data register -- a fourth revision difference, handled the same way as
+the other three.
+
+	c168 -p     form &frameobj in a scratch address register
+
+Under `-p`, `canon.c` leaves the `ADDR` node alone and a new case in
+`codegen.c` emits the `lea` into `AREG(reg)`, then `outmovr` moves it to the
+destination -- which is a no-op when the caller already wanted an address
+register, so the `getw.o` path is unchanged.
+
+	corpus        62 byte-identical of 112, frames 159/165   (unchanged)
+	COMMAND.PRG   60% reproduced, text 532/532 -- the exact original size
+
+Text differing bytes fell from 185 to 131, relocations from 2 to 1, and the
+header from 4 to 3.
+
+### What is left in _Load: two real errors that cancel
+
+`_Load` now matches the original instruction for instruction except the loop.
+Its remaining `+2` and the file's missing 2 bytes of padding are independent:
+
+- The `do ; while ((BYTE)-1)` loop. The original writes it in 8 bytes,
+  `nop` / `move.b #-1,d0` / `bne` -- the `move.b` sets the flags itself. We
+  write it in 10, `move #-1,R0` / `ext.w R0` / `tst.b R0` / `bne`. Where the
+  original's `nop` comes from is not yet known.
+- The original's text ends `4e5e 4e75 0000`: two bytes of padding taking 530 to
+  532, a multiple of 4. Ours ends at `4e75` with none.
+
+So the 532/532 above is reached the wrong way -- 416 bytes of C module code and
+no padding, rather than 414 and 2. `verify.py`'s baseline says so explicitly.
+Fixing either one alone will make the total wrong until both are fixed.
+
+`_Load`'s link displacement is still `#-4` against the original's `#-32`; a link
+is four bytes whatever its displacement, so this costs no size, only the 32 bytes
+of locals that have not been reconstructed.

@@ -45,6 +45,7 @@ short mflag; /* bool: debug skeleton match */
 short oflag; /* bool: debug operators */
 short gflag; /* bool: generate line labels for cdb */
 short sflag; /* bool: only a word fits the (sp) argument slot */
+short pflag; /* bool: form &frameobj in a scratch address register */
 short m68010; /* bool: generate code for m68010 */
 short lflag = 1; /* bool: assume long address variables */
 short aesflag; /* bool: hack for TOS 1.x AES */
@@ -524,6 +525,10 @@ PP(char **argv;)
 
 			case 's':					/* only a word fits the (sp) arg slot */
 				sflag++;
+				continue;
+
+			case 'p':					/* &frameobj via a scratch address reg */
+				pflag++;
 				continue;
 
 			case 'D':

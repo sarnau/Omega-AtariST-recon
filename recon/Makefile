@@ -27,6 +27,7 @@ ASFLAGS =
 # the kit's revision always reserves it.  -s selects Origin's behaviour.  The
 # library corpus was built by the kit's revision and so is compiled without it.
 CFLAGS  = -s
+CGFLAGS = -s -p
 # Likewise, Origin's revision zeroed a data register with move #0 where the
 # kit's used clr -- 194 register clr's in the shipped library, none in the
 # original binary, and the reverse in COMMAND.PRG.
@@ -39,10 +40,12 @@ AS_J = -j
 AS_Q = -q
 ifdef EMULATED
   CC = cd $(HATARI_MCP) && ASFLAGS="$(ASFLAGS)" CFLAGS="$(CFLAGS)" \
+       CGFLAGS="$(CGFLAGS)" \
        OPTFLAGS="$(OPTFLAGS)" ALCYON="$(ALCYON)" \
        HATARI_MCP="$(HATARI_MCP)" uv run python $(TOOLS)/hatari_cc.py
 else
-  CC = ASFLAGS="$(ASFLAGS)" CFLAGS="$(CFLAGS)" OPTFLAGS="$(OPTFLAGS)" \
+  CC = ASFLAGS="$(ASFLAGS)" CFLAGS="$(CFLAGS)" CGFLAGS="$(CGFLAGS)" \
+       OPTFLAGS="$(OPTFLAGS)" \
        ALCYON="$(ALCYON)" python3 $(TOOLS)/alcyon_cc.py
 endif
 
@@ -130,7 +133,7 @@ verify: $(GROUND) $(OBJS) $(BUILD)/command.prg
 # reason and no other: its two disagreeing words are both type-4 external
 # references whose symbol index shifts by one, 0x1c/0x24 and 0x14/0x1c.  Text
 # and data agree everywhere.
-KITREV := CFLAGS= OPTFLAGS= AS_J= AS_Q=
+KITREV := CFLAGS= CGFLAGS= OPTFLAGS= AS_J= AS_Q=
 
 KNOWN_crunts1 :=
 KNOWN_cmd1    := sym,reloc
