@@ -130,6 +130,7 @@ extern short oflag; /* bool: debug operators */
 extern short gflag; /* bool: generate line labels for cdb */
 extern short sflag; /* bool: -s, only a word fits the (sp) argument slot */
 extern short pflag; /* bool: -p, &frameobj via a scratch address register */
+extern short bflag; /* bool: -b, (char)const is a byte immediate */
 extern short lflag; /* bool: assume long address variables */
 extern short aesflag; /* bool: hack for TOS 1.x AES */
 

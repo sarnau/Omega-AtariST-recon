@@ -22,17 +22,16 @@ BASELINE = {
     "_doset":    (0,  0),   # exact
     "_main":     (0, 16),   # structurally exact; add-before-push, plus relocation
     "__initar":  (0,  0),   # its own assembly module
-    "_Load":     (2,   0),  # content now matches; +2 is the do/while loop,
-                            # which the original writes in 8 bytes, not 10
+    "_Load":     (-2,  0),  # every instruction matches; -2 is the one nop the
+                            # original has at the head of its loop, which no
+                            # configuration of this as68 will produce
     "_PTPut":    (0,  2),   # relocation only
     "_puts":     (0,  0),   # exact
     "_putchar":  (0,  0),   # exact
 }
-C_MODULE_BYTES = 416        # the target region is 416: 414 of code plus 2 bytes
-                            # of padding our objects do not emit.  We reach 416
-                            # the wrong way -- 416 of code and no padding --
-                            # because _Load's loop is 2 bytes long.  Both errors
-                            # are real and they cancel; see MISMATCHES.md.
+C_MODULE_BYTES = 412        # the target region is 416: 414 of code plus 2 bytes
+                            # of text padding.  We are 4 short -- _Load's
+                            # missing nop and that padding.  See MISMATCHES.md.
 ASM_MODULE_BYTES = 116      # target text 0x00..0x74
 LABEL = re.compile(r"L\d+$")
 

@@ -27,8 +27,7 @@ BYTE *filename;
 		return (0);
 	}
 	puts("\033H\033JPlease re-boot your system.");
-	do
+	while ((BYTE)-1)
 		;
-	while ((BYTE)-1);
 	Pterm(0);
 }

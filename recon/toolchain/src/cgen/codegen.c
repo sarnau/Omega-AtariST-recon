@@ -408,6 +408,19 @@ PP(int reg;)								/* first available register */
 		}
 		break;
 
+	case TOCHAR:
+		ltp = tp->t_left;
+		if (bflag && ltp->t_op == CINT)
+		{
+			/* Converting a constant needs no ext.w: the byte is known here.
+			   The move sets the condition codes, so FORCC needs no tst. */
+			oprintf("move.b #%d,R%d\n", ltp->t_value, reg);
+			if (cookie == FORCC)
+				return reg;
+			return fixresult(tp, cookie, reg);
+		}
+		break;
+
 	case ASSIGN:
 		if ((BASETYPE(tp->t_left->t_type) == CHAR) && cookie == FORREG && ISAREG(reg))
 			reg = DREG(reg);

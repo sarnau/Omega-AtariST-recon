@@ -724,3 +724,103 @@ Fixing either one alone will make the total wrong until both are fixed.
 `_Load`'s link displacement is still `#-4` against the original's `#-32`; a link
 is four bytes whatever its displacement, so this costs no size, only the 32 bytes
 of locals that have not been reconstructed.
+
+## The loop: source form and condition fixed, one nop unexplained
+
+The loop was wrong in three ways. Two are fixed; the third is a two-byte `nop`
+that no configuration of this toolchain will produce.
+
+### It is a while loop, not a do/while
+
+The original's back-edge settles it:
+
+	190: nop
+	192: moveb #-1,%d0
+	196: bnes 0x192          <- targets 192, the condition, not 190
+
+`bne` lands on the condition, and something occupies the two bytes before it.
+That is c168's `while` layout -- `bra L_test` / `L_body:` / `L_test:` / `bne
+L_body`, with body and test coinciding because the body is empty. A `do/while`
+emits `L_top:` with no entry branch at all, so nothing would sit at `0x190`.
+`command/cmd3.c` now reads `while ((BYTE)-1) ;`.
+
+### The condition is a byte constant: c168 -p becomes -s -p -b
+
+`(BYTE)-1` reaches c168 as `TOCHAR(CINT -1)` -- c068 does not fold a cast onto a
+constant -- and c168 expanded it at run time in eight bytes:
+
+	move #-1,R0 / ext.w R0 / tst.b R0
+
+against the original's four, `move.b #-1,d0`, whose own flags feed the `bne`.
+The new `-b` flag generates a constant `TOCHAR` directly and skips the `tst`
+under `FORCC`. The condition is now byte-exact.
+
+Folding this in c068 instead does not work: the constant then becomes an
+ordinary `CINT`, `condbr()` folds it, and the whole test collapses to `bra`.
+The node has to stay a `TOCHAR` to survive that far, so the fix belongs in c168.
+
+The corpus is untouched -- it passes none of these flags -- and it has no
+opinion here anyway: **zero** `move.b #imm,Dn` in the shipped library, and 62
+`ext.w Dn` against our 59, so our unflagged behaviour is the kit's.
+
+### The nop is not reachable from here
+
+Every `_Load` instruction now matches the original. What is left is one `nop`,
+and the obvious explanation is wrong:
+
+- as68 does turn a branch to the next instruction into a `nop` (`pass2.c`), but
+  only if it ever reaches pass 2. `pass1a.c`'s reduction pass gets there first:
+  `if (ival.l == 2) /* branch to next instr - delete */`.
+- **Verified against the kit's own AS68.PRG**, not just the reconstructed
+  source: assembling `bra L1 / L1:` gives 20 bytes with no `nop`, and the same
+  for `bra L11 / L10:L11:`, the exact two-label form c168 emits here.
+- `-n` does not help: it sets `didorg`, suppressing the whole reduction pass, so
+  every branch stays word-sized -- and pass 2 then writes *two* nops for a
+  4-byte branch. The original has short branches (`bles`, `bges`, `bras`) and a
+  single nop.
+- The shipped library contains **zero** `nop`s in 112 objects. `COMMAND.PRG`
+  contains exactly one.
+
+A single nop needs a *short* branch to the next instruction, which this as68
+never emits: it either shortens a branch or deletes it, and deletion wins for
+displacement 2. Producing one requires an as68 whose reduction pass lacks that
+special case -- another revision difference, but on a sample of one site, and
+unverifiable with the binaries available. It is not implemented.
+
+An earlier `nextbra()` pass of mine is removed. It duplicated what as68 already
+does, and it did it worse: made to emit a `nop` it fired on `_EndExt`, which the
+original has *without* one, and missed `_Load`, which has one.
+
+### The text padding needs the nop first
+
+The original's text ends `4e5e 4e75 0000`: 530 bytes of code padded to 532, a
+longword. Both surviving Origin binaries have 4-aligned text, and `link68`
+already rounds the data and bss bases the same way, to 2:
+
+	opt->ovdtbase = Dflag ? datastart : (textbase + 1) & ~1;
+
+Rounding that to 4 is not enough on its own. `textbase` is re-accumulated during
+pass 2, so `finalwr()`'s `textsize + textstart != textbase` check fires -- the
+pad has to be emitted into the text image, not just into the arithmetic.
+
+It is also unobservable today. Without `_Load`'s nop our text is 528, which is
+already a multiple of 4, so padding changes nothing. The two are one problem:
+the nop takes the text to 530, and only then does the padding take it to 532.
+
+### Where this leaves the numbers
+
+	corpus        62 byte-identical of 112, frames 159/165   (unchanged)
+	COMMAND.PRG   58% reproduced, text 528/532
+
+That is down from 60%, and the drop is an artifact rather than a regression. The
+previous 60% came from a `_Load` that was the right *size* by accident -- a
+10-byte loop where the original has 8, cancelling the 2 bytes of padding. Now
+the loop content is right and the function is 2 bytes short, so everything after
+it is displaced and the differing-byte count rises from 131 to 149. Measured by
+content rather than by offset, `_Load` went from three wrong instructions to
+one missing one.
+
+`_Load`'s only other difference is same-size: the original passes `Pterm`'s
+argument on the stack, `clr -(sp)` with `addq #4`, where the argument slot rule
+gives us `clr (sp)` with `addq #2`. The original's `_Load` never uses the slot
+at all, and its `link #-32` is 32 bytes of locals with no slot in them.

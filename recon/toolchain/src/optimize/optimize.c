@@ -48,7 +48,6 @@ static int mv2_total;
 static int adda_total;
 static int ipea_total;
 static int izero_total;
-static int nbra_total;
 static int rclr_total;
 static int rflag;						/* -r: register clr becomes move #0 */
 
@@ -1128,53 +1127,6 @@ static VOID mvi2clr(NOTHING)
  *     Lx:
  * where the branch goes to the very next label.
  */
-static VOID nextbra(NOTHING)
-{
-	register long in_ind;
-	register long out_ind;
-	long i;
-	long j;
-
-	in_ind = 0;
-	out_ind = 0;
-	while (in_ind < size)
-	{
-		while (in_buff[in_ind] != 'b' && in_ind < size)
-		{
-			COPYC();
-		}
-		if ((in_buff + in_ind)[0] == 'b' &&
-			(in_buff + in_ind)[1] == 'r' &&
-			(in_buff + in_ind)[2] == 'a' &&
-			(in_buff + in_ind)[3] == ' ')
-		{
-			i = in_ind + 4;					/* the label */
-			for (j = i; j < size && !ISNL((j + in_buff)[0]); j++)
-				;
-			if (ISNL((j + in_buff)[0]))
-			{
-				long k = j + 1;				/* start of the next line */
-				long t = i;
-
-				while (t < j && (t + in_buff)[0] == (k + in_buff)[0])
-				{
-					t++;
-					k++;
-				}
-				if (t == j && (k + in_buff)[0] == ':')
-				{
-					++nbra_total;
-					in_ind = j + 1;			/* drop the branch entirely */
-					continue;
-				}
-			}
-		}
-		COPYC();
-	}
-
-	size = out_ind - 1;
-}
-
 
 static VOID mvi2pea(NOTHING)
 {
@@ -1784,8 +1736,6 @@ static VOID do_optimize(NOTHING)
 		SWAP();
 	}
 
-	nextbra();
-	SWAP();
 
 	mvi2pea();
 	SWAP();
@@ -2046,7 +1996,6 @@ PP(register char **argv;)
 		printf(_("%6d Total immediate pushes made pea's\n"), ipea_total);
 		printf(_("%6d Total move #0's made clr's\n"), izero_total);
 		printf(_("%6d Total register clr's made move #0's\n"), rclr_total);
-		printf(_("%6d Total branches to the next label removed\n"), nbra_total);
 	}
 	
 	return EXIT_SUCCESS;

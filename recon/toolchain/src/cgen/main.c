@@ -46,6 +46,7 @@ short oflag; /* bool: debug operators */
 short gflag; /* bool: generate line labels for cdb */
 short sflag; /* bool: only a word fits the (sp) argument slot */
 short pflag; /* bool: form &frameobj in a scratch address register */
+short bflag; /* bool: (char)const is a byte immediate, not int + ext.w */
 short m68010; /* bool: generate code for m68010 */
 short lflag = 1; /* bool: assume long address variables */
 short aesflag; /* bool: hack for TOS 1.x AES */
@@ -529,6 +530,10 @@ PP(char **argv;)
 
 			case 'p':					/* &frameobj via a scratch address reg */
 				pflag++;
+				continue;
+
+			case 'b':					/* (char)const as a byte immediate */
+				bflag++;
 				continue;
 
 			case 'D':
