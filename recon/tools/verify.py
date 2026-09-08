@@ -14,16 +14,17 @@ excused, and the baseline pins how many there may be.
 import json, pathlib, re, struct, sys
 
 # name -> (size delta vs target, max differing bytes when sizes match)
-# Everything non-zero here is accounted for in MISMATCHES.md.
+# These compare our *objects* against the original, so every external reference
+# still reads as a difference here; all of them resolve at link time.  The
+# linked-file line further down is the real measure, and it is now 10/10.
 BASELINE = {
     "_ASM_":     (0, 17),   # relocation only
     "_EndExt":   (0,  2),   # relocation only
     "__main":    (0,  1),   # relocation only
     "_doset":    (0,  0),   # exact
-    "_main":     (0, 16),   # structurally exact; add-before-push, plus relocation
+    "_main":     (0, 10),   # relocation only
     "__initar":  (0,  0),   # its own assembly module
-    "_Load":     (0,  24),  # right size; all 24 are unresolved relocations --
-                            # in the linked file it is byte-identical
+    "_Load":     (0,  24),  # relocation only
     "_PTPut":    (0,  2),   # relocation only
     "_puts":     (0,  0),   # exact
     "_putchar":  (0,  0),   # exact

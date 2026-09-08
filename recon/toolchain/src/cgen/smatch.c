@@ -536,6 +536,14 @@ PP(int reg;)								/* register to use */
 
 	case FORSTACK:
 	case FORSP:
+		if (rflag && bop)
+		{
+			/* No skeleton for a binary operation bound for the stack: the
+			   caller falls back to FORREG and lets fixresult() push the
+			   result, which is what Origin's compiler did.  The kit's
+			   operates on (sp) in place. */
+			return 0;
+		}
 		i = 4;
 		break;
 

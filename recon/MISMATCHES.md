@@ -978,3 +978,79 @@ selection difference in the file.
 The remaining shortfall is now entirely the symbol table: 292 of the 301
 differing bytes, which is the native c068 omitting the `~` locals the original
 emits, plus the 3 header bytes that record its length.
+
+## _main's add-before-push: the code image is now byte-identical
+
+`Load(EndExt() + 0x100L, "OMEGA.PRG")` came out as
+
+	move.l R0,-(sp)
+	add.l #$100,(sp)
+
+against the original's
+
+	add.l #$100,d0
+	move.l d0,-(sp)
+
+c168 emits this itself, before the optimizer. `optab`'s row for `ADD` is
+`{ I_ADD, I_INC, I_NULL, FC_FIX, FS_OP, FR_ADD }`, whose columns are
+I / I2 / effect / cc's / **stack** / register, and `smatch.c` maps `FORSTACK` to
+column 4. `FS_OP` is a skeleton that operates on `(sp)` in place. With no
+skeleton there, `codegen()` already falls back the way we want:
+
+	} else if (cookie != FORREG)
+	{
+		r = fixresult(tp, cookie, ucodegen(tp, FORREG, reg));
+	}
+
+-- evaluate into a register, then let `fixresult()` push it.
+
+The corpus says this is a revision difference and not a defect: the shipped
+library uses arithmetic written straight to `(sp)` in 4 places and we emit 3, so
+the kit's compiler does use that column. The original `COMMAND.PRG` uses it
+**zero** times. So `c168 -r` suppresses the stack column for binary operators
+only -- leaves are untouched, so constants and symbols still push directly, and
+`mvi2pea` still folds them into `pea`.
+
+	case FORSTACK:
+	case FORSP:
+		if (rflag && bop)
+			return 0;
+		i = 4;
+
+### The code image is done
+
+	corpus        62 byte-identical of 112, frames 159/165   (unchanged)
+	COMMAND.PRG   72% reproduced
+
+	region    orig  built  differing
+	header      28     28  3
+	text       532    532  0
+	data       104    104  0
+	sym        378    210  292
+	reloc       38     38  0
+
+**All ten functions are byte-identical in the linked file, and so are the text,
+data and relocation sections in full.** Everything that executes now matches the
+original byte for byte.
+
+What is left is the symbol table alone: 210 bytes against 378, and the 3 header
+bytes that record its length. That is the one divergence documented from the
+start -- the natively built c068 does not emit the `~` local and debug symbols
+that the original emits by default, which `make compare` has always reported and
+still does. It changes nothing about the program that runs.
+
+The five flags that select Origin's revision over the kit's are now:
+
+	c068 -s      reserve the (sp) slot only where a call uses it, and only
+	             when the frame has no locals
+	c168 -s      only a word-sized last argument goes in that slot
+	c168 -p      form &frameobj in a scratch address register
+	c168 -b      (char)const is a byte immediate, not an int plus ext.w
+	c168 -r      a stack-bound binary operation goes via a register
+	optimize -r  zero a data register with move #0 rather than clr
+	as68 -j      keep jsr from becoming bsr
+	as68 -q      keep move #n from becoming moveq
+	as68 -k      nop a branch to the next instruction rather than deleting it
+
+None of them is passed by `corpus.py` or `frames.py`, which score the kit's own
+revision and are unchanged at 62/112 and 159/165 throughout.

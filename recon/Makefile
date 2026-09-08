@@ -27,7 +27,7 @@ ASFLAGS =
 # the kit's revision always reserves it.  -s selects Origin's behaviour.  The
 # library corpus was built by the kit's revision and so is compiled without it.
 CFLAGS  = -s
-CGFLAGS = -s -p -b
+CGFLAGS = -s -p -b -r
 # Likewise, Origin's revision zeroed a data register with move #0 where the
 # kit's used clr -- 194 register clr's in the shipped library, none in the
 # original binary, and the reverse in COMMAND.PRG.
