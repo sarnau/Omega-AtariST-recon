@@ -9,13 +9,22 @@
  * them compiler behaviour rather than missing source:
  *
  *   1. putlnum's `base = value % (LONG) base` compiles to a 32/16 divs.w where
- *      the original calls the long-remainder helper.  It is NOT about
- *      `unsigned`: assigning the same expression to a LONG gives the helper
- *      call, and (LONG) of a UWORD zero-extends correctly.  What matters is the
- *      width of the assignment target.  smatch.c strips a conversion off a
- *      binary operand when `!UNSIGN(...) || op == ASSIGN`, and it is that
- *      second clause -- narrowing through an assignment -- that folds the long
- *      remainder into a word divide.  The original does not do it.
+ *      the original calls the long-remainder helper.  Four explanations were
+ *      tried and each disproved by direct test: it is not `unsigned` handling
+ *      (that is correct, and the corpus confirms it), not smatch.c's
+ *      `op == ASSIGN` conversion strip (disabling it entirely changes nothing),
+ *      not canon.c's LONG2I narrowing of a long divide assigned to an int
+ *      (that guard needs LDIV/LMOD and never fires here), and no source
+ *      formulation avoids it -- explicit (WORD), (UWORD) and (ULONG) casts,
+ *      `v - v / b * b`, `(0L + b)` and `(b * 1L)` all fold the same.
+ *
+ *      What it comes down to is the skeleton table.  canon turns the MOD into
+ *      LMOD, and skelmatch maps an unsigned type to its base type before
+ *      comparing, so a UWORD divisor satisfies T_ANY and the row
+ *      `{ SU_ANY | T_LONG, SU_EASY | T_ANY, ctdiv07 }` of fr_div matches and
+ *      emits the word divide.  Making the original's choice would mean changing
+ *      that table, which is a bigger step than a flag and wants the corpus run
+ *      either side of it.
  *
  *   2. One `bra` short, somewhere around instruction 390 of 511.
  *

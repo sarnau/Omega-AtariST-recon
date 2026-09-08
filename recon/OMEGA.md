@@ -502,14 +502,26 @@ only the stack-modification variant is wrong here.
 	putlnum's remainder folds to divs.w where the original calls the long helper
 	one bra short, around instruction 390 of 511
 
-The first was checked against the corpus and the `unsigned` explanation is
-**wrong**. `unsigned` is handled correctly throughout -- see below. What
-actually matters is the width of the assignment *target*: assigning the same
-expression to a `LONG` produces the helper call. `smatch.c` strips a conversion
-off a binary operand when `!UNSIGN(...) || op == ASSIGN`, and it is that second
-clause, narrowing through an assignment, that folds the long remainder into a
-word divide. The original does not do it, so this is another candidate
-per-module flag rather than a source problem.
+The first is still open, and four explanations for it have now been tried and
+disproved by direct test:
+
+- **not `unsigned` handling** -- that is correct, and the corpus confirms it
+  (below);
+- **not `smatch.c`'s `op == ASSIGN` conversion strip** -- gating it changes
+  nothing, and disabling the strip outright still gives `divs.w`;
+- **not `canon.c`'s LONG2I narrowing** of a long divide assigned to an int --
+  that guard needs `LDIV`/`LMOD` at that point and never fires here;
+- **not the source** -- explicit `(WORD)`, `(UWORD)` and `(ULONG)` casts,
+  `v - v / b * b`, `(0L + b)` and `(b * 1L)` all fold identically.
+
+What it comes down to is the skeleton table. `canon` turns the `MOD` into
+`LMOD`, and `skelmatch` maps an unsigned type to its base type before comparing
+-- `if ((unsignf = UNSIGN(type)) != 0) type = BASETYPE(type);` -- so a `UWORD`
+divisor satisfies `T_ANY`, and `fr_div`'s row
+`{ SU_ANY | T_LONG, SU_EASY | T_ANY, ctdiv07 }` matches and emits the word
+divide. Matching the original means changing that table, which is a larger step
+than a flag and wants the corpus run either side of it. That is where the next
+attempt should start.
 
 ## Checking the unsigned handling against the corpus
 
