@@ -9,15 +9,13 @@
  * them compiler behaviour rather than missing source:
  *
  *   1. putlnum's `base = value % (LONG) base` compiles to a 32/16 divs.w where
- *      the original calls the long-remainder helper.  smatch.c strips a
- *      conversion off a binary operand only when the underlying type is not
- *      unsigned -- `if (!(UNSIGN(rtp->t_left->t_type)) || op == ASSIGN)` -- so
- *      with UWORD it should not strip, and it does.  Every way of writing the
- *      expression tried so far folds the same way, including explicit (WORD),
- *      (UWORD) and (ULONG) casts and v - v / b * b, so this looks like c068 not
- *      marking `unsigned` rather than anything about the source.  The division
- *      one line above does call the helper, because its result is used as a
- *      long; it is the assignment to a word that lets the fold happen.
+ *      the original calls the long-remainder helper.  It is NOT about
+ *      `unsigned`: assigning the same expression to a LONG gives the helper
+ *      call, and (LONG) of a UWORD zero-extends correctly.  What matters is the
+ *      width of the assignment target.  smatch.c strips a conversion off a
+ *      binary operand when `!UNSIGN(...) || op == ASSIGN`, and it is that
+ *      second clause -- narrowing through an assignment -- that folds the long
+ *      remainder into a word divide.  The original does not do it.
  *
  *   2. One `bra` short, somewhere around instruction 390 of 511.
  *

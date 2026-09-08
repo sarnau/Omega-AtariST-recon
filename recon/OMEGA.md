@@ -502,14 +502,41 @@ only the stack-modification variant is wrong here.
 	putlnum's remainder folds to divs.w where the original calls the long helper
 	one bra short, around instruction 390 of 511
 
-The first is the interesting one. `smatch.c` strips a conversion off a binary
-operand only when the underlying type is not unsigned, so a `UWORD` divisor
-should block it -- and does not. Every way of writing the expression folds the
-same, including explicit `(WORD)`, `(UWORD)` and `(ULONG)` casts and
-`v - v / b * b`. The division one line above *does* call the helper, because its
-result is used as a long; it is the assignment to a word that permits the fold.
-So this reads as c068 not marking `unsigned`, which is worth confirming against
-the corpus before changing anything.
+The first was checked against the corpus and the `unsigned` explanation is
+**wrong**. `unsigned` is handled correctly throughout -- see below. What
+actually matters is the width of the assignment *target*: assigning the same
+expression to a `LONG` produces the helper call. `smatch.c` strips a conversion
+off a binary operand when `!UNSIGN(...) || op == ASSIGN`, and it is that second
+clause, narrowing through an assignment, that folds the long remainder into a
+word divide. The original does not do it, so this is another candidate
+per-module flag rather than a source problem.
+
+## Checking the unsigned handling against the corpus
+
+`unsigned` is honoured correctly. Probing the three places it shows gives `divu`
+against `divs`, `bcc` against `bge`, and `lsr` against `asr`, each switching
+with the declared type.
+
+The corpus does show a correlation -- objects whose source mentions `unsigned`,
+`size_t` or `UWORD` are byte-identical 12 times in 33, against 50 in 79 for
+those that do not -- but `tools/signedscan.py` shows only **one** object differs
+purely by signed-versus-unsigned branch selection, and that one is a source
+problem rather than a compiler one:
+
+	strncat.o   1 branch differs, bgt against bhi
+
+th-otto's `libsrc` has been modernised. `strncat`'s own header comment reads
+`char *s1, *s2; int n;` while the code below declares `P(size_t) num`. Changing
+it back to `int` makes the object **byte-identical**. So the shipped library was
+built from sources using `int` where the reconstruction now uses `size_t`, and
+the corpus measures source fidelity as well as toolchain fidelity.
+
+	62 byte-identical
+	 1 differs only in signed/unsigned branch selection
+	49 differ otherwise
+
+The other 49 are not explained by this, so the correlation is mostly that
+`unsigned`-using sources are also the more complicated ones.
 
 ## What reconstructing the rest would take## The gemdos module: thirteen functions, 610 bytes, exact
 
