@@ -1,0 +1,32 @@
+Alcyon C toolchain for the Omega reconstruction.
+
+  bin/      native arm64 builds (th-otto's reconstruction of the DRI tools)
+  include/  the Atari Developer's Kit headers, plus as68's data files
+  orig/     the original Atari binaries, for running under Hatari
+
+The native chain in bin/ was checked against the emulated originals in orig/.
+Compiling recon/command both ways gives identical CODE - text, data and
+relocations match exactly, and so does every function - but not identical
+object files: the native c068 omits the "~" local and debug symbols the
+original emits by default, so C modules carry different symbol tables
+(cmd1.o 406 bytes against 532).  Assembly modules match completely, symbols
+included, since only as68 is involved.
+
+That matters for the end goal.  COMMAND.PRG is 1080 bytes of which 378 are its
+symbol table, so reproducing the whole file byte for byte needs the emulated
+chain.  Running the native c068 with -g does not close the gap: it emits
+~_EnD__ and ~_lE labels the original does not have.
+
+One caveat that cost a while to find. c068 and c168 must come from the SAME
+chain. The native and original pairs encode a long constant in the .1
+intermediate differently, so feeding the original c068's output to the native
+c168 turns 0x420 into 0x04200000 - the two words swapped. Each pair is
+self-consistent; mixing them is not.
+
+Vendored into the repository so a clone builds without further setup.  The
+Makefile defaults ALCYON to this folder; override it if you keep the toolchain
+elsewhere.
+
+Provenance: bin/ is th-otto's native reconstruction of the DRI tools, include/
+and orig/ come from the Atari Developer's Kit (January 1990).  Third-party
+components under their own terms, kept here for reproducibility.

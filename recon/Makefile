@@ -12,9 +12,10 @@
 # c068 and c168 must always come from the same chain -- see that folder's
 # README, and FINDINGS.md.
 
-# Override on the command line or from the environment:
+# The toolchain lives in this tree, so a clone builds without further setup.
+# Override on the command line or from the environment if you keep it elsewhere:
 #   make ALCYON=/path/to/toolchain
-ALCYON      ?= /Users/sarnau/Hatari_C/toolchain
+ALCYON      ?= $(CURDIR)/toolchain
 HATARI_MCP  ?= /Users/sarnau/Downloads/Hatari/hatari-mcp
 SRC    := $(CURDIR)/command
 TOOLS  := $(CURDIR)/tools
