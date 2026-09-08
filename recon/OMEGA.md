@@ -38,24 +38,58 @@ derived from. The bulk of `OMEGA.PRG` shows Origin's revision, not the kit's:
 The kit's own library has zero `move.b #imm,Dn` in 3113 symbols' worth of code
 and never leaves a `nop` from a branch, so these are decisive.
 
-## The two disputed flags, settled
+## The odd region is not a library, and not another compiler
 
-Both were derived from a single site in `COMMAND.PRG`, which is the pattern that
-produced the overfitted patch set the corpus caught earlier. OMEGA.PRG is a
-sample 375 times larger, and splitting its text into three bands settles them:
+Ghidra names the largest function in it: `play_sound_effect`, at `0x2f15e`,
+which loads sample data from TLB groups and converts rates to YM2149 timer
+periods. The region is Origin's own game code -- the sound driver and its
+neighbours -- and nothing else.
 
-	band                                 size   nop  moveb#  clrDn  (sp)op
-	Origin's own code, 0x0-0x2de00     187904    69     353      9       0
-	the odd region, 0x2de00-0x30300      9472     9      11     23      27
-	after it, 0x30300-0x30b90            2192     0       0     18       0
+What sets it apart is a single C construct that `COMMAND.PRG` never uses:
+**passing the address of a local**. All 27 of the arithmetic-to-`(sp)` sites,
+every one, is preceded by a push of the frame pointer:
 
-**`c168 -r` is confirmed.** All 27 arithmetic-to-`(sp)` sites are in the odd
-region and there is **not one in 187904 bytes** of Origin's own code. The flag
-was right; the evidence for it is now four orders of magnitude better.
+	2f714: movel %fp,%sp@          the frame pointer into the argument slot
+	2f716: addil #-130,%sp@        making it &local at fp-130
 
-**`optimize -r` was wrong, and OMEGA says exactly how.** Origin's code does
-contain nine register `clr`s, which the pass converted. Splitting them by
-destination register shows the rule:
+	2f748: movel %fp@(8),%sp@      a long in the slot
+	2f74c: movel %fp,%sp@-
+	2f74e: addil #-80,%sp@         &local at fp-80, pushed
+
+So the region is not a third body of code with its own conventions. It is the
+same compiler meeting constructs that ten functions of `COMMAND.PRG` never
+exercised, and the "odd" markers are what those constructs generate.
+
+## Which means three flags are wrong, one of them just re-confirmed
+
+**`c168 -r` is wrong, and the previous entry in this file saying it was
+confirmed was wrong too.** The reasoning there -- 27 sites in the odd region,
+zero in 187904 bytes of Origin's code -- treated the region as foreign. It is
+not: those 27 sites are the ordinary stack skeleton doing `&local` as an
+argument, and suppressing it is only harmless in a program that never takes the
+address of a local. `COMMAND.PRG` does not, so it cannot see the difference.
+
+Two more, both from the argument-slot rule and both invisible in `COMMAND.PRG`:
+
+	writes to the (sp) slot, by size    move.w 30   move.l 39
+	frames using the slot               34, of which 14 also have locals
+
+**`c168 -s` restricts the slot to a word-sized last argument.** OMEGA puts a
+long in it more often than a word.
+
+**`c068 -s` reserves the slot only when the frame has no locals.** Fourteen of
+the thirty-four frames that use the slot have locals as well.
+
+Both were derived from `COMMAND.PRG`'s eight frames, where `_Load` has locals
+and no slot and `_main` has neither. A rule that reserves the slot whenever some
+call uses it -- the version before the `!nlocs` condition was added -- fits all
+three of `_main` (link #0, no call slots an argument), `_Load` (link #-32, no
+call slots an argument) and OMEGA's `0x2f744` (link #-84, slot plus 80 bytes of
+locals). What is still unexplained is the c168 half: why `_Load` pushes both of
+`Pterm`'s arguments when a slot-using rule would put the last one in the slot.
+
+**`optimize -r` was wrong and is now fixed**, and this is the one OMEGA settles
+cleanly, because the evidence does not depend on which band the code is in:
 
 	reg        move #0   clr
 	d0             327     0
@@ -63,26 +97,20 @@ destination register shows the rule:
 	d2               1     0
 	d5-d7            2     9
 
-`move #0` for a scratch register, 348 times against never a `clr`; `clr` for a
-register variable. Alcyon allocates register variables from `R7` down and the
-prologue's `movem.l Rn-R7` says how many, so `clr2mvi` now tracks that line and
-only rewrites registers below it. A probe confirms the split: in a function with
-one register variable, `clr R7` survives and `clr R0` becomes `move #0,R0`.
+`move #0` into scratch, 348 times against never a `clr`; `clr` into a register
+variable. Alcyon allocates variables from `R7` down and the prologue's
+`movem.l Rn-R7` says how many, so `clr2mvi` tracks that line and rewrites only
+registers below it. A probe confirms it: `clr R7` survives, `clr R0` becomes
+`move #0,R0`.
 
-`COMMAND.PRG` is unaffected -- both its sites are `d0` -- and stays byte
-identical in text, data and relocations.
+## The standing lesson
 
-The odd region remains unexplained. It is not the kit's library:
-`tools/libmatch.py` matches the shipped `LIBF`/`GEMLIB` members against the
-program, masking each member's own fixups, and finds exactly one --
-`GEMLIB(ldiv.o)`, 158 bytes at `0x30996`. Seventeen of its frames also reserve
-the argument slot while having locals, which the slot rule says cannot happen.
-Whatever it is, it is a third body of code with its own conventions, and no flag
-should be derived from `COMMAND.PRG` alone again while it is unaccounted for.
-
-Until that is resolved, `c168 -r` and `optimize -r` should be treated as the two
-least-supported of the nine flags. Both were derived from a single site in
-`COMMAND.PRG`, which is exactly the pattern that the corpus caught before.
+`COMMAND.PRG` is 532 bytes and ten functions. Four of the nine flags turned out
+to be fitted to constructs it happens to contain, and three of those four are
+still wrong. Every remaining flag should be checked against OMEGA's 188KB before
+any bulk reconstruction is built on it, and the three above should be re-derived
+rather than kept. They stay only because `COMMAND.PRG` is byte-identical with
+them and nothing else depends on them yet.
 
 ## The harness
 
