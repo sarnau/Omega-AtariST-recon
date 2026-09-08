@@ -10,13 +10,16 @@ optimize pass.
 
 Set ASFLAGS=-n to suppress as68's branch optimisation.  Outputs land in
 <outdir>; the source directory keeps only sources.
+
+Reads $ALCYON for the toolchain folder and $HATARI_MCP for the emulator
+harness; the Makefile supplies both.
 """
 import os, pathlib, shutil, subprocess, sys, tempfile
 
-KIT = pathlib.Path("/Users/sarnau/Hatari_C/comparison/ALCYON")
-DK = pathlib.Path("/Users/sarnau/Hatari_C/Compiler/ATARI_DK/DISK_1/COMPILER")
-MCP = "/Users/sarnau/Downloads/Hatari/hatari-mcp"
-OPT = pathlib.Path("/Users/sarnau/Hatari_C/hatari-c/bin/optimize")
+ALCYON = pathlib.Path(os.environ["ALCYON"])
+ORIG, INC = ALCYON / "orig", ALCYON / "include"
+OPT = ALCYON / "bin" / "optimize"        # the kit ships no optimize pass
+MCP = os.environ["HATARI_MCP"]
 ASFLAGS = os.environ.get("ASFLAGS", "")
 
 
@@ -42,13 +45,13 @@ def main(src, outdir):
 
     work = pathlib.Path(tempfile.mkdtemp(prefix="alcyon-"))
     try:
-        shutil.copy(DK / "AS68.PRG", work / "AS68.TTP")
+        shutil.copy(ORIG / "AS68.PRG", work / "AS68.TTP")
         for extra in ("AS68INIT", "AS68SYMB.DAT", "PORTAB.H"):
-            shutil.copy(DK / extra, work / extra)
+            shutil.copy(INC / extra, work / extra)
         if is_c:
-            shutil.copy(KIT / "CP68.PRG", work / "CP68.TTP")
-            shutil.copy(KIT / "C068.PRG", work / "C068.TTP")
-            shutil.copy(KIT / "C168.PRG", work / "C168.TTP")
+            shutil.copy(ORIG / "CP68.PRG", work / "CP68.TTP")
+            shutil.copy(ORIG / "C068.PRG", work / "C068.TTP")
+            shutil.copy(ORIG / "C168.PRG", work / "C168.TTP")
             for h in src.parent.glob("*.h"):
                 shutil.copy(h, work / h.name.upper())
         shutil.copy(src, work / f"{base}{src.suffix.upper()}")

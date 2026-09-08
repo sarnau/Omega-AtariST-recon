@@ -12,8 +12,10 @@
 # c068 and c168 must always come from the same chain -- see that folder's
 # README, and FINDINGS.md.
 
-ALCYON := /Users/sarnau/Hatari_C/toolchain
-MCP    := /Users/sarnau/Downloads/Hatari/hatari-mcp
+# Override on the command line or from the environment:
+#   make ALCYON=/path/to/toolchain
+ALCYON      ?= /Users/sarnau/Hatari_C/toolchain
+HATARI_MCP  ?= /Users/sarnau/Downloads/Hatari/hatari-mcp
 SRC    := $(CURDIR)/command
 TOOLS  := $(CURDIR)/tools
 BUILD  := $(CURDIR)/build
@@ -21,17 +23,24 @@ PRG    := $(CURDIR)/../Omega Game Code/AUTO/COMMAND.PRG
 
 ASFLAGS =
 ifdef EMULATED
-  CC = cd $(MCP) && ASFLAGS="$(ASFLAGS)" uv run python $(TOOLS)/hatari_cc.py
+  CC = cd $(HATARI_MCP) && ASFLAGS="$(ASFLAGS)" ALCYON="$(ALCYON)" \
+       HATARI_MCP="$(HATARI_MCP)" uv run python $(TOOLS)/hatari_cc.py
 else
-  CC = ASFLAGS="$(ASFLAGS)" ALCYON=$(ALCYON) python3 $(TOOLS)/alcyon_cc.py
+  CC = ASFLAGS="$(ASFLAGS)" ALCYON="$(ALCYON)" python3 $(TOOLS)/alcyon_cc.py
 endif
 
 HEADERS = $(SRC)/osbind.h $(SRC)/basepage.h
 OBJS    = $(BUILD)/crunts1.o $(BUILD)/cmd1.o $(BUILD)/cmd2.o
 GROUND  = $(BUILD)/target/manifest.json
 
-.PHONY: all verify compare clean
+.PHONY: all verify compare clean toolchain
 all: verify
+
+# Fail early and clearly if the toolchain folder is not where we think.
+toolchain:
+	@test -x "$(ALCYON)/bin/c168" || { \
+	   echo "no Alcyon toolchain at $(ALCYON)"; \
+	   echo "pass one with: make ALCYON=/path/to/toolchain"; exit 1; }
 
 # Ground truth, sliced out of the original at its own symbol boundaries.
 $(GROUND): $(TOOLS)/extract_target.py
@@ -41,19 +50,19 @@ $(GROUND): $(TOOLS)/extract_target.py
 
 # Hand-written runtime.  -n because the original's beq at 0x14 is word-sized.
 $(BUILD)/crunts1.o: ASFLAGS := -n
-$(BUILD)/crunts1.o: $(SRC)/crunts1.s
+$(BUILD)/crunts1.o: $(SRC)/crunts1.s | toolchain
 	@mkdir -p $(BUILD)
 	@$(CC) $< $(BUILD)
 
 # -n: every call in this module is a jsr in the original, including Load's
 # recursive self-call.
 $(BUILD)/cmd1.o: ASFLAGS := -n
-$(BUILD)/cmd1.o: $(SRC)/cmd1.c $(HEADERS)
+$(BUILD)/cmd1.o: $(SRC)/cmd1.c $(HEADERS) | toolchain
 	@mkdir -p $(BUILD)
 	@$(CC) $< $(BUILD)
 
 # No -n: this is the module whose two calls to PTPut are bsr.s in the original.
-$(BUILD)/cmd2.o: $(SRC)/cmd2.c $(SRC)/osbind.h
+$(BUILD)/cmd2.o: $(SRC)/cmd2.c $(SRC)/osbind.h | toolchain
 	@mkdir -p $(BUILD)
 	@$(CC) $< $(BUILD)
 

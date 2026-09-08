@@ -18,7 +18,7 @@ mixing them silently swaps the two halves of every long constant.
 """
 import os, pathlib, re, shutil, subprocess, sys, tempfile
 
-ALCYON = pathlib.Path(os.environ.get("ALCYON", "/Users/sarnau/Hatari_C/toolchain"))
+ALCYON = pathlib.Path(os.environ["ALCYON"])   # supplied by the Makefile
 BIN, INC = ALCYON / "bin", ALCYON / "include"
 ASFLAGS = [f for f in os.environ.get("ASFLAGS", "").split() if f]
 
