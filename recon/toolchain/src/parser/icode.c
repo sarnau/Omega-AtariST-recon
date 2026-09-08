@@ -139,9 +139,13 @@ PP(int nas;)								/* number of A registers */
 
 	SAVESTATE(savep, lfil, sbol);
 	if (!nds && !nas && (!sflag || (usesslot && !nlocs)))
-	{							/* adjust for 1 arg.  With -s the (sp) slot is
-								   only available when the frame bottom is free,
-								   which it is not once there are locals. */
+	{							/* adjust for 1 arg.  UNRESOLVED: this says a
+								   frame with locals never carries the slot,
+								   which fits COMMAND.PRG's eight frames but
+								   not OMEGA.PRG, where fourteen carry both.
+								   Dropping the !nlocs makes _Load reserve a
+								   slot it does not have, so the real rule is
+								   neither.  See OMEGA.md. */
 		nlocs += 4;
 		if (sflag)
 			oprintf("*slot\n");	/* c168 reads this back, then drops it */

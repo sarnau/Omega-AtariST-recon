@@ -103,14 +103,53 @@ variable. Alcyon allocates variables from `R7` down and the prologue's
 registers below it. A probe confirms it: `clr R7` survives, `clr R0` becomes
 `move #0,R0`.
 
+## Re-derivation: two of the three fixed, one still open
+
+**`c168 -r` is now an operand-class test, not a blanket suppression.** The
+stack skeletons work on `(sp)` in place and the original does use them -- that
+is what all 27 `&local` pushes are. What it will not do is drive one from a hard
+left operand: for a function call it evaluates into a register and lets
+`fixresult()` push. So `match()` refuses the stack column only when the left
+operand is not `ADDRESSABLE`:
+
+	if (rflag && bop && !ADDRESSABLE(ltp))
+		return 0;
+
+A probe shows both halves at once: `g(&buf[0], n)` keeps the in-place form,
+`g(h() + 0x100L)` gets `add.l #$100,R0` then a push, which is `_main`.
+
+**`c168 -p` now applies only to a register destination.** Bound for the stack
+the original does not `lea`; it pushes the frame register and adds. So the ADDR
+case leas for `FORREG` and otherwise rewrites to `ADD(reg, offset)` exactly as
+`canon.c` would, then falls through to the ordinary match. This was predicted at
+the end of the last round and OMEGA confirms it.
+
+A side result: `pea d(a6)` appears **672 times in OMEGA and not once in the
+kit's 24112 bytes of library**, so folding a push-and-add into a `pea` is
+Origin's behaviour and ours is right to do it. The 27 sites are the exception
+because most write the argument slot, `%sp@` with no pre-decrement, which a
+`pea` cannot express.
+
+**`c068 -s`'s `!nlocs` condition is still wrong, and is still there.** Removing
+it costs `_Load` three bytes: it starts reserving a slot the original does not
+have. So the rule is neither "no locals" -- OMEGA has fourteen frames carrying
+locals and a slot -- nor "whenever some call uses one". The c168 half is wrong
+too: it restricts the slot to a word-sized last argument, and OMEGA puts a long
+in it 39 times against a word 30.
+
+Both halves need a determinant that none of `COMMAND.PRG`'s eight frames and
+none of the measurements so far distinguishes. It is flagged in `icode.c` at the
+condition itself. Until it is found, the flag stays because `COMMAND.PRG` is
+byte-identical with it and the harness would catch any regression.
+
 ## The standing lesson
 
 `COMMAND.PRG` is 532 bytes and ten functions. Four of the nine flags turned out
 to be fitted to constructs it happens to contain, and three of those four are
-still wrong. Every remaining flag should be checked against OMEGA's 188KB before
-any bulk reconstruction is built on it, and the three above should be re-derived
-rather than kept. They stay only because `COMMAND.PRG` is byte-identical with
-them and nothing else depends on them yet.
+still wrong. Two of the three have now been re-derived against OMEGA and are properly
+conditioned; the third is known-wrong and marked as such at the source. Every
+remaining flag should get the same treatment before any bulk reconstruction is
+built on it.
 
 ## The harness
 

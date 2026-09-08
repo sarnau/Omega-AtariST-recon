@@ -536,12 +536,15 @@ PP(int reg;)								/* register to use */
 
 	case FORSTACK:
 	case FORSP:
-		if (rflag && bop)
+		if (rflag && bop && !ADDRESSABLE(ltp))
 		{
-			/* No skeleton for a binary operation bound for the stack: the
-			   caller falls back to FORREG and lets fixresult() push the
-			   result, which is what Origin's compiler did.  The kit's
-			   operates on (sp) in place. */
+			/* The stack skeletons work on (sp) in place, and the original
+			   does use them -- OMEGA.PRG pushes the address of a local that
+			   way 27 times, move.l %fp,(sp) then addi.l #off,(sp).  What it
+			   will not do is drive one from a hard left operand: for a
+			   function call it evaluates into a register instead and lets
+			   the caller's fixresult() push.  So the test is the operand
+			   class, not the cookie. */
 			return 0;
 		}
 		i = 4;

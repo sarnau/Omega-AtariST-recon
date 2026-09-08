@@ -399,12 +399,24 @@ PP(int reg;)								/* first available register */
 		}
 		if (pflag && ltp->t_op == SYMBOL && ltp->t_sc == REGOFF)
 		{
-			r = AREG(reg);				/* a lea needs an address register */
-			oprintf("lea ");
-			outaexpr(ltp, A_NOIMMED);
-			oprintf(",R%d\n", r);
-			outmovr(r, reg, tp);		/* no-op when the caller wanted an areg */
-			return fixresult(tp, cookie, reg);
+			if (cookie == FORREG)
+			{
+				r = AREG(reg);			/* a lea needs an address register */
+				oprintf("lea ");
+				outaexpr(ltp, A_NOIMMED);
+				oprintf(",R%d\n", r);
+				outmovr(r, reg, tp);	/* no-op when the caller wanted an areg */
+				return fixresult(tp, cookie, reg);
+			}
+			/* Bound for the stack, the original does not lea: OMEGA.PRG
+			   pushes the frame register and adds the offset in place, 27
+			   times.  Hand it to the ADD skeletons the way canon.c would,
+			   then fall through to the match below. */
+			tp->t_op = ADD;
+			tp->t_right = (struct tnode *) cnalloc(INT, (short) ltp->t_offset);
+			ltp->t_type = tp->t_type;
+			ltp->t_sc = REGISTER;
+			ltp->t_offset = 0;
 		}
 		break;
 
