@@ -1,6 +1,7 @@
 # Rebuild COMMAND.PRG from reconstructed source and check it against the original.
 #
 #   make              rebuild what changed and verify (native toolchain)
+#   make omega        report how much of OMEGA.PRG is reconstructed
 #   make EMULATED=1   same, but run the original binaries under Hatari
 #   make compare      build both ways and prove they agree
 #   make clean        discard everything generated
@@ -20,6 +21,7 @@ SRC    := $(CURDIR)/command
 TOOLS  := $(CURDIR)/tools
 BUILD  := $(CURDIR)/build
 PRG    := $(CURDIR)/../Omega Game Code/AUTO/COMMAND.PRG
+OPRG   := $(CURDIR)/../Omega Game Code/OMEGA.PRG
 
 ASFLAGS =
 # Origin's c068/c168 reserved the (sp) argument slot only where a call used it;
@@ -66,7 +68,7 @@ NATIVE     = as/as68 cgen/c168 cpp/cp68 link68/link68 link68/relmod \
 HOSTWARN  := -w -Wno-error=implicit-function-declaration \
              -Wno-error=int-conversion -Wno-error=incompatible-pointer-types
 
-.PHONY: all verify compare corpus clean toolchain tools tools-clean
+.PHONY: all verify compare corpus omega clean toolchain tools tools-clean
 all: verify
 
 # Fail early and clearly if the toolchain folder is not where we think.
@@ -124,6 +126,16 @@ $(BUILD)/command.prg: $(OBJS)
 
 verify: $(GROUND) $(OBJS) $(BUILD)/command.prg
 	@python3 $(TOOLS)/verify.py $(BUILD)
+
+# OMEGA.PRG has no symbol table and a thousand functions, so it cannot be
+# verified by linking and diffing the way COMMAND.PRG is.  Each module is
+# located inside the original instead, matching everything the object's own
+# relocation table does not mark as a fixup.  Both modules listed here are
+# shared with COMMAND.PRG; see OMEGA.md.
+OMEGA_OBJS = $(BUILD)/crunts1.o $(BUILD)/cmd2.o
+
+omega: $(OMEGA_OBJS)
+	@python3 $(TOOLS)/omega_verify.py "$(OPRG)" $(OMEGA_OBJS)
 
 # Build the same sources with both toolchains and compare the objects.
 # The emulated side runs the kit's own binaries, which have no -s/-r: those

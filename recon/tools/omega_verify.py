@@ -1,0 +1,134 @@
+#!/usr/bin/env python3
+"""Measure how much of OMEGA.PRG has been reconstructed.
+
+    omega_verify.py <file.prg> <module.o> [<module.o> ...]
+
+COMMAND.PRG could be verified by linking the whole program and diffing it.
+OMEGA.PRG cannot: until every one of its thousand functions is reconstructed
+there is nothing to link.  So each module is checked on its own.
+
+A module's object and the linked image disagree at every absolute address, so
+the search masks the words the object's own relocation table marks and requires
+the rest to match exactly.  A module that is found is reconstructed: those bytes
+of the original are accounted for, wherever the linker happened to place them.
+
+Reports coverage in bytes and in whole functions, a function being a `link a6`
+frame.  Exits non-zero if coverage falls below the recorded baseline, so this
+can be wired into `make`.
+"""
+import pathlib, struct, sys
+
+# Modules known to be in OMEGA.PRG, and how much of it they account for.
+BASELINE_BYTES = 220        # crunts1.s (116) + cmd2.c (104), both shared
+                            # with COMMAND.PRG and both found verbatim
+
+
+def prog_text(p):
+    d = pathlib.Path(p).read_bytes()
+    tl, dl, bl, syl = struct.unpack(">IIII", d[2:18])
+    return d[28:28 + tl], tl
+
+
+def obj_words(p):
+    """text as words, plus a per-word flag for 'this word needs a fixup'.
+
+    DRI relocation types (sendc68.h): 0 is an absolute data word and 7 the first
+    word of an instruction -- neither moves.  1-6 are data, text, bss, external,
+    the upper word of a long, and a pc-relative external, and every one of those
+    differs between the object and the linked image."""
+    d = pathlib.Path(p).read_bytes()
+    if len(d) < 18 or d[:2] != b"\x60\x1a":
+        return None, None
+    _, tl, dl, bl, syl = struct.unpack(">HIIII", d[:18])
+    nw = tl // 2
+    words = list(struct.unpack(f">{nw}H", d[28:28 + nw * 2]))
+    rel = d[28 + tl + dl + syl:]
+    mask = [struct.unpack(">H", rel[2 * i:2 * i + 2])[0] & 7 not in (0, 7)
+            if 2 * i + 2 <= len(rel) else False for i in range(nw)]
+    return words, mask
+
+
+def locate(hay, words, mask):
+    """word offsets where the module sits, ignoring its relocated words"""
+    free = [i for i, m in enumerate(mask) if not m]
+    if not free:
+        return []
+    a0, first, n = free[0], words[free[0]], len(words)
+    probe = free[:6]
+    out, start = [], 0
+    while True:
+        try:
+            j = hay.index(first, start)
+        except ValueError:
+            return out
+        start = j + 1
+        base = j - a0
+        if base < 0 or base + n > len(hay):
+            continue
+        if all(hay[base + i] == words[i] for i in probe) and \
+           all(m or hay[base + i] == w
+               for i, (w, m) in enumerate(zip(words, mask))):
+            out.append(base)
+
+
+def frames(text):
+    """start offsets of every `link a6,#d` frame -- our stand-in for functions"""
+    return [i for i in range(0, len(text) - 3, 2)
+            if text[i:i + 2] == b"\x4e\x56"]
+
+
+def main(prg, *objs):
+    text, tl = prog_text(prg)
+    hay = list(struct.unpack(f">{tl // 2}H", text[:tl // 2 * 2]))
+    fr = frames(text)
+
+    rows, covered, bad = [], [], []
+    for o in objs:
+        name = pathlib.Path(o).stem
+        words, mask = obj_words(o)
+        if words is None:
+            bad.append(f"{name}: not a DRI object")
+            continue
+        size = len(words) * 2
+        at = locate(hay, words, mask)
+        if len(at) == 1:
+            off = at[0] * 2
+            rows.append(f"  {name:<12} {size:>6}  found at {off:#08x}")
+            covered.append([off, off + size])
+        elif at:
+            rows.append(f"  {name:<12} {size:>6}  AMBIGUOUS ({len(at)} places)")
+            bad.append(f"{name}: matches in {len(at)} places")
+        else:
+            rows.append(f"  {name:<12} {size:>6}  NOT FOUND")
+            bad.append(f"{name}: not present in {pathlib.Path(prg).name}")
+
+    covered.sort()
+    merged = []
+    for a, b in covered:
+        if merged and a <= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], b)
+        else:
+            merged.append([a, b])
+    nbytes = sum(b - a for a, b in merged)
+    nfun = sum(1 for f in fr if any(a <= f < b for a, b in merged))
+
+    print(f"  {'module':<12} {'bytes':>6}  where")
+    print("\n".join(rows))
+    print(f"\n  {nbytes} of {tl} text bytes reconstructed "
+          f"({100 * nbytes / tl:.2f}%)")
+    print(f"  {nfun} of {len(fr)} functions fully inside reconstructed modules")
+    if nbytes < BASELINE_BYTES:
+        bad.append(f"coverage {nbytes} is below the baseline {BASELINE_BYTES}")
+    if bad:
+        print("\nREGRESSION:")
+        for b in bad:
+            print(f"  - {b}")
+        return 1
+    print("  at or above the recorded baseline")
+    return 0
+
+
+if __name__ == "__main__":
+    if len(sys.argv) < 3:
+        sys.exit(__doc__)
+    sys.exit(main(*sys.argv[1:]))

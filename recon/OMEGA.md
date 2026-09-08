@@ -54,19 +54,52 @@ the kit's compiler. That is **not** confirmed: `tools/libmatch.py` matches the
 shipped `LIBF`/`GEMLIB` members against the program, masking each member's own
 relocated words, and finds exactly one -- `GEMLIB(ldiv.o)`, 158 bytes at
 `0x30996`. So OMEGA links its own build of the library, not the kit's binaries.
+`cmd2` sitting at `0x307a2`, inside that same region and matching a module we
+compile with Origin's flags, says the tail is Origin's own runtime rather than
+anyone else's library -- which makes the two contradicted flags harder to
+explain away, not easier.
 
 Until that is resolved, `c168 -r` and `optimize -r` should be treated as the two
 least-supported of the nine flags. Both were derived from a single site in
 `COMMAND.PRG`, which is exactly the pattern that the corpus caught before.
 
+## The harness
+
+`make omega` runs `tools/omega_verify.py`. COMMAND.PRG is verified by linking
+the whole program and diffing it against the original; OMEGA.PRG cannot be,
+because until every one of its thousand functions exists there is nothing to
+link. So each module is located inside the original on its own.
+
+An object and the linked image disagree at every absolute address, so the search
+masks the words the object's own relocation table marks as fixups and requires
+every other word to match. The DRI types are in `sendc68.h`: 0 is an absolute
+data word and 7 the first word of an instruction, neither of which moves; 1-6
+are data, text, bss, external, the upper word of a long, and a pc-relative
+external, and all six differ after linking. Masking anything else -- as a first
+version of this did, treating every non-zero type as a fixup -- throws away most
+of the evidence and lets modules match in several places at once.
+
+A module that is found is reconstructed: those bytes of the original are
+accounted for, wherever the linker put them. Coverage is reported in bytes and
+in whole functions, a function being a `link a6` frame, and the target fails if
+coverage drops below its recorded baseline.
+
 ## What is already reconstructed
 
-The startup is. `command/crunts1.s` builds a 116-byte module, and the first 116
-bytes of `OMEGA.PRG` differ from `COMMAND.PRG`'s only in 18 words, every one of
-which begins a longword listed in OMEGA's relocation table. The code is
-byte-for-byte identical; only the addresses relocate differently.
+Two modules, both shared with `COMMAND.PRG` and both already written:
 
-That is 116 of 199568 bytes, and it is the only part that comes for free.
+	crunts1.s     116 bytes  at 0x000000   the startup
+	cmd2.c        104 bytes  at 0x0307a2   PTPut, puts, putchar
+
+	220 of 199568 text bytes (0.11%), 3 of 1037 functions
+
+`cmd2` was found by the harness rather than assumed: 48 of its 52 words match
+exactly and the remaining 4 are the two `jsr _trap` addresses. It was meant to
+be a negative control -- a COMMAND.PRG module that should not appear in OMEGA --
+and turned out to be genuinely shared.
+
+The startup is likewise byte-for-byte identical; its 18 differing words against
+COMMAND.PRG's copy all begin longwords listed in OMEGA's relocation table.
 
 ## What reconstructing the rest would take
 
@@ -80,8 +113,6 @@ objects exactly -- and the flags. What does not carry over is the method: at ten
 functions a human-readable source can be recovered by hand from the
 disassembly, and at a thousand it cannot. Progress would need
 
-- a harness that extracts OMEGA's functions by frame and reports reconstructed
-  bytes, the equivalent of `verify.py`;
 - module boundaries recovered from `jsr` against `bsr`, as was done for
   `COMMAND.PRG`, to fix link order;
 - the two disputed flags settled against the tail region;

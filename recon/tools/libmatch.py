@@ -19,7 +19,12 @@ from corpus import BIN, KIT, ARCHIVES, members
 
 
 def obj_text_and_mask(p):
-    """text words plus a per-word flag saying the word is relocated."""
+    """text as words, plus a per-word flag for 'this word needs a fixup'.
+
+    DRI relocation types (sendc68.h): 0 is an absolute data word and 7 the first
+    word of an instruction -- neither moves.  1-6 are data, text, bss, external,
+    the upper word of a long, and a pc-relative external, and every one of those
+    differs between the object and the linked image."""
     d = pathlib.Path(p).read_bytes()
     if len(d) < 18 or d[:2] != b"\x60\x1a":
         return None, None
@@ -30,7 +35,7 @@ def obj_text_and_mask(p):
     words = list(struct.unpack(f">{nw}H", text[:nw * 2]))
     mask = [False] * nw
     for i in range(min(nw, len(rel) // 2)):
-        if struct.unpack(">H", rel[2 * i:2 * i + 2])[0] != 0:
+        if struct.unpack(">H", rel[2 * i:2 * i + 2])[0] & 7 not in (0, 7):
             mask[i] = True
     return words, mask
 
