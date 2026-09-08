@@ -44,7 +44,7 @@ NATIVE     = as/as68 cgen/c168 cpp/cp68 link68/link68 link68/relmod \
 HOSTWARN  := -w -Wno-error=implicit-function-declaration \
              -Wno-error=int-conversion -Wno-error=incompatible-pointer-types
 
-.PHONY: all verify compare clean toolchain tools tools-clean
+.PHONY: all verify compare corpus clean toolchain tools tools-clean
 all: verify
 
 # Fail early and clearly if the toolchain folder is not where we think.
@@ -142,6 +142,12 @@ tools:
 
 tools-clean:
 	@$(MAKE) --no-print-directory -C $(TOOLSRC) SUBDIRS="$(TOOLDIRS)" clean
+
+# Regression corpus: compile the Alcyon library sources and compare each object
+# against the matching member of the kit's shipped archives.  112 objects, far
+# broader than the ten functions of COMMAND.PRG.
+corpus:
+	@ALCYON=$(ALCYON) python3 $(TOOLS)/corpus.py
 
 clean:
 	@rm -rf $(BUILD)
