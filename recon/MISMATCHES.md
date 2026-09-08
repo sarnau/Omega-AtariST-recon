@@ -525,3 +525,58 @@ displaced by two, and a compensating two bytes later brings the total back to 19
 That single two-byte difference is worth most of `_Load`. Closing it would collapse its 147
 differing bytes to roughly the relocation count, which is around 140 of the file's remaining
 483.
+
+## The bisect: five of the seven changes are free, two are not
+
+The corpus (112 objects, from `LIBF` and `GEMLIB`, compiled from the kit's own `libsrc`
+and compared against the shipped archive members) scores an unmodified toolchain at
+**62 byte-identical**. All seven changes applied together score **10**. Applying each
+change alone to a pristine tree gives:
+
+	change                                    corpus  cost
+	literal alignment (c068)                      62     0
+	argument-slot reserve (c068 + c168)           31   -31
+	mvi2pea (optimize)                            61    -1
+	mvi2clr + nextbra (optimize)             see note     0
+	as68 -j flag  [control]                       62     0
+	as68 -q + clr2mvi (optimize)             see note   -34
+	popstack lea (c168)                           62     0
+
+The two `see note` rows conflict with `mvi2pea` in `optimize.c` and will not apply to a
+pristine tree, so they were measured cumulatively on top of it: `mvi2pea` 61,
+`+ mvi2clr/nextbra` 62, `+ as68 -j` 62, `+ as68 -q + clr2mvi` 28.
+
+`as68 -j` is a control. It only adds a flag the corpus never passes, so it must score 62
+unchanged; it does, which is the evidence that the harness measures what it claims to.
+
+### Reading the two failures
+
+**`clr2mvi` (-34).** It rewrites `clr` back into `move #0`, the exact inverse of `mvi2clr`
+in the change before it. Two peepholes pulling in opposite directions is not a compiler
+feature, it is a pair of local patches each fitted to one function of `COMMAND.PRG`. The
+corpus says the kit's own code overwhelmingly prefers `clr`, and pristine Alcyon already
+gets it right. Note the damage is entirely `clr2mvi`: the corpus passes no `-q`, so the
+as68 half of that commit contributes nothing to the -34.
+
+**Argument-slot reserve (-31).** Less clear-cut. Reverting it does not merely shuffle
+bytes in `COMMAND.PRG`, it shortens `_main` by 2 and `_Load` by 12 -- so the original's
+frames really are larger than pristine Alcyon emits, and something genuine is being
+modelled. But `nlocs += 4` is the wrong model: it costs half the corpus, which means the
+kit's own compiler did not do this. Whatever produced the original's larger frames is
+conditional in a way this rule is not.
+
+### The subset that keeps the baseline
+
+Everything except those two -- literal alignment, `mvi2pea`, `mvi2clr`/`nextbra`, the
+as68 `-j` and `-q` flags, and `popstack lea`, with only the `clr2mvi` hunk of that commit
+dropped -- scores **62 of 112**, exactly the pristine baseline. Five changes are free.
+
+The cost of that subset on `COMMAND.PRG` is real and should not be hidden: 55% reproduced
+and 4 byte-identical functions falls to 41% and 3. `_doset`, `_EndExt` and `__main`
+regress by a byte or two apiece; `_main` and `_Load` come out 2 and 12 bytes short but
+with zero differing bytes in the overlap, which suggests their reconstructed source is
+closer than the earlier byte counts implied.
+
+So the honest position is that 14 points of `COMMAND.PRG` were bought by breaking the
+compiler on 52 independent objects. That trade is not worth taking, and the two changes
+should not be kept in their current form.
