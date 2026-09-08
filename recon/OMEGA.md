@@ -359,6 +359,37 @@ test.
 
 	1478 of 199568 text bytes (0.74%), 20 of 1037 functions
 
+## The string module: nine functions, 372 bytes, exact
+
+`omega/string.c` covers `0x2fc16` to `0x2fd8a`: `atoi`, two empty functions, two
+printer bindings, `strcat`, `strcmp`, `strcpy` and `strlen`. `strcat` reaches
+`strcpy` by `bsr`, which is what holds the module together.
+
+The two empty ones are not padding -- each has its own frame, so they were
+written as empty functions and kept.
+
+`atoi` accumulates negatively, `n = n * 10 - (*s - '0')`, and negates at the end
+unless a minus sign was seen. That is the standard way of not overflowing on the
+most negative value, and it has to be written that way round to match.
+
+`strcpy` needed the same kind of correction as `fopensearch` did, one level
+deeper. The obvious
+
+	while (*dst++ = *src++)
+		;
+
+reuses the value it stored, but the original stores memory to memory and then
+re-reads the source for the test, which is a `do`/`while`:
+
+	do
+		*dst++ = *src;
+	while (*src++);
+
+Everything before it -- 302 of the 372 bytes -- was already right, so
+`omega_diff.py` pointed straight at the one function that was not.
+
+	1850 of 199568 text bytes (0.93%), 29 of 1037 functions
+
 ## What reconstructing the rest would take## The gemdos module: thirteen functions, 610 bytes, exact
 
 `omega/gemdos.c` now holds the whole run from `0x2f72c` to `0x2f98e` and matches
@@ -437,6 +468,37 @@ test.
 `0x18` -- which is what makes this practical at four functions a time.
 
 	1478 of 199568 text bytes (0.74%), 20 of 1037 functions
+
+## The string module: nine functions, 372 bytes, exact
+
+`omega/string.c` covers `0x2fc16` to `0x2fd8a`: `atoi`, two empty functions, two
+printer bindings, `strcat`, `strcmp`, `strcpy` and `strlen`. `strcat` reaches
+`strcpy` by `bsr`, which is what holds the module together.
+
+The two empty ones are not padding -- each has its own frame, so they were
+written as empty functions and kept.
+
+`atoi` accumulates negatively, `n = n * 10 - (*s - '0')`, and negates at the end
+unless a minus sign was seen. That is the standard way of not overflowing on the
+most negative value, and it has to be written that way round to match.
+
+`strcpy` needed the same kind of correction as `fopensearch` did, one level
+deeper. The obvious
+
+	while (*dst++ = *src++)
+		;
+
+reuses the value it stored, but the original stores memory to memory and then
+re-reads the source for the test, which is a `do`/`while`:
+
+	do
+		*dst++ = *src;
+	while (*src++);
+
+Everything before it -- 302 of the 372 bytes -- was already right, so
+`omega_diff.py` pointed straight at the one function that was not.
+
+	1850 of 199568 text bytes (0.93%), 29 of 1037 functions
 
 ## What reconstructing the rest would take
 

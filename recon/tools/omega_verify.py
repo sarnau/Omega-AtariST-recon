@@ -19,9 +19,9 @@ can be wired into `make`.
 import pathlib, struct, sys
 
 # Modules known to be in OMEGA.PRG, and how much of it they account for.
-BASELINE_BYTES = 1478       # crunts1.s (116) and cmd2.c (104), both shared with
-                            # COMMAND.PRG, plus gemdos.c (610) and fileio.c
-                            # (648) from Ghidra's typed decompilation
+BASELINE_BYTES = 1850       # crunts1.s (116) and cmd2.c (104), both shared with
+                            # COMMAND.PRG, plus gemdos.c (610), fileio.c (648)
+                            # and string.c (372) from Ghidra's decompilation
 
 
 def prog_text(p):
