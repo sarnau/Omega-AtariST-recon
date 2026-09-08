@@ -996,8 +996,13 @@ static VOID clrop(NOTHING)
  *     clr.x Rn        (a data register)
  * into
  *     move.x #0,Rn
- * Origin's revision used clr for memory and a move for a register; the
- * kit's used clr for both, so this is off unless -r is given.
+ * Origin's revision used clr for memory and a move for a scratch register, but
+ * left clr alone for a register variable.  OMEGA.PRG settles it: in 187904
+ * bytes of its code, d0-d2 take move #0 348 times and clr never, while d5-d7
+ * take clr 9 times.  Alcyon allocates register variables from R7 down and the
+ * prologue's movem says how many, so that line is tracked here to tell a
+ * scratch register from a variable.  The kit used clr for both, so this whole
+ * pass is off unless -r is given.
  */
 static VOID clr2mvi(NOTHING)
 {
@@ -1006,13 +1011,33 @@ static VOID clr2mvi(NOTHING)
 	long i;
 	long j;
 	char sfx;
+	int lowvar;						/* lowest D register holding a variable */
 
 	in_ind = 0;
 	out_ind = 0;
+	lowvar = 8;						/* no register variables seen yet */
 	while (in_ind < size)
 	{
 		while (in_buff[in_ind] != 'c' && in_ind < size)
 		{
+			/* "link" starts a frame: every D register is scratch again until
+			   a movem says otherwise.  "movem.l Rn-R7" names the variables. */
+			if (in_ind + 4 < size && in_buff[in_ind] == 'l' &&
+				(in_buff + in_ind)[1] == 'i' && (in_buff + in_ind)[2] == 'n' &&
+				(in_buff + in_ind)[3] == 'k')
+			{
+				lowvar = 8;
+			}
+			if (in_ind + 12 < size && in_buff[in_ind] == 'm' &&
+				(in_buff + in_ind)[1] == 'o' && (in_buff + in_ind)[2] == 'v' &&
+				(in_buff + in_ind)[3] == 'e' && (in_buff + in_ind)[4] == 'm' &&
+				(in_buff + in_ind)[5] == '.' && (in_buff + in_ind)[6] == 'l' &&
+				(in_buff + in_ind)[7] == ' ' && (in_buff + in_ind)[8] == 'R' &&
+				(in_buff + in_ind)[9] >= '0' && (in_buff + in_ind)[9] <= '7' &&
+				(in_buff + in_ind)[10] == '-')
+			{
+				lowvar = (in_buff + in_ind)[9] - '0';
+			}
 			COPYC();
 		}
 		if ((in_buff + in_ind)[0] == 'c' &&
@@ -1028,7 +1053,8 @@ static VOID clr2mvi(NOTHING)
 			}
 			if ((i + in_buff)[0] == ' ' && (i + in_buff)[1] == 'R' &&
 				(i + in_buff)[2] >= '0' && (i + in_buff)[2] <= '7' &&
-				ISNL((i + in_buff)[3]))
+				ISNL((i + in_buff)[3]) &&
+				((i + in_buff)[2] - '0') < lowvar)
 			{
 				ADDC('m');
 				ADDC('o');

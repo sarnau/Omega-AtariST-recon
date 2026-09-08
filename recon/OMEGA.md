@@ -38,26 +38,47 @@ derived from. The bulk of `OMEGA.PRG` shows Origin's revision, not the kit's:
 The kit's own library has zero `move.b #imm,Dn` in 3113 symbols' worth of code
 and never leaves a `nop` from a branch, so these are decisive.
 
-## Two flags are contradicted, and it is not yet clear why
+## The two disputed flags, settled
 
-The last 7% of the text -- file offset `0x2d000` and up -- behaves differently:
+Both were derived from a single site in `COMMAND.PRG`, which is the pattern that
+produced the overfitted patch set the corpus caught earlier. OMEGA.PRG is a
+sample 375 times larger, and splitting its text into three bands settles them:
 
-	arithmetic straight to (sp)   27 sites, 27 of them in that region
-	clr.x Dn                      50 sites, 41 of them in that region
+	band                                 size   nop  moveb#  clrDn  (sp)op
+	Origin's own code, 0x0-0x2de00     187904    69     353      9       0
+	the odd region, 0x2de00-0x30300      9472     9      11     23      27
+	after it, 0x30300-0x30b90            2192     0       0     18       0
 
-Both are things `c168 -r` and `optimize -r` suppress outright. Seventeen frames
-there also reserve the argument slot *and* have locals, which the slot rule
-derived from `COMMAND.PRG` says cannot happen.
+**`c168 -r` is confirmed.** All 27 arithmetic-to-`(sp)` sites are in the odd
+region and there is **not one in 187904 bytes** of Origin's own code. The flag
+was right; the evidence for it is now four orders of magnitude better.
 
-The obvious explanation is that the region is the linked library, compiled by
-the kit's compiler. That is **not** confirmed: `tools/libmatch.py` matches the
-shipped `LIBF`/`GEMLIB` members against the program, masking each member's own
-relocated words, and finds exactly one -- `GEMLIB(ldiv.o)`, 158 bytes at
-`0x30996`. So OMEGA links its own build of the library, not the kit's binaries.
-`cmd2` sitting at `0x307a2`, inside that same region and matching a module we
-compile with Origin's flags, says the tail is Origin's own runtime rather than
-anyone else's library -- which makes the two contradicted flags harder to
-explain away, not easier.
+**`optimize -r` was wrong, and OMEGA says exactly how.** Origin's code does
+contain nine register `clr`s, which the pass converted. Splitting them by
+destination register shows the rule:
+
+	reg        move #0   clr
+	d0             327     0
+	d1              20     0
+	d2               1     0
+	d5-d7            2     9
+
+`move #0` for a scratch register, 348 times against never a `clr`; `clr` for a
+register variable. Alcyon allocates register variables from `R7` down and the
+prologue's `movem.l Rn-R7` says how many, so `clr2mvi` now tracks that line and
+only rewrites registers below it. A probe confirms the split: in a function with
+one register variable, `clr R7` survives and `clr R0` becomes `move #0,R0`.
+
+`COMMAND.PRG` is unaffected -- both its sites are `d0` -- and stays byte
+identical in text, data and relocations.
+
+The odd region remains unexplained. It is not the kit's library:
+`tools/libmatch.py` matches the shipped `LIBF`/`GEMLIB` members against the
+program, masking each member's own fixups, and finds exactly one --
+`GEMLIB(ldiv.o)`, 158 bytes at `0x30996`. Seventeen of its frames also reserve
+the argument slot while having locals, which the slot rule says cannot happen.
+Whatever it is, it is a third body of code with its own conventions, and no flag
+should be derived from `COMMAND.PRG` alone again while it is unaccounted for.
 
 Until that is resolved, `c168 -r` and `optimize -r` should be treated as the two
 least-supported of the nine flags. Both were derived from a single site in
