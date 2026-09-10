@@ -174,7 +174,7 @@ OMEGA_OBJS = $(BUILD)/crunts1.o $(BUILD)/cmd2.o $(OMEGA_CObj) \
              $(BUILD)/sndoff.o $(BUILD)/sndmute.o $(BUILD)/sndfrq.o \
              $(BUILD)/timrd.o \
              $(BUILD)/sndnote.o $(BUILD)/timer.o $(BUILD)/kclick.o \
-             $(BUILD)/gfxasm.o $(GRP5) $(GRP6) \
+             $(BUILD)/gfxasm.o $(GRP5) $(GRP6) $(BUILD)/cpyrect.o \
              $(BUILD)/ldiv.o $(BUILD)/lrem.o $(BUILD)/copyprot.o \
              $(BUILD)/sndplay2.o
 
@@ -508,6 +508,18 @@ $(BUILD)/blkclr.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -
 $(GRP6): OPTR := -r
 $(GRP6): OPTX := -x -a
 $(GRP6): ASFLAGS := -j -k -q -r
+
+# The raster block move at 0x29904, the module the -R flag exists for: it
+# keeps four register pointers, so the shipped three-entry aregtab spills the
+# last two to the frame and the movem comes out d6-d7/a3-a5 instead of the
+# original's d6-d7/a2-a5.  It also wants -M, the reload after the in-place
+# subq that both loop tests do.
+$(BUILD)/cpyrect.o: S := -s
+$(BUILD)/cpyrect.o: CP := -R
+$(BUILD)/cpyrect.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -M
+$(BUILD)/cpyrect.o: OPTR := -r
+$(BUILD)/cpyrect.o: OPTX := -x -a
+$(BUILD)/cpyrect.o: ASFLAGS := -j -k -q -r
 
 $(BUILD)/sndplay2.o: ASFLAGS :=
 $(BUILD)/sndplay2.o: $(OSRC)/sndplay2.s | toolchain

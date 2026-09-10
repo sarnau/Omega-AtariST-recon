@@ -76,6 +76,7 @@ short localsize;				/* length of local variables */
 short cflag;					/* -c: a char local takes one byte, not two */
 short zflag;					/* -Z: the zero case of a switch chain compares */
 short tflag2;					/* -T: Origin's word-offset jump table */
+short rflag;					/* -R: a fourth register pointer reaches a2 */
 char swfunc[SSIZE];				/* the function outswitch is inside */
 short naregs;					/* keeps track of ptr registers alloc'd */
 short ndregs;					/* keep track of data registers alloc'd */
@@ -289,6 +290,10 @@ PP(char **argv;)							/* argument pointers */
 			case 'T':					/* a dense switch dispatches through a */
 				tflag2++;				/* word table of offsets from the */
 				continue;				/* function's own entry label */
+
+			case 'R':					/* a fourth register pointer gets a2, */
+				rflag++;				/* where the shipped table stops at a3 */
+				continue;
 
 			case 't':					/* put strings into text segment */
 				tflag++;

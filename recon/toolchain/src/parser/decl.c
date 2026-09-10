@@ -10,7 +10,16 @@
 
 static short structlabel = 1;		/* generates unique label names */
 
-static char const aregtab[] = { AREG5, AREG4, AREG3, 0 };
+/*
+ * -R adds the fourth entry.  Origin's revision of the parser handed out a2
+ * as well, which the shipped table does not: 0x29904 and 0x2a424 each keep
+ * four register pointers and save d6-d7/a2-a5, a shape no three-entry table
+ * can produce.  Those are the only two compiled sites in the image -- the
+ * other three that reach a2 are in gfxasm.s, which is hand-written.
+ * icode.c already writes the movem as R(14-nas)-R13, so nothing else moves.
+ */
+static char const aregtab[] = { AREG5, AREG4, AREG3, AREG2, 0 };
+#define NAREGS	(rflag ? 4 : 3)
 static char const dregtab[] = { DREG7, DREG6, DREG5, DREG4, DREG3, 0 };
 
 /* Parser External Definition File */
@@ -208,7 +217,7 @@ PP(int32_t size;)							/* size of single data item 3.4 i=> l */
 					sc = AUTO;			/* ignore reg specification */
 				else
 					sp->s_offset = dregtab[ndregs++];
-			} else if (!aregtab[naregs] || dtype != POINTER)
+			} else if (naregs >= NAREGS || !aregtab[naregs] || dtype != POINTER)
 			{
 				sc = AUTO;				/* no more regs, make it auto */
 			} else

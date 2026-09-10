@@ -11,7 +11,8 @@ PROGRAMS = c068$(EXEEXT)
 
 LIBS =
 
-CPPFLAGS = -I../common
+CPPFLAGS = -I../common -I../hostinc	# host shims, not the target headers
+CPPFLAGS += -include sys/types.h -include unistd.h -include stdlib.h -include string.h -include stdarg.h
 #CPPFLAGS += -I$(INC)
 CFLAGS = $(OPTS) $(WARN)
 

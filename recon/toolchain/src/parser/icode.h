@@ -149,6 +149,7 @@
 #define DREG5   5
 #define DREG6   6
 #define DREG7   7
+#define AREG2   10
 #define AREG3   11
 #define AREG4   12
 #define AREG5   13
