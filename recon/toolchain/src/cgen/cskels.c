@@ -994,6 +994,24 @@ const char *const ct_bopcall = ctbop06w;
  * and adding the index to that -- so the right operand is the accumulator
  * here, and the widening applies to it, after the lea.
  */
+/*
+ * A static's or a function's address as the right operand of a compare: the
+ * address goes into an address register with a lea and the compare is against
+ * that, not against an immediate.  sucomp gives an ADDR node SU_ADDR, so the
+ * ctbop05 rows render it inline as cmp.l #_sym,Dn -- a shape with no site at
+ * all in the image, while the lea form stands at three: 0x2adbc, 0x2adf6 and
+ * 0x2b04c, the supervisor-mode stack test in rhz200 and in the two sound
+ * register writers.  codegen.c's -p arm already materialises exactly this
+ * node as a lea; this is the compare table agreeing with it.
+ */
+static char const ctbop06y[] = {
+	LEFT, 0,
+	RIGHT, S_NEXT | S_AOK,
+	OP, TEITHER, ' ', NR, ',', CR, '\n',
+	0
+};
+const char *const ct_bopsym = ctbop06y;
+
 static char const ctbop06a[] = {
 	RIGHT, 0,
 	LEFT, S_NEXT | S_AOK,
@@ -2270,6 +2288,29 @@ static char const ctesh11[] = {
 	0
 };
 
+/*
+ * op= by a call, with the move spelled out.
+ *
+ * ctesh05 below asks for the right operand with S_NEXT, which adopts whatever
+ * register the sub-tree used -- and a call leaves its result in CR, so NR
+ * resolves to CR and the LEFT load that follows destroys it.  v <<= f() came
+ * out as asl d0,d0, shifting the value by itself and dropping the call result
+ * on the floor.  This is the same hole ctbop06c and ctbop06w were bounded for;
+ * here the operand cannot simply be excluded, since there is nowhere else for
+ * an op= to go, so the move is written out the way those two spell theirs.
+ *
+ * Not a flag: the shape it replaces is wrong code, not the kit's choice.
+ */
+static char const ctesh05c[] = {
+	RIGHT, 0,
+	MOVL, ' ', CR, ',', NR, '\n',
+	MOV, TLEFT, ' ', LADDR, '-', ',', CR, '\n',
+	OP, TLEFT, ' ', NR, ',', CR, '\n',
+	MOV, TLEFT, ' ', CR, ',', LADDR, '+', '\n',
+	0
+};
+const char *const ct_eqshcall = ctesh05c;
+
 static char const ctesh05[] = {
 	RIGHT, S_NEXT,
 	MOV, TLEFT, ' ', LADDR, '-', ',', CR, '\n',
@@ -2321,6 +2362,8 @@ static struct skeleton const fr_eqshft[] = {
 	{ SU_ADDR | T_LONG, SU_SMALL | T_INT, ctesh04 },
 	{ SU_ADDR | T_CHAR, SU_ANY | T_ANY, ctesh11 },
 	{ SU_ADDR | T_CHAR, SU_ANY | T_LONG, ctesh11 },
+	{ SU_ADDR | T_ANY, SU_ANY | T_ANY, ctesh05c },
+	{ SU_ADDR | T_LONG, SU_ANY | T_ANY, ctesh05c },
 	{ SU_ADDR | T_INT, SU_ANY | T_ANY, ctesh05 },
 	{ SU_ADDR | T_INT, SU_ANY | T_LONG, ctesh05 },
 	{ SU_ADDR | T_LONG, SU_ANY | T_ANY, ctesh05 },
@@ -2665,6 +2708,7 @@ static struct skeleton const fc_rel[] = {
 	 */
 	{ SU_ANY | T_LONG, SU_ADDR | T_LONG, ctbop05i },
 	{ SU_ANY | T_LONG, SU_CONST | T_INT, ctbop05i },
+	{ SU_ANY | T_LONG, SU_ADDR | T_LONG, ctbop06y },
 	{ SU_ANY | T_LONG, SU_ADDR | T_LONG, ctbop05 },
 	{ SU_ANY | T_LONG, SU_CONST | T_INT, ctbop05 },
 	{ SU_ANY | T_CHAR, SU_ADDR | T_INT, ctbop02 },

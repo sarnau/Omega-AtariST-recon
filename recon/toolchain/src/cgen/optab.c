@@ -153,7 +153,16 @@ char const optab[][6] = {
 	{ I_DIVS, I_DIVU, I_NULL,     FC_FIX, I_NULL, FR_DIV },		/* 4=DIV */
 	{ I_DIVS, I_DIVU, I_NULL,     I_NULL, I_NULL, FR_DIV },		/* 5=MOD */
 	{ I_ASR,  I_LSR,  I_NULL,     FC_FIX, I_NULL, FR_SHFT },	/* 6=RSH */
-	{ I_ASL,  I_LSL,  I_NULL,     FC_FIX, I_NULL, FR_SHFT },	/* 7=LSH */
+	/*
+	 * A left shift is asl whether the value is signed or not: the two are
+	 * the same operation on the 68000, differing only in the V flag, and
+	 * compiled code in OMEGA.PRG uses asl for every one -- 520 asl.w and
+	 * 22 asl.l against no lsl at all.  The four lsl in the image are three
+	 * in the hand-written dbf routine near 0x2ab8a and one inside the
+	 * copy protection.  The unsigned column stays I_LSL for the right
+	 * shift's sake, which really does distinguish: lsr.w stands at 21.
+	 */
+	{ I_ASL,  I_ASL,  I_NULL,     FC_FIX, I_NULL, FR_SHFT },	/* 7=LSH */
 	{ I_AND,  I_AND,  I_NULL,     FC_FIX, FS_OP,  FR_ADD },		/* 8=AND */
 	{ I_OR,   I_OR,   I_NULL,     FC_FIX, FS_OP,  FR_ADD },		/* 9=OR */
 	{ I_EOR,  I_EOR,  I_NULL,     FC_FIX, I_NULL, FR_XOR },		/* 10=XOR */
@@ -171,7 +180,7 @@ char const optab[][6] = {
 	{ I_DIVS, I_DIVU, FE_EQDIV,   FC_FIX, I_NULL, FR_EQDIV },	/* 22=EQDIV */
 	{ I_DIVS, I_DIVU, FE_EQMOD,   I_NULL, I_NULL, FR_EQDIV },	/* 23=EQMOD */
 	{ I_ASR,  I_LSR,  FE_EQSHFT,  I_NULL, I_NULL, FR_EQSHFT },	/* 24=EQRSH */
-	{ I_ASL,  I_LSL,  FE_EQSHFT,  I_NULL, I_NULL, FR_EQSHFT },	/* 25=EQLSH */
+	{ I_ASL,  I_ASL,  FE_EQSHFT,  I_NULL, I_NULL, FR_EQSHFT },	/* 25=EQLSH */
 	{ I_AND,  I_AND,  FE_EQOP,    I_NULL, I_NULL, FR_EQOP },	/* 26=EQAND */
 	{ I_OR,   I_OR,   FE_EQOP,    I_NULL, I_NULL, FR_EQOP },	/* 27=EQOR */
 	{ I_EOR,  I_EOR,  FE_EQXOR,   FC_FIX, I_NULL, FR_EQXOR },	/* 28=EQXOR */

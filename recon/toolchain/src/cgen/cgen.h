@@ -184,6 +184,8 @@ extern const char *const ct_bophard; /* the -v two-hard-operand binop skeleton *
 extern const char *const ct_bopright; /* the -q right-before-left binop skeleton */
 extern const char *const ct_bopreg;
 extern const char *const ct_bopcall; /* the -X word compare against a call */
+extern const char *const ct_eqshcall; /* op= whose count is a call */
+extern const char *const ct_bopsym;   /* a compare against a symbol's address */ /* op= whose count is a call */ /* the -X word compare against a call */
 extern const char *const ct_relmem;  /* the -J compare in place, any left */
 extern const char *const ct_bopaddr; /* the -p lea-as-added-operand binop */
 extern const char *const ct_asgaddr; /* the -p lea-stored-direct assignment */

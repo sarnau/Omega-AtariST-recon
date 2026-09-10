@@ -874,6 +874,14 @@ PP(int reg;)								/* register to use */
 			continue;			/* only the newer cluster promotes */
 		if (skp->sk_def == ct_relmem && !Jflag)
 			continue;			/* the in-place form of the indirect compare */
+		if (skp->sk_def == ct_bopsym
+			&& !(pflag && bop && rtp->t_op == ADDR
+				 && (rtp->t_left->t_sc == EXTERNAL
+					 || rtp->t_left->t_sc == STATIC)))
+			continue;			/* only a static's or function's address */
+		if (skp->sk_def == ct_eqshcall
+			&& !(bop && (rtp->t_op == CALL || rtp->t_op == NACALL)))
+			continue;			/* only a call, which is the broken case */
 		if (skp->sk_def == ct_bopcall
 			&& !(Xflag && bop
 				 && (rtp->t_op == CALL || rtp->t_op == NACALL)))
