@@ -174,7 +174,7 @@ OMEGA_OBJS = $(BUILD)/crunts1.o $(BUILD)/cmd2.o $(OMEGA_CObj) \
              $(BUILD)/sndoff.o $(BUILD)/sndmute.o $(BUILD)/sndfrq.o \
              $(BUILD)/timrd.o \
              $(BUILD)/sndnote.o $(BUILD)/timer.o $(BUILD)/kclick.o \
-             $(BUILD)/gfxasm.o $(GRP5) $(GRP6) $(BUILD)/cpyrect.o $(BUILD)/drwmove.o $(BUILD)/scrback.o \
+             $(BUILD)/gfxasm.o $(GRP5) $(GRP6) $(BUILD)/cpyrect.o $(BUILD)/drwmove.o $(BUILD)/scrback.o $(BUILD)/setpal.o \
              $(BUILD)/ldiv.o $(BUILD)/lrem.o $(BUILD)/copyprot.o \
              $(BUILD)/sndplay2.o
 
@@ -545,6 +545,23 @@ $(BUILD)/scrback.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R 
 $(BUILD)/scrback.o: OPTR := -r
 $(BUILD)/scrback.o: OPTX := -x -a
 $(BUILD)/scrback.o: ASFLAGS := -j -k -q -r
+
+# The palette loader at 0x29f42, the module the ct_bopaddr guard and cteop05w
+# exist for.  Its stpal[i] subscript is i*2, which canon.c rewrites into a
+# shift, and ct_bopaddr's guard only knew MULT; ISWORDSHFT lets a shift match
+# too, and the RIGHT arm retypes the node INT the way the indexed rows
+# already do.  cteop05w is -U's indexed op= one width up: the char form was
+# the only one, so a word destination became an in-place add.w d0,(a0)
+# instead of the original's load, operate and store back.
+#
+# -Y for the byte mask on the char load, -U for both halves above, -u
+# dropped.  as68 -n: both of the loop's branches are word-sized here, the
+# same rule crunts1.o and initar.o take.
+$(BUILD)/setpal.o: S := -s
+$(BUILD)/setpal.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -Y -U
+$(BUILD)/setpal.o: OPTR := -r
+$(BUILD)/setpal.o: OPTX := -x -a
+$(BUILD)/setpal.o: ASFLAGS := -n
 
 $(BUILD)/sndplay2.o: ASFLAGS :=
 $(BUILD)/sndplay2.o: $(OSRC)/sndplay2.s | toolchain

@@ -1987,6 +1987,23 @@ static char const cteop05r[] = {
 };
 const char *const ct_eqopreg = cteop05r;
 
+/*
+ * The same load/operate/store one width up.  cteop05r above is reached only
+ * from the char row, so a word destination fell through to ctasg05 and became
+ * an in-place add.w d0,(a0); the original brings the word into a register,
+ * operates there and stores it back.  No ext.w, which is the whole difference
+ * from the char form.
+ */
+static char const cteop05w[] = {
+	RIGHT, S_NEXT,
+	LEFT, S_INDR,
+	MOV, TLEFT, ' ', LOFFSET, '(', CAR, ')', ',', CR, '\n',
+	OP, TLEFT, ' ', NR, ',', CR, '\n',
+	MOV, TLEFT, ' ', CR, ',', LOFFSET, '(', CAR, ')', '\n',
+	0
+};
+const char *const ct_eqopwrd = cteop05w;
+
 static char const cteop05[] = {
 	RIGHT, S_STACK,
 	LEFT, S_INDR,
@@ -2083,6 +2100,7 @@ static struct skeleton const fe_eqop[] = {
 	{ SU_EASY | T_LONG | T_INDR, SU_ANY | T_LONG | T_INDR, cteop02 },
 	{ SU_ADDR | T_ANY, SU_ANY | T_INT | T_INDR, cteop03 },
 	{ SU_ADDR | T_ANY, SU_ANY | T_ANY, cteop04 },
+	{ SU_ANY | T_INT | T_INDR, SU_ANY | T_ANY, cteop05w },
 	{ SU_EASY | T_INT | T_INDR, SU_EASY | T_ANY, ctasg05 },
 	{ SU_ANY | T_INT | T_INDR, SU_ANY | T_ANY, ctasg06 },
 	{ SU_ANY | T_CHAR | T_INDR, SU_ANY | T_ANY, cteop05r },

@@ -517,6 +517,18 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 				vnoextw++;
 				sreg = codegen(p, scookie, xtgt);
 				vnoextw = savext;
+			} else if (skp->sk_def == ct_bopaddr && c == RIGHT
+					   && (p->t_op == LSH || p->t_op == MULT)
+					   && LONGORPTR(p->t_type)
+					   && ISWORDIDX(p->t_left) && ISWORDIDX(p->t_right))
+			{
+				/*
+				 * The subscript is word arithmetic even though the node is
+				 * typed long for the address it feeds -- the same retype the
+				 * indexed rows already do before rendering RIGHT.
+				 */
+				p->t_type = INT;
+				sreg = codegen(p, scookie, xtgt);
 			} else if (skp->sk_def == ct_asgthru && c == RIGHT)
 			{
 				/*
@@ -839,6 +851,8 @@ PP(int reg;)								/* register to use */
 			continue;			/* an indexed frame destination, value in a register */
 		if (skp->sk_def == ct_eqidx && !(uflag && pflag && idxframe(ltp)))
 			continue;			/* an indexed destination, and only for op= */
+		if (skp->sk_def == ct_eqopwrd && !Uflag)
+			continue;			/* the same, for a word destination */
 		if (skp->sk_def == ct_eqopreg && !Uflag)
 			continue;			/* the register form of the indexed op= */
 		if (skp->sk_def == ct_eqload
@@ -847,7 +861,7 @@ PP(int reg;)								/* register to use */
 			continue;			/* ++ and -- stay in place; op= does not */
 		if (skp->sk_def == ct_bopaddr
 			&& !(pflag && qflag && ISBASEADDR(ltp)
-				 && (ISWORDMULT(rtp) || ISWORDIDX(rtp))))
+				 && (ISWORDMULT(rtp) || ISWORDSHFT(rtp) || ISWORDIDX(rtp))))
 			continue;			/* and only where the left operand is a lea:
 						   a static array's is as much a lea as a
 						   frame one's, and a char array's index

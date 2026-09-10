@@ -164,6 +164,9 @@ extern short pflag; /* bool: -p, &frameobj via a scratch address register */
  * being added to, so the node itself says long, but both its operands are
  * still int and the original extends the product all the same.
  */
+#define ISWORDSHFT(p)	((p)->t_op == LSH \
+						 && ISWORDIDX((p)->t_left) \
+						 && ISWORDIDX((p)->t_right))
 #define ISWORDMULT(p)	((p)->t_op == MULT \
 						 && ISWORDIDX((p)->t_left) \
 						 && ISWORDIDX((p)->t_right))
@@ -193,6 +196,7 @@ extern const char *const ct_eqload; /* the -u load/operate/store compound assign
 extern const char *const ct_eqidx; /* the -u load/operate/store, indexed */
 extern const char *const ct_helpmul;
 extern const char *const ct_eqopreg; /* the -U indexed op= skeleton */
+extern const char *const ct_eqopwrd; /* the -U non-char indirect op= skeleton */
 extern const char *const ct_helpmulk; /* the -z multiply helper, no discard */
 extern const char *const ct_asgcall; /* the -p indexed store of a register */
 extern short lflag; /* bool: assume long address variables */
