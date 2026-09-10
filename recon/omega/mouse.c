@@ -16,9 +16,10 @@ EXTERN VOID moudraw();
 
 EXTERN BYTE gmleft;
 EXTERN BYTE gmright;
-EXTERN BYTE gresmon;
-EXTERN BYTE grescol;
-EXTERN WORD gmouse[];
+EXTERN BYTE ismono;
+EXTERN BYTE iscolor;
+EXTERN BYTE gmouse[];			/* the installed cursor definition: two bytes of
+							   hotspot then the image, walked as words below */
 EXTERN WORD msarrow[];
 EXTERN WORD mshand[];
 
@@ -58,7 +59,7 @@ WORD *mp;
 	}
 	else
 	{
-		if (gresmon || grescol)
+		if (ismono || iscolor)
 			memmove_src2dest(msarrow, gmouse, 516);
 		else
 			memmove_src2dest(mshand, gmouse, 516);

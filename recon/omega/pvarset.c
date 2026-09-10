@@ -11,7 +11,7 @@
 #include "portab.h"
 
 EXTERN BYTE *gBigBuf;
-EXTERN BYTE *gLabelBuf;
+EXTERN BYTE *gLabelBuffer;
 EXTERN BYTE gCurLineLabelStr[];
 EXTERN WORD gNumDefinedLabels;
 EXTERN BYTE gLabelOffsetStore[];
@@ -23,11 +23,11 @@ EXTERN VOID memset();
 
 VOID pvarsetup()
 {
-	gLabelBuf = gBigBuf + 0x2800;
+	gLabelBuffer = gBigBuf + 0x2800;
 	memmove_src2dest("AI ", gCurLineLabelStr, 4);
 	gNumDefinedLabels = 0;
 	memset(gLabelOffsetStore, 0xe0, 0x80);
 	memset(gVarName, 0x70, -1);
-	memset(gLabelBuf, 0x620, 0);
+	memset(gLabelBuffer, 0x620, 0);
 	gVarCount = 0;
 }

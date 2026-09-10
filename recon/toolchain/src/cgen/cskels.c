@@ -822,6 +822,30 @@ static char const ctbop05i[] = {
 
 const char *const ct_relimm = ctbop05i;
 
+/*
+ * A register variable compared against an immediate is cmpi, always.
+ *
+ * ct_relimm above says the same thing for a computed value and hangs off -K,
+ * but it can never reach a register variable: an addressable left operand is
+ * taken first by the ctasg09 row near the head of fc_rel, which renders the
+ * compare in place as cmp.  Over the whole image, compare an immediate
+ * against d4..d7 -- the registers Alcyon gives to register variables, since
+ * HICREG is 2 -- and the original writes cmpi 19 times and cmp not once.
+ * The nine cmp #imm,d4..d7 that a scan does find are eight inside the
+ * hand-written copyprot.s and one at 0x309de in the library.
+ *
+ * Unlike ct_relimm this is not restricted to a relational: 0x2972e is an
+ * equality and still cmpi.  It does hang off -K, whose meaning it extends
+ * from a computed value to a register variable: left ungated the corpus
+ * falls from 62 byte-identical objects to 49, so the kit's own revision
+ * really does write cmp here and the choice stays per module.
+ */
+static char const ctrel05r[] = {
+	'c', 'm', 'p', 'i', TLEFT, ' ', RADDR, ',', LADDR, '\n',
+	0
+};
+const char *const ct_relrimm = ctrel05r;
+
 static char const ctbop05[] = {
 	LEFT, 0,
 	OP, TLEFT, ' ', RADDR, ',', CR, '\n',
@@ -2602,6 +2626,7 @@ static struct skeleton const fc_rel[] = {
 	 * against -1, a char-typed constant that T_INT does not match.
 	 */
 	{ SU_ADDR | T_CHAR, SU_CONST | T_INT, ctrelcv },
+	{ SU_REG | T_INT, SU_CONST | T_INT, ctrel05r },
 	{ SU_ADDR | T_ANY, SU_CONST | T_INT, ctasg09 },
 	{ SU_ADDR | T_LONG, SU_CONST | T_INT, ctasg09 },
 	{ SU_ANY | T_LONG | T_INDR, SU_CONST | T_INT, ctasg19 },

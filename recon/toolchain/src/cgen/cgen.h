@@ -329,6 +329,7 @@ extern const char *const ct_asgsrc;
 extern const char *const ct_clridx;
 extern const char *const ct_rellong;
 extern const char *const ct_relimm;
+extern const char *const ct_relrimm; /* a register variable against an immediate */
 extern const char *const ct_relzchar;
 extern const char *const ct_helpslot; /* the -z slot-returning long helper */
 extern short zflag; /* bool: -z, the long helpers return through the slot */

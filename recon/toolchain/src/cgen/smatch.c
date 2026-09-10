@@ -854,6 +854,10 @@ PP(int reg;)								/* register to use */
 			continue;			/* and only for a real memory operand:
 						   two register variables compared with
 						   each other are a separate question */
+		if (skp->sk_def == ct_relrimm
+			&& !(Kflag && bop && ltp->t_sc == REGISTER
+				 && (rtp->t_op == CINT || rtp->t_op == CLONG)))
+			continue;			/* a register variable, any comparison */
 		if (skp->sk_def == ct_relimm
 			&& !(Kflag && bop && RELOP(op)
 				 && (rtp->t_op == CINT || rtp->t_op == CLONG)))
