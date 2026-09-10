@@ -936,7 +936,16 @@ const char *const ct_bopreg = ctbop06c;
 
 /*
  * -X: the same register form for a word compare whose right operand is a
- * call.  The rows above cover the long case; this is its word twin, which
+ * call.  The left operand must be SU_EASY or lower.  This skeleton parks the
+ * call's result in NR and then compiles the left, and nothing tells the
+ * allocator NR is taken -- a left that needs a register of its own gets NR
+ * and destroys the result.  ctbop06c above had the same hole with SU_ANY on
+ * the left, since this body is a copy of it; both are bounded now.  For a
+ * hard left the original spills it long across the call anyway, which is what
+ * the rows below already do.  The bound is SU_ADDR and not SU_EASY: a left
+ * that needs two registers scores SU_EASY exactly, and sk_left matches on
+ * <=, so SU_EASY still admitted it.  SU_ADDR is an addressable operand,
+ * which is what all nine sites have.  The rows above cover the long case; this is its word twin, which
  * had none, so a word relational against a call fell through to ctbop09 and
  * parked the result on the stack instead.  Over the whole text the register
  * shape -- jsr, move.l d0,d1, move.w mem,d0, cmp.w d1,d0 -- stands at nine
@@ -1111,7 +1120,7 @@ static struct skeleton const fr_add[] = {
 	{ SU_ANY | T_ANY, SU_EASY | T_LONG, ctbop06 },
 	{ SU_ANY | T_LONG, SU_EASY | T_ANY, ctbop06 },
 	{ SU_ANY | T_LONG, SU_EASY | T_LONG, ctbop06 },
-	{ SU_ANY | T_LONG, SU_ANY | T_ANY, ctbop06c },
+	{ SU_EASY | T_LONG, SU_ANY | T_ANY, ctbop06c },
 	{ SU_ANY | T_LONG, SU_ANY | T_ANY, ctbop07 },
 	{ SU_ANY | T_ANY, SU_ANY | T_LONG, ctbop08 },
 	{ SU_ANY | T_LONG, SU_ANY | T_LONG, ctbop08 },
@@ -2177,6 +2186,14 @@ static struct skeleton const fe_eqxor[] = {
 	{ SU_ADDR | T_ANY, SU_ANY | T_LONG, ctasg02 },
 	{ SU_ADDR | T_LONG, SU_ANY | T_ANY, ctasg02 },
 	{ SU_ADDR | T_LONG, SU_ANY | T_LONG, ctasg02 },
+	/*
+	 * ^= -1 to an indirect destination, in place.  It has to sit
+	 * ahead of the SU_EASY rows below: SU_CONST is the lower
+	 * class, so those match a constant first and load it into a
+	 * register.  |= &= and += already render in place from their
+	 * own tables; ^= had only the long row.
+	 */
+	{ SU_ANY | T_ANY | T_INDR, SU_CONST | T_INT, ctasg19 },
 	{ SU_ANY | T_ANY | T_INDR, SU_EASY | T_ANY, ctasg05 },
 	{ SU_ANY | T_ANY | T_INDR, SU_EASY | T_LONG, ctasg05 },
 	{ SU_ANY | T_LONG | T_INDR, SU_EASY | T_ANY, ctasg05 },
@@ -2489,6 +2506,22 @@ static char const ctrel02[] = {
 	0
 };
 
+/*
+ * -J: the same compare in place, but for an ordinary indirect left operand
+ * rather than a register variable.  fc_rel offered ctrel02 only with SU_REG
+ * on the left, so *dp++ == *sp++ -- which scores SU_EASY -- loaded the right
+ * operand into a data register first.  Over the whole image cmp.w against an
+ * (An) form stands at 39 sites and the load-then-compare shape at 5, all five
+ * in game code, so both are real and the choice is per module.
+ */
+static char const ctrel02m[] = {
+	LEFT, 0,
+	RIGHT, S_INDR,
+	OP, TRIGHT, ' ', ROFFSET, '(', CAR, ')', ',', CR, '\n',
+	0
+};
+const char *const ct_relmem = ctrel02m;
+
 static char const ctrel03[] = {
 	RIGHT, 0,
 	EXRL,
@@ -2585,6 +2618,7 @@ static struct skeleton const fc_rel[] = {
 	{ SU_REG | T_INT, SU_ADDR | T_INT, ctasg09 },
 	{ SU_REG | T_LONG, SU_ADDR | T_LONG, ctasg09 },
 	{ SU_REG | T_INT, SU_ANY | T_CHAR, ctasg10 },
+	{ SU_ANY | T_INT, SU_ANY | T_INT | T_INDR, ctrel02m },
 	{ SU_REG | T_INT, SU_ANY | T_INT | T_INDR, ctrel02 },
 	{ SU_REG | T_LONG, SU_ANY | T_LONG | T_INDR, ctrel02 },
 	{ SU_AREG | T_LONG, SU_ANY | T_INT | T_INDR, ctrel02 },
@@ -2594,6 +2628,18 @@ static struct skeleton const fc_rel[] = {
 	{ SU_ANY | T_INT, SU_ADDR | T_INT, ctbop05i },
 	{ SU_ANY | T_INT, SU_ADDR | T_INT, ctbop05 },
 	{ SU_ANY | T_CHAR, SU_ADDR | T_CHAR, ctbop05 },
+	/*
+	 * -K at long width.  The int row above has had ct_relimm since the flag
+	 * was added; these are its twins, and without them a long immediate
+	 * against a computed value fell through to ctbop05 and encoded cmp.l.
+	 * The whole image holds exactly two genuine cmpi.l #imm,Dn, both in
+	 * chkorig at 0x2c1e4 and 0x2c202 -- a mask for 0c80 also catches four
+	 * low words of the absolute address 0x30c80, which are not instructions.
+	 * cmp.l #imm,Dn stands at six sites, so both forms are real and the
+	 * choice stays per module on -K.
+	 */
+	{ SU_ANY | T_LONG, SU_ADDR | T_LONG, ctbop05i },
+	{ SU_ANY | T_LONG, SU_CONST | T_INT, ctbop05i },
 	{ SU_ANY | T_LONG, SU_ADDR | T_LONG, ctbop05 },
 	{ SU_ANY | T_LONG, SU_CONST | T_INT, ctbop05 },
 	{ SU_ANY | T_CHAR, SU_ADDR | T_INT, ctbop02 },
@@ -2612,12 +2658,12 @@ static struct skeleton const fc_rel[] = {
 	 * long.  The register form -- jsr, move.l d0,d1, load, cmp.l d1,d0 --
 	 * appears twelve times, 0x2cfd6 among them.
 	 */
-	{ SU_ANY | T_LONG, SU_ANY | T_LONG, ctbop06c },
-	{ SU_ANY | T_LONG, SU_ANY | T_ANY, ctbop06c },
+	{ SU_EASY | T_LONG, SU_ANY | T_LONG, ctbop06c },
+	{ SU_EASY | T_LONG, SU_ANY | T_ANY, ctbop06c },
 	{ SU_ANY | T_LONG, SU_ANY | T_ANY, ctbop07 },
 	{ SU_ANY | T_ANY, SU_ANY | T_LONG, ctbop08 },
 	{ SU_ANY | T_LONG, SU_ANY | T_LONG, ctbop08 },
-	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctbop06w },
+	{ SU_ADDR | T_ANY, SU_ANY | T_ANY, ctbop06w },
 	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctbop09v },
 	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctbop09 },
 	{ SU_ANY | T_FLOAT, SU_ANY | T_FLOAT, ct72p },

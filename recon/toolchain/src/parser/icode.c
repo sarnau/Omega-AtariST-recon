@@ -206,6 +206,16 @@ PP(int val;)
 	}
 }
 
+/*
+ * The most cases the original ever puts in a compare chain.  The kit's four
+ * is not this compiler's number: over the whole text, chains of two cases and
+ * more stand at 95 sites and run 2,3,4,5,6,7,8,9,10 (26,22,11,13,6,5,4,5,3 of
+ * each), topping out at ten -- while the ten word-offset jump tables all have
+ * eleven cases or more.  The split is clean, with nothing on either side of
+ * it, so the threshold is ten and not a density rule.
+ */
+#define SWCHAIN 10
+
 #define DSW "\tcmp.l (R8)+,R0\n\tdbeq R1,L%d\n\tmove.l %d(R8),R8\n\tjmp (R8)\n"
 
 /* outswitch - output switch table info */
@@ -221,7 +231,7 @@ PP(struct swtch *sp;)						/* switch table pointer */
 	val = sp->sw_value;
 	hval = sp[ncases - 1].sw_value;
 	vdif = hval - val;
-	if (ncases <= 4)
+	if (ncases <= SWCHAIN)
 	{
 		/*
 	     * simple switch, do compares and branches, followed by branch to default

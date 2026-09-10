@@ -15,7 +15,7 @@
 #include "portab.h"
 
 EXTERN LONG _xbios();
-EXTERN VOID svblvec();			/* the Supexec half of setvbl() */
+EXTERN WORD svblvec();			/* the Supexec half of setvbl() */
 EXTERN VOID scalexy();			/* logical corner -> pixel corner */
 EXTERN WORD scrhigh();			/* screen height in pixels */
 EXTERN WORD scrwide();			/* screen width in pixels */

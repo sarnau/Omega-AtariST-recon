@@ -183,7 +183,8 @@ extern const char *const ct_relzero; /* the -M reload-and-test against zero */
 extern const char *const ct_bophard; /* the -v two-hard-operand binop skeleton */
 extern const char *const ct_bopright; /* the -q right-before-left binop skeleton */
 extern const char *const ct_bopreg;
-extern const char *const ct_bopcall; /* the -X word compare against a call */ /* the -q two-hard-operand binop, no stack */
+extern const char *const ct_bopcall; /* the -X word compare against a call */
+extern const char *const ct_relmem;  /* the -J compare in place, any left */
 extern const char *const ct_bopaddr; /* the -p lea-as-added-operand binop */
 extern const char *const ct_asgaddr; /* the -p lea-stored-direct assignment */
 extern const char *const ct_eqload; /* the -u load/operate/store compound assign */
@@ -348,6 +349,7 @@ extern short Rflag; /* bool: -R, no memory-to-memory assignment */
 extern short Wflag; /* bool: -W, a byte immediate in a register is promoted */
 extern short Iflag; /* bool: -I, a long immediate compares against memory */
 extern short Yflag; /* bool: -Y, a char load feeding a byte mask is not widened */
+extern short Jflag; /* bool: -J, an indirect compare renders in place */
 extern short Xflag; /* bool: -X, a word compare against a call keeps it in a register */
 extern short Vflag; /* bool: -V, a frame address is not folded with a constant */
 extern short Qflag; /* bool: -Q, a ?: argument is pushed once from a register */

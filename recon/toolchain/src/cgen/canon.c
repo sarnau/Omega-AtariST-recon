@@ -689,8 +689,18 @@ PP(struct tnode **tpp;)
 					tp = ltp;
 					continue;
 				}
-				if (cval == -1)
+				if (cval == -1
+					&& (tp->t_op == XOR || ltp->t_sc == REGISTER))
 				{
+					/*
+					 * ^ -1 as a value is a not on the register the value is
+					 * in, and that is what the original has: 17 not sites in
+					 * the image, every one of them on a data register.  ^= -1
+					 * to memory is not: folding it gives not <mem>, which
+					 * occurs nowhere in the whole 199568 bytes, in either
+					 * cluster.  Left unfolded it renders in place as
+					 * eori.w #-1,(An), which is what stands at 0x2bbb8.
+					 */
 					tp->t_op = (tp->t_op == XOR ? COMPL : EQNOT);
 					continue;
 				}

@@ -79,6 +79,7 @@ short Pflag; /* bool: a promoted memory operand goes in the scratch register */
 short Qflag; /* bool: a ?: argument is pushed once from a register */
 short Vflag; /* bool: a frame address is not folded with a constant */
 short Xflag; /* bool: a word compare against a call keeps it in a register */
+short Jflag; /* bool: an indirect compare renders in place */
 short a0live; /* a lea has left a base in a0 for this skeleton */
 short relswap; /* bool: the last compare put the right operand in CR */
 short m68010; /* bool: generate code for m68010 */
@@ -739,6 +740,10 @@ PP(char **argv;)
 			case 'X':					/* a word compare whose right operand */
 				Xflag++;				/* is a call keeps the result in a */
 				continue;				/* register, not on the stack */
+
+			case 'J':					/* an indirect left operand compares */
+				Jflag++;				/* in place, not through a scratch */
+				continue;				/* data register */
 
 			case 'D':
 			case 'd':

@@ -868,6 +868,8 @@ PP(int reg;)								/* register to use */
 			continue;			/* a char against zero promotes too */
 		if (skp->sk_def == ct_relprom && !Eflag)
 			continue;			/* only the newer cluster promotes */
+		if (skp->sk_def == ct_relmem && !Jflag)
+			continue;			/* the in-place form of the indirect compare */
 		if (skp->sk_def == ct_bopcall
 			&& !(Xflag && bop
 				 && (rtp->t_op == CALL || rtp->t_op == NACALL)))
