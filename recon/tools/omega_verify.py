@@ -27,7 +27,7 @@ import pathlib, struct, sys
 PINNED = {"wrtsim": 0x2c9c8, "wrtdsn": 0x2c822}
 
 # Modules known to be in OMEGA.PRG, and how much of it they account for.
-BASELINE_BYTES = 18138       # crunts1.s (116) and cmd2.c (104), both shared with
+BASELINE_BYTES = 19620       # crunts1.s (116) and cmd2.c (104), both shared with
                             # COMMAND.PRG, plus gemdos.c (610), fileio.c (648),
                             # string.c (372), strsearch.c (184), parse.c (730),
                             # doprint.c (1670), minmax.c (138), mem.c (258),
@@ -51,7 +51,11 @@ BASELINE_BYTES = 18138       # crunts1.s (116) and cmd2.c (104), both shared wit
                             # pcmdsrc.c (162), pascnum.c (126),
                             # dlgtone.c (228), cyberr.c (86) and
                             # pchklab.c (78), pisvlab.c (98) and
-                            # plabela.c (154) and ptokniz.c (480).
+                            # plabela.c (154) and ptokniz.c (480), plus
+                            # kclick.c (216) and gfxasm.s (1266), the
+                            # graphics module at 0x2a892 -- fourteen routines
+                            # of hand-written assembly, the largest such
+                            # region found so far.
                             # Note copyprot has no link frames, so it adds
                             # bytes but no functions to the count below
 
