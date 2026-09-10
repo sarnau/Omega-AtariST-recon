@@ -81,6 +81,7 @@ short Vflag; /* bool: a frame address is not folded with a constant */
 short Xflag; /* bool: a word compare against a call keeps it in a register */
 short Jflag; /* bool: an indirect compare renders in place */
 short Zflag; /* bool: an assignment to a register variable is not split */
+short nflag; /* bool: a widened product keeps its ext.l */
 short a0live; /* a lea has left a base in a0 for this skeleton */
 short relswap; /* bool: the last compare put the right operand in CR */
 short m68010; /* bool: generate code for m68010 */
@@ -745,6 +746,10 @@ PP(char **argv;)
 			case 'J':					/* an indirect left operand compares */
 				Jflag++;				/* in place, not through a scratch */
 				continue;				/* data register */
+
+			case 'n':					/* a word product widened to long */
+				nflag++;				/* keeps the ext.l: the multiply is */
+				continue;				/* still word-wide underneath */
 
 			case 'Z':					/* an assignment to a register */
 				Zflag++;				/* variable evaluates its whole */

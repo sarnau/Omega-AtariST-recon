@@ -174,7 +174,7 @@ OMEGA_OBJS = $(BUILD)/crunts1.o $(BUILD)/cmd2.o $(OMEGA_CObj) \
              $(BUILD)/sndoff.o $(BUILD)/sndmute.o $(BUILD)/sndfrq.o \
              $(BUILD)/timrd.o \
              $(BUILD)/sndnote.o $(BUILD)/timer.o $(BUILD)/kclick.o \
-             $(BUILD)/gfxasm.o $(GRP5) $(GRP6) $(BUILD)/cpyrect.o \
+             $(BUILD)/gfxasm.o $(GRP5) $(GRP6) $(BUILD)/cpyrect.o $(BUILD)/drwmove.o \
              $(BUILD)/ldiv.o $(BUILD)/lrem.o $(BUILD)/copyprot.o \
              $(BUILD)/sndplay2.o
 
@@ -520,6 +520,18 @@ $(BUILD)/cpyrect.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R 
 $(BUILD)/cpyrect.o: OPTR := -r
 $(BUILD)/cpyrect.o: OPTX := -x -a
 $(BUILD)/cpyrect.o: ASFLAGS := -j -k -q -r
+
+# The drawing-address generator at 0x2a0e6, the module -n exists for.  It
+# folds a (y,x) pair and the current screen into drawadr, picking the row and
+# column arithmetic from ismono/iscolor.  -n keeps the ext.l after each
+# muls.w #80/#160: canon.c retypes a widened product LONG and outextend then
+# drops the widening, but the multiply is word-wide either way.  -P puts the
+# promoted curplan word in the scratch register through the word-to-long row.
+$(BUILD)/drwmove.o: S := -s
+$(BUILD)/drwmove.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -P -n
+$(BUILD)/drwmove.o: OPTR := -r
+$(BUILD)/drwmove.o: OPTX := -x -a
+$(BUILD)/drwmove.o: ASFLAGS := -j -k -q -r
 
 $(BUILD)/sndplay2.o: ASFLAGS :=
 $(BUILD)/sndplay2.o: $(OSRC)/sndplay2.s | toolchain

@@ -891,7 +891,16 @@ PP(struct tnode **tpp;)
 			break;
 
 		case INT2L:
-			if (ltp->t_op == MULT)
+			/*
+			 * -n suppresses this.  Retyping the product LONG makes
+			 * outextend believe the left tree is already long and drop the
+			 * widening, but muls.w is a word multiply whichever way the
+			 * node is labelled.  The original keeps the ext.l: over the
+			 * whole image 13 muls.w are followed by an ext.l of the same
+			 * register, 12 of them feeding a long operator, and no site
+			 * uses a muls.w result as a long without one.
+			 */
+			if (ltp->t_op == MULT && !nflag)
 			{							/* INT2L (X*Y)->X*Y */
 				ltp->t_type = (ltp->t_type & (~TYPE)) | LONG;
 				tp = ltp;

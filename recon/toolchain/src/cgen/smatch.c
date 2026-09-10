@@ -907,6 +907,10 @@ PP(int reg;)								/* register to use */
 				 && !LONGORPTR(ltp->t_type)))
 			continue;			/* the byte-to-word form, and arithmetic
 						   only: a compare keeps its temporary */
+		if (skp->sk_def == ct_bopscrl
+			&& !(Pflag && bop && LONGORPTR(ltp->t_type)
+				 && (rtp->t_op == INT2L || BASETYPE(rtp->t_type) == INT)))
+			continue;			/* the word-to-long form of the same rule */
 		if (skp->sk_def == ct_shftcnt && !Sflag)
 			continue;			/* the shift count's fixed register */
 		if (skp->sk_def == ct_helpslot && !zflag)

@@ -926,6 +926,27 @@ static char const ctbop06s[] = {
 };
 const char *const ct_bopscr = ctbop06s;
 
+/*
+ * The same row one width up: a memory word promoted to long before an
+ * arithmetic op goes to the scratch register too, not to a temporary.
+ * EXTL renders as ext.l, or as the and.l #$ffff mask when -y says the
+ * operand is unsigned -- which is the form linewds and nplanes take.
+ *
+ * Same scan as above, restricted to the word-to-long shape: move.w <mem>,dN
+ * then ext.l dN then a long add/sub/and/or into another register is in d3 at
+ * 49 sites and in d1 at 3, and all three of those are frame operands in the
+ * library cluster.  It is the other half of the 92 the byte form left
+ * unaccounted for.
+ */
+static char const ctbop06t[] = {
+	LEFT, 0,
+	MOV, TRIGHT, ' ', RADDR, ',', SCR, '\n',
+	EXTL, ' ', SCR, '\n',
+	OP, TEITHER, ' ', SCR, ',', CR, '\n',
+	0
+};
+const char *const ct_bopscrl = ctbop06t;
+
 static char const ctbop06v[] = {
 	RIGHT, S_NEXT | S_CVT,
 	LEFT, 0,
@@ -1140,6 +1161,7 @@ const char *const ct_helpslot = ctbop12v;
 
 static struct skeleton const fr_add[] = {
 	{ SU_ANY | T_ANY, SU_ADDR | T_CHAR, ctbop06s },
+	{ SU_ANY | T_LONG, SU_ADDR | T_INT, ctbop06t },
 	{ SU_ANY | T_CHAR, SU_ZERO | T_ANY, ctbop00 },
 	{ SU_ANY | T_INT, SU_ZERO | T_ANY, ctbop01 },
 	{ SU_ANY | T_LONG, SU_ZERO | T_ANY, ctbop01 },
@@ -1209,6 +1231,7 @@ static char const ct71r[] = {
 
 static struct skeleton const fr_xor[] = {
 	{ SU_ANY | T_ANY, SU_ADDR | T_CHAR, ctbop06s },
+	{ SU_ANY | T_LONG, SU_ADDR | T_INT, ctbop06t },
 	{ SU_ANY | T_ANY, SU_EASY | T_ANY, ctbop06 },
 	{ SU_ANY | T_ANY, SU_EASY | T_LONG, ctbop06 },
 	{ SU_ANY | T_LONG, SU_EASY | T_ANY, ctbop06 },

@@ -27,7 +27,7 @@ import pathlib, struct, sys
 PINNED = {"wrtsim": 0x2c9c8, "wrtdsn": 0x2c822}
 
 # Modules known to be in OMEGA.PRG, and how much of it they account for.
-BASELINE_BYTES = 20982       # crunts1.s (116) and cmd2.c (104), both shared with
+BASELINE_BYTES = 21192       # crunts1.s (116) and cmd2.c (104), both shared with
                             # COMMAND.PRG, plus gemdos.c (610), fileio.c (648),
                             # string.c (372), strsearch.c (184), parse.c (730),
                             # doprint.c (1670), minmax.c (138), mem.c (258),
@@ -62,7 +62,9 @@ BASELINE_BYTES = 20982       # crunts1.s (116) and cmd2.c (104), both shared wit
                             # rectangle primitives bltread.c (110),
                             # blkclr.c (102) and drwfill.c (104), the first
                             # three modules to need the -Z flag, and
-                            # cpyrect.c (342), the module -R exists for.
+                            # cpyrect.c (342), the module -R
+                            # exists for, and drwmove.c (210), the module -n
+                            # exists for.
                             # Note copyprot has no link frames, so it adds
                             # bytes but no functions to the count below
 
