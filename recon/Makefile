@@ -174,7 +174,7 @@ OMEGA_OBJS = $(BUILD)/crunts1.o $(BUILD)/cmd2.o $(OMEGA_CObj) \
              $(BUILD)/sndoff.o $(BUILD)/sndmute.o $(BUILD)/sndfrq.o \
              $(BUILD)/timrd.o \
              $(BUILD)/sndnote.o $(BUILD)/timer.o $(BUILD)/kclick.o \
-             $(BUILD)/gfxasm.o $(GRP5) $(GRP6) $(BUILD)/cpyrect.o $(BUILD)/drwmove.o \
+             $(BUILD)/gfxasm.o $(GRP5) $(GRP6) $(BUILD)/cpyrect.o $(BUILD)/drwmove.o $(BUILD)/scrback.o \
              $(BUILD)/ldiv.o $(BUILD)/lrem.o $(BUILD)/copyprot.o \
              $(BUILD)/sndplay2.o
 
@@ -532,6 +532,19 @@ $(BUILD)/drwmove.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R 
 $(BUILD)/drwmove.o: OPTR := -r
 $(BUILD)/drwmove.o: OPTX := -x -a
 $(BUILD)/drwmove.o: ASFLAGS := -j -k -q -r
+
+# The back-buffer flag and the palette entry loader at 0x29f0c.  scrback is
+# the module -1 exists for: it returns a BYTE global and the original has no
+# ext.w after the load.  c068 emits the same CFORREG over a char whether the
+# function is declared BYTE or WORD, so the widening is c168's and not the
+# icode's; across the image 24 byte returns go without it and the 2 with it
+# are WORD functions returning a char.  The flag is a digit because c168's
+# letters are all spoken for.  setcolr beside it needs nothing.
+$(BUILD)/scrback.o: S := -s
+$(BUILD)/scrback.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -1
+$(BUILD)/scrback.o: OPTR := -r
+$(BUILD)/scrback.o: OPTX := -x -a
+$(BUILD)/scrback.o: ASFLAGS := -j -k -q -r
 
 $(BUILD)/sndplay2.o: ASFLAGS :=
 $(BUILD)/sndplay2.o: $(OSRC)/sndplay2.s | toolchain

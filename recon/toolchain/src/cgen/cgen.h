@@ -361,6 +361,7 @@ extern short Zflag; /* bool: -Z, an assignment to a register variable is not spl
 extern short nflag; /* bool: -n, a widened product keeps its ext.l */
 extern short jflag; /* bool: -j, a char register variable promotes in place */
 extern short xflag; /* bool: -x, op= has no register-operand short form */
+extern short oneflag; /* bool: -1, a char return keeps its byte width */
 extern short Xflag; /* bool: -X, a word compare against a call keeps it in a register */
 extern short Vflag; /* bool: -V, a frame address is not folded with a constant */
 extern short Qflag; /* bool: -Q, a ?: argument is pushed once from a register */

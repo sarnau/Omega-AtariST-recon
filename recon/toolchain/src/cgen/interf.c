@@ -59,7 +59,24 @@ PP(struct tnode *tp;)
 {
 	outline();
 	if (exprok(tp))
+	{
+		/*
+		 * -1: a char return value is the byte the load already put in d0.
+		 * c068 emits the same CFORREG over a char whether the function is
+		 * declared BYTE or WORD, so the icode carries no widening request,
+		 * and the char load skeleton widens whatever it puts in a register
+		 * -- which ends every such function with an ext.w.  In OMEGA.PRG
+		 * that ext.w is the exception: 24 byte returns go without it and 2
+		 * with, and both of those are WORD functions returning a char,
+		 * where the widening is correct.
+		 *
+		 * The flag is a digit because c168's 52 letters are used up.
+		 */
+		if (oneflag && BASETYPE(tp->t_type) == CHAR)
+			vnoextw++;
 		outmovr(scodegen(canon(tp), FORREG, 0), 0, tp);
+		vnoextw = 0;
+	}
 }
 
 
