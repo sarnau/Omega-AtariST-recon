@@ -927,6 +927,8 @@ PP(int reg;)								/* register to use */
 				 && !LONGORPTR(ltp->t_type)))
 			continue;			/* a char in a data register, arithmetic
 						   only, the same split the -P row makes */
+		if ((skp->sk_def == ct_eqreg || skp->sk_def == ct_eqareg) && xflag)
+			continue;			/* -x: no register-operand short form */
 		if (skp->sk_def == ct_shftcnt && !Sflag)
 			continue;			/* the shift count's fixed register */
 		if (skp->sk_def == ct_helpslot && !zflag)

@@ -83,6 +83,7 @@ short Jflag; /* bool: an indirect compare renders in place */
 short Zflag; /* bool: an assignment to a register variable is not split */
 short nflag; /* bool: a widened product keeps its ext.l */
 short jflag; /* bool: a char register variable promotes in place */
+short xflag; /* bool: op= has no register-operand short form */
 short a0live; /* a lea has left a base in a0 for this skeleton */
 short relswap; /* bool: the last compare put the right operand in CR */
 short m68010; /* bool: generate code for m68010 */
@@ -747,6 +748,10 @@ PP(char **argv;)
 			case 'J':					/* an indirect left operand compares */
 				Jflag++;				/* in place, not through a scratch */
 				continue;				/* data register */
+
+			case 'x':					/* a compound assignment with a */
+				xflag++;				/* register variable on the other */
+				continue;				/* side goes through a temporary */
 
 			case 'j':					/* a char register variable is */
 				jflag++;				/* promoted where it sits, not */

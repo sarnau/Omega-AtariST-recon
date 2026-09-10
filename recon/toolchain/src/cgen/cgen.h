@@ -325,6 +325,8 @@ extern const char *const ct_asgmask; /* the -y masked widening, in an assignment
 extern const char *const ct_shftcnt;
 extern const char *const ct_bopscr;
 extern const char *const ct_bopregc;
+extern const char *const ct_eqreg;
+extern const char *const ct_eqareg;
 extern const char *const ct_bopscrl; /* the -P promoted arithmetic operand */
 extern const char *const ct_asgthru;
 extern const char *const ct_asgptr;
@@ -358,6 +360,7 @@ extern short Jflag; /* bool: -J, an indirect compare renders in place */
 extern short Zflag; /* bool: -Z, an assignment to a register variable is not split */
 extern short nflag; /* bool: -n, a widened product keeps its ext.l */
 extern short jflag; /* bool: -j, a char register variable promotes in place */
+extern short xflag; /* bool: -x, op= has no register-operand short form */
 extern short Xflag; /* bool: -X, a word compare against a call keeps it in a register */
 extern short Vflag; /* bool: -V, a frame address is not folded with a constant */
 extern short Qflag; /* bool: -Q, a ?: argument is pushed once from a register */

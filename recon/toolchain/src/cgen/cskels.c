@@ -551,6 +551,41 @@ static char const ctasg22[] = {
 	0
 };
 
+/*
+ * -x: the register-operand short forms of op=, which Origin's revision does
+ * not have.  Where a compound assignment's other side is a register variable
+ * the kit operates between the two directly -- sub.w d5,d4, adda.w d5,a4 --
+ * and Origin's goes through a temporary instead, move.w d5,d0 / sub.w d0,d4
+ * and move.w d5,d0 / ext.l d0 / add.l d0,a4, which is what fe_eqop's
+ * ctasg02 and cteop07 rows further down render.
+ *
+ * adda.w Dn,An occurs twice in the whole image, both inside the already
+ * byte-identical memmove_src2dest, and not once below 0x2f3e0.  Of the 117
+ * sub.w Dy,Dx below that line, 116 take their source from d0-d3, a temporary
+ * or the -S scratch; the one exception is a plain assignment that goes
+ * through fe_bop, not here.  So the rows are right for the library the
+ * corpus checks and wrong for the game code, which is why they are a flag
+ * and not a deletion.
+ *
+ * Separate bodies so the two can be named in the gate: identical ones would
+ * merge, and ctasg09 is shared with a dozen rows that must keep firing.
+ */
+static char const ctasg09r[] = {
+	OP, TLEFT, ' ', RADDR, ',', LADDR, '\n',
+	0,
+	0							/* not ctasg09: identical bodies would merge */
+};
+
+const char *const ct_eqreg = ctasg09r;
+
+static char const ctasg22r[] = {
+	OP, TRIGHT, ' ', RADDR, ',', LADDR, '\n',
+	0,
+	0							/* not ctasg22: identical bodies would merge */
+};
+
+const char *const ct_eqareg = ctasg22r;
+
 static char const ctasg14[] = {
 	OP, TRIGHT, ' ', RADDR, ',', LADDR, '\n',
 	EXTL, ' ', LADDR, '\n',
@@ -2034,11 +2069,11 @@ static struct skeleton const fe_eqop[] = {
 	{ SU_ANY | T_ANY | T_INDR, SU_CONST | T_INT, ctasg19 },
 	{ SU_ANY | T_LONG | T_INDR, SU_CONST | T_INT, ctasg19 },
 	{ SU_ADDR | T_LONG, SU_AREG | T_LONG, ctasg02 },
-	{ SU_ADDR | T_INT, SU_REG | T_INT, ctasg09 },
-	{ SU_REG | T_INT, SU_ADDR | T_INT, ctasg09 },
-	{ SU_ADDR | T_LONG, SU_REG | T_LONG, ctasg09 },
-	{ SU_REG | T_LONG, SU_ADDR | T_LONG, ctasg09 },
-	{ SU_AREG | T_LONG, SU_REG | T_INT, ctasg22 },
+	{ SU_ADDR | T_INT, SU_REG | T_INT, ctasg09r },
+	{ SU_REG | T_INT, SU_ADDR | T_INT, ctasg09r },
+	{ SU_ADDR | T_LONG, SU_REG | T_LONG, ctasg09r },
+	{ SU_REG | T_LONG, SU_ADDR | T_LONG, ctasg09r },
+	{ SU_AREG | T_LONG, SU_REG | T_INT, ctasg22r },
 	{ SU_ADDR | T_INT, SU_ADDR | T_INT, ctasg02 },
 	{ SU_ADDR | T_CHAR, SU_ADDR | T_CHAR, ctasg02 },
 	{ SU_ADDR | T_LONG, SU_ADDR | T_LONG, ctasg02 },
