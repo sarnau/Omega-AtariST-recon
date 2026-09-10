@@ -47,6 +47,7 @@
 #define	POP4	169
 #define	LADDRP	168
 #define	SCR		170
+#define	EXRSCR	171	/* widen the right operand into the scratch register */
 
 /* modifiers for compiling sub-trees */
 #define	S_INDR		1		/* indirection */

@@ -927,6 +927,27 @@ static char const ctbop06s[] = {
 const char *const ct_bopscr = ctbop06s;
 
 /*
+ * -j: a char register variable as the right operand of an arithmetic op is
+ * promoted where it sits.  The stock path evaluates the operand as a
+ * sub-tree, which copies it into a temporary and extends that; the original
+ * writes ext.w on the variable's own register and operates straight from it,
+ * two bytes shorter and one register cheaper.  Sign-extending in place is
+ * safe -- the low byte is the whole of a char and ext.w does not touch it --
+ * and any later use re-extends before reading it as an int.
+ *
+ * There is no RIGHT directive here on purpose: naming the operand through
+ * RADDR twice is what keeps it out of a sub-tree evaluation.
+ */
+static char const ctbop06j[] = {
+	LEFT, 0,
+	EXLR,
+	EXTW, ' ', RADDR, '\n',
+	OP, TEITHER, ' ', RADDR, ',', CR, '\n',
+	0
+};
+const char *const ct_bopregc = ctbop06j;
+
+/*
  * The same row one width up: a memory word promoted to long before an
  * arithmetic op goes to the scratch register too, not to a temporary.
  * EXTL renders as ext.l, or as the and.l #$ffff mask when -y says the
@@ -941,7 +962,7 @@ const char *const ct_bopscr = ctbop06s;
 static char const ctbop06t[] = {
 	LEFT, 0,
 	MOV, TRIGHT, ' ', RADDR, ',', SCR, '\n',
-	EXTL, ' ', SCR, '\n',
+	EXRSCR,
 	OP, TEITHER, ' ', SCR, ',', CR, '\n',
 	0
 };
@@ -1160,6 +1181,7 @@ const char *const ct_helpmul = ctbop12m;
 const char *const ct_helpslot = ctbop12v;
 
 static struct skeleton const fr_add[] = {
+	{ SU_ANY | T_ANY, SU_REG | T_CHAR, ctbop06j },
 	{ SU_ANY | T_ANY, SU_ADDR | T_CHAR, ctbop06s },
 	{ SU_ANY | T_LONG, SU_ADDR | T_INT, ctbop06t },
 	{ SU_ANY | T_CHAR, SU_ZERO | T_ANY, ctbop00 },
@@ -1230,6 +1252,7 @@ static char const ct71r[] = {
 };
 
 static struct skeleton const fr_xor[] = {
+	{ SU_ANY | T_ANY, SU_REG | T_CHAR, ctbop06j },
 	{ SU_ANY | T_ANY, SU_ADDR | T_CHAR, ctbop06s },
 	{ SU_ANY | T_LONG, SU_ADDR | T_INT, ctbop06t },
 	{ SU_ANY | T_ANY, SU_EASY | T_ANY, ctbop06 },

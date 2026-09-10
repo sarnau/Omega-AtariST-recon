@@ -327,6 +327,15 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 			outextend(rtp, ltp->t_type, c == EXRL ? freg : nreg);
 			break;
 
+		case EXRSCR:
+			/*
+			 * The word-to-long promotion into the scratch register, routed
+			 * through outextend rather than printing ext.l, so an unsigned
+			 * operand gets -y's and.l #65535 mask like everywhere else.
+			 */
+			outextend(rtp, LONG, SHFTCREG);
+			break;
+
 		case EXLR:
 		case EXLRN:
 			outextend(ltp, rtp->t_type, c == EXLR ? freg : nreg);
@@ -911,6 +920,13 @@ PP(int reg;)								/* register to use */
 			&& !(Pflag && bop && LONGORPTR(ltp->t_type)
 				 && (rtp->t_op == INT2L || BASETYPE(rtp->t_type) == INT)))
 			continue;			/* the word-to-long form of the same rule */
+		if (skp->sk_def == ct_bopregc
+			&& !(jflag && bop && rtp->t_op == SYMBOL
+				 && rtp->t_sc == REGISTER && ISDREG(rtp->t_reg)
+				 && BASETYPE(rtp->t_type) == CHAR
+				 && !LONGORPTR(ltp->t_type)))
+			continue;			/* a char in a data register, arithmetic
+						   only, the same split the -P row makes */
 		if (skp->sk_def == ct_shftcnt && !Sflag)
 			continue;			/* the shift count's fixed register */
 		if (skp->sk_def == ct_helpslot && !zflag)
