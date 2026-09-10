@@ -197,6 +197,7 @@ extern const char *const ct_eqidx; /* the -u load/operate/store, indexed */
 extern const char *const ct_helpmul;
 extern const char *const ct_eqopreg; /* the -U indexed op= skeleton */
 extern const char *const ct_eqopwrd; /* the -U non-char indirect op= skeleton */
+extern const char *const ct_negchar; /* the -2 byte-wide complement */
 extern const char *const ct_helpmulk; /* the -z multiply helper, no discard */
 extern const char *const ct_asgcall; /* the -p indexed store of a register */
 extern short lflag; /* bool: assume long address variables */
@@ -366,6 +367,7 @@ extern short nflag; /* bool: -n, a widened product keeps its ext.l */
 extern short jflag; /* bool: -j, a char register variable promotes in place */
 extern short xflag; /* bool: -x, op= has no register-operand short form */
 extern short oneflag; /* bool: -1, a char return keeps its byte width */
+extern short twoflag; /* bool: -2, ~ on a char complements the byte */
 extern short Xflag; /* bool: -X, a word compare against a call keeps it in a register */
 extern short Vflag; /* bool: -V, a frame address is not folded with a constant */
 extern short Qflag; /* bool: -Q, a ?: argument is pushed once from a register */

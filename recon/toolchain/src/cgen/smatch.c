@@ -517,6 +517,16 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 				vnoextw++;
 				sreg = codegen(p, scookie, xtgt);
 				vnoextw = savext;
+			} else if (skp->sk_def == ct_negchar && c == LEFT)
+			{
+				/*
+				 * -2: the operand of a byte complement is not widened --
+				 * not.b works on the byte the load already placed.
+				 */
+				savext = vnoextw;
+				vnoextw++;
+				sreg = codegen(p, scookie, xtgt);
+				vnoextw = savext;
 			} else if (skp->sk_def == ct_bopaddr && c == RIGHT
 					   && (p->t_op == LSH || p->t_op == MULT)
 					   && LONGORPTR(p->t_type)
@@ -943,6 +953,8 @@ PP(int reg;)								/* register to use */
 						   only, the same split the -P row makes */
 		if ((skp->sk_def == ct_eqreg || skp->sk_def == ct_eqareg) && xflag)
 			continue;			/* -x: no register-operand short form */
+		if (skp->sk_def == ct_negchar && !twoflag)
+			continue;			/* the byte-wide complement */
 		if (skp->sk_def == ct_shftcnt && !Sflag)
 			continue;			/* the shift count's fixed register */
 		if (skp->sk_def == ct_helpslot && !zflag)

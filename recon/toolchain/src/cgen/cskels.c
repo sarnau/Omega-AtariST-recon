@@ -265,6 +265,26 @@ static char const ctneg01[] = {
 	0
 };
 
+/*
+ * -2: ~ on a char complements the byte.  ctneg01 above prints the operator
+ * with no type, and the assembler reads a bare not as not.w, so the stock
+ * path widens the operand and complements a word.  The original does
+ * move.b d6,d1 / not.b d1 and leaves the upper half stale -- harmless,
+ * because every reader either stores a byte or extends again first.
+ *
+ * Two things are needed and neither works alone: the type on the operator,
+ * which is all this skeleton adds, and dropping the widening on the operand
+ * load, which the LEFT arm in smatch.c does the way -Y already does it.
+ */
+static char const ctneg01b[] = {
+	LEFT, 0,
+	OP, TLEFT, ' ', CR, '\n',
+	0,
+	0							/* not ctneg02: identical bodies would merge */
+};
+
+const char *const ct_negchar = ctneg01b;
+
 static char const ctneg02[] = {
 	LEFT, 0,
 	OP, TLEFT, ' ', CR, '\n',
@@ -279,6 +299,7 @@ static char const ctneg03[] = {
 };
 
 static struct skeleton const fr_neg[] = {
+	{ SU_ANY | T_CHAR, SU_ANY | T_ANY, ctneg01b },
 	{ SU_ANY | T_CHAR, SU_ANY | T_ANY, ctneg01 },
 	{ SU_ANY | T_INT, SU_ANY | T_ANY, ctneg02 },
 	{ SU_ANY | T_LONG, SU_ANY | T_ANY, ctneg02 },

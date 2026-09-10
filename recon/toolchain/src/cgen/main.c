@@ -85,6 +85,7 @@ short nflag; /* bool: a widened product keeps its ext.l */
 short jflag; /* bool: a char register variable promotes in place */
 short xflag; /* bool: op= has no register-operand short form */
 short oneflag; /* bool: -1, a char return keeps its byte width */
+short twoflag; /* bool: -2, ~ on a char complements the byte */
 short a0live; /* a lea has left a base in a0 for this skeleton */
 short relswap; /* bool: the last compare put the right operand in CR */
 short m68010; /* bool: generate code for m68010 */
@@ -749,6 +750,10 @@ PP(char **argv;)
 			case 'J':					/* an indirect left operand compares */
 				Jflag++;				/* in place, not through a scratch */
 				continue;				/* data register */
+
+			case '2':					/* ~ on a char complements the */
+				twoflag++;				/* byte rather than widening it */
+				continue;
 
 			case '1':					/* a char return value is not */
 				oneflag++;				/* widened: the letters are gone, */
