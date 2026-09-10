@@ -122,7 +122,16 @@ PP(int nas;)								/* number of A registers */
 	{
 		if (nds || nas)
 		{
-			oprintf("\ttst.l (sp)+\n\tmovem.l (sp)+,");	/* 1 arg stuff */
+			/*
+		 * -s completes here.  The slot in a frame that saves registers is
+		 * the extra one the prologue pushes and this tst.l discards, so a
+		 * module without a slot must not emit either.  Guarding only the
+		 * *slot marker below suppressed the slot for frames with no saved
+		 * registers and left it in place for the rest.
+		 */
+		if (!sflag)
+			oprintf("\ttst.l (sp)+\n");
+		oprintf("\tmovem.l (sp)+,");		/* 1 arg stuff */
 			if (nds)
 			{
 				oprintf("R%d-R7", 8 - nds);
@@ -157,10 +166,10 @@ PP(int nas;)								/* number of A registers */
 			nlocs += 4;
 		oprintf("*slot\n");
 	}
-	oprintf("link R14,#%d\n", -nlocs);
+	oprintf("link R14,#%d\n", -((nlocs + 1) & ~1));
 	if (nds || nas)
 	{
-		oprintf("movem.l R%d-R7", 7 - nds);
+		oprintf("movem.l R%d-R7", (sflag ? 8 : 7) - nds);
 		if (nas)
 			oprintf("/R%d-R13,-(sp)\n", 14 - nas);
 		else
@@ -216,10 +225,30 @@ PP(struct swtch *sp;)						/* switch table pointer */
 	{
 		/*
 	     * simple switch, do compares and branches, followed by branch to default
+	     *
+	     * There used to be a -J here that sent everything the jump table
+	     * below would have taken to this arm instead.  Its justification was
+	     * that the table's prologue "occurs nowhere in OMEGA.PRG" -- but that
+	     * scan looked only for the kit's shape, asl #2 into a long table.
+	     * Origin's revision has a table of its own: it clamps an
+	     * out-of-range value to one past the last case instead of branching
+	     * to the default, and indexes a word table of offsets from the
+	     * enclosing function's entry label.  Both halves of it stand ten
+	     * times each in the image, every one below 0x2f3e0, each head
+	     * exactly 24 bytes before its tail.  That form is -T below.  No
+	     * module ever passed -J, so removing it changes no output.
 	     */
 		for (s = sp; --ncases >= 0; s++)
 		{
-			if (!s->sw_value)
+			/*
+			 * -Z: the zero case compares like every other one.  All 18
+			 * compare chains in OMEGA.PRG whose first case is zero open
+			 * with cmp #0,R0 and not one opens with tst, so the chain is
+			 * uniform in the original where the kit special-cases zero.
+			 * They are all below 0x2f3e0 and the library has no chain to
+			 * disagree, so this stays behind a flag.
+			 */
+			if (!s->sw_value && !zflag)
 				oprintf("\ttst R0\n");
 			else
 				oprintf("\tcmp #%d,R0\n", s->sw_value);
@@ -233,6 +262,47 @@ PP(struct swtch *sp;)						/* switch table pointer */
 		if (val)
 			oprintf("\tsub #%d,R0\n", val);
 		tlab = nextlabel++;
+		if (tflag2)
+		{
+			/*
+			 * -T: Origin's jump table.  An out-of-range value is clamped to
+			 * the slot one past the last case rather than branched to the
+			 * default, and the table holds a word offset from the enclosing
+			 * function's own entry label instead of a long address -- so the
+			 * table is half the size and needs no relocation entry per case.
+			 *
+			 * Both halves stand ten times each in OMEGA.PRG, every one below
+			 * 0x2f3e0, and each head sits exactly 24 bytes before its tail:
+			 * heads (cmp/bls/move) at 0x3494 0x5600 0xb952 0xc464 0xca30
+			 * 0xd48a 0x1f7e2 0x23326 0x2bd38 0x2c7a6, tails (adda.w/jmp) at
+			 * those plus 0x18.  The kit's form -- asl #2 with a long table --
+			 * has no site at all: the note that used to justify -J scanned
+			 * only for that shape and so concluded the binary had no jump
+			 * table anywhere.
+			 */
+			i = nextlabel++;
+			oprintf("\tcmp #%d,R0\n\tbls L%d\n", vdif, i);
+			oprintf("\tmove #%d,R0\n", vdif + 1);
+			OUTLAB(i);
+			oprintf("\tadd R0,R0\n");
+			oprintf("\tmove.l #L%d,R8\n", tlab);
+			oprintf("\tmove.l #_%.*s,R9\n", SSIZE, swfunc);
+			oprintf("\tadd.w 0(R8,R0),R9\n\tjmp (R9)\n");
+			outdata();
+			OUTLAB(tlab);
+			for (s = sp; val <= hval; val++)
+			{
+				if (val == s->sw_value)
+				{
+					oprintf("\t.dc.w L%d-_%.*s\n", s->sw_label, SSIZE, swfunc);
+					s++;
+				} else
+					oprintf("\t.dc.w L%d-_%.*s\n", deflab, SSIZE, swfunc);
+			}
+			oprintf("\t.dc.w L%d-_%.*s\n", deflab, SSIZE, swfunc);
+			OUTTEXT();
+		} else
+		{
 		oprintf("\tcmp #%d,R0\n\tbhi L%d\n", vdif, deflab);	/* check for max */
 		oprintf("\tasl #2,R0\n\tmove R0,R8\n\tadd.l #L%d,R8\n", tlab);
 		oprintf("\tmove.l (R8),R8\n\tjmp (R8)\n");
@@ -248,6 +318,7 @@ PP(struct swtch *sp;)						/* switch table pointer */
 				OUTCLAB(deflab);
 		}
 		OUTTEXT();
+		}
 	} else
 	{
 		/*

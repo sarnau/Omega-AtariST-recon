@@ -521,7 +521,9 @@ VOID genimm PROTO((NOTHING));
 /*
  * pass1a.c
  */
-VOID pass1a PROTO((NOTHING));
+short pass1a PROTO((NOTHING));
+extern short astrace;					/* ASTRACE: dump every branch decision */
+extern short brloop;					/* -r: iterate the branch pass */
 
 
 /*

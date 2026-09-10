@@ -44,6 +44,7 @@ static int imov_total;
 static int imov1_total;
 static int bra_total;
 static int xflag;						/* -x: no push-and-add to pea folding */
+static int aflag;						/* -a: only a relocatable operand becomes a pea */
 static int mv1_total;
 static int mv2_total;
 static int adda_total;
@@ -54,6 +55,17 @@ static int rclr_total;
 static int rflag;						/* -r: register clr becomes move #0 */
 
 static long size;
+/*
+ * How much each buffer actually holds.  It is not `size`: clr2mvi (-r)
+ * rewrites `clr X` as `move #0,X`, five bytes longer per line, so the text
+ * between two passes can be longer than the file that came in.  The passes
+ * that would shrink it again -- mv2wtol, imoveop, mv2pea1, mv2pea2, adda --
+ * are exactly the ones -x turns off, so `-r -x` together grow it and the old
+ * `size + 2` allocation was overrun, corrupting the output past whatever the
+ * heap happened to hold.  A `clr Rn` line is 7 bytes and becomes 12, so
+ * doubling covers the worst case with room to spare.
+ */
+static long bufsize;
 static char *in_buff;
 static char *out_buff;
 static long nxt_line;
@@ -1171,11 +1183,18 @@ static VOID nextbra(NOTHING)
 		{
 			COPYC();
 		}
-		if ((in_buff + in_ind)[0] == 'b' &&
+		if ((in_ind == 0 || ISNL((in_buff + in_ind)[-1])) &&
+			(in_buff + in_ind)[0] == 'b' &&
 			(in_buff + in_ind)[1] == 'r' &&
 			(in_buff + in_ind)[2] == 'a' &&
 			(in_buff + in_ind)[3] == ' ')
 		{
+			/*
+			 * Only a line that *starts* with the branch.  One carrying a
+			 * label of its own is left for as68 -k to turn into a nop:
+			 * that is the difference between COMMAND's _EndExt, deleted,
+			 * and the join label on OMEGA's tolower, which becomes a nop.
+			 */
 			i = in_ind + 4;					/* the label */
 			for (j = i; j < size && !ISNL((j + in_buff)[0]); j++)
 				;
@@ -1235,7 +1254,18 @@ static VOID mvi2pea(NOTHING)
 				(i + in_buff)[3] == 's' &&
 				(i + in_buff)[4] == 'p' &&
 				(i + in_buff)[5] == ')' &&
-				ISNL((i + in_buff)[6]))
+				ISNL((i + in_buff)[6]) &&
+				/*
+				 * -a: the newer cluster folds an address into a pea and
+				 * leaves a plain constant as a push.  Of the 1116 long
+				 * pushes below 0x2f3e0 in OMEGA.PRG, all 1102 whose
+				 * operand the loader relocates are pea and all 14 that
+				 * it does not are move.l #, with no crossover either
+				 * way.  A symbol starts with a letter or an underscore;
+				 * a constant starts with $, a digit or a minus.
+				 */
+				(!aflag || isalpha((int)(unsigned char)in_buff[in_ind + 8])
+				 || in_buff[in_ind + 8] == '_'))
 			{
 				ADDC('p');
 				ADDC('e');
@@ -1760,11 +1790,29 @@ static VOID samebra(NOTHING)
 /* ------------------------------------------------------------------------- */
 /*****************************************************************************/
 
+/*
+ * Belt and braces: with the allocation above no pass can reach the end of a
+ * buffer, so this never fires.  It is here so that a pass added later which
+ * grows the text more than clr2mvi does says so instead of writing past the
+ * end the way clr2mvi used to.
+ */
+static VOID chkbuf(NOTHING)
+{
+	if (size + 2 > bufsize)
+	{
+		fprintf(stderr, _("optimize: text grew past the buffer -Abort.\n"));
+		exit(EXIT_FAILURE);
+	}
+}
+
+/* ------------------------------------------------------------------------- */
+
 static VOID do_optimize(NOTHING)
 {
 	char *tmp;
 
 #define SWAP() \
+	chkbuf(); \
 	tmp = out_buff; \
 	out_buff = in_buff; \
 	in_buff = tmp; \
@@ -1788,8 +1836,16 @@ static VOID do_optimize(NOTHING)
 	clrwtol();
 	SWAP();
 
-	clr2wtol();
-	SWAP();
+	if (!xflag)					/* -x: and they do not merge two word clears
+								   into one long one either.  OMEGA.PRG has 29
+								   runs of clr.w -(sp) back to back, which this
+								   pass can never leave behind; it is the same
+								   merge as mv2wtol and imoveop below and was
+								   the only one of the three still ungated */
+	{
+		clr2wtol();
+		SWAP();
+	}
 
 	mvwtol();
 	SWAP();
@@ -1802,8 +1858,14 @@ static VOID do_optimize(NOTHING)
 		SWAP();
 	}
 
-	imoveop();
-	SWAP();
+	if (!xflag)					/* -x: nor do they merge two immediate word
+								   pushes into one long one.  mv2wtol above is the
+								   frame-variable form of the same merge; this is the
+								   immediate one, and it ran whatever -x said */
+	{
+		imoveop();
+		SWAP();
+	}
 
 	clrop();
 	SWAP();
@@ -1821,8 +1883,10 @@ static VOID do_optimize(NOTHING)
 	nextbra();
 	SWAP();
 
-	if (!xflag)					/* -x: the older modules do not fold an
-								   immediate push into a pea either */
+	if (!xflag || aflag)		/* -x: the older modules do not fold an
+								   immediate push into a pea either.  -a puts
+								   back the half of it the newer cluster keeps,
+								   where the operand is an address. */
 	{
 		mvi2pea();
 		SWAP();
@@ -1846,7 +1910,16 @@ static VOID do_optimize(NOTHING)
 		SWAP();
 	}
 
-	samebra();
+	if (!xflag)					/* -x: nor do they drop the second of two
+								   identical bra's -- OMEGA's doprnt keeps it */
+	{
+		samebra();
+	} else
+	{
+		/* the file is written from out_buff, and samebra is the last
+		   pass, so skipping it still has to hand the text over */
+		memcpy(out_buff, in_buff, (size_t) (size + 1));
+	}
 
 #undef SWAP
 }
@@ -1900,8 +1973,9 @@ PP(const char *name;)
 		fprintf(stderr, _("Error opening %s for reading -Abort.\n"), name);
 		return FALSE;
 	}
-	in_buff = lmalloc(size + 2);
-	out_buff = lmalloc(size + 2);
+	bufsize = size * 2 + 64;
+	in_buff = lmalloc(bufsize);
+	out_buff = lmalloc(bufsize);
 	if (in_buff == NULL || out_buff == NULL)
 	{
 		fprintf(stderr, _("Not enough memory for operation on %s -Abort\n"), name);
@@ -2051,6 +2125,10 @@ PP(register char **argv;)
 		} else if (c == 'x' || c == 'X')
 		{
 			xflag = TRUE;
+			argi++;
+		} else if (c == 'a' || c == 'A')
+		{
+			aflag = TRUE;
 			argi++;
 		} else
 		{

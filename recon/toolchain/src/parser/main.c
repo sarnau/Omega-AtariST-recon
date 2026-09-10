@@ -73,6 +73,10 @@ short predecl;					/* value previous to sizeof */
 short tdflag;					/* declaration is a typedef proto */
 struct symbol *tdp; 			/* points to typedef prototype */
 short localsize;				/* length of local variables */
+short cflag;					/* -c: a char local takes one byte, not two */
+short zflag;					/* -Z: the zero case of a switch chain compares */
+short tflag2;					/* -T: Origin's word-offset jump table */
+char swfunc[SSIZE];				/* the function outswitch is inside */
 short naregs;					/* keeps track of ptr registers alloc'd */
 short ndregs;					/* keep track of data registers alloc'd */
 short boffset;					/* current bit offset in structure */
@@ -273,6 +277,18 @@ PP(char **argv;)							/* argument pointers */
 			case 'g':					/* symbolic debugger flag */
 				gflag++;
 				continue;
+
+			case 'c':					/* a char local takes one byte */
+				cflag++;				/* of frame, not a rounded two */
+				continue;
+
+			case 'Z':					/* the zero case of a switch chain */
+				zflag++;				/* compares like the rest, it is not */
+				continue;				/* a tst */
+
+			case 'T':					/* a dense switch dispatches through a */
+				tflag2++;				/* word table of offsets from the */
+				continue;				/* function's own entry label */
 
 			case 't':					/* put strings into text segment */
 				tflag++;

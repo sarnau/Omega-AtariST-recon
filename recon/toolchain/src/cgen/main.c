@@ -50,6 +50,37 @@ short bflag; /* bool: (char)const is a byte immediate, not int + ext.w */
 short hasslot; /* bool: this frame reserves the (sp) argument slot */
 short rflag; /* bool: compute a stack-bound binary op in a register first */
 short kflag; /* bool: clean the stack with lea past 8 bytes, not adda */
+short wflag; /* bool: narrow a long divide assigned to an int to divs */
+short vflag; /* bool: a relational used as a value goes through Scc */
+short iflag; /* bool: a subtraction by a constant stays a sub */
+short vnoextw; /* bool: -v, drop the char->int widening in a condition */
+short yflag; /* bool: widen a UWORD to a ULONG by masking, not clearing */
+short zflag; /* bool: the long helpers return through the argument slot */
+short hflag; /* bool: apply a postfix where the operand is used */
+short Cflag; /* bool: do not commute a commutable tree */
+short qflag; /* bool: evaluate a binop's right operand first */
+short uflag; /* bool: a compound assignment is not in place */
+short Bflag; /* bool: the scratch address register is always a0 */
+short Eflag; /* bool: promote a char before comparing it */
+short Fflag; /* bool: compare a pointer as a signed long */
+short Gflag; /* bool: no negative d(An) displacement */
+short Hflag; /* bool: re-establish the flags at a logical join */
+short Mflag; /* bool: compare memory through CR */
+short Nflag; /* bool: widen a char arm of ?: to match its sibling */
+short Sflag; /* bool: a loaded shift count goes in d3 */
+short Oflag; /* bool: a constant condition is not folded */
+short Rflag; /* bool: no memory-to-memory assignment */
+short Wflag; /* bool: a byte immediate in a register is promoted */
+short Iflag; /* bool: a long immediate compares against memory */
+short Yflag; /* bool: a char load feeding a byte mask is not widened */
+short Kflag; /* bool: an immediate against a computed value is cmpi */
+short Uflag; /* bool: an indexed op= keeps its right operand in a register */
+short Pflag; /* bool: a promoted memory operand goes in the scratch register */
+short Qflag; /* bool: a ?: argument is pushed once from a register */
+short Vflag; /* bool: a frame address is not folded with a constant */
+short Xflag; /* bool: a word compare against a call keeps it in a register */
+short a0live; /* a lea has left a base in a0 for this skeleton */
+short relswap; /* bool: the last compare put the right operand in CR */
 short m68010; /* bool: generate code for m68010 */
 short lflag = 1; /* bool: assume long address variables */
 short aesflag; /* bool: hack for TOS 1.x AES */
@@ -596,6 +627,118 @@ PP(char **argv;)
 			case 'k':					/* lea for stack cleanup past 8 bytes */
 				kflag++;
 				continue;
+
+			case 'w':					/* narrow a long divide assigned to an */
+				wflag++;				/* int into a word divs */
+				continue;
+
+			case 'v':					/* a relational used as a value goes */
+				vflag++;				/* through Scc, not a branch and a load */
+				continue;
+
+			case 'i':					/* a subtraction by a constant stays a */
+				iflag++;				/* sub, not an add of the negation */
+				continue;
+
+			case 'y':					/* widen a UWORD to a ULONG by masking */
+				yflag++;				/* the high half off, not by clearing */
+				continue;
+
+			case 'z':					/* the long helpers return through the */
+				zflag++;				/* caller's argument slot, not in d0 */
+				continue;
+
+			case 'h':					/* apply a postfix ++ where the operand */
+				hflag++;				/* is used, not at the end of the tree */
+				continue;
+
+			case 'C':					/* do not commute a commutable tree */
+				Cflag++;
+				continue;
+
+			case 'q':					/* evaluate a register binop's right */
+				qflag++;				/* operand before its left */
+				continue;
+
+			case 'u':					/* a compound assignment loads, */
+				uflag++;				/* operates and stores back */
+				continue;
+
+			case 'B':					/* the scratch address register is */
+				Bflag++;				/* a0, not the data register's twin */
+				continue;
+
+			case 'E':					/* promote a char to an int before */
+				Eflag++;				/* comparing it with a constant */
+				continue;
+
+			case 'F':					/* compare a pointer as a signed */
+				Fflag++;				/* long, not an unsigned one */
+				continue;
+
+			case 'G':					/* do not fold a negative constant */
+				Gflag++;				/* into a d(An) displacement */
+				continue;
+
+			case 'H':					/* re-establish the flags where the */
+				Hflag++;				/* arms of a && or || join */
+				continue;
+
+			case 'M':					/* bring a memory operand into CR */
+				Mflag++;				/* before comparing it */
+				continue;
+
+			case 'N':					/* widen a char arm of ?: so it agrees */
+				Nflag++;				/* with a wider sibling arm */
+				continue;
+
+			case 'S':					/* a shift count loaded from memory */
+				Sflag++;				/* goes in d3, not the next register */
+				continue;
+
+			case 'O':					/* load a constant condition and */
+				Oflag++;				/* branch on it, do not fold it */
+				continue;
+
+			case 'R':					/* an assignment's source goes through */
+				Rflag++;				/* a data register, never memory to memory */
+				continue;
+
+			case 'W':					/* a (BYTE) constant is promoted once */
+				Wflag++;				/* it is in a data register */
+				continue;
+
+			case 'I':					/* compare a long immediate against */
+				Iflag++;				/* memory rather than loading it first */
+				continue;
+
+			case 'Y':					/* a char load feeding & 0xFF keeps */
+				Yflag++;				/* no ext.w: the mask discards it */
+				continue;
+
+			case 'K':					/* an immediate against a value in a */
+				Kflag++;				/* register is cmpi, not cmp */
+				continue;
+
+			case 'U':					/* an indexed op= keeps its right */
+				Uflag++;				/* operand in a register, not on */
+				continue;				/* the stack */
+
+			case 'P':					/* a memory operand promoted for an */
+				Pflag++;				/* arithmetic op is loaded into the */
+				continue;				/* scratch register, not a temporary */
+
+			case 'Q':					/* a ?: used as an argument goes to a */
+				Qflag++;				/* register and is pushed once, not */
+				continue;				/* pushed from inside each arm */
+
+			case 'V':					/* a frame address plus a constant is */
+				Vflag++;				/* worked out, not folded into the */
+				continue;				/* d(a6) displacement */
+
+			case 'X':					/* a word compare whose right operand */
+				Xflag++;				/* is a call keeps the result in a */
+				continue;				/* register, not on the stack */
 
 			case 'D':
 			case 'd':

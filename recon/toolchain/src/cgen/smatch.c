@@ -113,11 +113,18 @@ PP(int freg;)								/* register to leave results in */
 PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 {
 	register short op, nreg, reg;
+	short savext;
 	register short c;
 	register short extf, i2f;
 	register struct tnode *ltp, *rtp;
+	struct tnode *oltp;
+	short arc, arn, arcount;			/* address registers S_INDR handed out */
+	short savea0;						/* a0live on entry, restored on exit */
 	register struct tnode *p;
 	register short i, sreg, flag, subtrees, scookie;
+	struct tnode *xcp, *xbp, *xip;
+	short xcoff, xxr, xar, xdone;
+	short xtgt;							/* where an S_INDR sub-tree is compiled */
 	register const char *macro;
 
 	/*
@@ -132,8 +139,22 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 	if (((op >= MULT && op <= COMPL) || (op >= LMULT && op <= LMOD)) || tp->t_type == CHAR)
 		freg = DREG(freg);
 	macro = skp->sk_def;
+	/*
+	 * ctrelmv brings the right operand into CR, so it computes right minus
+	 * left where every other compare skeleton computes left minus right.
+	 * condbr has to swap the relation before it picks the branch, or an
+	 * ordered comparison comes out inverted.  Equality does not care, which
+	 * is why this went unnoticed until a > reached it.
+	 */
+	if (skp->sk_def == ct_relmove)
+		relswap = 1;
 	i2f = extf = 0;
-	rtp = ltp = tp->t_left;
+	xcoff = xxr = xar = xdone = 0;
+	xcp = xbp = xip = 0;
+	rtp = ltp = oltp = tp->t_left;
+	arc = arn = -1;
+	arcount = 0;
+	savea0 = a0live;			/* a0 held by an enclosing skeleton, not this */
 	subtrees = 1;
 	if (BINOP(op))
 	{
@@ -197,12 +218,28 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 			stacksize++;
 			break;
 
+		case EXTW:
+			if (vnoextw)
+			{
+				/*
+				 * -v: a char-valued condition wants the flags the byte
+				 * load already set, not the promoted int, so drop this
+				 * whole line of the skeleton.
+				 */
+				while (*macro && *macro != '\n')
+					macro++;
+				if (*macro)
+					macro++;
+				break;
+			}
+			oprintf("%s", strtab[c - 128]);
+			break;
+
 		case MOV:
 		case MOVL:
 		case JSR:
 		case CLR:
 		case CLRL:
-		case EXTW:
 		case EXTL:
 		case LEA:
 		case STK:
@@ -264,12 +301,21 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 			outcreg(nreg);
 			break;
 
+		case SCR:
+			/*
+			 * -S: the shift count's register, outside the compiler's own
+			 * temporaries -- HICREG is 2 -- so it is named rather than
+			 * allocated, and outcreg would reject it.
+			 */
+			oprintf("R%d", SHFTCREG);
+			break;
+
 		case CAR:
-			outcreg(AREG(freg));
+			outcreg(arc >= 0 ? arc : AREG(freg));
 			break;
 
 		case NAR:
-			outcreg(AREG(nreg));
+			outcreg(arn >= 0 ? arn : AREG(nreg));
 			break;
 
 		case EXL:
@@ -308,26 +354,185 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 				reg = nreg;
 			else
 				reg = freg;
+			if (flag & S_AOK)
+				reg = AREG(0);		/* let codegen's lea keep its own,
+									   in a0 as every -p arm does */
+			xtgt = reg;
+			if ((flag & S_CVT) != 0 && p->t_op == INT2L
+				&& UNSIGN(p->t_left->t_type))
+			{
+				/*
+				 * -q: compile the operand as the word it is and leave the
+				 * widening to the EXRLN below, which is where the original
+				 * puts it -- after the other operand's code rather than
+				 * before it.  Retargeting rtp/ltp as well keeps the extend
+				 * and TEITHER looking at the same node this does.
+				 */
+				p = p->t_left;
+				if (c == RIGHT)
+					rtp = p;
+				else if (c == LEFT)
+					ltp = p;
+			}
 			if (flag & S_INDR)
 			{
+				/*
+				 * From the untouched subtree: a skeleton that compiles the
+				 * destination address twice -- once to load the member and
+				 * again to store it back -- would otherwise find ltp already
+				 * replaced by the INDEXED node the first descent built.
+				 */
+				if (c == LEFT)
+					p = oltp;
 				if (p->t_op != INDR)
 					error("code skeleton error: %d\n", op);
 				p = p->t_left;			/* skip INDR */
-				if (coffset(p))
+				if ((xcp = coffset(p)) != 0)
 				{
+					xcoff = xcp->t_value;
 					p = p->t_left;
 					if (LONGORPTR(p->t_type) == 0 && (flag & S_STACK) != 0)
 					{
 						p = tnalloc(INT2L, LONG, 0, 0, p, NULL);
 					}
 				}
-				reg = AREG(reg);		/* no qualifications before... */
+				/*
+				 * -B: the newer cluster's scratch address register is a0 whatever
+				 * data register the value lands in.  In OMEGA.PRG a moveal into an
+				 * address register feeding a load into d1 is a0 44 times and a1
+				 * five, and the two sets do not overlap: every a0 is at 0x2f286 or
+				 * below and every a1 at 0x2fc42 or above, which is the boundary
+				 * between the game code and the library cluster above it.  The
+				 * older revision pairs, and the corpus confirms it -- so this is
+				 * off by default and only the newer-cluster modules pass it.
+				 */
+				reg = (Bflag && arcount == 0 && !a0live) ? AREG(0) : AREG(reg);
+				/*
+				 * -U: an address that has to be added up is arithmetic, and
+				 * the original does arithmetic in a data register and moves
+				 * the result across with movea.l -- the whole image has 7
+				 * moveaw into an address register and no adda.l at all that
+				 * feeds a store.  Keeping the data register this sub-tree
+				 * was already given is what leaves the other operand alone:
+				 * the value being stored is in CR, so the address lands in
+				 * NR.  The S_INDR arm below moves it over.
+				 */
+				if (!(Uflag && p->t_op == ADD))
+					xtgt = reg;
+				if (flag & S_NEXT)
+					arn = reg;
+				else
+					arc = reg;
+				arcount++;
+				if (skp->sk_def == ct_asgidx || skp->sk_def == ct_loadidx
+					|| skp->sk_def == ct_eqidx || skp->sk_def == ct_asgcall
+					|| skp->sk_def == ct_asgsrc || skp->sk_def == ct_clridx)
+				{
+					/*
+					 * t[i].m = x.  The scaled index goes in a data
+					 * register and the array's address in this one, so
+					 * the LADDR below renders d(An,Dn.w).  Index first,
+					 * which is the order the original has, and as a word:
+					 * a frame array is well inside 32K.
+					 */
+					xbp = ISANYBASE(p->t_left) ? p->t_left : p->t_right;
+					xip = (xbp == p->t_left) ? p->t_right : p->t_left;
+					/*
+					 * canon retyped the scaled index to the pointer type it
+					 * was added to, so the node says pointer while both its
+					 * operands are still int and the product gets extended.
+					 * The addressing mode uses the word, so that extend is
+					 * dead -- the same retype loadexpr's own arm undoes.
+					 */
+					if (xip->t_op == INT2L)
+						xip = xip->t_left;
+					else if ((xip->t_op == LSH || xip->t_op == MULT)
+							 && LONGORPTR(xip->t_type)
+							 && ISWORDIDX(xip->t_left)
+							 && ISWORDIDX(xip->t_right))
+						xip->t_type = INT;
+					xxr = codegen(xip, FORREG,
+								  (skp->sk_def == ct_asgidx
+								   || (flag & S_NEXT) != 0)
+								  ? DREG(nreg) : DREG(freg));
+					if (ISBASEADDR(xbp))
+					{
+						xar = codegen(xbp, FORREG, AREG(0));
+					} else
+					{
+						/*
+						 * A pointer worked out at run time cannot go
+						 * straight into the address register -- it is
+						 * arithmetic, and it must not land in the one the
+						 * subscript is already using.  The original computes
+						 * it in the next data register and moves it over.
+						 */
+						xar = codegen(xbp, FORREG, DREG(nreg));
+						if (ISDREG(xar))
+						{
+							outmovr(xar, AREG(0), xbp);
+							xar = AREG(0);
+						}
+					}
+					/*
+					 * The indexed operand replaces whichever side was
+					 * descended: for an indexed *source* that is the right.
+					 */
+					if (c == RIGHT)
+						rtp = xnalloc(rtp->t_type, xar, (int32_t) xcoff, xxr, INT);
+					else
+						ltp = xnalloc(ltp->t_type, xar, (int32_t) xcoff, xxr, INT);
+					xdone = 1;
+				}
 #ifdef DEBUG
 				if (eflag)
 					oprintf("reg = %d, nreg = %d, freg = %d\n", reg, nreg, freg);
 #endif
 			}
-			sreg = codegen(p, scookie, reg);	/* code for subtree */
+			if (xdone)
+			{
+				xdone = 0;
+				break;				/* the INDEXED node is the operand now */
+			}
+			if (Yflag && c == LEFT && rtp != NULL && op == AND
+				&& rtp->t_op == CINT && rtp->t_value == 255
+				&& BASETYPE(p->t_type) == CHAR)
+			{
+				/*
+				 * -Y: a char load feeding a byte mask is not widened -- the
+				 * mask throws the sign extension away.  OMEGA.PRG has 30
+				 * sites of move.b straight into and.w #255 against three
+				 * that keep the ext.w.
+				 */
+				savext = vnoextw;
+				vnoextw++;
+				sreg = codegen(p, scookie, xtgt);
+				vnoextw = savext;
+			} else if (skp->sk_def == ct_asgthru && c == RIGHT)
+			{
+				/*
+				 * -R: the value is on its way to a destination of the same
+				 * width, so the byte load does not promote.  The original's
+				 * copy is move.b (a0),d0 / move.b d0,(a0) with no ext.w
+				 * between them.
+				 */
+				savext = vnoextw;
+				vnoextw++;
+				sreg = codegen(p, scookie, xtgt);
+				vnoextw = savext;
+			} else
+				sreg = codegen(p, scookie, xtgt);	/* code for subtree */
+			/*
+			 * A sub-tree that left its value in a0 keeps it there while the
+			 * other sub-tree is compiled, so the -B rule below must not hand
+			 * a0 out again in the meantime: the base of an indexed access
+			 * would be overwritten by whatever the index loaded, and the
+			 * index added to that instead.  It is only live for the rest of
+			 * this skeleton -- expand restores the flag on the way out, and
+			 * a lea that is consumed within one operand never sets it.
+			 */
+			if (sreg == AREG(0))
+				a0live = 1;
 			if (scookie == FORREG)
 			{
 				if (flag & S_INDR)
@@ -337,6 +542,9 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 				} else if (flag & S_NEXT)
 				{
 					nreg = sreg;
+				} else if ((flag & S_AOK) != 0 && ISAREG(sreg))
+				{
+					freg = sreg;	/* CR is that address register now */
 				} else if (sreg != reg)
 				{
 					/*
@@ -386,14 +594,21 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 	if (extf && cookie == FORREG && (ISDREG(freg)))
 	{
 		if (UNSIGN(ltp->t_type) || UNSIGN(rtp->t_type))
-			OUTUEXT(freg);
-		else
+		{
+			if (yflag)			/* -y: mask, do not swap-clear-swap */
+				oprintf("and.l #65535,R%d\n", freg);
+			else
+				OUTUEXT(freg);
+		} else
+		{
 			OUTEXT(freg);
+		}
 	}
 #ifdef DEBUG
 	if (eflag)
 		oprintf("ending expand skp=%p\n", skp);
 #endif
+	a0live = savea0;
 	return freg;
 }
 
@@ -536,6 +751,16 @@ PP(int reg;)								/* register to use */
 
 	case FORSTACK:
 	case FORSP:
+		if (pflag && bop)
+		{
+			/*
+			 * -p: the newer revision never works on (sp) in place.  It
+			 * computes into a data register and lets fixresult() push, 31
+			 * times below 0x2f3e0; the 28 sites that add to (sp) -- 27
+			 * addi.l and one addq.l -- are every one of them above it.
+			 */
+			return 0;
+		}
 		if (rflag && bop && !ADDRESSABLE(ltp))
 		{
 			/* The stack skeletons work on (sp) in place, and the original
@@ -590,6 +815,102 @@ PP(int reg;)								/* register to use */
 #endif
 	for (; skp->sk_left != 0; skp++)
 	{
+		if ((skp->sk_def == ct_relchar || skp->sk_def == ct_bophard) && !vflag)
+			continue;			/* these two rows are Origin's, not the kit's */
+		if (skp->sk_def == ct_asgaddr && !(pflag && ISFRAMEADDR(rtp)))
+			continue;			/* only a lea has an address register to keep */
+		if (skp->sk_def == ct_helpmulk
+			&& !(zflag && bop && (op == LMULT || op == LEQMULT)
+				 && (rtp->t_op == CINT || rtp->t_op == CLONG)))
+			continue;			/* the constant-multiplier head */
+		if (skp->sk_def == ct_helpmul
+			&& !(zflag && (op == LMULT || op == LEQMULT)))
+			continue;			/* only the helpers that drop a slot themselves */
+		if (skp->sk_def == ct_asgcall && !(pflag && idxframe(ltp)))
+			continue;			/* an indexed frame destination, value in a register */
+		if (skp->sk_def == ct_eqidx && !(uflag && pflag && idxframe(ltp)))
+			continue;			/* an indexed destination, and only for op= */
+		if (skp->sk_def == ct_eqopreg && !Uflag)
+			continue;			/* the register form of the indexed op= */
+		if (skp->sk_def == ct_eqload
+			&& !(uflag && op != POSTINC && op != POSTDEC
+				 && op != PREINC && op != PREDEC))
+			continue;			/* ++ and -- stay in place; op= does not */
+		if (skp->sk_def == ct_bopaddr
+			&& !(pflag && qflag && ISBASEADDR(ltp)
+				 && (ISWORDMULT(rtp) || ISWORDIDX(rtp))))
+			continue;			/* and only where the left operand is a lea:
+						   a static array's is as much a lea as a
+						   frame one's, and a char array's index
+						   carries no MULT to scale it */
+		if (skp->sk_def == ct_relzero
+			&& !(Mflag && op >= GREAT && op <= LESSEQ))
+			continue;			/* ordered only: equality may use the flags */
+		if (skp->sk_def == ct_relreg
+			&& !(Mflag && bop && rtp->t_sc == REGISTER))
+			continue;			/* the register-to-register half */
+		if (skp->sk_def == ct_relmove
+			&& !(Mflag && bop && rtp->t_sc != REGISTER))
+			continue;			/* and only for a real memory operand:
+						   two register variables compared with
+						   each other are a separate question */
+		if (skp->sk_def == ct_relimm
+			&& !(Kflag && bop && RELOP(op)
+				 && (rtp->t_op == CINT || rtp->t_op == CLONG)))
+			continue;			/* only an immediate, and only a relational */
+		if (skp->sk_def == ct_rellong
+			&& !(Iflag && bop
+				 && (rtp->t_op == CLONG || rtp->t_op == DCLONG)))
+			continue;			/* only a long constant: the row renders the
+						   right operand in place, and memory
+						   against memory is not an instruction */
+		if (skp->sk_def == ct_relzchar && !Eflag)
+			continue;			/* a char against zero promotes too */
+		if (skp->sk_def == ct_relprom && !Eflag)
+			continue;			/* only the newer cluster promotes */
+		if (skp->sk_def == ct_bopcall
+			&& !(Xflag && bop
+				 && (rtp->t_op == CALL || rtp->t_op == NACALL)))
+			continue;			/* only a call, which is what the nine are --
+						   NACALL as well as CALL, since the ones
+						   that turned this up take no arguments */
+		if (skp->sk_def == ct_bopreg && !qflag)
+			continue;			/* two hard operands, kept in registers */
+		if (skp->sk_def == ct_bopright
+			&& !(qflag && (ltp->t_op == CINT || ltp->t_op == CLONG)))
+			continue;			/* -q evaluates the right operand first, but
+						   only to get a constant left operand out
+						   from in front of it: a left operand with
+						   code of its own still goes first */
+		if (skp->sk_def == ct_asgcnst && !Rflag)
+			continue;			/* the constant at the destination's width */
+		if (skp->sk_def == ct_asgptr && !Rflag)
+			continue;			/* reload the destination, do not stack it */
+		if (skp->sk_def == ct_asgthru && !Rflag)
+			continue;			/* memory to memory is the older form */
+		if (skp->sk_def == ct_bopscr
+			&& !(Pflag && bop && BASETYPE(rtp->t_type) == CHAR
+				 && !LONGORPTR(ltp->t_type)))
+			continue;			/* the byte-to-word form, and arithmetic
+						   only: a compare keeps its temporary */
+		if (skp->sk_def == ct_shftcnt && !Sflag)
+			continue;			/* the shift count's fixed register */
+		if (skp->sk_def == ct_helpslot && !zflag)
+			continue;			/* the slot return is Origin's runtime */
+		if (skp->sk_def == ct_asgmask && !yflag)
+			continue;			/* the same rule, via the assignment */
+		if (skp->sk_def == ct_itlmask && !yflag)
+			continue;			/* the mask is Origin's, not the kit's */
+		if (skp->sk_def == ct_asgsrc && !(pflag && bop && idxframe(rtp)))
+			continue;			/* an indexed source, straight to memory */
+		if (skp->sk_def == ct_clridx
+			&& !(pflag && (idxframe(ltp) || idxptr(ltp))))
+			continue;			/* an indexed destination for a clear */
+		if (skp->sk_def == ct_asgidx && !(pflag && idxframe(ltp)))
+			continue;			/* only an indexed frame destination */
+		if (skp->sk_def == ct_loadidx &&
+			!(pflag && idxframe(ltp) && BASETYPE(ltp->t_type) != CHAR))
+			continue;			/* and only where ct14d's clr is redundant */
 #ifdef DEBUG
 		if (mflag > 1)
 			oprintf("sk_left=0x%x sk_right=0x%x\n", skp->sk_left, skp->sk_right);

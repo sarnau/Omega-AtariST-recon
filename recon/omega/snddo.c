@@ -1,0 +1,41 @@
+/*
+ * SNDDO.C - starting the sample player, at 0x2e546.
+ *
+ * The C half of the pair: sndplay2.s below it is the playback loop itself,
+ * hand-written because it drives the sound chip with movep, and this reaches
+ * it through Supexec.  Everything here goes out through the XBIOS stub at
+ * 0x64, the same wrapper crunts1.s calls _trap14.
+ *
+ *   Giaccess(255, 135)  writes $ff to YM register 7, the mixer, silencing
+ *                       tone and noise before the sample starts
+ *   Xbtimer(0, 1, ...)  sets timer A to the sample period
+ *   Supexec(...)        runs the loop once per repeat, in supervisor mode
+ *
+ * The three globals are what the loop reads: the buffer, its length and the
+ * timer period.  Flags: the newer-cluster set, as strfind.c.
+ */
+#include "portab.h"
+
+EXTERN LONG _xbios();
+EXTERN VOID snd_playback();
+
+EXTERN BYTE *snd_data;			/* buffer the loop walks */
+EXTERN ULONG snd_size;			/* how many bytes of it */
+EXTERN BYTE snd_period;			/* timer value the loop waits on */
+
+VOID snd_do_playback(data, size, speed, count)
+BYTE *data;
+UWORD size;
+WORD speed;
+WORD count;
+{
+	LONG unused[2];			/* the frame reserves eight bytes nothing reads */
+
+	_xbios(28, 255, 135);
+	_xbios(31, 0, 1, speed, -1L);
+	snd_data = data;
+	snd_size = size;
+	snd_period = speed >> 1;
+	while (--count >= 0)
+		_xbios(38, snd_playback);
+}

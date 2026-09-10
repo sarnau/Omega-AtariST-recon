@@ -46,12 +46,17 @@
 #define	OPCALL	167
 #define	POP4	169
 #define	LADDRP	168
+#define	SCR		170
 
 /* modifiers for compiling sub-trees */
 #define	S_INDR		1		/* indirection */
 #define	S_STACK		2		/* onto stack */
 #define	S_FORCC		4		/* set condition codes */
 #define	S_NEXT		8		/* into next register */
+#define	S_CVT		16		/* skip a widening conversion; the
+									   skeleton's own extend does it */
+#define	S_AOK		32		/* an address register is an acceptable
+									   result: adopt it as CR, do not copy */
 
 /* Sethy-Ullman values */
 #define	SU_ZERO		0x000		/* zero */

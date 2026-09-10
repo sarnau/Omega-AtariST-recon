@@ -412,6 +412,16 @@ PP(int flags;)								/* flags (IMMED,LOFFSET,...) */
 		case CFINDR:
 			l = tp->t_offset;
 			outlval(l);
+			/*
+			 * *(WORD *)0x4a6 and the like.  A hard address that fits in a
+			 * signed word is a short absolute, and as68 only shortens when
+			 * the operand says so.  Every compiled reference to low memory
+			 * in OMEGA.PRG is short: the one long absolute in the image
+			 * whose high word is zero is at 0x2df58, inside the
+			 * hand-written copy protection.
+			 */
+			if (l >= -32768L && l <= 32767L)
+				oprintf(".W");
 			break;
 
 		default:
@@ -456,9 +466,19 @@ PP(int reg;)								/* register to convert */
 	if ((ISDREG(reg)) && !(LONGORPTR(tp->t_type)) && (LONGORPTR(type)))
 	{
 		if (UNSIGN(tp->t_type))
-			OUTUEXT(reg);
-		else
+		{
+			/*
+			 * -y: the original masks the high half off where the stock
+			 * revision swaps it out, clears and swaps back.
+			 */
+			if (yflag)
+				oprintf("and.l #65535,R%d\n", reg);
+			else
+				OUTUEXT(reg);
+		} else
+		{
 			OUTEXT(reg);
+		}
 	}
 }
 

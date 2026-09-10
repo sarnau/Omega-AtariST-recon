@@ -111,6 +111,7 @@ char *sfname;				/* Source filename */
 /* assembler flag variables */
 short didorg;
 short nojsropt;					/* -j: keep jsr, do not make it bsr */
+short brloop;					/* -r: iterate the branch-shortening pass */
 short keepnextbr;				/* -k: nop a branch to the next instruction */
 short nomoveq;					/* -q: keep move #n, do not make it moveq */
 short shortadr;         /* short addresses if set */
@@ -1158,6 +1159,11 @@ PP(char **argv;)
 		case 'J':						/* keep jsr; still shorten branches */
 		case 'j':
 			nojsropt++;
+			break;
+
+		case 'R':						/* iterate the branch-shortening pass */
+		case 'r':
+			brloop++;
 			break;
 
 		case 'Q':						/* keep move #n, do not make it moveq */

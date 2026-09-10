@@ -18,10 +18,42 @@ can be wired into `make`.
 """
 import pathlib, struct, sys
 
+# A module short enough to be shape-identical to a sibling says where it goes.
+# wrtsim is 40 bytes of Fwrite-and-compare and occurs verbatim three times, at
+# 0x1e130, 0x24f8c and 0x2c9c8: same record size, different buffer, and the
+# buffer is a relocated word the comparison already masks.  wrtdsn is the same
+# kind of callback and occurs twice, at 0x93f8 and 0x2c822.  Nothing here
+# weakens the check -- the pinned address must still be one of the matches.
+PINNED = {"wrtsim": 0x2c9c8, "wrtdsn": 0x2c822}
+
 # Modules known to be in OMEGA.PRG, and how much of it they account for.
-BASELINE_BYTES = 2764       # crunts1.s (116) and cmd2.c (104), both shared with
+BASELINE_BYTES = 15232       # crunts1.s (116) and cmd2.c (104), both shared with
                             # COMMAND.PRG, plus gemdos.c (610), fileio.c (648),
-                            # string.c (372), strsearch.c (184), parse.c (730)
+                            # string.c (372), strsearch.c (184), parse.c (730),
+                            # doprint.c (1670), minmax.c (138), mem.c (258),
+                            # isalpha.c (74), isupper.c (68), tolower.c (184),
+                            # stricmp.c (238) and startup.c (280), plus
+                            # sndplay.c (642) and path.c (638), the two
+                            # newer-cluster modules, and ldiv.s (158) and
+                            # lrem.s (30), which are Alcyon's own source
+                            # rather than a reconstruction, and copyprot.s
+                            # (1428), hand-written assembly of which 236 bytes
+                            # are carried verbatim, strfind.c (72) and
+                            # sndplay2.s (160), also hand-written, and
+                            # snddo.c (126), its C caller, and
+                            # fsrepl.c (140), the first fs_ module, and
+                            # drvavail.c (114), fsvalid.c (1408) and
+                            # fsdrive.c (670) and txtres.c (190),
+                            # the first module below the copy protection,
+                            # plus btxres.c (180), parsinit.c (240)
+                            # ptokinp.c (284), pvarset.c (128),
+                            # pcmdval.c (54), plabelb.c (78) and
+                            # pcmdsrc.c (162), pascnum.c (126),
+                            # dlgtone.c (228), cyberr.c (86) and
+                            # pchklab.c (78), pisvlab.c (98) and
+                            # plabela.c (154) and ptokniz.c (480).
+                            # Note copyprot has no link frames, so it adds
+                            # bytes but no functions to the count below
 
 
 def prog_text(p):
@@ -92,6 +124,8 @@ def main(prg, *objs):
             continue
         size = len(words) * 2
         at = locate(hay, words, mask)
+        if len(at) > 1 and PINNED.get(name, -1) // 2 in at:
+            at = [PINNED[name] // 2]
         if len(at) == 1:
             off = at[0] * 2
             rows.append(f"  {name:<12} {size:>6}  found at {off:#08x}")

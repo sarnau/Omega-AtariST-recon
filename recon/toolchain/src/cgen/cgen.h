@@ -26,6 +26,7 @@
 #define	FORSP			5
 #define	FORREG			4
 #define	HICREG			2
+#define	SHFTCREG		3		/* -S: where a loaded shift count goes */
 #define	NCREGS			3
 #define	AREGLO			8
 #define	NOTLOFFSET		0
@@ -130,10 +131,67 @@ extern short oflag; /* bool: debug operators */
 extern short gflag; /* bool: generate line labels for cdb */
 extern short sflag; /* bool: -s, only a word fits the (sp) argument slot */
 extern short pflag; /* bool: -p, &frameobj via a scratch address register */
+/* the address of a frame object: the base of an indexed access */
+#define ISFRAMEADDR(p)	((p)->t_op == ADDR && (p)->t_left->t_op == SYMBOL \
+						 && (p)->t_left->t_sc == REGOFF)
+
+/*
+ * The address of a static or extern object, which is a base for an indexed
+ * access exactly as a frame object's is -- it reaches the register with the
+ * same lea, from a symbol rather than a frame offset.
+ */
+#define ISSTATICADDR(p)	((p)->t_op == ADDR && (p)->t_left->t_op == SYMBOL \
+						 && ((p)->t_left->t_sc == EXTERNAL \
+							 || (p)->t_left->t_sc == STATIC))
+
+#define ISBASEADDR(p)	(ISFRAMEADDR(p) || ISSTATICADDR(p))
+
+/* an int subscript, before or after canon's widening to the pointer type */
+#define ISINTIDX(p)		((p)->t_type == INT || (p)->t_op == INT2L)
+
+/* either kind of base: an array's address, or a pointer value */
+#define ISANYBASE(p)	(ISBASEADDR(p) || LONGORPTR((p)->t_type))
+
+/*
+ * An index operand narrow enough that the scaled product needs no extend.
+ * An int is the common case, but a char subscript is just as narrow: it
+ * reaches the register through move.b/ext.w, so the product is still a word.
+ */
+#define ISWORDIDX(p)	((p)->t_op == INT2L || !LONGORPTR((p)->t_type))
+
+/*
+ * A word multiply: canon retypes a scaled index to the pointer type it is
+ * being added to, so the node itself says long, but both its operands are
+ * still int and the original extends the product all the same.
+ */
+#define ISWORDMULT(p)	((p)->t_op == MULT \
+						 && ISWORDIDX((p)->t_left) \
+						 && ISWORDIDX((p)->t_right))
 extern short bflag; /* bool: -b, (char)const is a byte immediate */
 extern short hasslot; /* bool: this frame reserves the (sp) arg slot */
 extern short rflag; /* bool: -r, stack-bound binary ops go via a register */
 extern short kflag; /* bool: -k, lea for stack cleanup past 8 bytes */
+extern short wflag; /* bool: -w, narrow a long divide assigned to an int to divs */
+extern short vflag; /* bool: -v, a relational used as a value goes through Scc */
+extern short iflag; /* bool: -i, a subtraction by a constant stays a sub */
+extern short vnoextw; /* bool: drop the char->int widening in a condition */
+extern const char *const ct_relchar; /* the -v char-vs-char compare skeleton */
+extern const char *const ct_relprom; /* the -E promoted char compare */
+extern const char *const ct_relmove; /* the -M memory-through-CR compare */
+extern const char *const ct_relreg; /* the -M register-through-CR compare */
+extern const char *const ct_relzero; /* the -M reload-and-test against zero */
+extern const char *const ct_bophard; /* the -v two-hard-operand binop skeleton */
+extern const char *const ct_bopright; /* the -q right-before-left binop skeleton */
+extern const char *const ct_bopreg;
+extern const char *const ct_bopcall; /* the -X word compare against a call */ /* the -q two-hard-operand binop, no stack */
+extern const char *const ct_bopaddr; /* the -p lea-as-added-operand binop */
+extern const char *const ct_asgaddr; /* the -p lea-stored-direct assignment */
+extern const char *const ct_eqload; /* the -u load/operate/store compound assign */
+extern const char *const ct_eqidx; /* the -u load/operate/store, indexed */
+extern const char *const ct_helpmul;
+extern const char *const ct_eqopreg; /* the -U indexed op= skeleton */
+extern const char *const ct_helpmulk; /* the -z multiply helper, no discard */
+extern const char *const ct_asgcall; /* the -p indexed store of a register */
 extern short lflag; /* bool: assume long address variables */
 extern short aesflag; /* bool: hack for TOS 1.x AES */
 
@@ -255,6 +313,50 @@ int onebit PROTO((int32_t val));
 int scodegen PROTO((struct tnode *tp, int cookie, int reg));
 short codegen PROTO((struct tnode *tp, int cookie, int reg));
 struct tnode *coffset PROTO((struct tnode *tp));
+int idxframe PROTO((struct tnode *tp));
+int idxptr PROTO((struct tnode *tp));
+extern const char *const ct_asgidx; /* the -p indexed-destination assign */
+extern const char *const ct_loadidx; /* the -p indexed-source load, non-char */
+extern const char *const ct_itlmask; /* the -y masked UWORD widening */
+extern const char *const ct_asgmask; /* the -y masked widening, in an assignment */
+extern const char *const ct_shftcnt;
+extern const char *const ct_bopscr; /* the -P promoted arithmetic operand */
+extern const char *const ct_asgthru;
+extern const char *const ct_asgptr;
+extern const char *const ct_asgcnst;
+extern const char *const ct_asgsrc;
+extern const char *const ct_clridx;
+extern const char *const ct_rellong;
+extern const char *const ct_relimm;
+extern const char *const ct_relzchar;
+extern const char *const ct_helpslot; /* the -z slot-returning long helper */
+extern short zflag; /* bool: -z, the long helpers return through the slot */
+extern short hflag; /* bool: -h, apply a postfix at the operand, not at the end */
+extern short Cflag; /* bool: -C, do not commute a commutable tree */
+extern short qflag; /* bool: -q, evaluate a binop's right operand first */
+extern short uflag; /* bool: -u, a compound assignment is not in place */
+extern short Bflag; /* bool: -B, the scratch address register is always a0 */
+extern short Eflag; /* bool: -E, promote a char before comparing it */
+extern short Fflag; /* bool: -F, compare a pointer as a signed long */
+extern short Gflag; /* bool: -G, no negative d(An) displacement */
+extern short Hflag; /* bool: -H, re-establish the flags at a logical join */
+extern short Mflag; /* bool: -M, compare memory through CR */
+extern short Nflag; /* bool: -N, widen a char arm of ?: to match its sibling */
+extern short Sflag; /* bool: -S, a loaded shift count goes in d3 */
+extern short Oflag; /* bool: -O, a constant condition is not folded */
+extern short Rflag; /* bool: -R, no memory-to-memory assignment */
+extern short Wflag; /* bool: -W, a byte immediate in a register is promoted */
+extern short Iflag; /* bool: -I, a long immediate compares against memory */
+extern short Yflag; /* bool: -Y, a char load feeding a byte mask is not widened */
+extern short Xflag; /* bool: -X, a word compare against a call keeps it in a register */
+extern short Vflag; /* bool: -V, a frame address is not folded with a constant */
+extern short Qflag; /* bool: -Q, a ?: argument is pushed once from a register */
+extern short Pflag; /* bool: -P, a promoted memory operand goes in the scratch register */
+extern short Uflag; /* bool: -U, an indexed op= keeps its right operand in a register */
+extern short Kflag; /* bool: -K, an immediate against a computed value is cmpi */
+extern short a0live; /* a lea has left a base in a0 for this skeleton */
+extern short relswap; /* bool: the last compare reversed its operands */
+extern short yflag; /* bool: -y, widen a UWORD by masking, not clearing */
 VOID condbr PROTO((struct tnode *tp, int dir, int lab, int reg));
 
 /*

@@ -121,6 +121,28 @@ static char const ct14d[] = {
 	0
 };
 
+/*
+ * -p: the load-side twin of ctasg05v, and without ct14d's clr.
+ *
+ * ct14d serves { SU_ANY | T_UCHAR | T_INDR, ... }, written for an unsigned
+ * *char*: clr.w then move.b zero-extends the byte.  But skelmatch's T_UCHAR
+ * arm is only `return unsignf', so an unsigned WORD load matches the row as
+ * well, and there TLEFT is a word -- the clr zeroes exactly the bits the move
+ * then overwrites, and is redundant.  The original has no clr at those sites
+ * for that reason, not because a mask follows.  So this fires only for a
+ * non-char load, where dropping the clr is safe whatever else is on.
+ *
+ * Dropping it is also forced: a load indexes with its own destination
+ * register, so clearing that register first would destroy the index.
+ */
+static char const ct14dv[] = {
+	LEFT, S_INDR,
+	MOV, TLEFT, ' ', LADDR, ',', CR, '\n',
+	0
+};
+
+const char *const ct_loadidx = ct14dv;
+
 static char const ctlod04[] = {
 	LEFT, S_INDR,
 	MOV, TLEFT, ' ', LOFFSET, '(', CAR, ')', ',', CR, '\n',
@@ -143,6 +165,7 @@ static struct skeleton const fr_ld[] = {
 	{ SU_ADDR | T_ANY, SU_ANY | T_ANY, ctlod03 },
 	{ SU_ADDR | T_LONG, SU_ANY | T_ANY, ctlod03 },
 	{ SU_ADDR | T_FLOAT, SU_ANY | T_ANY, ctlod03 },
+	{ SU_ANY | T_UCHAR | T_INDR, SU_ANY | T_ANY, ct14dv },
 	{ SU_ANY | T_UCHAR | T_INDR, SU_ANY | T_ANY, ct14d },
 	{ SU_ANY | T_CHAR | T_INDR, SU_ANY | T_ANY, ctlod04 },
 	{ SU_ANY | T_INT | T_INDR, SU_ANY | T_ANY, ctlod05 },
@@ -270,6 +293,23 @@ static char const ctasg01[] = {
 	0
 };
 
+/*
+ * -y at the assignment: a UWORD stored into a ULONG.  ctasg01 above clears the
+ * long and moves the word into it; the newer cluster moves the word and masks.
+ * Below 0x2f3e0 OMEGA.PRG has 27 of the mask and one of the clear, and that one
+ * is inside the hand-written copy protection; above it, seven clears and no
+ * masks.  Same rule -y already carries for fr_itl, reached by a different route
+ * -- which is why -y appeared to do nothing on this construct.
+ */
+static char const ctasg01v[] = {
+	MOV, TRIGHT, ' ', RADDR, ',', CR, '\n',
+	'a', 'n', 'd', '.', 'l', ' ', '#', '6', '5', '5', '3', '5', ',', CR, '\n',
+	OP, TLEFT, ' ', CR, ',', LADDR, '\n',
+	0
+};
+
+const char *const ct_asgmask = ctasg01v;
+
 static char const ctasg02[] = {
 	RIGHT, 0,
 	EXRL,
@@ -286,6 +326,24 @@ static char const ctasg03[] = {
 	0
 };
 
+/*
+ * -R: a constant stored through a pointer whose value is wanted as well.
+ * ctasg04 below takes the address first and loads the constant at the source's
+ * width; the original loads it at the destination's, which is the width it is
+ * about to be stored at, and only then works out where it goes.
+ * fs_sep = buf[2] = '/' at 0x2ebde is move.b #47,d0 and two byte stores, and
+ * *tokoff = *tokid = 0 at 0x2d5be is move.w #0,d0 and two word ones -- the
+ * rule is the same at every width, so the row has a twin for each.
+ */
+static char const ctasg04v[] = {
+	MOV, TLEFT, ' ', RADDR, ',', CR, '\n',
+	LEFT, S_INDR,
+	OP, TLEFT, ' ', CR, ',', LOFFSET, '(', CAR, ')', '\n',
+	0
+};
+
+const char *const ct_asgcnst = ctasg04v;
+
 static char const ctasg04[] = {
 	LEFT, S_INDR,
 	MOV, TRIGHT, ' ', RADDR, ',', CR, '\n',
@@ -301,6 +359,22 @@ static char const ctasg05[] = {
 	OP, TLEFT, ' ', CR, ',', LOFFSET, '(', NAR, ')', '\n',
 	0
 };
+
+/*
+ * -p: t[i].m = x with the array in the frame.  Same order as ctasg05 -- the
+ * value first, then the destination address -- but rendered with LADDR,
+ * because the LEFT below rewrites the destination into an INDEXED node and
+ * outaexpr turns that into d(An,Dn.w).
+ */
+static char const ctasg05v[] = {
+	RIGHT, 0,
+	EXRL,
+	LEFT, S_INDR,
+	OP, TLEFT, ' ', CR, ',', LADDR, '\n',
+	0
+};
+
+const char *const ct_asgidx = ctasg05v;
 
 static char const ctasg06[] = {
 	LEFT, S_STACK | S_INDR,
@@ -319,6 +393,9 @@ static struct skeleton const fr_assign[] = {
 	{ SU_ADDR | T_LONG, SU_ANY | T_LONG, ctasg02 },
 	{ SU_ADDR | T_FLOAT, SU_ANY | T_FLOAT, ctasg02 },
 	{ SU_ANY | T_LONG | T_INDR, SU_ADDR | T_UNSN, ctasg03 },
+	{ SU_ANY | T_CHAR | T_INDR, SU_ADDR | T_INT, ctasg04v },
+	{ SU_ANY | T_INT | T_INDR, SU_ADDR | T_INT, ctasg04v },
+	{ SU_ANY | T_LONG | T_INDR, SU_ADDR | T_LONG, ctasg04v },
 	{ SU_ANY | T_ANY | T_INDR, SU_ADDR | T_INT, ctasg04 },
 	{ SU_ANY | T_ANY | T_INDR, SU_ADDR | T_LONG, ctasg04 },
 	{ SU_ANY | T_LONG | T_INDR, SU_ADDR | T_INT, ctasg04 },
@@ -341,6 +418,20 @@ static char const ctasg07[] = {
 	0
 };
 
+/*
+ * -p: the same clear with an indexed destination.  ctasg08 below works the
+ * address out into an address register and clears through it; the original
+ * keeps the subscript in a data register and clears the element in place.
+ * The label table's terminator at 0x2d134 is one clr.b d(An,Dn.w).
+ */
+static char const ctasg08x[] = {
+	LEFT, S_INDR,
+	AOP, TLEFT, ' ', LADDR, '\n',
+	0
+};
+
+const char *const ct_clridx = ctasg08x;
+
 static char const ctasg08[] = {
 	LEFT, S_INDR,
 	AOP, TLEFT, ' ', LOFFSET, '(', CAR, ')', '\n',
@@ -351,6 +442,37 @@ static char const ctasg09[] = {
 	OP, TLEFT, ' ', RADDR, ',', LADDR, '\n',
 	0
 };
+
+/*
+ * -I: the same row for a long constant.  The kit's fc_rel only offers the
+ * in-place compare when the constant is an int, so a long one goes through a
+ * register first.  OMEGA.PRG compares a long immediate against memory in place
+ * five times and every one is below 0x2f3e0; the header magic at 0x2de2a is
+ * one cmpi.l against the frame.
+ */
+static char const ctasg09l[] = {
+	OP, TLEFT, ' ', RADDR, ',', LADDR, '\n',
+	0,
+	0							/* not ctasg09: identical bodies would merge */
+};
+
+const char *const ct_rellong = ctasg09l;
+
+/*
+ * -u: a compound assignment is not a read-modify-write.  The original leaves
+ * ++ and -- in place -- ap++ is addq.l #2,d(a6) and i++ is addq.w #1,d(a6) --
+ * but loads the destination, operates on the register and stores it back for
+ * src += 2 and for t[i].m += x.  Both reach this table, so the two are told
+ * apart by the operator itself rather than by the row.
+ */
+static char const ctasg09v[] = {
+	MOV, TLEFT, ' ', LADDR, ',', CR, '\n',
+	OP, TLEFT, ' ', RADDR, ',', CR, '\n',
+	MOV, TLEFT, ' ', CR, ',', LADDR, '\n',
+	0
+};
+
+const char *const ct_eqload = ctasg09v;
 
 static char const ctasg0a[] = {
 	CLRL, ' ', CR, '\n',
@@ -391,6 +513,39 @@ static char const ctasg13[] = {
 	0
 };
 
+/*
+ * -M: a memory operand compared against a value held in a register variable
+ * goes through CR first.  OMEGA.PRG never compares memory against anything but
+ * d0: of 512 compiler-generated comparisons with a memory operand, the 439
+ * written cmp <mem>,Dn all name d0, and the other 73 load the memory into d0
+ * and compare register to register.  There is no counterexample -- the four
+ * cmp <mem>,d6 in the file are all inside the hand-written copy protection.
+ */
+static char const ctrelmv[] = {
+	MOV, TLEFT, ' ', RADDR, ',', CR, '\n',
+	OP, TLEFT, ' ', LADDR, ',', CR, '\n',
+	0
+};
+
+const char *const ct_relmove = ctrelmv;
+
+/*
+ * -M, the other half: two register variables compared with each other.  The
+ * destination is d0 there too -- 272 of the register-to-register comparisons
+ * in OMEGA.PRG name d0 and 15 more move an operand into it first, against two
+ * in compiled code that do not (the other five all sit in hand-written
+ * assembly, in the copy protection and in snd_playback).  The left operand is
+ * the one that moves, because unlike the memory case the direction matters:
+ * i < n has to come out i - n.
+ */
+static char const ctrelrv[] = {
+	MOV, TLEFT, ' ', LADDR, ',', CR, '\n',
+	OP, TLEFT, ' ', RADDR, ',', CR, '\n',
+	0
+};
+
+const char *const ct_relreg = ctrelrv;
+
 static char const ctasg22[] = {
 	OP, TRIGHT, ' ', RADDR, ',', LADDR, '\n',
 	0
@@ -416,6 +571,21 @@ static char const ctasg16[] = {
 	0
 };
 
+/*
+ * -p: an assignment whose source is an indexed array element, straight into
+ * memory.  ctasg17 below reaches the element by working its address out into
+ * an address register; the original renders it as the operand it is, so the
+ * whole statement is one move.  p = tab[i] at 0x2d15c is move.w i,d0 /
+ * asl.w #2,d0 / lea tab,a0 / move.l 0(a0,d0.w),d(a6).
+ */
+static char const ctasg17x[] = {
+	RIGHT, S_INDR,
+	OP, TLEFT, ' ', RADDR, ',', LADDR, '\n',
+	0
+};
+
+const char *const ct_asgsrc = ctasg17x;
+
 static char const ctasg17[] = {
 	RIGHT, S_INDR,
 	OP, TLEFT, ' ', ROFFSET, '(', CAR, ')', ',', LADDR, '\n',
@@ -429,11 +599,44 @@ static char const ctasg18[] = {
 	0
 };
 
+/*
+ * -p: p = &frameobj.  The lea's address register is the source of a move to
+ * memory, which the 68000 takes directly, so the original does not copy it
+ * into a data register first: 17 sites in OMEGA.PRG store a lea straight to
+ * memory and none of them goes through Dn.  S_AOK asks for the address
+ * register and adopts it as CR.
+ */
+static char const ctasg18v[] = {
+	RIGHT, S_AOK,
+	EXRL,
+	OP, TLEFT, ' ', CR, ',', LADDR, '\n',
+	0
+};
+
+const char *const ct_asgaddr = ctasg18v;
+
 static char const ctasg19[] = {
 	LEFT, S_INDR,
 	OP, TLEFT, ' ', RADDR, ',', LOFFSET, '(', CAR, ')', '\n',
 	0
 };
+
+/*
+ * -R: the newer revision never moves memory to memory.  ctasg20 below builds
+ * an address register for each side and copies between them; OMEGA.PRG has
+ * one such instruction in the whole image, in strcpy at 0x2fd4a, and that is
+ * in the library above 0x2f3e0.  The game code loads the source into a data
+ * register first, which also frees the scratch address register so that both
+ * sides can use a0 -- see -B.
+ */
+static char const ctasg20v[] = {
+	RIGHT, 0,
+	LEFT, S_INDR,
+	MOV, TLEFT, ' ', CR, ',', LOFFSET, '(', CAR, ')', '\n',
+	0
+};
+
+const char *const ct_asgthru = ctasg20v;
 
 static char const ctasg20[] = {
 	LEFT, S_INDR,
@@ -449,9 +652,45 @@ static char const ctasg23[] = {
 	0
 };
 
+/*
+ * -p: t[i].m = <something needing a register>.  ctasg23 pushes the value and
+ * pops it into memory, and the original never does that: of the 80 places it
+ * pops the stack, 70 go into a register, five restore the status register in
+ * hand-written code, three go to an absolute and two are the helper tails
+ * above.  Not one is a store through an address register.  So the value stays
+ * in CR and the destination is the indexed store, with the scaled index in
+ * NR's register as every -p store has it.
+ */
+static char const ctasg23v[] = {
+	RIGHT, 0,
+	LEFT, S_INDR | S_NEXT,
+	OP, TLEFT, ' ', CR, ',', LADDR, '\n',
+	0
+};
+
+const char *const ct_asgcall = ctasg23v;
+
+/*
+ * -R: the same skeleton for a plain pointer destination.  ctasg06 below saves
+ * the destination address on the stack across the right operand's code and
+ * pops it back into an address register; OMEGA.PRG has no movea.l (sp)+,An at
+ * all, in either cluster.  Recomputing the address after the call is what it
+ * does instead -- buf[0] = ... at 0x2eb88 is one moveal of the parameter.
+ */
+static char const ctasg23c[] = {
+	RIGHT, 0,
+	LEFT, S_INDR,
+	OP, TLEFT, ' ', CR, ',', LOFFSET, '(', CAR, ')', '\n',
+	0
+};
+
+const char *const ct_asgptr = ctasg23c;
+
+
 static struct skeleton const fe_assign[] = {
 	{ SU_ADDR | T_ANY, SU_ZERO | T_ANY, ctasg07 },
 	{ SU_ADDR | T_LONG, SU_ZERO | T_ANY, ctasg07 },
+	{ SU_ANY | T_ANY | T_INDR, SU_ZERO | T_ANY, ctasg08x },
 	{ SU_ANY | T_ANY | T_INDR, SU_ZERO | T_ANY, ctasg08 },
 	{ SU_ADDR | T_CHAR, SU_ADDR | T_CHAR, ctasg09 },
 	{ SU_ADDR | T_INT, SU_ADDR | T_INT, ctasg09 },
@@ -473,12 +712,20 @@ static struct skeleton const fe_assign[] = {
 	{ SU_AREG | T_LONG, SU_ADDR | T_UCHAR, ctasg13 },
 	{ SU_AREG | T_LONG, SU_ADDR | T_INT, ctasg22 },
 	{ SU_REG | T_LONG, SU_ADDR | T_INT, ctasg14 },
+	{ SU_ADDR | T_LONG, SU_ADDR | T_UNSN, ctasg01v },
 	{ SU_ADDR | T_LONG, SU_ADDR | T_UNSN, ctasg01 },
 	{ SU_ADDR | T_LONG, SU_ADDR | T_INT, ctasg15 },
 	{ SU_ANY | T_LONG | T_INDR, SU_ADDR | T_UNSN, ctasg16 },
+	{ SU_ADDR | T_CHAR, SU_ANY | T_CHAR | T_INDR, ctasg17x },
+	{ SU_ADDR | T_INT, SU_ANY | T_INT | T_INDR, ctasg17x },
+	{ SU_ADDR | T_LONG, SU_ANY | T_LONG | T_INDR, ctasg17x },
 	{ SU_ADDR | T_CHAR, SU_ANY | T_CHAR | T_INDR, ctasg17 },
 	{ SU_ADDR | T_INT, SU_ANY | T_INT | T_INDR, ctasg17 },
 	{ SU_ADDR | T_LONG, SU_ANY | T_LONG | T_INDR, ctasg17 },
+	{ SU_ADDR | T_ANY, SU_ANY | T_ANY, ctasg18v },
+	{ SU_ADDR | T_ANY, SU_ANY | T_LONG, ctasg18v },
+	{ SU_ADDR | T_LONG, SU_ANY | T_ANY, ctasg18v },
+	{ SU_ADDR | T_LONG, SU_ANY | T_LONG, ctasg18v },
 	{ SU_ADDR | T_ANY, SU_ANY | T_ANY, ctasg18 },
 	{ SU_ADDR | T_ANY, SU_ANY | T_LONG, ctasg18 },
 	{ SU_ADDR | T_LONG, SU_ANY | T_ANY, ctasg18 },
@@ -489,13 +736,30 @@ static struct skeleton const fe_assign[] = {
 	{ SU_ANY | T_ANY | T_INDR, SU_CONST | T_INT, ctasg19 },
 	{ SU_ANY | T_LONG | T_INDR, SU_CONST | T_INT, ctasg19 },
 	{ SU_ANY | T_FLOAT | T_INDR, SU_ADDR | T_FLOAT, ctasg19 },
+	{ SU_EASY | T_CHAR | T_INDR, SU_EASY | T_CHAR | T_INDR, ctasg20v },
+	{ SU_EASY | T_INT | T_INDR, SU_EASY | T_INT | T_INDR, ctasg20v },
+	{ SU_EASY | T_LONG | T_INDR, SU_EASY | T_LONG | T_INDR, ctasg20v },
 	{ SU_EASY | T_CHAR | T_INDR, SU_EASY | T_CHAR | T_INDR, ctasg20 },
 	{ SU_EASY | T_INT | T_INDR, SU_EASY | T_INT | T_INDR, ctasg20 },
 	{ SU_EASY | T_LONG | T_INDR, SU_EASY | T_LONG | T_INDR, ctasg20 },
+	{ SU_EASY | T_ANY | T_INDR, SU_EASY | T_ANY, ctasg05v },
+	{ SU_EASY | T_ANY | T_INDR, SU_EASY | T_LONG, ctasg05v },
+	{ SU_EASY | T_LONG | T_INDR, SU_EASY | T_ANY, ctasg05v },
+	{ SU_EASY | T_LONG | T_INDR, SU_EASY | T_LONG, ctasg05v },
 	{ SU_EASY | T_ANY | T_INDR, SU_EASY | T_ANY, ctasg05 },
 	{ SU_EASY | T_ANY | T_INDR, SU_EASY | T_LONG, ctasg05 },
 	{ SU_EASY | T_LONG | T_INDR, SU_EASY | T_ANY, ctasg05 },
 	{ SU_EASY | T_LONG | T_INDR, SU_EASY | T_LONG, ctasg05 },
+	{ SU_ANY | T_INT | T_INDR, SU_ANY | T_ANY, ctasg23v },
+	{ SU_ANY | T_LONG | T_INDR, SU_ANY | T_LONG, ctasg23v },
+	{ SU_ANY | T_ANY | T_INDR, SU_ANY | T_ANY, ctasg23c },
+	{ SU_ANY | T_ANY | T_INDR, SU_ANY | T_LONG, ctasg23c },
+	/*
+	 * -R: the two rows below push the value and pop it into memory through
+	 * an address register.  OMEGA.PRG stores that way twice and both are
+	 * above 0x2f3e0; the game code never does, so the -R rows go first and
+	 * their own gate leaves these to the library.
+	 */
 	{ SU_ANY | T_INT | T_INDR, SU_ANY | T_ANY, ctasg23 },
 	{ SU_ANY | T_LONG | T_INDR, SU_ANY | T_LONG, ctasg23 },
 	{ SU_ANY | T_ANY | T_INDR, SU_ANY | T_ANY, ctasg06 },
@@ -540,11 +804,60 @@ static char const ctbop04[] = {
 	0
 };
 
+/*
+ * -K: comparing a computed value against an immediate is cmpi, not cmp with an
+ * immediate source.  Both encodings are four bytes and mean the same thing;
+ * OMEGA.PRG has 764 of the cmp form and 136 of the cmpi, and the two coexist
+ * inside one function -- parser_find_token has eight and two.  The cmp ones
+ * there are -E's promoted char loads and the compare chain c168 never sees,
+ * outswitch writing "cmp" itself; the cmpi ones are a value already sitting in
+ * CR, from an assignment expression at 0x2d4ba and from an and at 0x2d4e0.
+ * That is this row, the one that compiles the left operand and then compares.
+ */
+static char const ctbop05i[] = {
+	LEFT, 0,
+	'c', 'm', 'p', 'i', TLEFT, ' ', RADDR, ',', CR, '\n',
+	0
+};
+
+const char *const ct_relimm = ctbop05i;
+
 static char const ctbop05[] = {
 	LEFT, 0,
 	OP, TLEFT, ' ', RADDR, ',', CR, '\n',
 	0
 };
+
+/*
+ * -v: compare two chars as bytes.  ctbop05 wants the right addressable, and an
+ * indirection through a pointer variable is not -- sucomp bumps it to SU_EASY,
+ * which is why the { SU_ANY | T_CHAR, SU_ADDR | T_CHAR } row above cannot be
+ * reached and the generic ctbop06 loads both operands into registers instead.
+ * This is ctrel02's shape with the left evaluated first, so the pointer is
+ * materialised with S_INDR the way every other T_INDR row does it.
+ */
+/*
+ * -E: the newer cluster promotes a char to an int before comparing it with a
+ * constant, where the older one compares the byte in place.  The split is
+ * total: OMEGA.PRG has 25 cmpi.b #imm,(An) and every one is at 0x2f3e0 or
+ * above, against 69 moveb / extw / cmpw #imm and every one below it.
+ */
+static char const ctrelcv[] = {
+	LEFT, 0,
+	OP, TRIGHT, ' ', RADDR, ',', CR, '\n',
+	0
+};
+
+const char *const ct_relprom = ctrelcv;
+
+static char const ctrelc[] = {
+	LEFT, 0,
+	RIGHT, S_INDR,
+	OP, TLEFT, ' ', ROFFSET, '(', CAR, ')', ',', CR, '\n',
+	0
+};
+
+const char *const ct_relchar = ctrelc;
 
 static char const ctbop06[] = {
 	LEFT, 0,
@@ -554,6 +867,109 @@ static char const ctbop06[] = {
 	OP, TEITHER, ' ', NR, ',', CR, '\n',
 	0
 };
+
+/*
+ * -q: the same skeleton with the two operands evaluated in the other order.
+ * The original's revision computes the right before the left, which is what
+ * puts a constant left operand after the right's own code rather than before
+ * it.  The registers do not move: the right still goes to NR and the left to
+ * CR, and both extends stay where they were relative to the operand they
+ * widen.
+ */
+/*
+ * -P: a memory operand that has to be promoted before an arithmetic op does
+ * not take a compiler temporary -- it is loaded in place into the scratch
+ * register, the same one -S uses for a shift count, and promoted there.
+ *
+ * add, sub, and and or all route to FR_ADD, so one row there covers the four
+ * of them; xor is the only operator with a table of its own and needs the
+ * row repeated in fr_xor.
+ *
+ * The split is arithmetic against comparison, not one register against
+ * another.  Over the whole text, a promoted memory operand feeding add, sub
+ * or and is in d3 at 92 sites (48 of them the byte-to-word form this row
+ * renders) and in a compiler temporary at 3, one of which is in the library
+ * cluster; feeding cmp it is in d1 at 79 sites and in d3 at none.  So the
+ * -E rows, which are the compare side of the same question, are right to
+ * keep using an ordinary register.
+ */
+static char const ctbop06s[] = {
+	LEFT, 0,
+	MOV, TRIGHT, ' ', RADDR, ',', SCR, '\n',
+	EXTW, ' ', SCR, '\n',
+	OP, TEITHER, ' ', SCR, ',', CR, '\n',
+	0
+};
+const char *const ct_bopscr = ctbop06s;
+
+static char const ctbop06v[] = {
+	RIGHT, S_NEXT | S_CVT,
+	LEFT, 0,
+	EXLR,
+	EXRLN,
+	OP, TEITHER, ' ', NR, ',', CR, '\n',
+	0
+};
+
+const char *const ct_bopright = ctbop06v;
+
+/*
+ * -q with two hard operands.  ctbop07 pushes the right operand and adds it
+ * back off the stack, and OMEGA.PRG has no such instruction: 206 register to
+ * register binops below 0x2f3e0, seven above, and not one add.l (sp)+,Dn
+ * anywhere.  The right operand is moved to NR instead.
+ *
+ * The move has to be written out rather than asked for with S_NEXT, because
+ * S_NEXT adopts whatever register the sub-tree used and a call leaves its
+ * result in CR -- LEFT would then overwrite it.
+ */
+static char const ctbop06c[] = {
+	RIGHT, 0,
+	MOVL, ' ', CR, ',', NR, '\n',
+	LEFT, 0,
+	EXRLN,
+	OP, TEITHER, ' ', NR, ',', CR, '\n',
+	0
+};
+
+const char *const ct_bopreg = ctbop06c;
+
+/*
+ * -X: the same register form for a word compare whose right operand is a
+ * call.  The rows above cover the long case; this is its word twin, which
+ * had none, so a word relational against a call fell through to ctbop09 and
+ * parked the result on the stack instead.  Over the whole text the register
+ * shape -- jsr, move.l d0,d1, move.w mem,d0, cmp.w d1,d0 -- stands at nine
+ * sites, every one below 0x2f3e0, and the stack shape it replaces at none:
+ * there is exactly one cmp.w (sp)+,d0 in the image and it is at 0x2fee0, in
+ * the library.  Gated on the call because that is what all nine are; a row
+ * broad enough to take any hard right operand would displace ctbop09v.
+ */
+static char const ctbop06w[] = {
+	RIGHT, 0,
+	MOVL, ' ', CR, ',', NR, '\n',
+	LEFT, 0,
+	EXRLN,
+	OP, TEITHER, ' ', NR, ',', CR, '\n',
+	0
+};
+const char *const ct_bopcall = ctbop06w;
+
+/*
+ * -p with -q: &t[i].  The left operand is a lea, and the original adds its
+ * address register to the index rather than copying it into a data register
+ * and adding the index to that -- so the right operand is the accumulator
+ * here, and the widening applies to it, after the lea.
+ */
+static char const ctbop06a[] = {
+	RIGHT, 0,
+	LEFT, S_NEXT | S_AOK,
+	EXTL, ' ', CR, '\n',
+	OP, TEITHER, ' ', NR, ',', CR, '\n',
+	0
+};
+
+const char *const ct_bopaddr = ctbop06a;
 
 static char const ctbop07[] = {
 	RIGHT, 0,
@@ -579,6 +995,25 @@ static char const ctbop09[] = {
 	0
 };
 
+/*
+ * -v: a binop whose two operands are both hard, two calls for instance.
+ * ctbop09 above pushes the right operand at its own width and evaluates the
+ * left into the register, so the compare pops.  Origin's revision does the
+ * opposite: the left first, spilled long, then the right, which is moved aside
+ * so the left can come back into the compare's own register.
+ */
+static char const ctbop09v[] = {
+	LEFT, 0,
+	MOVL, ' ', CR, ',', PSH, '\n',
+	RIGHT, 0,
+	MOVL, ' ', CR, ',', NR, '\n',
+	MOVL, ' ', POP, ',', CR, '\n',
+	OP, ' ', NR, ',', CR, '\n',
+	0
+};
+
+const char *const ct_bophard = ctbop09v;
+
 static char const ctbop12[] = {
 	RIGHT, S_STACK,
 	LEFT, S_STACK,
@@ -586,7 +1021,74 @@ static char const ctbop12[] = {
 	POP8, 0
 };
 
+/*
+ * -z: the long helpers hand their result back through the caller's own
+ * argument slot rather than in a register, so the first four bytes come off
+ * the stack as the value and only the other four are discarded.  That is what
+ * 0x30a82 and 0x30b4e do -- they write into 8(a6) and 12(a6) and restore every
+ * register they touched.
+ */
+static char const ctbop12v[] = {
+	LEFT, 0,
+	RIGHT, S_NEXT,
+	MOVL, ' ', CR, ',', PSH, '\n',
+	MOVL, ' ', NR, ',', CR, '\n',
+	MOVL, ' ', CR, ',', PSH, '\n',
+	JSR, ' ', OPCALL, '\n',
+	MOVL, ' ', POP, ',', CR, '\n',
+	POP4, 0
+};
+
+/*
+ * -z: the same, for the multiply helpers only, which discard one argument
+ * slot themselves.  0x30af4 and 0x30b4e both end
+ *
+ *		unlk %fp / movel %sp@+,%sp@ / tstl %sp@(4) / rts
+ *
+ * writing the return address over the first slot, so the caller's own
+ * movel (sp)+ balances the stack and there is nothing left to throw away.
+ * The divide helper at 0x30a82 has a plain rts and keeps the POP4: after it
+ * the original discards four bytes at all five of its sites, and after the
+ * multiply helpers at none of its twenty-two.
+ */
+/*
+ * -z with a constant right operand: the left is pushed before the constant is
+ * materialised, and both go through the same register.  Of the 30 calls to
+ * the long multiply in OMEGA.PRG, 22 have `move.l #imm,d0' immediately before
+ * the second push and four more materialise into d1 or d2 under pressure.
+ * The rest have a right operand that is real work -- a masked load in
+ * sndplay.c -- and those keep ctbop12m below, which evaluates it into the
+ * next register before either push.  A constant needs no such register.
+ */
+static char const ctbop12k[] = {
+	LEFT, 0,
+	MOVL, ' ', CR, ',', PSH, '\n',
+	RIGHT, 0,
+	MOVL, ' ', CR, ',', PSH, '\n',
+	JSR, ' ', OPCALL, '\n',
+	MOVL, ' ', POP, ',', CR, '\n',
+	0
+};
+
+const char *const ct_helpmulk = ctbop12k;
+
+static char const ctbop12m[] = {
+	LEFT, 0,
+	RIGHT, S_NEXT,
+	MOVL, ' ', CR, ',', PSH, '\n',
+	MOVL, ' ', NR, ',', CR, '\n',
+	MOVL, ' ', CR, ',', PSH, '\n',
+	JSR, ' ', OPCALL, '\n',
+	MOVL, ' ', POP, ',', CR, '\n',
+	0
+};
+
+const char *const ct_helpmul = ctbop12m;
+
+const char *const ct_helpslot = ctbop12v;
+
 static struct skeleton const fr_add[] = {
+	{ SU_ANY | T_ANY, SU_ADDR | T_CHAR, ctbop06s },
 	{ SU_ANY | T_CHAR, SU_ZERO | T_ANY, ctbop00 },
 	{ SU_ANY | T_INT, SU_ZERO | T_ANY, ctbop01 },
 	{ SU_ANY | T_LONG, SU_ZERO | T_ANY, ctbop01 },
@@ -597,10 +1099,19 @@ static struct skeleton const fr_add[] = {
 	{ SU_ADDR | T_UNSN, SU_ANY | T_LONG, ctbop04 },
 	{ SU_ANY | T_LONG, SU_CONST | T_INT, ctbop05 },
 	{ SU_ANY | T_LONG, SU_ADDR | T_LONG, ctbop05 },
+	{ SU_ANY | T_ANY, SU_EASY | T_ANY, ctbop06a },
+	{ SU_ANY | T_ANY, SU_EASY | T_LONG, ctbop06a },
+	{ SU_ANY | T_LONG, SU_EASY | T_ANY, ctbop06a },
+	{ SU_ANY | T_LONG, SU_EASY | T_LONG, ctbop06a },
+	{ SU_ANY | T_ANY, SU_EASY | T_ANY, ctbop06v },
+	{ SU_ANY | T_ANY, SU_EASY | T_LONG, ctbop06v },
+	{ SU_ANY | T_LONG, SU_EASY | T_ANY, ctbop06v },
+	{ SU_ANY | T_LONG, SU_EASY | T_LONG, ctbop06v },
 	{ SU_ANY | T_ANY, SU_EASY | T_ANY, ctbop06 },
 	{ SU_ANY | T_ANY, SU_EASY | T_LONG, ctbop06 },
 	{ SU_ANY | T_LONG, SU_EASY | T_ANY, ctbop06 },
 	{ SU_ANY | T_LONG, SU_EASY | T_LONG, ctbop06 },
+	{ SU_ANY | T_LONG, SU_ANY | T_ANY, ctbop06c },
 	{ SU_ANY | T_LONG, SU_ANY | T_ANY, ctbop07 },
 	{ SU_ANY | T_ANY, SU_ANY | T_LONG, ctbop08 },
 	{ SU_ANY | T_LONG, SU_ANY | T_LONG, ctbop08 },
@@ -646,6 +1157,7 @@ static char const ct71r[] = {
 };
 
 static struct skeleton const fr_xor[] = {
+	{ SU_ANY | T_ANY, SU_ADDR | T_CHAR, ctbop06s },
 	{ SU_ANY | T_ANY, SU_EASY | T_ANY, ctbop06 },
 	{ SU_ANY | T_ANY, SU_EASY | T_LONG, ctbop06 },
 	{ SU_ANY | T_LONG, SU_EASY | T_ANY, ctbop06 },
@@ -673,11 +1185,32 @@ static char const ctshf02[] = {
 	0
 };
 
+/*
+ * -S: a variable shift count that is a plain operand goes in d3, not in the
+ * next free register.  Every dynamic shift in OMEGA.PRG whose count is loaded
+ * straight from memory takes d3 -- twelve of them, with the shifted value in
+ * d0, d1, d4, d5 and d6 -- so the count's register does not follow the rest of
+ * the allocation.  A count that is itself computed stays where its own code
+ * left it, which is what the ctshf02 rows below still do.
+ */
+static char const ctshf03[] = {
+	LEFT, 0,
+	MOV, TRIGHT, ' ', RADDR, ',', SCR, '\n',
+	OP, TLEFTL, ' ', SCR, ',', CR, '\n',
+	0
+};
+
+const char *const ct_shftcnt = ctshf03;
+
 static struct skeleton const fr_shft[] = {
 	{ SU_ANY | T_ANY, SU_ZERO | T_ANY, ctshft00 },
 	{ SU_ANY | T_LONG, SU_ZERO | T_ANY, ctshft00 },
 	{ SU_ANY | T_ANY, SU_SMALL | T_INT, ctshf01 },
 	{ SU_ANY | T_LONG, SU_SMALL | T_INT, ctshf01 },
+	{ SU_ANY | T_ANY, SU_ADDR | T_ANY, ctshf03 },
+	{ SU_ANY | T_ANY, SU_ADDR | T_LONG, ctshf03 },
+	{ SU_ANY | T_LONG, SU_ADDR | T_ANY, ctshf03 },
+	{ SU_ANY | T_LONG, SU_ADDR | T_LONG, ctshf03 },
 	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctshf02 },
 	{ SU_ANY | T_ANY, SU_ANY | T_LONG, ctshf02 },
 	{ SU_ANY | T_LONG, SU_ANY | T_ANY, ctshf02 },
@@ -745,9 +1278,21 @@ static struct skeleton const fr_mult[] = {
 	{ SU_ANY | T_ANY, SU_EASY | T_INT | T_INDR, ctmul02 },
 	{ SU_ANY | T_ANY, SU_EASY | T_ANY, ctmul03 },
 	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctmul04 },
+	/*
+	 * -z: the helper row goes above ctmul05..07, which all end in POP8.
+	 * OMEGA.PRG calls the long multiply 30 times and every one of the 30
+	 * is followed by move.l (sp)+,Dn -- the slot return -- and none by
+	 * addq.l #8,sp, so those three rows are never what the original used.
+	 * Below them the helper was unreachable whenever either operand was a
+	 * small literal, since a constant matches SU_CONST and SU_ANY alike.
+	 * Its own gate still keeps it out of the way when -z is off.
+	 */
+	{ SU_ANY | T_LONG, SU_ANY | T_LONG, ctbop12k },
+	{ SU_ANY | T_LONG, SU_ANY | T_LONG, ctbop12m },
 	{ SU_ANY | T_LONG, SU_CONST | T_INT, ctmul05 },
 	{ SU_ANY | T_LONG, SU_ANY | T_ANY, ctmul06 },
 	{ SU_ANY | T_ANY, SU_ANY | T_LONG, ctmul07 },
+	{ SU_ANY | T_LONG, SU_ANY | T_LONG, ctbop12v },
 	{ SU_ANY | T_LONG, SU_ANY | T_LONG, ctbop12 },
 	{ SU_ANY | T_FLOAT, SU_ANY | T_FLOAT, ctbop12 },
 	{ 0, 0, NULL }
@@ -855,6 +1400,7 @@ static struct skeleton const fr_div[] = {
 	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctdiv09 },
 	{ SU_ANY | T_LONG, SU_ANY | T_ANY, ctdiv10 },
 	{ SU_ANY | T_ANY, SU_ANY | T_LONG, ctmul07 },
+	{ SU_ANY | T_LONG, SU_ANY | T_LONG, ctbop12v },
 	{ SU_ANY | T_LONG, SU_ANY | T_LONG, ctbop12 },
 	{ SU_ANY | T_FLOAT, SU_ANY | T_FLOAT, ctbop12 },
 	{ 0, 0, NULL }
@@ -902,6 +1448,7 @@ static struct skeleton const fr_ldiv[] = {
 	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctdiv09 },
 	{ SU_ANY | T_LONG, SU_ANY | T_ANY, ctmul06 },
 	{ SU_ANY | T_ANY, SU_ANY | T_LONG, ctmul07 },
+	{ SU_ANY | T_LONG, SU_ANY | T_LONG, ctbop12v },
 	{ SU_ANY | T_LONG, SU_ANY | T_LONG, ctbop12 },
 	{ SU_ANY | T_FLOAT, SU_ANY | T_FLOAT, ctbop12 },
 	{ 0, 0, NULL }
@@ -1289,6 +1836,25 @@ static char const cteop04[] = {
 	0
 };
 
+/*
+ * -U: the same compound assignment to an indexed destination, but with the
+ * right operand kept in NR instead of spilled to the stack.  OMEGA.PRG has
+ * no <op>.w (sp)+,Dn anywhere in its 199568 bytes of text -- or, and, add
+ * and sub all scan to zero -- so the stack form below is the kit's, not
+ * Origin's.  The char destination is promoted before the op, which is what
+ * makes the operation a word.
+ */
+static char const cteop05r[] = {
+	RIGHT, S_NEXT,
+	LEFT, S_INDR,
+	MOV, TLEFT, ' ', LOFFSET, '(', CAR, ')', ',', CR, '\n',
+	EXTW, ' ', CR, '\n',
+	OP, ' ', NR, ',', CR, '\n',
+	MOV, TLEFT, ' ', CR, ',', LOFFSET, '(', CAR, ')', '\n',
+	0
+};
+const char *const ct_eqopreg = cteop05r;
+
 static char const cteop05[] = {
 	RIGHT, S_STACK,
 	LEFT, S_INDR,
@@ -1337,7 +1903,31 @@ static char const cteop10[] = {
 	0
 };
 
+/*
+ * -u with -p: t[i].m += x, a load, an operate and a store rather than a
+ * read-modify-write on memory.  The destination address is compiled twice,
+ * as the original compiles it, with the scaled index in CR's register for
+ * the load and in NR's for the store -- the pairing the two existing -p
+ * indexed arms use one each.
+ */
+static char const cteop10v[] = {
+	LEFT, S_INDR,
+	MOV, TLEFT, ' ', LADDR, ',', CR, '\n',
+	RIGHT, S_NEXT,
+	EXRLN,
+	OP, TLEFT, ' ', NR, ',', CR, '\n',
+	LEFT, S_INDR | S_NEXT,
+	MOV, TLEFT, ' ', CR, ',', LADDR, '\n',
+	0
+};
+
+const char *const ct_eqidx = cteop10v;
+
 static struct skeleton const fe_eqop[] = {
+	{ SU_ADDR | T_ANY, SU_ZERO | T_ANY, ctasg09v },
+	{ SU_ANY | T_LONG, SU_ZERO | T_ANY, ctasg09v },
+	{ SU_ADDR | T_ANY, SU_CONST | T_INT, ctasg09v },
+	{ SU_ADDR | T_LONG, SU_CONST | T_INT, ctasg09v },
 	{ SU_ADDR | T_ANY, SU_ZERO | T_ANY, ctasg09 },
 	{ SU_ANY | T_LONG, SU_ZERO | T_ANY, ctasg09 },
 	{ SU_ADDR | T_ANY, SU_CONST | T_INT, ctasg09 },
@@ -1363,6 +1953,7 @@ static struct skeleton const fe_eqop[] = {
 	{ SU_ADDR | T_ANY, SU_ANY | T_ANY, cteop04 },
 	{ SU_EASY | T_INT | T_INDR, SU_EASY | T_ANY, ctasg05 },
 	{ SU_ANY | T_INT | T_INDR, SU_ANY | T_ANY, ctasg06 },
+	{ SU_ANY | T_CHAR | T_INDR, SU_ANY | T_ANY, cteop05r },
 	{ SU_ANY | T_ANY | T_INDR, SU_ANY | T_ANY, cteop05 },
 	{ SU_REG | T_LONG, SU_ADDR | T_UNSN, cteop06 },
 	{ SU_REG | T_LONG, SU_ADDR | T_ANY, cteop07 },
@@ -1372,6 +1963,7 @@ static struct skeleton const fe_eqop[] = {
 	{ SU_EASY | T_LONG | T_INDR, SU_EASY | T_LONG, ctasg05 },
 	{ SU_ANY | T_LONG | T_INDR, SU_ANY | T_LONG, cteop08 },
 	{ SU_ANY | T_LONG | T_INDR, SU_ADDR | T_ANY, cteop09 },
+	{ SU_ANY | T_LONG | T_INDR, SU_ANY | T_ANY, cteop10v },
 	{ SU_ANY | T_LONG | T_INDR, SU_ANY | T_ANY, cteop10 },
 	{ 0, 0, NULL }
 };
@@ -1742,6 +2334,20 @@ static char const ctitl02[] = {
 	0
 };
 
+/*
+ * -y: a UWORD widened to a ULONG.  ctitl02 above clears the long and moves the
+ * word into it; Origin's revision loads the word and masks the high half off.
+ * The mask is spelt out as literal characters -- the skeleton language has no
+ * and, and anything below 128 goes straight to the output.
+ */
+static char const ctitl02v[] = {
+	MOV, TLEFT, ' ', LADDR, ',', CR, '\n',
+	'a', 'n', 'd', '.', 'l', ' ', '#', '6', '5', '5', '3', '5', ',', CR, '\n',
+	0
+};
+
+const char *const ct_itlmask = ctitl02v;
+
 static char const ctitl03[] = {
 	MOVL, ' ', LADDR, ',', CR, '\n',
 	0
@@ -1755,6 +2361,7 @@ static char const ctitl04[] = {
 
 static struct skeleton const fr_itl[] = {
 	{ SU_ZERO | T_ANY, SU_ANY | T_ANY, ctitl01 },
+	{ SU_ADDR | T_UNSN, SU_ANY | T_ANY, ctitl02v },
 	{ SU_ADDR | T_UNSN, SU_ANY | T_ANY, ctitl02 },
 	{ SU_CONST | T_INT, SU_ANY | T_ANY, ctitl03 },
 	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctitl04 },
@@ -1859,6 +2466,23 @@ static char const ctrel01[] = {
 	0
 };
 
+/*
+ * -M against zero.  ctrel01 above compiles the operand for its condition codes
+ * and branches on whatever they left -- for --count that is the subq's own
+ * flags.  The newer cluster reloads the value and tests it instead, but only
+ * for an ordered comparison: of the addq/subq on memory below 0x2f3e0, all 19
+ * followed by an ordered branch reload and test, and the only two that trust
+ * the flags are followed by beq or bne.  No crossover either way, which fits --
+ * subq sets Z correctly, so equality is safe on its flags and ordering is not.
+ */
+static char const ctrel01v[] = {
+	LEFT, 0,
+	't', 's', 't', TLEFT, ' ', CR, '\n',
+	0
+};
+
+const char *const ct_relzero = ctrel01v;
+
 static char const ctrel02[] = {
 	RIGHT, S_INDR,
 	OP, TRIGHT, ' ', ROFFSET, '(', CAR, ')', ',', LADDR, '\n',
@@ -1894,24 +2518,69 @@ static char const ct72p[] = {
 	POP8, 0
 };
 
+/*
+ * -E: a char compared against zero is promoted and compared as an int, where
+ * ctasg07's tst.b would test the byte in memory.  OMEGA.PRG has 65 sites of
+ * ext.w Dn followed by cmp.w #0,Dn and not one above 0x2f3e0; the branch after
+ * them is an equality 37 times and an ordered one 22, so this is not the
+ * ordered-only rule -M carries.
+ */
+static char const ctrelzc[] = {
+	LEFT, 0,
+	OP, TRIGHT, ' ', RADDR, ',', CR, '\n',
+	0
+};
+
+const char *const ct_relzchar = ctrelzc;
+
 static struct skeleton const fc_rel[] = {
+	{ SU_ADDR | T_CHAR, SU_ZERO | T_ANY, ctrelzc },
 	{ SU_CONST | T_INT, SU_ZERO | T_ANY, ctshft00 },
 	{ SU_CONST | T_INT, SU_CONST | T_INT, ctbop05 },
 	{ SU_AREG | T_LONG, SU_ZERO | T_ANY, ctlod03 },
 	{ SU_ADDR | T_ANY, SU_ZERO | T_ANY, ctasg07 },
 	{ SU_ADDR | T_LONG, SU_ZERO | T_ANY, ctasg07 },
 	{ SU_ADDR | T_FLOAT, SU_ZERO | T_ANY, ctasg07 },
+	/*
+	 * -E: a char reached through a computed address and tested against zero
+	 * is loaded and promoted, not tested in place.  The ctrelzc row further
+	 * down covers the addressable case; this is the same rule where the
+	 * address had to be worked out first, as tab[*s & 0x7f] at 0x2d3b4 is.
+	 */
+	{ SU_ANY | T_CHAR | T_INDR, SU_ZERO | T_ANY, ctrelzc },
 	{ SU_ANY | T_ANY | T_INDR, SU_ZERO | T_ANY, ctasg08 },
 	{ SU_ANY | T_LONG | T_INDR, SU_ZERO | T_ANY, ctasg08 },
 	{ SU_ANY | T_FLOAT | T_INDR, SU_ZERO | T_ANY, ctasg08 },
+	{ SU_ANY | T_ANY, SU_ZERO | T_ANY, ctrel01v },
+	{ SU_ANY | T_LONG, SU_ZERO | T_ANY, ctrel01v },
 	{ SU_ANY | T_ANY, SU_ZERO | T_ANY, ctrel01 },
 	{ SU_ANY | T_LONG, SU_ZERO | T_ANY, ctrel01 },
 	{ SU_ANY | T_FLOAT, SU_ZERO | T_ANY, ctrel01 },
+	{ SU_ADDR | T_LONG, SU_ADDR | T_LONG, ctasg09l },
+	{ SU_ADDR | T_ANY, SU_ADDR | T_LONG, ctasg09l },
+	/*
+	 * -E: an addressable char against a non-zero constant is loaded and
+	 * promoted, the same rule the zero rows above and the T_INDR row below
+	 * already carry -- this is the plain memory operand, which had no row.
+	 * Over the whole text the promoted form appears 140 times, every one of
+	 * them below 0x2f3e0, spread over frame (54), d(An) (45) and absolute
+	 * (41) operands, so the kind of operand does not decide it.  The byte
+	 * compare in place survives at two sites in game code and both compare
+	 * against -1, a char-typed constant that T_INT does not match.
+	 */
+	{ SU_ADDR | T_CHAR, SU_CONST | T_INT, ctrelcv },
 	{ SU_ADDR | T_ANY, SU_CONST | T_INT, ctasg09 },
 	{ SU_ADDR | T_LONG, SU_CONST | T_INT, ctasg09 },
 	{ SU_ANY | T_LONG | T_INDR, SU_CONST | T_INT, ctasg19 },
+	{ SU_ANY | T_ANY | T_INDR, SU_CONST | T_INT, ctrelcv },
 	{ SU_ANY | T_ANY | T_INDR, SU_CONST | T_INT, ctasg19 },
 	{ SU_AREG | T_LONG, SU_ADDR | T_INT, ctasg22 },
+	{ SU_REG | T_CHAR, SU_ADDR | T_CHAR, ctrelrv },
+	{ SU_REG | T_INT, SU_ADDR | T_INT, ctrelrv },
+	{ SU_REG | T_LONG, SU_ADDR | T_LONG, ctrelrv },
+	{ SU_REG | T_CHAR, SU_ADDR | T_CHAR, ctrelmv },
+	{ SU_REG | T_INT, SU_ADDR | T_INT, ctrelmv },
+	{ SU_REG | T_LONG, SU_ADDR | T_LONG, ctrelmv },
 	{ SU_REG | T_CHAR, SU_ADDR | T_CHAR, ctasg09 },
 	{ SU_REG | T_INT, SU_ADDR | T_INT, ctasg09 },
 	{ SU_REG | T_LONG, SU_ADDR | T_LONG, ctasg09 },
@@ -1922,6 +2591,7 @@ static struct skeleton const fc_rel[] = {
 	{ SU_REG | T_INT, SU_EASY | T_ANY, ctrel03 },
 	{ SU_REG | T_LONG, SU_EASY | T_LONG, ctrel03 },
 	{ SU_REG | T_LONG, SU_EASY | T_ANY, ctrel03 },
+	{ SU_ANY | T_INT, SU_ADDR | T_INT, ctbop05i },
 	{ SU_ANY | T_INT, SU_ADDR | T_INT, ctbop05 },
 	{ SU_ANY | T_CHAR, SU_ADDR | T_CHAR, ctbop05 },
 	{ SU_ANY | T_LONG, SU_ADDR | T_LONG, ctbop05 },
@@ -1929,13 +2599,26 @@ static struct skeleton const fc_rel[] = {
 	{ SU_ANY | T_CHAR, SU_ADDR | T_INT, ctbop02 },
 	{ SU_ANY | T_LONG, SU_ADDR | T_UNSN, ct66p },
 	{ SU_ANY | T_LONG, SU_ADDR | T_INT, ctrel05 },
+	{ SU_ANY | T_CHAR, SU_ANY | T_CHAR | T_INDR, ctrelc },
 	{ SU_ANY | T_ANY, SU_EASY | T_ANY, ctbop06 },
 	{ SU_ANY | T_ANY, SU_EASY | T_LONG, ctbop06 },
 	{ SU_ANY | T_LONG, SU_EASY | T_ANY, ctbop06 },
 	{ SU_ANY | T_LONG, SU_EASY | T_LONG, ctbop06 },
+	/*
+	 * -q: two hard operands in a relational, the same row the binop table
+	 * already carries above its own ctbop07.  ctbop07 stacks the right
+	 * operand and compares off the stack; OMEGA.PRG does that once in the
+	 * whole image, a word compare in doprnt above 0x2f3e0, and never with a
+	 * long.  The register form -- jsr, move.l d0,d1, load, cmp.l d1,d0 --
+	 * appears twelve times, 0x2cfd6 among them.
+	 */
+	{ SU_ANY | T_LONG, SU_ANY | T_LONG, ctbop06c },
+	{ SU_ANY | T_LONG, SU_ANY | T_ANY, ctbop06c },
 	{ SU_ANY | T_LONG, SU_ANY | T_ANY, ctbop07 },
 	{ SU_ANY | T_ANY, SU_ANY | T_LONG, ctbop08 },
 	{ SU_ANY | T_LONG, SU_ANY | T_LONG, ctbop08 },
+	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctbop06w },
+	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctbop09v },
 	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctbop09 },
 	{ SU_ANY | T_FLOAT, SU_ANY | T_FLOAT, ct72p },
 	{ 0, 0, NULL }

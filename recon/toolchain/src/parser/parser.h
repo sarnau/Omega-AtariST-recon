@@ -239,6 +239,10 @@ extern short predecl;					/* value previous to sizeof */
 extern short tdflag;					/* declaration is a typedef proto */
 extern struct symbol *tdp; 			/* points to typedef prototype */
 extern short localsize;				/* length of local variables */
+extern short cflag;					/* -c: a char local takes one byte */
+extern short tflag2;					/* -T: Origin's word-offset jump table */
+extern char swfunc[SSIZE];			/* the function outswitch is inside */
+extern short zflag;					/* -Z: the zero case of a switch chain compares */
 extern short naregs;					/* keeps track of ptr registers alloc'd */
 extern short ndregs;					/* keep track of data registers alloc'd */
 extern short boffset;					/* current bit offset in structure */

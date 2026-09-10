@@ -4,31 +4,24 @@
  * One module: 0x30156 reaches 0x3011c, 0x30676 and 0x30700 with bsr, and calls
  * itself the same way.  It ends at 0x307a2, where cmd2.c begins.
  *
- * NOT YET EXACT, and so not in OMEGA_OBJS.  All four functions are here and
- * 1664 of the module's 1668 bytes come out right; two things remain, both of
- * them compiler behaviour rather than missing source:
+ * Byte-identical: all 1670 bytes.  Two things had to be settled to get here,
+ * and both are recorded in OMEGA.md:
  *
- *   1. putlnum's `base = value % (LONG) base` compiles to a 32/16 divs.w where
- *      the original calls the long-remainder helper.  Four explanations were
- *      tried and each disproved by direct test: it is not `unsigned` handling
- *      (that is correct, and the corpus confirms it), not smatch.c's
- *      `op == ASSIGN` conversion strip (disabling it entirely changes nothing),
- *      not canon.c's LONG2I narrowing of a long divide assigned to an int
- *      (that guard needs LDIV/LMOD and never fires here), and no source
- *      formulation avoids it -- explicit (WORD), (UWORD) and (ULONG) casts,
- *      `v - v / b * b`, `(0L + b)` and `(b * 1L)` all fold the same.
+ *   1. putlnum's `base = value % (LONG) base` came out as a 32/16 divs.w
+ *      where the original calls the long-remainder helper.  The cause is
+ *      canon.c's ASSIGN/LONG2I rule, which narrows a long divide assigned to
+ *      an int back to a word divide because `divs` does exactly that.  It is
+ *      the assignment that triggers it, not the divide: the same expression
+ *      returned as a LONG already gives lrem.  It now sits behind c168's -w,
+ *      off by default, which is what this module needs.
  *
- *      What it comes down to is the skeleton table.  canon turns the MOD into
- *      LMOD, and skelmatch maps an unsigned type to its base type before
- *      comparing, so a UWORD divisor satisfies T_ANY and the row
- *      `{ SU_ANY | T_LONG, SU_EASY | T_ANY, ctdiv07 }` of fr_div matches and
- *      emits the word divide.  Making the original's choice would mean changing
- *      that table, which is a bigger step than a flag and wants the corpus run
- *      either side of it.
- *
- *   2. One `bra` short, somewhere around instruction 390 of 511.
- *
- * Everything else lines up instruction for instruction.
+ *   2. The parsetab escape below jumps to the end of the switch, not out of
+ *      the enclosing while (1).  `break` there lands on the loop exit and
+ *      `continue` on the loop's continue label -- each two or six bytes wide
+ *      of the mark.  Only a goto to a label placed after the switch, which
+ *      then falls into the loop's own break, gives the original's target.
+ *      The duplicate `bra` that precedes the switch dispatch is kept by
+ *      gating optimize's samebra pass on -x.
  */
 #include "portab.h"
 
@@ -110,7 +103,7 @@ BYTE *parsetab;
 				if ((n = fmtchr(parsetab, tolower(*fmt))) != 0) {
 					fmt++;
 					(*(WORD (*)()) *(&parsetab + n))(arg, width, addchar, &bp, &fmt);
-					break;
+					goto done;
 				}
 			}
 			switch (tolower(*fmt++)) {
@@ -257,6 +250,7 @@ BYTE *parsetab;
 					(*addchar)(fmt[-1]);
 				break;
 			}
+			done:
 			break;
 			}
 		} else {

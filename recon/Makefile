@@ -29,7 +29,9 @@ ASFLAGS =
 # and cmd3 do not.  -s says "this module has none".  The corpus is compiled
 # without it and so keeps the kit's behaviour of always reserving one.
 S       =
-CFLAGS  = $(S)
+# CP: flags for c068 alone; S goes to both it and c168.
+CP      =
+CFLAGS  = $(S) $(CP)
 CG      = -p -b -r -k
 CGFLAGS = $(S) $(CG)
 # Likewise, Origin's revision zeroed a data register with move #0 where the
@@ -141,18 +143,267 @@ verify: $(GROUND) $(OBJS) $(BUILD)/command.prg
 # shared with COMMAND.PRG; see OMEGA.md.
 OSRC   := $(CURDIR)/omega
 
-# The OMEGA modules reconstructed so far all fall in the older, slot-bearing
-# cluster, so they take the same flags: the stock toolchain plus optimize -x.
-# A newer-cluster module would need its own rule with the nine flags.
-# doprint is written but not yet exact -- see OMEGA.md and the file itself.
-OMEGA_C    = gemdos fileio string strsearch parse
+# OMEGA.PRG holds two compiler revisions.  The library modules below come from
+# the older, slot-bearing cluster and take the stock toolchain plus optimize -x.
+# sndplay.c is the first module from the newer cluster -- game code rather than
+# library -- and needs the full set of revision flags; see OMEGA.md.  The
+# boundary is visible in the binary: a scratch address register feeding a load
+# into d1 is a0 at every one of the 44 sites at 0x2f286 and below, and a1 at
+# all five from 0x2fc42 up.
+OMEGA_C    = gemdos fileio string strsearch parse doprint minmax mem \
+             isalpha isupper tolower stricmp startup
 OMEGA_CObj = $(patsubst %,$(BUILD)/%.o,$(OMEGA_C))
-OMEGA_OBJS = $(BUILD)/crunts1.o $(BUILD)/cmd2.o $(OMEGA_CObj)
+OMEGA_OBJS = $(BUILD)/crunts1.o $(BUILD)/cmd2.o $(OMEGA_CObj) \
+             $(BUILD)/sndplay.o $(BUILD)/path.o $(BUILD)/strfind.o \
+             $(BUILD)/snddo.o $(BUILD)/fsrepl.o $(BUILD)/drvavail.o $(BUILD)/fsvalid.o \
+             $(BUILD)/fsdrive.o $(BUILD)/txtres.o \
+             $(BUILD)/btxres.o $(BUILD)/parsinit.o $(BUILD)/ptokinp.o \
+             $(BUILD)/pvarset.o $(BUILD)/pcmdval.o $(BUILD)/plabelb.o \
+             $(BUILD)/pcmdsrc.o $(BUILD)/pascnum.o \
+             $(BUILD)/dlgtone.o $(BUILD)/cyberr.o $(BUILD)/pchklab.o \
+             $(BUILD)/pisvlab.o $(BUILD)/plabela.o $(BUILD)/ptokniz.o \
+             $(BUILD)/wrtsim.o $(BUILD)/savesim.o $(BUILD)/gtclear.o \
+             $(BUILD)/cpyswap.o \
+             $(BUILD)/setclip.o $(BUILD)/scrrect.o $(BUILD)/scrsave.o \
+             $(BUILD)/wrtdsn.o $(BUILD)/newsim.o $(BUILD)/rdnsyn.o \
+             $(BUILD)/ldiv.o $(BUILD)/lrem.o $(BUILD)/copyprot.o \
+             $(BUILD)/sndplay2.o
 
 $(OMEGA_CObj): CG :=
 $(OMEGA_CObj): ASFLAGS :=
 $(OMEGA_CObj): OPTR :=
 $(OMEGA_CObj): OPTX := -x
+
+# The ctype objects need three of their own: -s (no argument slot), c168 -v
+# (a relational used as a value goes through Scc) and as68 -k (the nop that
+# ends tolower and toupper).
+CTYPE_OBJ = $(BUILD)/isalpha.o $(BUILD)/isupper.o $(BUILD)/tolower.o \
+            $(BUILD)/stricmp.o
+$(CTYPE_OBJ): S := -s
+$(CTYPE_OBJ): CG := -v -i -b
+$(CTYPE_OBJ): OPTR := -r
+$(CTYPE_OBJ): ASFLAGS := -k -q
+
+# The newer-cluster modules.  Every flag here was derived against OMEGA.PRG
+# and each is off by default, so none of it reaches COMMAND.PRG or the corpus.
+$(BUILD)/sndplay.o: S := -s
+$(BUILD)/sndplay.o: CG := -p -v -i -b -k -y -z -h -C -q -u -B
+$(BUILD)/sndplay.o: OPTR := -r
+$(BUILD)/sndplay.o: OPTX := -x
+$(BUILD)/sndplay.o: ASFLAGS := -k -q
+
+# path.c wants four more of the newer-cluster flags than sndplay happens to
+# reach, and differs from it in two places that are per-module rather than
+# per-cluster: optimize keeps mvi2pea (no -x), because the original pushes a
+# string literal with pea, and as68 takes -j, because the calls to basename()
+# and haspath() are jsr in the original rather than the bsr as68 shortens to.
+$(BUILD)/path.o: S := -s
+$(BUILD)/path.o: CG := -p -v -i -b -k -y -z -h -C -q -u -B -E -F -G -H
+$(BUILD)/path.o: OPTR := -r
+$(BUILD)/path.o: OPTX :=
+$(BUILD)/path.o: ASFLAGS := -j -k -q
+
+# strfind.c is the first module above the copy protection.  It is the only one
+# so far with register variables, which is why it needed -M (a comparison's
+# destination is d0, so an operand held anywhere else moves there first) and
+# why it exposed the half-implemented -s: a frame that saves registers took the
+# argument slot as an extra pushed register whatever -s said.
+$(BUILD)/strfind.o: S := -s
+$(BUILD)/strfind.o: CG := -p -v -i -b -k -y -z -h -C -q -u -B -E -F -G -H -M
+$(BUILD)/strfind.o: OPTR := -r
+$(BUILD)/strfind.o: OPTX :=
+$(BUILD)/strfind.o: ASFLAGS := -j -k -q
+
+# snd_do_playback: the C half of the sample player, reaching sndplay2.s through
+# Supexec.  It wants optimize -x -a rather than path.c's plain mvi2pea: -x stops
+# the two constant pushes being merged, and -a puts back the half of the fold
+# the newer cluster keeps, where the operand is an address.
+$(BUILD)/snddo.o: S := -s
+$(BUILD)/snddo.o: CG := -p -v -i -b -k -y -z -h -C -q -u -B -E -F -G -H -M
+$(BUILD)/snddo.o: OPTR := -r
+$(BUILD)/snddo.o: OPTX := -x -a
+$(BUILD)/snddo.o: ASFLAGS := -j -k -q
+
+# fs_replace_filename and its forwarder, the first of the fs_ family that runs
+# from here up to path.c.  Same flags as snddo.
+$(BUILD)/pascnum.o: S := -s
+$(BUILD)/pascnum.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+$(BUILD)/pascnum.o: OPTR := -r
+$(BUILD)/pascnum.o: OPTX := -x -a
+$(BUILD)/pascnum.o: ASFLAGS := -j -k -q -r
+
+$(BUILD)/ptokniz.o: S := -s
+$(BUILD)/ptokniz.o: CP := -c
+$(BUILD)/ptokniz.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -M -S -O -R -I
+$(BUILD)/ptokniz.o: OPTR := -r
+$(BUILD)/ptokniz.o: OPTX := -x -a
+$(BUILD)/ptokniz.o: ASFLAGS := -j -k -q -r
+
+$(BUILD)/plabela.o: S := -s
+$(BUILD)/plabela.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+$(BUILD)/plabela.o: OPTR := -r
+$(BUILD)/plabela.o: OPTX := -x -a
+$(BUILD)/plabela.o: ASFLAGS := -j -k -q -r
+
+$(BUILD)/pisvlab.o: S := -s
+$(BUILD)/pisvlab.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+$(BUILD)/pisvlab.o: OPTR := -r
+$(BUILD)/pisvlab.o: OPTX := -x -a
+$(BUILD)/pisvlab.o: ASFLAGS := -j -k -q -r
+
+$(BUILD)/pchklab.o: S := -s
+$(BUILD)/pchklab.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -M -S -O -R -I
+$(BUILD)/pchklab.o: OPTR := -r
+$(BUILD)/pchklab.o: OPTX := -x -a
+$(BUILD)/pchklab.o: ASFLAGS := -j -k -q -r
+
+$(BUILD)/dlgtone.o: S := -s
+$(BUILD)/dlgtone.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -K
+$(BUILD)/dlgtone.o: OPTR := -r
+$(BUILD)/dlgtone.o: OPTX := -x -a
+$(BUILD)/dlgtone.o: ASFLAGS := -j -k -q -r
+
+$(BUILD)/cyberr.o: S := -s
+$(BUILD)/cyberr.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W
+$(BUILD)/cyberr.o: OPTR := -r
+$(BUILD)/cyberr.o: OPTX := -x -a
+$(BUILD)/cyberr.o: ASFLAGS := -j -k -q -r
+
+$(BUILD)/pcmdsrc.o: S := -s
+$(BUILD)/pcmdsrc.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+$(BUILD)/pcmdsrc.o: OPTR := -r
+$(BUILD)/pcmdsrc.o: OPTX := -x -a
+$(BUILD)/pcmdsrc.o: ASFLAGS := -j -k -q -r
+
+$(BUILD)/pvarset.o: S := -s
+$(BUILD)/pvarset.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+$(BUILD)/pvarset.o: OPTR := -r
+$(BUILD)/pvarset.o: OPTX := -x -a
+$(BUILD)/pvarset.o: ASFLAGS := -j -k -q -r
+
+$(BUILD)/pcmdval.o: S := -s
+$(BUILD)/pcmdval.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+$(BUILD)/pcmdval.o: OPTR := -r
+$(BUILD)/pcmdval.o: OPTX := -x -a
+$(BUILD)/pcmdval.o: ASFLAGS := -j -k -q -r
+
+$(BUILD)/plabelb.o: S := -s
+$(BUILD)/plabelb.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+$(BUILD)/plabelb.o: OPTR := -r
+$(BUILD)/plabelb.o: OPTX := -x -a
+$(BUILD)/plabelb.o: ASFLAGS := -j -k -q -r
+
+$(BUILD)/ptokinp.o: S := -s
+$(BUILD)/ptokinp.o: CP := -c
+$(BUILD)/ptokinp.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -M -S -O -R -I -Y
+$(BUILD)/ptokinp.o: OPTR := -r
+$(BUILD)/ptokinp.o: OPTX := -x -a
+$(BUILD)/ptokinp.o: ASFLAGS := -j -k -q -r
+
+$(BUILD)/btxres.o: S := -s
+$(BUILD)/btxres.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W
+$(BUILD)/btxres.o: OPTR := -r
+$(BUILD)/btxres.o: OPTX := -x -a
+$(BUILD)/btxres.o: ASFLAGS := -j -k -q -r
+
+$(BUILD)/parsinit.o: S := -s
+$(BUILD)/parsinit.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+$(BUILD)/parsinit.o: OPTR := -r
+$(BUILD)/parsinit.o: OPTX := -x -a
+$(BUILD)/parsinit.o: ASFLAGS := -j -k -q -r
+
+$(BUILD)/txtres.o: S := -s
+$(BUILD)/txtres.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+$(BUILD)/txtres.o: OPTR := -r
+$(BUILD)/txtres.o: OPTX := -x -a
+$(BUILD)/txtres.o: ASFLAGS := -j -k -q -r
+
+$(BUILD)/fsdrive.o: S := -s
+$(BUILD)/fsdrive.o: CP := -c
+$(BUILD)/fsdrive.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -M -S -O -R
+$(BUILD)/fsdrive.o: OPTR := -r
+$(BUILD)/fsdrive.o: OPTX := -x -a
+$(BUILD)/fsdrive.o: ASFLAGS := -j -k -q -r
+
+$(BUILD)/fsvalid.o: S := -s
+$(BUILD)/fsvalid.o: CG := -p -v -i -b -k -y -z -h -C -q -u -B -E -F -G -H -M -S -O -R -W
+$(BUILD)/fsvalid.o: OPTR := -r
+$(BUILD)/fsvalid.o: OPTX := -x -a
+$(BUILD)/fsvalid.o: ASFLAGS := -j -k -q -r
+
+$(BUILD)/drvavail.o: S := -s
+$(BUILD)/drvavail.o: CG := -p -v -i -b -k -y -z -h -C -q -u -B -E -F -G -H -M -S -W
+$(BUILD)/drvavail.o: OPTR := -r
+$(BUILD)/drvavail.o: OPTX := -x -a
+$(BUILD)/drvavail.o: ASFLAGS := -j -k -q
+
+$(BUILD)/fsrepl.o: S := -s
+$(BUILD)/fsrepl.o: CG := -p -v -i -b -k -y -z -h -C -q -u -B -E -F -G -H -M
+$(BUILD)/fsrepl.o: OPTR := -r
+$(BUILD)/fsrepl.o: OPTX := -x -a
+$(BUILD)/fsrepl.o: ASFLAGS := -j -k -q
+
+# Two of OMEGA.PRG's runtime helpers are Alcyon's own, and the shipped source
+# assembles to the original's bytes with no flags at all.  These are NOT
+# reconstructions -- they are the vendor's source, vendored here the way the
+# toolchain itself is, and they are marked as such at the head of each file.
+# The other four routines in that region (the switch dispatcher at 0x30a52 and
+# the three argument-slot helpers -z describes) match nothing in any of the 728
+# assembly sources in the Alcyon trees, so they stay unaccounted for.
+# The copy protection.  Hand-written assembly driving the WD1772 directly, so
+# there is no compiler in the loop and no flags: plain as68 -u.  1192 of its
+# 1428 bytes are real source; the 236 between $2dfc6 and $2e0b2 are carried
+# verbatim because the shipped bytes differ from the deobfuscated form and
+# nothing assembles to them.  See the head of omega/copyprot.s.
+$(BUILD)/copyprot.o: ASFLAGS :=
+$(BUILD)/copyprot.o: $(OSRC)/copyprot.s | toolchain
+	@mkdir -p $(BUILD)
+	@$(CC) $< $(BUILD)
+
+# The YM2149 playback loop, also hand-written: it uses movep, which no C
+# compiler here emits.  Its caller snd_do_playback just above it is ordinary
+# C, so the two are separate objects.  Generated by tools/rdis.py.
+# The screen-clipping and design-file group at 0x2c290, working down from
+# 0x2c9c8.  setclip needs -X and drops -v: a word compare whose right operand
+# is a call keeps the result in a register, which stands at nine sites in the
+# image against none for the stack form, and the module has no relational used
+# as a value for -v to act on.
+GRP1 = $(BUILD)/setclip.o $(BUILD)/scrrect.o $(BUILD)/scrsave.o \
+       $(BUILD)/wrtdsn.o $(BUILD)/newsim.o $(BUILD)/rdnsyn.o
+$(GRP1): S := -s
+$(GRP1): CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+$(BUILD)/setclip.o: CG := -p -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -X
+$(BUILD)/wrtdsn.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -K
+$(BUILD)/newsim.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W
+$(GRP1): OPTR := -r
+$(GRP1): OPTX := -x -a
+$(GRP1): ASFLAGS := -j -k -q -r
+
+# The .SIM save group at 0x2c9c8.  savesim is the module that needed -U: an
+# address that has to be added up is worked out in a data register and moved
+# across, and a compound assignment keeps its right operand in a register
+# rather than spilling it -- there is no <op>.w (sp)+,Dn in the whole image.
+$(BUILD)/wrtsim.o $(BUILD)/gtclear.o $(BUILD)/cpyswap.o $(BUILD)/savesim.o: S := -s
+$(BUILD)/wrtsim.o $(BUILD)/gtclear.o $(BUILD)/cpyswap.o $(BUILD)/savesim.o: \
+	CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+$(BUILD)/savesim.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -U
+$(BUILD)/wrtsim.o $(BUILD)/gtclear.o $(BUILD)/cpyswap.o $(BUILD)/savesim.o: OPTR := -r
+$(BUILD)/wrtsim.o $(BUILD)/gtclear.o $(BUILD)/cpyswap.o $(BUILD)/savesim.o: OPTX := -x -a
+$(BUILD)/wrtsim.o $(BUILD)/gtclear.o $(BUILD)/cpyswap.o $(BUILD)/savesim.o: \
+	ASFLAGS := -j -k -q -r
+
+$(BUILD)/sndplay2.o: ASFLAGS :=
+$(BUILD)/sndplay2.o: $(OSRC)/sndplay2.s | toolchain
+	@mkdir -p $(BUILD)
+	@$(CC) $< $(BUILD)
+
+$(BUILD)/ldiv.o $(BUILD)/lrem.o: ASFLAGS :=
+$(BUILD)/ldiv.o: $(OSRC)/ldiv.s | toolchain
+	@mkdir -p $(BUILD)
+	@$(CC) $< $(BUILD)
+$(BUILD)/lrem.o: $(OSRC)/lrem.s | toolchain
+	@mkdir -p $(BUILD)
+	@$(CC) $< $(BUILD)
 
 $(BUILD)/%.o: $(OSRC)/%.c | toolchain
 	@mkdir -p $(BUILD)
@@ -166,9 +417,14 @@ omega: $(OMEGA_OBJS)
 # flags select Origin's compiler revision and exist only in our sources.  So
 # compare runs both sides as the kit's revision -- it checks that the native
 # tools match the originals, which is what it is for, not the reconstruction.
+# -w is the exception: the kit's c168 always narrows a long divide assigned to
+# an int, so reproducing it here means turning the rule back on.  No source in
+# this project triggers it, verified against all 146 library sources, so the
+# comparison is unaffected either way -- but leaving it off would quietly make
+# compare test two different compilers.
 # Sections where the two toolchains are expected to disagree.  Nothing, now:
 # the objects are identical.  Any entry appearing here again is a regression.
-KITREV := S= CG= OPTR= OPTX= CFLAGS= CGFLAGS= OPTFLAGS= AS_J= AS_Q= AS_K=
+KITREV := S= CG= OPTR= OPTX= CFLAGS= CGFLAGS=-w OPTFLAGS= AS_J= AS_Q= AS_K=
 
 KNOWN_crunts1 :=
 KNOWN_cmd1    :=
@@ -189,6 +445,7 @@ compare:
 	 echo "  cmd2.o";    python3 $(TOOLS)/cmpobj.py $$stash/cmd2.o \
 	   $(BUILD)/cmd2.o native emulated "$(KNOWN_cmd2)" || ok=0; \
 	 rm -rf $$stash; \
+	 $(MAKE) --no-print-directory clean; \
 	 [ $$ok = 1 ] && echo "  only the documented divergences" || exit 1
 
 # Rebuild the native tools from the vendored sources in toolchain/src.

@@ -301,7 +301,18 @@ VOID hend(NOTHING)
 	savelc[rlflg] = loctr;				/* last location on current reloc base */
 	fixunds();							/* make globals and maybe undefineds external */
 	if (!didorg)						/* did not assign to location counter */
-		pass1a();						/* resolve short branches */
+	{
+		/*
+		 * -r: keep shortening until nothing more moves.  One pass measures
+		 * every forward branch against pass 1's word-sized guesses for the
+		 * branches after it, so a branch that only just misses stays long:
+		 * the bra at 0x2e77a in fs_validate_filename is 120 bytes, but the
+		 * five forward branches between it and its target still counted
+		 * four bytes each when it was weighed.
+		 */
+		while (pass1a() && brloop)
+			;
+	}
 	pass2();							/* assembler pass 2 */
 }
 

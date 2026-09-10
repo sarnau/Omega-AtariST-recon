@@ -315,12 +315,21 @@ PP(struct tnode **tpp;)
  *      optimizations, such as multiply by zero and one, etc.,
  *      turns field accesses into and's and or's, etc.
  */
+/*
+ * The op above the node optim is looking at.  -V needs it: a frame address
+ * plus a constant is folded when it is about to be dereferenced -- path[1]
+ * is move.b #58,-79(a6) in the original -- and not folded when the address
+ * itself is the value, as strcpy(path + 2, fname) is.
+ */
+static short optparent;
+
 static int optim(P(struct tnode **) tpp)
 PP(struct tnode **tpp;)
 {
 	register struct tnode *ltp, *rtp, *tp;
 	register struct tnode *p;
 	register short i, changes, op, tmp;
+	register short myparent;
 	short lconst, tlc;
 	int32_t cval;							/* handle all integer constants as longs */
 
@@ -335,9 +344,15 @@ PP(struct tnode **tpp;)
 	if (LEAFOP(op))
 		return 0;
 	lconst = changes = 0;
+	myparent = optparent;
 	if (BINOP(op))
+	{
+		optparent = op;
 		changes += optim(&tp->t_right);
+	}
+	optparent = op;
 	changes += optim(&tp->t_left);
+	optparent = myparent;
 	for (; !LEAFOP(op = tp->t_op); changes++)
 	{
 #ifdef DEBUG
@@ -370,8 +385,31 @@ PP(struct tnode **tpp;)
 					tp = ltp;
 					continue;
 				}
-				if (ltp->t_op == ADDR)
+				if (ltp->t_op == ADDR
+					&& !(pflag && (ltp->t_left->t_sc == EXTERNAL
+								   || ltp->t_left->t_sc == STATIC))
+					&& !(Vflag && myparent != INDR
+						 && (ltp->t_left->t_sc == AUTO
+							 || ltp->t_left->t_sc == REGOFF)))
 				{
+					/*
+					 * -p: a static's address is not folded with a constant
+					 * into one relocatable expression.  fs_name + 8 at
+					 * 0x2e7ca is a lea of the symbol, a move into a data
+					 * register and an addq of the 8 -- three instructions
+					 * where the fold would give one immediate.
+					 *
+					 * -V: nor is a frame address, in the newer cluster.  The
+					 * unfolded shape -- lea d(a6),An, move.l An,Dm, add --
+					 * stands at 21 sites and every one is below 0x2f3e0.
+					 * The folded shape cannot be counted, since pea d(a6)
+					 * for arr+k is the same instruction as pea d(a6) for
+					 * &arr.  What settles it is parse.c: it is byte
+					 * identical at 0x2fe42, in the older cluster, and its
+					 * strcpy(s, &pstr[2]) is a folded pea -128(a6).  So the
+					 * fold is right there and wrong here, which is what a
+					 * per-module flag is for.
+					 */
 					ltp->t_left->t_offset += cval;
 					tp = ltp;
 					continue;
@@ -389,7 +427,7 @@ PP(struct tnode **tpp;)
 				tp->t_op = EQADDR;
 				continue;
 			}
-			if (rtp->t_op == LONG2I && (rtp->t_left->t_op == LDIV || rtp->t_left->t_op == LMOD))
+			if (wflag && rtp->t_op == LONG2I && (rtp->t_left->t_op == LDIV || rtp->t_left->t_op == LMOD))
 			{
 				rtp = rtp->t_left;
 				if (rtp->t_right->t_op == DCLONG)
@@ -468,6 +506,10 @@ PP(struct tnode **tpp;)
 					tp = ltp;
 					continue;
 				}
+				if (iflag)			/* -i: a subtraction by a constant stays
+									   a sub, rather than becoming an add of
+									   the negated constant */
+					break;
 				tp->t_op = ADD;
 				SETVAL(lconst, p, -cval);
 				continue;
@@ -735,6 +777,23 @@ PP(struct tnode **tpp;)
 				break;
 
 			case ADD:
+				if (pflag && p->t_op == ADDR && p->t_left->t_op == SYMBOL
+					&& (p->t_left->t_sc == EXTERNAL || p->t_left->t_sc == STATIC)
+					&& (rtp = constant(ltp->t_right, &tlc)) != NULL && !tlc)
+				{
+					/*
+					 * -p suppressed this fold in the general ADD case above,
+					 * so that a static's address taken as a value keeps its
+					 * displacement separate.  Dereferenced it is just a
+					 * memory operand, and fs_dta.d_attrib at 0x2e862 is one
+					 * absolute move.b.
+					 */
+					p = p->t_left;
+					p->t_type = tp->t_type;
+					p->t_offset += rtp->t_value;
+					tp = p;
+					continue;
+				}
 				if (p->t_op == SYMBOL && p->t_sc == REGOFF &&
 					(rtp = constant(ltp->t_right, &tlc)) && !tlc && !ISPOINTER(p->t_type))
 				{
@@ -999,8 +1058,14 @@ PP(struct tnode *tp;)
 	register short op;
 
 	op = tp->t_op;
-	if (RELOP(op))
+	if (RELOP(op) && !Cflag)
 	{
+		/*
+		 * -C covers this too: swapping a relational so the harder side is
+		 * on the left is the same Sethi-Ullman reordering, and the newer
+		 * revision does not do it.  q < ext + 4 at 0x2e7ba loads q and then
+		 * computes ext + 4, in the order written.
+		 */
 		s = tp->t_left;
 		if (harder(tp->t_right, s))
 		{
@@ -1010,7 +1075,19 @@ PP(struct tnode *tp;)
 			tp->t_right = s;
 		}
 	}
-	if (COMMOP(op))
+	/*
+	 * -C: the newer revision leaves a commutable tree in the order the
+	 * source wrote it.  Sorting by Sethi-Ullman hoists the harder operand
+	 * left, which puts a call before the pointer it is added to and a long
+	 * constant last so the add can take an immediate; the original does
+	 * neither.  This was first narrowed to trees holding a long constant,
+	 * that being the only evidence then.  A call added to a pointer, in
+	 * fs_replace_filename, wanted the same thing, and suppressing every
+	 * commute leaves COMMAND.PRG, the corpus and every reconstructed module
+	 * byte-identical -- so the narrowing was not load-bearing and the flag
+	 * now means what its name says.
+	 */
+	if (COMMOP(op) && !Cflag)
 	{
 		PUTEXPR(oflag, "commute", tp);
 		clp = clist;
@@ -1175,6 +1252,7 @@ PP(struct tnode *tp;)						/* pointer to tree to canonicalize */
 	{
 		sucomp(tp, 0, 1);				/* need Sethy-Ullman's for commute */
 		tp = commute(tp);				/* commute the tree */
+		optparent = 0;					/* the root has nothing above it */
 	} while (optim(&tp));				/* keep trying for optimizations */
 	PUTEXPR((cflag > 1), "canon return", tp);
 	return tp;

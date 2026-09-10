@@ -24,8 +24,14 @@ PP(struct tnode ***clp;)
 	op = tp->t_op;
 	if (LEAFOP(op) || op == QMARK || op == LAND || op == LOR)
 		return tp;
-	if (op == POSTINC || op == POSTDEC)
+	if ((op == POSTINC || op == POSTDEC) && !hflag)
 	{
+		/*
+		 * -h leaves the node in the tree for fr_postop to generate where the
+		 * operand is used.  Pruning it here defers the increment to the end
+		 * of the whole statement, which is a call later than the original
+		 * applies it.
+		 */
 		stp = tcopy(tp->t_left, A_DOPRE);
 		*(*clp)++ = tcopy(tp, A_DOPOST);
 		return stp;
@@ -187,10 +193,57 @@ PP(int reg;)								/* register to load */
 {
 	register struct tnode *rtp, *ltp, *xtp, *atp;
 	register short off, r, type, nr, ar, xr, xt;
+	short dxreg;
+	short gsub;
 
 	ar = 0;
 	xr = 0;
 	xt = 0;
+	dxreg = 0;
+	gsub = 0;
+	if (pflag && cookie == FORSTACK && tp->t_op == ADD)
+	{
+		/*
+		 * -p: &t[i].m.  canon has already cancelled the ADDR against the
+		 * INDR, so this arrives as a bare ADD and never reaches the indexed
+		 * arm below.  Build the INDEXED node and push it with a pea of our
+		 * own: going through move.l #d(An,Dn),-(sp) and leaving optimize to
+		 * fold it would depend on mvi2pea, which -x turns off, and the
+		 * unfolded move.l is not something as68 will take.
+		 */
+		off = 0;
+		rtp = tp;
+		if (rtp->t_right->t_op == CINT)
+		{
+			off = rtp->t_right->t_value;
+			rtp = rtp->t_left;
+		}
+		/*
+		 * Only where there is a displacement to fold in.  At a zero offset
+		 * the original does not reach for the indexed pea at all -- it
+		 * sign-extends the index and adds the base -- so &t[i] and
+		 * &t[i].m are not the same case.
+		 */
+		if (off != 0 && rtp->t_op == ADD
+			&& (ISFRAMEADDR(rtp->t_left) || ISFRAMEADDR(rtp->t_right)))
+		{
+			atp = ISFRAMEADDR(rtp->t_left) ? rtp->t_left : rtp->t_right;
+			xtp = (atp == rtp->t_left) ? rtp->t_right : rtp->t_left;
+			/*
+			 * The base is always a0 and an address indexes with
+			 * DREG(freg); see the table of all fourteen indexed sites
+			 * in OMEGA.md.  AREG(reg) is only right where reg is 0.
+			 */
+			xr = codegen(xtp, FORREG, DREG(reg));
+			ar = codegen(atp, FORREG, AREG(0));
+			ltp = xnalloc(tp->t_type, ar, (int32_t) off, xr, INT);
+			oprintf("pea ");
+			outaexpr(ltp, A_NOIMMED);
+			oputchar('\n');
+			stacksize++;
+			return reg;
+		}
+	}
 	if (tp->t_op == INDR || LOADABLE(tp))
 	{
 		PUTEXPR((cflag > 1), "loadexpr", tp);
@@ -202,13 +255,27 @@ PP(int reg;)								/* register to load */
 			off = 0;
 			if (rtp->t_op == CINT && ((off = rtp->t_value) < -128 || off > 127 || ltp->t_op != ADD))
 			{
+				/*
+				 * -G: the newer cluster never folds a negative constant into a
+				 * d(An) displacement -- OMEGA.PRG has 1385 positive ones on an
+				 * address register below 0x2f3e0 and not a single negative, while
+				 * all four negative ones sit in the library cluster above it.
+				 * Keep the whole ADD instead, so the address is computed in a
+				 * register and dereferenced with no displacement at all.
+				 */
+				gsub = (Gflag && off < 0);
+				if (gsub)
+				{
+					ltp = tp->t_left;
+					off = 0;
+				}
 				tp = snalloc(type, AUTO, (int32_t) off, 0, 0);
 				if (indexreg(ltp))
 				{
 					tp->t_reg = ltp->t_reg;
 				} else
 				{
-					r = codegen(ltp, FORREG, AREG(reg));
+					r = codegen(ltp, FORREG, gsub ? DREG(reg) : AREG(reg));
 					if (ISDREG(r))
 						outmovr(r, AREG(r), ltp);
 					tp->t_reg = AREG(r);
@@ -243,6 +310,54 @@ PP(int reg;)								/* register to load */
 					xr = ltp->t_reg;
 					xt = ltp->t_type;
 					atp = rtp;
+				} else if (pflag && (ISBASEADDR(ltp) || ISBASEADDR(rtp)))
+				{
+					/*
+					 * -p: t[i].m.  The array is the base and goes in the
+					 * address register with a lea; the scaled index stays in
+					 * a data register, so the access is d(An,Dn.w).  Left to
+					 * itself the code below picks the *index* as the base and
+					 * puts the array in the index register as a long, giving
+					 * d(An,An.l) -- a form that appears nowhere in OMEGA.PRG.
+					 *
+					 * A static or extern array is the same case as a frame
+					 * one and was reaching the wrong arm only because the
+					 * test named the frame.  The index is still a word: the
+					 * scaled subscript of anything this addresses is well
+					 * inside 32K.
+					 */
+					if (ISBASEADDR(ltp))
+					{
+						atp = ltp;
+						xtp = rtp;
+					} else
+					{
+						atp = rtp;
+						xtp = ltp;
+					}
+					dxreg = 1;
+				} else if (pflag && rtp->t_op != ADDR && ltp->t_op != ADDR
+						   && ((LONGORPTR(ltp->t_type) && rtp->t_type == INT)
+							   || (LONGORPTR(rtp->t_type) && ltp->t_type == INT)))
+				{
+					/*
+					 * p[i] with p a pointer held in the frame.  Same rule as
+					 * the array above and the same wrong answer without it:
+					 * the arm below picks the *index* as the base and puts
+					 * the pointer in the index register as a long.  The
+					 * pointer is the base and reaches the address register
+					 * with a move.l, where an array's address needs a lea.
+					 */
+					if (LONGORPTR(ltp->t_type) && rtp->t_type == INT)
+					{
+						atp = ltp;
+						xtp = rtp;
+					} else
+					{
+						atp = rtp;
+						xtp = ltp;
+					}
+					dxreg = 1;
 				} else if (rtp->t_op == ADDR)
 				{
 					atp = ltp;
@@ -260,9 +375,42 @@ PP(int reg;)								/* register to load */
 				if (DREG(nr + reg) <= HICREG)
 				{
 					r = reg;
+					if (dxreg && xtp)
+					{
+						/*
+						 * The original computes the index before the lea,
+						 * and indexes with the word: a frame array is well
+						 * inside 32K, so the scaled index needs no more.
+						 *
+						 * canon retyped the scaled index to the pointer type
+						 * it was added to, so the node says long and the
+						 * product gets extended.  The addressing mode uses
+						 * the word (xt = INT below), so the extend is dead:
+						 * compile the index at the width both its operands
+						 * still have.
+						 */
+						if (xtp->t_op == INT2L)
+							xtp = xtp->t_left;
+						else if ((xtp->t_op == LSH || xtp->t_op == MULT)
+								 && LONGORPTR(xtp->t_type)
+								 && ISWORDIDX(xtp->t_left)
+								 && ISWORDIDX(xtp->t_right))
+							xtp->t_type = INT;
+						xr = codegen(xtp, FORREG, DREG(r));
+						xt = INT;
+						/* the base is a0, not AREG(r) */
+						xtp = 0;
+						/*
+						 * No r++ here: the index is a data register and the
+						 * base an address one, so they cannot collide, and
+						 * stepping r puts the base in a1 where the original
+						 * has a0.
+						 */
+					}
 					if (atp)
 					{
-						ar = codegen(atp, FORREG, AREG(r));
+						ar = codegen(atp, FORREG,
+									 dxreg ? AREG(0) : AREG(r));
 						if (ISDREG(ar))
 						{
 							outmovr(ar, AREG(ar), atp);
@@ -292,11 +440,57 @@ PP(int reg;)								/* register to load */
 			reg = DREG(reg);
 		tp = tnalloc(LOAD, tp->t_type, SU_EASY, 0, tp, &null);
 		PUTEXPR((cflag > 1), "loadexpr final", tp);
+		/*
+		 * -p: a word-sized field of a frame array is never pushed straight
+		 * from memory.  fs_ld's addressable rows would render it as
+		 * move d(An,Dn.w),-(sp), and the original has no such instruction:
+		 * in the whole of OMEGA.PRG every indexed push off a frame base is
+		 * either a long, which does go direct, or is loaded to a data
+		 * register first.  Static arrays are unaffected -- 17 of those push
+		 * a word straight from memory -- so this hangs off dxreg, which is
+		 * set only by the frame-array arm above.
+		 */
+		if (dxreg && cookie == FORSTACK
+			&& !LONGORPTR(type) && BASETYPE(type) != CHAR)
+		{
+			r = codegen(tp, FORREG, DREG(reg));
+			oprintf("move");
+			outtype(type);
+			oputchar(' ');
+			outcreg(r);
+			oprintf(",-(sp)\n");
+			stacksize++;
+			return r;
+		}
 		return codegen(tp, cookie, reg);
 	}
 	return -1;
 }
 
+
+/*
+ * -N: the two arms of ?: share one register, so a char arm has to be widened
+ * to agree with a sibling that is not char.  Without it the byte arm leaves
+ * the register's upper byte stale where the other arm wrote a whole word.
+ *
+ * This only shows with -b: the stock byte arm is a move.w plus an ext.w and
+ * already agrees.  -b narrows the move to a byte immediate and drops the ext.w
+ * with it, which is right for a value that stays a char and wrong here.
+ * OMEGA.PRG has 27 sites shaped `move.b #imm' / bra / `move.w #imm', and the
+ * widening tracks the construct rather than the module: 0x27df2 and 0x27e14
+ * are 34 bytes apart, the first a pair of return statements with no ext.w and
+ * the second a ?: stored to a char local with one.
+ */
+static VOID qmwiden(P(struct tnode *) tp, P(struct tnode *) other, P(int) r)
+PP(struct tnode *tp;)
+PP(struct tnode *other;)
+PP(int r;)
+{
+	if (!Nflag || !ISDREG(r))
+		return;
+	if (BASETYPE(tp->t_type) == CHAR && BASETYPE(other->t_type) != CHAR)
+		oprintf("ext.w R%d\n", r);
+}
 
 /* cqmark - compile question mark operator */
 /*	This does the compilation of the question mark operator. */
@@ -306,24 +500,203 @@ PP(int cookie;)
 PP(int reg;)
 {
 	register short lab1, lab2, savestk, r;
+	register short acookie;
+	register struct tnode *a1, *a2;
 
 	if (tp->t_op == QMARK && cookie != FORCC)
 	{
+		/*
+		 * -Q: an argument that is a ?: is worked out in a register and
+		 * pushed once, where the kit pushes from inside each arm.  Over the
+		 * whole text 106 value-producing if-else joins land in a data
+		 * register and are pushed after the join, every one of them below
+		 * 0x2f3e0; the two that push inside both arms are at 0x306b2 and
+		 * 0x3074c, in the library doprint.  So this is the newer cluster's
+		 * shape, and the kit's stays behind the flag.
+		 */
+		acookie = (Qflag && cookie == FORSTACK) ? FORREG : cookie;
+		a1 = tp->t_right->t_left;
+		a2 = tp->t_right->t_right;
 		lab1 = nextlabel++;
 		condbr(tp->t_left, FALSE, lab1, reg);
 		savestk = stacksize;
-		r = scodegen(tp->t_right->t_left, cookie, reg);
+		r = scodegen(a1, acookie, reg);
 		outmovr(r, reg, tp);
+		qmwiden(a1, a2, r);
 		stacksize = savestk;
 		lab2 = nextlabel++;
 		OUTGOTO(lab2);
 		OUTLAB(lab1);
-		r = scodegen(tp->t_right->t_right, cookie, reg);
+		r = scodegen(a2, acookie, reg);
 		outmovr(r, reg, tp);
+		qmwiden(a2, a1, r);
 		OUTLAB(lab2);
+		if (acookie != cookie)
+		{
+			oprintf("move");
+			outtype(tp->t_type);
+			oputchar(' ');
+			outcreg(reg);
+			oprintf(",-(sp)\n");
+			stacksize++;
+		}
 		return reg;
 	}
 	return -1;
+}
+
+
+/*
+ * sccrel - emit the Scc and the tst.b for one relational
+ *
+ * brtab already maps a relational and its signedness onto a branch mnemonic,
+ * and every m68k branch name becomes its Scc by swapping the leading b, so the
+ * two tables cannot drift apart.  The tst.b is what lets an enclosing && or ||
+ * short-circuit off the byte Scc just set, since Scc itself sets no flags.
+ */
+static int sccrel(P(struct tnode *) tp, P(short) op, P(int) reg, P(int) inlog)
+PP(struct tnode *tp;)
+PP(short op;)
+PP(int reg;)
+PP(int inlog;)
+{
+	register short optype;
+
+	optype = 0;
+	/*
+	 * -F: the newer cluster compares a pointer as a signed long.  After a
+	 * cmp.l OMEGA.PRG branches signed 76 times against once below 0x2f3e0,
+	 * and unsigned 6 against 3 above it.
+	 */
+	if (Fflag ? (UNSIGN(tp->t_left->t_type) || UNSIGN(tp->t_right->t_type))
+		  : (UNORPTR(tp->t_left->t_type) || UNORPTR(tp->t_right->t_type)))
+		optype++;
+	optype = brtab[op - EQUALS][optype];
+	oprintf("s%s R%d\n", mnemonics[optype] + 1, reg);
+	/*
+	 * Scc sets no flags, so a && or || that has to branch on this operand
+	 * needs the tst.b.  A relational standing on its own does not: the
+	 * and #1 that normalises it sets the flags itself.
+	 */
+	if (inlog)
+		oprintf("tst.b R%d\n", reg);
+	return TRUE;
+}
+
+
+/*
+ * sccval - a relational used as a value, Origin's way
+ *
+ * The stock revision materialises a boolean by branching around a load of 0
+ * and a load of 1.  Origin's sets the byte with Scc and normalises once with
+ * and #1 at the end, and lets && and || short-circuit off the flags rather
+ * than off a loaded constant.  Selected by -v.
+ *
+ * Returns TRUE when the value has been left in reg, FALSE when only the
+ * condition codes are set -- which happens when the last operand evaluated was
+ * not a relational, a call for instance, and the caller then needs an sne to
+ * turn those flags into the value.
+ */
+static int sccval(P(struct tnode *) tp, P(int) reg, P(int) inlog)
+PP(struct tnode *tp;)
+PP(int reg;)
+PP(int inlog;)
+{
+	register struct tnode *ltp, *p;
+	register short op, lab1;
+	register int v, lv;
+	short islong;
+
+	op = tp->t_op;
+	switch (op)
+	{
+	case LAND:
+	case LOR:
+		lab1 = nextlabel++;
+		lv = sccval(tp->t_left, reg, TRUE);
+		oprintf("%s L%d\n", op == LAND ? "beq" : "bne", lab1);
+		v = sccval(tp->t_right, reg, TRUE);
+		OUTLAB(lab1);
+		/*
+		 * -H: the newer cluster re-establishes the flags where the two
+		 * arms of a && or || join, so an enclosing one can branch on the
+		 * byte the Scc left.  Only when there is an enclosing one: inlog
+		 * is false for the outermost and the original emits nothing there.
+		 * OMEGA.PRG has 33 of these paired tst.b's below 0x2f3e0, none above.
+		 *
+		 * The sne is only wanted when the register does not already hold a
+		 * byte.  Either arm may reach the join, so both have to have left
+		 * one; where they have, the tst.b alone is what the original emits.
+		 */
+		if (Hflag && inlog)
+		{
+			if (op == LAND && !(lv && v))
+			{
+				oprintf("sne R%d\n", reg);
+				v = TRUE;
+			}
+			oprintf("tst.b R%d\n", reg);
+		}
+		return v;
+
+	case NOT:
+		ltp = tp->t_left;
+		if (RELOP(ltp->t_op))
+		{
+			scodegen(ltp, FORCC, reg);
+			return sccrel(ltp, invrel[ltp->t_op - EQUALS], reg, inlog);
+		}
+		sccval(ltp, reg, inlog);
+		oprintf("seq R%d\n", reg);
+		oprintf("tst.b R%d\n", reg);
+		return TRUE;
+
+	default:
+		if (RELOP(op))
+		{
+			/*
+			 * -v: x == 0 and x != 0 are the value's own flags.  The
+			 * original loads the operand and sets on that, where a
+			 * FORCC would test it in memory in place.
+			 */
+			if ((op == EQUALS || op == NEQUALS)
+				&& (p = constant(tp->t_right, &islong)) != NULL
+				&& !islong && p->t_value == 0)
+			{
+				ltp = tp->t_left;
+				if (ltp->t_type == CHAR)
+					vnoextw++;
+				outmovr(scodegen(ltp, FORREG, reg), reg, ltp);
+				vnoextw = 0;
+				oprintf("s%s R%d\n", op == EQUALS ? "eq" : "ne", reg);
+				if (inlog)
+					oprintf("tst.b R%d\n", reg);
+				return TRUE;
+			}
+			if (tp->t_left->t_type == CHAR && tp->t_right->t_type == CHAR)
+				vnoextw++;
+			scodegen(tp, FORCC, reg);
+			vnoextw = 0;
+			return sccrel(tp, op, reg, inlog);
+		}
+		/*
+		 * Not a relational -- a call, most often.  Generate it for its
+		 * value rather than FORCC: Origin's revision does not re-test
+		 * the result, because the addq.l that cleans the arguments off
+		 * the stack names an address register and so leaves the CCR
+		 * alone.  A FORCC here would add the tst.w the original omits.
+		 */
+		/*
+		 * -H: a char standing on its own inside a && or || is wanted for
+		 * its flags, not its value, so the byte load's own flags serve and
+		 * the widening goes -- the rule the relational arm above applies.
+		 */
+		if (Hflag && inlog && tp->t_type == CHAR)
+			vnoextw++;
+		outmovr(scodegen(tp, FORREG, reg), reg, tp);
+		vnoextw = 0;
+		return FALSE;
+	}
 }
 
 
@@ -351,6 +724,13 @@ PP(int reg;)								/* low register */
 	}									/* if char compared to large constant.... */
 	if (cookie != FORCC && (RELOP(op) || op == LOR || op == LAND || op == NOT))
 	{
+		if (vflag)
+		{
+			if (!sccval(tp, reg, FALSE))
+				oprintf("sne R%d\n", reg);
+			oprintf("and #1,R%d\n", reg);
+			return cookie == FORREG ? reg : fixresult(tp, cookie, reg);
+		}
 		lab1 = nextlabel++;
 		condbr(tp, TRUE, lab1, reg);
 		p = canon(cnalloc(INT, 0));
@@ -381,6 +761,7 @@ PP(int reg;)								/* first available register */
 	register short r;
 	register struct tnode *p;
 	register struct tnode *ltp;
+	register struct tnode *rtp;
 	short lconst;
 	register const struct skeleton *skp;
 
@@ -397,21 +778,54 @@ PP(int reg;)								/* first available register */
 			oprintf(",-(sp)\ntst.l (sp)+\n");
 			return reg;
 		}
-		if (pflag && ltp->t_op == SYMBOL && ltp->t_sc == REGOFF)
+		if (pflag && ltp->t_op == SYMBOL
+			&& (ltp->t_sc == REGOFF || ltp->t_sc == EXTERNAL || ltp->t_sc == STATIC))
 		{
 			if (cookie == FORREG)
 			{
-				r = AREG(reg);			/* a lea needs an address register */
+				/*
+				 * -p: a static's address is a lea too, not a move.l of the
+				 * immediate.  770 `lea _sym,An' in the game code against
+				 * none in the library, whose one instance of taking a
+				 * static's address, at 0x2f62e, is the move.l.
+				 */
+				/*
+				 * -B again: the scratch address register is a0 whatever
+				 * data register the value is headed for.  fs_name + 8 at
+				 * 0x2e7ca leas into a0 with q already in d0.
+				 *
+				 * Only when the caller wanted a data register.  Asked for
+				 * an address register, it has one because a0 is already
+				 * carrying something -- an indexed load puts the scaled
+				 * index there first -- and forcing a0 here overwrites it,
+				 * which is wrong code rather than a longer instruction.
+				 */
+				r = (Bflag && !ISAREG(reg)) ? AREG(0) : AREG(reg);
 				oprintf("lea ");
 				outaexpr(ltp, A_NOIMMED);
 				oprintf(",R%d\n", r);
 				outmovr(r, reg, tp);	/* no-op when the caller wanted an areg */
 				return fixresult(tp, cookie, reg);
 			}
-			/* Bound for the stack, the original does not lea: OMEGA.PRG
-			   pushes the frame register and adds the offset in place, 27
-			   times.  Hand it to the ADD skeletons the way canon.c would,
-			   then fall through to the match below. */
+			if (ltp->t_sc != REGOFF)
+				break;					/* only a frame address below */
+			if (cookie == FORSTACK || cookie == FORSP)
+			{
+				/*
+				 * Bound for the stack it is a pea.  OMEGA.PRG has 672 of
+				 * them in the game code and not one anywhere else; the
+				 * library's form is the stock one below -- push the frame
+				 * register and add the displacement to it in place, which
+				 * happens 16 times, all above 0x2f3e0.
+				 */
+				oprintf("pea ");
+				outaexpr(ltp, A_NOIMMED);
+				oputchar('\n');
+				stacksize++;
+				return reg;
+			}
+			/* Not bound for the stack: hand it to the ADD skeletons the way
+			   canon.c would, then fall through to the match below. */
 			tp->t_op = ADD;
 			tp->t_right = (struct tnode *) cnalloc(INT, (short) ltp->t_offset);
 			ltp->t_type = tp->t_type;
@@ -429,6 +843,16 @@ PP(int reg;)								/* first available register */
 			oprintf("move.b #%d,R%d\n", ltp->t_value, reg);
 			if (cookie == FORCC)
 				return reg;
+			/*
+			 * -W: except that this revision promotes it anyway once it is
+			 * in a register.  fs_match returns (BYTE) -1 four times and
+			 * every one is a move.b and an ext.w.  -N is the same widening
+			 * arrived at from the other side, for a module that does it
+			 * only where a ?: forces the two arms to agree, so the two are
+			 * not passed together.
+			 */
+			if (Wflag)
+				oprintf("ext.w R%d\n", DREG(reg));
 			return fixresult(tp, cookie, reg);
 		}
 		break;
@@ -436,6 +860,41 @@ PP(int reg;)								/* first available register */
 	case ASSIGN:
 		if ((BASETYPE(tp->t_left->t_type) == CHAR) && cookie == FORREG && ISAREG(reg))
 			reg = DREG(reg);
+		/*
+		 * -p: assigning a static's address goes through the lea as well.
+		 * The assignment skeletons render an ADDR as their immediate source
+		 * operand, so the ADDR arm above never sees it; this is the same
+		 * rule, applied where it is reachable.  A push is untouched: the
+		 * original's `pea _sym' is the immediate, and only the 770 leas are
+		 * the register form.
+		 */
+		if (pflag && cookie == FOREFF
+			&& (rtp = tp->t_right)->t_op == ADDR
+			&& rtp->t_left->t_op == SYMBOL
+			&& (rtp->t_left->t_sc == EXTERNAL || rtp->t_left->t_sc == STATIC)
+			&& tp->t_left->t_op == SYMBOL
+			&& (tp->t_left->t_sc == REGOFF || tp->t_left->t_sc == EXTERNAL
+				|| tp->t_left->t_sc == STATIC))
+		{
+			r = AREG(reg);
+			oprintf("lea ");
+			outaexpr(rtp->t_left, A_NOIMMED);
+			oprintf(",R%d\nmove.l R%d,", r, r);
+			outaexpr(tp->t_left, A_NOIMMED);
+			oputchar('\n');
+			return reg;
+		}
+		/*
+		 * -b: storing a (BYTE) cast of a constant is a byte immediate
+		 * straight to the destination.  The TOCHAR arm above cannot see
+		 * that, since it is handed the same FORREG the loads get; folding
+		 * the cast here lets the ordinary assignment skeletons take the
+		 * constant as their source operand.  fs_has_ext = TRUE at 0x2e78a
+		 * is one move.b #-1 to memory, with no register in between.
+		 */
+		if (bflag && (ltp = tp->t_right)->t_op == TOCHAR
+			&& ltp->t_left->t_op == CINT)
+			tp->t_right = (struct tnode *) cnalloc(CHAR, ltp->t_left->t_value);
 		break;
 
 	case STASSIGN:
@@ -847,6 +1306,53 @@ PP(register int reg;)						/* first available register */
 }
 
 
+/* idxframe - is this t[i].m, a frame array plus a scaled index? */
+/*
+ * idxptr - p[i] where p is a computed pointer rather than an array's address.
+ *
+ * idxframe below wants one side of the ADD to be an object's address, which a
+ * pointer worked out at run time never is.  The addressing mode is the same
+ * either way: the base in an address register and the subscript in a data one.
+ * The subscript may still be wearing canon's widening to the pointer type.
+ */
+int idxptr(P(struct tnode *) tp)
+PP(struct tnode *tp;)
+{
+	register struct tnode *p;
+
+	if (tp->t_op != INDR)
+		return 0;
+	p = tp->t_left;
+	if (p->t_op == ADD && p->t_right->t_op == CINT)
+		p = p->t_left;
+	if (p->t_op != ADD)
+		return 0;
+	return (LONGORPTR(p->t_left->t_type) && ISINTIDX(p->t_right))
+		|| (LONGORPTR(p->t_right->t_type) && ISINTIDX(p->t_left));
+}
+
+
+int idxframe(P(struct tnode *) tp)
+PP(struct tnode *tp;)
+{
+	register struct tnode *p;
+
+	if (tp->t_op != INDR)
+		return 0;
+	p = tp->t_left;
+	if (p->t_op == ADD && p->t_right->t_op == CINT)
+		p = p->t_left;
+	if (p->t_op != ADD)
+		return 0;
+	/*
+	 * A static array is as good a base as a frame one; it reaches the
+	 * address register with the same lea, from a symbol rather than a
+	 * frame offset.  loadexpr's own arm was widened this way already.
+	 */
+	return ISBASEADDR(p->t_left) || ISBASEADDR(p->t_right);
+}
+
+
 /* coffset - check offset for addressable node */
 struct tnode *coffset(P(struct tnode *)tp)						/* returns ptr to const off node */
 PP(struct tnode *tp;)						/* pointer to node */
@@ -889,6 +1395,7 @@ PP(int reg;)
 {
 	register struct tnode *ltp, *rtp;
 	register short lab1, optype, op, subdir;
+	short r;
 
 	ltp = tp->t_left;
 	rtp = NULL;
@@ -903,6 +1410,18 @@ PP(int reg;)
 	switch (op)
 	{
 	case CINT:
+		/*
+		 * -O: the newer revision does not fold a constant condition.  It
+		 * loads the constant and branches on it, so `while (TRUE)' keeps
+		 * its test where the kit's revision turns it into a plain bra.
+		 * OMEGA.PRG has 24 such sites -- 23 of them `move.b #-1,Dn', which
+		 * is Origin's own TRUE, and the `move.w #1,d0' at 0x2e7ec -- and
+		 * every one is in the game code below 0x2f3e0.  `for (;;)' is not
+		 * affected: c068 emits a bare bra for an empty condition, so it
+		 * never reaches here.
+		 */
+		if (Oflag)
+			goto notconst;
 		if (!tp->t_value)
 		{
 			if (dir == FALSE)
@@ -942,14 +1461,52 @@ PP(int reg;)
 	default:
 		if (outdbra(dir, op, ltp, rtp, lab))
 			break;
+	  notconst:
 		if (RELOP(op) && ltp->t_op == AUTOINC && rtp->t_op == AUTOINC && ltp->t_type == rtp->t_type)
+		{
 			outcmpm(tp);
-		else
+		} else if (vflag && !RELOP(op))
+		{
+			/*
+			 * -v: Origin's revision does not re-test a value it has
+			 * just produced.  A call's result is left as the callee
+			 * set it -- the addq.l that cleans the arguments off the
+			 * stack names an address register, so the flags survive --
+			 * and a byte or word load sets them itself, where FORCC
+			 * would test the memory in place instead.  An address
+			 * register sets no flags, so that one still needs the
+			 * compare.
+			 */
+			ltp = tp;
+			if (ltp->t_type == CHAR && (ltp->t_op == INDR || LEAFOP(ltp->t_op)))
+				vnoextw++;			/* the byte load sets the flags, so the
+									   promotion to int is not wanted here */
+			r = scodegen(ltp, FORREG, reg);
+			vnoextw = 0;
+			if (ISDREG(r))
+				outmovr(r, reg, ltp);
+			else
+				outcmp0(r, ltp);
+		} else
+		{
+			/*
+			 * -v: a char compared with a char is done at byte width all
+			 * through, so the operand loads do not widen either.
+			 */
+			if (vflag && RELOP(op) && ltp->t_type == CHAR && rtp->t_type == CHAR)
+				vnoextw++;
+			relswap = 0;
 			scodegen(tp, FORCC, reg);
+			vnoextw = 0;
+			if (relswap && RELOP(op))
+				op = swaprel[op - EQUALS];
+			relswap = 0;
+		}
 		optype = 0;
 		if (RELOP(op))
 		{
-			if (UNORPTR(ltp->t_type) || UNORPTR(rtp->t_type))
+			if (Fflag ? (UNSIGN(ltp->t_type) || UNSIGN(rtp->t_type))
+				  : (UNORPTR(ltp->t_type) || UNORPTR(rtp->t_type)))
 				optype++;
 		} else
 		{

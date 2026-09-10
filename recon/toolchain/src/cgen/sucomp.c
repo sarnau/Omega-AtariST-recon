@@ -69,6 +69,17 @@ PP(int flag;)								/* 1=>set values in tree, 0=>return */
 
 	case ADDR:
 		su = sucomp(ltp, nregs, flag);
+		/*
+		 * -p forms the address of a frame object with a lea into a scratch
+		 * address register, so such an ADDR is not addressable and must not
+		 * be rendered inline by an enclosing skeleton -- that is what put
+		 * `add.l #-300(R14),R1' in front of as68.  Saying SU_EASY here sends
+		 * it through codegen's own ADDR case instead, which knows the lea.
+		 * A bare &frameobj is unaffected: it reaches that case directly,
+		 * whatever its class.
+		 */
+		if (pflag && ltp->t_op == SYMBOL && ltp->t_sc == REGOFF)
+			su = MAX(SU_EASY, su);
 		break;
 
 	case CFLOAT:

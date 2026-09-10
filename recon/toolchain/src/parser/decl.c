@@ -218,7 +218,23 @@ PP(int32_t size;)							/* size of single data item 3.4 i=> l */
 		}
 		if (sc == AUTO)
 		{
-			localsize += WALIGN(dsize(sp->s_type, sp->s_dp, sp->s_ssp));
+			/*
+			 * -c: a char local occupies the one byte it is, where the kit's
+			 * revision rounds every local up to a word.  fs_set_path's drive
+			 * byte is at -1 with a frame of 2, so the rounding is of the
+			 * frame and not of each local.  Anything wider still starts on a
+			 * word boundary; only the single char case is evidenced, and
+			 * this keeps the rest where it was.
+			 */
+			if (cflag)
+			{
+				int32_t dsz = dsize(sp->s_type, sp->s_dp, sp->s_ssp);
+
+				localsize += dsz;
+				if (dsz > 1)
+					localsize = WALIGN(localsize);
+			} else
+				localsize += WALIGN(dsize(sp->s_type, sp->s_dp, sp->s_ssp));
 			sp->s_offset = -localsize;
 		} else if (sc == STATIC)
 		{
@@ -288,6 +304,13 @@ PP(struct symbol *fsp;)
 	exprp = opap;
 	OUTTEXT();
 	OUTFLAB(fsp->s_symbol);
+	/*
+	 * -T: outswitch's jump table is indexed off the function's own entry
+	 * label, so it has to know the name.  Nothing else needs it, and a
+	 * function body cannot nest, so one slot is enough.
+	 */
+	strncpy(swfunc, fsp->s_symbol, SSIZE);
+	swfunc[SSIZE - 1] = '\0';
 	olddp = cdp;
 	dlist(PDECLIST);
 	rlabel = nextlabel++;
