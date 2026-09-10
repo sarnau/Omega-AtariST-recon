@@ -174,7 +174,7 @@ OMEGA_OBJS = $(BUILD)/crunts1.o $(BUILD)/cmd2.o $(OMEGA_CObj) \
              $(BUILD)/sndoff.o $(BUILD)/sndmute.o $(BUILD)/sndfrq.o \
              $(BUILD)/timrd.o \
              $(BUILD)/sndnote.o $(BUILD)/timer.o $(BUILD)/kclick.o \
-             $(BUILD)/gfxasm.o \
+             $(BUILD)/gfxasm.o $(GRP5) $(GRP6) \
              $(BUILD)/ldiv.o $(BUILD)/lrem.o $(BUILD)/copyprot.o \
              $(BUILD)/sndplay2.o
 
@@ -469,6 +469,45 @@ $(BUILD)/wrtsim.o $(BUILD)/gtclear.o $(BUILD)/cpyswap.o $(BUILD)/savesim.o: OPTR
 $(BUILD)/wrtsim.o $(BUILD)/gtclear.o $(BUILD)/cpyswap.o $(BUILD)/savesim.o: OPTX := -x -a
 $(BUILD)/wrtsim.o $(BUILD)/gtclear.o $(BUILD)/cpyswap.o $(BUILD)/savesim.o: \
 	ASFLAGS := -j -k -q -r
+
+# The screen-page and geometry group at 0x29d5e, working down from gfxasm.s.
+# scrflip exchanges the two page pointers through Setscreen, scrcopy seeds the
+# hidden page from the visible one and scrdiss dissolves it back through
+# gfxasm.s's dissolv; scrsize, scrwide and numplan are the mode accessors and
+# drwaddr the pair that read the drawing address.  All seven take the group
+# baseline unchanged -- the first modules in several rounds to need no flag of
+# their own.
+#
+# The three screen globals are named for what the init at 0x28e46 actually
+# does: it calls xbios(3), which is Logbase and not Physbase, so 0x39270 is
+# the page being drawn into (scrdraw), 0x3afd4 the other one 32K below
+# (scralt), and 0x36fbc the flag saying which of the two is on display
+# (scrshow).
+GRP5 = $(BUILD)/scrflip.o $(BUILD)/scrcopy.o $(BUILD)/scrdiss.o \
+       $(BUILD)/scrsize.o $(BUILD)/scrwide.o $(BUILD)/numplan.o \
+       $(BUILD)/drwaddr.o
+$(GRP5): S := -s
+$(GRP5): CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+$(GRP5): OPTR := -r
+$(GRP5): OPTX := -x -a
+$(GRP5): ASFLAGS := -j -k -q -r
+
+# The rectangle primitives at 0x2a1da, the C layer directly above gfxasm.s.
+# All three want -M for the ordered loop tails and -Z, the new c168 flag:
+# rcgen splits `reg = A op B' into `reg = A; reg op= B', and Origin's revision
+# keeps that only where the whole right-hand side can be built in the
+# destination.  It does not split into an address register -- there is no
+# compiler-generated movea.l aX,aY followed by an add into aY anywhere in the
+# image, only hand-written ones in gfxasm.s -- and it does not shift a
+# register by itself in place, so w = w >> 1 loads, shifts and stores back.
+# blkclr additionally takes -u for its own compound assignment.
+GRP6 = $(BUILD)/bltread.o $(BUILD)/blkclr.o $(BUILD)/drwfill.o
+$(GRP6): S := -s
+$(GRP6): CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -M -Z
+$(BUILD)/blkclr.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -M -u -Z
+$(GRP6): OPTR := -r
+$(GRP6): OPTX := -x -a
+$(GRP6): ASFLAGS := -j -k -q -r
 
 $(BUILD)/sndplay2.o: ASFLAGS :=
 $(BUILD)/sndplay2.o: $(OSRC)/sndplay2.s | toolchain

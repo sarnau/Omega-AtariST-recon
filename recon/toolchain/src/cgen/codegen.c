@@ -1059,6 +1059,31 @@ PP(int reg;)								/* register to use */
 				if (!ADDRESSABLE(ltp) || !noref(rtp->t_right, ltp->t_reg))
 					return change;
 				p = rtp->t_left;
+				/*
+				 * -Z: rcgen turns `reg = A op B' into `reg = A; reg op= B'.
+				 * Origin's revision keeps that only where the whole right
+				 * side can be built in the destination: a data register
+				 * whose left operand is something else, as in
+				 * `skip = linewds - wide' -> move.w _linewds,d4 / sub.w d6,d4.
+				 *
+				 * It does not do it into an address register -- there is no
+				 * compiler-generated `movea.l a3,a4 / adda.l d0,a4' anywhere
+				 * in the image, only hand-written ones -- and it does not do
+				 * it for a shift of a register by itself, where `w = w >> 1'
+				 * loads, shifts and stores back rather than shifting in
+				 * place.  LSH and RSH reach here by falling through.
+				 */
+				if (Zflag)
+				{
+					register short same;
+
+					same = (p->t_op == SYMBOL && p->t_sc == REGISTER
+						&& p->t_reg == ltp->t_reg);
+					if (ISAREG(ltp->t_reg)
+					    ? !same
+					    : (same && (rtp->t_op == LSH || rtp->t_op == RSH)))
+						break;
+				}
 				if (p->t_op != SYMBOL || p->t_sc != REGISTER || p->t_reg != ltp->t_reg)
 				{
 					tp->t_right = p;

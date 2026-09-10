@@ -9,40 +9,74 @@ is a relocated word -- the object bytes are identical either way, and only the
 link would ever notice.  txtres.c carried two such functions for several
 rounds, and mouse.c and unscale.c named the same global two different ways.
 
-Checks, over every recon/omega/*.c:
-  1. two definitions whose names truncate together
-  2. two EXTERN declarations -- functions or variables -- whose names
-     truncate together, which is the case the earlier check missed
-  3. a name declared EXTERN with two different types
+Every symbol in the tree is gathered into one namespace, keyed by its
+truncation, and carries a kind: fun or var.  A hazard is two different names
+sharing a key, or one name used with two kinds -- a function in one module and
+a variable in another links as a single symbol and silently resolves to
+whichever the linker saw first.
+
+Hand-written .s modules are read too.  They define real symbols with .globl,
+they are half the graphics and sound layer, and leaving them out was how a
+function and a global came to share a name across a .c/.s boundary.
+
+What this still cannot see: two different names for the *same address*.  That
+needs the binary, not the source, and it has to be settled by whoever
+integrates the modules.
 """
 import re, sys, pathlib, collections
 
-DEF = re.compile(r'^(?:VOID|WORD|LONG|BYTE|UBYTE|UWORD|BOOLEAN|BYTE \*|WORD \*)\s*(\w+)\s*\(', re.M)
-EXT = re.compile(r'^EXTERN\s+(.+?)\s*\**\s*(\w+)\s*(?:\(\s*\)|\[\s*\])?\s*;', re.M)
+DEF  = re.compile(r'^(?:VOID|WORD|LONG|BYTE|UBYTE|UWORD|BOOLEAN|BYTE \*|WORD \*)\s*(\w+)\s*\(', re.M)
+EXT  = re.compile(r'^EXTERN\s+(.+?)\s*\**\s*(\w+)\s*(?:\(\s*\)|\[\s*\])?\s*;', re.M)
+GLOB = re.compile(r'^\s*\.globl\s+_(\w+)', re.M)
+LABL = re.compile(r'^_(\w+):', re.M)
+
 
 def main(root):
-    defs = collections.defaultdict(set)
-    exts = collections.defaultdict(set)
+    # key -> {(name, kind, where)}
+    seen = collections.defaultdict(set)
     types = collections.defaultdict(set)
+
     for p in sorted(pathlib.Path(root).glob('*.c')):
         src = p.read_text()
         for m in DEF.finditer(src):
-            defs[("_" + m.group(1))[:8]].add((p.name, m.group(1)))
+            seen[("_" + m.group(1))[:8]].add((m.group(1), 'fun', p.name))
         for m in EXT.finditer(src):
-            exts[("_" + m.group(2))[:8]].add((p.name, m.group(2)))
-            types[m.group(2)].add(m.group(1).strip())
+            n, t = m.group(2), m.group(1).strip()
+            kind = 'fun' if re.search(r'\b' + re.escape(n) + r'\s*\(\s*\)', m.group(0)) else 'var'
+            seen[("_" + n)[:8]].add((n, kind, p.name))
+            types[n].add(t)
+
+    for p in sorted(pathlib.Path(root).glob('*.s')):
+        src = p.read_text()
+        lab = set(LABL.findall(src))
+        for n in set(GLOB.findall(src)) | lab:
+            # A .globl carrying a label in this file defines it; a .globl
+            # without one is an outward reference and says nothing about
+            # what the symbol is, so it gets no kind and only takes part
+            # in the truncation check.
+            seen[("_" + n)[:8]].add((n, 'fun' if n in lab else None, p.name))
+
     bad = 0
-    for k, v in sorted(defs.items()):
-        if len(set(n for _, n in v)) > 1:
-            print(f"  definitions truncate together as {k}: {sorted(v)}"); bad += 1
-    for k, v in sorted(exts.items()):
-        if len(set(n for _, n in v)) > 1:
-            print(f"  externs truncate together as {k}: {sorted(v)}"); bad += 1
+    for k, v in sorted(seen.items()):
+        names = sorted(set(n for n, _, _ in v))
+        if len(names) > 1:
+            print(f"  {len(names)} names truncate together as {k}: "
+                  + ", ".join(f"{n} ({w})" for n, _, w in sorted(v)))
+            bad += 1
+            continue
+        kinds = set(kd for _, kd, _ in v if kd)
+        if len(kinds) > 1:
+            print(f"  {names[0]} is both function and variable: "
+                  + ", ".join(f"{kd} in {w}" for _, kd, w in sorted(v)))
+            bad += 1
     for n, t in sorted(types.items()):
         if len(t) > 1:
-            print(f"  {n} is declared EXTERN with {len(t)} types: {sorted(t)}"); bad += 1
+            print(f"  {n} is declared EXTERN with {len(t)} types: {sorted(t)}")
+            bad += 1
+
     print("  no name hazards" if not bad else f"  {bad} hazard(s)")
     return 1 if bad else 0
+
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else "omega"))

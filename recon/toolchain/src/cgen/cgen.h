@@ -353,6 +353,7 @@ extern short Wflag; /* bool: -W, a byte immediate in a register is promoted */
 extern short Iflag; /* bool: -I, a long immediate compares against memory */
 extern short Yflag; /* bool: -Y, a char load feeding a byte mask is not widened */
 extern short Jflag; /* bool: -J, an indirect compare renders in place */
+extern short Zflag; /* bool: -Z, an assignment to a register variable is not split */
 extern short Xflag; /* bool: -X, a word compare against a call keeps it in a register */
 extern short Vflag; /* bool: -V, a frame address is not folded with a constant */
 extern short Qflag; /* bool: -Q, a ?: argument is pushed once from a register */
