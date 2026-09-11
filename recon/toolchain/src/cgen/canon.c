@@ -907,6 +907,31 @@ PP(struct tnode **tpp;)
 				continue;
 			}
 			break;
+
+		case LONG2I:
+			/*
+			 * -7: a pointer difference divided by the object size and taken
+			 * as a word.  The parser types the difference LONG whatever the
+			 * pointers are, expand sets extf for any LONG-typed DIV, and the
+			 * quotient is widened back to long -- immediately to be thrown
+			 * away by this very conversion.  Retyping the divide INT drops
+			 * the widening at the source: fr_div's {SU_ANY|T_LONG,
+			 * SU_ADDR|T_INT} row already renders divs.w with no EXL, and
+			 * extf no longer fires because the node is not LONGORPTR.
+			 *
+			 * The image never widens one: of 65 divs.w #imm,Dn, ten are
+			 * preceded by a pointer difference and all ten are followed by
+			 * move.w Dn,-(sp), none by ext.l.  The same shape as the wflag
+			 * rule above, which does this for the long-helper form.
+			 */
+			if (sevenflag && ltp->t_op == DIV && LONGORPTR(ltp->t_type)
+				&& ltp->t_right->t_op == CINT)
+			{
+				ltp->t_type = (ltp->t_type & (~TYPE)) | INT;
+				tp = ltp;
+				continue;
+			}
+			break;
 		}
 		if (!ccexpr(tpp))
 			break;

@@ -983,6 +983,27 @@ static char const ctbop06s[] = {
 const char *const ct_bopscr = ctbop06s;
 
 /*
+ * -6: an indirect member as the right operand of an arithmetic op folds into
+ * the instruction -- add.w 22(a0),d0, not a load into a temporary and then
+ * add.w d1,d0.  sucomp scores p->m as SU_EASY, and fr_add's folding row
+ * ctbop02 needs SU_ADDR, so the operand never reaches it; fr_mult and fr_div
+ * both carry the shape already (ctmul02, ctdiv4a) and the compare side has it
+ * as ctrelc, whose body this is with the operator's own type.
+ *
+ * add.w d16(An),Dn stands 148 times in the image and every one is below
+ * 0x2f3e0 -- none in the library the corpus checks, which is why this is a
+ * flag and not an unconditional row.
+ */
+static char const ctbop02i[] = {
+	LEFT, 0,
+	RIGHT, S_INDR,
+	OP, TLEFT, ' ', ROFFSET, '(', CAR, ')', ',', CR, '\n',
+	0,
+	0							/* not ctrelc: identical bodies would merge */
+};
+const char *const ct_bopindr = ctbop02i;
+
+/*
  * -j: a char register variable as the right operand of an arithmetic op is
  * promoted where it sits.  The stock path evaluates the operand as a
  * sub-tree, which copies it into a temporary and extends that; the original
@@ -1257,6 +1278,7 @@ const char *const ct_helpmul = ctbop12m;
 const char *const ct_helpslot = ctbop12v;
 
 static struct skeleton const fr_add[] = {
+	{ SU_ANY | T_ANY, SU_EASY | T_INT | T_INDR, ctbop02i },
 	{ SU_ANY | T_ANY, SU_REG | T_CHAR, ctbop06j },
 	{ SU_ANY | T_ANY, SU_ADDR | T_CHAR, ctbop06s },
 	{ SU_ANY | T_LONG, SU_ADDR | T_INT, ctbop06t },

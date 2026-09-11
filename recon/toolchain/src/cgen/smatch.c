@@ -988,6 +988,8 @@ PP(int reg;)								/* register to use */
 						   left is already an int has no widening of
 						   its own to defer, and letting it match
 						   pushes the ext.w past both operators */
+		if (skp->sk_def == ct_bopindr && !sixflag)
+			continue;			/* the folded indirect member */
 		if (skp->sk_def == ct_shftcnt && !Sflag)
 			continue;			/* the shift count's fixed register */
 		if (skp->sk_def == ct_helpslot && !zflag)

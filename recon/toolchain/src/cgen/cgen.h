@@ -330,6 +330,7 @@ extern const char *const ct_itlmask; /* the -y masked UWORD widening */
 extern const char *const ct_asgmask; /* the -y masked widening, in an assignment */
 extern const char *const ct_shftcnt;
 extern const char *const ct_bopscr;
+extern const char *const ct_bopindr;
 extern const char *const ct_bopregc;
 extern const char *const ct_eqreg;
 extern const char *const ct_eqareg;
@@ -371,6 +372,8 @@ extern short oneflag; /* bool: -1, a char return keeps its byte width */
 extern short twoflag; /* bool: -2, ~ on a char complements the byte */
 extern short threeflag; /* bool: -3, an unsigned operand under a conversion is offered too */
 extern short fourflag; /* bool: -4, the left promotion waits for the right sub-tree */
+extern short sixflag; /* bool: -6, an indirect member folds into the operator */
+extern short sevenflag; /* bool: -7, a pointer-difference quotient is not widened */
 extern short Xflag; /* bool: -X, a word compare against a call keeps it in a register */
 extern short Vflag; /* bool: -V, a frame address is not folded with a constant */
 extern short Qflag; /* bool: -Q, a ?: argument is pushed once from a register */

@@ -174,7 +174,7 @@ OMEGA_OBJS = $(BUILD)/crunts1.o $(BUILD)/cmd2.o $(OMEGA_CObj) \
              $(BUILD)/sndoff.o $(BUILD)/sndmute.o $(BUILD)/sndfrq.o \
              $(BUILD)/timrd.o \
              $(BUILD)/sndnote.o $(BUILD)/timer.o $(BUILD)/kclick.o \
-             $(BUILD)/gfxasm.o $(GRP5) $(GRP6) $(BUILD)/cpyrect.o $(BUILD)/drwmove.o $(BUILD)/scrback.o $(BUILD)/setpal.o $(BUILD)/rleplot.o $(GRP7) $(BUILD)/ldfont.o \
+             $(BUILD)/gfxasm.o $(GRP5) $(GRP6) $(BUILD)/cpyrect.o $(BUILD)/drwmove.o $(BUILD)/scrback.o $(BUILD)/setpal.o $(BUILD)/rleplot.o $(GRP7) $(BUILD)/ldfont.o $(BUILD)/sldhit.o \
              $(BUILD)/ldiv.o $(BUILD)/lrem.o $(BUILD)/copyprot.o \
              $(BUILD)/sndplay2.o
 
@@ -624,6 +624,26 @@ $(BUILD)/ldfont.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -
 $(BUILD)/ldfont.o: OPTR := -r
 $(BUILD)/ldfont.o: OPTX := -x -a
 $(BUILD)/ldfont.o: ASFLAGS := -j -k -q -r
+
+# The slider's press-and-hold tracker at 0x277fc, the first of the widget
+# family below the graphics layer.  Every part that repeats while the button
+# is held comes here: the arrows pass the image they were drawn with, the
+# trough halves pass -1 and a step of +/-2.  A trough half also pulls the edge
+# the thumb approaches in to the thumb's new pixel on every repeat, so the
+# part stops once the thumb reaches the pointer.
+#
+# -7 is the flag this module exists for: sb - sliders is a pointer difference,
+# which the parser types LONG, and the quotient of divs.w #32 was being
+# widened back to long only for the (WORD) cast to throw it away.  Ten such
+# differences in the image, every one followed by move.w Dn,-(sp).  -N is the
+# ?: whose (BYTE)-1 arm must agree with its int sibling, -1 the byte return,
+# and c068 -c puts in and hit at -19 and -20, one byte apart.
+$(BUILD)/sldhit.o: S := -s
+$(BUILD)/sldhit.o: CP := -c
+$(BUILD)/sldhit.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -N -1 -7
+$(BUILD)/sldhit.o: OPTR := -r
+$(BUILD)/sldhit.o: OPTX := -x -a
+$(BUILD)/sldhit.o: ASFLAGS := -j -k -q -r
 
 $(BUILD)/sndplay2.o: ASFLAGS :=
 $(BUILD)/sndplay2.o: $(OSRC)/sndplay2.s | toolchain

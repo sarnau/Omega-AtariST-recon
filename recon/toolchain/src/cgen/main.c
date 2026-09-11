@@ -88,6 +88,8 @@ short oneflag; /* bool: -1, a char return keeps its byte width */
 short twoflag; /* bool: -2, ~ on a char complements the byte */
 short threeflag; /* bool: -3, an unsigned operand under a conversion is offered too */
 short fourflag; /* bool: -4, the left promotion waits for the right sub-tree */
+short sixflag; /* bool: -6, an indirect member folds into the operator */
+short sevenflag; /* bool: -7, a pointer-difference quotient is not widened */
 short a0live; /* a lea has left a base in a0 for this skeleton */
 short relswap; /* bool: the last compare put the right operand in CR */
 short m68010; /* bool: generate code for m68010 */
@@ -752,6 +754,14 @@ PP(char **argv;)
 			case 'J':					/* an indirect left operand compares */
 				Jflag++;				/* in place, not through a scratch */
 				continue;				/* data register */
+
+			case '7':					/* a pointer difference divided */
+				sevenflag++;			/* down and taken as a word keeps */
+				continue;				/* no ext.l on the quotient */
+
+			case '6':					/* an indirect member as the */
+				sixflag++;				/* right operand folds into the */
+				continue;				/* instruction, not a temporary */
 
 			case '4':					/* the left operand's promotion */
 				fourflag++;				/* waits until the right sub-tree */
