@@ -374,6 +374,8 @@ extern short threeflag; /* bool: -3, an unsigned operand under a conversion is o
 extern short fourflag; /* bool: -4, the left promotion waits for the right sub-tree */
 extern short sixflag; /* bool: -6, an indirect member folds into the operator */
 extern short sevenflag; /* bool: -7, a pointer-difference quotient is not widened */
+extern short eightflag; /* bool: -8, an assignment evaluates into its destination */
+extern short adoptreg; /* the register variable CR may name while -8 is active */
 extern short Xflag; /* bool: -X, a word compare against a call keeps it in a register */
 extern short Vflag; /* bool: -V, a frame address is not folded with a constant */
 extern short Qflag; /* bool: -Q, a ?: argument is pushed once from a register */

@@ -174,7 +174,7 @@ OMEGA_OBJS = $(BUILD)/crunts1.o $(BUILD)/cmd2.o $(OMEGA_CObj) \
              $(BUILD)/sndoff.o $(BUILD)/sndmute.o $(BUILD)/sndfrq.o \
              $(BUILD)/timrd.o \
              $(BUILD)/sndnote.o $(BUILD)/timer.o $(BUILD)/kclick.o \
-             $(BUILD)/gfxasm.o $(GRP5) $(GRP6) $(BUILD)/cpyrect.o $(BUILD)/drwmove.o $(BUILD)/scrback.o $(BUILD)/setpal.o $(BUILD)/rleplot.o $(GRP7) $(BUILD)/ldfont.o $(BUILD)/sldhit.o \
+             $(BUILD)/gfxasm.o $(GRP5) $(GRP6) $(BUILD)/cpyrect.o $(BUILD)/drwmove.o $(BUILD)/scrback.o $(BUILD)/setpal.o $(BUILD)/rleplot.o $(GRP7) $(BUILD)/ldfont.o $(BUILD)/sldhit.o $(BUILD)/plnmask.o \
              $(BUILD)/ldiv.o $(BUILD)/lrem.o $(BUILD)/copyprot.o \
              $(BUILD)/sndplay2.o
 
@@ -644,6 +644,24 @@ $(BUILD)/sldhit.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -
 $(BUILD)/sldhit.o: OPTR := -r
 $(BUILD)/sldhit.o: OPTX := -x -a
 $(BUILD)/sldhit.o: ASFLAGS := -j -k -q -r
+
+# One bit plane's and-mask and xor-value at 0x295c4, and the module -8 exists
+# for.  The glyph plotter draws a two-colour pattern a plane at a time; this
+# reduces one plane to (pattern & *mask) ^ *xorv.  When the plane's two colour
+# bits agree the plane is solid -- mask 0, the xor carries the bit -- and when
+# they differ the plane is the pattern itself.
+#
+# -8 evaluates an assignment's right side in its destination register rather
+# than in d0 with a copy across, which also means rcgen must not split the
+# assignment first: once the tree is an EQOP there is no assignment left to
+# adopt, so the suppression and the adoption are one flag.  It is what lets
+# `colors = colors & plane' be written in that order -- without it the
+# operands have to be swapped to block the split, and come out swapped.
+$(BUILD)/plnmask.o: S := -s
+$(BUILD)/plnmask.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -j -M -8
+$(BUILD)/plnmask.o: OPTR := -r
+$(BUILD)/plnmask.o: OPTX := -x -a
+$(BUILD)/plnmask.o: ASFLAGS := -j -k -q -r
 
 $(BUILD)/sndplay2.o: ASFLAGS :=
 $(BUILD)/sndplay2.o: $(OSRC)/sndplay2.s | toolchain

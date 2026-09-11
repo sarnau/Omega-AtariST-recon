@@ -491,6 +491,8 @@ PP(int reg;)								/* register to load */
  * are 34 bytes apart, the first a pair of return statements with no ext.w and
  * the second a ?: stored to a char local with one.
  */
+static int noref PROTO((struct tnode *tp, int reg));
+
 static VOID qmwiden(P(struct tnode *) tp, P(struct tnode *) other, P(int) r)
 PP(struct tnode *tp;)
 PP(struct tnode *other;)
@@ -878,6 +880,30 @@ PP(int reg;)								/* first available register */
 		if ((BASETYPE(tp->t_left->t_type) == CHAR) && cookie == FORREG && ISAREG(reg))
 			reg = DREG(reg);
 		/*
+		 * -8: evaluate the right side in the destination.  Where that is a
+		 * data register variable the original builds the value there --
+		 * move.w d6,d5 / ext.l d5 / asl.l #1,d5 -- rather than in d0 and
+		 * copying across.  Only for a computed right side: a plain load is
+		 * a move.b with no widening, and adopting it adds one.
+		 */
+		if (eightflag && cookie == FOREFF
+			&& BINOP(tp->t_right->t_op)
+			&& tp->t_left->t_op == SYMBOL
+			&& tp->t_left->t_sc == REGISTER
+			&& ISDREG(tp->t_left->t_reg)
+			&& noref(tp->t_right, tp->t_left->t_reg))
+		{
+			register short saveadopt;
+
+			saveadopt = adoptreg;
+			adoptreg = tp->t_left->t_reg;
+			r = codegen(tp->t_right, FORREG, adoptreg);
+			if (r != tp->t_left->t_reg)
+				outmovr(r, tp->t_left->t_reg, tp->t_right);
+			adoptreg = saveadopt;
+			return reg;
+		}
+		/*
 		 * -p: assigning a static's address goes through the lea as well.
 		 * The assignment skeletons render an ADDR as their immediate source
 		 * operand, so the ADDR arm above never sees it; this is the same
@@ -1076,6 +1102,15 @@ PP(int reg;)								/* register to use */
 				if (!ADDRESSABLE(ltp) || !noref(rtp->t_right, ltp->t_reg))
 					return change;
 				p = rtp->t_left;
+				/*
+				 * -8: leave the assignment whole.  The split is what stops
+				 * the destination being usable as the evaluation register:
+				 * once the tree is an EQOP there is no assignment left for
+				 * the ASSIGN arm below to adopt, which is why suppressing
+				 * the split and adopting have to be the same flag.
+				 */
+				if (eightflag && ISDREG(ltp->t_reg))
+					return change;
 				/*
 				 * -Z: rcgen turns `reg = A op B' into `reg = A; reg op= B'.
 				 * Origin's revision keeps that only where the whole right

@@ -551,7 +551,12 @@ PP(struct tnode *tp;)
 VOID outcreg(P(int) reg)
 PP(int reg;)
 {
-	if ((DREG(reg)) > HICREG)
+	/*
+	 * -8: CR names a compiler temporary, d0 to d2, and anything higher is
+	 * normally a bug.  While an assignment is being evaluated into its own
+	 * destination that register is legitimate too, and adoptreg says which.
+	 */
+	if ((DREG(reg)) > HICREG && reg != adoptreg)
 		error("expression too complex");
 	oprintf("R%d", reg);
 }
