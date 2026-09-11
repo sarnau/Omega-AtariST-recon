@@ -26,6 +26,7 @@
 #define SYIN    0x0080     /* internal symbol -- opcode, dir or equ */
 #define SYPC    0x0040     /* equated using star '*' expression */
 #define SYRM    0x0020     /* register mask equate */
+#define SYDC    0x0010     /* -D: named in a .dc expression */
 
 /* flags for opcodes and directives */
 #define OPDR   0x8000      /* 0=>opcode, 1=>directive */
@@ -259,6 +260,7 @@ extern short fcflg;            /* 0=>passed an item.  1=>first char */
 extern short fchr;             /* first char in term */
 extern FILE *ifn;              /* source file descriptor */
 extern int pitix;              /* ptr to it buffer */
+extern short dcfreeze;				/* -D: a .dc label pins the code before it */
 extern short itwc;             /* number of words in it buffer */
 extern struct it *pitw;        /* ptr to it buffer next entry */
 extern short itype;            /* type of item */

@@ -1449,6 +1449,26 @@ static char const ctbop06a[] = {
 const char *const ct_bopaddr = ctbop06a;
 
 /*
+ * -@adrnr: ctbop06a once more, for an array base whose subscript is hard --
+ * a call, say.  Every ctbop06a row above stops at SU_EASY on the right, so
+ * `line[strlen(line)]' falls past them and the frame base is materialised
+ * into CR while the call's result is pushed aside; the original renders it
+ * exactly as the easy case, with the subscript in CR and the base added in
+ * from the lea's address register.
+ */
+static char const ctbop06ah[] = {
+	RIGHT, 0,
+	LEFT, S_NEXT | S_AOK,
+	EXTL, ' ', CR, '\n',
+	OP, TEITHER, ' ', NR, ',', CR, '\n',
+	0,
+	0,
+	0							/* distinct body: identical ones would merge */
+};
+
+const char *const ct_bopadrh = ctbop06ah;
+
+/*
  * -@bopnr (experimental): ctbop06 / ctbop06v with the right operand allowed
  * to be hard.  The right subtree is compiled straight into NR and the call
  * inside it spills CR itself, rather than the whole operand going through
@@ -1521,6 +1541,26 @@ static char const ctbop09v[] = {
 };
 
 const char *const ct_bophard = ctbop09v;
+
+/*
+ * -@bopvh: ctbop09v's body in the binop table, for the case ctbop09vc below
+ * cannot take -- a bare call on the right, with no arithmetic hung off it,
+ * so there is no RCORE/RREST split to make.  Without it such a binop falls
+ * to ctbop09, which pushes the call's result at its own width and subtracts
+ * it off the stack; OMEGA.PRG has no sub.w (sp)+,Dn anywhere.
+ */
+static char const ctbop09vb[] = {
+	LEFT, 0,
+	MOVL, ' ', CR, ',', PSH, '\n',
+	RIGHT, 0,
+	MOVL, ' ', CR, ',', NR, '\n',
+	MOVL, ' ', POP, ',', CR, '\n',
+	OP, ' ', NR, ',', CR, '\n',
+	0,
+	0							/* distinct body: identical ones would merge */
+};
+
+const char *const ct_bopvhcl = ctbop09vb;
 
 /*
  * -@bopvh: ctbop06c's word twin.  The stock row bounds the left operand
@@ -1719,6 +1759,8 @@ static struct skeleton const fr_add[] = {
 	{ SU_ANY | T_ANY, SU_EASY | T_LONG, ctbop06a },
 	{ SU_ANY | T_LONG, SU_EASY | T_ANY, ctbop06a },
 	{ SU_ANY | T_LONG, SU_EASY | T_LONG, ctbop06a },
+	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctbop06ah },
+	{ SU_ANY | T_LONG, SU_ANY | T_ANY, ctbop06ah },
 	{ SU_ANY | T_ANY, SU_EASY | T_ANY, ctbop06v },
 	{ SU_ANY | T_ANY, SU_EASY | T_LONG, ctbop06v },
 	{ SU_ANY | T_LONG, SU_EASY | T_ANY, ctbop06v },
@@ -1748,6 +1790,7 @@ static struct skeleton const fr_add[] = {
 	 */
 	{ SU_ADDR | T_ANY, SU_ANY | T_ANY, ctbop06cw },
 	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctbop09vc },
+	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctbop09vb },
 	{ SU_ADDR | T_ANY, SU_ANY | T_ANY, ctbop06w },
 	{ SU_ANY | T_LONG, SU_ANY | T_ANY, ctbop07 },
 	{ SU_ANY | T_ANY, SU_ANY | T_LONG, ctbop08 },

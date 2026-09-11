@@ -240,6 +240,7 @@ extern short tdflag;					/* declaration is a typedef proto */
 extern struct symbol *tdp; 			/* points to typedef prototype */
 extern short localsize;				/* length of local variables */
 extern short cflag;					/* -c: a char local takes one byte */
+extern short swstrflag;
 extern short tflag2;					/* -T: Origin's word-offset jump table */
 extern short rflag;					/* -R: a fourth register pointer reaches a2 */
 extern char swfunc[SSIZE];			/* the function outswitch is inside */

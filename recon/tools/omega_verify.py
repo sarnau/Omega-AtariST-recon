@@ -49,7 +49,7 @@ PINNED = {"wrtsim": 0x2c9c8, "wrtdsn": 0x2c822, "rdsim": 0x24f8c,
           "rdstat": 0x1fffc, "clrtnks": 0x2029e}
 
 # Modules known to be in OMEGA.PRG, and how much of it they account for.
-BASELINE_BYTES = 52360       # crunts1.s (116) and cmd2.c (104), both shared with
+BASELINE_BYTES = 54786       # crunts1.s (116) and cmd2.c (104), both shared with
                             # COMMAND.PRG, plus gemdos.c (610), fileio.c (648),
                             # string.c (372), strsearch.c (184), parse.c (730),
                             # doprint.c (1670), minmax.c (138), mem.c (258),
@@ -169,7 +169,10 @@ BASELINE_BYTES = 52360       # crunts1.s (116) and cmd2.c (104), both shared wit
                             # tnkcur.c (96), sndfree.c (92),
                             # optinit.c (52), dspmode.c (42),
                             # rdstat.c (40), optset.c (38),
-                            # optchk.c (30) and clrtnks.c (14).
+                            # optchk.c (30) and clrtnks.c (14), plus two
+                            # large screens -- promo.c (1402), the biggest
+                            # module reconstructed so far, and
+                            # prnsim.c (1024).
                             # Note copyprot has no link frames, so it adds
                             # bytes but no functions to the count below
 

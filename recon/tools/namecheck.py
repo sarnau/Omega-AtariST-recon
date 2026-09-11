@@ -19,15 +19,36 @@ Hand-written .s modules are read too.  They define real symbols with .globl,
 they are half the graphics and sound layer, and leaving them out was how a
 function and a global came to share a name across a .c/.s boundary.
 
-What this still cannot see: two different names for the *same address*.  That
-needs the binary, not the source, and it has to be settled by whoever
-integrates the modules.
+The address checks below close what used to be the gap here.  Most EXTERNs
+carry the address they refer to in a trailing comment, and that is enough to
+catch the two failures the truncation check cannot:
+
+  one address, two names -- links cleanly in isolation and fails only when
+  both modules meet.  fixmenu.c and teamsel.c named 0x2271a two ways; ldfld.c
+  called 0x39142/0x390e2 viewx/viewy where five modules say curcol/currow.
+
+  one name, two addresses -- worse, because it links and calls the wrong
+  routine.  Two modules each reconstructed a function and named it tnkturn;
+  two others each named theirs drwshot.
+
+A declaration with no address comment cannot take part, so those are counted
+and the names that never appear with an address anywhere are listed: they are
+the tree's remaining blind spot, and every defect of this kind found so far
+hid in exactly that shape.
 """
 import re, sys, pathlib, collections
 
 DEF  = re.compile(r'^(?:VOID|WORD|LONG|BYTE|UBYTE|UWORD|BOOLEAN|BYTE \*|WORD \*)\s*(\w+)\s*\(', re.M)
 EXT  = re.compile(r'^EXTERN\s+(.+?)\s*\**\s*(\w+)\s*(?:\(\s*\)|\[\s*\])?\s*;', re.M)
 GLOB = re.compile(r'^\s*\.globl\s+_(\w+)', re.M)
+# Addresses where two names are deliberate.  numtank is simcpu[0]: a BYTE that
+# is also the first element of the 272-byte block, and loadsim.c declares both
+# on purpose, saying so.  An entry here must be a documented alias, never a
+# collision someone could not be bothered to fix.
+ALIAS = {0x38f90}
+
+EXTA = re.compile(r'^EXTERN\s+(.+?)\s*\**\s*(\w+)\s*(?:\(\s*\)|\[[^\]]*\](?:\[[^\]]*\])?)?\s*;(.*)$', re.M)
+ADDR = re.compile(r'0x([0-9a-f]+)')
 LABL = re.compile(r'^_(\w+):', re.M)
 
 
@@ -81,6 +102,42 @@ def main(root):
             print(f"  {names[0]} is both function and variable: "
                   + ", ".join(f"{kd} in {w}" for _, kd, w in srt(v)))
             bad += 1
+    # ---- address hazards -------------------------------------------------
+    # An EXTERN usually records the address it refers to in a trailing
+    # comment.  Where it does, the name and the address must agree across the
+    # whole tree in both directions.
+    a2n, n2a, noaddr = collections.defaultdict(set), collections.defaultdict(set), []
+    for p in sorted(pathlib.Path(root).glob('*.c')):
+        for m in EXTA.finditer(p.read_text()):
+            name, rest = m.group(2), m.group(3)
+            hit = ADDR.search(rest)
+            if hit:
+                a = int(hit.group(1), 16)
+                a2n[a].add((name, p.name)); n2a[name].add((a, p.name))
+            else:
+                noaddr.append((name, p.name))
+    # a declaration with no comment still counts if the same name is placed
+    # somewhere else in the tree
+    for name, where in noaddr:
+        for a, _ in n2a.get(name, ()):
+            a2n[a].add((name, where))
+    for a, v in sorted(a2n.items()):
+        if len({n for n, _ in v}) > 1 and a not in ALIAS:
+            print(f"  {a:#07x} has {len({n for n, _ in v})} names: "
+                  + ", ".join(f"{n} ({w})" for n, w in sorted(v)))
+            bad += 1
+    for n, v in sorted(n2a.items()):
+        if len({a for a, _ in v}) > 1:
+            print(f"  {n} is used for {len({a for a, _ in v})} addresses: "
+                  + ", ".join(f"{a:#07x} ({w})" for a, w in sorted(v)))
+            bad += 1
+    blind = sorted({n for n, _ in noaddr if n not in n2a})
+    if blind:
+        print(f"  {len(blind)} name(s) never carry an address comment anywhere, "
+              f"so the address checks cannot see them:")
+        for i in range(0, len(blind), 8):
+            print("    " + " ".join(blind[i:i + 8]))
+
     for n, t in sorted(types.items()):
         if len(t) > 1:
             print(f"  {n} is declared EXTERN with {len(t)} types: {sorted(t)}")
@@ -91,4 +148,15 @@ def main(root):
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else "omega"))
+    # This takes a DIRECTORY, not a file list.  Handed "omega/*.c" by a shell
+    # glob it used to scan argv[1] as a directory, find nothing, and report a
+    # clean tree -- which it did, silently, for a whole session.  Refuse that.
+    arg = sys.argv[1] if len(sys.argv) > 1 else "omega"
+    if not pathlib.Path(arg).is_dir():
+        sys.exit(f"namecheck.py takes a directory, not a file: {arg!r}\n"
+                 f"  try: python3 tools/namecheck.py omega")
+    if len(sys.argv) > 2:
+        sys.exit(f"namecheck.py takes one directory; got {len(sys.argv)-1} arguments.\n"
+                 f"  a shell glob was probably expanded -- try: "
+                 f"python3 tools/namecheck.py omega")
+    sys.exit(main(arg))

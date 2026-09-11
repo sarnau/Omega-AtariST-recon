@@ -229,6 +229,8 @@ PP(struct swtch *sp;)						/* switch table pointer */
 	register short vdif, val, hval, i, tlab;
 	register struct swtch *s;
 	int32_t lswvalue;
+	FILE *savep;
+	int sbol;
 
 	val = sp->sw_value;
 	hval = sp[ncases - 1].sw_value;
@@ -314,7 +316,18 @@ PP(struct swtch *sp;)						/* switch table pointer */
 			oprintf("\tmove.l #L%d,R8\n", tlab);
 			oprintf("\tmove.l #_%.*s,R9\n", SSIZE, swfunc);
 			oprintf("\tadd.w 0(R8,R0),R9\n\tjmp (R9)\n");
-			outdata();
+			/*
+			 * -@swstr: the table goes to the string file, so it lands among
+			 * the module's literals in the order it was created rather than
+			 * ahead of all of them.
+			 */
+			if (swstrflag)
+			{
+				SAVESTATE(savep, sfil, sbol);
+			} else
+			{
+				outdata();
+			}
 			OUTLAB(tlab);
 			for (s = sp; val <= hval; val++)
 			{
@@ -326,7 +339,13 @@ PP(struct swtch *sp;)						/* switch table pointer */
 					oprintf("\t.dc.w L%d-_%.*s\n", deflab, SSIZE, swfunc);
 			}
 			oprintf("\t.dc.w L%d-_%.*s\n", deflab, SSIZE, swfunc);
-			OUTTEXT();
+			if (swstrflag)
+			{
+				RESTORSTATE(savep, sbol);
+			} else
+			{
+				OUTTEXT();
+			}
 		} else
 		{
 		oprintf("\tcmp #%d,R0\n\tbhi L%d\n", vdif, deflab);	/* check for max */

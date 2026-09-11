@@ -140,6 +140,8 @@ short addkflag; /* -@addk: an add of a constant is emitted as written */
 short rightcrflag; /* -@rightcr: -@right leaves the reordered operand in CR */
 short relzcallflag; /* -@relzcall: -M reloads and tests a call result for equality too */
 short prevhflag; /* -@prevh: the value of a pre-++/-- is pushed from a register */
+short bopnrvflag; /* -@bopnrv: -@bopnr's addressable-left half alone */
+short adrnrflag; /* -@adrnr: ct_bopaddr with a hard right operand */
 
 /*
  * Named flags.  The single-letter space is full: every one of the 62
@@ -196,6 +198,8 @@ static struct namedflag {
 	{ "rightcr", &rightcrflag },
 	{ "relzcall", &relzcallflag },
 	{ "prevh", &prevhflag },
+	{ "bopnrv", &bopnrvflag },
+	{ "adrnr", &adrnrflag },
 	{ NULL, NULL }
 };
 short relswap; /* bool: the last compare put the right operand in CR */

@@ -77,6 +77,7 @@ short cflag;					/* -c: a char local takes one byte, not two */
 short zflag;					/* -Z: the zero case of a switch chain compares */
 short jmpdeflt;					/* -j: a real default is reached with jmp */
 short tflag2;					/* -T: Origin's word-offset jump table */
+short swstrflag;				/* -L: that table goes in the string file */
 short rflag;					/* -R: a fourth register pointer reaches a2 */
 char swfunc[SSIZE];				/* the function outswitch is inside */
 short naregs;					/* keeps track of ptr registers alloc'd */
@@ -296,6 +297,10 @@ PP(char **argv;)							/* argument pointers */
 			case 'T':					/* a dense switch dispatches through a */
 				tflag2++;				/* word table of offsets from the */
 				continue;				/* function's own entry label */
+
+			case 'L':					/* and that table is written to the */
+				swstrflag++;			/* string file, so it lands among the */
+				continue;				/* literals in creation order */
 
 			case 'R':					/* a fourth register pointer gets a2, */
 				rflag++;				/* where the shipped table stops at a3 */

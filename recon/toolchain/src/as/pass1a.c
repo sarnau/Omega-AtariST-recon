@@ -49,6 +49,36 @@ PP(int al;)
 }
 
 
+/*
+ * -D: is there a label between loctr and abstgt that some .dc expression
+ * has already been measured against?
+ */
+static short spansdc(P(long) lo, P(long) hi)
+PP(long lo;)
+PP(long hi;)
+{
+	register struct irts *sx1;
+	register struct symtab *sx2;
+
+	for (sx1 = sirt; sx1 < &sirt[SZIRT]; sx1++)
+	{
+		if ((sx2 = sx1->irfe) == 0)
+			continue;
+		for (;;)
+		{
+			if ((sx2->flags & SYDC) && (sx2->flags & SYDF)
+				&& (sx2->flags & SYRO)
+				&& sx2->vl1 > lo && sx2->vl1 < hi)
+				return 1;
+			if (sx2 == sx1->irle)
+				break;
+			sx2 = sx2->tlnk;
+		}
+	}
+	return 0;
+}
+
+
 short pass1a(NOTHING)
 {
 	register long reduced;
@@ -154,6 +184,13 @@ short pass1a(NOTHING)
 				}
 				if (itype == ITCN && !extflg && reloc != ABS)
 				{
+					if (dcfreeze && format != 9 && ival.l > loctr
+						&& spansdc(loctr, ival.l))
+					{
+						if (astrace)
+							fprintf(stderr, " -> keep word (.dc label)\n");
+						continue;
+					}
 					ival.l -= loctr + 2L;
 					if (astrace)
 						fprintf(stderr, " disp=%ld%s", (long) ival.l,

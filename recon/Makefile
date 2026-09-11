@@ -87,7 +87,7 @@ NATIVE     = as/as68 cgen/c168 cpp/cp68 link68/link68 link68/relmod \
 HOSTWARN  := -w -Wno-error=implicit-function-declaration \
              -Wno-error=int-conversion -Wno-error=incompatible-pointer-types
 
-.PHONY: all verify compare corpus omega clean toolchain tools tools-clean
+.PHONY: all verify compare corpus omega names clean toolchain tools tools-clean
 all: verify
 
 # Fail early and clearly if the toolchain folder is not where we think.
@@ -187,7 +187,7 @@ OMEGA_OBJS = $(BUILD)/crunts1.o $(BUILD)/cmd2.o $(OMEGA_CObj) \
              $(BUILD)/timrd.o \
              $(BUILD)/sndnote.o $(BUILD)/timer.o $(BUILD)/kclick.o \
              $(BUILD)/gfxasm.o $(GRP5) $(GRP6) $(BUILD)/cpyrect.o $(BUILD)/drwmove.o $(BUILD)/scrback.o $(BUILD)/setpal.o $(BUILD)/rleplot.o $(GRP7) $(BUILD)/ldfont.o $(BUILD)/sldhit.o $(BUILD)/plnmask.o \
-             $(GRP8) $(GRP9) $(GRP10) $(GRP11) $(GRP12) $(GRP13) $(GRP14) $(GRP15) $(GRP16) $(GRP17) $(GRP18) \
+             $(GRP8) $(GRP9) $(GRP10) $(GRP11) $(GRP12) $(GRP13) $(GRP14) $(GRP15) $(GRP16) $(GRP17) $(GRP18) $(GRP19) \
              $(BUILD)/ldiv.o $(BUILD)/lrem.o $(BUILD)/copyprot.o \
              $(BUILD)/sndplay2.o
 
@@ -689,6 +689,13 @@ GRP12 = $(BUILD)/drwchar.o $(BUILD)/scrlrec.o
 # "all of them" -- every live call passes a single bit, so the distinction
 # shows only in the instructions.  sndfx (0x20080, 490 bytes) is NOT here: it
 # is instruction-perfect but word-encodes one forward branch.
+# Two large screens from 0x1f424..0x1fffc: the employee evaluation form and
+# the printed simulation report.  promo is the largest module reconstructed
+# so far -- 1402 bytes of text and 652 of data.  The third function in that
+# block, mainmnu (0x1f424, 606 bytes), is instruction-perfect but word-encodes
+# ten forward branches and is not here.
+GRP19 = $(BUILD)/promo.o $(BUILD)/prnsim.o
+
 GRP18 = $(BUILD)/tnkcur.o $(BUILD)/sndfree.o $(BUILD)/optinit.o \
         $(BUILD)/dspmode.o $(BUILD)/rdstat.o $(BUILD)/optset.o \
         $(BUILD)/optchk.o $(BUILD)/clrtnks.o
@@ -1349,6 +1356,28 @@ $(GRP18): ASFLAGS := -j -k -q -r $(AS_M) -g
 
 $(BUILD)/optchk.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@relld
 
+# c068 -L puts a -T jump table in the string file, so it lands among the
+# module's literals in creation order -- the image has promo's table between
+# "EXCELLENT" and "Performance: %s", not at data offset 0.  as68 -D is a new
+# shortening rule: a branch is not shortened when a label named by a .dc
+# expression lies between it and its target.  That is what makes promo's
+# switch breaks word-encoded, and it is NOT the standing forward-branch
+# blocker -- tested inert on the modules waiting on that.
+$(GRP19): S := -s
+$(GRP19): OPTR := -r
+$(GRP19): OPTX := -x -a
+$(GRP19): ASFLAGS := -j -k -q -r $(AS_M) -g
+
+$(BUILD)/promo.o:  CP := -c -T -L
+$(BUILD)/promo.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+$(BUILD)/promo.o:  ASFLAGS := -j -k -q -r $(AS_M) -g -D
+
+# -@bopnrv is -@bopnr's addressable-left half alone: the full flag also
+# enables the both-hard row, which displaces -@bopvh's rows and miscompiles.
+# -@adrnr is ct_bopaddr's body with a hard right operand; the shape occurs at
+# three sites in the image and only one follows a call.
+$(BUILD)/prnsim.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -V -K -Y -X -@relvh -@bopvh -@idx2d -@bopnrv -@adrnr
+
 
 
 
@@ -1447,6 +1476,13 @@ tools-clean:
 # broader than the ten functions of COMMAND.PRG.
 corpus:
 	@ALCYON=$(ALCYON) python3 $(TOOLS)/corpus.py
+
+# Link-level name hazards the byte comparison cannot see: truncation clashes,
+# one address under two names, one name over two addresses.  Takes a directory
+# -- handed a shell glob it used to scan one file's path and report a clean
+# tree, which it did silently for a whole session before the guard went in.
+names:
+	@python3 $(TOOLS)/namecheck.py $(CURDIR)/omega
 
 clean:
 	@rm -rf $(BUILD)

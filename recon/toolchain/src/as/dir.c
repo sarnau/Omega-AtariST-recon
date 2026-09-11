@@ -362,6 +362,19 @@ PP(int mul;)
 	numops = 0;							/* initialize count for number of operands */
 	opito();							/* output it for operands */
 	stbuf[0].itrl = itwc;				/* # of it entries */
+	if (dcfreeze)
+	{
+		/*
+		 * -D: remember every label this constant is built from.  A switch
+		 * jump table is .dc.w L-_func for each case, so the case labels
+		 * carry SYDC and pass1a will not move them.
+		 */
+		register struct it *tw;
+
+		for (tw = &stbuf[ITOP1]; tw < &stbuf[itwc]; tw++)
+			if (tw->itty == ITSY && tw->itop.ptrw2)
+				((struct symtab *)(tw->itop.ptrw2))->flags |= SYDC;
+	}
 	wostb();							/* write out statement buffer */
 	loctr += numops * mul;				/* count by bytes or words */
 }

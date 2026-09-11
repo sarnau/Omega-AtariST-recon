@@ -224,6 +224,8 @@ extern const char *const ct_relcidx; /* -@relcidx: ct_relidx at char width */
 extern const char *const ct_relidx;  /* the -9 compare in place, indexed */
 extern const char *const ct_bopaddr; /* the -p lea-as-added-operand binop */
 extern const char *const ct_bopidx2; /* -@idx2d: the outer add of a 2-D subscript */
+extern const char *const ct_bopadrh; /* -@adrnr: ct_bopaddr with a hard right operand */
+extern const char *const ct_bopvhcl; /* -@bopvh: ctbop09v for a bare call on the right */
 extern const char *const ct_asgaddr; /* the -p lea-stored-direct assignment */
 extern const char *const ct_eqload; /* the -u load/operate/store compound assign */
 extern const char *const ct_eqidx; /* the -u load/operate/store, indexed */
@@ -473,6 +475,8 @@ extern short addkflag; /* -@addk: an add of a constant is emitted as written */
 extern const char *const ct_addzchr; /* -@addk: x + 0 as a clr, char */
 extern const char *const ct_addzero; /* -@addk: x + 0 as a clr */
 extern short prevhflag; /* -@prevh */
+extern short bopnrvflag; /* -@bopnrv */
+extern short adrnrflag; /* -@adrnr */
 extern short rightcrflag; /* -@rightcr: -@right leaves the reordered operand in CR */
 extern short ptrscaleflag; /* -@ptrscale: a scaled subscript still names the pointer as base */
 extern const char *const ct_relright; /* the -@right relational twin */

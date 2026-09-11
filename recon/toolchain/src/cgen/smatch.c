@@ -655,7 +655,8 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 				vnoextw++;
 				sreg = codegen(p, scookie, xtgt);
 				vnoextw = savext;
-			} else if (skp->sk_def == ct_bopaddr && c == RIGHT
+			} else if ((skp->sk_def == ct_bopaddr
+						|| skp->sk_def == ct_bopadrh) && c == RIGHT
 					   && (p->t_op == LSH || p->t_op == MULT)
 					   && LONGORPTR(p->t_type)
 					   && ISWORDIDX(p->t_left) && ISWORDIDX(p->t_right))
@@ -1077,6 +1078,7 @@ PP(int reg;)								/* register to use */
 		if (skp->sk_def == ct_bopidx2
 			&& !(idx2dflag && bop && LONGORPTR(ltp->t_type)
 				 && ltp->t_op == ADD && ISARRBASE(ltp->t_left)
+				 && ltp->t_right->t_op != CINT
 				 && ISWORDIDX(rtp)))
 			continue;			/* -@idx2d: only a[i][j]'s outer add */
 		if (skp->sk_def == ct_bopaddr
@@ -1176,8 +1178,17 @@ PP(int reg;)								/* register to use */
 			&& !(bopnrflag && bop && !ADDRESSABLE(ltp) && !ADDRESSABLE(rtp)))
 			continue;
 		if (skp->sk_def == ct_bopnrv
-			&& !(bopnrflag && bop && ADDRESSABLE(ltp) && !ADDRESSABLE(rtp)))
+			&& !((bopnrflag || bopnrvflag) && bop
+				 && ADDRESSABLE(ltp) && !ADDRESSABLE(rtp)))
 			continue;
+		if (skp->sk_def == ct_bopadrh
+			&& !(adrnrflag && pflag && ISARRBASE(ltp) && !ADDRESSABLE(rtp)
+				 && (ISWORDMULT(rtp) || ISWORDSHFT(rtp) || ISWORDIDX(rtp))))
+			continue;			/* -@adrnr: ct_bopaddr, hard subscript */
+		if (skp->sk_def == ct_bopvhcl
+			&& !(bopvhflag && bop
+				 && (rtp->t_op == CALL || rtp->t_op == NACALL)))
+			continue;			/* -@bopvh: a bare call on the right */
 		if (skp->sk_def == ct_bopreg && !qflag)
 			continue;			/* two hard operands, kept in registers */
 		if (skp->sk_def == ct_bopregl

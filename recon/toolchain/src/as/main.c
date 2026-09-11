@@ -146,6 +146,7 @@ short keepnextbr;				/* -k: nop a branch to the next instruction */
 short shortmeas;
 
 short no128br;
+short dcfreeze;
 short nomoveq;					/* -q: keep move #n, do not make it moveq */
 short shortadr;         /* short addresses if set */
 short m68010;           /* 68010 code */
@@ -1212,6 +1213,11 @@ PP(char **argv;)
 		case 'G':						/* a forward branch is measured as */
 		case 'g':						/* the shortened form it will become */
 			shortmeas++;
+			break;
+
+		case 'D':						/* a branch that spans a label used in */
+		case 'd':						/* a .dc expression -- a switch jump */
+			dcfreeze++;					/* table -- is not shortened */
 			break;
 
 		case 'K':						/* shorten a branch to the next instr */
