@@ -31,12 +31,18 @@ import pathlib, struct, sys
 # unlk, rts, so it matches any function of that shape -- 0x15d1a is a
 # different routine calling 0x15d2e and 0x2ae5c where prnclos calls 0x23ef0
 # and 0x2fcc0.  Nothing here
+# vwtop and vwleft are the same trap once more and the tightest case yet:
+# both are max(<a BYTE> - 4, -3) and differ only in which global the move.b
+# loads, which is a relocated long.  Unlike rdsim/wrtsim the call target does
+# not separate them either -- both jsr the same max.  Each object matches
+# both addresses, so both need pinning; pinning one would leave the other
+# ambiguous.  Nothing here
 # weakens the check -- the pinned address must still be one of the matches.
 PINNED = {"wrtsim": 0x2c9c8, "wrtdsn": 0x2c822, "rdsim": 0x24f8c,
-          "prnclos": 0x23edc}
+          "prnclos": 0x23edc, "vwtop": 0x204b0, "vwleft": 0x20490}
 
 # Modules known to be in OMEGA.PRG, and how much of it they account for.
-BASELINE_BYTES = 51542       # crunts1.s (116) and cmd2.c (104), both shared with
+BASELINE_BYTES = 51956       # crunts1.s (116) and cmd2.c (104), both shared with
                             # COMMAND.PRG, plus gemdos.c (610), fileio.c (648),
                             # string.c (372), strsearch.c (184), parse.c (730),
                             # doprint.c (1670), minmax.c (138), mem.c (258),
@@ -147,7 +153,11 @@ BASELINE_BYTES = 51542       # crunts1.s (116) and cmd2.c (104), both shared wit
                             # dirstep.c (120), tnkat.c (112),
                             # flddir.c (112), fldmark.c (72),
                             # fldin.c (62), fldxy.c (62),
-                            # fldvis.c (50) and delay.c (42).
+                            # fldvis.c (50) and delay.c (42), plus the
+                            # viewport primitives below them --
+                            # inview.c (102), fldrc.c (72), onmap.c (58),
+                            # fldclr.c (48), drwshow.c (38), vwtop.c (32),
+                            # vwleft.c (32) and drwbeg.c (32).
                             # Note copyprot has no link frames, so it adds
                             # bytes but no functions to the count below
 

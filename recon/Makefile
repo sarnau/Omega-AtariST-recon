@@ -187,7 +187,7 @@ OMEGA_OBJS = $(BUILD)/crunts1.o $(BUILD)/cmd2.o $(OMEGA_CObj) \
              $(BUILD)/timrd.o \
              $(BUILD)/sndnote.o $(BUILD)/timer.o $(BUILD)/kclick.o \
              $(BUILD)/gfxasm.o $(GRP5) $(GRP6) $(BUILD)/cpyrect.o $(BUILD)/drwmove.o $(BUILD)/scrback.o $(BUILD)/setpal.o $(BUILD)/rleplot.o $(GRP7) $(BUILD)/ldfont.o $(BUILD)/sldhit.o $(BUILD)/plnmask.o \
-             $(GRP8) $(GRP9) $(GRP10) $(GRP11) $(GRP12) $(GRP13) $(GRP14) $(GRP15) $(GRP16) \
+             $(GRP8) $(GRP9) $(GRP10) $(GRP11) $(GRP12) $(GRP13) $(GRP14) $(GRP15) $(GRP16) $(GRP17) \
              $(BUILD)/ldiv.o $(BUILD)/lrem.o $(BUILD)/copyprot.o \
              $(BUILD)/sndplay2.o
 
@@ -678,6 +678,15 @@ GRP12 = $(BUILD)/drwchar.o $(BUILD)/scrlrec.o
 # the "Bad Shot" literal sits 100 bytes past where a file holding only
 # tnkfire would put it, and those bytes are the intervening tables, which
 # places sndfx (0x20080), tnkfire and fldstep (0x21a3c) together.
+# The viewport primitives, 0x2037a..0x20518 -- the small routines the whole
+# battlefield engine is built on.  drwshow and drwbeg are a matched pair
+# (present the frame / start drawing off-screen) and compile as one 70-byte
+# object at 0x2044a with -W; kept as two files pending firmer evidence, the
+# same way mapset/rdfld/ldfld are.
+GRP17 = $(BUILD)/inview.o $(BUILD)/fldrc.o $(BUILD)/onmap.o \
+        $(BUILD)/fldclr.o $(BUILD)/drwshow.o $(BUILD)/vwtop.o \
+        $(BUILD)/vwleft.o $(BUILD)/drwbeg.o
+
 GRP16 = $(BUILD)/tnkfire.o $(BUILD)/drwfld.o $(BUILD)/tnkturn.o \
         $(BUILD)/fldrdw.o $(BUILD)/tnkrot.o $(BUILD)/fldset.o \
         $(BUILD)/drwshot.o $(BUILD)/fldrdp.o $(BUILD)/dirstep.o \
@@ -1304,6 +1313,18 @@ $(BUILD)/dirstep.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R 
 $(BUILD)/flddir.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -M -@relzcall
 $(BUILD)/fldxy.o:   CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@bopnr
 $(BUILD)/fldvis.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@notcc
+
+# The viewport primitives.  No new flags: every one builds on the baseline,
+# and only drwshow needs anything extra.  Its twin drwbeg does not -- its
+# setshow(0) becomes clr.w -(sp) and never passes through a byte register,
+# which is the cleanest available demonstration of what -W actually governs.
+$(GRP17): S := -s
+$(GRP17): CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+$(GRP17): OPTR := -r
+$(GRP17): OPTX := -x -a
+$(GRP17): ASFLAGS := -j -k -q -r $(AS_M) -g
+
+$(BUILD)/drwshow.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W
 
 
 

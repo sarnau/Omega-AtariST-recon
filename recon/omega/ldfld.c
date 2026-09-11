@@ -6,8 +6,8 @@ EXTERN BYTE rdfld();
 EXTERN VOID fldclr();
 EXTERN VOID setpos();
 
-EXTERN BYTE viewx;
-EXTERN BYTE viewy;
+EXTERN BYTE curcol;
+EXTERN BYTE currow;
 
 BYTE ldfld(disk, filename)
 BYTE disk;
@@ -18,7 +18,7 @@ BYTE *filename;
 	else if (!fileact(disk, filename, 0, rdfld, (BYTE) -1))
 		return (FALSE);
 	fldclr();
-	viewy = viewx = 1;
+	currow = curcol = 1;
 	setpos(0, 0);
 	return ((BYTE) -1);
 }
