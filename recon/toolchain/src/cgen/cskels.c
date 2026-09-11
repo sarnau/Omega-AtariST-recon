@@ -671,6 +671,20 @@ static char const ctasg18v[] = {
 
 const char *const ct_asgaddr = ctasg18v;
 
+/*
+ * -@idxstore: a memory value stored into an indexed destination folds the
+ * index into the instruction.  ctasg19 below renders LOFFSET(CAR) by hand
+ * and so cannot carry an index register; this one lets LADDR render the
+ * INDEXED node smatch builds.
+ */
+static char const ctasg19v[] = {
+	LEFT, S_INDR,
+	OP, TLEFT, ' ', RADDR, ',', LADDR, '\n',
+	0
+};
+
+const char *const ct_asgstor = ctasg19v;
+
 static char const ctasg19[] = {
 	LEFT, S_INDR,
 	OP, TLEFT, ' ', RADDR, ',', LOFFSET, '(', CAR, ')', '\n',
@@ -786,6 +800,9 @@ static struct skeleton const fe_assign[] = {
 	{ SU_ADDR | T_ANY, SU_ANY | T_LONG, ctasg18 },
 	{ SU_ADDR | T_LONG, SU_ANY | T_ANY, ctasg18 },
 	{ SU_ADDR | T_LONG, SU_ANY | T_LONG, ctasg18 },
+	{ SU_ANY | T_INT | T_INDR, SU_ADDR | T_INT, ctasg19v },
+	{ SU_ANY | T_CHAR | T_INDR, SU_ADDR | T_CHAR, ctasg19v },
+	{ SU_ANY | T_LONG | T_INDR, SU_ADDR | T_LONG, ctasg19v },
 	{ SU_ANY | T_INT | T_INDR, SU_ADDR | T_INT, ctasg19 },
 	{ SU_ANY | T_CHAR | T_INDR, SU_ADDR | T_CHAR, ctasg19 },
 	{ SU_ANY | T_LONG | T_INDR, SU_ADDR | T_LONG, ctasg19 },
@@ -1077,6 +1094,23 @@ static char const ctbop06v[] = {
 const char *const ct_bopright = ctbop06v;
 
 /*
+ * -@right in a relational: the same body as ctbop06v, in its own array so the
+ * two rows stay distinguishable to the gate in match().  The trailing second
+ * zero keeps the linker from merging two identical bodies into one address.
+ */
+static char const ctrel06v[] = {
+	RIGHT, S_NEXT | S_CVT,
+	LEFT, 0,
+	EXLR,
+	EXRLN,
+	OP, TEITHER, ' ', NR, ',', CR, '\n',
+	0,
+	0
+};
+
+const char *const ct_relright = ctrel06v;
+
+/*
  * -q with two hard operands.  ctbop07 pushes the right operand and adds it
  * back off the stack, and OMEGA.PRG has no such instruction: 206 register to
  * register binops below 0x2f3e0, seven above, and not one add.l (sp)+,Dn
@@ -1274,6 +1308,41 @@ static char const ctbop12m[] = {
 };
 
 const char *const ct_helpmul = ctbop12m;
+
+/*
+ * -0: the long helpers called with a word right operand.  ctbop12m wants both
+ * sides long, so `long op int' falls past it to ctmul06/ctdiv10, which push
+ * right-then-left and take the eight-byte return.  The original pushes the
+ * long left first and the widened word second, and takes the -z slot return:
+ * movel (sp)+,d0, with lmul discarding its own slot so it needs no POP4 and
+ * ldiv keeping one so it does.
+ */
+static char const ctbop12wm[] = {
+	LEFT, 0,
+	MOVL, ' ', CR, ',', PSH, '\n',
+	RIGHT, 0,
+	EXRL,
+	MOVL, ' ', CR, ',', PSH, '\n',
+	JSR, ' ', OPCALL, '\n',
+	MOVL, ' ', POP, ',', CR, '\n',
+	0
+};
+
+const char *const ct_helpwm = ctbop12wm;
+
+static char const ctbop12wd[] = {
+	RIGHT, S_NEXT,
+	LEFT, 0,
+	MOVL, ' ', CR, ',', PSH, '\n',
+	MOV, TRIGHT, ' ', NR, ',', CR, '\n',
+	EXRL,
+	MOVL, ' ', CR, ',', PSH, '\n',
+	JSR, ' ', OPCALL, '\n',
+	MOVL, ' ', POP, ',', CR, '\n',
+	POP4, 0
+};
+
+const char *const ct_helpwd = ctbop12wd;
 
 const char *const ct_helpslot = ctbop12v;
 
@@ -1496,6 +1565,7 @@ static struct skeleton const fr_mult[] = {
 	{ SU_ANY | T_LONG, SU_ANY | T_LONG, ctbop12k },
 	{ SU_ANY | T_LONG, SU_ANY | T_LONG, ctbop12m },
 	{ SU_ANY | T_LONG, SU_CONST | T_INT, ctmul05 },
+	{ SU_ANY | T_LONG, SU_ANY | T_ANY, ctbop12wm },
 	{ SU_ANY | T_LONG, SU_ANY | T_ANY, ctmul06 },
 	{ SU_ANY | T_ANY, SU_ANY | T_LONG, ctmul07 },
 	{ SU_ANY | T_LONG, SU_ANY | T_LONG, ctbop12v },
@@ -1649,6 +1719,7 @@ static struct skeleton const fr_ldiv[] = {
 	{ SU_ANY | T_LONG, SU_EASY | T_INT | T_INDR, ctldiv2 },
 	{ SU_ADDR | T_UNSN, SU_EASY | T_ANY, ctdiv05 },
 	{ SU_ANY | T_ANY, SU_EASY | T_ANY, ctdiv06 },
+	{ SU_ANY | T_LONG, SU_EASY | T_ANY, ctbop12wd },
 	{ SU_ANY | T_LONG, SU_EASY | T_ANY, ctldiv3 },
 	{ SU_ANY | T_LONG, SU_CONST | T_INT, ctmul05 },
 	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctdiv09 },
@@ -2762,6 +2833,21 @@ static char const ctrel02m[] = {
 };
 const char *const ct_relmem = ctrel02m;
 
+/*
+ * -9: the same in-place compare, but the indirect right operand is an
+ * indexed array element.  RADDR renders the INDEXED node smatch builds, so
+ * the scaled subscript folds into the effective address instead of being
+ * added up into an address register of its own.
+ */
+static char const ctrel02x[] = {
+	LEFT, 0,
+	RIGHT, S_INDR | S_NEXT,
+	OP, TRIGHT, ' ', RADDR, ',', CR, '\n',
+	0
+};
+
+const char *const ct_relidx = ctrel02x;
+
 static char const ctrel03[] = {
 	RIGHT, 0,
 	EXRL,
@@ -2859,6 +2945,7 @@ static struct skeleton const fc_rel[] = {
 	{ SU_REG | T_INT, SU_ADDR | T_INT, ctasg09 },
 	{ SU_REG | T_LONG, SU_ADDR | T_LONG, ctasg09 },
 	{ SU_REG | T_INT, SU_ANY | T_CHAR, ctasg10 },
+	{ SU_ANY | T_INT, SU_ANY | T_INT | T_INDR, ctrel02x },
 	{ SU_ANY | T_INT, SU_ANY | T_INT | T_INDR, ctrel02m },
 	{ SU_REG | T_INT, SU_ANY | T_INT | T_INDR, ctrel02 },
 	{ SU_REG | T_LONG, SU_ANY | T_LONG | T_INDR, ctrel02 },
@@ -2888,6 +2975,10 @@ static struct skeleton const fc_rel[] = {
 	{ SU_ANY | T_LONG, SU_ADDR | T_UNSN, ct66p },
 	{ SU_ANY | T_LONG, SU_ADDR | T_INT, ctrel05 },
 	{ SU_ANY | T_CHAR, SU_ANY | T_CHAR | T_INDR, ctrelc },
+	{ SU_ANY | T_ANY, SU_EASY | T_ANY, ctrel06v },
+	{ SU_ANY | T_ANY, SU_EASY | T_LONG, ctrel06v },
+	{ SU_ANY | T_LONG, SU_EASY | T_ANY, ctrel06v },
+	{ SU_ANY | T_LONG, SU_EASY | T_LONG, ctrel06v },
 	{ SU_ANY | T_ANY, SU_EASY | T_ANY, ctbop06 },
 	{ SU_ANY | T_ANY, SU_EASY | T_LONG, ctbop06 },
 	{ SU_ANY | T_LONG, SU_EASY | T_ANY, ctbop06 },

@@ -190,11 +190,14 @@ extern const char *const ct_bopcall; /* the -X word compare against a call */
 extern const char *const ct_eqshcall; /* op= whose count is a call */
 extern const char *const ct_bopsym;   /* a compare against a symbol's address */ /* op= whose count is a call */ /* the -X word compare against a call */
 extern const char *const ct_relmem;  /* the -J compare in place, any left */
+extern const char *const ct_relidx;  /* the -9 compare in place, indexed */
 extern const char *const ct_bopaddr; /* the -p lea-as-added-operand binop */
 extern const char *const ct_asgaddr; /* the -p lea-stored-direct assignment */
 extern const char *const ct_eqload; /* the -u load/operate/store compound assign */
 extern const char *const ct_eqidx; /* the -u load/operate/store, indexed */
 extern const char *const ct_helpmul;
+extern const char *const ct_helpwm;
+extern const char *const ct_helpwd;
 extern const char *const ct_eqopreg; /* the -U indexed op= skeleton */
 extern const char *const ct_eqopwrd; /* the -U non-char indirect op= skeleton */
 extern const char *const ct_negchar; /* the -2 byte-wide complement */
@@ -375,14 +378,24 @@ extern short fourflag; /* bool: -4, the left promotion waits for the right sub-t
 extern short sixflag; /* bool: -6, an indirect member folds into the operator */
 extern short sevenflag; /* bool: -7, a pointer-difference quotient is not widened */
 extern short eightflag; /* bool: -8, an assignment evaluates into its destination */
+extern short nineflag; /* bool: -9, a static's address folds when it is an index base */
+extern short fiveflag; /* bool: -5, a long compare keeps a call's result in a register */
+extern short zeroflag; /* bool: -0, the long helper takes a word right operand */
 extern short adoptreg; /* the register variable CR may name while -8 is active */
 extern short Xflag; /* bool: -X, a word compare against a call keeps it in a register */
 extern short Vflag; /* bool: -V, a frame address is not folded with a constant */
 extern short Qflag; /* bool: -Q, a ?: argument is pushed once from a register */
 extern short Pflag; /* bool: -P, a promoted memory operand goes in the scratch register */
+extern short cmpidxflag; /* bool: -9, an indexed compare operand folds into the instruction */
 extern short Uflag; /* bool: -U, an indexed op= keeps its right operand in a register */
 extern short Kflag; /* bool: -K, an immediate against a computed value is cmpi */
+extern short rightflag; /* -@right: a hard right operand is evaluated first */
+extern short idxregflag; /* -@idxreg: an indexed base costs no data register */
+extern short idxstoreflag; /* -@idxstore: a folded indexed destination */
+extern const char *const ct_relright; /* the -@right relational twin */
+extern const char *const ct_asgstor;  /* the -@idxstore folded destination */
 extern short a0live; /* a lea has left a base in a0 for this skeleton */
+extern short eflag; /* -e: pea d(An) off a static base */
 extern short relswap; /* bool: the last compare reversed its operands */
 extern short yflag; /* bool: -y, widen a UWORD by masking, not clearing */
 VOID condbr PROTO((struct tnode *tp, int dir, int lab, int reg));

@@ -93,6 +93,34 @@ short sevenflag; /* bool: -7, a pointer-difference quotient is not widened */
 short eightflag; /* bool: -8, an assignment evaluates into its destination */
 short adoptreg = -1; /* the register variable CR may name while -8 is active */
 short a0live; /* a lea has left a base in a0 for this skeleton */
+short nineflag; /* bool: -9, a static's address folds when it is an index base */
+short fiveflag; /* bool: -5, a long compare keeps a call's result in a register */
+short zeroflag; /* bool: -0, the long helper takes a word right operand */
+short eflag; /* -@pea: pea d(An) off a static base */
+short cmpidxflag; /* -@cmpidx: an indexed compare operand folds in */
+short rightflag; /* -@right: a hard right operand is evaluated first */
+short idxregflag; /* -@idxreg: an indexed base costs no data register */
+short idxstoreflag; /* -@idxstore: a folded indexed destination */
+
+/*
+ * Named flags.  The single-letter space is full: every one of the 62
+ * alphanumerics is a flag already, and the reconstruction still turns up
+ * behaviours that need one.  Rather than overload a letter -- which would
+ * make the flag strings in omega/*.c unreadable and easy to get wrong --
+ * anything new is spelled out, as -@name.  Letters keep their meanings, so
+ * no module that already builds changes.
+ */
+static struct namedflag {
+	const char *nf_name;
+	short *nf_flag;
+} const namedflags[] = {
+	{ "pea", &eflag },
+	{ "cmpidx", &cmpidxflag },
+	{ "right", &rightflag },
+	{ "idxreg", &idxregflag },
+	{ "idxstore", &idxstoreflag },
+	{ NULL, NULL }
+};
 short relswap; /* bool: the last compare put the right operand in CR */
 short m68010; /* bool: generate code for m68010 */
 short lflag = 1; /* bool: assume long address variables */
@@ -609,6 +637,33 @@ PP(char **argv;)
 		{
 			switch (*q++)
 			{
+			case '@':					/* -@name: a spelled-out flag */
+				{
+					register const struct namedflag *nf;
+
+					for (nf = namedflags; nf->nf_name; nf++)
+						if (strcmp(q, nf->nf_name) == 0)
+							break;
+					if (nf->nf_name == NULL)
+						usage();
+					(*nf->nf_flag)++;
+					while (*q)
+						q++;			/* the name is the whole argument */
+				}
+				continue;
+
+			case '0':					/* the long helper takes a word */
+				zeroflag++;				/* right operand: left pushed */
+				continue;				/* first, and the slot return */
+
+			case '5':					/* a long compare whose right */
+				fiveflag++;				/* operand is a call keeps the */
+				continue;				/* call's result in a register */
+
+			case '9':					/* a static's address folds with */
+				nineflag++;				/* a constant when the result is */
+				continue;				/* an index base, not a value */
+
 			case 'a':					/* alter ego of the '-L' flag */
 				lflag = 0;
 				continue;

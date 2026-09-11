@@ -386,8 +386,10 @@ PP(struct tnode **tpp;)
 					continue;
 				}
 				if (ltp->t_op == ADDR
-					&& !(pflag && (ltp->t_left->t_sc == EXTERNAL
-								   || ltp->t_left->t_sc == STATIC))
+					&& !(pflag && !(nineflag && (myparent == INDR
+												 || myparent == ADD))
+						 && (ltp->t_left->t_sc == EXTERNAL
+							 || ltp->t_left->t_sc == STATIC))
 					&& !(Vflag && myparent != INDR
 						 && (ltp->t_left->t_sc == AUTO
 							 || ltp->t_left->t_sc == REGOFF)))

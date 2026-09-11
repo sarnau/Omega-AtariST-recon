@@ -226,6 +226,28 @@ PP(int reg;)								/* register to load */
 		 * sign-extends the index and adds the base -- so &t[i] and
 		 * &t[i].m are not the same case.
 		 */
+		/*
+		 * -e: the same pea, one level simpler -- a static's address plus a
+		 * constant, with no index at all.  canon.c deliberately declines to
+		 * fold &static + const into one relocatable immediate under -p, so
+		 * this arrives as ADD(ADDR(static), CINT) and, the static not being
+		 * a frame address, falls past every arm here to the generic add.
+		 * The whole 199568-byte text has exactly one `lea <abs.l>,An'
+		 * followed by `pea d16(Am)' -- 0x25f6e, the 38th argument of
+		 * teamsel's first dlgadd -- so this closes one instruction in the
+		 * program and is off by default.
+		 */
+		if (eflag && off != 0 && ISSTATICADDR(rtp))
+		{
+			ar = codegen(rtp, FORREG, AREG(0));
+			ltp = snalloc(tp->t_type, AUTO, (int32_t) off, 0, 0);
+			ltp->t_reg = ar;
+			oprintf("pea ");
+			outaexpr(ltp, A_NOIMMED);
+			oputchar('\n');
+			stacksize++;
+			return reg;
+		}
 		if (off != 0 && rtp->t_op == ADD
 			&& (ISFRAMEADDR(rtp->t_left) || ISFRAMEADDR(rtp->t_right)))
 		{
@@ -277,7 +299,22 @@ PP(int reg;)								/* register to load */
 					tp->t_reg = ltp->t_reg;
 				} else
 				{
-					r = codegen(ltp, FORREG, gsub ? DREG(reg) : AREG(reg));
+					/*
+					 * -B reaches here too.  smatch's arm applies the rule
+					 * to a skeleton's own address operand; this base is
+					 * compiled recursively, so it took AREG(reg) and for a
+					 * value headed to the next data register that is a1.
+					 * The evidence in smatch's comment is about exactly
+					 * this shape -- a moveal feeding a load into d1 is a0
+					 * everywhere in the game code and a1 only above the
+					 * cluster boundary -- so the rule belongs here as well,
+					 * with the same guard against stealing a base that an
+					 * enclosing lea has already left in a0.
+					 */
+					r = codegen(ltp, FORREG,
+								gsub ? DREG(reg)
+								: ((Bflag && !ISAREG(reg) && !a0live)
+								   ? AREG(0) : AREG(reg)));
 					if (ISDREG(r))
 						outmovr(r, AREG(r), ltp);
 					tp->t_reg = AREG(r);
@@ -371,7 +408,17 @@ PP(int reg;)								/* register to load */
 					xtp = ltp;
 				}
 				nr = 0;
-				if (atp)
+				/*
+				 * -@idxreg: the base only costs a data register when it is
+				 * going to one.  Under dxreg it goes to a0 -- the arm
+				 * below says so itself, "No r++ here: the index is a data
+				 * register and the base an address one" -- but the budget
+				 * charged two anyway, so with HICREG at 2 anything
+				 * targeted above d0 fell out of the indexed arm and was
+				 * added up by hand instead.  The original indexes from d1
+				 * and d2 as freely as from d0.
+				 */
+				if (atp && !(idxregflag && dxreg))
 					nr++;
 				if (xtp && (xtp->t_op != ADDR || lflag))
 					nr++;
@@ -412,8 +459,20 @@ PP(int reg;)								/* register to load */
 					}
 					if (atp)
 					{
+						/*
+						 * -B reaches here too.  smatch's arm applies the
+						 * rule to a skeleton's own address operand; a
+						 * sub-tree compiled recursively for the next data
+						 * register took AREG(r) and so landed in a1.  The
+						 * evidence in smatch's comment is about this very
+						 * shape -- a moveal feeding a load into d1 -- so
+						 * the same rule belongs here, with the same guard
+						 * against stealing a base a lea has already left.
+						 */
 						ar = codegen(atp, FORREG,
-									 dxreg ? AREG(0) : AREG(r));
+									 (dxreg || (Bflag && !ISAREG(reg)
+											    && !a0live))
+									 ? AREG(0) : AREG(r));
 						if (ISDREG(ar))
 						{
 							outmovr(ar, AREG(ar), atp);

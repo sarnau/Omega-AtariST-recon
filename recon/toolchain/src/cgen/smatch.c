@@ -433,9 +433,11 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 				else
 					arc = reg;
 				arcount++;
-				if (skp->sk_def == ct_asgidx || skp->sk_def == ct_loadidx
+				if (skp->sk_def == ct_asgidx || skp->sk_def == ct_asgstor
+					|| skp->sk_def == ct_loadidx
 					|| skp->sk_def == ct_eqidx || skp->sk_def == ct_asgcall
-					|| skp->sk_def == ct_asgsrc || skp->sk_def == ct_clridx)
+					|| skp->sk_def == ct_asgsrc || skp->sk_def == ct_clridx
+					|| skp->sk_def == ct_relidx)
 				{
 					/*
 					 * t[i].m = x.  The scaled index goes in a data
@@ -761,7 +763,18 @@ PP(int reg;)								/* register to use */
 		rtp = tp->t_right;
 		if (CONVOP(ltp->t_op))
 		{
-			if (op != LSH && !CONVOP(rtp->t_op) && cookie != FORSTACK && cookie != FORSP && cookie != FORCREG)
+			/*
+			 * -5: the long twin of -X.  Stripping the conversion off the
+			 * left leaves a plain word symbol, so fc_rel falls to ctbop08
+			 * and the call's result goes through the stack; kept, the left
+			 * is SU_EASY|T_LONG and ct_bopreg renders the original's
+			 * move.l d0,d1 / cmp.l d1,d0.  cskels.c's comment on the -X
+			 * rows documents the identical hole for the word case.
+			 */
+			if (op != LSH && !CONVOP(rtp->t_op)
+				&& !(fiveflag && (rtp->t_op == CALL || rtp->t_op == NACALL)
+					 && LONGORPTR(rtp->t_type))
+				&& cookie != FORSTACK && cookie != FORSP && cookie != FORCREG)
 			{
 				if (!(UNSIGN(ltp->t_left->t_type)) || op == ASSIGN)
 				{
@@ -931,6 +944,8 @@ PP(int reg;)								/* register to use */
 			continue;			/* only the newer cluster promotes */
 		if (skp->sk_def == ct_relmem && !Jflag)
 			continue;			/* the in-place form of the indirect compare */
+		if (skp->sk_def == ct_relidx && !(cmpidxflag && Jflag))
+			continue;			/* and only where it is an indexed element */
 		if (skp->sk_def == ct_bopsym
 			&& !(pflag && bop && rtp->t_op == ADDR
 				 && (rtp->t_left->t_sc == EXTERNAL
@@ -947,8 +962,13 @@ PP(int reg;)								/* register to use */
 						   that turned this up take no arguments */
 		if (skp->sk_def == ct_bopreg && !qflag)
 			continue;			/* two hard operands, kept in registers */
+		if (skp->sk_def == ct_relright
+			&& !(rightflag && qflag && bop
+				 && ADDRESSABLE(ltp) && !ADDRESSABLE(rtp)))
+			continue;			/* -@right, the relational half */
 		if (skp->sk_def == ct_bopright
-			&& !(qflag && (ltp->t_op == CINT || ltp->t_op == CLONG)))
+			&& !(qflag && ((ltp->t_op == CINT || ltp->t_op == CLONG)
+				|| (rightflag && ADDRESSABLE(ltp) && !ADDRESSABLE(rtp)))))
 			continue;			/* -q evaluates the right operand first, but
 						   only to get a constant left operand out
 						   from in front of it: a left operand with
@@ -990,6 +1010,10 @@ PP(int reg;)								/* register to use */
 						   pushes the ext.w past both operators */
 		if (skp->sk_def == ct_bopindr && !sixflag)
 			continue;			/* the folded indirect member */
+		if ((skp->sk_def == ct_helpwm || skp->sk_def == ct_helpwd)
+			&& !(zeroflag && zflag))
+			continue;			/* the helper's word right operand, and only
+						   with -z: the slot return is Origin's */
 		if (skp->sk_def == ct_shftcnt && !Sflag)
 			continue;			/* the shift count's fixed register */
 		if (skp->sk_def == ct_helpslot && !zflag)
@@ -1003,6 +1027,9 @@ PP(int reg;)								/* register to use */
 		if (skp->sk_def == ct_clridx
 			&& !(pflag && (idxframe(ltp) || idxptr(ltp))))
 			continue;			/* an indexed destination for a clear */
+		if (skp->sk_def == ct_asgstor
+			&& !(idxstoreflag && pflag && idxframe(ltp)))
+			continue;			/* -@idxstore: the folded destination */
 		if (skp->sk_def == ct_asgidx && !(pflag && idxframe(ltp)))
 			continue;			/* only an indexed frame destination */
 		if (skp->sk_def == ct_loadidx &&

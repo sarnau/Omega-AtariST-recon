@@ -3823,3 +3823,78 @@ that suggested it, is what the method reduces to.
 
 None of that is blocked. It is a project of a different size, and this file is
 the starting point for it rather than a report of it.
+
+## The roster screen, and the day the flag letters ran out
+
+`0x25b5c` to `0x28a38` is one screen and its animation: three list panels of
+tanks and teams, the buttons that move a tank between them, the keyboard and
+scroll-bar handlers behind them, and the splash animation above.  Sixteen
+functions were reconstructed against it and eight came out byte-identical --
+`sldpos` (258), `slddraw` (540), `sldset` (154), `cntteam` (68), `selupd`
+(332), `tnkbutn` (324), `teamsel` (818) and `splanim` (1166), 3660 bytes.
+
+Five compiler behaviours were needed, and one of them could not be spelled.
+
+**The single-letter flag space is full.**  All 62 alphanumerics were already
+flags, so c168 grew a named form, `-@name`, with a table of one line per flag.
+Letters keep their meanings and no module that already built changed.  The
+three named flags so far are `-@pea`, `-@cmpidx` and `-@right`, plus
+`-@idxreg` and `-@idxstore`.
+
+`-@pea` is the narrowest rule yet found.  `canon.c` deliberately declines to
+fold `&static + const` into one relocatable immediate under `-p`, so the tree
+reaches `loadexpr` as `ADD(ADDR(static), CINT)`; the `-p` `pea` arm there wants
+a frame address and lets it past.  Scanning the whole 199568-byte text for
+`lea <abs.l>,An` followed by `pea d16(Am)` finds exactly **one** site,
+`0x25f6e` -- the 38th argument of `teamsel`'s first `dlgadd`.  The flag closes
+one instruction in the program.
+
+Two findings were defects in our own work rather than new behaviour:
+
+- **The `-B` rule was only half applied.**  `smatch.c`'s comment already
+  recorded the evidence -- a `movea.l` feeding a load into `d1` is `a0` 44
+  times and `a1` five, and the two sets do not overlap at the cluster boundary
+  -- but the rule ran only on a skeleton's own address operand.  A base
+  compiled recursively still took `AREG(reg)` and so landed in `a1`.  That was
+  the last two bytes of `sldpos`.
+- **The indexed-address budget charged for a register it did not use.**  In
+  `loadexpr`'s `dxreg` arm the base goes to `a0`; the arm says so itself ("No
+  r++ here: the index is a data register and the base an address one").  The
+  guard above it counted both operands anyway, so with `HICREG` at 2 anything
+  targeted above `d0` fell out of the indexed arm and was added up by hand with
+  `ext.l`/`add.l`/`movea.l`.  The original indexes from `d1` and `d2` as freely
+  as from `d0`.  Four independent reconstructions hit this one.
+
+Both are gated rather than unconditional, and every change here was measured
+the same way: all 96 previously registered objects still compile byte-identical,
+and the corpus stays at 62.
+
+Naming had to be reconciled rather than chosen.  Sixteen reconstructions ran
+against one screen and coined their own names for its globals -- `0x348ea` came
+back as `teambox`, `tklist`, `tmbox` and `lists`, and `0x390c8` as `selidx`,
+`tmsel` and `cursel`.  Byte-identity is blind to this (every reference is a
+relocated word), so the tie-breaks were: a name the binary's own strings attest
+beats a coined one (`DLItem`, from `"DLItem index %d/%d invalid"`, over
+`sldmsg`); a name already committed beats a new reading (`numtank` over
+`nfiles`); otherwise the reconstruction that actually produced the function
+names it.  The two readings of the 14-byte descriptor disagreed about whether
+the corner is x-then-y, but agreed that offset 2 is the limit and offset 12 the
+scroll top, which is all either registered module reads.
+
+	27952 of 199568 text bytes (14.01%), 237 of 1037 functions
+
+Eight of the sixteen stopped on toolchain limits rather than source questions,
+and they converge on three:
+
+- **Branch widths.**  Still unresolved, but better characterised: forward `bra`s
+  that fit a byte are word-wide in the original at 259 sites, and two
+  independent scans agree on the specimen at `0x26aba`, where one `switch` holds
+  word branches at displacements 22 and 24 alongside short ones at 12 and 14.
+  One offshoot is concrete and testable: all seven backward word-branches in the
+  image that would fit a byte sit at exactly -128, so Origin's range test
+  excluded -128 where `as68`'s `ival.l >= -128` includes it.
+- **The switch default is `jmp`, not `bra`.**  `parser.h`'s `OUTGOTO` is
+  unconditional and `icode.c` uses it for `deflab`.
+- **A `long op int` helper call**, now solved as `-0` but only after the rows
+  were put in `fr_ldiv` rather than `fr_div`: `ldiv` dispatches through the
+  former, and a row in the latter is simply never reached.

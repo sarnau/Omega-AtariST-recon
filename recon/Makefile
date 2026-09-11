@@ -175,6 +175,7 @@ OMEGA_OBJS = $(BUILD)/crunts1.o $(BUILD)/cmd2.o $(OMEGA_CObj) \
              $(BUILD)/timrd.o \
              $(BUILD)/sndnote.o $(BUILD)/timer.o $(BUILD)/kclick.o \
              $(BUILD)/gfxasm.o $(GRP5) $(GRP6) $(BUILD)/cpyrect.o $(BUILD)/drwmove.o $(BUILD)/scrback.o $(BUILD)/setpal.o $(BUILD)/rleplot.o $(GRP7) $(BUILD)/ldfont.o $(BUILD)/sldhit.o $(BUILD)/plnmask.o \
+             $(GRP8) \
              $(BUILD)/ldiv.o $(BUILD)/lrem.o $(BUILD)/copyprot.o \
              $(BUILD)/sndplay2.o
 
@@ -602,6 +603,13 @@ $(BUILD)/rleplot.o: ASFLAGS := -j -k -q -r
 # to UNSIGN, whose own comment puts the signed-pointer form above 0x2f3e0.
 GRP7 = $(BUILD)/sndload.o $(BUILD)/credits.o $(BUILD)/splchar.o \
        $(BUILD)/opening.o $(BUILD)/vidinit.o $(BUILD)/screxit.o
+
+# The tank/team roster screen at 0x25e32..0x27800, and the splash animation
+# at 0x284a6.  cntteam, selupd, tnkbutn and teamsel share the screen's
+# globals; the names were reconciled across the modules that found them.
+GRP8 = $(BUILD)/sldpos.o $(BUILD)/slddraw.o $(BUILD)/sldset.o \
+        $(BUILD)/splanim.o $(BUILD)/cntteam.o $(BUILD)/selupd.o \
+        $(BUILD)/tnkbutn.o $(BUILD)/teamsel.o
 $(GRP7): S := -s
 $(GRP7): CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
 $(BUILD)/credits.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W
@@ -662,6 +670,66 @@ $(BUILD)/plnmask.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R 
 $(BUILD)/plnmask.o: OPTR := -r
 $(BUILD)/plnmask.o: OPTX := -x -a
 $(BUILD)/plnmask.o: ASFLAGS := -j -k -q -r
+
+# -0: lmul and ldiv with a word right operand push the long left first
+# and take the -z slot return; -6 folds the indirect member.  No -E.
+$(BUILD)/sldpos.o: S := -s
+$(BUILD)/sldpos.o: CG := -p -v -i -b -k -y -z -h -C -q -B -F -G -H -S -O -R -I -6 -0
+$(BUILD)/sldpos.o: OPTR := -r
+$(BUILD)/sldpos.o: OPTX := -x -a
+$(BUILD)/sldpos.o: ASFLAGS := -j -k -q -r
+
+# -6 for the indirect member folds, -K for the cmpi.  Not -q: the
+# right operand does not go first here.
+$(BUILD)/slddraw.o: S := -s
+$(BUILD)/slddraw.o: CG := -p -v -i -b -k -y -z -h -C -B -E -F -G -H -S -O -R -I -6 -K
+$(BUILD)/slddraw.o: OPTR := -r
+$(BUILD)/slddraw.o: OPTX := -x -a
+$(BUILD)/slddraw.o: ASFLAGS := -j -k -q -r
+
+$(BUILD)/sldset.o: S := -s
+$(BUILD)/sldset.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -J -Q
+$(BUILD)/sldset.o: OPTR := -r
+$(BUILD)/sldset.o: OPTX := -x -a
+$(BUILD)/sldset.o: ASFLAGS := -j -k -q -r
+
+# -9 lets the static's address fold with the constant when the result
+# is an index base; -Q pushes the ?: once; -K gives the cmpi.  Not -q.
+$(BUILD)/splanim.o: S := -s
+$(BUILD)/splanim.o: CG := -p -v -i -b -k -y -z -h -C -B -E -F -G -H -S -O -R -I -9 -Q -K
+$(BUILD)/splanim.o: OPTR := -r
+$(BUILD)/splanim.o: OPTX := -x -a
+$(BUILD)/splanim.o: ASFLAGS := -j -k -q -r
+
+$(BUILD)/cntteam.o: S := -s
+$(BUILD)/cntteam.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+$(BUILD)/cntteam.o: OPTR := -r
+$(BUILD)/cntteam.o: OPTX := -x -a
+$(BUILD)/cntteam.o: ASFLAGS := -j -k -q -r
+
+$(BUILD)/selupd.o: S := -s
+$(BUILD)/selupd.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -K -M -Q
+$(BUILD)/selupd.o: OPTR := -r
+$(BUILD)/selupd.o: OPTX := -x -a
+$(BUILD)/selupd.o: ASFLAGS := -j -k -q -r
+
+# -@cmpidx compares an indexed element in place.  as68 without -r: the
+# break at 0x26bc4 only stays word if the shortening pass runs once.
+$(BUILD)/tnkbutn.o: S := -s
+$(BUILD)/tnkbutn.o: CP := -Z
+$(BUILD)/tnkbutn.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -J -Q -@cmpidx
+$(BUILD)/tnkbutn.o: OPTR := -r
+$(BUILD)/tnkbutn.o: OPTX := -x -a
+$(BUILD)/tnkbutn.o: ASFLAGS := -j -k -q
+
+# -@pea: the one lea/pea of a static plus a displacement in the whole
+# image, at 0x25f6e -- the 38th argument of the first dlgadd.
+$(BUILD)/teamsel.o: S := -s
+$(BUILD)/teamsel.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -@pea
+$(BUILD)/teamsel.o: OPTR := -r
+$(BUILD)/teamsel.o: OPTX := -x -a
+$(BUILD)/teamsel.o: ASFLAGS := -j -k -q -r
+
 
 $(BUILD)/sndplay2.o: ASFLAGS :=
 $(BUILD)/sndplay2.o: $(OSRC)/sndplay2.s | toolchain
