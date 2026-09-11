@@ -452,6 +452,7 @@ extern const char *const ct_asgcalll; /* the -@idxlong long-typed indexed store 
 extern short helpvhflag; /* -@helpvh: the helper's hard word right operand first */
 extern const char *const ct_relvh; /* the -@relvh relational row */
 extern const char *const ct_relnr; /* the -@relnr relational reorder */
+extern const char *const ct_relld; /* -@relld: the memory right operand is loaded */
 extern short usizeofflag; /* -@usizeof */
 extern short relcidxflag; /* -@relcidx */
 extern short idx2dldflag; /* -@idx2dld: a 2-D subscript's row address is not an index base */
@@ -467,6 +468,7 @@ extern short idxaddflag; /* -@idxadd: a hard base or index is added up, not inde
 extern short idx2dflag; /* -@idx2d: the second subscript of a 2-D array is the accumulator */
 extern short relzcallflag; /* -@relzcall */
 extern short relnrflag; /* -@relnr: a relational with two hard operands reorders */
+extern short relldflag; /* -@relld: a relational loads its addressable right operand */
 extern short addkflag; /* -@addk: an add of a constant is emitted as written */
 extern const char *const ct_addzchr; /* -@addk: x + 0 as a clr, char */
 extern const char *const ct_addzero; /* -@addk: x + 0 as a clr */

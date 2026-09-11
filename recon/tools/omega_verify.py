@@ -37,12 +37,19 @@ import pathlib, struct, sys
 # not separate them either -- both jsr the same max.  Each object matches
 # both addresses, so both need pinning; pinning one would leave the other
 # ambiguous.  Nothing here
+# rdstat is the rdsim trap exactly: its write twin at 0x1c944 is identical in
+# every byte but the masked call target, and the #48 immediates do not save it
+# the way rdfld's #4096 did, because both halves share them.  clrtnks is the
+# far end of the same problem -- fourteen bytes of link / jsr / unlk / rts,
+# whose masked skeleton matches NINE places in the text; only the object's
+# single relocation, to fldclr, picks out 0x2029e.  Nothing here
 # weakens the check -- the pinned address must still be one of the matches.
 PINNED = {"wrtsim": 0x2c9c8, "wrtdsn": 0x2c822, "rdsim": 0x24f8c,
-          "prnclos": 0x23edc, "vwtop": 0x204b0, "vwleft": 0x20490}
+          "prnclos": 0x23edc, "vwtop": 0x204b0, "vwleft": 0x20490,
+          "rdstat": 0x1fffc, "clrtnks": 0x2029e}
 
 # Modules known to be in OMEGA.PRG, and how much of it they account for.
-BASELINE_BYTES = 51956       # crunts1.s (116) and cmd2.c (104), both shared with
+BASELINE_BYTES = 52360       # crunts1.s (116) and cmd2.c (104), both shared with
                             # COMMAND.PRG, plus gemdos.c (610), fileio.c (648),
                             # string.c (372), strsearch.c (184), parse.c (730),
                             # doprint.c (1670), minmax.c (138), mem.c (258),
@@ -157,7 +164,12 @@ BASELINE_BYTES = 51956       # crunts1.s (116) and cmd2.c (104), both shared wit
                             # viewport primitives below them --
                             # inview.c (102), fldrc.c (72), onmap.c (58),
                             # fldclr.c (48), drwshow.c (38), vwtop.c (32),
-                            # vwleft.c (32) and drwbeg.c (32).
+                            # vwleft.c (32) and drwbeg.c (32), plus the
+                            # option word and sound/state layer --
+                            # tnkcur.c (96), sndfree.c (92),
+                            # optinit.c (52), dspmode.c (42),
+                            # rdstat.c (40), optset.c (38),
+                            # optchk.c (30) and clrtnks.c (14).
                             # Note copyprot has no link frames, so it adds
                             # bytes but no functions to the count below
 

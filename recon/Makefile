@@ -187,7 +187,7 @@ OMEGA_OBJS = $(BUILD)/crunts1.o $(BUILD)/cmd2.o $(OMEGA_CObj) \
              $(BUILD)/timrd.o \
              $(BUILD)/sndnote.o $(BUILD)/timer.o $(BUILD)/kclick.o \
              $(BUILD)/gfxasm.o $(GRP5) $(GRP6) $(BUILD)/cpyrect.o $(BUILD)/drwmove.o $(BUILD)/scrback.o $(BUILD)/setpal.o $(BUILD)/rleplot.o $(GRP7) $(BUILD)/ldfont.o $(BUILD)/sldhit.o $(BUILD)/plnmask.o \
-             $(GRP8) $(GRP9) $(GRP10) $(GRP11) $(GRP12) $(GRP13) $(GRP14) $(GRP15) $(GRP16) $(GRP17) \
+             $(GRP8) $(GRP9) $(GRP10) $(GRP11) $(GRP12) $(GRP13) $(GRP14) $(GRP15) $(GRP16) $(GRP17) $(GRP18) \
              $(BUILD)/ldiv.o $(BUILD)/lrem.o $(BUILD)/copyprot.o \
              $(BUILD)/sndplay2.o
 
@@ -683,6 +683,16 @@ GRP12 = $(BUILD)/drwchar.o $(BUILD)/scrlrec.o
 # (present the frame / start drawing off-screen) and compile as one 70-byte
 # object at 0x2044a with -W; kept as two files pending firmer evidence, the
 # same way mapset/rdfld/ldfld are.
+# The option word and the sound/state layer, 0x1fffc..0x2037a.  optchk and
+# optset are the corpus's most-called pair (22 and 24 sites); optchk ands the
+# mask and compares the product back against it, so a multi-bit query means
+# "all of them" -- every live call passes a single bit, so the distinction
+# shows only in the instructions.  sndfx (0x20080, 490 bytes) is NOT here: it
+# is instruction-perfect but word-encodes one forward branch.
+GRP18 = $(BUILD)/tnkcur.o $(BUILD)/sndfree.o $(BUILD)/optinit.o \
+        $(BUILD)/dspmode.o $(BUILD)/rdstat.o $(BUILD)/optset.o \
+        $(BUILD)/optchk.o $(BUILD)/clrtnks.o
+
 GRP17 = $(BUILD)/inview.o $(BUILD)/fldrc.o $(BUILD)/onmap.o \
         $(BUILD)/fldclr.o $(BUILD)/drwshow.o $(BUILD)/vwtop.o \
         $(BUILD)/vwleft.o $(BUILD)/drwbeg.o
@@ -1325,6 +1335,19 @@ $(GRP17): OPTX := -x -a
 $(GRP17): ASFLAGS := -j -k -q -r $(AS_M) -g
 
 $(BUILD)/drwshow.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W
+
+# -@relld: a relational whose right operand is an addressable non-register
+# symbol loads it into a register instead of naming it in place.  One site in
+# the whole image has this shape -- 0x202ba, optchk's own compare.  Of the 213
+# cmp.w d1,d0 in the text, four follow move.w #imm,d1 (a ?:, already handled)
+# and exactly one follows move.w <memory>,d1.
+$(GRP18): S := -s
+$(GRP18): CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+$(GRP18): OPTR := -r
+$(GRP18): OPTX := -x -a
+$(GRP18): ASFLAGS := -j -k -q -r $(AS_M) -g
+
+$(BUILD)/optchk.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@relld
 
 
 

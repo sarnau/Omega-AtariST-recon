@@ -135,6 +135,7 @@ short ptrscaleflag; /* -@ptrscale: a scaled subscript still names the pointer as
 short idxaddflag; /* -@idxadd: a hard base or index is added up, not indexed */
 short idx2dflag; /* -@idx2d: the second subscript of a 2-D array is the accumulator */
 short relnrflag; /* -@relnr: a relational with two hard operands reorders */
+short relldflag; /* -@relld: a relational loads its addressable right operand */
 short addkflag; /* -@addk: an add of a constant is emitted as written */
 short rightcrflag; /* -@rightcr: -@right leaves the reordered operand in CR */
 short relzcallflag; /* -@relzcall: -M reloads and tests a call result for equality too */
@@ -190,6 +191,7 @@ static struct namedflag {
 	{ "idxadd", &idxaddflag },
 	{ "idx2d", &idx2dflag },
 	{ "relnr", &relnrflag },
+	{ "relld", &relldflag },
 	{ "addk", &addkflag },
 	{ "rightcr", &rightcrflag },
 	{ "relzcall", &relzcallflag },

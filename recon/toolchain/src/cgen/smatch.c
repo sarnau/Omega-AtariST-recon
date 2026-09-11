@@ -1198,6 +1198,12 @@ PP(int reg;)								/* register to use */
 		if (skp->sk_def == ct_relvh
 			&& !(relvhflag && bop && !ADDRESSABLE(rtp)))
 			continue;			/* -@relvh: a hard right operand */
+		if (skp->sk_def == ct_relld
+			&& !(relldflag && bop && RELOP(op)
+				 && !ADDRESSABLE(ltp) && ADDRESSABLE(rtp)
+				 && rtp->t_op == SYMBOL && rtp->t_sc != REGISTER))
+			continue;			/* -@relld: an addressable right operand is
+						   loaded rather than compared in place */
 		if (skp->sk_def == ct_bopright
 			&& !(qflag && !(rightflag && rtp->t_op == QMARK)
 				&& ((ltp->t_op == CINT || ltp->t_op == CLONG)

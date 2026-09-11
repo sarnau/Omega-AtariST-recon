@@ -1279,6 +1279,33 @@ static char const ctrel06n[] = {
 const char *const ct_relnr = ctrel06n;
 
 /*
+ * -@relld: a relational whose left operand is computed and whose right is a
+ * plain memory word.  The int table has carried { SU_ANY|T_INT, SU_ADDR|T_INT,
+ * ctbop05 } since the start, which renders the right operand in place as
+ * `cmp.w d(a6),d0'.  optchk at 0x202ac instead loads it -- `move.w 8(a6),d1 /
+ * cmp.w d1,d0' -- for `(dspopt & mask) == mask'.  This is ctbop06's body,
+ * which is where the compare already lands once the right operand has any code
+ * of its own; the flag only lets an addressable one reach it.  The trailing
+ * zeroes keep this body from merging with ctbop06's.
+ */
+static char const ctrel06a[] = {
+	LEFT, 0,
+	EXLR,
+	RIGHT, S_NEXT,
+	EXRLN,
+	OP, TEITHER, ' ', NR, ',', CR, '\n',
+	0,
+	0,
+	0,
+	0,
+	0,
+	0,
+	0
+};
+
+const char *const ct_relld = ctrel06a;
+
+/*
  * -q with two hard operands.  ctbop07 pushes the right operand and adds it
  * back off the stack, and OMEGA.PRG has no such instruction: 206 register to
  * register binops below 0x2f3e0, seven above, and not one add.l (sp)+,Dn
@@ -3381,6 +3408,7 @@ static struct skeleton const fc_rel[] = {
 	{ SU_REG | T_INT, SU_EASY | T_ANY, ctrel03 },
 	{ SU_REG | T_LONG, SU_EASY | T_LONG, ctrel03 },
 	{ SU_REG | T_LONG, SU_EASY | T_ANY, ctrel03 },
+	{ SU_ANY | T_INT, SU_ADDR | T_INT, ctrel06a },
 	{ SU_ANY | T_INT, SU_ADDR | T_INT, ctbop05i },
 	{ SU_ANY | T_INT, SU_ADDR | T_INT, ctbop05 },
 	{ SU_ANY | T_CHAR, SU_ADDR | T_CHAR, ctbop05 },
