@@ -190,6 +190,7 @@ extern short vflag; /* bool: -v, a relational used as a value goes through Scc *
 extern short iflag; /* bool: -i, a subtraction by a constant stays a sub */
 extern short vnoextw; /* bool: drop the char->int widening in a condition */
 extern const char *const ct_relchar; /* the -v char-vs-char compare skeleton */
+extern const char *const ct_ldzchar; /* the kit's untyped clr for a char zero */
 extern const char *const ct_relprom; /* the -E promoted char compare */
 extern const char *const ct_relmove; /* the -M memory-through-CR compare */
 extern const char *const ct_relreg; /* the -M register-through-CR compare */
@@ -347,6 +348,10 @@ extern const char *const ct_itlmask; /* the -y masked UWORD widening */
 extern const char *const ct_asgmask; /* the -y masked widening, in an assignment */
 extern const char *const ct_shftcnt;
 extern const char *const ct_bopscr;
+extern const char *const ct_xorreg;
+extern const char *const ct_xorscr;
+extern const char *const ct_xoreqscr;
+extern const char *const ct_asgnar;
 extern const char *const ct_bopindr;
 extern const char *const ct_bopidx; /* the -@bopidx indexed fold */
 extern const char *const ct_bopregc;
@@ -414,6 +419,9 @@ extern short relvhflag; /* -@relvh: a hard right operand stays in a register */
 extern short adoptldflag; /* -@adoptld: -8's adopt covers an indexed load */
 extern short ldzmovflag; /* -@ldzmov: a zero load is move #0, not clr */
 extern short asgccflag; /* -@asgcc: an assignment as a condition keeps FORCC */
+extern short xoropflag;
+extern short asgnarflag;
+extern short callsplflag; /* -@asgcc: an assignment as a condition keeps FORCC */
 extern const char *const ct_ldzmov; /* the -@ldzmov zero load */
 extern short idxlongflag; /* -@idxlong: a long value stored into an indexed word */
 extern const char *const ct_asgcalll; /* the -@idxlong long-typed indexed store */
@@ -422,6 +430,7 @@ extern const char *const ct_relvh; /* the -@relvh relational row */
 extern short idxregflag; /* -@idxreg: an indexed base costs no data register */
 extern short idxstoreflag; /* -@idxstore: a folded indexed destination */
 extern short memarrflag; /* -@memarr: a pointer's array member is a base */
+extern short bconstflag; /* -@bconst: a constant assigned to a char loads at byte width */
 extern short ptridxflag; /* -@ptridx: p[i] indexes off the pointer's own register */
 extern const char *const ct_relright; /* the -@right relational twin */
 extern const char *const ct_asgstor;  /* the -@idxstore folded destination */

@@ -108,11 +108,15 @@ short relvhflag; /* -@relvh: a hard right operand stays in a register */
 short adoptldflag; /* -@adoptld: -8's adopt covers an indexed load */
 short ldzmovflag; /* -@ldzmov: a zero load is move #0, not clr */
 short asgccflag; /* -@asgcc: an assignment as a condition keeps FORCC */
+short xoropflag; /* -@xorop: eor's right operand takes no compiler temporary */
+short asgnarflag; /* -@asgnar: a register stored narrower is loaded first */
+short callsplflag; /* -@callspl: an assignment off a call is not split */
 short idxlongflag; /* -@idxlong: a long value stored into an indexed word */
 short helpvhflag; /* -@helpvh: the helper's hard word right operand first */
 short idxregflag; /* -@idxreg: an indexed base costs no data register */
 short idxstoreflag; /* -@idxstore: a folded indexed destination */
 short memarrflag; /* -@memarr: a pointer's array member is a base */
+short bconstflag; /* -@bconst: a constant assigned to a char loads at byte width */
 short ptridxflag; /* -@ptridx: p[i] indexes off the pointer's own register */
 
 /*
@@ -141,9 +145,13 @@ static struct namedflag {
 	{ "adoptld", &adoptldflag },
 	{ "ldzmov", &ldzmovflag },
 	{ "asgcc", &asgccflag },
+	{ "xorop", &xoropflag },
+	{ "asgnar", &asgnarflag },
+	{ "callspl", &callsplflag },
 	{ "idxreg", &idxregflag },
 	{ "idxstore", &idxstoreflag },
 	{ "memarr", &memarrflag },
+	{ "bconst", &bconstflag },
 	{ "ptridx", &ptridxflag },
 	{ NULL, NULL }
 };

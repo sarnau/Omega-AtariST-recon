@@ -1157,6 +1157,32 @@ PP(int reg;)								/* first available register */
 		if (bflag && (ltp = tp->t_right)->t_op == TOCHAR
 			&& ltp->t_left->t_op == CINT)
 			tp->t_right = (struct tnode *) cnalloc(CHAR, ltp->t_left->t_value);
+		/*
+		 * -@bconst: a constant assigned to a char that has to stay in a
+		 * register takes the destination's width, and is not widened after
+		 * the load.  The kit's revision loads the int constant -- move.w
+		 * #0,d0 -- and stores the low byte; Origin's types the constant
+		 * from the char it is going into, so `lpart = rpart = 0' is
+		 * move.b #0,d0 and two byte stores.  Only a chained assignment
+		 * reaches here: a plain `c = 0' is FOREFF and goes straight to
+		 * memory.  19 sites in the image load a byte constant and store it
+		 * twice; not one loads a word constant and does.
+		 */
+		if (bconstflag && cookie == FORREG
+			&& BASETYPE(tp->t_left->t_type) == CHAR
+			&& (ltp = tp->t_right)->t_op == CINT)
+		{
+			short savext;
+
+			tp->t_right = (struct tnode *) cnalloc(CHAR, ltp->t_value);
+			sucomp(tp, reg, 1);
+			savext = vnoextw;
+			vnoextw++;					/* the byte is the value, not an int */
+			skp = match(tp, cookie, reg);
+			r = skp ? expand(tp, cookie, reg, skp) : reg;
+			vnoextw = savext;
+			return r;
+		}
 		break;
 
 	case STASSIGN:
@@ -1321,6 +1347,26 @@ PP(int reg;)								/* register to use */
 				if (!ADDRESSABLE(ltp) || !noref(rtp->t_right, ltp->t_reg))
 					return change;
 				p = rtp->t_left;
+				/*
+				 * -@callspl: leave the assignment whole where the value the
+				 * split would load into the destination first is a call's.
+				 * A call leaves its result in d0 whatever the destination,
+				 * so `reg = A' is a move across and the op= that follows
+				 * then works in reg; the original builds the whole right
+				 * side in d0 and stores once at the end.  The image has 3
+				 * sites of that shape -- 0x29266, 0x294d6, 0x2954a -- and
+				 * none at all of the split's.
+				 */
+				if (callsplflag)
+				{
+					register struct tnode *q;
+
+					for (q = rtp; q->t_op != CALL && q->t_op != NACALL
+						 && BINOP(q->t_op) && q->t_left; q = q->t_left)
+						;
+					if (q->t_op == CALL || q->t_op == NACALL)
+						return change;
+				}
 				/*
 				 * -8: leave the assignment whole.  The split is what stops
 				 * the destination being usable as the evaluation register:

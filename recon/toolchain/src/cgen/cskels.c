@@ -112,6 +112,14 @@ static char const ctlod01[] = {
 	0
 };
 
+/*
+ * -@bconst: the untyped clr this row prints for a char zero.  Origin's
+ * revision has no such row -- a char zero loads through the ordinary char
+ * skeleton as clr.b, which optimize -r then writes move.b #0,Rn.  0x29b86
+ * in scrlrec is one; the shape never appears with a word constant.
+ */
+const char *const ct_ldzchar = ctlod00;
+
 static char const ct11d[] = {
 	CLR, ' ', CR, '\n',
 	MOV, TLEFT, ' ', LADDR, ',', CR, '\n',
@@ -793,6 +801,29 @@ static char const ctasg23c[] = {
 const char *const ct_asgptr = ctasg23c;
 
 
+/*
+ * -@asgnar: a data register stored into a narrower destination is loaded into
+ * a compiler temporary at its own width first.  ctasg09 renders the register
+ * straight as the source of the store -- move.b d6,(a3) -- and fe_assign
+ * offers it for SU_REG|T_INT against a left operand of any width at all.  The
+ * original keeps the two widths apart: move.w d6,d0 then move.b d0,(a3), at
+ * 0x2927a, 0x294fa and 0x29518.  The image's six move.b Dn,(An) with n above
+ * 2 are two in gfxasm.s, two more hand-written, memset's own char register
+ * variable and one misaligned word -- not one of them this shape.
+ */
+static char const ctasgnar[] = {
+	RIGHT, 0,
+	EXRL,
+	OP, TLEFT, ' ', CR, ',', LADDR, '\n',
+	0,
+	0,
+	0,
+	0,
+	0							/* distinct body: the linker must not merge */
+};
+
+const char *const ct_asgnar = ctasgnar;
+
 static struct skeleton const fe_assign[] = {
 	{ SU_ADDR | T_ANY, SU_ZERO | T_ANY, ctasg07 },
 	{ SU_ADDR | T_LONG, SU_ZERO | T_ANY, ctasg07 },
@@ -803,6 +834,7 @@ static struct skeleton const fe_assign[] = {
 	{ SU_ADDR | T_LONG, SU_ADDR | T_LONG, ctasg09 },
 	{ SU_ADDR | T_ANY, SU_CONST | T_INT, ctasg09 },
 	{ SU_ADDR | T_LONG, SU_CONST | T_INT, ctasg09 },
+	{ SU_ADDR | T_CHAR, SU_REG | T_INT, ctasgnar },
 	{ SU_ADDR | T_ANY, SU_REG | T_INT, ctasg09 },
 	{ SU_ADDR | T_ANY, SU_REG | T_LONG, ctasg09 },
 	{ SU_ADDR | T_FLOAT, SU_ADDR | T_FLOAT, ctasg09 },
@@ -1574,8 +1606,41 @@ static char const ct71r[] = {
 	0
 };
 
+/*
+ * -@xorop: eor is the one arithmetic operator whose right operand has to be a
+ * data register, and fr_xor has no row that says so -- a word operand, a
+ * register as much as a piece of memory, falls past every folding row to
+ * ctbop06 and is copied into the next compiler temporary.  These are the two
+ * shapes the original writes instead: a data register is eor'd in place, and
+ * memory is loaded into the scratch register -P already uses.  All 16
+ * eor.w Dn,Dm in the image are below 0x2f3e0; the source is d3 at 11 of them,
+ * nine immediately after a move.w <mem>,d3, and it is never d1 or d2.
+ */
+static char const ctxor02r[] = {
+	LEFT, 0,
+	EXLR,
+	OP, TRIGHT, ' ', RADDR, ',', CR, '\n',
+	0,
+	0,
+	0							/* distinct body: the linker must not merge */
+};
+
+const char *const ct_xorreg = ctxor02r;
+
+static char const ctxor06s[] = {
+	LEFT, 0,
+	MOV, TRIGHT, ' ', RADDR, ',', SCR, '\n',
+	OP, TEITHER, ' ', SCR, ',', CR, '\n',
+	0,
+	0							/* distinct body: the linker must not merge */
+};
+
+const char *const ct_xorscr = ctxor06s;
+
 static struct skeleton const fr_xor[] = {
 	{ SU_ANY | T_ANY, SU_REG | T_CHAR, ctbop06j },
+	{ SU_ANY | T_ANY, SU_REG | T_INT, ctxor02r },
+	{ SU_ANY | T_ANY, SU_ADDR | T_INT, ctxor06s },
 	{ SU_ANY | T_ANY, SU_ADDR | T_CHAR, ctbop06s },
 	{ SU_ANY | T_LONG, SU_ADDR | T_INT, ctbop06t },
 	{ SU_ANY | T_ANY, SU_EASY | T_ANY, ctbop06x },
@@ -2629,9 +2694,26 @@ static char const ctexo05[] = {
 	0
 };
 
+/*
+ * -@xorop, the compound form: ^= has the same register-only right operand, and
+ * the split rcgen makes of `d = a & m ^ x' turns the tail into one.  The word
+ * operand goes to the scratch register here too -- 0x294ea and 0x29506.
+ */
+static char const ctxoreqs[] = {
+	MOV, TRIGHT, ' ', RADDR, ',', SCR, '\n',
+	OP, TLEFT, ' ', SCR, ',', LADDR, '\n',
+	0,
+	0,
+	0,
+	0							/* distinct body: the linker must not merge */
+};
+
+const char *const ct_xoreqscr = ctxoreqs;
+
 static struct skeleton const fe_eqxor[] = {
 	{ SU_ADDR | T_ANY, SU_CONST | T_INT, ctasg09 },
 	{ SU_ADDR | T_LONG, SU_CONST | T_INT, ctasg09 },
+	{ SU_ADDR | T_INT, SU_ADDR | T_INT, ctxoreqs },
 	{ SU_ADDR | T_ANY, SU_ANY | T_ANY, ctasg02 },
 	{ SU_ADDR | T_ANY, SU_ANY | T_LONG, ctasg02 },
 	{ SU_ADDR | T_LONG, SU_ANY | T_ANY, ctasg02 },

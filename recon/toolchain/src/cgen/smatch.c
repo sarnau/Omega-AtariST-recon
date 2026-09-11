@@ -991,6 +991,8 @@ PP(int reg;)								/* register to use */
 	{
 		if ((skp->sk_def == ct_relchar || skp->sk_def == ct_bophard) && !vflag)
 			continue;			/* these two rows are Origin's, not the kit's */
+		if (skp->sk_def == ct_ldzchar && bconstflag)
+			continue;			/* -@bconst: a char zero is clr.b, not clr */
 		if (skp->sk_def == ct_asgaddr && !(pflag && ISFRAMEADDR(rtp)))
 			continue;			/* only a lea has an address register to keep */
 		if (skp->sk_def == ct_helpmulk
@@ -1106,6 +1108,11 @@ PP(int reg;)								/* register to use */
 			continue;			/* reload the destination, do not stack it */
 		if (skp->sk_def == ct_asgthru && !Rflag)
 			continue;			/* memory to memory is the older form */
+		if (skp->sk_def == ct_asgnar && !asgnarflag)
+			continue;			/* -@asgnar: the widths stay apart */
+		if ((skp->sk_def == ct_xorreg || skp->sk_def == ct_xorscr
+			 || skp->sk_def == ct_xoreqscr) && !xoropflag)
+			continue;			/* -@xorop: eor's register-only right operand */
 		if (skp->sk_def == ct_bopscr
 			&& !(Pflag && bop && BASETYPE(rtp->t_type) == CHAR
 				 && !LONGORPTR(ltp->t_type)))

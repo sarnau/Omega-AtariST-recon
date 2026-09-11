@@ -4252,3 +4252,53 @@ sixth arguments are pushed and discarded.  It survived because both six-line
 routines are dead: neither address appears anywhere in text or data, while
 `msgwait` has 13 references and `msgbox` 7.  Reproducing it is what the byte
 match requires.
+
+## The glyph plotter and the scroller: four more rows
+
+`drwchar` (0x29172, 1106 bytes) and `scrlrec` (0x29a5a, 772) close the round.
+
+	38774 of 199568 text bytes (19.43%), 281 of 1037 functions
+
+`drwchar` is the glyph plotter -- the only caller of `plnmask` and the only
+consumer of `fontdat`, both already committed, so three modules now interlock.
+It draws one sixteen-row glyph in whichever of the three ST screen modes is
+up, and `doprnt`'s character sink adds its return to the column.
+
+Four rows, three of them new:
+
+- **`-@xorop`** -- `eor` is the one arithmetic operator whose right operand
+  must be a data register, and `fr_xor` had no row saying so, so a word
+  operand fell past every folding row into the next compiler temporary.  All
+  **16** `eor.w Dn,Dm` in the image source d3 eleven times, d5 twice, d7 twice
+  and d0 once, and **never d1 or d2** -- precisely the temporaries the stock
+  path would have used.  All below the cluster boundary.
+- **`-@callspl`** -- `reg = A op B` is not split into `reg = A; reg op= B`
+  when the leftmost leaf of the right side is a call, because a call leaves
+  its result in d0 whatever the destination was.
+- **`-@asgnar`** -- a data register stored into a *narrower* destination is
+  loaded at its own width first: `move.w d6,d0 / move.b d0,(a3)`.  This one is
+  positively attested by one function only, which is worth recording; but the
+  negative evidence is image-wide and clean, with **zero** `move.b Dn,(An)`
+  for n > 2 anywhere against three sites of the form the flag produces.
+- `-@asgcc`, which `fillrec` had already introduced, covers
+  `if (hid = scrshow)` exactly.
+
+`scrlrec` needed **`-@bconst`**: a constant assigned to a `char` is typed from
+the destination, giving `move.b #0,d0` and two byte stores with no `ext.w`,
+where the kit loads the int constant and stores its low byte twice.  19 sites
+in the image against zero of the word form.
+
+Its frame is also the clearest case yet of a local proved by arithmetic rather
+than by use: `link a6,#-20` over sixteen bytes of live locals leaves a two-byte
+hole after `src` and a one-byte hole before `lpart`, neither ever referenced.
+Only their sizes and their places in the declaration order are evidence, and
+the module says so.
+
+### A brief of mine that cost an agent work
+
+`as68 -g` -- the shortened-measurement rule -- was solved earlier in the
+session and then left out of this round's brief `ASFLAGS`.  `scrlrec`'s
+forward `bra` at 0x29c2c is in byte range only once shortened, so its agent
+diagnosed the whole thing from scratch.  It correctly identified it as the
+*solved* half rather than the open one and did not report it as a blocker, but
+the work was avoidable.  Both `-m` and `-g` belong in the template.

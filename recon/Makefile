@@ -187,7 +187,7 @@ OMEGA_OBJS = $(BUILD)/crunts1.o $(BUILD)/cmd2.o $(OMEGA_CObj) \
              $(BUILD)/timrd.o \
              $(BUILD)/sndnote.o $(BUILD)/timer.o $(BUILD)/kclick.o \
              $(BUILD)/gfxasm.o $(GRP5) $(GRP6) $(BUILD)/cpyrect.o $(BUILD)/drwmove.o $(BUILD)/scrback.o $(BUILD)/setpal.o $(BUILD)/rleplot.o $(GRP7) $(BUILD)/ldfont.o $(BUILD)/sldhit.o $(BUILD)/plnmask.o \
-             $(GRP8) $(GRP9) $(GRP10) $(GRP11) \
+             $(GRP8) $(GRP9) $(GRP10) $(GRP11) $(GRP12) \
              $(BUILD)/ldiv.o $(BUILD)/lrem.o $(BUILD)/copyprot.o \
              $(BUILD)/sndplay2.o
 
@@ -655,6 +655,7 @@ GRP11 = $(BUILD)/msgwait.o $(BUILD)/msgbox6.o $(BUILD)/bigwait.o \
         $(BUILD)/prnclos.o $(BUILD)/slddrag.o $(BUILD)/scrinit.o \
         $(BUILD)/fillrec.o $(BUILD)/drwpat.o $(BUILD)/bltbcpy.o \
         $(BUILD)/bltbmsk.o
+GRP12 = $(BUILD)/drwchar.o $(BUILD)/scrlrec.o
 $(GRP7): S := -s
 $(GRP7): CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
 $(BUILD)/credits.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W
@@ -1089,6 +1090,33 @@ $(BUILD)/bltbmsk.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R 
 $(BUILD)/bltbmsk.o: OPTR := -r
 $(BUILD)/bltbmsk.o: OPTX := -x -a
 $(BUILD)/bltbmsk.o: ASFLAGS := -j -k -q -r $(AS_M)
+
+# The glyph plotter, and the only caller of plnmask and consumer of fontdat.
+# Three rows it is the first to need: -@xorop (eor's right operand takes no
+# compiler temporary -- all 16 eor.w Dn,Dm in the image source d3, d5, d7 or
+# d0, never d1 or d2), -@callspl (an assignment whose right side begins with
+# a call is not split, since the call lands in d0 whatever the destination)
+# and -@asgnar (a register stored into a narrower destination is loaded at
+# its own width first).  -@asgnar is positively attested only here, but the
+# image has zero sites of the unfolded shape anywhere.
+$(BUILD)/drwchar.o: S := -s
+$(BUILD)/drwchar.o: CP := -c
+$(BUILD)/drwchar.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -M -P -K -Z -Y -@callspl -@xorop -@asgnar -@asgcc
+$(BUILD)/drwchar.o: OPTR := -r
+$(BUILD)/drwchar.o: OPTX := -x -a
+$(BUILD)/drwchar.o: ASFLAGS := -j -k -q -r $(AS_M)
+
+# The rectangle scroller.  -@bconst types a constant from the char it is
+# assigned to -- move.b #0,d0 and two byte stores, no ext.w; 19 sites in the
+# image against zero of the word form.  as68 -g is load-bearing here: the
+# forward bra at 0x29c2c is in byte range only once shortened.
+$(BUILD)/scrlrec.o: S := -s
+$(BUILD)/scrlrec.o: CP := -c
+$(BUILD)/scrlrec.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -K -@bconst
+$(BUILD)/scrlrec.o: OPTR := -r
+$(BUILD)/scrlrec.o: OPTX := -x -a
+$(BUILD)/scrlrec.o: ASFLAGS := -j -k -q -r $(AS_M) -g
+
 
 
 
