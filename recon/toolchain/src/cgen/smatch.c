@@ -118,6 +118,7 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 	register short extf, i2f;
 	register struct tnode *ltp, *rtp;
 	struct tnode *oltp;
+	struct tnode *rcore;
 	short arc, arn, arcount;			/* address registers S_INDR handed out */
 	short savea0;						/* a0live on entry, restored on exit */
 	register struct tnode *p;
@@ -151,6 +152,7 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 	i2f = extf = 0;
 	xcoff = xxr = xar = xdone = 0;
 	xcp = xbp = xip = 0;
+	rcore = NULL;
 	rtp = ltp = oltp = tp->t_left;
 	arc = arn = -1;
 	arcount = 0;
@@ -327,6 +329,32 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 			outextend(rtp, ltp->t_type, c == EXRL ? freg : nreg);
 			break;
 
+		case RCORE:
+			/*
+			 * -@bopvh: the right operand is a binop hanging off a call.  Render
+			 * only the call here, into CR, so the MOVL CR,NR / MOVL POP,CR
+			 * pair that follows can restore the spilled left operand as soon
+			 * as the call's result is out of CR -- which is where OMEGA.PRG
+			 * puts it.  RREST below finishes the right operand in NR.
+			 */
+			rcore = rtp;
+			sreg = codegen(rtp->t_left, FORREG, freg);
+			if (sreg != freg && ISDREG(sreg) == ISDREG(freg))
+				freg = sreg;
+			break;
+
+		case RREST:
+			{
+				struct tnode *rr;
+
+				rr = tnalloc(rcore->t_op, rcore->t_type, rcore->t_su, 0,
+							 snalloc(rcore->t_left->t_type, REGISTER,
+									 (int32_t) DREG(nreg), SU_REG, 0),
+							 rcore->t_right);
+				codegen(rr, FORREG, DREG(nreg));
+			}
+			break;
+
 		case EXRSCR:
 			/*
 			 * The word-to-long promotion into the scratch register, routed
@@ -456,7 +484,16 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 					 * The addressing mode uses the word, so that extend is
 					 * dead -- the same retype loadexpr's own arm undoes.
 					 */
-					if (xip->t_op == INT2L)
+					/*
+					 * -@leaadd: a member array's subscript stays a long and
+					 * indexes with the long -- clr.b 12(a0,d0.l) at 0x249aa.
+					 */
+					if (leaaddflag && xip->t_op == CINT)
+					{
+						xip->t_lvalue = (int32_t) xip->t_value;
+						xip->t_op = CLONG;
+						xip->t_type = LONG;
+					} else if (xip->t_op == INT2L)
 						xip = xip->t_left;
 					else if ((xip->t_op == LSH || xip->t_op == MULT)
 							 && LONGORPTR(xip->t_type)
@@ -467,7 +504,25 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 								  (skp->sk_def == ct_asgidx
 								   || (flag & S_NEXT) != 0)
 								  ? DREG(nreg) : DREG(freg));
-					if (ISBASEADDR(xbp))
+					/*
+					 * -@leaadd takes the base itself into an address
+					 * register and leas the member offset onto it, which is
+					 * what lets the subscript stay a long in the data
+					 * register.  It must be tried before ISARRBASE, whose
+					 * -@memarr arm renders the same node the other way.
+					 */
+					if (leaaddflag && xbp->t_op == ADD
+						&& xbp->t_right->t_op == CINT)
+					{
+						xar = codegen(xbp->t_left, FORREG, AREG(0));
+						if (ISDREG(xar))
+						{
+							outmovr(xar, AREG(0), xbp->t_left);
+							xar = AREG(0);
+						}
+						oprintf("lea %ld(R%d),R%d\n",
+								(long) xbp->t_right->t_value, xar, xar);
+					} else if (ISARRBASE(xbp))
 					{
 						xar = codegen(xbp, FORREG, AREG(0));
 					} else
@@ -491,9 +546,11 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 					 * descended: for an indexed *source* that is the right.
 					 */
 					if (c == RIGHT)
-						rtp = xnalloc(rtp->t_type, xar, (int32_t) xcoff, xxr, INT);
+						rtp = xnalloc(rtp->t_type, xar, (int32_t) xcoff, xxr,
+									  leaaddflag ? LONG : INT);
 					else
-						ltp = xnalloc(ltp->t_type, xar, (int32_t) xcoff, xxr, INT);
+						ltp = xnalloc(ltp->t_type, xar, (int32_t) xcoff, xxr,
+									  leaaddflag ? LONG : INT);
 					xdone = 1;
 				}
 #ifdef DEBUG
@@ -943,7 +1000,7 @@ PP(int reg;)								/* register to use */
 			 * the original loads the constant.  Dropping -q here costs
 			 * nothing measurable -- see the corpus and object checks.
 			 */
-			&& !(pflag && ISBASEADDR(ltp)
+			&& !(pflag && ISARRBASE(ltp)
 				 && (ISWORDMULT(rtp) || ISWORDSHFT(rtp) || ISWORDIDX(rtp))))
 			continue;			/* and only where the left operand is a lea:
 						   a static array's is as much a lea as a
@@ -996,6 +1053,13 @@ PP(int reg;)								/* register to use */
 			continue;			/* only a call, which is what the nine are --
 						   NACALL as well as CALL, since the ones
 						   that turned this up take no arguments */
+		if (skp->sk_def == ct_bopregw && !bopvhflag)
+			continue;			/* -@bopvh: ct_bopreg's word twin */
+		if (skp->sk_def == ct_bopvhc
+			&& !(bopvhflag && bop && !ADDRESSABLE(rtp) && BINOP(rtp->t_op)
+				 && (rtp->t_left->t_op == CALL || rtp->t_left->t_op == NACALL)
+				 && ADDRESSABLE(rtp->t_right)))
+			continue;			/* -@bopvh: a call with arithmetic on it */
 		if (skp->sk_def == ct_bopreg && !qflag)
 			continue;			/* two hard operands, kept in registers */
 		if (skp->sk_def == ct_bopidx && !bopidxflag)

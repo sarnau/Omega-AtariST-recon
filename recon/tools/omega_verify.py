@@ -22,12 +22,16 @@ import pathlib, struct, sys
 # wrtsim is 40 bytes of Fwrite-and-compare and occurs verbatim three times, at
 # 0x1e130, 0x24f8c and 0x2c9c8: same record size, different buffer, and the
 # buffer is a relocated word the comparison already masks.  wrtdsn is the same
-# kind of callback and occurs twice, at 0x93f8 and 0x2c822.  Nothing here
+# kind of callback and occurs twice, at 0x93f8 and 0x2c822.  rdsim needs a pin
+# for a sharper reason: it and wrtsim are different functions whose only
+# difference -- Fread against Fwrite -- is the very word the mask ignores, so
+# each matches at all three of 0x1e130, 0x24f8c and 0x2c9c8.  Only a
+# disassembly of the call target tells them apart.  Nothing here
 # weakens the check -- the pinned address must still be one of the matches.
-PINNED = {"wrtsim": 0x2c9c8, "wrtdsn": 0x2c822}
+PINNED = {"wrtsim": 0x2c9c8, "wrtdsn": 0x2c822, "rdsim": 0x24f8c}
 
 # Modules known to be in OMEGA.PRG, and how much of it they account for.
-BASELINE_BYTES = 31428       # crunts1.s (116) and cmd2.c (104), both shared with
+BASELINE_BYTES = 33600       # crunts1.s (116) and cmd2.c (104), both shared with
                             # COMMAND.PRG, plus gemdos.c (610), fileio.c (648),
                             # string.c (372), strsearch.c (184), parse.c (730),
                             # doprint.c (1670), minmax.c (138), mem.c (258),
@@ -87,7 +91,14 @@ BASELINE_BYTES = 31428       # crunts1.s (116) and cmd2.c (104), both shared wit
                             # simdraw.c (556), simscrl.c (152),
                             # numtnk.c (58), simclik.c (854),
                             # deltank.c (176), setcat.c (104),
-                            # lsttitl.c (142) and fixmenu.c (224).
+                            # lsttitl.c (142) and fixmenu.c (224), plus the
+                            # printer/report writer and the file selector's
+                            # disk block below it -- endpage.c (36),
+                            # prnwait.c (198), prnt.c (488), ctrline.c (144),
+                            # skip.c (32), prhead.c (80), prtline.c (48),
+                            # dskpop.c (98), dskadd.c (238), dksplit.c (234),
+                            # dskcurr.c (36), setdrv.c (102), dirscan.c (244),
+                            # dskok.c (140), dsknum.c (14) and rdsim.c (40).
                             # Note copyprot has no link frames, so it adds
                             # bytes but no functions to the count below
 

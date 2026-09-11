@@ -146,6 +146,17 @@ extern short pflag; /* bool: -p, &frameobj via a scratch address register */
 
 #define ISBASEADDR(p)	(ISFRAMEADDR(p) || ISSTATICADDR(p))
 
+/*
+ * -@memarr: p->member, an array member reached through a pointer variable
+ * held in the frame.  canon cancels the ADDR against the INDR, so it arrives
+ * as ADD(SYMBOL/REGOFF, CINT) exactly as -@peaptr's pea operand does.
+ */
+#define ISMEMARR(p)	((p)->t_op == ADD && (p)->t_right->t_op == CINT \
+						 && (p)->t_left->t_op == SYMBOL \
+						 && (p)->t_left->t_sc == REGOFF \
+						 && LONGORPTR((p)->t_left->t_type))
+#define ISARRBASE(p)	(ISBASEADDR(p) || (memarrflag && ISMEMARR(p)))
+
 /* an int subscript, before or after canon's widening to the pointer type */
 #define ISINTIDX(p)		((p)->t_type == INT || (p)->t_op == INT2L)
 
@@ -184,9 +195,11 @@ extern const char *const ct_relmove; /* the -M memory-through-CR compare */
 extern const char *const ct_relreg; /* the -M register-through-CR compare */
 extern const char *const ct_relzero; /* the -M reload-and-test against zero */
 extern const char *const ct_bophard; /* the -v two-hard-operand binop skeleton */
+extern const char *const ct_bopregw; /* -@bopvh: ct_bopreg's word twin */
+extern const char *const ct_bopvhc; /* -@bopvh: the arithmetic two-hard row */
 extern const char *const ct_bopright; /* the -q right-before-left binop skeleton */
 extern const char *const ct_bopreg;
-extern const char *const ct_bopcall; /* the -X word compare against a call */
+extern const char *const ct_bopcall;
 extern const char *const ct_eqshcall; /* op= whose count is a call */
 extern const char *const ct_bopsym;   /* a compare against a symbol's address */ /* op= whose count is a call */ /* the -X word compare against a call */
 extern const char *const ct_relmem;  /* the -J compare in place, any left */
@@ -394,10 +407,13 @@ extern short rightflag; /* -@right: a hard right operand is evaluated first */
 extern short bopidxflag; /* -@bopidx: an indexed element folds into a binop */
 extern short peaptrflag; /* -@peaptr: pea d(An) off a pointer variable */
 extern short leaidxflag; /* -@leaidx: a member array keeps its own base lea */
+extern short leaaddflag; /* -@leaadd: the same, where the address itself is the value */
+extern short bopvhflag; /* -@bopvh: two hard operands stay in registers */
 extern short relvhflag; /* -@relvh: a hard right operand stays in a register */
 extern const char *const ct_relvh; /* the -@relvh relational row */
 extern short idxregflag; /* -@idxreg: an indexed base costs no data register */
 extern short idxstoreflag; /* -@idxstore: a folded indexed destination */
+extern short memarrflag; /* -@memarr: a pointer's array member is a base */
 extern const char *const ct_relright; /* the -@right relational twin */
 extern const char *const ct_asgstor;  /* the -@idxstore folded destination */
 extern short a0live; /* a lea has left a base in a0 for this skeleton */

@@ -390,7 +390,12 @@ PP(struct tnode **tpp;)
 					 * sndplay.c, adding a move.l #0 that clobbered an
 					 * address about to be pushed.
 					 */
-					if (!(leaidxflag && ltp->t_op == ADD && myparent == INDR))
+					/*
+					 * -@leaadd needs it for any parent: the zero subscript
+					 * of &p->member[0] is materialised too.
+					 */
+					if (!(leaidxflag && ltp->t_op == ADD
+						  && (myparent == INDR || leaaddflag)))
 					{
 						tp = ltp;
 						continue;

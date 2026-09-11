@@ -4041,3 +4041,105 @@ a flag, a guard suppressing the `CONVOP` strip, and a duplicate skeleton row.
 `simdraw` showed the whole thing is one line: `EXLR` in `ctrelzc`, which widens
 the left operand to the comparison's width and emits nothing unless that width
 is long.  `-@extl` was deleted rather than left standing beside it.
+
+## Two modules in one block: the report writer and the disk block
+
+`0x23ef0` to `0x24b40` turned out to be two modules rather than one.  Above
+`0x246be` is the printer/report writer -- 66-line pages, a line counter at
+`0x36fb2` and a page number at `0x36fb0`; below it are the file selector's
+disk-block methods.  Sixteen functions were reconstructed and sixteen came out
+byte-identical, 2172 bytes:
+
+	prnt    488   dirscan 244   dskadd  238   dksplit 234   prnwait 198
+	ctrline 144   dskok   140   setdrv  102   dskpop   98   prhead   80
+	prtline  48   rdsim    40   endpage  36   dskcurr  36   skip     32
+	dsknum   14
+
+	33600 of 199568 text bytes (16.84%), 266 of 1037 functions
+
+The disk block is a 212-byte object with one static instance at `0x36bf8`: a
+word count, a 79-byte path at offset 2, ten 13-byte entries at 81.  All ten of
+its methods are byte-identical, including `dskadd` and `dskpop`, which mirror
+each other exactly -- the same 117 = 9 x 13 bytes moved up or down, the count
+adjusted, the path extended or trimmed to match.
+
+### Three flags, out of five proposed
+
+Sixteen agents working one module family in parallel proposed five codegen
+flags.  Cross-testing after the merge cut that to three.
+
+- **`-@bopcall`** was replaced by one row under the existing `-X`.  `ctbop06w`
+  is exactly the shape the original emits for `90 - strlen(buf)`, but the row
+  lived only in the relational table, so `-X` could not reach a subtraction.
+- **`-@addptr`** proved unnecessary: its own module, `dskpop`, verifies at 98/0
+  on `-@leaidx` and `-@leaadd`, which another agent had written for a function
+  two doors away.
+- **`-@memarr`** carries `-@leaidx`'s rule from a constant subscript to a
+  variable one.  17 sites of `moveal d(fp),An` followed by `lea k(An),An` in
+  the image, every one below the cluster boundary; the `addal` form our
+  compiler produced has none.
+- **`-@leaadd`** widens `-@leaidx`'s canon rule from an `INDR` parent to any
+  parent *and* fixes the clobber that widening exposes -- the two have to move
+  together, which is why lifting the restriction alone miscompiled `sndplay`.
+- **`-@bopvh`** is two hard operands kept in registers.  The image contains no
+  `add` or `sub` of any width against `(sp)+`; the only such instruction
+  anywhere is one `cmp.w` at `0x2fee0`, which `ct_bopcall`'s own comment
+  already names.  Its `RCORE`/`RREST` directives express a schedule, not new
+  instructions: the call's result moves out and the spilled left operand comes
+  back *before* the right operand's arithmetic runs.
+
+`-@leaadd` also closed a module that had reported itself blocked.  `setdrv`
+stopped at 88/15 on the canon restriction; the flag another agent needed for
+`dskadd` took it to 102/0.  Neither agent knew of the other's module.
+
+### A bug in a committed flag
+
+`-@peaptr`, landed one round earlier, did not check its operand's type.  It
+fired on `drive + 'A'` -- a WORD -- and emitted `pea 65(a0)`, pushing four
+bytes where two belong.  That is a miscompile, not merely different bytes.
+The guard is `ISPOINTER(rtp->t_type)`; every existing user still verifies at
+zero.  Two rounds of "inert on all committed objects" did not catch it, because
+no committed module passed the flag a non-pointer.
+
+### Where a row lands decides whether it exists
+
+Twice now a correct skeleton has been inert because its row sat in the wrong
+table.  `-0`'s rows went into `fr_div` when `ldiv` dispatches through
+`fr_ldiv`; `-@bopvh`'s went into `fc_rel` when the operand is arithmetic and
+wants `fr_add`.  Both looked exactly like the flag doing nothing.  A patch
+whose context matched somewhere plausible is the way this happens: `fr_add`
+had already been edited, so the context matched further down.
+
+### The masked-word trap, stated properly
+
+`0x24f8c` looked like a verbatim third copy of the committed `wrtsim`.  It is
+not: it is `rdsim`, the Fread twin, and the two differ in nothing but the call
+target -- which is precisely the word the object comparison masks.  So each
+matches the text at all three of `0x1e130`, `0x24f8c` and `0x2c9c8`, and only
+a disassembly of the call target tells them apart.  `omega_verify.py`'s PINNED
+list exists for near-duplicates that recur verbatim; `rdsim` is in it for a
+sharper reason, and the comment there now says so.
+
+### Forward branch widths: two more hypotheses dead
+
+`prthead` (1020 bytes) is instruction-identical and joins the four modules
+already waiting on this, 1852 bytes in all.
+
+Two further readings were tested and rejected.  **Pass-1 displacement** -- the
+quantity `as68` itself has in hand at decision time -- does not separate the
+populations at all: over 606 fitting forward branches in `0x24000..0x2a800`, no
+threshold works, and the 0-15 and 112-127 buckets are both mixed.  **Recency
+rank** is the best correlate found so far and holds exactly inside that range
+(all 511 fitting branches at rank 0 or 1 are short, all 31 fitting-but-word
+ones are rank >= 2) but is necessary and not sufficient: rank >= 2 is 340 short
+against 81 word, so it cannot decide the cases that matter.  Whole-image it has
+52 counterexamples, all outside that range.
+
+One mechanism was ruled out directly: **`as68` ignores an explicit `.w`**.  A
+branch written `bra.w` is shortened anyway, because `pass1a` never consults
+`explmode`.  So "the original compiler emitted the suffix" is not expressible
+with the assembler as it stands -- which is worth knowing, because the other
+open item, the switch default being `jmp` rather than `bra`, is also a
+difference in how Origin's compiler emitted a jump.  If both have one cause it
+lives in the compiler, and the assembler would need to honour an explicit size
+before the compiler could say it.

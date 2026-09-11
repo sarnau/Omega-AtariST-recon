@@ -1201,6 +1201,8 @@ static char const ctbop06w[] = {
 };
 const char *const ct_bopcall = ctbop06w;
 
+
+
 /*
  * -p with -q: &t[i].  The left operand is a lea, and the original adds its
  * address register to the index rather than copying it into a data register
@@ -1277,6 +1279,50 @@ static char const ctbop09v[] = {
 };
 
 const char *const ct_bophard = ctbop09v;
+
+/*
+ * -@bopvh: ctbop06c's word twin.  The stock row bounds the left operand
+ * at T_LONG, so `28 - strlen(s)' -- a word constant against a call -- falls
+ * past it to ctbop09 and the call's result goes through the stack.
+ */
+static char const ctbop06cw[] = {
+	RIGHT, 0,
+	MOVL, ' ', CR, ',', NR, '\n',
+	LEFT, 0,
+	EXRLN,
+	OP, TEITHER, ' ', NR, ',', CR, '\n',
+	0,
+	0
+};
+const char *const ct_bopregw = ctbop06cw;
+
+/*
+ * -@bopvh: a binop whose right operand is a call with arithmetic hung off it.
+ * fr_add's tail rows push one operand at its own width and take the other off
+ * the stack -- add.w (sp)+,Dn -- and OMEGA.PRG has no such instruction: over
+ * the whole 199568-byte text there is not one add/sub with (sp)+ as a source,
+ * while movel (sp)+,Dn, the long spill this row restores with, stands at 67
+ * sites.  The left operand is computed first and spilled long; the right
+ * operand's call vacates CR as soon as it returns, the left comes straight
+ * back, and the rest of the right operand is finished in NR.  That last part
+ * is what RCORE/RREST express: ctbop09v, the relational twin of this row,
+ * renders the whole right operand into CR and so puts the ext.l and divs
+ * before the register shuffle where the original has them after.
+ */
+static char const ctbop09vc[] = {
+	LEFT, 0,
+	MOVL, ' ', CR, ',', PSH, '\n',
+	RCORE,
+	MOVL, ' ', CR, ',', NR, '\n',
+	MOVL, ' ', POP, ',', CR, '\n',
+	RREST,
+	OP, ' ', NR, ',', CR, '\n',
+	0,
+	0,
+	0,
+	0
+};
+const char *const ct_bopvhc = ctbop09vc;
 
 static char const ctbop12[] = {
 	RIGHT, S_STACK,
@@ -1422,6 +1468,9 @@ static struct skeleton const fr_add[] = {
 	{ SU_ANY | T_LONG, SU_EASY | T_ANY, ctbop06x },
 	{ SU_ANY | T_LONG, SU_EASY | T_LONG, ctbop06x },
 	{ SU_EASY | T_LONG, SU_ANY | T_ANY, ctbop06c },
+	{ SU_EASY | T_ANY, SU_ANY | T_ANY, ctbop06cw },
+	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctbop09vc },
+	{ SU_ADDR | T_ANY, SU_ANY | T_ANY, ctbop06w },
 	{ SU_ANY | T_LONG, SU_ANY | T_ANY, ctbop07 },
 	{ SU_ANY | T_ANY, SU_ANY | T_LONG, ctbop08 },
 	{ SU_ANY | T_LONG, SU_ANY | T_LONG, ctbop08 },

@@ -48,6 +48,8 @@
 #define	LADDRP	168
 #define	SCR		170
 #define	EXRSCR	171	/* widen the right operand into the scratch register */
+#define	RCORE	172	/* -@bopvh: the right operand's call, on its own */
+#define	RREST	173	/* -@bopvh: the rest of the right operand, in NR */
 
 /* modifiers for compiling sub-trees */
 #define	S_INDR		1		/* indirection */

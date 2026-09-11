@@ -187,7 +187,7 @@ OMEGA_OBJS = $(BUILD)/crunts1.o $(BUILD)/cmd2.o $(OMEGA_CObj) \
              $(BUILD)/timrd.o \
              $(BUILD)/sndnote.o $(BUILD)/timer.o $(BUILD)/kclick.o \
              $(BUILD)/gfxasm.o $(GRP5) $(GRP6) $(BUILD)/cpyrect.o $(BUILD)/drwmove.o $(BUILD)/scrback.o $(BUILD)/setpal.o $(BUILD)/rleplot.o $(GRP7) $(BUILD)/ldfont.o $(BUILD)/sldhit.o $(BUILD)/plnmask.o \
-             $(GRP8) $(GRP9) \
+             $(GRP8) $(GRP9) $(GRP10) \
              $(BUILD)/ldiv.o $(BUILD)/lrem.o $(BUILD)/copyprot.o \
              $(BUILD)/sndplay2.o
 
@@ -633,6 +633,18 @@ GRP9 = $(BUILD)/dirpath.o $(BUILD)/dskdrv.o $(BUILD)/tkslmax.o \
        $(BUILD)/simscrl.o $(BUILD)/numtnk.o $(BUILD)/simclik.o \
        $(BUILD)/deltank.o $(BUILD)/setcat.o $(BUILD)/lsttitl.o \
        $(BUILD)/fixmenu.o
+
+# The printer/report writer at 0x23ef0..0x246be and the file selector's disk
+# block methods at 0x246ee..0x24b40 -- two modules, not one.  The block is a
+# 212-byte object at 0x36bf8: a word count, a 79-byte path at 2 and ten 13-byte
+# entries at 81.  dskadd and dskpop are its push and pop, and all ten of its
+# methods are byte-identical.
+GRP10 = $(BUILD)/endpage.o $(BUILD)/prnwait.o $(BUILD)/prnt.o \
+        $(BUILD)/ctrline.o $(BUILD)/skip.o $(BUILD)/prhead.o \
+        $(BUILD)/prtline.o $(BUILD)/dskpop.o $(BUILD)/dskadd.o \
+        $(BUILD)/dksplit.o $(BUILD)/dskcurr.o $(BUILD)/setdrv.o \
+        $(BUILD)/dirscan.o $(BUILD)/dskok.o $(BUILD)/dsknum.o \
+        $(BUILD)/rdsim.o
 $(GRP7): S := -s
 $(GRP7): CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
 $(BUILD)/credits.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W
@@ -851,6 +863,121 @@ $(BUILD)/fixmenu.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R 
 $(BUILD)/fixmenu.o: OPTR := -r
 $(BUILD)/fixmenu.o: OPTX := -x -a
 $(BUILD)/fixmenu.o: ASFLAGS := -j -k -q -r $(AS_M)
+
+$(BUILD)/endpage.o: S := -s
+$(BUILD)/endpage.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+$(BUILD)/endpage.o: OPTR := -r
+$(BUILD)/endpage.o: OPTX := -x -a
+$(BUILD)/endpage.o: ASFLAGS := -j -k -q -r $(AS_M)
+
+$(BUILD)/prnwait.o: S := -s
+$(BUILD)/prnwait.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -1
+$(BUILD)/prnwait.o: OPTR := -r
+$(BUILD)/prnwait.o: OPTX := -x -a
+$(BUILD)/prnwait.o: ASFLAGS := -j -k -q -r $(AS_M)
+
+# -@bopvh: two hard operands stay in registers.  The image has no add or
+# sub of any width against (sp)+ -- the only such instruction anywhere is
+# one cmp.w at 0x2fee0, which ct_bopcall's comment already names.  The
+# RCORE/RREST directives express the schedule: the call's result moves out
+# and the spilled left comes back before the right's arithmetic runs.
+$(BUILD)/prnt.o: S := -s
+$(BUILD)/prnt.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -K -V -@bopvh
+$(BUILD)/prnt.o: OPTR := -r
+$(BUILD)/prnt.o: OPTX := -x -a
+$(BUILD)/prnt.o: ASFLAGS := -j -k -q -r $(AS_M)
+
+$(BUILD)/ctrline.o: S := -s
+$(BUILD)/ctrline.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -P -X
+$(BUILD)/ctrline.o: OPTR := -r
+$(BUILD)/ctrline.o: OPTX := -x -a
+$(BUILD)/ctrline.o: ASFLAGS := -j -k -q -r $(AS_M)
+
+$(BUILD)/skip.o: S := -s
+$(BUILD)/skip.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -M
+$(BUILD)/skip.o: OPTR := -r
+$(BUILD)/skip.o: OPTX := -x -a
+$(BUILD)/skip.o: ASFLAGS := -j -k -q -r $(AS_M)
+
+$(BUILD)/prhead.o: S := -s
+$(BUILD)/prhead.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+$(BUILD)/prhead.o: OPTR := -r
+$(BUILD)/prhead.o: OPTX := -x -a
+$(BUILD)/prhead.o: ASFLAGS := -j -k -q -r $(AS_M)
+
+$(BUILD)/prtline.o: S := -s
+$(BUILD)/prtline.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+$(BUILD)/prtline.o: OPTR := -r
+$(BUILD)/prtline.o: OPTX := -x -a
+$(BUILD)/prtline.o: ASFLAGS := -j -k -q -r $(AS_M)
+
+# The disk block's pop; dskadd at 0x24750 is its exact mirror.  Both drop -E
+# so dk_nitem is compared in place with cmpi.w -- fc_rel's ctasg19 row,
+# which sits below the one -E enables.
+$(BUILD)/dskpop.o: S := -s
+$(BUILD)/dskpop.o: CG := -p -v -i -b -k -y -z -h -C -q -B -F -G -H -S -O -R -I -@peaptr -@leaidx -@leaadd
+$(BUILD)/dskpop.o: OPTR := -r
+$(BUILD)/dskpop.o: OPTX := -x -a
+$(BUILD)/dskpop.o: ASFLAGS := -j -k -q -r $(AS_M)
+
+$(BUILD)/dskadd.o: S := -s
+$(BUILD)/dskadd.o: CG := -p -v -i -b -k -y -z -h -C -q -B -F -G -H -S -O -R -I -@leaidx -@leaadd -@peaptr
+$(BUILD)/dskadd.o: OPTR := -r
+$(BUILD)/dskadd.o: OPTX := -x -a
+$(BUILD)/dskadd.o: ASFLAGS := -j -k -q -r $(AS_M)
+
+# -@memarr: a pointer's array member is a base, with a variable subscript.
+# 17 sites of moveal d(fp),An + lea k(An),An in the image, every one below
+# the cluster boundary; the addal form our compiler produced has none.
+$(BUILD)/dksplit.o: S := -s
+$(BUILD)/dksplit.o: CG := -p -v -i -b -k -y -z -h -C -q -B -F -G -H -S -O -R -I -@peaptr -@memarr
+$(BUILD)/dksplit.o: OPTR := -r
+$(BUILD)/dksplit.o: OPTX := -x -a
+$(BUILD)/dksplit.o: ASFLAGS := -j -k -q -r $(AS_M)
+
+$(BUILD)/dskcurr.o: S := -s
+$(BUILD)/dskcurr.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@peaptr
+$(BUILD)/dskcurr.o: OPTR := -r
+$(BUILD)/dskcurr.o: OPTX := -x -a
+$(BUILD)/dskcurr.o: ASFLAGS := -j -k -q -r $(AS_M)
+
+# -@leaadd widens -@leaidx's canon rule from an INDR parent to any parent and
+# fixes the clobber that widening exposes.  This module was blocked on it,
+# and was closed by the flag the function two doors down turned out to need.
+$(BUILD)/setdrv.o: S := -s
+$(BUILD)/setdrv.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@peaptr -@leaidx -@leaadd
+$(BUILD)/setdrv.o: OPTR := -r
+$(BUILD)/setdrv.o: OPTX := -x -a
+$(BUILD)/setdrv.o: ASFLAGS := -j -k -q -r $(AS_M)
+
+$(BUILD)/dirscan.o: S := -s
+$(BUILD)/dirscan.o: CP := -c
+$(BUILD)/dirscan.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -@peaptr
+$(BUILD)/dirscan.o: OPTR := -r
+$(BUILD)/dirscan.o: OPTX := -x -a
+$(BUILD)/dirscan.o: ASFLAGS := -j -k -q -r $(AS_M)
+
+$(BUILD)/dskok.o: S := -s
+$(BUILD)/dskok.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@peaptr
+$(BUILD)/dskok.o: OPTR := -r
+$(BUILD)/dskok.o: OPTX := -x -a
+$(BUILD)/dskok.o: ASFLAGS := -j -k -q -r $(AS_M)
+
+$(BUILD)/dsknum.o: S := -s
+$(BUILD)/dsknum.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+$(BUILD)/dsknum.o: OPTR := -r
+$(BUILD)/dsknum.o: OPTX := -x -a
+$(BUILD)/dsknum.o: ASFLAGS := -j -k -q -r $(AS_M)
+
+# wrtsim's Fread twin.  The two differ only in the call target, which the
+# object comparison masks, so this matches at all three of 0x1e130, 0x24f8c
+# and 0x2c9c8 -- hence the PINNED entry in omega_verify.py.
+$(BUILD)/rdsim.o: S := -s
+$(BUILD)/rdsim.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+$(BUILD)/rdsim.o: OPTR := -r
+$(BUILD)/rdsim.o: OPTX := -x -a
+$(BUILD)/rdsim.o: ASFLAGS := -j -k -q -r $(AS_M)
+
 
 
 

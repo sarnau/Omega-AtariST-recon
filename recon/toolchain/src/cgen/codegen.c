@@ -203,6 +203,40 @@ PP(int reg;)								/* register to load */
 	dxreg = 0;
 	dxstat = 0;
 	gsub = 0;
+	/*
+	 * -@leaadd: &p->member[k] where the address itself is the value, pushed
+	 * or assigned.  The member offset belongs to the base, which reaches an
+	 * address register with a lea of its own; the subscript is materialised
+	 * as a long in the data register and the base added to it.
+	 */
+	if (leaaddflag && (cookie == FORSTACK || cookie == FORREG)
+		&& tp->t_op == ADD && tp->t_left->t_op == ADD
+		&& tp->t_left->t_right->t_op == CINT)
+	{
+		rtp = tp->t_right;
+		if (rtp->t_op == CINT)
+		{
+			rtp->t_lvalue = (int32_t) rtp->t_value;
+			rtp->t_op = CLONG;
+			rtp->t_type = LONG;
+		}
+		xr = codegen(rtp, FORREG, DREG(reg));
+		ar = codegen(tp->t_left->t_left, FORREG, AREG(0));
+		if (ISDREG(ar))
+		{
+			outmovr(ar, AREG(ar), tp->t_left->t_left);
+			ar = AREG(ar);
+		}
+		oprintf("lea %ld(R%d),R%d\n",
+				(long) tp->t_left->t_right->t_value, ar, ar);
+		oprintf("add.l R%d,R%d\n", ar, xr);
+		if (cookie == FORSTACK)
+		{
+			oprintf("move.l R%d,-(sp)\n", xr);
+			stacksize++;
+		}
+		return xr;
+	}
 	if (pflag && cookie == FORSTACK && tp->t_op == ADD)
 	{
 		/*
@@ -263,7 +297,7 @@ PP(int reg;)								/* register to load */
 		 * SYMBOL/REGOFF and leave ADDR alone -- that is -V's territory.
 		 */
 		if (peaptrflag && off != 0 && rtp->t_op == SYMBOL
-			&& rtp->t_sc == REGOFF)
+			&& rtp->t_sc == REGOFF && ISPOINTER(rtp->t_type))
 		{
 			ar = codegen(rtp, FORREG, AREG(0));
 			ltp = snalloc(tp->t_type, AUTO, (int32_t) off, 0, 0);
@@ -404,7 +438,7 @@ PP(int reg;)								/* register to load */
 					xr = ltp->t_reg;
 					xt = ltp->t_type;
 					atp = rtp;
-				} else if (pflag && (ISBASEADDR(ltp) || ISBASEADDR(rtp)))
+				} else if (pflag && (ISARRBASE(ltp) || ISARRBASE(rtp)))
 				{
 					/*
 					 * -p: t[i].m.  The array is the base and goes in the
@@ -420,7 +454,7 @@ PP(int reg;)								/* register to load */
 					 * scaled subscript of anything this addresses is well
 					 * inside 32K.
 					 */
-					if (ISBASEADDR(ltp))
+					if (ISARRBASE(ltp))
 					{
 						atp = ltp;
 						xtp = rtp;
@@ -503,6 +537,24 @@ PP(int reg;)								/* register to load */
 						 * compile the index at the width both its operands
 						 * still have.
 						 */
+						/*
+						 * -@leaadd: the subscript of a member array stays a
+						 * long and indexes with the long, which is what the
+						 * d(An,Dn.l) at 0x247c4 and 0x249aa says.
+						 */
+						if (leaaddflag)
+						{
+							if (xtp->t_op == CINT)
+							{
+								xtp->t_lvalue = (int32_t) xtp->t_value;
+								xtp->t_op = CLONG;
+								xtp->t_type = LONG;
+							}
+							xr = codegen(xtp, FORREG, DREG(r));
+							xt = LONG;
+							xtp = 0;
+							goto leaadd_base;
+						}
 						if (xtp->t_op == INT2L)
 							xtp = xtp->t_left;
 						else if ((xtp->t_op == LSH || xtp->t_op == MULT)
@@ -520,6 +572,20 @@ PP(int reg;)								/* register to load */
 						 * stepping r puts the base in a1 where the original
 						 * has a0.
 						 */
+					}
+				  leaadd_base:
+					if (atp && leaaddflag && dxreg && atp->t_op == ADD
+						&& atp->t_right->t_op == CINT)
+					{
+						ar = codegen(atp->t_left, FORREG, AREG(0));
+						if (ISDREG(ar))
+						{
+							outmovr(ar, AREG(ar), atp->t_left);
+							ar = AREG(ar);
+						}
+						oprintf("lea %ld(R%d),R%d\n",
+								(long) atp->t_right->t_value, ar, ar);
+						atp = 0;
 					}
 					if (atp)
 					{
@@ -901,6 +967,21 @@ PP(int reg;)								/* first available register */
 	register const struct skeleton *skp;
 
 	PUTEXPR(cflag, "ucodegen", tp);
+	/*
+	 * -@memarr: p->member reaches an address register with a lea of its
+	 * own, the same shape -@leaidx gives a constant subscript.
+	 */
+	if (memarrflag && cookie == FORREG && ISAREG(reg) && ISMEMARR(tp))
+	{
+		r = codegen(tp->t_left, FORREG, reg);
+		if (ISDREG(r))
+		{
+			outmovr(r, AREG(r), tp);
+			r = AREG(r);
+		}
+		oprintf("lea %ld(R%d),R%d\n", (long) tp->t_right->t_value, r, r);
+		return r;
+	}
 	switch (tp->t_op)
 	{
 	case ADDR:
@@ -1453,6 +1534,14 @@ PP(register int reg;)						/* first available register */
 	if (cflag)
 		oprintf("codegen op=%d cookie=%d reg=%d\n", tp->t_op, cookie, reg);
 #endif
+	/*
+	 * -@bopvh: the RREST directive hands a sub-tree whose operand is
+	 * already the register it is to be computed in.  Without this the load
+	 * skeleton prints move Rn,Rn, which no pass removes.
+	 */
+	if (bopvhflag && tp->t_op == SYMBOL && tp->t_sc == REGISTER
+		&& cookie == FORREG && tp->t_reg == reg)
+		return reg;
 	switch (tp->t_op)
 	{
 	case CALL:
@@ -1549,7 +1638,7 @@ PP(struct tnode *tp;)
 	 * address register with the same lea, from a symbol rather than a
 	 * frame offset.  loadexpr's own arm was widened this way already.
 	 */
-	return ISBASEADDR(p->t_left) || ISBASEADDR(p->t_right);
+	return ISARRBASE(p->t_left) || ISARRBASE(p->t_right);
 }
 
 

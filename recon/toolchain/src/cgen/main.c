@@ -102,9 +102,12 @@ short rightflag; /* -@right: a hard right operand is evaluated first */
 short bopidxflag; /* -@bopidx: an indexed element folds into a binop */
 short peaptrflag; /* -@peaptr: pea d(An) off a pointer variable */
 short leaidxflag; /* -@leaidx: a member array keeps its own base lea */
+short leaaddflag; /* -@leaadd: the same, where the address itself is the value */
+short bopvhflag; /* -@bopvh: two hard operands stay in registers */
 short relvhflag; /* -@relvh: a hard right operand stays in a register */
 short idxregflag; /* -@idxreg: an indexed base costs no data register */
 short idxstoreflag; /* -@idxstore: a folded indexed destination */
+short memarrflag; /* -@memarr: a pointer's array member is a base */
 
 /*
  * Named flags.  The single-letter space is full: every one of the 62
@@ -124,9 +127,12 @@ static struct namedflag {
 	{ "bopidx", &bopidxflag },
 	{ "peaptr", &peaptrflag },
 	{ "leaidx", &leaidxflag },
+	{ "leaadd", &leaaddflag },
+	{ "bopvh", &bopvhflag },
 	{ "relvh", &relvhflag },
 	{ "idxreg", &idxregflag },
 	{ "idxstore", &idxstoreflag },
+	{ "memarr", &memarrflag },
 	{ NULL, NULL }
 };
 short relswap; /* bool: the last compare put the right operand in CR */
