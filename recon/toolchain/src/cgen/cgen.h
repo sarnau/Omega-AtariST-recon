@@ -151,11 +151,37 @@ extern short pflag; /* bool: -p, &frameobj via a scratch address register */
  * held in the frame.  canon cancels the ADDR against the INDR, so it arrives
  * as ADD(SYMBOL/REGOFF, CINT) exactly as -@peaptr's pea operand does.
  */
+/*
+ * -@memarra: the same member array, where its own base is not a pointer
+ * variable in the frame -- a global pointer, or a static's address.  The
+ * instruction is the same one: OMEGA.PRG has 393 `lea k(An),An' against nine
+ * `adda.l #k,An', and not one of the nine is a0 or a1.
+ */
 #define ISMEMARR(p)	((p)->t_op == ADD && (p)->t_right->t_op == CINT \
-						 && (p)->t_left->t_op == SYMBOL \
-						 && (p)->t_left->t_sc == REGOFF \
-						 && LONGORPTR((p)->t_left->t_type))
-#define ISARRBASE(p)	(ISBASEADDR(p) || (memarrflag && ISMEMARR(p)))
+						 && LONGORPTR((p)->t_left->t_type) \
+						 && ((memarraflag && ((p)->t_left->t_op == SYMBOL \
+											  || (p)->t_left->t_op == ADDR)) \
+							 || ((p)->t_left->t_op == SYMBOL \
+								 && (p)->t_left->t_sc == REGOFF)))
+/* the same, where the member array's own base is an indexed array element */
+#define ISMEMARRI(p)	((p)->t_op == ADD && (p)->t_right->t_op == CINT \
+						 && LONGORPTR((p)->t_left->t_type) \
+						 && (p)->t_left->t_op == ADD \
+						 && ISBASEADDR((p)->t_left->t_left))
+#define ISARRBASE(p)	(ISBASEADDR(p) || ((memarrflag || memarraflag) && ISMEMARR(p)) \
+						 || (memarraflag && ISMEMARRI(p)))
+
+
+/*
+ * -@memval: p->member where p is any pointer-valued expression, not only a
+ * pointer variable sitting in the frame.  tnkptr[t]->tr_mem at 0x1f142 is
+ * the shape: the base is an indexed load, and the original still takes it
+ * into an address register and leas the member offset onto it.
+ */
+#define ISMEMVAL(p)	((p)->t_op == ADD && (p)->t_right->t_op == CINT \
+					 && (p)->t_right->t_value != 0 \
+					 && LONGORPTR((p)->t_left->t_type) \
+					 && (p)->t_left->t_op == INDR)
 
 /* an int subscript, before or after canon's widening to the pointer type */
 #define ISINTIDX(p)		((p)->t_type == INT || (p)->t_op == INT2L)
@@ -192,6 +218,10 @@ extern short pflag; /* bool: -p, &frameobj via a scratch address register */
 #define ISPTRIDX(q)	((q)->t_type == INT \
 					 || (ptrscaleflag && (ISWORDSHFT(q) || ISWORDMULT(q))))
 
+extern short idxfreeflag; /* -@idxfree */
+extern short memvalflag; /* -@memval */
+extern short bopindlflag; /* -@bopindl */
+extern short idxfreereg;
 extern short bflag; /* bool: -b, (char)const is a byte immediate */
 extern short hasslot; /* bool: this frame reserves the (sp) arg slot */
 extern short rflag; /* bool: -r, stack-bound binary ops go via a register */
@@ -373,6 +403,7 @@ extern const char *const ct_xorscr;
 extern const char *const ct_xoreqscr;
 extern const char *const ct_asgnar;
 extern const char *const ct_bopindr;
+extern const char *const ct_bopindl;
 extern const char *const ct_bopidx; /* the -@bopidx indexed fold */
 extern const char *const ct_eqopidx; /* -@eqopidx: an op= off an indexed element */
 extern const char *const ct_bopregl; /* -@bopvhl: ct_bopreg's long twin */
@@ -451,6 +482,8 @@ extern short callsplflag; /* -@asgcc: an assignment as a condition keeps FORCC *
 extern const char *const ct_ldzmov; /* the -@ldzmov zero load */
 extern short idxlongflag; /* -@idxlong: a long value stored into an indexed word */
 extern const char *const ct_asgcalll; /* the -@idxlong long-typed indexed store */
+extern short idxcharflag; /* -@idxchar: a hard value stored into an indexed char */
+extern const char *const ct_asgcallc; /* the -@idxchar char-typed indexed store */
 extern short helpvhflag; /* -@helpvh: the helper's hard word right operand first */
 extern const char *const ct_relvh; /* the -@relvh relational row */
 extern const char *const ct_relnr; /* the -@relnr relational reorder */
@@ -461,7 +494,9 @@ extern short idx2dldflag; /* -@idx2dld: a 2-D subscript's row address is not an 
 extern short idxregflag; /* -@idxreg: an indexed base costs no data register */
 extern short idxstoreflag; /* -@idxstore: a folded indexed destination */
 extern short memarrflag; /* -@memarr: a pointer's array member is a base */
+extern short memarraflag; /* -@memarra: -@memarr for a base that is not a frame pointer */
 extern short asgextflag; /* -@asgext: a char assignment's value widens after the store */
+extern short ymdeferflag; /* -@ymdefer: -Y's byte mask is the deferred left promotion */
 extern short bconstflag; /* -@bconst: a constant assigned to a char loads at byte width */
 extern short ptridxflag; /* -@ptridx: p[i] indexes off the pointer's own register */
 extern short ccbconstflag; /* -@ccbconst: a (BYTE) constant condition is not promoted */

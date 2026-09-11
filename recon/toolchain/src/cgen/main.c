@@ -118,6 +118,7 @@ short xoropflag; /* -@xorop: eor's right operand takes no compiler temporary */
 short asgnarflag; /* -@asgnar: a register stored narrower is loaded first */
 short callsplflag; /* -@callspl: an assignment off a call is not split */
 short idxlongflag; /* -@idxlong: a long value stored into an indexed word */
+short idxcharflag; /* -@idxchar: a hard value stored into an indexed char */
 short helpvhflag; /* -@helpvh: the helper's hard word right operand first */
 short usizeofflag; /* -@usizeof */
 short relcidxflag; /* -@relcidx */
@@ -125,8 +126,10 @@ short idx2dldflag; /* -@idx2dld */
 short idx2dldflag; /* -@idx2dld */
 short idxregflag; /* -@idxreg: an indexed base costs no data register */
 short idxstoreflag; /* -@idxstore: a folded indexed destination */
+short memarraflag; /* -@memarra */
 short memarrflag; /* -@memarr: a pointer's array member is a base */
 short asgextflag; /* -@asgext: a char assignment's value widens after the store */
+short ymdeferflag; /* -@ymdefer: -Y's byte mask is the deferred left promotion */
 short bconstflag; /* -@bconst: a constant assigned to a char loads at byte width */
 short ptridxflag; /* -@ptridx: p[i] indexes off the pointer's own register */
 short ccbconstflag; /* -@ccbconst: a (BYTE) constant condition is not promoted */
@@ -142,6 +145,10 @@ short relzcallflag; /* -@relzcall: -M reloads and tests a call result for equali
 short prevhflag; /* -@prevh: the value of a pre-++/-- is pushed from a register */
 short bopnrvflag; /* -@bopnrv: -@bopnr's addressable-left half alone */
 short adrnrflag; /* -@adrnr: ct_bopaddr with a hard right operand */
+short idxfreeflag; /* -@idxfree: an address sub-tree indexes from the caller's free data register */
+short memvalflag; /* -@memval: p->member as a value is a lea off an address register */
+short bopindlflag; /* -@bopindl: ct_bopindr's long twin */
+short idxfreereg = -1; /* that register, while -B redirects the base to a0 */
 
 /*
  * Named flags.  The single-letter space is full: every one of the 62
@@ -171,6 +178,7 @@ static struct namedflag {
 	{ "relvh", &relvhflag },
 	{ "helpvh", &helpvhflag },
 	{ "idxlong", &idxlongflag },
+	{ "idxchar", &idxcharflag },
 	{ "adoptld", &adoptldflag },
 	{ "ldzmov", &ldzmovflag },
 	{ "asgcc", &asgccflag },
@@ -184,7 +192,9 @@ static struct namedflag {
 	{ "idx2dld", &idx2dldflag },
 	{ "idxstore", &idxstoreflag },
 	{ "memarr", &memarrflag },
+	{ "memarra", &memarraflag },
 	{ "asgext", &asgextflag },
+	{ "ymdefer", &ymdeferflag },
 	{ "bconst", &bconstflag },
 	{ "ptridx", &ptridxflag },
 	{ "ccbconst", &ccbconstflag },
@@ -200,6 +210,9 @@ static struct namedflag {
 	{ "prevh", &prevhflag },
 	{ "bopnrv", &bopnrvflag },
 	{ "adrnr", &adrnrflag },
+	{ "idxfree", &idxfreeflag },
+	{ "memval", &memvalflag },
+	{ "bopindl", &bopindlflag },
 	{ NULL, NULL }
 };
 short relswap; /* bool: the last compare put the right operand in CR */

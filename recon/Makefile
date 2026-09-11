@@ -187,7 +187,7 @@ OMEGA_OBJS = $(BUILD)/crunts1.o $(BUILD)/cmd2.o $(OMEGA_CObj) \
              $(BUILD)/timrd.o \
              $(BUILD)/sndnote.o $(BUILD)/timer.o $(BUILD)/kclick.o \
              $(BUILD)/gfxasm.o $(GRP5) $(GRP6) $(BUILD)/cpyrect.o $(BUILD)/drwmove.o $(BUILD)/scrback.o $(BUILD)/setpal.o $(BUILD)/rleplot.o $(GRP7) $(BUILD)/ldfont.o $(BUILD)/sldhit.o $(BUILD)/plnmask.o \
-             $(GRP8) $(GRP9) $(GRP10) $(GRP11) $(GRP12) $(GRP13) $(GRP14) $(GRP15) $(GRP16) $(GRP17) $(GRP18) $(GRP19) \
+             $(GRP8) $(GRP9) $(GRP10) $(GRP11) $(GRP12) $(GRP13) $(GRP14) $(GRP15) $(GRP16) $(GRP17) $(GRP18) $(GRP19) $(GRP20) \
              $(BUILD)/ldiv.o $(BUILD)/lrem.o $(BUILD)/copyprot.o \
              $(BUILD)/sndplay2.o
 
@@ -694,6 +694,22 @@ GRP12 = $(BUILD)/drwchar.o $(BUILD)/scrlrec.o
 # so far -- 1402 bytes of text and 652 of data.  The third function in that
 # block, mainmnu (0x1f424, 606 bytes), is instruction-perfect but word-encodes
 # ten forward branches and is not here.
+# Round M -- the file/setup layer at 0x1e4b2..0x1f424, the routines that build
+# a battle and read one back off disc.  Six of the eight functions in the
+# region are here; the other two, neweval (0x1ed90, 646 bytes) and resume
+# (0x1f268, 444 bytes), are instruction-perfect but word-encode five forward
+# branches each and wait on that.
+#
+# 0x36f2a, 0x390b2, 0x39230 and 0x39234 were named four different ways by the
+# four agents that met them.  They are tnkfnd, mempool, tnkptr and tnkend --
+# rdbatl's set, because rdbatl found the write twin at 0x67b4 and could derive
+# the layout rather than infer it.  tnkend matters: rdtnk first reached it as
+# tnkptr + 1, a relocation against _tnkptr with a +4 addend, where rdbatl
+# emits a separate _tnkend.  One address, two symbols, both modules linking
+# cleanly and each walking its own storage.
+GRP20 = $(BUILD)/rdtnk.o $(BUILD)/simid.o $(BUILD)/simstrt.o \
+        $(BUILD)/opensim.o $(BUILD)/crdok.o $(BUILD)/rdbatl.o
+
 GRP19 = $(BUILD)/promo.o $(BUILD)/prnsim.o
 
 GRP18 = $(BUILD)/tnkcur.o $(BUILD)/sndfree.o $(BUILD)/optinit.o \
@@ -1363,6 +1379,44 @@ $(BUILD)/optchk.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R 
 # expression lies between it and its target.  That is what makes promo's
 # switch breaks word-encoded, and it is NOT the standing forward-branch
 # blocker -- tested inert on the modules waiting on that.
+$(GRP20): S := -s
+$(GRP20): OPTR := -r
+$(GRP20): OPTX := -x -a
+$(GRP20): ASFLAGS := -j -k -q -r $(AS_M) -g
+
+# -@ymdefer: a -Y-masked char as the left operand of a binary op takes -4's
+# deferral -- the load stays put and the mask moves into the slot -4 keeps for
+# the deferred promotion.  No existing flag reaches it; all 70 singly and all
+# 2145 pairs leave the mask beside its load.
+$(BUILD)/rdtnk.o:   CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -K -Y -@peaptr -P -9 -@ymdefer
+
+# -@idxchar and two -@idxstore rows: a char-typed indexed frame destination had
+# no fe_assign row and fell to the generic S_INDR path, which hands the
+# subscript the same address register it built the base in and emits ext.l on
+# it.  as68 rejects that outright, so no committed module can have hidden the
+# shape.  The two -@idxstore rows are the ones fe_eqop already carried.
+$(BUILD)/simid.o:   CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -V -Y -@idxstore -@idxchar
+
+$(BUILD)/simstrt.o: CP := -c
+$(BUILD)/simstrt.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -1 -Q -M -P
+
+$(BUILD)/opensim.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -Q
+
+# -@memarra is -@memarr for a member array whose base is not a frame pointer.
+# The image's own evidence: 393 lea k(An),An against nine adda.l #k,An, and
+# not one of the nine in a0 or a1.
+$(BUILD)/crdok.o:   CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@memarra -@eqopidx -@idx2dld
+
+# p->member on a computed pointer was miscompiled, not merely rendered
+# differently: the -B redirect passed DREG(AREG(0)) down as the index and the
+# second subtree clobbered the accumulator.  -@idxfree indexes from the
+# caller's free data register instead; -@memval is the value form;
+# -@bopindl is ct_bopindr's long twin, which is why -6 was inert.
+# -S types 272 and 170 as sizeof, hence cmp.w beside -K's cmpi.w for the
+# plain literals -- the write twin at 0x67b4 splits them the same way.
+$(BUILD)/rdbatl.o:  CP := -c -S
+$(BUILD)/rdbatl.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -K -P -U -@idx2d -@usizeof -@idxfree -@memval -@bopindl
+
 $(GRP19): S := -s
 $(GRP19): OPTR := -r
 $(GRP19): OPTX := -x -a

@@ -791,6 +791,25 @@ static char const ctasg23l[] = {
 const char *const ct_asgcalll = ctasg23l;
 
 /*
+ * -@idxchar: the same indexed store where the *destination* is char-typed --
+ * id[i] = toupper(...) at 0x1e610.  fe_assign offers ctasg23v for T_INT and
+ * T_LONG destinations only, so a char element assigned a value that needs a
+ * register falls to ct_asgptr, which builds the whole address in one address
+ * register and then asks the subscript for the same one: move.w into an
+ * address register followed by ext.l on it, which as68 rejects outright.  The
+ * body is ctasg23v's; it is aliased here only so smatch can guard the extra
+ * row.
+ */
+static char const ctasg23b[] = {
+	RIGHT, 0,
+	LEFT, S_INDR | S_NEXT,
+	OP, TLEFT, ' ', CR, ',', LADDR, '\n',
+	0
+};
+
+const char *const ct_asgcallc = ctasg23b;
+
+/*
  * -R: the same skeleton for a plain pointer destination.  ctasg06 below saves
  * the destination address on the stack across the right operand's code and
  * pops it back into an address register; OMEGA.PRG has no movea.l (sp)+,An at
@@ -880,6 +899,15 @@ static struct skeleton const fe_assign[] = {
 	{ SU_ANY | T_INT | T_INDR, SU_ADDR | T_INT, ctasg19 },
 	{ SU_ANY | T_CHAR | T_INDR, SU_ADDR | T_CHAR, ctasg19 },
 	{ SU_ANY | T_LONG | T_INDR, SU_ADDR | T_LONG, ctasg19 },
+	/*
+	 * -@idxstore reaches a plain assignment of a constant too: id[i] =
+	 * '0' at 0x1e61e.  The same two arms fe_eqop already carries for
+	 * t[i] &= 15; without them ctasg19 renders LOFFSET(CAR) and the
+	 * destination address is built by hand into the address register
+	 * the subscript also wants.  Dead unless -@idxstore is passed.
+	 */
+	{ SU_ANY | T_ANY | T_INDR, SU_CONST | T_INT, ctasg19v },
+	{ SU_ANY | T_LONG | T_INDR, SU_CONST | T_INT, ctasg19v },
 	{ SU_ANY | T_ANY | T_INDR, SU_CONST | T_INT, ctasg19 },
 	{ SU_ANY | T_LONG | T_INDR, SU_CONST | T_INT, ctasg19 },
 	{ SU_ANY | T_FLOAT | T_INDR, SU_ADDR | T_FLOAT, ctasg19 },
@@ -897,6 +925,7 @@ static struct skeleton const fe_assign[] = {
 	{ SU_EASY | T_ANY | T_INDR, SU_EASY | T_LONG, ctasg05 },
 	{ SU_EASY | T_LONG | T_INDR, SU_EASY | T_ANY, ctasg05 },
 	{ SU_EASY | T_LONG | T_INDR, SU_EASY | T_LONG, ctasg05 },
+	{ SU_ANY | T_CHAR | T_INDR, SU_ANY | T_ANY, ctasg23b },
 	{ SU_ANY | T_INT | T_INDR, SU_ANY | T_ANY, ctasg23v },
 	{ SU_ANY | T_INT | T_INDR, SU_ANY | T_LONG, ctasg23l },
 	{ SU_ANY | T_LONG | T_INDR, SU_ANY | T_LONG, ctasg23v },
@@ -1120,6 +1149,16 @@ static char const ctbop02i[] = {
 	0							/* not ctrelc: identical bodies would merge */
 };
 const char *const ct_bopindr = ctbop02i;
+
+static char const ctbop02l[] = {
+	LEFT, 0,
+	RIGHT, S_INDR | S_NEXT,
+	OP, TLEFT, ' ', ROFFSET, '(', NAR, ')', ',', CR, '\n',
+	0,
+	0,
+	0							/* distinct body: identical ones would merge */
+};
+const char *const ct_bopindl = ctbop02l;
 
 /*
  * -@bopidx: the same fold where the indirect operand is an indexed array
@@ -1738,6 +1777,11 @@ const char *const ct_helpslot = ctbop12v;
 
 static struct skeleton const fr_add[] = {
 	{ SU_ANY | T_ANY, SU_EASY | T_INT | T_INDR, ctbop02i },
+	/*
+	 * -@bopindl: ct_bopindr at long width.  add.l d16(An),Dn stands at
+	 * 0x1f16c and 0x1f1c8 among others, all below 0x2f3e0.
+	 */
+	{ SU_ANY | T_LONG, SU_EASY | T_LONG | T_INDR, ctbop02l },
 	{ SU_ANY | T_ANY, SU_REG | T_CHAR, ctbop06j },
 	{ SU_ANY | T_ANY, SU_ADDR | T_CHAR, ctbop06s },
 	{ SU_ANY | T_LONG, SU_ADDR | T_INT, ctbop06t },

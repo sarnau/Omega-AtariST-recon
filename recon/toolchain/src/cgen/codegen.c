@@ -9,6 +9,8 @@
 
 
 
+
+
 /*
  * addptree - prune off postfix ++, -- from expression tree
  * This prunes off ++, -- and collects those expressions for scodegen.
@@ -427,10 +429,18 @@ PP(int reg;)								/* register to load */
 					 * with the same guard against stealing a base that an
 					 * enclosing lea has already left in a0.
 					 */
-					r = codegen(ltp, FORREG,
-								gsub ? DREG(reg)
-								: ((Bflag && !ISAREG(reg) && !a0live)
-								   ? AREG(0) : AREG(reg)));
+					{
+						short bredir = (!gsub && Bflag && !ISAREG(reg)
+										&& !a0live);
+						short saveidx = idxfreereg;
+
+						if (idxfreeflag && bredir)
+							idxfreereg = DREG(reg);
+						r = codegen(ltp, FORREG,
+									gsub ? DREG(reg)
+									: (bredir ? AREG(0) : AREG(reg)));
+						idxfreereg = saveidx;
+					}
 					if (ISDREG(r))
 						outmovr(r, AREG(r), ltp);
 					tp->t_reg = AREG(r);
@@ -621,7 +631,10 @@ PP(int reg;)								/* register to load */
 								 && ISWORDIDX(xtp->t_left)
 								 && ISWORDIDX(xtp->t_right))
 							xtp->t_type = INT;
-						xr = codegen(xtp, FORREG, DREG(r));
+						xr = codegen(xtp, FORREG,
+									 (idxfreeflag && ISAREG(reg)
+									  && idxfreereg >= 0)
+									 ? idxfreereg : DREG(r));
 						xt = INT;
 						/* the base is a0, not AREG(r) */
 						xtp = 0;
@@ -1050,9 +1063,44 @@ PP(int reg;)								/* first available register */
 	 * -@memarr: p->member reaches an address register with a lea of its
 	 * own, the same shape -@leaidx gives a constant subscript.
 	 */
-	if (memarrflag && cookie == FORREG && ISAREG(reg) && ISMEMARR(tp))
+	if ((memarrflag || memarraflag) && cookie == FORREG
+		&& (ISAREG(reg) || memarraflag)
+		&& (ISMEMARR(tp) || (memarraflag && ISMEMARRI(tp))))
 	{
-		r = codegen(tp->t_left, FORREG, reg);
+		/*
+		 * -@memarra: the member offset is the lea's own displacement, and
+		 * where the base is an indexed element the row index is the lea's
+		 * index register -- `lea _a,a0 / lea k(a0,d1.w),a0', one
+		 * instruction for both.  The address is wanted for a register, not
+		 * necessarily an address one: the original still builds it with a
+		 * lea and leaves it in an address register.
+		 */
+		ltp = tp->t_left;
+		if (memarraflag && ltp->t_op == ADD && ISBASEADDR(ltp->t_left))
+		{
+			short xr, ar;
+			struct tnode *xtp = ltp->t_right;
+
+			if (xtp->t_op == INT2L)
+				xtp = xtp->t_left;
+			else if ((xtp->t_op == LSH || xtp->t_op == MULT)
+					 && LONGORPTR(xtp->t_type)
+					 && ISWORDIDX(xtp->t_left) && ISWORDIDX(xtp->t_right))
+				xtp->t_type = INT;
+			xr = codegen(xtp, FORREG, DREG(reg));
+			ar = codegen(ltp->t_left, FORREG, AREG(0));
+			if (ISDREG(ar))
+			{
+				outmovr(ar, AREG(ar), ltp->t_left);
+				ar = AREG(ar);
+			}
+			p = xnalloc(tp->t_type, ar, (int32_t) tp->t_right->t_value, xr, INT);
+			oprintf("lea ");
+			outaexpr(p, A_NOIMMED);
+			oprintf(",R%d\n", ar);
+			return ar;
+		}
+		r = codegen(tp->t_left, FORREG, ISAREG(reg) ? reg : AREG(0));
 		if (ISDREG(r))
 		{
 			outmovr(r, AREG(r), tp);
@@ -1060,6 +1108,29 @@ PP(int reg;)								/* first available register */
 		}
 		oprintf("lea %ld(R%d),R%d\n", (long) tp->t_right->t_value, r, r);
 		return r;
+	}
+	/*
+	 * -@memval: the same lea where the value is headed for a data register.
+	 * The base goes into a0, the member offset is leaed onto it and the
+	 * address is moved across -- movea.l 0(a0,d0.w),a0 / lea 168(a0),a0 /
+	 * move.l a0,d0 at 0x1f142, where the plain add renders move.l into the
+	 * data register and add.l #168 on top of it.
+	 */
+	if (memvalflag && cookie == FORREG && ISDREG(reg) && ISMEMVAL(tp))
+	{
+		short saveidx = idxfreereg;
+
+		idxfreereg = idxfreeflag ? DREG(reg) : saveidx;
+		r = codegen(tp->t_left, FORREG, AREG(0));
+		idxfreereg = saveidx;
+		if (ISDREG(r))
+		{
+			outmovr(r, AREG(r), tp);
+			r = AREG(r);
+		}
+		oprintf("lea %ld(R%d),R%d\n", (long) tp->t_right->t_value, r, r);
+		outmovr(r, reg, tp);
+		return reg;
 	}
 	switch (tp->t_op)
 	{

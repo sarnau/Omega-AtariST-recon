@@ -12,6 +12,17 @@
 #define	SK_TYPE(x)	(x&017)
 
 
+/*
+ * -@ymdefer: the -Y shape, `c & 255' with c a char.  The load and the mask are
+ * two instructions and the original splits them: the load stays at the left
+ * operand's place and the mask lands after the right sub-tree, exactly where
+ * -4 puts a deferred ext.w.
+ */
+#define YMASKAND(t) (Yflag && ymdeferflag && (t) != NULL && (t)->t_op == AND \
+	&& (t)->t_right != NULL && (t)->t_right->t_op == CINT \
+	&& (t)->t_right->t_value == 255 && (t)->t_left != NULL \
+	&& BASETYPE((t)->t_left->t_type) == CHAR)
+
 /* op_expand - printf out the subroutine being called */
 static VOID op_expand(P(int) op, P(int) type, P(int) ltype)
 PP(int op;)
@@ -126,6 +137,7 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 	struct tnode *xcp, *xbp, *xip;
 	short xcoff, xxr, xar, xdone, xptr;
 	short xtgt;							/* where an S_INDR sub-tree is compiled */
+	short vmaskdefer = 0;				/* -@ymdefer: the EXTW slot owes a byte mask */
 	register const char *macro;
 
 	/*
@@ -240,6 +252,22 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 			break;
 
 		case EXTW:
+			if (vmaskdefer)
+			{
+				/*
+				 * -@ymdefer: the deferred promotion is the byte mask the
+				 * source wrote, not a sign extension.
+				 */
+				vmaskdefer = 0;
+				oprintf("and #255,");
+				outcreg(freg);
+				oprintf("\n");
+				while (*macro && *macro != '\n')
+					macro++;
+				if (*macro)
+					macro++;
+				break;
+			}
 			if (vnoextw)
 			{
 				/*
@@ -474,6 +502,9 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 				 * older revision pairs, and the corpus confirms it -- so this is
 				 * off by default and only the newer-cluster modules pass it.
 				 */
+				if (idxfreeflag && Bflag && arcount == 0 && !a0live
+					&& !ISAREG(reg))
+					idxfreereg = DREG(nreg);
 				reg = (Bflag && arcount == 0 && !a0live) ? AREG(0) : AREG(reg);
 				/*
 				 * -U: an address that has to be added up is arithmetic, and
@@ -494,6 +525,7 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 				arcount++;
 				if (skp->sk_def == ct_asgidx || skp->sk_def == ct_asgstor
 					|| skp->sk_def == ct_asgcalll
+					|| skp->sk_def == ct_asgcallc
 					|| skp->sk_def == ct_bopidx
 					|| skp->sk_def == ct_eqopidx
 					|| skp->sk_def == ct_loadidx
@@ -579,7 +611,15 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 								(long) xbp->t_right->t_value, xar, xar);
 					} else if (ISARRBASE(xbp))
 					{
-						xar = codegen(xbp, FORREG, AREG(0));
+						/*
+						 * -@memarra: a member array whose base is an indexed
+						 * element needs a data register of its own for the
+						 * row index, and the subscript is already in one.
+						 * Hand it the next pair; the lea still lands in a0.
+						 */
+						xar = codegen(xbp, FORREG,
+									  AREG((memarraflag && ISDREG(xxr)
+											&& ISMEMARRI(xbp)) ? xxr + 1 : 0));
 					} else
 					{
 						/*
@@ -597,6 +637,32 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 						}
 					}
 					/*
+					 * -@idx2dld, for the shape -@memarra reaches: the row
+					 * address of `t[i].m[j]' is a whole sub-expression, and
+					 * the original does not make it the base of a d(An,Dn).
+					 * It adds the column subscript into the address and
+					 * dereferences with no index at all -- ext.l/add.l/
+					 * movea.l, the 48-site shape ct_bopidx2 already names.
+					 */
+					if (idx2dldflag && memarraflag && ISMEMARRI(xbp)
+						&& xcoff == 0 && ISDREG(xxr) && ISAREG(xar))
+					{
+						oprintf("ext.l R%d\n", xxr);
+						oprintf("add.l R%d,R%d\n", xar, xxr);
+						oprintf("move.l R%d,R%d\n", xxr, xar);
+						if (c == RIGHT)
+						{
+							rtp = snalloc(rtp->t_type, AUTO, 0L, 0, 0);
+							rtp->t_reg = xar;
+						} else
+						{
+							ltp = snalloc(ltp->t_type, AUTO, 0L, 0, 0);
+							ltp->t_reg = xar;
+						}
+						xdone = 1;
+						goto xplain;
+					}
+					/*
 					 * The indexed operand replaces whichever side was
 					 * descended: for an indexed *source* that is the right.
 					 */
@@ -607,6 +673,8 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 						ltp = xnalloc(ltp->t_type, xar, (int32_t) xcoff, xxr,
 									  (xptr || leaaddflag) ? LONG : INT);
 					xdone = 1;
+				  xplain:
+					;
 				}
 #ifdef DEBUG
 				if (eflag)
@@ -632,6 +700,18 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 				vnoextw++;
 				sreg = codegen(p, scookie, xtgt);
 				vnoextw = savext;
+			} else if (skp->sk_def == ct_bopdefer && c == LEFT
+					   && YMASKAND(p))
+			{
+				/*
+				 * -@ymdefer: emit the char load here and leave the mask to
+				 * the skeleton's EXTW slot, after the right sub-tree.
+				 */
+				savext = vnoextw;
+				vnoextw++;
+				sreg = codegen(p->t_left, scookie, xtgt);
+				vnoextw = savext;
+				vmaskdefer = 1;
 			} else if (skp->sk_def == ct_bopdefer && c == LEFT)
 			{
 				/*
@@ -697,6 +777,7 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 				crfreereg = savecr;
 			} else
 				sreg = codegen(p, scookie, xtgt);	/* code for subtree */
+			idxfreereg = -1;
 			/*
 			 * A sub-tree that left its value in a0 keeps it there while the
 			 * other sub-tree is compiled, so the -B rule below must not hand
@@ -1077,9 +1158,13 @@ PP(int reg;)								/* register to use */
 			continue;			/* -@addk: x + 0 adds the zero */
 		if (skp->sk_def == ct_bopidx2
 			&& !(idx2dflag && bop && LONGORPTR(ltp->t_type)
-				 && ltp->t_op == ADD && ISARRBASE(ltp->t_left)
-				 && ltp->t_right->t_op != CINT
-				 && ISWORDIDX(rtp)))
+				 && ltp->t_op == ADD
+				 && ((ISARRBASE(ltp->t_left)
+					  && ltp->t_right->t_op != CINT)
+					 || (memvalflag && ISMEMVAL(ltp)))
+				 && (ISWORDIDX(rtp)
+					 || (memvalflag && (ISWORDSHFT(rtp)
+										|| ISWORDMULT(rtp))))))
 			continue;			/* -@idx2d: only a[i][j]'s outer add */
 		if (skp->sk_def == ct_bopaddr
 			/*
@@ -1118,9 +1203,18 @@ PP(int reg;)								/* register to use */
 			&& !(Kflag && bop && ltp->t_sc == REGISTER
 				 && (rtp->t_op == CINT || rtp->t_op == CLONG)))
 			continue;			/* a register variable, any comparison */
+		/*
+		 * -@usizeof reaches here too: an unsigned immediate -- what c068 -S
+		 * makes of sizeof -- is compared with cmp.w #k,Dn and not cmpi, the
+		 * same split the in-place arm below already carries.  0x1f016 has
+		 * both inside one function: sizeof against cmp at 0x1f048 and
+		 * 0x1f134, plain literals against cmpi at 0x1f06c, 0x1f0ac and
+		 * 0x1f222.
+		 */
 		if (skp->sk_def == ct_relimm
 			&& !(Kflag && bop && RELOP(op)
-				 && (rtp->t_op == CINT || rtp->t_op == CLONG)))
+				 && (rtp->t_op == CINT || rtp->t_op == CLONG)
+				 && !(usizeofflag && UNSIGN(rtp->t_type))))
 			continue;			/* only an immediate, and only a relational */
 		if (skp->sk_def == ct_rellong
 			&& !(Iflag && bop
@@ -1255,8 +1349,9 @@ PP(int reg;)								/* register to use */
 		if (skp->sk_def == ct_negchar && !twoflag)
 			continue;			/* the byte-wide complement */
 		if (skp->sk_def == ct_bopdefer
-			&& !(fourflag && bop && BASETYPE(ltp->t_type) == CHAR
-				 && !LONGORPTR(rtp->t_type)))
+			&& !(bop && !LONGORPTR(rtp->t_type)
+				 && ((fourflag && BASETYPE(ltp->t_type) == CHAR)
+					 || YMASKAND(ltp))))
 			continue;			/* the deferred left promotion, and only
 						   where the left operand is itself a char
 						   being loaded: an enclosing operator whose
@@ -1265,6 +1360,8 @@ PP(int reg;)								/* register to use */
 						   pushes the ext.w past both operators */
 		if (skp->sk_def == ct_bopindr && !sixflag)
 			continue;			/* the folded indirect member */
+		if (skp->sk_def == ct_bopindl && !bopindlflag)
+			continue;			/* -@bopindl: its long twin */
 		if (skp->sk_def == ct_helpwv
 			&& !(helpvhflag && zeroflag && zflag && bop
 				 && !ADDRESSABLE(rtp)))
@@ -1292,6 +1389,9 @@ PP(int reg;)								/* register to use */
 		if (skp->sk_def == ct_asgcalll
 			&& !(idxlongflag && pflag && idxframe(ltp)))
 			continue;			/* -@idxlong: the long-typed indexed store */
+		if (skp->sk_def == ct_asgcallc
+			&& !(idxcharflag && pflag && idxframe(ltp)))
+			continue;			/* -@idxchar: the char-typed indexed store */
 		if (skp->sk_def == ct_asgstor
 			&& !(idxstoreflag && pflag && idxframe(ltp)))
 			continue;			/* -@idxstore: the folded destination */

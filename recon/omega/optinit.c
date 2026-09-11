@@ -15,8 +15,9 @@
  * `clr.b' rather than a load and store.
  *
  * Two callers, both battle entry points:
- *   0x1e692  the battle-screen setup -- setshow(0), two Tdraw()s, fillrec,
- *            drawbox, scrflip, then it prints "         BATTLE SIMULATION"
+ *   0x1e692  the battle-screen setup -- setshow(0), two Tdraw()s,
+ *            mnubar(4, 0, 1, 2, 3), scrflip, then it prints
+ *            "         BATTLE SIMULATION"
  *            (0x331d2) or "       CLEARANCE EVALUATION" (0x33208), builds
  *            the battlefield file name with the "FLD"/"FL" extensions at
  *            0x33204 and 0x33238, calls this, and goes on to 0x21d66.
