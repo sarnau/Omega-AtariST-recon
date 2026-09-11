@@ -2033,6 +2033,29 @@ static char const ctmul07[] = {
 	POP8, 0
 };
 
+/*
+ * -@mulvh: ctmul03's twin for a right operand that is a call with
+ * arithmetic hung off it.  ctmul03 needs SU_EASY on the right, so a right
+ * operand containing a call falls to ctmul04 and goes through the stack --
+ * muls.w (sp)+,Dn, which OMEGA.PRG does not contain: over the whole text
+ * there is no arithmetic instruction with (sp)+ as its source.  The call is
+ * rendered into CR, parked in NR with the long move the image uses for this
+ * everywhere, the rest of the right operand is finished in NR, and only
+ * then is the left loaded:  move.l d0,d1 / addq.w #1,d1 / move.w #600,d0 /
+ * muls.w d1,d0, which is what 0x1dfe4 and 0x1e114 both are.
+ */
+static char const ctmul03v[] = {
+	RCORE,
+	MOVL, ' ', CR, ',', NR, '\n',
+	RREST,
+	LEFT, 0,
+	OP, ' ', NR, ',', CR, '\n',
+	0,
+	0,
+	0
+};
+const char *const ct_mulcallv = ctmul03v;
+
 static struct skeleton const fr_mult[] = {
 	{ SU_ANY | T_CHAR, SU_ZERO | T_ANY, ctbop00 },
 	{ SU_ANY | T_INT, SU_ZERO | T_ANY, ctbop01 },
@@ -2040,6 +2063,7 @@ static struct skeleton const fr_mult[] = {
 	{ SU_ANY | T_ANY, SU_ADDR | T_INT, ctmul01 },
 	{ SU_ANY | T_ANY, SU_EASY | T_INT | T_INDR, ctmul02 },
 	{ SU_ANY | T_ANY, SU_EASY | T_ANY, ctmul03 },
+	{ SU_ADDR | T_ANY, SU_ANY | T_ANY, ctmul03v },
 	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctmul04 },
 	/*
 	 * -z: the helper row goes above ctmul05..07, which all end in POP8.

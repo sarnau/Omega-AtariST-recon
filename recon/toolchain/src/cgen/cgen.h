@@ -221,6 +221,7 @@ extern short pflag; /* bool: -p, &frameobj via a scratch address register */
 extern short idxfreeflag; /* -@idxfree */
 extern short memvalflag; /* -@memval */
 extern short bopindlflag; /* -@bopindl */
+extern short relmaskflag; /* -@relmask: a -Y byte mask as a relational's left operand compares with cmp */
 extern short idxfreereg;
 extern short bflag; /* bool: -b, (char)const is a byte immediate */
 extern short hasslot; /* bool: this frame reserves the (sp) arg slot */
@@ -239,6 +240,7 @@ extern const char *const ct_relzero; /* the -M reload-and-test against zero */
 extern const char *const ct_bophard; /* the -v two-hard-operand binop skeleton */
 extern const char *const ct_bopregw; /* -@bopvh: ct_bopreg's word twin */
 extern const char *const ct_bopvhc; /* -@bopvh: the arithmetic two-hard row */
+extern const char *const ct_mulcallv; /* -@mulvh: ctmul03 with arithmetic on the call */
 extern const char *const ct_bopright; /* the -q right-before-left binop skeleton */
 extern const char *const ct_bopnr;
 extern const char *const ct_bopnrv;
@@ -472,7 +474,10 @@ extern short peaptrflag; /* -@peaptr: pea d(An) off a pointer variable */
 extern short leaidxflag; /* -@leaidx: a member array keeps its own base lea */
 extern short leaaddflag; /* -@leaadd: the same, where the address itself is the value */
 extern short bopvhflag; /* -@bopvh: two hard operands stay in registers */
+extern short mulvhflag; /* -@mulvh: a multiply's hard right operand stays in a register */
 extern short relvhflag; /* -@relvh: a hard right operand stays in a register */
+extern short relregmflag; /* -@relregm: -M's register-left relational loads
+									 the left operand, memory right included */
 extern short adoptldflag; /* -@adoptld: -8's adopt covers an indexed load */
 extern short ldzmovflag; /* -@ldzmov: a zero load is move #0, not clr */
 extern short asgccflag; /* -@asgcc: an assignment as a condition keeps FORCC */

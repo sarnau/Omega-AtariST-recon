@@ -187,7 +187,7 @@ OMEGA_OBJS = $(BUILD)/crunts1.o $(BUILD)/cmd2.o $(OMEGA_CObj) \
              $(BUILD)/timrd.o \
              $(BUILD)/sndnote.o $(BUILD)/timer.o $(BUILD)/kclick.o \
              $(BUILD)/gfxasm.o $(GRP5) $(GRP6) $(BUILD)/cpyrect.o $(BUILD)/drwmove.o $(BUILD)/scrback.o $(BUILD)/setpal.o $(BUILD)/rleplot.o $(GRP7) $(BUILD)/ldfont.o $(BUILD)/sldhit.o $(BUILD)/plnmask.o \
-             $(GRP8) $(GRP9) $(GRP10) $(GRP11) $(GRP12) $(GRP13) $(GRP14) $(GRP15) $(GRP16) $(GRP17) $(GRP18) $(GRP19) $(GRP20) \
+             $(GRP8) $(GRP9) $(GRP10) $(GRP11) $(GRP12) $(GRP13) $(GRP14) $(GRP15) $(GRP16) $(GRP17) $(GRP18) $(GRP19) $(GRP20) $(GRP21) \
              $(BUILD)/ldiv.o $(BUILD)/lrem.o $(BUILD)/copyprot.o \
              $(BUILD)/sndplay2.o
 
@@ -707,6 +707,19 @@ GRP12 = $(BUILD)/drwchar.o $(BUILD)/scrlrec.o
 # tnkptr + 1, a relocation against _tnkptr with a +4 addend, where rdbatl
 # emits a separate _tnkend.  One address, two symbols, both modules linking
 # cleanly and each walking its own storage.
+# Round N -- 0x1d92e..0x1e4b2, the main office screen and the tank loaders.
+# Nine functions in six modules, and the region is covered end to end.  Two of
+# the six are merges the agents predicted from the data rather than the text:
+# clprec sits directly above drwline and all twelve references to it come from
+# drwline, and mainscr's string literals run into prtnews' without a gap and
+# out the other side into ldtnk's.  Both were confirmed by building the halves
+# as one file: 1140 and 886 bytes, nothing masked.
+#
+# First round since the branch-width problem was identified that adds nothing
+# to the blocked list.
+GRP21 = $(BUILD)/curpane.o $(BUILD)/drwline.o $(BUILD)/mainscr.o \
+        $(BUILD)/rdsim2.o $(BUILD)/rdsym.o $(BUILD)/ldtnk.o
+
 GRP20 = $(BUILD)/rdtnk.o $(BUILD)/simid.o $(BUILD)/simstrt.o \
         $(BUILD)/opensim.o $(BUILD)/crdok.o $(BUILD)/rdbatl.o \
         $(BUILD)/resume.o
@@ -1380,6 +1393,45 @@ $(BUILD)/optchk.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R 
 # expression lies between it and its target.  That is what makes promo's
 # switch breaks word-encoded, and it is NOT the standing forward-branch
 # blocker -- tested inert on the modules waiting on that.
+$(GRP21): S := -s
+$(GRP21): OPTR := -r
+$(GRP21): OPTX := -x -a
+$(GRP21): ASFLAGS := -j -k -q -r $(AS_M) -g
+
+$(BUILD)/curpane.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+
+# clprec + drwline as one file.  -@relregm is a gate widening, not a new row:
+# under -M a relational with a register-variable LEFT operand and a plain
+# memory right was taking ct_relmove with the operands swapped and the branch
+# inverted, while the ctrelrv rows it wants already existed and already sat
+# ahead of the ctrelmv ones.  -x and -8 are a pair and had to be found
+# together: `err = dd - ady' and `err += dd' are the same skeleton row,
+# because c068 splits an assignment to a register variable into r = a; r op= b.
+$(BUILD)/drwline.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -x -8 -M -@relregm
+$(BUILD)/drwline.o: ASFLAGS := -j -k -q -r $(AS_M)
+
+# mainscr + prtnews as one file.  -@mulvh is fr_mult's twin of -@bopvh:
+# 600 * (rand(5) + 1) fell to ctmul04, which emits muls.w (sp)+,d0 -- an
+# instruction that appears nowhere in OMEGA.PRG.  -n keeps the ext.l after the
+# muls that canon.c's INT2L(X*Y) collapse otherwise drops; drwmove.c takes it
+# for the same reason.
+$(BUILD)/mainscr.o: CP := -c
+$(BUILD)/mainscr.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -X -n -@mulvh
+
+$(BUILD)/rdsim2.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+$(BUILD)/rdsim2.o:  ASFLAGS := -j -k -q -r $(AS_M)
+
+$(BUILD)/rdsym.o:   CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -K -P
+
+# -@relmask: a -Y byte mask standing as a relational's left operand compares
+# with cmp, not -K's cmpi.  0x1e2dc is and.w #255,d0 into cmp.w #1,d0 in the
+# same function that needs -K for cmpi.w #128,d0 at 0x1e26e, so the mask is
+# what splits them.  Over the whole text an and.w #255,Dn feeding a compare of
+# that register against an immediate is cmp 27 times and cmpi not once.
+# -@leaidx and -@memarr are extended here to the store side and to a
+# member-array lea as a store source; both are guarded on ISARRBASE.
+$(BUILD)/ldtnk.o:   CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -K -Y -@peaptr -P -@ymdefer -@leaidx -V -@memarr -@relmask
+
 $(GRP20): S := -s
 $(GRP20): OPTR := -r
 $(GRP20): OPTX := -x -a

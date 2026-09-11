@@ -18,6 +18,21 @@
  * operand's place and the mask lands after the right sub-tree, exactly where
  * -4 puts a deferred ext.w.
  */
+/*
+ * -@relmask: the same shape -- `c & 255' with c a char -- standing as the left
+ * operand of a relational.  -K renders an immediate against a computed value
+ * as cmpi; after a byte mask the original writes cmp.  Over the whole 199568-
+ * byte text an `and.w #255,Dn' feeding a compare of that register against an
+ * immediate is cmp.w 27 times and cmpi.w not once, and 0x1e2dc is inside a
+ * function that needs -K for the cmpi.w at 0x1e26e, so the two coexist and
+ * the split is the mask itself.  -@ymdefer is not required: the rule is the
+ * mask's, not the deferral's.
+ */
+#define YMASK(t) (Yflag && (t) != NULL && (t)->t_op == AND \
+	&& (t)->t_right != NULL && (t)->t_right->t_op == CINT \
+	&& (t)->t_right->t_value == 255 && (t)->t_left != NULL \
+	&& BASETYPE((t)->t_left->t_type) == CHAR)
+
 #define YMASKAND(t) (Yflag && ymdeferflag && (t) != NULL && (t)->t_op == AND \
 	&& (t)->t_right != NULL && (t)->t_right->t_op == CINT \
 	&& (t)->t_right->t_value == 255 && (t)->t_left != NULL \
@@ -1132,7 +1147,15 @@ PP(int reg;)								/* register to use */
 			continue;			/* these two rows are Origin's, not the kit's */
 		if (skp->sk_def == ct_ldzchar && bconstflag)
 			continue;			/* -@bconst: a char zero is clr.b, not clr */
-		if (skp->sk_def == ct_asgaddr && !(pflag && ISFRAMEADDR(rtp)))
+		/*
+		 * -@memarr: a pointer's member array is an address a lea leaves in
+		 * an address register too, so this row applies to it as well -- the
+		 * register the lea left it in is the source of the move to memory,
+		 * with no data register in between.  ISARRBASE is false without
+		 * -@memarr/-@memarra, so this arm belongs to them.
+		 */
+		if (skp->sk_def == ct_asgaddr
+			&& !(pflag && (ISFRAMEADDR(rtp) || ISARRBASE(rtp))))
 			continue;			/* only a lea has an address register to keep */
 		if (skp->sk_def == ct_helpmulk
 			&& !(zflag && bop && (op == LMULT || op == LEQMULT)
@@ -1192,8 +1215,11 @@ PP(int reg;)								/* register to use */
 						   -@relzcall: except where the value is a
 						   call's result stored into a variable */
 		if (skp->sk_def == ct_relreg
-			&& !(Mflag && bop && rtp->t_sc == REGISTER))
-			continue;			/* the register-to-register half */
+			&& !(Mflag && bop && (rtp->t_sc == REGISTER || relregmflag)))
+			continue;			/* the register-to-register half --
+						   -@relregm: and the memory right operand
+						   too, which ct_relmove renders the other
+						   way round */
 		if (skp->sk_def == ct_relmove
 			&& !(Mflag && bop && rtp->t_sc != REGISTER))
 			continue;			/* and only for a real memory operand:
@@ -1214,7 +1240,8 @@ PP(int reg;)								/* register to use */
 		if (skp->sk_def == ct_relimm
 			&& !(Kflag && bop && RELOP(op)
 				 && (rtp->t_op == CINT || rtp->t_op == CLONG)
-				 && !(usizeofflag && UNSIGN(rtp->t_type))))
+				 && !(usizeofflag && UNSIGN(rtp->t_type))
+				 && !(relmaskflag && YMASK(ltp))))
 			continue;			/* only an immediate, and only a relational */
 		if (skp->sk_def == ct_rellong
 			&& !(Iflag && bop
@@ -1283,6 +1310,11 @@ PP(int reg;)								/* register to use */
 			&& !(bopvhflag && bop
 				 && (rtp->t_op == CALL || rtp->t_op == NACALL)))
 			continue;			/* -@bopvh: a bare call on the right */
+		if (skp->sk_def == ct_mulcallv
+			&& !(mulvhflag && bop && !ADDRESSABLE(rtp) && BINOP(rtp->t_op)
+				 && (rtp->t_left->t_op == CALL || rtp->t_left->t_op == NACALL)
+				 && ADDRESSABLE(rtp->t_right)))
+			continue;			/* -@mulvh: a call with arithmetic, easy left */
 		if (skp->sk_def == ct_bopreg && !qflag)
 			continue;			/* two hard operands, kept in registers */
 		if (skp->sk_def == ct_bopregl

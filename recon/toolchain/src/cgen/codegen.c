@@ -1772,11 +1772,11 @@ PP(register int reg;)						/* first available register */
 		oprintf("codegen op=%d cookie=%d reg=%d\n", tp->t_op, cookie, reg);
 #endif
 	/*
-	 * -@bopvh: the RREST directive hands a sub-tree whose operand is
+	 * -@bopvh / -@mulvh: the RREST directive hands a sub-tree whose operand is
 	 * already the register it is to be computed in.  Without this the load
 	 * skeleton prints move Rn,Rn, which no pass removes.
 	 */
-	if (bopvhflag && tp->t_op == SYMBOL && tp->t_sc == REGISTER
+	if ((bopvhflag || mulvhflag) && tp->t_op == SYMBOL && tp->t_sc == REGISTER
 		&& cookie == FORREG && tp->t_reg == reg)
 		return reg;
 	/*
@@ -1873,6 +1873,19 @@ PP(struct tnode *tp;)
 	 */
 #define ISSCALEIDX(q)	(ISINTIDX(q) \
 						 || (ptridxflag && (ISWORDSHFT(q) || ISWORDMULT(q))))
+	/*
+	 * -@leaidx, on the store side.  A constant subscript on a member array is
+	 * not an index register: the member offset reaches an address register
+	 * with a lea of its own -- which is what -@memarr does, and ISARRBASE is
+	 * false without it -- and the subscript is the displacement on top of
+	 * that.  This is the rule the load path already carries; declining the
+	 * index here sends the destination through the plain S_INDR path, where
+	 * that lea builds the base.  `clr.b 40(a0)' behind `lea 70(a0),a0' at
+	 * 0x1e3c6 is the shape; the kit loads the member offset into a data
+	 * register and writes clr.b 40(a0,d0.w) instead.
+	 */
+	if (leaidxflag && ISARRBASE(p))
+		return 0;
 	return (LONGORPTR(p->t_left->t_type) && ISSCALEIDX(p->t_right))
 		|| (LONGORPTR(p->t_right->t_type) && ISSCALEIDX(p->t_left));
 }

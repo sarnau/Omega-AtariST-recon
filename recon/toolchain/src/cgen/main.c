@@ -110,7 +110,10 @@ short peaptrflag; /* -@peaptr: pea d(An) off a pointer variable */
 short leaidxflag; /* -@leaidx: a member array keeps its own base lea */
 short leaaddflag; /* -@leaadd: the same, where the address itself is the value */
 short bopvhflag; /* -@bopvh: two hard operands stay in registers */
+short mulvhflag; /* -@mulvh: a multiply's hard right operand stays in a register */
 short relvhflag; /* -@relvh: a hard right operand stays in a register */
+short relregmflag; /* -@relregm: -M's register-left relational loads the left
+							   operand, a memory right operand included */
 short adoptldflag; /* -@adoptld: -8's adopt covers an indexed load */
 short ldzmovflag; /* -@ldzmov: a zero load is move #0, not clr */
 short asgccflag; /* -@asgcc: an assignment as a condition keeps FORCC */
@@ -148,6 +151,7 @@ short adrnrflag; /* -@adrnr: ct_bopaddr with a hard right operand */
 short idxfreeflag; /* -@idxfree: an address sub-tree indexes from the caller's free data register */
 short memvalflag; /* -@memval: p->member as a value is a lea off an address register */
 short bopindlflag; /* -@bopindl: ct_bopindr's long twin */
+short relmaskflag; /* -@relmask: a -Y byte mask as a relational's left operand compares with cmp */
 short idxfreereg = -1; /* that register, while -B redirects the base to a0 */
 
 /*
@@ -175,7 +179,9 @@ static struct namedflag {
 	{ "leaidx", &leaidxflag },
 	{ "leaadd", &leaaddflag },
 	{ "bopvh", &bopvhflag },
+	{ "mulvh", &mulvhflag },
 	{ "relvh", &relvhflag },
+	{ "relregm", &relregmflag },
 	{ "helpvh", &helpvhflag },
 	{ "idxlong", &idxlongflag },
 	{ "idxchar", &idxcharflag },
@@ -213,6 +219,7 @@ static struct namedflag {
 	{ "idxfree", &idxfreeflag },
 	{ "memval", &memvalflag },
 	{ "bopindl", &bopindlflag },
+	{ "relmask", &relmaskflag },
 	{ NULL, NULL }
 };
 short relswap; /* bool: the last compare put the right operand in CR */
