@@ -860,8 +860,15 @@ PP(int reg;)								/* first available register */
 			 * arrived at from the other side, for a module that does it
 			 * only where a ?: forces the two arms to agree, so the two are
 			 * not passed together.
+			 *
+			 * vnoextw still wins.  -1 sets it for a char return value, and
+			 * a module can hold both: ldfont pushes (BYTE)-1 to addext and
+			 * returns (BYTE)-1 from its own callback, and c068 emits the
+			 * same icode for the two, so only the cookie separates them.
+			 * The skeleton EXTW in smatch.c already honours the flag; this
+			 * arm printed the widening directly and did not.
 			 */
-			if (Wflag)
+			if (Wflag && !vnoextw)
 				oprintf("ext.w R%d\n", DREG(reg));
 			return fixresult(tp, cookie, reg);
 		}

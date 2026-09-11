@@ -174,7 +174,7 @@ OMEGA_OBJS = $(BUILD)/crunts1.o $(BUILD)/cmd2.o $(OMEGA_CObj) \
              $(BUILD)/sndoff.o $(BUILD)/sndmute.o $(BUILD)/sndfrq.o \
              $(BUILD)/timrd.o \
              $(BUILD)/sndnote.o $(BUILD)/timer.o $(BUILD)/kclick.o \
-             $(BUILD)/gfxasm.o $(GRP5) $(GRP6) $(BUILD)/cpyrect.o $(BUILD)/drwmove.o $(BUILD)/scrback.o $(BUILD)/setpal.o $(BUILD)/rleplot.o $(GRP7) \
+             $(BUILD)/gfxasm.o $(GRP5) $(GRP6) $(BUILD)/cpyrect.o $(BUILD)/drwmove.o $(BUILD)/scrback.o $(BUILD)/setpal.o $(BUILD)/rleplot.o $(GRP7) $(BUILD)/ldfont.o \
              $(BUILD)/ldiv.o $(BUILD)/lrem.o $(BUILD)/copyprot.o \
              $(BUILD)/sndplay2.o
 
@@ -610,6 +610,20 @@ $(BUILD)/vidinit.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -G -H -S -O -R -I
 $(GRP7): OPTR := -r
 $(GRP7): OPTX := -x -a
 $(GRP7): ASFLAGS := -j -k -q -r
+
+# The OMEGA.FON loader at 0x290c4.  The font is 128 glyphs of sixteen bytes,
+# read as 1536 then 512; fontext records whether the upper 32 were there, and
+# the plotter at 0x29172 consults it for every code below 32.
+#
+# This is the module that needed the Wflag/vnoextw guard: it pushes (BYTE)-1
+# to addext, which -W widens, and returns (BYTE)-1 from its own callback,
+# which -1 does not.  c068 emits the same icode for both, so only the cookie
+# tells them apart.  -K is the cmpi.w at the two Fread checks.
+$(BUILD)/ldfont.o: S := -s
+$(BUILD)/ldfont.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -K -W -1
+$(BUILD)/ldfont.o: OPTR := -r
+$(BUILD)/ldfont.o: OPTX := -x -a
+$(BUILD)/ldfont.o: ASFLAGS := -j -k -q -r
 
 $(BUILD)/sndplay2.o: ASFLAGS :=
 $(BUILD)/sndplay2.o: $(OSRC)/sndplay2.s | toolchain
