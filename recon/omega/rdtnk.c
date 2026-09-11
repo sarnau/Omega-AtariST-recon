@@ -37,7 +37,7 @@
  * 0x331a8: "The tank has changed" / "since the file" / "was saved." / "Any
  * stroke to cancel."  msgwait takes the four lines in that order.
  *
- * The sibling loader at 0x1e1fc extracts the same field from its own copy of
+ * The sibling loader ldtnk at 0x1e1fc extracts the same field from its own copy of
  * the header with the identical instruction sequence (0x1e2bc..0x1e2d4) and
  * lays the block out with the same `+ 170 - 2 + len' rounding at 0x1e320.
  *

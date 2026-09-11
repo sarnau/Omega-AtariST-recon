@@ -35,12 +35,31 @@ A declaration with no address comment cannot take part, so those are counted
 and the names that never appear with an address anywhere are listed: they are
 the tree's remaining blind spot, and every defect of this kind found so far
 hid in exactly that shape.
+
+A *definition* carries no address comment either, and that was its own hole:
+rdtnk.c defined rdtnk at 0x1e4b2 while simstrt.c declared rdtnk at 0x1e1fc,
+its sibling loader.  One name, two functions -- it links and calls the wrong
+one -- and the check above could not see it, because the definition
+contributed no address and only one declaration existed.  It surfaced a commit
+later, when a second module happened to declare the other address.
+
+So when a ranges file is passed (make names builds one from omega_verify's own
+output), every name defined in a module must be declared at an address inside
+that module.  That needs no comment on the definition and no convention in the
+header: the address comes from where the linked object actually lands.
 """
 import re, sys, pathlib, collections
 
 DEF  = re.compile(r'^(?:VOID|WORD|LONG|BYTE|UBYTE|UWORD|BOOLEAN|BYTE \*|WORD \*)\s*(\w+)\s*\(', re.M)
 EXT  = re.compile(r'^EXTERN\s+(.+?)\s*\**\s*(\w+)\s*(?:\(\s*\)|\[\s*\])?\s*;', re.M)
 GLOB = re.compile(r'^\s*\.globl\s+_(\w+)', re.M)
+# DEF also matches a forward declaration -- `VOID skip();' in endpage.c -- and
+# for the range check that is a false positive, because the declaration names
+# another module's function.  A real K&R definition leaves its parameter list
+# open at the end of the line.  This is the trap that nearly had string.c's
+# `VOID strcpy();' rewritten across fifteen files.
+DEFN = re.compile(r'^(?:VOID|WORD|LONG|BYTE|UBYTE|UWORD|BOOLEAN|BYTE \*|WORD \*)'
+                  r'\s*(\w+)\s*\([^;]*$', re.M)
 # Addresses where two names are deliberate.  numtank is simcpu[0]: a BYTE that
 # is also the first element of the 272-byte block, and loadsim.c declares both
 # on purpose, saying so.  An entry here must be a documented alias, never a
@@ -52,7 +71,7 @@ ADDR = re.compile(r'0x([0-9a-f]+)')
 LABL = re.compile(r'^_(\w+):', re.M)
 
 
-def main(root):
+def main(root, ranges=None):
     # key -> {(name, kind, where)}
     seen = collections.defaultdict(set)
     types = collections.defaultdict(set)
@@ -138,6 +157,29 @@ def main(root):
         for i in range(0, len(blind), 8):
             print("    " + " ".join(blind[i:i + 8]))
 
+    # ---- a defined name must be declared inside its own module -----------
+    # The definition carries no address, so it took a second declaration
+    # elsewhere to expose rdtnk naming both 0x1e4b2 and 0x1e1fc.  With the
+    # module ranges in hand one declaration is enough.
+    if ranges:
+        mods = {}
+        for line in pathlib.Path(ranges).read_text().splitlines():
+            f = line.split()
+            if len(f) == 3 and f[2].startswith("0x"):
+                mods[f[0]] = (int(f[2], 16), int(f[1]))
+        for p in sorted(pathlib.Path(root).glob('*.c')):
+            rng = mods.get(p.stem)
+            if not rng:
+                continue
+            lo, hi = rng[0], rng[0] + rng[1]
+            for m in DEFN.finditer(p.read_text()):
+                for a, where in sorted(n2a.get(m.group(1), ())):
+                    if not (lo <= a < hi):
+                        print(f"  {m.group(1)} is defined in {p.name} "
+                              f"({lo:#07x}..{hi:#07x}) but {where} declares it "
+                              f"at {a:#07x}, outside that module")
+                        bad += 1
+
     for n, t in sorted(types.items()):
         if len(t) > 1:
             print(f"  {n} is declared EXTERN with {len(t)} types: {sorted(t)}")
@@ -155,8 +197,9 @@ if __name__ == "__main__":
     if not pathlib.Path(arg).is_dir():
         sys.exit(f"namecheck.py takes a directory, not a file: {arg!r}\n"
                  f"  try: python3 tools/namecheck.py omega")
-    if len(sys.argv) > 2:
-        sys.exit(f"namecheck.py takes one directory; got {len(sys.argv)-1} arguments.\n"
+    if len(sys.argv) > 3:
+        sys.exit(f"namecheck.py takes a directory and an optional ranges file; "
+                 f"got {len(sys.argv)-1} arguments.\n"
                  f"  a shell glob was probably expanded -- try: "
                  f"python3 tools/namecheck.py omega")
-    sys.exit(main(arg))
+    sys.exit(main(arg, sys.argv[2] if len(sys.argv) > 2 else None))

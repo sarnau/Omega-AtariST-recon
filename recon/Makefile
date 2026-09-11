@@ -708,7 +708,8 @@ GRP12 = $(BUILD)/drwchar.o $(BUILD)/scrlrec.o
 # emits a separate _tnkend.  One address, two symbols, both modules linking
 # cleanly and each walking its own storage.
 GRP20 = $(BUILD)/rdtnk.o $(BUILD)/simid.o $(BUILD)/simstrt.o \
-        $(BUILD)/opensim.o $(BUILD)/crdok.o $(BUILD)/rdbatl.o
+        $(BUILD)/opensim.o $(BUILD)/crdok.o $(BUILD)/rdbatl.o \
+        $(BUILD)/resume.o
 
 GRP19 = $(BUILD)/promo.o $(BUILD)/prnsim.o
 
@@ -1417,6 +1418,15 @@ $(BUILD)/crdok.o:   CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R 
 $(BUILD)/rdbatl.o:  CP := -c -S
 $(BUILD)/rdbatl.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -K -P -U -@idx2d -@usizeof -@idxfree -@memval -@bopindl
 
+# resume is the first module to answer the forward-branch-width question: it is
+# assembled WITHOUT -r.  -r iterates the shortening pass to a fixed point, and
+# the bne at 0x1f32a only becomes shortenable on a second iteration -- its
+# displacement is 126 until four branches ahead of it shrink, and 124 after.
+# Origin's as68 made one pass, so the branch stayed word.  This is the same
+# mechanism that leaves tnkbutn's bra at 0x26bc4 word at displacement 120.
+$(BUILD)/resume.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -1 -Q
+$(BUILD)/resume.o:  ASFLAGS := -j -k -q $(AS_M) -g
+
 $(GRP19): S := -s
 $(GRP19): OPTR := -r
 $(GRP19): OPTX := -x -a
@@ -1535,8 +1545,10 @@ corpus:
 # one address under two names, one name over two addresses.  Takes a directory
 # -- handed a shell glob it used to scan one file's path and report a clean
 # tree, which it did silently for a whole session before the guard went in.
-names:
-	@python3 $(TOOLS)/namecheck.py $(CURDIR)/omega
+names: $(OMEGA_OBJS)
+	@python3 $(TOOLS)/omega_verify.py "$(OPRG)" $(OMEGA_OBJS) | \
+	   awk '/found at/ {print $$1, $$2, $$NF}' > $(BUILD)/ranges.txt
+	@python3 $(TOOLS)/namecheck.py $(OSRC) $(BUILD)/ranges.txt
 
 clean:
 	@rm -rf $(BUILD)

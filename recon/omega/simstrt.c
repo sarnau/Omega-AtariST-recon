@@ -57,14 +57,16 @@
  *   rdsym    0x1e158  the .SYM reader: two header bytes into numlbl and
  *                     numvar, then (numvar + 1) * 2 bytes at 0x3914a and
  *                     (numlbl + numvar) * 14 bytes into symtab.
- *   rdtnk    0x1e1fc  the .TNK reader, which indexes tnkptr as an array of
+ *   ldtnk    0x1e1fc  the .TNK loader -- the sibling of rdtnk at 0x1e4b2,
+ *                    which reads into a block the arena already laid out,
+ *                    where this one appends.  It indexes tnkptr as an array of
  *                     pointers with tnkfnd and complains "Out of memory"
  *                     "for loading tanks." when the next tank would run
  *                     past mempool + 15360 + 16.
  *   tnkfnd   0x36f2a  the roster index this loop walks; clrtnks.c already
  *                     describes it as "the tanks it found".
  *   mempool   0x390b2  the base of the big work buffer.
- *   tnkptr   0x39230  where the next tank's code goes.  rdtnk reads it as
+ *   tnkptr   0x39230  where the next tank's code goes.  ldtnk reads it as
  *                     an array of longs, but nothing here touches more than
  *                     the first element, so it is declared as one pointer.
  *   symtab   0x390a4  the symbol table rdsym fills, fourteen bytes an entry.
@@ -111,7 +113,7 @@ EXTERN VOID fileproc();			/* 0x2cc86 -- the file walker */
 EXTERN BOOLEAN rdnsyn();		/* 0x2c996 -- NEW_SYN.DAT reader */
 EXTERN BOOLEAN fileact();		/* 0x2caec */
 EXTERN BOOLEAN rdsym();			/* 0x1e158 -- .SYM reader */
-EXTERN BOOLEAN rdtnk();			/* 0x1e1fc -- .TNK reader */
+EXTERN BOOLEAN ldtnk();			/* 0x1e1fc -- .TNK reader */
 EXTERN VOID beep();			/* 0x2cfac */
 EXTERN VOID kbwait();			/* 0x15792 -- drain, wait for a stroke, drain */
 EXTERN WORD Fopen();			/* 0x2f744, GEMDOS Fopen */
@@ -210,8 +212,8 @@ BYTE kind;
 			}
 		}
 		if (fixed) {
-			fileproc(1, fname, 0, rdtnk);
-		} else if (!fileact(2, fname, 0, rdtnk, (BYTE) -1))
+			fileproc(1, fname, 0, ldtnk);
+		} else if (!fileact(2, fname, 0, ldtnk, (BYTE) -1))
 			return (FALSE);
 		if (!kind && !tnkfnd) {
 			addext(fname, "SYM", (BYTE) -1);
