@@ -139,6 +139,16 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 #endif
 	if (((op >= MULT && op <= COMPL) || (op >= LMULT && op <= LMOD)) || tp->t_type == CHAR)
 		freg = DREG(freg);
+	/*
+	 * -@idx2d: the accumulator is a data register even when the address this
+	 * add feeds wants one of its own.  ctbop06 reaches the same state by
+	 * accident -- it compiles the left operand into CR, the sub-tree comes
+	 * back in a data register and the adoption below moves CR onto it --
+	 * but ctbop06d compiles the left into NR, so nothing would pull CR off
+	 * a0 and the column index would be loaded straight into it.
+	 */
+	if (skp->sk_def == ct_bopidx2)
+		freg = DREG(freg);
 	macro = skp->sk_def;
 	/*
 	 * ctrelmv brings the right operand into CR, so it computes right minus
@@ -390,6 +400,18 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 			if (flag & S_NEXT)
 				reg = nreg;
 			else
+				reg = freg;
+			/*
+			 * -@right: the reordered operand is the first thing this
+			 * skeleton computes, so CR is still free and the original uses
+			 * it.  S_NEXT is only how the body remembers where the value
+			 * ended up; it does not mean the sub-tree has to start above
+			 * CR.  Compiling it in NR instead costs a register all the way
+			 * down and is what put the menu bar's `x <= mx + tab[i].w' on
+			 * d2 where the original has d0.
+			 */
+			if (rightcrflag && c == RIGHT && (flag & S_NEXT)
+				&& (skp->sk_def == ct_bopright || skp->sk_def == ct_relright))
 				reg = freg;
 			if (flag & S_AOK)
 				reg = AREG(0);		/* let codegen's lea keep its own,
@@ -668,6 +690,15 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 				} else if (flag & S_NEXT)
 				{
 					nreg = sreg;
+					/*
+					 * -@right: the reordered operand landed in CR, so CR
+					 * moves up for the operand still to come.
+					 */
+					if (rightcrflag && c == RIGHT
+						&& (skp->sk_def == ct_bopright
+							|| skp->sk_def == ct_relright)
+						&& DREG(freg) == DREG(nreg))
+						freg = nreg + 1;
 				} else if ((flag & S_AOK) != 0 && ISAREG(sreg))
 				{
 					freg = sreg;	/* CR is that address register now */
@@ -1014,6 +1045,11 @@ PP(int reg;)								/* register to use */
 			&& !(uflag && op != POSTINC && op != POSTDEC
 				 && op != PREINC && op != PREDEC))
 			continue;			/* ++ and -- stay in place; op= does not */
+		if (skp->sk_def == ct_bopidx2
+			&& !(idx2dflag && bop && LONGORPTR(ltp->t_type)
+				 && ltp->t_op == ADD && ISARRBASE(ltp->t_left)
+				 && ISWORDIDX(rtp)))
+			continue;			/* -@idx2d: only a[i][j]'s outer add */
 		if (skp->sk_def == ct_bopaddr
 			/*
 			 * -q was incidental to the modules this row was derived from,
@@ -1095,14 +1131,15 @@ PP(int reg;)								/* register to use */
 		if (skp->sk_def == ct_bopidx && !bopidxflag)
 			continue;			/* -@bopidx: the indexed operand folds in */
 		if (skp->sk_def == ct_relright
-			&& !(rightflag && qflag && bop
+			&& !(rightflag && qflag && bop && rtp->t_op != QMARK
 				 && ADDRESSABLE(ltp) && !ADDRESSABLE(rtp)))
 			continue;			/* -@right, the relational half */
 		if (skp->sk_def == ct_relvh
 			&& !(relvhflag && bop && !ADDRESSABLE(rtp)))
 			continue;			/* -@relvh: a hard right operand */
 		if (skp->sk_def == ct_bopright
-			&& !(qflag && ((ltp->t_op == CINT || ltp->t_op == CLONG)
+			&& !(qflag && !(rightflag && rtp->t_op == QMARK)
+				&& ((ltp->t_op == CINT || ltp->t_op == CLONG)
 				|| (rightflag && ADDRESSABLE(ltp) && !ADDRESSABLE(rtp)))))
 			continue;			/* -q evaluates the right operand first, but
 						   only to get a constant left operand out

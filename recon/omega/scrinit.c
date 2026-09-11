@@ -32,7 +32,7 @@
 
 EXTERN LONG _xbios();
 EXTERN VOID memset();
-EXTERN VOID clipall();			/* 0x2c38e -- clip to the whole screen */
+EXTERN VOID scrfull();			/* 0x2c38e -- clip to the whole screen */
 
 EXTERN WORD curplan;			/* 0x36fe6 -- the plane being drawn into */
 EXTERN LONG drawadr;			/* 0x3af80 -- where the next draw lands */
@@ -85,6 +85,6 @@ VOID scrinit()
 		nplanes = 4;
 		linewds = 80;
 	}
-	clipall();
+	scrfull();
 	scrgem = 0;
 }

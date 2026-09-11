@@ -221,6 +221,7 @@ extern const char *const ct_bopsym;   /* a compare against a symbol's address */
 extern const char *const ct_relmem;  /* the -J compare in place, any left */
 extern const char *const ct_relidx;  /* the -9 compare in place, indexed */
 extern const char *const ct_bopaddr; /* the -p lea-as-added-operand binop */
+extern const char *const ct_bopidx2; /* -@idx2d: the outer add of a 2-D subscript */
 extern const char *const ct_asgaddr; /* the -p lea-stored-direct assignment */
 extern const char *const ct_eqload; /* the -u load/operate/store compound assign */
 extern const char *const ct_eqidx; /* the -u load/operate/store, indexed */
@@ -448,6 +449,8 @@ extern short memarrflag; /* -@memarr: a pointer's array member is a base */
 extern short bconstflag; /* -@bconst: a constant assigned to a char loads at byte width */
 extern short ptridxflag; /* -@ptridx: p[i] indexes off the pointer's own register */
 extern short ccbconstflag; /* -@ccbconst: a (BYTE) constant condition is not promoted */
+extern short idx2dflag; /* -@idx2d: the second subscript of a 2-D array is the accumulator */
+extern short rightcrflag; /* -@rightcr: -@right leaves the reordered operand in CR */
 extern short ptrscaleflag; /* -@ptrscale: a scaled subscript still names the pointer as base */
 extern const char *const ct_relright; /* the -@right relational twin */
 extern const char *const ct_asgstor;  /* the -@idxstore folded destination */

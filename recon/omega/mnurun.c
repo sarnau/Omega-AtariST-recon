@@ -51,7 +51,7 @@ EXTERN WORD keyget();			/* 0x2bcb0 -- wait for a stroke and translate it */
 EXTERN WORD mnukey();			/* 0x23064 -- match a stroke to an item */
 EXTERN VOID mnuwid();			/* 0x22f64 -- lay the items out, width to +18 */
 EXTERN VOID mnudraw();			/* 0x22954 -- paint the menu */
-EXTERN WORD mouevnt();			/* 0x2b962 -- take a pending click, else moupos */
+EXTERN WORD mouschk();			/* 0x2b962 -- take a pending click, else moupos */
 EXTERN WORD mnutrak();			/* 0x22d6a -- track the press, -1 while busy */
 EXTERN WORD mnuhit();			/* 0x22bda -- the item under a position */
 EXTERN VOID Tmouse();			/* 0x17970 -- set the cursor shape */
@@ -75,7 +75,7 @@ BYTE *mp;
 			if ((item = mnukey(mp, keyget())) >= 0)
 				return (item);
 		}
-		if (mouevnt(7, &y, &x)) {
+		if (mouschk(7, &y, &x)) {
 			while ((item = mnutrak(mp)) < 0)
 				;
 			return (item);

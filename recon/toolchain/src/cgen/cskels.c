@@ -1296,6 +1296,37 @@ static char const ctbop06y[] = {
 };
 const char *const ct_bopsym = ctbop06y;
 
+/*
+ * -@idx2d: the outer add of a two-dimensional subscript.  The inner add is
+ * ct_bopaddr's -- move the scaled row index into the accumulator, lea the
+ * array base, ext.l, add the base in -- and the original then compiles that
+ * whole row address into the SCRATCH register and makes the column index the
+ * accumulator, so a[i][j] comes out
+ *
+ *	move i,d1 / asl #6,d1 / lea _a,a0 / ext.l d1 / add.l a0,d1
+ *	move j,d0 / ext.l d0 / add.l d1,d0 / move.l d0,a0
+ *
+ * ctbop06 above renders the same instructions with d0 and d1 exchanged: it
+ * evaluates the left operand into CR and the right into NR.  The body here
+ * is ctbop06 with the two targets swapped, and the emission order kept --
+ * the left sub-tree still goes first, which is what separates it from
+ * ctbop06v (-q, right operand first) and ctbop06a (ct_bopaddr's own order).
+ */
+static char const ctbop06d[] = {
+	LEFT, S_NEXT,
+	EXLRN,
+	RIGHT, 0,
+	EXRL,
+	OP, TEITHER, ' ', NR, ',', CR, '\n',
+	0,
+	0,
+	0,
+	0,
+	0							/* distinct body: identical ones would merge */
+};
+
+const char *const ct_bopidx2 = ctbop06d;
+
 static char const ctbop06a[] = {
 	RIGHT, 0,
 	LEFT, S_NEXT | S_AOK,
@@ -1569,6 +1600,10 @@ static struct skeleton const fr_add[] = {
 	{ SU_ADDR | T_UNSN, SU_ANY | T_LONG, ctbop04 },
 	{ SU_ANY | T_LONG, SU_CONST | T_INT, ctbop05 },
 	{ SU_ANY | T_LONG, SU_ADDR | T_LONG, ctbop05 },
+	{ SU_ANY | T_ANY, SU_EASY | T_ANY, ctbop06d },
+	{ SU_ANY | T_ANY, SU_EASY | T_LONG, ctbop06d },
+	{ SU_ANY | T_LONG, SU_EASY | T_ANY, ctbop06d },
+	{ SU_ANY | T_LONG, SU_EASY | T_LONG, ctbop06d },
 	{ SU_ANY | T_ANY, SU_EASY | T_ANY, ctbop06a },
 	{ SU_ANY | T_ANY, SU_EASY | T_LONG, ctbop06a },
 	{ SU_ANY | T_LONG, SU_EASY | T_ANY, ctbop06a },

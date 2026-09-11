@@ -62,18 +62,24 @@ def main(root):
             # in the truncation check.
             seen[("_" + n)[:8]].add((n, 'fun' if n in lab else None, p.name))
 
+    # A bare .globl carries no kind, so the entries are not orderable as
+    # raw tuples: both reports below compare (name, kind, file) and reach
+    # the kind whenever the names tie, which is always in the second one.
+    # Sorting on a coerced key keeps the diagnostic printable.
+    srt = lambda v: sorted(v, key=lambda e: (e[0], e[1] or "", e[2]))
+
     bad = 0
     for k, v in sorted(seen.items()):
         names = sorted(set(n for n, _, _ in v))
         if len(names) > 1:
             print(f"  {len(names)} names truncate together as {k}: "
-                  + ", ".join(f"{n} ({w})" for n, _, w in sorted(v)))
+                  + ", ".join(f"{n} ({w})" for n, _, w in srt(v)))
             bad += 1
             continue
         kinds = set(kd for _, kd, _ in v if kd)
         if len(kinds) > 1:
             print(f"  {names[0]} is both function and variable: "
-                  + ", ".join(f"{kd} in {w}" for _, kd, w in sorted(v)))
+                  + ", ".join(f"{kd} in {w}" for _, kd, w in srt(v)))
             bad += 1
     for n, t in sorted(types.items()):
         if len(t) > 1:

@@ -32,7 +32,7 @@
  * edge and taken off the right, so the highlight would sit inside the menu's
  * box by that much if it were ever set.
  *
- * mnuidle() at 0x22d52 is the menu system's own per-poll hook: a call through
+ * dohook() at 0x22d52 is the menu system's own per-poll hook: a call through
  * a pointer at 0x3398a, which sits in the data between this module's string
  * literals and is never written, so it is NULL in the shipped game.  The bar
  * tracker calls it too, from its own idle path at 0x22670.
@@ -69,7 +69,7 @@ EXTERN VOID scalexy();			/* logical corner -> pixel corner */
 EXTERN WORD scrhigh();			/* screen height in pixels */
 EXTERN VOID fillrec();			/* clipped rectangle fill */
 EXTERN VOID Tmouse();			/* pick the pointer's shape */
-EXTERN VOID mnuidle();			/* the menu system's per-poll hook */
+EXTERN VOID dohook();			/* the menu system's per-poll hook */
 
 WORD mnutrak(mn)
 MENU *mn;
@@ -115,7 +115,7 @@ MENU *mn;
 			last = cur;
 		}
 		Tmouse(0, sel ? 1 : 2);
-		mnuidle();
+		dohook();
 	} while (!hit && sel >= 0);
 	if (hit && sel < 0)
 		sel = 0;

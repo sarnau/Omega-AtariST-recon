@@ -122,6 +122,8 @@ short bconstflag; /* -@bconst: a constant assigned to a char loads at byte width
 short ptridxflag; /* -@ptridx: p[i] indexes off the pointer's own register */
 short ccbconstflag; /* -@ccbconst: a (BYTE) constant condition is not promoted */
 short ptrscaleflag; /* -@ptrscale: a scaled subscript still names the pointer as base */
+short idx2dflag; /* -@idx2d: the second subscript of a 2-D array is the accumulator */
+short rightcrflag; /* -@rightcr: -@right leaves the reordered operand in CR */
 
 /*
  * Named flags.  The single-letter space is full: every one of the 62
@@ -161,6 +163,8 @@ static struct namedflag {
 	{ "ptridx", &ptridxflag },
 	{ "ccbconst", &ccbconstflag },
 	{ "ptrscale", &ptrscaleflag },
+	{ "idx2d", &idx2dflag },
+	{ "rightcr", &rightcrflag },
 	{ NULL, NULL }
 };
 short relswap; /* bool: the last compare put the right operand in CR */

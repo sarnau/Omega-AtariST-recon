@@ -187,7 +187,7 @@ OMEGA_OBJS = $(BUILD)/crunts1.o $(BUILD)/cmd2.o $(OMEGA_CObj) \
              $(BUILD)/timrd.o \
              $(BUILD)/sndnote.o $(BUILD)/timer.o $(BUILD)/kclick.o \
              $(BUILD)/gfxasm.o $(GRP5) $(GRP6) $(BUILD)/cpyrect.o $(BUILD)/drwmove.o $(BUILD)/scrback.o $(BUILD)/setpal.o $(BUILD)/rleplot.o $(GRP7) $(BUILD)/ldfont.o $(BUILD)/sldhit.o $(BUILD)/plnmask.o \
-             $(GRP8) $(GRP9) $(GRP10) $(GRP11) $(GRP12) $(GRP13) \
+             $(GRP8) $(GRP9) $(GRP10) $(GRP11) $(GRP12) $(GRP13) $(GRP14) \
              $(BUILD)/ldiv.o $(BUILD)/lrem.o $(BUILD)/copyprot.o \
              $(BUILD)/sndplay2.o
 
@@ -663,6 +663,16 @@ GRP12 = $(BUILD)/drwchar.o $(BUILD)/scrlrec.o
 # shares the module with routines that are used -- nothing calls it and its
 # address is stored nowhere -- but it is the whole menu interaction written
 # out in one place, which is what settled the names for its neighbours.
+# The menu module proper, 0x22066..0x22d52, plus three neighbours the block
+# turned out to contain: mapblnk and mapcell belong to the orbital-map and
+# battle-map modules above it, drwstrt and fldocc to the position editor and
+# the battlefield grid.  The menu module itself begins at mnunew.
+GRP14 = $(BUILD)/mnubtrk.o $(BUILD)/mnudraw.o $(BUILD)/mnuhit.o \
+        $(BUILD)/mnuadd.o $(BUILD)/mapblnk.o $(BUILD)/mapcell.o \
+        $(BUILD)/mnubdrw.o $(BUILD)/drwstrt.o $(BUILD)/mnuitem.o \
+        $(BUILD)/mnubkey.o $(BUILD)/mnuitms.o $(BUILD)/fldocc.o \
+        $(BUILD)/mnusel.o $(BUILD)/mnunew.o
+
 GRP13 = $(BUILD)/mnuline.o $(BUILD)/mnutrak.o $(BUILD)/pnltitl.o \
         $(BUILD)/mnurun.o $(BUILD)/mnuwid.o $(BUILD)/mnukey.o \
         $(BUILD)/msgbox.o $(BUILD)/mnubar.o $(BUILD)/dokey.o \
@@ -1170,6 +1180,31 @@ $(BUILD)/mnukey.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R 
 $(BUILD)/mnubar.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -V
 $(BUILD)/selmark.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -K
 $(BUILD)/ctrtext.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@bopvh
+
+# The menu module.  -@idx2d is new: the outer add of a two-dimensional
+# subscript, where the original puts the row address in the scratch register
+# and the column index in the accumulator.  The image has 49 sites of the
+# full two-level pair and none of the mirrored form.
+# -@rightcr is the other new one, and it exists because two modules here want
+# opposite things from ct_bopright: fldocc needs the reordered operand left in
+# NR, mnubtrk needs it in CR.  Splitting it off keeps both expressible --
+# folding it into -@right regressed fldocc from 0 to 8 mismatches.
+$(GRP14): S := -s
+$(GRP14): CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+$(GRP14): OPTR := -r
+$(GRP14): OPTX := -x -a
+$(GRP14): ASFLAGS := -j -k -q -r $(AS_M) -g
+
+$(BUILD)/mnubtrk.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -M -Q -W -K -@ccbconst -@bopnr -@relvh -@right -@rightcr -@idxreg -@bopidx
+$(BUILD)/mnudraw.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -K -@bopnr -@relvh
+$(BUILD)/mnuhit.o:  CP := -c
+$(BUILD)/mnuhit.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@ptrscale
+$(BUILD)/mnuadd.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@idxstore -@bopidx
+$(BUILD)/mapblnk.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -P
+$(BUILD)/mapcell.o: CP := -c
+$(BUILD)/mapcell.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@idx2d
+$(BUILD)/mnubkey.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -M
+$(BUILD)/fldocc.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -U -@right
 
 
 
