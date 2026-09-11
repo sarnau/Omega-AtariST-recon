@@ -187,7 +187,7 @@ OMEGA_OBJS = $(BUILD)/crunts1.o $(BUILD)/cmd2.o $(OMEGA_CObj) \
              $(BUILD)/timrd.o \
              $(BUILD)/sndnote.o $(BUILD)/timer.o $(BUILD)/kclick.o \
              $(BUILD)/gfxasm.o $(GRP5) $(GRP6) $(BUILD)/cpyrect.o $(BUILD)/drwmove.o $(BUILD)/scrback.o $(BUILD)/setpal.o $(BUILD)/rleplot.o $(GRP7) $(BUILD)/ldfont.o $(BUILD)/sldhit.o $(BUILD)/plnmask.o \
-             $(GRP8) $(GRP9) $(GRP10) $(GRP11) $(GRP12) $(GRP13) $(GRP14) $(GRP15) \
+             $(GRP8) $(GRP9) $(GRP10) $(GRP11) $(GRP12) $(GRP13) $(GRP14) $(GRP15) $(GRP16) \
              $(BUILD)/ldiv.o $(BUILD)/lrem.o $(BUILD)/copyprot.o \
              $(BUILD)/sndplay2.o
 
@@ -672,6 +672,19 @@ GRP12 = $(BUILD)/drwchar.o $(BUILD)/scrlrec.o
 # blips and terrain characters) and the .FLD loader.  Four modules, not one --
 # mapset/rdfld/ldfld at 0x21d16..0x21dee compile as a single 216-byte object
 # and are very likely one source file, kept separate here pending evidence.
+# The battlefield engine, 0x20518..0x21110: the grid's own geometry and the
+# routines that read, paint and repaint one square, plus the shot animation.
+# The data layout says this is one large source file, not one per function --
+# the "Bad Shot" literal sits 100 bytes past where a file holding only
+# tnkfire would put it, and those bytes are the intervening tables, which
+# places sndfx (0x20080), tnkfire and fldstep (0x21a3c) together.
+GRP16 = $(BUILD)/tnkfire.o $(BUILD)/drwfld.o $(BUILD)/tnkturn.o \
+        $(BUILD)/fldrdw.o $(BUILD)/tnkrot.o $(BUILD)/fldset.o \
+        $(BUILD)/drwshot.o $(BUILD)/fldrdp.o $(BUILD)/dirstep.o \
+        $(BUILD)/tnkat.o $(BUILD)/flddir.o $(BUILD)/fldmark.o \
+        $(BUILD)/fldin.o $(BUILD)/fldxy.o $(BUILD)/fldvis.o \
+        $(BUILD)/delay.o
+
 GRP15 = $(BUILD)/tnkstep.o $(BUILD)/mapdraw.o $(BUILD)/tnkmov.o \
         $(BUILD)/explode.o $(BUILD)/fldrnd.o $(BUILD)/fldok.o \
         $(BUILD)/drwtank.o $(BUILD)/fldstep.o $(BUILD)/drwblip.o \
@@ -1269,6 +1282,28 @@ $(BUILD)/drwblip.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R 
 $(BUILD)/drwdisp.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W
 $(BUILD)/drwstep.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -Q
 $(BUILD)/ldfld.o:   CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -1 -@bconst
+
+# The battlefield engine.  Six new c168 flags; all off by default, corpus and
+# COMMAND.PRG unchanged.  -@eqopidx fixes a latent c168 bug: an op= with an
+# indexed right operand collided with the lea of its own base and emitted
+# ext.l on an address register, which as68 rejects outright.
+$(GRP16): S := -s
+$(GRP16): CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+$(GRP16): OPTR := -r
+$(GRP16): OPTX := -x -a
+$(GRP16): ASFLAGS := -j -k -q -r $(AS_M) -g
+
+$(BUILD)/tnkfire.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -M -W -@right -@eqopidx -@bopvhl -@rightnr
+$(BUILD)/drwfld.o:  CP := -c
+$(BUILD)/drwfld.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@idx2d -@notcc
+$(BUILD)/tnkturn.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -Q -W
+$(BUILD)/fldrdw.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -@idx2d -@prevh
+$(BUILD)/tnkrot.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W
+$(BUILD)/fldset.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@idx2d
+$(BUILD)/dirstep.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -K
+$(BUILD)/flddir.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -M -@relzcall
+$(BUILD)/fldxy.o:   CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@bopnr
+$(BUILD)/fldvis.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@notcc
 
 
 

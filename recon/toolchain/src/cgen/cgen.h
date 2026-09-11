@@ -372,6 +372,8 @@ extern const char *const ct_xoreqscr;
 extern const char *const ct_asgnar;
 extern const char *const ct_bopindr;
 extern const char *const ct_bopidx; /* the -@bopidx indexed fold */
+extern const char *const ct_eqopidx; /* -@eqopidx: an op= off an indexed element */
+extern const char *const ct_bopregl; /* -@bopvhl: ct_bopreg's long twin */
 extern const char *const ct_bopregc;
 extern const char *const ct_eqreg;
 extern const char *const ct_eqareg;
@@ -429,6 +431,10 @@ extern short Uflag; /* bool: -U, an indexed op= keeps its right operand in a reg
 extern short Kflag; /* bool: -K, an immediate against a computed value is cmpi */
 extern short rightflag; /* -@right: a hard right operand is evaluated first */
 extern short bopidxflag; /* -@bopidx: an indexed element folds into a binop */
+extern short eqopidxflag; /* -@eqopidx: an op= off an indexed element */
+extern short bopvhlflag; /* -@bopvhl: ct_bopreg's long twin */
+extern short rightnrflag; /* -@rightnr: CR is the reordered operand's scratch */
+extern short crfreereg;
 extern short peaptrflag; /* -@peaptr: pea d(An) off a pointer variable */
 extern short leaidxflag; /* -@leaidx: a member array keeps its own base lea */
 extern short leaaddflag; /* -@leaadd: the same, where the address itself is the value */
@@ -456,12 +462,15 @@ extern short asgextflag; /* -@asgext: a char assignment's value widens after the
 extern short bconstflag; /* -@bconst: a constant assigned to a char loads at byte width */
 extern short ptridxflag; /* -@ptridx: p[i] indexes off the pointer's own register */
 extern short ccbconstflag; /* -@ccbconst: a (BYTE) constant condition is not promoted */
+extern short notccflag; /* -@notcc */
 extern short idxaddflag; /* -@idxadd: a hard base or index is added up, not indexed */
 extern short idx2dflag; /* -@idx2d: the second subscript of a 2-D array is the accumulator */
+extern short relzcallflag; /* -@relzcall */
 extern short relnrflag; /* -@relnr: a relational with two hard operands reorders */
 extern short addkflag; /* -@addk: an add of a constant is emitted as written */
 extern const char *const ct_addzchr; /* -@addk: x + 0 as a clr, char */
 extern const char *const ct_addzero; /* -@addk: x + 0 as a clr */
+extern short prevhflag; /* -@prevh */
 extern short rightcrflag; /* -@rightcr: -@right leaves the reordered operand in CR */
 extern short ptrscaleflag; /* -@ptrscale: a scaled subscript still names the pointer as base */
 extern const char *const ct_relright; /* the -@right relational twin */

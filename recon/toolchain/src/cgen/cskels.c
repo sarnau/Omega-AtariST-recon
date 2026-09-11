@@ -1300,6 +1300,31 @@ static char const ctbop06c[] = {
 const char *const ct_bopreg = ctbop06c;
 
 /*
+ * -@bopvhl: ct_bopreg's long twin.  The -q row in the binop table is
+ * `{ SU_EASY | T_LONG, SU_ANY | T_ANY, ctbop06c }' -- a long left operand
+ * against an *int* right one -- so `2L + t - timrd()', whose right operand
+ * is a call returning a long, falls past it and past every other register
+ * row (all of them T_ANY) onto ctbop08, which spills the call's result to
+ * the stack and pops it back.  OMEGA.PRG has no arithmetic with (sp)+ as a
+ * source; the result is moved to NR instead, which is this body.  The
+ * relational table already carries the matching long/long row; the binop
+ * table has only the T_ANY one, so this completes the pair.
+ */
+static char const ctbop06cl[] = {
+	RIGHT, 0,
+	MOVL, ' ', CR, ',', NR, '\n',
+	LEFT, 0,
+	EXRLN,
+	OP, TEITHER, ' ', NR, ',', CR, '\n',
+	0,
+	0,
+	0,
+	0,
+	0					/* distinct body: the linker must not merge these */
+};
+const char *const ct_bopregl = ctbop06cl;
+
+/*
  * -X: the same register form for a word compare whose right operand is a
  * call.  The left operand must be SU_EASY or lower.  This skeleton parks the
  * call's result in NR and then compiles the left, and nothing tells the
@@ -1685,6 +1710,7 @@ static struct skeleton const fr_add[] = {
 	{ SU_ANY | T_LONG, SU_EASY | T_LONG, ctbop06x },
 	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctbop06vn },
 	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctbop06n },
+	{ SU_EASY | T_LONG, SU_ANY | T_LONG, ctbop06cl },
 	{ SU_EASY | T_LONG, SU_ANY | T_ANY, ctbop06c },
 	/*
 	 * Bounded SU_ADDR for the reason ctbop06c and ctbop06w above are: the
@@ -2438,6 +2464,26 @@ static char const cteop01[] = {
 	0
 };
 
+/*
+ * -@eqopidx: an op= whose right operand is an indexed array element.
+ * cteop01 above renders ROFFSET(CAR) by hand and so has nowhere to put an
+ * index register -- the address is added up in an address register instead,
+ * which collides with the lea of the base.  RADDR renders the INDEXED node
+ * smatch builds, giving the original's `move.w d(An,Dn.w),Dm' followed by
+ * the in-place `add.w Dm,d(fp)'.  This is ct_bopidx's rule for the op=
+ * family.
+ */
+static char const cteop01x[] = {
+	RIGHT, S_INDR,
+	MOV, TRIGHT, ' ', RADDR, ',', CR, '\n',
+	OP, TLEFT, ' ', CR, ',', LADDR, '\n',
+	0,
+	0,
+	0						/* distinct body: the linker must not merge these */
+};
+
+const char *const ct_eqopidx = cteop01x;
+
 static char const cteop02[] = {
 	RIGHT, S_INDR,
 	LEFT, S_NEXT | S_INDR,
@@ -2602,6 +2648,7 @@ static struct skeleton const fe_eqop[] = {
 	{ SU_ADDR | T_INT, SU_ADDR | T_INT, ctasg02 },
 	{ SU_ADDR | T_CHAR, SU_ADDR | T_CHAR, ctasg02 },
 	{ SU_ADDR | T_LONG, SU_ADDR | T_LONG, ctasg02 },
+	{ SU_ADDR | T_INT, SU_ANY | T_INT | T_INDR, cteop01x },
 	{ SU_ADDR | T_INT, SU_ANY | T_INT | T_INDR, cteop01 },
 	{ SU_ADDR | T_INT, SU_ANY | T_ANY, ctasg02 },
 	{ SU_EASY | T_INT | T_INDR, SU_ANY | T_INT | T_INDR, cteop02 },

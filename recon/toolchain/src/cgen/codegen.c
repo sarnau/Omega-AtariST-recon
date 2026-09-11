@@ -888,6 +888,15 @@ PP(int inlog;)
 		 * byte.  Either arm may reach the join, so both have to have left
 		 * one; where they have, the tst.b alone is what the original emits.
 		 */
+		/*
+		 * -@notcc: the promise the join makes to the caller is the same
+		 * one the -H cluster above tests -- either arm may reach it, so
+		 * the register holds a byte only when both arms left one.  The
+		 * outermost join returns that, and hardrel's sne supplies the
+		 * byte when it does not.
+		 */
+		if (notccflag)
+			v = (lv && v);
 		if (Hflag && inlog)
 		{
 			if (op == LAND && !(lv && v))
@@ -906,7 +915,18 @@ PP(int inlog;)
 			scodegen(ltp, FORCC, reg);
 			return sccrel(ltp, invrel[ltp->t_op - EQUALS], reg, inlog);
 		}
-		sccval(ltp, reg, inlog);
+		/*
+		 * -@notcc: -v's "a value just produced is its own condition"
+		 * does not reach inside a !.  The operand is generated for its
+		 * value and then tested, which is where the tst.w before the
+		 * seq comes from at 0x20740 and 0x205bc -- the image's only two.
+		 */
+		if (notccflag)
+		{
+			outmovr(scodegen(ltp, FORREG, reg), reg, ltp);
+			outcmp0(reg, ltp);
+		} else
+			sccval(ltp, reg, inlog);
 		oprintf("seq R%d\n", reg);
 		oprintf("tst.b R%d\n", reg);
 		return TRUE;
@@ -1688,6 +1708,18 @@ PP(register int reg;)						/* first available register */
 	if (bopvhflag && tp->t_op == SYMBOL && tp->t_sc == REGISTER
 		&& cookie == FORREG && tp->t_reg == reg)
 		return reg;
+	/*
+	 * -@prevh: the value of a pre-increment or pre-decrement handed to a call is worked
+	 * out in a data register and pushed from there, where the kit does the
+	 * operation for effect and then pushes the destination itself.
+	 */
+	if (prevhflag && cookie == FORSTACK
+		&& (tp->t_op == PREINC || tp->t_op == PREDEC)
+		&& tp->t_left->t_type != CHAR)
+	{
+		reg = codegen(tp, FORREG, reg);
+		return fixresult(tp, FORSTACK, reg);
+	}
 	switch (tp->t_op)
 	{
 	case CALL:

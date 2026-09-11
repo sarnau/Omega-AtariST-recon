@@ -102,6 +102,10 @@ short bopnrflag; /* -@bopnr */
 short callcrflag; /* -@callcr */
 short rightflag; /* -@right: a hard right operand is evaluated first */
 short bopidxflag; /* -@bopidx: an indexed element folds into a binop */
+short eqopidxflag; /* -@eqopidx: an op= off an indexed element */
+short bopvhlflag; /* -@bopvhl: ct_bopreg's long twin */
+short rightnrflag; /* -@rightnr: CR is the reordered operand's scratch */
+short crfreereg = -1; /* the free CR while -@rightnr compiles that operand */
 short peaptrflag; /* -@peaptr: pea d(An) off a pointer variable */
 short leaidxflag; /* -@leaidx: a member array keeps its own base lea */
 short leaaddflag; /* -@leaadd: the same, where the address itself is the value */
@@ -126,12 +130,15 @@ short asgextflag; /* -@asgext: a char assignment's value widens after the store 
 short bconstflag; /* -@bconst: a constant assigned to a char loads at byte width */
 short ptridxflag; /* -@ptridx: p[i] indexes off the pointer's own register */
 short ccbconstflag; /* -@ccbconst: a (BYTE) constant condition is not promoted */
+short notccflag; /* -@notcc: ! re-tests its operand; a && join promises a byte only when both arms left one */
 short ptrscaleflag; /* -@ptrscale: a scaled subscript still names the pointer as base */
 short idxaddflag; /* -@idxadd: a hard base or index is added up, not indexed */
 short idx2dflag; /* -@idx2d: the second subscript of a 2-D array is the accumulator */
 short relnrflag; /* -@relnr: a relational with two hard operands reorders */
 short addkflag; /* -@addk: an add of a constant is emitted as written */
 short rightcrflag; /* -@rightcr: -@right leaves the reordered operand in CR */
+short relzcallflag; /* -@relzcall: -M reloads and tests a call result for equality too */
+short prevhflag; /* -@prevh: the value of a pre-++/-- is pushed from a register */
 
 /*
  * Named flags.  The single-letter space is full: every one of the 62
@@ -151,6 +158,9 @@ static struct namedflag {
 	{ "bopnr", &bopnrflag },
 	{ "callcr", &callcrflag },
 	{ "bopidx", &bopidxflag },
+	{ "eqopidx", &eqopidxflag },
+	{ "bopvhl", &bopvhlflag },
+	{ "rightnr", &rightnrflag },
 	{ "peaptr", &peaptrflag },
 	{ "leaidx", &leaidxflag },
 	{ "leaadd", &leaaddflag },
@@ -175,12 +185,15 @@ static struct namedflag {
 	{ "bconst", &bconstflag },
 	{ "ptridx", &ptridxflag },
 	{ "ccbconst", &ccbconstflag },
+	{ "notcc", &notccflag },
 	{ "ptrscale", &ptrscaleflag },
 	{ "idxadd", &idxaddflag },
 	{ "idx2d", &idx2dflag },
 	{ "relnr", &relnrflag },
 	{ "addk", &addkflag },
 	{ "rightcr", &rightcrflag },
+	{ "relzcall", &relzcallflag },
+	{ "prevh", &prevhflag },
 	{ NULL, NULL }
 };
 short relswap; /* bool: the last compare put the right operand in CR */

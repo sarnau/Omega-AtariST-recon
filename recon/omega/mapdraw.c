@@ -24,8 +24,9 @@
  *
  * The frame box: optchk(1) is the bit of the option word at 0x39278 that
  * restricts what the player may see to the 9x9 scanner window -- the visibility
- * predicate at 0x20730 is `!optchk(1) || inview(y, x)'.  When that bit is
- * clear the whole map is honest, so a colour 4 outline is drawn around the
+ * predicate at 0x20730 is `!optchk(1) && inview(y, x)', so when the bit is
+ * set fldvis is false everywhere and only a clear bit lets inview decide.
+ * A clear bit means the whole map is honest, so a colour 4 outline is drawn around the
  * window the other displays follow, clipped to the map rectangle
  * (8021, 8012)..(8085, 8076) and the clip released afterwards.  vwtop()
  * (0x204b0) and vwleft() (0x20490) are the window's top row and left column,

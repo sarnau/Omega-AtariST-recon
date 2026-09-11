@@ -198,6 +198,15 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 		}
 	}
 	nreg = freg + 1;
+	/*
+	 * -@rightnr: the counterpart of -@rightcr.  A reordering skeleton
+	 * computes its right operand before the left, so CR is still free while
+	 * that operand is compiled; the original uses it as the sub-tree's own
+	 * scratch rather than climbing past NR.  Without this the shift in
+	 * `sy1 + (i * dy + (n >> 1)) / n' lands in d2 where the original has d0.
+	 */
+	if (rightnrflag && crfreereg >= 0 && DREG(freg) == DREG(crfreereg) + 1)
+		nreg = crfreereg;
 	while ((c = *macro++) != 0)
 	{
 		c &= 0xff;
@@ -486,6 +495,7 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 				if (skp->sk_def == ct_asgidx || skp->sk_def == ct_asgstor
 					|| skp->sk_def == ct_asgcalll
 					|| skp->sk_def == ct_bopidx
+					|| skp->sk_def == ct_eqopidx
 					|| skp->sk_def == ct_loadidx
 					|| skp->sk_def == ct_eqidx || skp->sk_def == ct_asgcall
 					|| skp->sk_def == ct_asgsrc || skp->sk_def == ct_clridx
@@ -669,6 +679,21 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 				vnoextw++;
 				sreg = codegen(p, scookie, xtgt);
 				vnoextw = savext;
+			} else if (rightnrflag && c == RIGHT && (flag & S_NEXT)
+					   && scookie == FORREG && ISDREG(reg) && reg == nreg
+					   && (skp->sk_def == ct_bopright
+						   || skp->sk_def == ct_relright
+						   || skp->sk_def == ct_bopnrv))
+			{
+				/*
+				 * -@rightnr: CR is free for the length of this sub-tree.
+				 */
+				short savecr;
+
+				savecr = crfreereg;
+				crfreereg = freg;
+				sreg = codegen(p, scookie, xtgt);
+				crfreereg = savecr;
 			} else
 				sreg = codegen(p, scookie, xtgt);	/* code for subtree */
 			/*
@@ -1071,8 +1096,14 @@ PP(int reg;)								/* register to use */
 						   frame one's, and a char array's index
 						   carries no MULT to scale it */
 		if (skp->sk_def == ct_relzero
-			&& !(Mflag && op >= GREAT && op <= LESSEQ))
-			continue;			/* ordered only: equality may use the flags */
+			&& !(Mflag && (op >= GREAT && op <= LESSEQ
+						   || (relzcallflag && (op == EQUALS || op == NEQUALS)
+							   && ltp->t_op == ASSIGN
+							   && (ltp->t_right->t_op == CALL
+								   || ltp->t_right->t_op == NACALL)))))
+			continue;			/* ordered only: equality may use the flags --
+						   -@relzcall: except where the value is a
+						   call's result stored into a variable */
 		if (skp->sk_def == ct_relreg
 			&& !(Mflag && bop && rtp->t_sc == REGISTER))
 			continue;			/* the register-to-register half */
@@ -1149,8 +1180,14 @@ PP(int reg;)								/* register to use */
 			continue;
 		if (skp->sk_def == ct_bopreg && !qflag)
 			continue;			/* two hard operands, kept in registers */
+		if (skp->sk_def == ct_bopregl
+			&& !(bopvhlflag && qflag && bop
+				 && (rtp->t_op == CALL || rtp->t_op == NACALL)))
+			continue;			/* -@bopvhl: ct_bopreg's long twin */
 		if (skp->sk_def == ct_bopidx && !bopidxflag)
 			continue;			/* -@bopidx: the indexed operand folds in */
+		if (skp->sk_def == ct_eqopidx && !eqopidxflag)
+			continue;			/* -@eqopidx: the same, for op= */
 		if (skp->sk_def == ct_relright
 			&& !(rightflag && qflag && bop && rtp->t_op != QMARK
 				 && ADDRESSABLE(ltp) && !ADDRESSABLE(rtp)))

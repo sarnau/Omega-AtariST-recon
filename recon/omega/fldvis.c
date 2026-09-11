@@ -1,0 +1,26 @@
+/*
+ * FLDVIS.C - is a square visible in the 9x9 tactical viewport, at 0x20730.
+ *
+ * optchk() (0x202ac) ands its mask against the option word at 0x39278 and
+ * says whether every bit of the mask is set; bit 1 is the one that restricts
+ * the player to the scanner window.  inview() (0x203b4) is the four-sided
+ * range test row >= vwtop() && row < vwtop() + 9 && col >= vwleft() &&
+ * col < vwleft() + 9.
+ *
+ * The connective is && and the left operand is negated: the object tests
+ * optchk's result, sets the byte with seq and branches past the inview call
+ * on beq, so optchk(1) non-zero returns 0 outright and only a clear bit lets
+ * inview decide.  Eight callers: 0x207e2 (fldrdw), 0x20e3a, 0x20f32,
+ * 0x2100c, 0x21152 (drwstep), 0x21376, 0x2139a, 0x2147e (explode).
+ */
+#include "portab.h"
+
+EXTERN WORD optchk();			/* 0x202ac */
+EXTERN WORD inview();			/* 0x203b4 */
+
+WORD fldvis(y, x)
+WORD y;
+WORD x;
+{
+	return (!optchk(1) && inview(y, x));
+}
