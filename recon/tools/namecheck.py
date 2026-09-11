@@ -44,7 +44,13 @@ def main(root):
             n, t = m.group(2), m.group(1).strip()
             kind = 'fun' if re.search(r'\b' + re.escape(n) + r'\s*\(\s*\)', m.group(0)) else 'var'
             seen[("_" + n)[:8]].add((n, kind, p.name))
-            types[n].add(t)
+            # Only a variable's type has to agree across modules: its width
+            # and signedness decide the access.  A function's declared return
+            # type decides how the *caller* reads d0 and is legitimately
+            # per-module -- screxit needs WORD _xbios() where its neighbours
+            # need LONG, and both reproduce their own bytes.
+            if kind == 'var':
+                types[n].add(t)
 
     for p in sorted(pathlib.Path(root).glob('*.s')):
         src = p.read_text()

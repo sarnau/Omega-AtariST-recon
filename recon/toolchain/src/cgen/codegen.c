@@ -194,12 +194,14 @@ PP(int reg;)								/* register to load */
 	register struct tnode *rtp, *ltp, *xtp, *atp;
 	register short off, r, type, nr, ar, xr, xt;
 	short dxreg;
+	short dxstat;			/* the indexed base is a static array */
 	short gsub;
 
 	ar = 0;
 	xr = 0;
 	xt = 0;
 	dxreg = 0;
+	dxstat = 0;
 	gsub = 0;
 	if (pflag && cookie == FORSTACK && tp->t_op == ADD)
 	{
@@ -336,6 +338,7 @@ PP(int reg;)								/* register to load */
 						xtp = ltp;
 					}
 					dxreg = 1;
+					dxstat = ISSTATICADDR(atp);
 				} else if (pflag && rtp->t_op != ADDR && ltp->t_op != ADDR
 						   && ((LONGORPTR(ltp->t_type) && rtp->t_type == INT)
 							   || (LONGORPTR(rtp->t_type) && ltp->t_type == INT)))
@@ -450,7 +453,14 @@ PP(int reg;)								/* register to load */
 		 * a word straight from memory -- so this hangs off dxreg, which is
 		 * set only by the frame-array arm above.
 		 */
-		if (dxreg && cookie == FORSTACK
+		/*
+		 * A static array is exempt, which is what the comment below says
+		 * and what the code stopped doing: the arm above was widened from
+		 * ISFRAMEADDR to ISBASEADDR, so dxreg is set for static and extern
+		 * bases too and this guard began catching the very case it names.
+		 * scrinit and screxit both push syspal[i] straight from memory.
+		 */
+		if (dxreg && !dxstat && cookie == FORSTACK
 			&& !LONGORPTR(type) && BASETYPE(type) != CHAR)
 		{
 			r = codegen(tp, FORREG, DREG(reg));

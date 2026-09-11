@@ -174,7 +174,7 @@ OMEGA_OBJS = $(BUILD)/crunts1.o $(BUILD)/cmd2.o $(OMEGA_CObj) \
              $(BUILD)/sndoff.o $(BUILD)/sndmute.o $(BUILD)/sndfrq.o \
              $(BUILD)/timrd.o \
              $(BUILD)/sndnote.o $(BUILD)/timer.o $(BUILD)/kclick.o \
-             $(BUILD)/gfxasm.o $(GRP5) $(GRP6) $(BUILD)/cpyrect.o $(BUILD)/drwmove.o $(BUILD)/scrback.o $(BUILD)/setpal.o $(BUILD)/rleplot.o \
+             $(BUILD)/gfxasm.o $(GRP5) $(GRP6) $(BUILD)/cpyrect.o $(BUILD)/drwmove.o $(BUILD)/scrback.o $(BUILD)/setpal.o $(BUILD)/rleplot.o $(GRP7) \
              $(BUILD)/ldiv.o $(BUILD)/lrem.o $(BUILD)/copyprot.o \
              $(BUILD)/sndplay2.o
 
@@ -580,6 +580,36 @@ $(BUILD)/rleplot.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R 
 $(BUILD)/rleplot.o: OPTR := -r
 $(BUILD)/rleplot.o: OPTX := -x -a
 $(BUILD)/rleplot.o: ASFLAGS := -j -k -q -r
+
+# The title and startup group at 0x283aa, the first modules below the
+# graphics layer.  sndload brings the seven combat effects into file groups
+# 9-15; credits paints the credits screen through the resource library whose
+# own error string names it -- TPallette, at 0x17a80, is spelled that way in
+# the binary, which is where the T prefix on TLoad, Tdraw, Tfree and Tsetmap
+# comes from; splchar draws one icon of the title sequence and clicks; opening
+# runs credits then splash under a 720-tick deadline.
+#
+# vidinit and screxit are the two ends of the screen's life.  vidinit is
+# Origin's trick for getting the stack out of the way: stkmain recurses on
+# itself, 82 bytes a level, until its own address drops below Physbase-32K,
+# then calls main again and Pterms, so the outer main never returns.  screxit
+# puts TOS's palette and page back.
+#
+# credits takes -W for the widened (BYTE)-1 argument; screxit -K for the
+# cmpi.w #16 closing its loop, and it must declare _xbios as WORD -- with LONG
+# the store index lands in d0 and clobbers the result.  vidinit drops -F: the
+# pointer test is bls in the original, and -F narrows the unsigned-branch rule
+# to UNSIGN, whose own comment puts the signed-pointer form above 0x2f3e0.
+GRP7 = $(BUILD)/sndload.o $(BUILD)/credits.o $(BUILD)/splchar.o \
+       $(BUILD)/opening.o $(BUILD)/vidinit.o $(BUILD)/screxit.o
+$(GRP7): S := -s
+$(GRP7): CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+$(BUILD)/credits.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W
+$(BUILD)/screxit.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -K
+$(BUILD)/vidinit.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -G -H -S -O -R -I
+$(GRP7): OPTR := -r
+$(GRP7): OPTX := -x -a
+$(GRP7): ASFLAGS := -j -k -q -r
 
 $(BUILD)/sndplay2.o: ASFLAGS :=
 $(BUILD)/sndplay2.o: $(OSRC)/sndplay2.s | toolchain
