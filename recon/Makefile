@@ -174,7 +174,7 @@ OMEGA_OBJS = $(BUILD)/crunts1.o $(BUILD)/cmd2.o $(OMEGA_CObj) \
              $(BUILD)/sndoff.o $(BUILD)/sndmute.o $(BUILD)/sndfrq.o \
              $(BUILD)/timrd.o \
              $(BUILD)/sndnote.o $(BUILD)/timer.o $(BUILD)/kclick.o \
-             $(BUILD)/gfxasm.o $(GRP5) $(GRP6) $(BUILD)/cpyrect.o $(BUILD)/drwmove.o $(BUILD)/scrback.o $(BUILD)/setpal.o \
+             $(BUILD)/gfxasm.o $(GRP5) $(GRP6) $(BUILD)/cpyrect.o $(BUILD)/drwmove.o $(BUILD)/scrback.o $(BUILD)/setpal.o $(BUILD)/rleplot.o \
              $(BUILD)/ldiv.o $(BUILD)/lrem.o $(BUILD)/copyprot.o \
              $(BUILD)/sndplay2.o
 
@@ -562,6 +562,24 @@ $(BUILD)/setpal.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -
 $(BUILD)/setpal.o: OPTR := -r
 $(BUILD)/setpal.o: OPTX := -x -a
 $(BUILD)/setpal.o: ASFLAGS := -n
+
+# The clipped RLE blitter at 0x2a4c8, 970 bytes and the largest single
+# function reconstructed so far.  Two streams -- an opcode stream and a pixel
+# stream -- with the opcode's top two bits selecting literal, repeat, masked
+# or transparent, and each row walked three times: left clip, draw, then run
+# out to the terminator.
+#
+# It wants seven of the per-module flags, which is the most of any module:
+# -M for the ordered loop tails, -x because op= has no register-operand short
+# form here, -2 for the byte-wide ~ on a char, -j for the char register
+# variable promoted in place, -Z for the unsplit assignment to a register
+# variable, -P with -3 so the promoted UWORD reaches the scratch register,
+# and -4 for the deferred left promotion.
+$(BUILD)/rleplot.o: S := -s
+$(BUILD)/rleplot.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -M -x -2 -j -Z -P -3 -4
+$(BUILD)/rleplot.o: OPTR := -r
+$(BUILD)/rleplot.o: OPTX := -x -a
+$(BUILD)/rleplot.o: ASFLAGS := -j -k -q -r
 
 $(BUILD)/sndplay2.o: ASFLAGS :=
 $(BUILD)/sndplay2.o: $(OSRC)/sndplay2.s | toolchain

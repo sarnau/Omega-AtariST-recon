@@ -86,6 +86,8 @@ short jflag; /* bool: a char register variable promotes in place */
 short xflag; /* bool: op= has no register-operand short form */
 short oneflag; /* bool: -1, a char return keeps its byte width */
 short twoflag; /* bool: -2, ~ on a char complements the byte */
+short threeflag; /* bool: -3, an unsigned operand under a conversion is offered too */
+short fourflag; /* bool: -4, the left promotion waits for the right sub-tree */
 short a0live; /* a lea has left a base in a0 for this skeleton */
 short relswap; /* bool: the last compare put the right operand in CR */
 short m68010; /* bool: generate code for m68010 */
@@ -750,6 +752,14 @@ PP(char **argv;)
 			case 'J':					/* an indirect left operand compares */
 				Jflag++;				/* in place, not through a scratch */
 				continue;				/* data register */
+
+			case '4':					/* the left operand's promotion */
+				fourflag++;				/* waits until the right sub-tree */
+				continue;				/* has been computed */
+
+			case '3':					/* the operand under a conversion */
+				threeflag++;			/* is offered to the skeleton even */
+				continue;				/* when it is unsigned */
 
 			case '2':					/* ~ on a char complements the */
 				twoflag++;				/* byte rather than widening it */

@@ -1024,6 +1024,26 @@ static char const ctbop06t[] = {
 };
 const char *const ct_bopscrl = ctbop06t;
 
+/*
+ * -4: the left operand's promotion waits for the right sub-tree.  ctbop06
+ * above extends the left operand as soon as it is loaded, then computes the
+ * right; the original computes the right first and extends the left after,
+ * so *dp & ~m comes out move.b d6,d1 / not.b d1 / ext.w d0 rather than
+ * ext.w d0 / move.b d6,d1 / not.b d1.  Same instructions, same length, the
+ * order is the whole difference -- which is why no existing flag reaches it.
+ */
+static char const ctbop06x[] = {
+	LEFT, 0,
+	RIGHT, S_NEXT,
+	EXTW, ' ', CR, '\n',
+	EXRLN,
+	OP, TEITHER, ' ', NR, ',', CR, '\n',
+	0,
+	0							/* not ctbop06: identical bodies would merge */
+};
+
+const char *const ct_bopdefer = ctbop06x;
+
 static char const ctbop06v[] = {
 	RIGHT, S_NEXT | S_CVT,
 	LEFT, 0,
@@ -1258,10 +1278,17 @@ static struct skeleton const fr_add[] = {
 	{ SU_ANY | T_ANY, SU_EASY | T_LONG, ctbop06v },
 	{ SU_ANY | T_LONG, SU_EASY | T_ANY, ctbop06v },
 	{ SU_ANY | T_LONG, SU_EASY | T_LONG, ctbop06v },
+	{ SU_ANY | T_ANY, SU_EASY | T_ANY, ctbop06x },
+	{ SU_ANY | T_ANY, SU_EASY | T_LONG, ctbop06x },
+	{ SU_ANY | T_LONG, SU_EASY | T_ANY, ctbop06x },
+	{ SU_ANY | T_LONG, SU_EASY | T_LONG, ctbop06x },
 	{ SU_ANY | T_ANY, SU_EASY | T_ANY, ctbop06 },
 	{ SU_ANY | T_ANY, SU_EASY | T_LONG, ctbop06 },
 	{ SU_ANY | T_LONG, SU_EASY | T_ANY, ctbop06 },
 	{ SU_ANY | T_LONG, SU_EASY | T_LONG, ctbop06 },
+	{ SU_ANY | T_ANY, SU_EASY | T_LONG, ctbop06x },
+	{ SU_ANY | T_LONG, SU_EASY | T_ANY, ctbop06x },
+	{ SU_ANY | T_LONG, SU_EASY | T_LONG, ctbop06x },
 	{ SU_EASY | T_LONG, SU_ANY | T_ANY, ctbop06c },
 	{ SU_ANY | T_LONG, SU_ANY | T_ANY, ctbop07 },
 	{ SU_ANY | T_ANY, SU_ANY | T_LONG, ctbop08 },
@@ -1311,6 +1338,10 @@ static struct skeleton const fr_xor[] = {
 	{ SU_ANY | T_ANY, SU_REG | T_CHAR, ctbop06j },
 	{ SU_ANY | T_ANY, SU_ADDR | T_CHAR, ctbop06s },
 	{ SU_ANY | T_LONG, SU_ADDR | T_INT, ctbop06t },
+	{ SU_ANY | T_ANY, SU_EASY | T_ANY, ctbop06x },
+	{ SU_ANY | T_ANY, SU_EASY | T_LONG, ctbop06x },
+	{ SU_ANY | T_LONG, SU_EASY | T_ANY, ctbop06x },
+	{ SU_ANY | T_LONG, SU_EASY | T_LONG, ctbop06x },
 	{ SU_ANY | T_ANY, SU_EASY | T_ANY, ctbop06 },
 	{ SU_ANY | T_ANY, SU_EASY | T_LONG, ctbop06 },
 	{ SU_ANY | T_LONG, SU_EASY | T_ANY, ctbop06 },

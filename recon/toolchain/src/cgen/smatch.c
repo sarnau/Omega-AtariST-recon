@@ -517,6 +517,19 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 				vnoextw++;
 				sreg = codegen(p, scookie, xtgt);
 				vnoextw = savext;
+			} else if (skp->sk_def == ct_bopdefer && c == LEFT)
+			{
+				/*
+				 * -4: the left operand's load does not widen; the skeleton
+				 * emits the ext.w itself, after the right sub-tree.  EXLR
+				 * cannot do this -- outextend only fires when the target is
+				 * long, so for a word promotion it emits nothing at all and
+				 * the ext.w seen here comes from the char load.
+				 */
+				savext = vnoextw;
+				vnoextw++;
+				sreg = codegen(p, scookie, xtgt);
+				vnoextw = savext;
 			} else if (skp->sk_def == ct_negchar && c == LEFT)
 			{
 				/*
@@ -760,7 +773,18 @@ PP(int reg;)								/* register to use */
 			}
 		} else if (CONVOP(rtp->t_op))
 		{
-			if (!(UNSIGN(rtp->t_left->t_type)) || op == ASSIGN)
+			/*
+			 * -3: offer the operand under the conversion to the skeleton
+			 * even when it is unsigned.  The stock guard strips an INT2L
+			 * only over a signed operand, so a UWORD one is expanded as a
+			 * conversion sub-tree of its own -- ctitl02v, which renders
+			 * into CR -- while a WORD one is absorbed by the operator's own
+			 * row.  That is why linewds lands in a temporary where curplan
+			 * lands in the -P scratch register, for the same expression
+			 * shape.  BASETYPE folds UNSIGNED to INT, so the existing rows
+			 * match the stripped operand without changes.
+			 */
+			if (!(UNSIGN(rtp->t_left->t_type)) || op == ASSIGN || threeflag)
 			{
 				tp->t_right = rtp->t_left;
 				if ((skp = match(tp, cookie, reg)) != 0)
@@ -955,6 +979,15 @@ PP(int reg;)								/* register to use */
 			continue;			/* -x: no register-operand short form */
 		if (skp->sk_def == ct_negchar && !twoflag)
 			continue;			/* the byte-wide complement */
+		if (skp->sk_def == ct_bopdefer
+			&& !(fourflag && bop && BASETYPE(ltp->t_type) == CHAR
+				 && !LONGORPTR(rtp->t_type)))
+			continue;			/* the deferred left promotion, and only
+						   where the left operand is itself a char
+						   being loaded: an enclosing operator whose
+						   left is already an int has no widening of
+						   its own to defer, and letting it match
+						   pushes the ext.w past both operators */
 		if (skp->sk_def == ct_shftcnt && !Sflag)
 			continue;			/* the shift count's fixed register */
 		if (skp->sk_def == ct_helpslot && !zflag)
