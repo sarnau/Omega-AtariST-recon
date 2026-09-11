@@ -219,6 +219,8 @@ extern const char *const ct_bopcall;
 extern const char *const ct_eqshcall; /* op= whose count is a call */
 extern const char *const ct_bopsym;   /* a compare against a symbol's address */ /* op= whose count is a call */ /* the -X word compare against a call */
 extern const char *const ct_relmem;  /* the -J compare in place, any left */
+extern const char *const ct_relinpl; /* -@usizeof: the in-place compare row */
+extern const char *const ct_relcidx; /* -@relcidx: ct_relidx at char width */
 extern const char *const ct_relidx;  /* the -9 compare in place, indexed */
 extern const char *const ct_bopaddr; /* the -p lea-as-added-operand binop */
 extern const char *const ct_bopidx2; /* -@idx2d: the outer add of a 2-D subscript */
@@ -443,13 +445,23 @@ extern short idxlongflag; /* -@idxlong: a long value stored into an indexed word
 extern const char *const ct_asgcalll; /* the -@idxlong long-typed indexed store */
 extern short helpvhflag; /* -@helpvh: the helper's hard word right operand first */
 extern const char *const ct_relvh; /* the -@relvh relational row */
+extern const char *const ct_relnr; /* the -@relnr relational reorder */
+extern short usizeofflag; /* -@usizeof */
+extern short relcidxflag; /* -@relcidx */
+extern short idx2dldflag; /* -@idx2dld: a 2-D subscript's row address is not an index base */
 extern short idxregflag; /* -@idxreg: an indexed base costs no data register */
 extern short idxstoreflag; /* -@idxstore: a folded indexed destination */
 extern short memarrflag; /* -@memarr: a pointer's array member is a base */
+extern short asgextflag; /* -@asgext: a char assignment's value widens after the store */
 extern short bconstflag; /* -@bconst: a constant assigned to a char loads at byte width */
 extern short ptridxflag; /* -@ptridx: p[i] indexes off the pointer's own register */
 extern short ccbconstflag; /* -@ccbconst: a (BYTE) constant condition is not promoted */
+extern short idxaddflag; /* -@idxadd: a hard base or index is added up, not indexed */
 extern short idx2dflag; /* -@idx2d: the second subscript of a 2-D array is the accumulator */
+extern short relnrflag; /* -@relnr: a relational with two hard operands reorders */
+extern short addkflag; /* -@addk: an add of a constant is emitted as written */
+extern const char *const ct_addzchr; /* -@addk: x + 0 as a clr, char */
+extern const char *const ct_addzero; /* -@addk: x + 0 as a clr */
 extern short rightcrflag; /* -@rightcr: -@right leaves the reordered operand in CR */
 extern short ptrscaleflag; /* -@ptrscale: a scaled subscript still names the pointer as base */
 extern const char *const ct_relright; /* the -@right relational twin */

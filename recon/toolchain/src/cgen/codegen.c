@@ -331,18 +331,45 @@ PP(int reg;)								/* register to load */
 	if (tp->t_op == INDR || LOADABLE(tp))
 	{
 		short leabase = 0;
+		short keepadd = 0;
 
 		PUTEXPR((cflag > 1), "loadexpr", tp);
 		type = tp->t_type;
-		if (tp->t_op == INDR && (ltp = tp->t_left)->t_op == ADD)
+		/*
+		 * -@idx2d, the load side of smatch's ct_bopidx2 rule: the outer add
+		 * of a two-dimensional subscript is an expression, not an address
+		 * mode.  a[i][j] arrives here as INDR(ADD(ADD(ADDR,scaled i),j)),
+		 * and the arms below fold that outer add into d(An,Dn.w) -- a shape
+		 * the original never has for a two-level subscript: ext.l d1/add.l
+		 * a0,d1 followed by ext.l d0/add.l d1,d0/movea.l d0,a0 stands at 48
+		 * sites in the text, and the folded d(An,Dn.w) form of a two-level
+		 * subscript at none.  Skipping
+		 * the fold sends the whole address through the ordinary binary-op
+		 * path, which is where ct_bopidx2 already puts the store side.
+		 */
+		if (tp->t_op == INDR && (ltp = tp->t_left)->t_op == ADD
+			&& !(idx2dflag && ltp->t_left->t_op == ADD
+				 && LONGORPTR(ltp->t_left->t_type)
+				 && ISARRBASE(ltp->t_left->t_left)
+				 && ISWORDIDX(ltp->t_right)))
 		{
 			rtp = ltp->t_right;
 			ltp = ltp->t_left;
 			off = 0;
-			if (rtp->t_op == CINT && ((off = rtp->t_value) < -128 || off > 127
+			/*
+			 * -@idx2dld: a[i][j] read for its value.  The row address is a
+			 * whole sub-expression, not a pointer sitting in the frame, so
+			 * it cannot be the base of a d(An,Dn) -- compiling it clobbers
+			 * the data register the index was already loaded into.  Keep
+			 * the outer add instead: the address is worked out in a data
+			 * register, moved to a0 and dereferenced with no index at all.
+			 */
+			keepadd = (idx2dldflag && rtp->t_op != CINT && ltp->t_op == ADD
+					   && ISARRBASE(ltp->t_left) && ISWORDIDX(rtp));
+			if (keepadd || (rtp->t_op == CINT && ((off = rtp->t_value) < -128 || off > 127
 									  || ltp->t_op != ADD
 									  || (leaidxflag
-										  && ltp->t_right->t_op == CINT)))
+										  && ltp->t_right->t_op == CINT))))
 			{
 				/*
 				 * -@leaidx: p->member[k].  The member offset belongs to the
@@ -362,7 +389,7 @@ PP(int reg;)								/* register to load */
 				 * Keep the whole ADD instead, so the address is computed in a
 				 * register and dereferenced with no displacement at all.
 				 */
-				gsub = (Gflag && off < 0);
+				gsub = keepadd || (Gflag && off < 0);
 				if (gsub)
 				{
 					ltp = tp->t_left;
@@ -520,6 +547,17 @@ PP(int reg;)								/* register to load */
 				if (xtp && (xtp->t_op != ADDR || lflag)
 					&& !(idxregflag && dxreg))
 					nr++;
+				/*
+				 * -@idxadd: d(An,Dn.w) is for a real base and a plain
+				 * subscript.  Where either half is an expression of its
+				 * own -- a row address that has to be worked out, or an
+				 * index that is itself a load -- the original adds the
+				 * address up and dereferences it with no index at all.
+				 */
+				if (idxaddflag
+					&& ((atp && !(atp->t_op == ADDR || ADDRESSABLE(atp)))
+						|| (xtp && !(xtp->t_op == ADDR || ADDRESSABLE(xtp)))))
+					nr = HICREG + 1;
 				if (DREG(nr + reg) <= HICREG)
 				{
 					r = reg;
@@ -1189,19 +1227,35 @@ PP(int reg;)								/* first available register */
 		 * memory.  19 sites in the image load a byte constant and store it
 		 * twice; not one loads a word constant and does.
 		 */
-		if (bconstflag && cookie == FORREG
+		/*
+		 * -@asgext: a char assignment whose value is wanted at int width
+		 * widens after the store -- the way a char load's own skeleton
+		 * widens whatever it leaves in a register.  The ASSIGN node is
+		 * typed INT while its destination is CHAR, which is what tells
+		 * `i = c = 0' apart from `c1 = c2 = 0': the latter stays all byte
+		 * and is what -@bconst alone already renders.
+		 */
+		if (cookie == FORREG
 			&& BASETYPE(tp->t_left->t_type) == CHAR
-			&& (ltp = tp->t_right)->t_op == CINT)
+			&& ((bconstflag && tp->t_right->t_op == CINT)
+				|| (asgextflag && BASETYPE(tp->t_type) != CHAR)))
 		{
 			short savext;
+			short wantext;
 
-			tp->t_right = (struct tnode *) cnalloc(CHAR, ltp->t_value);
-			sucomp(tp, reg, 1);
+			wantext = asgextflag && BASETYPE(tp->t_type) != CHAR;
+			if (bconstflag && (ltp = tp->t_right)->t_op == CINT)
+			{
+				tp->t_right = (struct tnode *) cnalloc(CHAR, ltp->t_value);
+				sucomp(tp, reg, 1);
+			}
 			savext = vnoextw;
 			vnoextw++;					/* the byte is the value, not an int */
 			skp = match(tp, cookie, reg);
 			r = skp ? expand(tp, cookie, reg, skp) : reg;
 			vnoextw = savext;
+			if (wantext)
+				oprintf("ext.w R%d\n", r);
 			return r;
 		}
 		break;
@@ -1260,6 +1314,15 @@ PP(int reg;)								/* first available register */
 
 	case ADD:
 	case EQADD:
+		/*
+		 * -@addk: nor does it turn an add of a small negative constant into
+		 * a subtraction of its negation.  The one add.w #-6,d0 in the image
+		 * -- 0x2182e, beside the add.w #0 above it -- is the whole of the
+		 * evidence, and -i already says the mirror of this for a source
+		 * subtraction, which keeps `x - 1' a subq in the same function.
+		 */
+		if (addkflag)
+			break;
 		if ((p = constant(tp->t_right, &lconst)))
 		{
 			if (!lconst && (p->t_value < 0 && p->t_value >= -QUICKVAL))

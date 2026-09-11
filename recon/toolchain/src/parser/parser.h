@@ -295,7 +295,8 @@ extern short gflag;					/* symbolic debugger flag */
 extern short xflag;					/* translate int's to long's */
 extern short tflag;					/* put strings into text seg */
 extern short wflag;					/* don't generate warning messages */
-extern short aesflag;					/* hack for TOS 1.x AES */
+extern short aesflag;
+extern short usizeofflag;
 #ifndef NOPROFILE
 extern short profile;					/* profiler output */
 #endif

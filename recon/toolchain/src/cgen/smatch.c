@@ -489,7 +489,8 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 					|| skp->sk_def == ct_loadidx
 					|| skp->sk_def == ct_eqidx || skp->sk_def == ct_asgcall
 					|| skp->sk_def == ct_asgsrc || skp->sk_def == ct_clridx
-					|| skp->sk_def == ct_relidx)
+					|| skp->sk_def == ct_relidx
+					|| skp->sk_def == ct_relcidx)
 				{
 					/*
 					 * t[i].m = x.  The scaled index goes in a data
@@ -1045,6 +1046,9 @@ PP(int reg;)								/* register to use */
 			&& !(uflag && op != POSTINC && op != POSTDEC
 				 && op != PREINC && op != PREDEC))
 			continue;			/* ++ and -- stay in place; op= does not */
+		if ((skp->sk_def == ct_addzchr || skp->sk_def == ct_addzero)
+			&& addkflag)
+			continue;			/* -@addk: x + 0 adds the zero */
 		if (skp->sk_def == ct_bopidx2
 			&& !(idx2dflag && bop && LONGORPTR(ltp->t_type)
 				 && ltp->t_op == ADD && ISARRBASE(ltp->t_left)
@@ -1097,6 +1101,23 @@ PP(int reg;)								/* register to use */
 			continue;			/* only the newer cluster promotes */
 		if (skp->sk_def == ct_relmem && !Jflag)
 			continue;			/* the in-place form of the indirect compare */
+		/*
+		 * -@usizeof: an unsigned comparison against an immediate is not
+		 * done in place.  `i < sizeof x' takes this row and renders
+		 * cmpi.w #k,d(a6); the original loads the left operand and
+		 * writes cmp.w #k,d0, which is the ctbop05 row further down,
+		 * and branches bcc.  A signed `i < 2' keeps the in-place form,
+		 * so the two coexist inside one function -- 0x2198c against
+		 * 0x219d4.  Pairs with c068 -S, which types sizeof unsigned;
+		 * with sizeof an int no constant here is unsigned and the flag
+		 * is inert.
+		 */
+		if (skp->sk_def == ct_relinpl && usizeofflag && bop && RELOP(op)
+			&& (rtp->t_op == CINT || rtp->t_op == CLONG)
+			&& UNSIGN(rtp->t_type))
+			continue;
+		if (skp->sk_def == ct_relcidx && !(relcidxflag && vflag))
+			continue;			/* -@relcidx: the char compare's indexed operand */
 		if (skp->sk_def == ct_relidx && !(cmpidxflag && Jflag))
 			continue;			/* and only where it is an indexed element */
 		if (skp->sk_def == ct_bopsym
@@ -1134,6 +1155,9 @@ PP(int reg;)								/* register to use */
 			&& !(rightflag && qflag && bop && rtp->t_op != QMARK
 				 && ADDRESSABLE(ltp) && !ADDRESSABLE(rtp)))
 			continue;			/* -@right, the relational half */
+		if (skp->sk_def == ct_relnr
+			&& !(relnrflag && bop && !ADDRESSABLE(ltp) && !ADDRESSABLE(rtp)))
+			continue;			/* -@relnr: both operands hard */
 		if (skp->sk_def == ct_relvh
 			&& !(relvhflag && bop && !ADDRESSABLE(rtp)))
 			continue;			/* -@relvh: a hard right operand */

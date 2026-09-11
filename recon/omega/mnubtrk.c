@@ -33,7 +33,7 @@
  *
  * The vertical numbers are the bar's geometry and are written out rather
  * than derived.  The title row is four logical units high, five when
- * mnubflg carries 0x10 -- the bit mnuadd copies out of the first menu whose
+ * mnuflag carries 0x10 -- the bit mnuadd copies out of the first menu whose
  * descriptor has it, and the same bit mnutrak.c documents as mn_flags 0x10.
  * The fill's top edge is a pixel, not a logical unit, because the bar sits
  * at the top of the screen where scalexy() would return 0 anyway; the one or
@@ -49,7 +49,7 @@
  *
  * Flags: the menu group's baseline plus
  *   -M          `if ((sel = mnutrak(mp)) >= 0)' tests the register, tst.w d0.
- *   -Q          the two ?: on mnubflg are built in a register and used once.
+ *   -Q          the two ?: on mnuflag are built in a register and used once.
  *   -W          setshow((BYTE) -1) keeps the ext.w, as in mnurun.
  *   -K          cmpi.w #300 against the register scrhigh() returned.
  *   -@ccbconst  and its companion: `while ((BYTE) -1)' must not pick up the
@@ -106,8 +106,8 @@ typedef struct {
 	WORD	mb_wide;			/* strlen(title) * 4 + 8 */
 } MBAR;
 
-EXTERN BYTE mnubcnt;			/* 0x36f44 -- menus on the bar */
-EXTERN BYTE mnubflg;			/* 0x36f45 -- 0x10: the bar is five units high */
+EXTERN BYTE mnucnt;			/* 0x36f44 -- menus on the bar */
+EXTERN BYTE mnuflag;			/* 0x36f45 -- 0x10: the bar is five units high */
 EXTERN MBAR mnubtab[];			/* 0x36f46 */
 
 WORD mnubtrk(y, x)
@@ -125,14 +125,14 @@ WORD x;
 	scrcopy();
 	while ((BYTE) -1) {
 		unscale(8000, 8000, y, x, &y, &x);
-		if (y < ((mnubflg & 0x10) ? 5 : 4)) {
-			for (i = 0; i < mnubcnt; i++) {
+		if (y < ((mnuflag & 0x10) ? 5 : 4)) {
+			for (i = 0; i < mnucnt; i++) {
 				mx = mnubtab[i].mb_x - 8000;
 				if (x >= mx && x <= mx + mnubtab[i].mb_wide) {
 					break;
 				}
 			}
-			if (i >= mnubcnt)
+			if (i >= mnucnt)
 				i = -1;
 			if (cur != i) {
 				if (cur >= 0) {
@@ -145,7 +145,7 @@ WORD x;
 					sel = 0;
 					fillrec(0 + (scrhigh() >= 300 ? 2 : 1),
 						mnubtab[i].mb_x + sel,
-						8000 + ((mnubflg & 0x10) ? 5 : 4),
+						8000 + ((mnuflag & 0x10) ? 5 : 4),
 						mnubtab[i].mb_x + mnubtab[i].mb_wide - sel,
 						129);
 					mnudraw(mp);

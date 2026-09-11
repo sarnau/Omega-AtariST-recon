@@ -490,6 +490,12 @@ static char const ctasg09[] = {
 };
 
 /*
+ * -@usizeof names this body so the unsigned-immediate rule can skip it; it
+ * is an alias, not a second row, so nothing else about ctasg09 changes.
+ */
+const char *const ct_relinpl = ctasg09;
+
+/*
  * -I: the same row for a long constant.  The kit's fc_rel only offers the
  * in-place compare when the constant is an int, so a long one goes through a
  * register first.  OMEGA.PRG compares a long immediate against memory in place
@@ -923,6 +929,15 @@ static char const ctbop01[] = {
 	0
 };
 
+/*
+ * -@addk: these two rows turn x + 0 into a clr of the register the left
+ * operand was just loaded into, which is wrong for an add and only ever
+ * unreachable because canon deletes the zero term first.  With the zero kept
+ * they have to go, and the match falls to ctbop02's plain immediate add.
+ */
+const char *const ct_addzchr = ctbop00;
+const char *const ct_addzero = ctbop01;
+
 static char const ctbop02[] = {
 	LEFT, 0,
 	EXLR,
@@ -1015,6 +1030,23 @@ static char const ctrelcv[] = {
 };
 
 const char *const ct_relprom = ctrelcv;
+
+/*
+ * -@relcidx: ct_relidx's char twin.  The right operand is an indexed array
+ * element and the compare is byte against byte, so the scaled subscript
+ * folds into the effective address -- cmp.b 0(a0,d1.w),d0 -- instead of
+ * being added up into an address register of its own.  ct_relidx carries
+ * the same rule at int width and hangs off -@cmpidx and -J; the char row
+ * had no twin, and its S_INDR operand came out as a plain (An).
+ */
+static char const ctrelcx[] = {
+	LEFT, 0,
+	RIGHT, S_INDR | S_NEXT,
+	OP, TLEFT, ' ', RADDR, ',', CR, '\n',
+	0
+};
+
+const char *const ct_relcidx = ctrelcx;
 
 static char const ctrelc[] = {
 	LEFT, 0,
@@ -1218,6 +1250,33 @@ static char const ctrel06vh[] = {
 };
 
 const char *const ct_relvh = ctrel06vh;
+
+/*
+ * -@relnr: the relational twin of -@bopnr's ctbop06vn.  ctrel06v above
+ * reorders a hard right operand in front of the left, but only where the
+ * left is addressable; when both operands are hard the relational table has
+ * no reordering row at all and the compare falls onto ctbop06, which
+ * evaluates the left first.  0x21a3c compares a pointer dereference against
+ * an indexed table element four times over and the original computes the
+ * table element first, into NR -- same instructions, same registers, the
+ * order is the whole difference.  The trailing zeroes keep this body from
+ * merging with ctrel06v's.
+ */
+static char const ctrel06n[] = {
+	RIGHT, S_NEXT | S_CVT,
+	LEFT, 0,
+	EXLR,
+	EXRLN,
+	OP, TEITHER, ' ', NR, ',', CR, '\n',
+	0,
+	0,
+	0,
+	0,
+	0,
+	0
+};
+
+const char *const ct_relnr = ctrel06n;
 
 /*
  * -q with two hard operands.  ctbop07 pushes the right operand and adds it
@@ -3296,11 +3355,16 @@ static struct skeleton const fc_rel[] = {
 	{ SU_ANY | T_CHAR, SU_ADDR | T_INT, ctbop02 },
 	{ SU_ANY | T_LONG, SU_ADDR | T_UNSN, ct66p },
 	{ SU_ANY | T_LONG, SU_ADDR | T_INT, ctrel05 },
+	{ SU_ANY | T_CHAR, SU_ANY | T_CHAR | T_INDR, ctrelcx },
 	{ SU_ANY | T_CHAR, SU_ANY | T_CHAR | T_INDR, ctrelc },
 	{ SU_ANY | T_ANY, SU_EASY | T_ANY, ctrel06v },
 	{ SU_ANY | T_ANY, SU_EASY | T_LONG, ctrel06v },
 	{ SU_ANY | T_LONG, SU_EASY | T_ANY, ctrel06v },
 	{ SU_ANY | T_LONG, SU_EASY | T_LONG, ctrel06v },
+	{ SU_ANY | T_ANY, SU_EASY | T_ANY, ctrel06n },
+	{ SU_ANY | T_ANY, SU_EASY | T_LONG, ctrel06n },
+	{ SU_ANY | T_LONG, SU_EASY | T_ANY, ctrel06n },
+	{ SU_ANY | T_LONG, SU_EASY | T_LONG, ctrel06n },
 	{ SU_ANY | T_ANY, SU_EASY | T_ANY, ctbop06 },
 	{ SU_ANY | T_ANY, SU_EASY | T_LONG, ctbop06 },
 	{ SU_ANY | T_LONG, SU_EASY | T_ANY, ctbop06 },

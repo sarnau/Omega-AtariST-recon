@@ -187,7 +187,7 @@ OMEGA_OBJS = $(BUILD)/crunts1.o $(BUILD)/cmd2.o $(OMEGA_CObj) \
              $(BUILD)/timrd.o \
              $(BUILD)/sndnote.o $(BUILD)/timer.o $(BUILD)/kclick.o \
              $(BUILD)/gfxasm.o $(GRP5) $(GRP6) $(BUILD)/cpyrect.o $(BUILD)/drwmove.o $(BUILD)/scrback.o $(BUILD)/setpal.o $(BUILD)/rleplot.o $(GRP7) $(BUILD)/ldfont.o $(BUILD)/sldhit.o $(BUILD)/plnmask.o \
-             $(GRP8) $(GRP9) $(GRP10) $(GRP11) $(GRP12) $(GRP13) $(GRP14) \
+             $(GRP8) $(GRP9) $(GRP10) $(GRP11) $(GRP12) $(GRP13) $(GRP14) $(GRP15) \
              $(BUILD)/ldiv.o $(BUILD)/lrem.o $(BUILD)/copyprot.o \
              $(BUILD)/sndplay2.o
 
@@ -667,6 +667,18 @@ GRP12 = $(BUILD)/drwchar.o $(BUILD)/scrlrec.o
 # turned out to contain: mapblnk and mapcell belong to the orbital-map and
 # battle-map modules above it, drwstrt and fldocc to the position editor and
 # the battlefield grid.  The menu module itself begins at mnunew.
+# The battle screen and its tactical map, 0x21110..0x22066: the 64x64
+# battlefield grid, the tank mover and stepper, the two map surfaces (colour
+# blips and terrain characters) and the .FLD loader.  Four modules, not one --
+# mapset/rdfld/ldfld at 0x21d16..0x21dee compile as a single 216-byte object
+# and are very likely one source file, kept separate here pending evidence.
+GRP15 = $(BUILD)/tnkstep.o $(BUILD)/mapdraw.o $(BUILD)/tnkmov.o \
+        $(BUILD)/explode.o $(BUILD)/fldrnd.o $(BUILD)/fldok.o \
+        $(BUILD)/drwtank.o $(BUILD)/fldstep.o $(BUILD)/drwblip.o \
+        $(BUILD)/drwdisp.o $(BUILD)/drwstep.o $(BUILD)/ldfld.o \
+        $(BUILD)/drwtnks.o $(BUILD)/shwtank.o $(BUILD)/mapset.o \
+        $(BUILD)/rdfld.o
+
 GRP14 = $(BUILD)/mnubtrk.o $(BUILD)/mnudraw.o $(BUILD)/mnuhit.o \
         $(BUILD)/mnuadd.o $(BUILD)/mapblnk.o $(BUILD)/mapcell.o \
         $(BUILD)/mnubdrw.o $(BUILD)/drwstrt.o $(BUILD)/mnuitem.o \
@@ -1205,6 +1217,58 @@ $(BUILD)/mapcell.o: CP := -c
 $(BUILD)/mapcell.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@idx2d
 $(BUILD)/mnubkey.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -M
 $(BUILD)/fldocc.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -U -@right
+
+# The battle map group.  Seven new c168 flags and one c068 flag arrive with
+# it; all are off by default and the corpus and COMMAND.PRG are unchanged.
+# -@idx2d, added for mapcell last round, is extended here to the load side:
+# as an rvalue the two-dimensional subscript fell into the pointer arm and
+# emitted broken code, clobbering the register holding the index.
+$(GRP15): S := -s
+$(GRP15): CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+$(GRP15): OPTR := -r
+$(GRP15): OPTX := -x -a
+$(GRP15): ASFLAGS := -j -k -q -r $(AS_M) -g
+
+$(BUILD)/tnkstep.o: CP := -c
+$(BUILD)/tnkstep.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -U -W -@right
+$(BUILD)/mapdraw.o: CP := -c
+$(BUILD)/mapdraw.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@idx2d -X
+$(BUILD)/tnkmov.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -@idx2d
+
+# -@idxadd: d(An,Dn.w) is for a real base and a plain subscript.  Where either
+# half is an expression of its own the original adds the address up and
+# dereferences it with no index at all.
+$(BUILD)/explode.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -@idx2d -@idxadd
+
+# -@asgext: i = c = 0 with a char destination and an int-typed assignment --
+# the constant loads at byte width, stores, then widens.  The three-instruction
+# pattern occurs exactly once in the image, at this site; both rival shapes
+# occur zero times.
+$(BUILD)/fldrnd.o:  CP := -c
+$(BUILD)/fldrnd.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -U -@right -@bconst -@asgext -1 -@asgcc
+
+# -@relcidx: a byte-against-byte compare whose right operand is an indexed
+# element folds the subscript into the address.  -@usizeof with c068 -S types
+# sizeof unsigned, which is what makes `i < sizeof(t)' branch bcc where
+# `i < 2' compares in place -- three sites in the image, two of them here.
+$(BUILD)/fldok.o:   CP := -c -S
+$(BUILD)/fldok.o:   CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@idx2d -@idx2dld -@right -@idxreg -@relcidx -@usizeof -1
+
+# -@addk: an add of a constant is emitted as written.  add.w #0,Dn stands at
+# four sites and add.w #-1..-8,Dn at one; the rows this drops render x + 0 as
+# a clr of the register holding the left operand, which is a miscompile that
+# canon normally hides by deleting the term first.
+$(BUILD)/drwtank.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -Q -@idx2d -@addk
+
+# -@relnr: the relational twin of -@bopnr -- two hard operands, the right one
+# compiled first into NR.
+$(BUILD)/fldstep.o: CP := -c
+$(BUILD)/fldstep.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@idxreg -@right -@relnr -1
+
+$(BUILD)/drwblip.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -X
+$(BUILD)/drwdisp.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W
+$(BUILD)/drwstep.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -Q
+$(BUILD)/ldfld.o:   CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -1 -@bconst
 
 
 

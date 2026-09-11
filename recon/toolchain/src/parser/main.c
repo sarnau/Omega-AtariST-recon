@@ -123,7 +123,8 @@ short gflag;					/* symbolic debugger flag */
 short xflag;					/* translate int's to long's */
 short tflag;					/* put strings into text seg */
 short wflag;					/* don't generate warning messages */
-short aesflag;					/* hack for TOS 1.x AES */
+short aesflag;
+short usizeofflag;					/* hack for TOS 1.x AES */
 #ifndef NOPROFILE
 short profile;					/* profiler output */
 #endif
@@ -343,6 +344,10 @@ PP(char **argv;)							/* argument pointers */
 
 			case 'A':
 				aesflag = 1;
+				continue;
+
+			case 'S':					/* sizeof yields an unsigned value */
+				usizeofflag++;
 				continue;
 
 			case '\0':

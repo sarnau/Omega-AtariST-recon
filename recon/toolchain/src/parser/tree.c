@@ -368,7 +368,7 @@ PP(int op;)									/* new root operator */
 		return 1;
 	if (op == SIZEOF)
 	{
-		pushopd(cnalloc(INT, dosizeof(ltp, 1)));
+		pushopd(cnalloc(usizeofflag ? UNSIGNED : INT, dosizeof(ltp, 1)));
 		return 1;
 	}
 	if (op != ADDR)

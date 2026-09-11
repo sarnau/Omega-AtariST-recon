@@ -394,8 +394,16 @@ PP(struct tnode **tpp;)
 					 * -@leaadd needs it for any parent: the zero subscript
 					 * of &p->member[0] is materialised too.
 					 */
-					if (!(leaidxflag && ltp->t_op == ADD
-						  && (myparent == INDR || leaaddflag)))
+					/*
+					 * -@addk: the original does not drop an add of zero.
+					 * OMEGA.PRG has four add.w #0,Dn -- 0x2c86, 0x2c9c,
+					 * 0x14652 and 0x21824 -- every one of them the last
+					 * term of an argument expression, exactly where the
+					 * fold below would have left nothing at all.
+					 */
+					if (!addkflag
+						&& !(leaidxflag && ltp->t_op == ADD
+							 && (myparent == INDR || leaaddflag)))
 					{
 						tp = ltp;
 						continue;

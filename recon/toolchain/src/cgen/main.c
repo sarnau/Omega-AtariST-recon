@@ -115,14 +115,22 @@ short asgnarflag; /* -@asgnar: a register stored narrower is loaded first */
 short callsplflag; /* -@callspl: an assignment off a call is not split */
 short idxlongflag; /* -@idxlong: a long value stored into an indexed word */
 short helpvhflag; /* -@helpvh: the helper's hard word right operand first */
+short usizeofflag; /* -@usizeof */
+short relcidxflag; /* -@relcidx */
+short idx2dldflag; /* -@idx2dld */
+short idx2dldflag; /* -@idx2dld */
 short idxregflag; /* -@idxreg: an indexed base costs no data register */
 short idxstoreflag; /* -@idxstore: a folded indexed destination */
 short memarrflag; /* -@memarr: a pointer's array member is a base */
+short asgextflag; /* -@asgext: a char assignment's value widens after the store */
 short bconstflag; /* -@bconst: a constant assigned to a char loads at byte width */
 short ptridxflag; /* -@ptridx: p[i] indexes off the pointer's own register */
 short ccbconstflag; /* -@ccbconst: a (BYTE) constant condition is not promoted */
 short ptrscaleflag; /* -@ptrscale: a scaled subscript still names the pointer as base */
+short idxaddflag; /* -@idxadd: a hard base or index is added up, not indexed */
 short idx2dflag; /* -@idx2d: the second subscript of a 2-D array is the accumulator */
+short relnrflag; /* -@relnr: a relational with two hard operands reorders */
+short addkflag; /* -@addk: an add of a constant is emitted as written */
 short rightcrflag; /* -@rightcr: -@right leaves the reordered operand in CR */
 
 /*
@@ -157,13 +165,21 @@ static struct namedflag {
 	{ "asgnar", &asgnarflag },
 	{ "callspl", &callsplflag },
 	{ "idxreg", &idxregflag },
+	{ "idx2dld", &idx2dldflag },
+	{ "relcidx", &relcidxflag },
+	{ "usizeof", &usizeofflag },
+	{ "idx2dld", &idx2dldflag },
 	{ "idxstore", &idxstoreflag },
 	{ "memarr", &memarrflag },
+	{ "asgext", &asgextflag },
 	{ "bconst", &bconstflag },
 	{ "ptridx", &ptridxflag },
 	{ "ccbconst", &ccbconstflag },
 	{ "ptrscale", &ptrscaleflag },
+	{ "idxadd", &idxaddflag },
 	{ "idx2d", &idx2dflag },
+	{ "relnr", &relnrflag },
+	{ "addk", &addkflag },
 	{ "rightcr", &rightcrflag },
 	{ NULL, NULL }
 };
