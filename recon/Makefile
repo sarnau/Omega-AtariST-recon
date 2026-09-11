@@ -187,7 +187,7 @@ OMEGA_OBJS = $(BUILD)/crunts1.o $(BUILD)/cmd2.o $(OMEGA_CObj) \
              $(BUILD)/timrd.o \
              $(BUILD)/sndnote.o $(BUILD)/timer.o $(BUILD)/kclick.o \
              $(BUILD)/gfxasm.o $(GRP5) $(GRP6) $(BUILD)/cpyrect.o $(BUILD)/drwmove.o $(BUILD)/scrback.o $(BUILD)/setpal.o $(BUILD)/rleplot.o $(GRP7) $(BUILD)/ldfont.o $(BUILD)/sldhit.o $(BUILD)/plnmask.o \
-             $(GRP8) $(GRP9) $(GRP10) $(GRP11) $(GRP12) \
+             $(GRP8) $(GRP9) $(GRP10) $(GRP11) $(GRP12) $(GRP13) \
              $(BUILD)/ldiv.o $(BUILD)/lrem.o $(BUILD)/copyprot.o \
              $(BUILD)/sndplay2.o
 
@@ -656,6 +656,18 @@ GRP11 = $(BUILD)/msgwait.o $(BUILD)/msgbox6.o $(BUILD)/bigwait.o \
         $(BUILD)/fillrec.o $(BUILD)/drwpat.o $(BUILD)/bltbcpy.o \
         $(BUILD)/bltbmsk.o
 GRP12 = $(BUILD)/drwchar.o $(BUILD)/scrlrec.o
+
+# The menu system at 0x22d52..0x23b68, reached downward from the panel group.
+# The bar, the drop-down, the line painter every one of them draws through,
+# and the keystroke matcher.  mnurun is dead code the linker kept because it
+# shares the module with routines that are used -- nothing calls it and its
+# address is stored nowhere -- but it is the whole menu interaction written
+# out in one place, which is what settled the names for its neighbours.
+GRP13 = $(BUILD)/mnuline.o $(BUILD)/mnutrak.o $(BUILD)/pnltitl.o \
+        $(BUILD)/mnurun.o $(BUILD)/mnuwid.o $(BUILD)/mnukey.o \
+        $(BUILD)/msgbox.o $(BUILD)/mnubar.o $(BUILD)/dokey.o \
+        $(BUILD)/selmark.o $(BUILD)/ctrtext.o $(BUILD)/hilite.o \
+        $(BUILD)/dohook.o $(BUILD)/setidle.o
 $(GRP7): S := -s
 $(GRP7): CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
 $(BUILD)/credits.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W
@@ -1116,6 +1128,48 @@ $(BUILD)/scrlrec.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R 
 $(BUILD)/scrlrec.o: OPTR := -r
 $(BUILD)/scrlrec.o: OPTX := -x -a
 $(BUILD)/scrlrec.o: ASFLAGS := -j -k -q -r $(AS_M) -g
+
+# The menu group.  Beyond the shared baseline each module takes only what its
+# own shapes need: -K for cmpi.w against a returned word, -Q for a ?: whose
+# arms are arguments, -V for the addq.l that follows a pointer add, -W for a
+# (BYTE) constant pushed as an argument.  Four flags are new with this group.
+$(GRP13): S := -s
+$(GRP13): CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+$(GRP13): OPTR := -r
+$(GRP13): OPTX := -x -a
+$(GRP13): ASFLAGS := -j -k -q -r $(AS_M) -g
+
+# -@bopnr admits a hard right operand into the NR form: sucomp scores any
+# subtree holding a call SU_VHARD and every existing row stops at SU_EASY, so
+# `sum + (cond ? 2 : 0)' fell through to the stack form.  add.w (sp)+,Dn does
+# not occur in the image.  -@callcr spills R0 around a call used as a
+# condition; the stale-flags branch that results is a bug in the original and
+# is reproduced exactly.
+$(BUILD)/mnuline.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -Q -K -@bopnr -@callcr
+
+# c068 -c for the char locals.
+$(BUILD)/mnutrak.o: CP := -c
+$(BUILD)/mnutrak.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -K -Q
+
+$(BUILD)/pnltitl.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -K
+
+# -@ccbconst keeps -W's promotion away from a (BYTE) constant standing as a
+# whole condition: the move.b that loads it sets the flags itself.  All 23 of
+# the image's `move.b #-1,Dn' constant conditions go without an ext.w.  The
+# two rules only meet here, the one module that both pushes a (BYTE) constant
+# and tests one.
+$(BUILD)/mnurun.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -M -Q -@ccbconst
+
+# -@ptrscale: cvopgen types the scaling multiply with the pointer's own type
+# and power2 turns it into a shift, so the subscript is long by the time the
+# base register is chosen and the pointer lands in the index register.  The
+# image has 648 d(An,Dn.w), 4 d(An,Dn.l) and zero d(An,An.l), which is the
+# form the unpatched compiler emits here.
+$(BUILD)/mnukey.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@ptrscale
+
+$(BUILD)/mnubar.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -V
+$(BUILD)/selmark.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -K
+$(BUILD)/ctrtext.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@bopvh
 
 
 

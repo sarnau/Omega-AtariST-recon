@@ -98,6 +98,8 @@ short fiveflag; /* bool: -5, a long compare keeps a call's result in a register 
 short zeroflag; /* bool: -0, the long helper takes a word right operand */
 short eflag; /* -@pea: pea d(An) off a static base */
 short cmpidxflag; /* -@cmpidx: an indexed compare operand folds in */
+short bopnrflag; /* -@bopnr */
+short callcrflag; /* -@callcr */
 short rightflag; /* -@right: a hard right operand is evaluated first */
 short bopidxflag; /* -@bopidx: an indexed element folds into a binop */
 short peaptrflag; /* -@peaptr: pea d(An) off a pointer variable */
@@ -118,6 +120,8 @@ short idxstoreflag; /* -@idxstore: a folded indexed destination */
 short memarrflag; /* -@memarr: a pointer's array member is a base */
 short bconstflag; /* -@bconst: a constant assigned to a char loads at byte width */
 short ptridxflag; /* -@ptridx: p[i] indexes off the pointer's own register */
+short ccbconstflag; /* -@ccbconst: a (BYTE) constant condition is not promoted */
+short ptrscaleflag; /* -@ptrscale: a scaled subscript still names the pointer as base */
 
 /*
  * Named flags.  The single-letter space is full: every one of the 62
@@ -134,6 +138,8 @@ static struct namedflag {
 	{ "pea", &eflag },
 	{ "cmpidx", &cmpidxflag },
 	{ "right", &rightflag },
+	{ "bopnr", &bopnrflag },
+	{ "callcr", &callcrflag },
 	{ "bopidx", &bopidxflag },
 	{ "peaptr", &peaptrflag },
 	{ "leaidx", &leaidxflag },
@@ -153,6 +159,8 @@ static struct namedflag {
 	{ "memarr", &memarrflag },
 	{ "bconst", &bconstflag },
 	{ "ptridx", &ptridxflag },
+	{ "ccbconst", &ccbconstflag },
+	{ "ptrscale", &ptrscaleflag },
 	{ NULL, NULL }
 };
 short relswap; /* bool: the last compare put the right operand in CR */

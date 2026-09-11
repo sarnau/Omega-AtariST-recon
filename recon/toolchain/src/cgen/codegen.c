@@ -466,8 +466,8 @@ PP(int reg;)								/* register to load */
 					dxreg = 1;
 					dxstat = ISSTATICADDR(atp);
 				} else if (pflag && rtp->t_op != ADDR && ltp->t_op != ADDR
-						   && ((LONGORPTR(ltp->t_type) && rtp->t_type == INT)
-							   || (LONGORPTR(rtp->t_type) && ltp->t_type == INT)))
+						   && ((LONGORPTR(ltp->t_type) && ISPTRIDX(rtp))
+							   || (LONGORPTR(rtp->t_type) && ISPTRIDX(ltp))))
 				{
 					/*
 					 * p[i] with p a pointer held in the frame.  Same rule as
@@ -477,7 +477,7 @@ PP(int reg;)								/* register to load */
 					 * pointer is the base and reaches the address register
 					 * with a move.l, where an array's address needs a lea.
 					 */
-					if (LONGORPTR(ltp->t_type) && rtp->t_type == INT)
+					if (LONGORPTR(ltp->t_type) && ISPTRIDX(rtp))
 					{
 						atp = ltp;
 						xtp = rtp;
@@ -542,6 +542,27 @@ PP(int reg;)								/* register to load */
 						 * long and indexes with the long, which is what the
 						 * d(An,Dn.l) at 0x247c4 and 0x249aa says.
 						 */
+						/*
+						 * -@ptrscale: p[i] with a wide element.  The scaled
+						 * subscript of a pointer is worked out in long --
+						 * ext.l then asl.l -- and indexes with the long,
+						 * which is what the four d(An,Dn.l) in OMEGA.PRG
+						 * say; the word form belongs to a frame array,
+						 * whose scaled subscript cannot leave 32K.
+						 */
+						if (ptrscaleflag && !ISINTIDX(xtp)
+							&& (xtp->t_op == LSH || xtp->t_op == MULT)
+							&& LONGORPTR(xtp->t_type)
+							&& ISWORDIDX(xtp->t_left))
+						{
+							if (xtp->t_left->t_op != INT2L)
+								xtp->t_left = tnalloc(INT2L, LONG, 0, 0,
+													  xtp->t_left, 0L);
+							xr = codegen(xtp, FORREG, DREG(r));
+							xt = LONG;
+							xtp = 0;
+							goto leaadd_base;
+						}
 						if (leaaddflag)
 						{
 							if (xtp->t_op == CINT)
@@ -1589,6 +1610,7 @@ PP(int cookie;)								/* code generation goals */
 PP(register int reg;)						/* first available register */
 {
 	register short savestk, ssize, i;
+	register short callcr;
 	register struct tnode *rtp;
 
 #ifdef DEBUG
@@ -1846,12 +1868,48 @@ PP(int reg;)
 			if (ltp->t_type == CHAR && (ltp->t_op == INDR || LEAFOP(ltp->t_op)))
 				vnoextw++;			/* the byte load sets the flags, so the
 									   promotion to int is not wanted here */
+			/*
+			 * -@ccbconst: the same for a (BYTE) constant standing as a
+			 * whole condition.  -O keeps `while ((BYTE) -1)' as a real
+			 * test, and the move.b that loads it sets the flags itself,
+			 * so -W's promotion buys nothing -- all 23 of the image's
+			 * `move.b #-1,Dn' constant conditions go without an ext.w.
+			 * The two rules only meet in a module that also pushes a
+			 * (BYTE) constant as an argument, which is what -W is for.
+			 */
+			else if (ccbconstflag && ltp->t_type == CHAR
+					 && ltp->t_op == TOCHAR && ltp->t_left->t_op == CINT)
+				vnoextw++;
+			/*
+			 * -@callcr: a call used as a condition while the enclosing
+			 * expression is still accumulating in R0.  The arm below
+			 * compiles the call and moves its result up to REG, but the
+			 * call has already destroyed R0 on the way.  The original
+			 * spills R0 long before the arguments go down, delivers the
+			 * result with the same move.l ctbop06c and ctbop06w write out
+			 * by hand, and brings R0 back -- which is why the branch that
+			 * follows tests the restored accumulator rather than the
+			 * call's result.
+			 */
+			if (callcrflag && DREG(reg) != DREG(0)
+				&& (ltp->t_op == CALL || ltp->t_op == NACALL))
+			{
+				oprintf("move.l R0,-(sp)\n");
+				stacksize++;
+				r = scodegen(ltp, FORREG, reg);
+				stacksize--;
+				vnoextw = 0;
+				oprintf("move.l R%d,R%d\n", DREG(r), DREG(reg));
+				oprintf("move.l (sp)+,R0\n");
+			} else
+			{
 			r = scodegen(ltp, FORREG, reg);
 			vnoextw = 0;
 			if (ISDREG(r))
 				outmovr(r, reg, ltp);
 			else
 				outcmp0(r, ltp);
+			}
 		} else
 		{
 			/*

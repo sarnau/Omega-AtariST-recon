@@ -1306,6 +1306,37 @@ static char const ctbop06a[] = {
 
 const char *const ct_bopaddr = ctbop06a;
 
+/*
+ * -@bopnr (experimental): ctbop06 / ctbop06v with the right operand allowed
+ * to be hard.  The right subtree is compiled straight into NR and the call
+ * inside it spills CR itself, rather than the whole operand going through
+ * the stack (ctbop09) or being copied with an extra move.l (ctbop06c/cw).
+ */
+static char const ctbop06n[] = {
+	LEFT, 0,
+	EXLR,
+	RIGHT, S_NEXT,
+	EXRLN,
+	OP, TEITHER, ' ', NR, ',', CR, '\n',
+	0,
+	0,
+	0
+};
+const char *const ct_bopnr = ctbop06n;
+
+static char const ctbop06vn[] = {
+	RIGHT, S_NEXT | S_CVT,
+	LEFT, 0,
+	EXLR,
+	EXRLN,
+	OP, TEITHER, ' ', NR, ',', CR, '\n',
+	0,
+	0,
+	0,
+	0
+};
+const char *const ct_bopnrv = ctbop06vn;
+
 static char const ctbop07[] = {
 	RIGHT, 0,
 	EXRL,
@@ -1558,8 +1589,17 @@ static struct skeleton const fr_add[] = {
 	{ SU_ANY | T_ANY, SU_EASY | T_LONG, ctbop06x },
 	{ SU_ANY | T_LONG, SU_EASY | T_ANY, ctbop06x },
 	{ SU_ANY | T_LONG, SU_EASY | T_LONG, ctbop06x },
+	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctbop06vn },
+	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctbop06n },
 	{ SU_EASY | T_LONG, SU_ANY | T_ANY, ctbop06c },
-	{ SU_EASY | T_ANY, SU_ANY | T_ANY, ctbop06cw },
+	/*
+	 * Bounded SU_ADDR for the reason ctbop06c and ctbop06w above are: the
+	 * body leaves the left in CR with nothing telling the allocator NR is
+	 * taken, so a left that needs a register of its own destroys the
+	 * result.  Entered SU_EASY this row swallowed ctrtext's subtraction
+	 * and clobbered d1.
+	 */
+	{ SU_ADDR | T_ANY, SU_ANY | T_ANY, ctbop06cw },
 	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctbop09vc },
 	{ SU_ADDR | T_ANY, SU_ANY | T_ANY, ctbop06w },
 	{ SU_ANY | T_LONG, SU_ANY | T_ANY, ctbop07 },

@@ -1084,6 +1084,12 @@ PP(int reg;)								/* register to use */
 				 && (rtp->t_left->t_op == CALL || rtp->t_left->t_op == NACALL)
 				 && ADDRESSABLE(rtp->t_right)))
 			continue;			/* -@bopvh: a call with arithmetic on it */
+		if (skp->sk_def == ct_bopnr
+			&& !(bopnrflag && bop && !ADDRESSABLE(ltp) && !ADDRESSABLE(rtp)))
+			continue;
+		if (skp->sk_def == ct_bopnrv
+			&& !(bopnrflag && bop && ADDRESSABLE(ltp) && !ADDRESSABLE(rtp)))
+			continue;
 		if (skp->sk_def == ct_bopreg && !qflag)
 			continue;			/* two hard operands, kept in registers */
 		if (skp->sk_def == ct_bopidx && !bopidxflag)

@@ -181,6 +181,17 @@ extern short pflag; /* bool: -p, &frameobj via a scratch address register */
 #define ISWORDMULT(p)	((p)->t_op == MULT \
 						 && ISWORDIDX((p)->t_left) \
 						 && ISWORDIDX((p)->t_right))
+
+/*
+ * -@ptrscale: p[i] where the element is wider than a byte.  The arm below
+ * wants the subscript still typed INT, but cvopgen types the scaling MULT
+ * with the pointer's own type and power2 turns it into an LSH, so the
+ * subscript is LONG by the time the base is chosen and the pointer lands in
+ * the index register as a long -- d(An,An.l), a form OMEGA.PRG never uses.
+ */
+#define ISPTRIDX(q)	((q)->t_type == INT \
+					 || (ptrscaleflag && (ISWORDSHFT(q) || ISWORDMULT(q))))
+
 extern short bflag; /* bool: -b, (char)const is a byte immediate */
 extern short hasslot; /* bool: this frame reserves the (sp) arg slot */
 extern short rflag; /* bool: -r, stack-bound binary ops go via a register */
@@ -199,6 +210,10 @@ extern const char *const ct_bophard; /* the -v two-hard-operand binop skeleton *
 extern const char *const ct_bopregw; /* -@bopvh: ct_bopreg's word twin */
 extern const char *const ct_bopvhc; /* -@bopvh: the arithmetic two-hard row */
 extern const char *const ct_bopright; /* the -q right-before-left binop skeleton */
+extern const char *const ct_bopnr;
+extern const char *const ct_bopnrv;
+extern short bopnrflag;
+extern short callcrflag;
 extern const char *const ct_bopreg;
 extern const char *const ct_bopcall;
 extern const char *const ct_eqshcall; /* op= whose count is a call */
@@ -432,6 +447,8 @@ extern short idxstoreflag; /* -@idxstore: a folded indexed destination */
 extern short memarrflag; /* -@memarr: a pointer's array member is a base */
 extern short bconstflag; /* -@bconst: a constant assigned to a char loads at byte width */
 extern short ptridxflag; /* -@ptridx: p[i] indexes off the pointer's own register */
+extern short ccbconstflag; /* -@ccbconst: a (BYTE) constant condition is not promoted */
+extern short ptrscaleflag; /* -@ptrscale: a scaled subscript still names the pointer as base */
 extern const char *const ct_relright; /* the -@right relational twin */
 extern const char *const ct_asgstor;  /* the -@idxstore folded destination */
 extern short a0live; /* a lea has left a base in a0 for this skeleton */
