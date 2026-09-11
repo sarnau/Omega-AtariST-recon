@@ -4143,3 +4143,112 @@ open item, the switch default being `jmp` rather than `bra`, is also a
 difference in how Origin's compiler emitted a jump.  If both have one cause it
 lives in the compiler, and the assembler would need to honour an explicit size
 before the compiler could say it.
+
+## The switch default, and thirteen more modules
+
+Two rounds were run against `0x23b68..0x2a4c8`: the seven frames below the
+frontier, and nine functions earlier rounds had stepped past as the frontier
+moved down.  Thirteen came out byte-identical, 3300 bytes:
+
+	slddrag 856   fillrec 734   scrinit 368   prnask  308   msgbox6 236
+	bltbmsk 164   drawbox 144   drwpat  136   bltbcpy 134   bigwait  76
+	msgwait  68   prnopen  52   prnclos  20
+
+	36896 of 199568 text bytes (18.49%), 279 of 1037 functions
+
+`fillrec` is the one that mattered: 734 bytes, called from a dozen committed
+modules, with its two sixteen-word edge-mask tables matching the image's data
+byte for byte.
+
+### The switch default is a jmp -- solved
+
+One of the two long-standing unresolved items is closed.  `parser.h`'s
+`OUTGOTO` is an unconditional `bra`, and the original reaches a `default:`
+with `jmp`.  The parser is what made the rule falsifiable.  In `doswitch`,
+`dlabel` stays zero until the switch body has been walked, so a source
+`default:` has already had its label emitted by the time the dispatch is
+generated -- a **backward** reference -- while a switch without one falls back
+to the break label, emitted afterwards, and is **forward**.  That predicts two
+things, and the image agrees with both: all **31** absolute `jmp` in the text
+are backward, and **not one** falls inside any of the 129 located
+byte-identical modules -- which is what must hold if every module carrying a
+real default had been failing to match.
+
+It is c068 `-j`, inert on all 117 objects with the corpus and `verify`
+unchanged, which is itself the confirmation that no committed module has a
+real `default:`.  It moves every module that cited it, and each one's
+remaining deficit is then exactly its reported branch-width count: `dlgkey`
+480 -> 488 of 502 (7 branches), `listkey` 522 -> 528 of 532 (2), `tmlist`
+1444 -> 1448 of 1450 (1).
+
+**Forward branch widths are now the only unresolved item**, and they block
+eight modules and 3806 bytes, every instruction of which is already correct.
+
+### Seven flags, and why sixteen parallel agents produce that many
+
+`-@helpvh` is the third row of the long-helper family, discriminated by
+whether the right operand is addressable.  It also explains an earlier
+misreading: `-0` was tried on `slddrag` some rounds ago, went from 79 to 87
+mismatches and was dropped as a regression.  It was not -- the row it needed
+did not exist yet.
+
+`-@ptridx` closes `drwpat`, the function four earlier attempts failed on.  The
+diagnosis recorded then was wrong in a way that mattered: it said canon
+rewrites the x2 scale into an `LSH` so `ISWORDMULT` can never fire.  The real
+mechanism is one step earlier -- canon's `INT2L(X*Y) -> X*Y` retypes the whole
+product to the *pointer* type before `power2` makes it a shift, so `ISINTIDX`
+fails because the node claims to be a pointer.  And `loadexpr` was never on
+the path at all: the statement is an `ASSIGN` matched in `fe_assign`.  Four
+inert patches followed from believing the first account.
+
+`-@idxlong` and `-@idxstore` are correctness, not cosmetics: without them c168
+emits an addressing mode `as68` rejects outright, so the module does not build.
+
+`-@adoptld`, `-@ldzmov` and `-@asgcc` are `fillrec`'s three.  The middle one
+is a good example of how narrow these rules are: a constant zero loaded into a
+*register variable* is `move #0`, but into a scratch register it stays `clr`,
+because `optimize -r`'s `clr2mvi` only rewrites registers below the `movem`
+low-water mark.  Two sites in the image, one of them four words from a `clr`
+the flag correctly leaves alone.
+
+Against that, `bltbmsk`, `bltbcpy` and `prnask` each had a new flag
+half-written and abandoned once an existing one was found to cover the shape --
+`-P` in the first two cases, nothing at all in the third.
+
+### Two findings that are not compiler gaps
+
+`tmlist`'s third parameter is a **union**, not two `WORD`s: one case moves a
+long from offset 14 while three others read a word there.  No cast spelling
+can produce it, because `c068`'s `tree.c` discards the cast and returns the
+symbol with its own type -- four spellings were tried and all emit the same
+thing.  A by-value `union { WORD a_w[2]; WORD *a_p; }` gives all three forms
+with no toolchain change.
+
+`(BYTE)` on a call is where the `ext.w` after a `jsr` comes from:
+`return (bytefunc())` emits no widening, `return ((BYTE) intfunc())` does.
+Attested in the committed corpus at `parse.c:141`, the only such site in
+`build/*.s`.
+
+### A third pin, and the cheapest version of the trap
+
+`prnclos` is twenty bytes -- `link`, two `jsr`, `unlk`, `rts` -- and both call
+targets are relocated words the comparison masks.  It therefore matches *any*
+function of that shape, and `0x15d1a` is one, calling `0x15d2e`/`0x2ae5c`
+where `prnclos` calls `0x23ef0`/`0x2fcc0`.  The first two pins existed because
+a small function recurs verbatim; `rdsim` needed one because it differs from
+its twin only in the masked word; `prnclos` needs one because it is too small
+to carry any distinguishing unmasked content at all.
+
+`namecheck.py` also earned its keep: `scrinit` declared `nplanes` and
+`linewds` as `WORD` where seven other modules use `UWORD`.  It only assigns
+constants to them, so the fix was expected to be free -- and was, but it was
+verified rather than assumed.
+
+### An original bug, reproduced
+
+`bigwait` at `0x23c98` pushes six string pointers and calls `msgbox` at
+`0x23abc`, the **four**-line box, not `msgbox6` at `0x23bac`.  Its fifth and
+sixth arguments are pushed and discarded.  It survived because both six-line
+routines are dead: neither address appears anywhere in text or data, while
+`msgwait` has 13 references and `msgbox` 7.  Reproducing it is what the byte
+match requires.

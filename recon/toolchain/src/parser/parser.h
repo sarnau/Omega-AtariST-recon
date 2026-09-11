@@ -243,6 +243,8 @@ extern short cflag;					/* -c: a char local takes one byte */
 extern short tflag2;					/* -T: Origin's word-offset jump table */
 extern short rflag;					/* -R: a fourth register pointer reaches a2 */
 extern char swfunc[SSIZE];			/* the function outswitch is inside */
+extern short hasdeflt;				/* -j: the switch has a real default */
+extern short jmpdeflt;				/* -j: reach that default with jmp */
 extern short zflag;					/* -Z: the zero case of a switch chain compares */
 extern short naregs;					/* keeps track of ptr registers alloc'd */
 extern short ndregs;					/* keep track of data registers alloc'd */

@@ -491,6 +491,7 @@ static VOID doswitch(NOTHING)
 	stmt();								/* do switch statement */
 	OUTGOTO(blabel);					/* output branch just in case */
 	OUTLAB(swlab);						/* here we now do the switch code */
+	hasdeflt = dlabel != 0;				/* -j: a default: of its own */
 	if (!dlabel)
 		dlabel = blabel;
 	outswitch(swp - cswp, dlabel, &swtab[cswp]);

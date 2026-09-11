@@ -211,6 +211,7 @@ extern const char *const ct_eqidx; /* the -u load/operate/store, indexed */
 extern const char *const ct_helpmul;
 extern const char *const ct_helpwm;
 extern const char *const ct_helpwd;
+extern const char *const ct_helpwv;
 extern const char *const ct_eqopreg; /* the -U indexed op= skeleton */
 extern const char *const ct_eqopwrd; /* the -U non-char indirect op= skeleton */
 extern const char *const ct_negchar; /* the -2 byte-wide complement */
@@ -410,10 +411,18 @@ extern short leaidxflag; /* -@leaidx: a member array keeps its own base lea */
 extern short leaaddflag; /* -@leaadd: the same, where the address itself is the value */
 extern short bopvhflag; /* -@bopvh: two hard operands stay in registers */
 extern short relvhflag; /* -@relvh: a hard right operand stays in a register */
+extern short adoptldflag; /* -@adoptld: -8's adopt covers an indexed load */
+extern short ldzmovflag; /* -@ldzmov: a zero load is move #0, not clr */
+extern short asgccflag; /* -@asgcc: an assignment as a condition keeps FORCC */
+extern const char *const ct_ldzmov; /* the -@ldzmov zero load */
+extern short idxlongflag; /* -@idxlong: a long value stored into an indexed word */
+extern const char *const ct_asgcalll; /* the -@idxlong long-typed indexed store */
+extern short helpvhflag; /* -@helpvh: the helper's hard word right operand first */
 extern const char *const ct_relvh; /* the -@relvh relational row */
 extern short idxregflag; /* -@idxreg: an indexed base costs no data register */
 extern short idxstoreflag; /* -@idxstore: a folded indexed destination */
 extern short memarrflag; /* -@memarr: a pointer's array member is a base */
+extern short ptridxflag; /* -@ptridx: p[i] indexes off the pointer's own register */
 extern const char *const ct_relright; /* the -@right relational twin */
 extern const char *const ct_asgstor;  /* the -@idxstore folded destination */
 extern short a0live; /* a lea has left a base in a0 for this skeleton */

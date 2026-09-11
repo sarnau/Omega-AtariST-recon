@@ -92,6 +92,21 @@ static char const ctlod00[] = {
 	0
 };
 
+/*
+ * -@ldzmov: a constant zero loaded into a data register as a value is
+ * move #0, not clr.  optimize -r already rewrites the kit's clr wherever the
+ * register is scratch, so this shows only where the destination is a register
+ * variable, which clr2mvi leaves alone.  Two sites in the image -- 0x297ba in
+ * fillrec's ?: arm and 0x15d70 -- while the register clr's nearby are
+ * effect-only assignments, including one four words away that stays a clr.
+ */
+static char const ctlod01m[] = {
+	MOV, TLEFT, ' ', '#', '0', ',', CR, '\n',
+	0
+};
+
+const char *const ct_ldzmov = ctlod01m;
+
 static char const ctlod01[] = {
 	CLR, TLEFT, ' ', CR, '\n',
 	0
@@ -157,6 +172,8 @@ static char const ctlod05[] = {
 };
 
 static struct skeleton const fr_ld[] = {
+	{ SU_ZERO | T_INT, SU_ANY | T_ANY, ctlod01m },
+	{ SU_ZERO | T_LONG, SU_ANY | T_ANY, ctlod01m },
 	{ SU_ZERO | T_CHAR, SU_ANY | T_ANY, ctlod00 },
 	{ SU_ZERO | T_INT, SU_ANY | T_ANY, ctlod01 },
 	{ SU_ZERO | T_LONG, SU_ANY | T_ANY, ctlod01 },
@@ -741,6 +758,25 @@ static char const ctasg23v[] = {
 const char *const ct_asgcall = ctasg23v;
 
 /*
+ * -@idxlong: the same indexed store where the value is long-typed -- a call
+ * returning LONG assigned into a word array element, scrpal[i] = _xbios(...)
+ * at 0x28ea6.  canon leaves the LONG2I conversion in place but the ASSIGN's
+ * right operand is still the long node, so the fe_assign row above cannot
+ * see it and the store falls to ct_asgptr, which builds the whole
+ * destination address in one address register and then asks the subscript
+ * for the same one -- code as68 rejects outright.  The body is ctasg23v's;
+ * it is aliased here only so smatch can guard the extra row.
+ */
+static char const ctasg23l[] = {
+	RIGHT, 0,
+	LEFT, S_INDR | S_NEXT,
+	OP, TLEFT, ' ', CR, ',', LADDR, '\n',
+	0
+};
+
+const char *const ct_asgcalll = ctasg23l;
+
+/*
  * -R: the same skeleton for a plain pointer destination.  ctasg06 below saves
  * the destination address on the stack across the right operand's code and
  * pops it back into an address register; OMEGA.PRG has no movea.l (sp)+,An at
@@ -824,6 +860,7 @@ static struct skeleton const fe_assign[] = {
 	{ SU_EASY | T_LONG | T_INDR, SU_EASY | T_ANY, ctasg05 },
 	{ SU_EASY | T_LONG | T_INDR, SU_EASY | T_LONG, ctasg05 },
 	{ SU_ANY | T_INT | T_INDR, SU_ANY | T_ANY, ctasg23v },
+	{ SU_ANY | T_INT | T_INDR, SU_ANY | T_LONG, ctasg23l },
 	{ SU_ANY | T_LONG | T_INDR, SU_ANY | T_LONG, ctasg23v },
 	{ SU_ANY | T_ANY | T_INDR, SU_ANY | T_ANY, ctasg23c },
 	{ SU_ANY | T_ANY | T_INDR, SU_ANY | T_LONG, ctasg23c },
@@ -1430,6 +1467,28 @@ static char const ctbop12wd[] = {
 
 const char *const ct_helpwd = ctbop12wd;
 
+/*
+ * -@helpvh: the same row as ctbop12wm, but for a word right operand with
+ * code of its own.  ctbop12wm evaluates the long left into CR and pushes it
+ * before touching the right, which is what a plain variable on the right
+ * gets; where the right is an expression the original computes it into NR
+ * first, exactly as ctbop12wd does for the divide, and only the divide's
+ * POP4 is missing -- lmul discards its own slot.
+ */
+static char const ctbop12wv[] = {
+	RIGHT, S_NEXT,
+	LEFT, 0,
+	MOVL, ' ', CR, ',', PSH, '\n',
+	MOV, TRIGHT, ' ', NR, ',', CR, '\n',
+	EXRL,
+	MOVL, ' ', CR, ',', PSH, '\n',
+	JSR, ' ', OPCALL, '\n',
+	MOVL, ' ', POP, ',', CR, '\n',
+	0
+};
+
+const char *const ct_helpwv = ctbop12wv;
+
 const char *const ct_helpslot = ctbop12v;
 
 static struct skeleton const fr_add[] = {
@@ -1655,6 +1714,7 @@ static struct skeleton const fr_mult[] = {
 	{ SU_ANY | T_LONG, SU_ANY | T_LONG, ctbop12k },
 	{ SU_ANY | T_LONG, SU_ANY | T_LONG, ctbop12m },
 	{ SU_ANY | T_LONG, SU_CONST | T_INT, ctmul05 },
+	{ SU_ANY | T_LONG, SU_ANY | T_ANY, ctbop12wv },
 	{ SU_ANY | T_LONG, SU_ANY | T_ANY, ctbop12wm },
 	{ SU_ANY | T_LONG, SU_ANY | T_ANY, ctmul06 },
 	{ SU_ANY | T_ANY, SU_ANY | T_LONG, ctmul07 },

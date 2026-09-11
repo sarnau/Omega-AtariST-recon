@@ -187,7 +187,7 @@ OMEGA_OBJS = $(BUILD)/crunts1.o $(BUILD)/cmd2.o $(OMEGA_CObj) \
              $(BUILD)/timrd.o \
              $(BUILD)/sndnote.o $(BUILD)/timer.o $(BUILD)/kclick.o \
              $(BUILD)/gfxasm.o $(GRP5) $(GRP6) $(BUILD)/cpyrect.o $(BUILD)/drwmove.o $(BUILD)/scrback.o $(BUILD)/setpal.o $(BUILD)/rleplot.o $(GRP7) $(BUILD)/ldfont.o $(BUILD)/sldhit.o $(BUILD)/plnmask.o \
-             $(GRP8) $(GRP9) $(GRP10) \
+             $(GRP8) $(GRP9) $(GRP10) $(GRP11) \
              $(BUILD)/ldiv.o $(BUILD)/lrem.o $(BUILD)/copyprot.o \
              $(BUILD)/sndplay2.o
 
@@ -645,6 +645,16 @@ GRP10 = $(BUILD)/endpage.o $(BUILD)/prnwait.o $(BUILD)/prnt.o \
         $(BUILD)/dksplit.o $(BUILD)/dskcurr.o $(BUILD)/setdrv.o \
         $(BUILD)/dirscan.o $(BUILD)/dskok.o $(BUILD)/dsknum.o \
         $(BUILD)/rdsim.o
+
+# The UI/panel and printer modules at 0x23b68..0x23ef0, the slider drag at
+# 0x27aa8, and four screen primitives that earlier rounds stepped past:
+# scrinit (the inverse of screxit), fillrec (which a dozen modules call), and
+# the byte-stepping blit pair bltbcpy/bltbmsk with the pattern fill drwpat.
+GRP11 = $(BUILD)/msgwait.o $(BUILD)/msgbox6.o $(BUILD)/bigwait.o \
+        $(BUILD)/prnask.o $(BUILD)/drawbox.o $(BUILD)/prnopen.o \
+        $(BUILD)/prnclos.o $(BUILD)/slddrag.o $(BUILD)/scrinit.o \
+        $(BUILD)/fillrec.o $(BUILD)/drwpat.o $(BUILD)/bltbcpy.o \
+        $(BUILD)/bltbmsk.o
 $(GRP7): S := -s
 $(GRP7): CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
 $(BUILD)/credits.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W
@@ -977,6 +987,109 @@ $(BUILD)/rdsim.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
 $(BUILD)/rdsim.o: OPTR := -r
 $(BUILD)/rdsim.o: OPTX := -x -a
 $(BUILD)/rdsim.o: ASFLAGS := -j -k -q -r $(AS_M)
+
+$(BUILD)/msgwait.o: S := -s
+$(BUILD)/msgwait.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W
+$(BUILD)/msgwait.o: OPTR := -r
+$(BUILD)/msgwait.o: OPTX := -x -a
+$(BUILD)/msgwait.o: ASFLAGS := -j -k -q -r $(AS_M)
+
+# The six-line message box, and dead code: nothing in text or data holds its
+# address.  bigwait below pushes six pointers and calls msgbox (the four-
+# line box) instead, discarding two -- an original bug that survived
+# because both six-line routines are unreachable.
+$(BUILD)/msgbox6.o: S := -s
+$(BUILD)/msgbox6.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+$(BUILD)/msgbox6.o: OPTR := -r
+$(BUILD)/msgbox6.o: OPTX := -x -a
+$(BUILD)/msgbox6.o: ASFLAGS := -j -k -q -r $(AS_M)
+
+$(BUILD)/bigwait.o: S := -s
+$(BUILD)/bigwait.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W
+$(BUILD)/bigwait.o: OPTR := -r
+$(BUILD)/bigwait.o: OPTX := -x -a
+$(BUILD)/bigwait.o: ASFLAGS := -j -k -q -r $(AS_M)
+
+$(BUILD)/prnask.o: S := -s
+$(BUILD)/prnask.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W
+$(BUILD)/prnask.o: OPTR := -r
+$(BUILD)/prnask.o: OPTX := -x -a
+$(BUILD)/prnask.o: ASFLAGS := -j -k -q -r $(AS_M)
+
+$(BUILD)/drawbox.o: S := -s
+$(BUILD)/drawbox.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+$(BUILD)/drawbox.o: OPTR := -r
+$(BUILD)/drawbox.o: OPTX := -x -a
+$(BUILD)/drawbox.o: ASFLAGS := -j -k -q -r $(AS_M)
+
+$(BUILD)/prnopen.o: S := -s
+$(BUILD)/prnopen.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+$(BUILD)/prnopen.o: OPTR := -r
+$(BUILD)/prnopen.o: OPTX := -x -a
+$(BUILD)/prnopen.o: ASFLAGS := -j -k -q -r $(AS_M)
+
+$(BUILD)/prnclos.o: S := -s
+$(BUILD)/prnclos.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+$(BUILD)/prnclos.o: OPTR := -r
+$(BUILD)/prnclos.o: OPTX := -x -a
+$(BUILD)/prnclos.o: ASFLAGS := -j -k -q -r $(AS_M)
+
+# -@helpvh: the third long-helper row, for a hard word right operand.  An
+# earlier -0 attempt on this module looked like a regression (79 -> 87)
+# because this row was missing; sldpos keeps the existing row, the gate
+# being whether the right operand is addressable.
+$(BUILD)/slddrag.o: S := -s
+$(BUILD)/slddrag.o: CP := -c
+$(BUILD)/slddrag.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -0 -6 -7 -@helpvh
+$(BUILD)/slddrag.o: OPTR := -r
+$(BUILD)/slddrag.o: OPTX := -x -a
+$(BUILD)/slddrag.o: ASFLAGS := -j -k -q -r $(AS_M)
+
+# The inverse of screxit; vidinit.c already declared it.  -@idxlong is a
+# long value stored into a word array element -- without it c168 emits an
+# addressing mode as68 rejects, so the module does not build at all.
+$(BUILD)/scrinit.o: S := -s
+$(BUILD)/scrinit.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -K -@idxlong
+$(BUILD)/scrinit.o: OPTR := -r
+$(BUILD)/scrinit.o: OPTX := -x -a
+$(BUILD)/scrinit.o: ASFLAGS := -j -k -q -r $(AS_M)
+
+# The clipped rectangle fill -- a dozen committed modules call it.  Its two
+# 16-word edge-mask tables are the module's own data and match the image at
+# 0x352e4.  Three rows this module is the first to need: -@adoptld (-8's
+# adopt covers an indexed load), -@ldzmov (a zero load into a register
+# variable is move #0, which optimize -r's clr2mvi leaves alone) and
+# -@asgcc (-v must not swallow an assignment used as a condition).
+$(BUILD)/fillrec.o: S := -s
+$(BUILD)/fillrec.o: CP := -c
+$(BUILD)/fillrec.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -K -X -8 -Q -@adoptld -@ldzmov -@asgcc
+$(BUILD)/fillrec.o: OPTR := -r
+$(BUILD)/fillrec.o: OPTX := -x -a
+$(BUILD)/fillrec.o: ASFLAGS := -j -k -q -r $(AS_M)
+
+# -@ptridx: p[i] indexes off the pointer's own register.  Four earlier
+# attempts at this function were inert because canon retypes the scaled
+# product to the pointer type before power2 makes it a shift, so ISINTIDX
+# fails -- and the statement is an ASSIGN in fe_assign, never a load.
+$(BUILD)/drwpat.o: S := -s
+$(BUILD)/drwpat.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -M -Z -K -@ptridx
+$(BUILD)/drwpat.o: OPTR := -r
+$(BUILD)/drwpat.o: OPTX := -x -a
+$(BUILD)/drwpat.o: ASFLAGS := -j -k -q -r $(AS_M)
+
+$(BUILD)/bltbcpy.o: S := -s
+$(BUILD)/bltbcpy.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -M -Z -P
+$(BUILD)/bltbcpy.o: OPTR := -r
+$(BUILD)/bltbcpy.o: OPTX := -x -a
+$(BUILD)/bltbcpy.o: ASFLAGS := -j -k -q -r $(AS_M)
+
+$(BUILD)/bltbmsk.o: S := -s
+$(BUILD)/bltbmsk.o: CP := -R
+$(BUILD)/bltbmsk.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -M -j -Z -P
+$(BUILD)/bltbmsk.o: OPTR := -r
+$(BUILD)/bltbmsk.o: OPTX := -x -a
+$(BUILD)/bltbmsk.o: ASFLAGS := -j -k -q -r $(AS_M)
+
 
 
 

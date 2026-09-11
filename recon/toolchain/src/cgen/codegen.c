@@ -1090,8 +1090,23 @@ PP(int reg;)								/* first available register */
 		 * copying across.  Only for a computed right side: a plain load is
 		 * a move.b with no widening, and adopting it adds one.
 		 */
-		if (eightflag && cookie == FOREFF
-			&& BINOP(tp->t_right->t_op)
+		/*
+		 * -@ptridx: an indexed load through a pointer is a computed right
+		 * side too -- the subscript has to be widened and scaled before the
+		 * element can be reached -- and the original builds it in the
+		 * destination register exactly as -8's arithmetic does.
+		 */
+		/*
+		 * -@adoptld widens -8's adopt to an indexed load, so
+		 * lmask = lftmask[x1 & 15] builds its subscript in the
+		 * destination register rather than d0.  The image has 53 indexed
+		 * loads whose index register is the destination and is not d0,
+		 * against 2 that index through d0 into another register.
+		 */
+		if (((eightflag && BINOP(tp->t_right->t_op))
+			 || (adoptldflag && tp->t_right->t_op == INDR)
+			 || (ptridxflag && idxptr(tp->t_right)))
+			&& cookie == FOREFF
 			&& tp->t_left->t_op == SYMBOL
 			&& tp->t_left->t_sc == REGISTER
 			&& ISDREG(tp->t_left->t_reg)
@@ -1616,8 +1631,16 @@ PP(struct tnode *tp;)
 		p = p->t_left;
 	if (p->t_op != ADD)
 		return 0;
-	return (LONGORPTR(p->t_left->t_type) && ISINTIDX(p->t_right))
-		|| (LONGORPTR(p->t_right->t_type) && ISINTIDX(p->t_left));
+	/*
+	 * -@ptridx: the subscript may also be the scaled product itself.  For a
+	 * frame array canon's widening still shows as an INT2L, but for a
+	 * pointer it retypes the whole MULT -- which power2 then turns into an
+	 * LSH -- so neither half of ISINTIDX can see a word index any more.
+	 */
+#define ISSCALEIDX(q)	(ISINTIDX(q) \
+						 || (ptridxflag && (ISWORDSHFT(q) || ISWORDMULT(q))))
+	return (LONGORPTR(p->t_left->t_type) && ISSCALEIDX(p->t_right))
+		|| (LONGORPTR(p->t_right->t_type) && ISSCALEIDX(p->t_left));
 }
 
 
@@ -1754,7 +1777,14 @@ PP(int reg;)
 		if (RELOP(op) && ltp->t_op == AUTOINC && rtp->t_op == AUTOINC && ltp->t_type == rtp->t_type)
 		{
 			outcmpm(tp);
-		} else if (vflag && !RELOP(op))
+		/*
+		 * -@asgcc: -v's "do not re-test a value just produced" also
+		 * swallowed an assignment used as a condition, giving
+		 * load/ext.w/store/branch.  Excluding ASSIGN restores the FORCC
+		 * route -- move.b _scrshow,d(fp) branching on the store's own
+		 * flags.  22 sites in the image do that; none shows -v's shape.
+		 */
+		} else if (vflag && !RELOP(op) && !(asgccflag && op == ASSIGN))
 		{
 			/*
 			 * -v: Origin's revision does not re-test a value it has

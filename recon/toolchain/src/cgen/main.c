@@ -105,9 +105,15 @@ short leaidxflag; /* -@leaidx: a member array keeps its own base lea */
 short leaaddflag; /* -@leaadd: the same, where the address itself is the value */
 short bopvhflag; /* -@bopvh: two hard operands stay in registers */
 short relvhflag; /* -@relvh: a hard right operand stays in a register */
+short adoptldflag; /* -@adoptld: -8's adopt covers an indexed load */
+short ldzmovflag; /* -@ldzmov: a zero load is move #0, not clr */
+short asgccflag; /* -@asgcc: an assignment as a condition keeps FORCC */
+short idxlongflag; /* -@idxlong: a long value stored into an indexed word */
+short helpvhflag; /* -@helpvh: the helper's hard word right operand first */
 short idxregflag; /* -@idxreg: an indexed base costs no data register */
 short idxstoreflag; /* -@idxstore: a folded indexed destination */
 short memarrflag; /* -@memarr: a pointer's array member is a base */
+short ptridxflag; /* -@ptridx: p[i] indexes off the pointer's own register */
 
 /*
  * Named flags.  The single-letter space is full: every one of the 62
@@ -130,9 +136,15 @@ static struct namedflag {
 	{ "leaadd", &leaaddflag },
 	{ "bopvh", &bopvhflag },
 	{ "relvh", &relvhflag },
+	{ "helpvh", &helpvhflag },
+	{ "idxlong", &idxlongflag },
+	{ "adoptld", &adoptldflag },
+	{ "ldzmov", &ldzmovflag },
+	{ "asgcc", &asgccflag },
 	{ "idxreg", &idxregflag },
 	{ "idxstore", &idxstoreflag },
 	{ "memarr", &memarrflag },
+	{ "ptridx", &ptridxflag },
 	{ NULL, NULL }
 };
 short relswap; /* bool: the last compare put the right operand in CR */

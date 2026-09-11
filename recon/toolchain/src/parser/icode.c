@@ -219,6 +219,8 @@ PP(int val;)
 #define DSW "\tcmp.l (R8)+,R0\n\tdbeq R1,L%d\n\tmove.l %d(R8),R8\n\tjmp (R8)\n"
 
 /* outswitch - output switch table info */
+short hasdeflt;					/* -j: the switch being emitted has a real default */
+
 VOID outswitch(P(int) ncases, P(int) deflab, P(struct swtch *) sp)
 PP(int ncases;)								/* number of cases in switch */
 PP(int deflab;)								/* default label */
@@ -264,7 +266,21 @@ PP(struct swtch *sp;)						/* switch table pointer */
 				oprintf("\tcmp #%d,R0\n", s->sw_value);
 			oprintf("\tbeq L%d\n", s->sw_label);
 		}
-		OUTGOTO(deflab);
+		/*
+		 * -j: a switch with an explicit default: jumps to it with jmp, not
+		 * bra.  doswitch leaves dlabel zero until the body is walked, so a
+		 * real default has already had its label emitted by the time we get
+		 * here and the reference is backward, while a switch without one
+		 * gets blabel, emitted after this and so forward.  That is exactly
+		 * the population the image shows: all 31 absolute jmp in the text
+		 * are backward, and not one falls inside any of the 129 located
+		 * byte-identical modules -- which is what we would expect if every
+		 * module carrying a real default had failed to match until now.
+		 */
+		if (jmpdeflt && hasdeflt)
+			oprintf("\tjmp L%d\n", deflab);
+		else
+			OUTGOTO(deflab);
 	} else if (vdif > 0 && vdif <= ncases * 3)
 	{
 		/* jump switch, uses value in R0 to index into table of labels */

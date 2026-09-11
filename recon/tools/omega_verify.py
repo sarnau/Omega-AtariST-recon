@@ -26,12 +26,17 @@ import pathlib, struct, sys
 # for a sharper reason: it and wrtsim are different functions whose only
 # difference -- Fread against Fwrite -- is the very word the mask ignores, so
 # each matches at all three of 0x1e130, 0x24f8c and 0x2c9c8.  Only a
-# disassembly of the call target tells them apart.  Nothing here
+# disassembly of the call target tells them apart.  prnclos is the same trap
+# once more, and cheaper to fall into: it is twenty bytes of link, two jsr,
+# unlk, rts, so it matches any function of that shape -- 0x15d1a is a
+# different routine calling 0x15d2e and 0x2ae5c where prnclos calls 0x23ef0
+# and 0x2fcc0.  Nothing here
 # weakens the check -- the pinned address must still be one of the matches.
-PINNED = {"wrtsim": 0x2c9c8, "wrtdsn": 0x2c822, "rdsim": 0x24f8c}
+PINNED = {"wrtsim": 0x2c9c8, "wrtdsn": 0x2c822, "rdsim": 0x24f8c,
+          "prnclos": 0x23edc}
 
 # Modules known to be in OMEGA.PRG, and how much of it they account for.
-BASELINE_BYTES = 33600       # crunts1.s (116) and cmd2.c (104), both shared with
+BASELINE_BYTES = 36896       # crunts1.s (116) and cmd2.c (104), both shared with
                             # COMMAND.PRG, plus gemdos.c (610), fileio.c (648),
                             # string.c (372), strsearch.c (184), parse.c (730),
                             # doprint.c (1670), minmax.c (138), mem.c (258),
@@ -98,7 +103,16 @@ BASELINE_BYTES = 33600       # crunts1.s (116) and cmd2.c (104), both shared wit
                             # skip.c (32), prhead.c (80), prtline.c (48),
                             # dskpop.c (98), dskadd.c (238), dksplit.c (234),
                             # dskcurr.c (36), setdrv.c (102), dirscan.c (244),
-                            # dskok.c (140), dsknum.c (14) and rdsim.c (40).
+                            # dskok.c (140), dsknum.c (14) and rdsim.c (40),
+                            # plus the panel/printer group msgwait.c (68),
+                            # msgbox6.c (236), bigwait.c (76),
+                            # prnask.c (308), drawbox.c (144),
+                            # prnopen.c (52) and prnclos.c (20), the slider
+                            # drag slddrag.c (856), and four screen
+                            # primitives earlier rounds stepped past --
+                            # scrinit.c (368), fillrec.c (734),
+                            # drwpat.c (136), bltbcpy.c (134) and
+                            # bltbmsk.c (164).
                             # Note copyprot has no link frames, so it adds
                             # bytes but no functions to the count below
 

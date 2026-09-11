@@ -75,6 +75,7 @@ struct symbol *tdp; 			/* points to typedef prototype */
 short localsize;				/* length of local variables */
 short cflag;					/* -c: a char local takes one byte, not two */
 short zflag;					/* -Z: the zero case of a switch chain compares */
+short jmpdeflt;					/* -j: a real default is reached with jmp */
 short tflag2;					/* -T: Origin's word-offset jump table */
 short rflag;					/* -R: a fourth register pointer reaches a2 */
 char swfunc[SSIZE];				/* the function outswitch is inside */
@@ -283,7 +284,11 @@ PP(char **argv;)							/* argument pointers */
 				cflag++;				/* of frame, not a rounded two */
 				continue;
 
-			case 'Z':					/* the zero case of a switch chain */
+			case 'j':
+			jmpdeflt++;
+			break;
+
+		case 'Z':					/* the zero case of a switch chain */
 				zflag++;				/* compares like the rest, it is not */
 				continue;				/* a tst */
 

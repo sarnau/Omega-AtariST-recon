@@ -124,7 +124,7 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 	register struct tnode *p;
 	register short i, sreg, flag, subtrees, scookie;
 	struct tnode *xcp, *xbp, *xip;
-	short xcoff, xxr, xar, xdone;
+	short xcoff, xxr, xar, xdone, xptr;
 	short xtgt;							/* where an S_INDR sub-tree is compiled */
 	register const char *macro;
 
@@ -150,7 +150,7 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 	if (skp->sk_def == ct_relmove)
 		relswap = 1;
 	i2f = extf = 0;
-	xcoff = xxr = xar = xdone = 0;
+	xcoff = xxr = xar = xdone = xptr = 0;
 	xcp = xbp = xip = 0;
 	rcore = NULL;
 	rtp = ltp = oltp = tp->t_left;
@@ -462,6 +462,7 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 					arc = reg;
 				arcount++;
 				if (skp->sk_def == ct_asgidx || skp->sk_def == ct_asgstor
+					|| skp->sk_def == ct_asgcalll
 					|| skp->sk_def == ct_bopidx
 					|| skp->sk_def == ct_loadidx
 					|| skp->sk_def == ct_eqidx || skp->sk_def == ct_asgcall
@@ -488,7 +489,25 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 					 * -@leaadd: a member array's subscript stays a long and
 					 * indexes with the long -- clr.b 12(a0,d0.l) at 0x249aa.
 					 */
-					if (leaaddflag && xip->t_op == CINT)
+					/*
+					 * -@ptridx: p[i] with p a register pointer.  The base
+					 * is the register the pointer already lives in, so no
+					 * address has to be worked out at all, and the
+					 * subscript keeps canon's widening: it is extended and
+					 * then scaled long, and the mode is d(An,Dn.l).  The
+					 * one site is move.w 0(a5,d5.l),d5 at 0x2a346, the
+					 * image's only long index that is not a0/d0.
+					 */
+					xptr = ptridxflag && indexreg(xbp);
+					if (xptr)
+					{
+						if ((xip->t_op == LSH || xip->t_op == MULT)
+							&& LONGORPTR(xip->t_type)
+							&& ISWORDIDX(xip->t_left))
+							xip->t_left = tnalloc(INT2L, LONG, 0, 0,
+												  xip->t_left,
+												  (struct tnode *) 0);
+					} else if (leaaddflag && xip->t_op == CINT)
 					{
 						xip->t_lvalue = (int32_t) xip->t_value;
 						xip->t_op = CLONG;
@@ -511,7 +530,10 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 					 * register.  It must be tried before ISARRBASE, whose
 					 * -@memarr arm renders the same node the other way.
 					 */
-					if (leaaddflag && xbp->t_op == ADD
+					if (xptr)
+					{
+						xar = xbp->t_reg;
+					} else if (leaaddflag && xbp->t_op == ADD
 						&& xbp->t_right->t_op == CINT)
 					{
 						xar = codegen(xbp->t_left, FORREG, AREG(0));
@@ -547,10 +569,10 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 					 */
 					if (c == RIGHT)
 						rtp = xnalloc(rtp->t_type, xar, (int32_t) xcoff, xxr,
-									  leaaddflag ? LONG : INT);
+									  (xptr || leaaddflag) ? LONG : INT);
 					else
 						ltp = xnalloc(ltp->t_type, xar, (int32_t) xcoff, xxr,
-									  leaaddflag ? LONG : INT);
+									  (xptr || leaaddflag) ? LONG : INT);
 					xdone = 1;
 				}
 #ifdef DEBUG
@@ -1115,6 +1137,11 @@ PP(int reg;)								/* register to use */
 						   pushes the ext.w past both operators */
 		if (skp->sk_def == ct_bopindr && !sixflag)
 			continue;			/* the folded indirect member */
+		if (skp->sk_def == ct_helpwv
+			&& !(helpvhflag && zeroflag && zflag && bop
+				 && !ADDRESSABLE(rtp)))
+			continue;			/* -@helpvh: the word right operand has code
+						   of its own, so it goes into NR first */
 		if ((skp->sk_def == ct_helpwm || skp->sk_def == ct_helpwd)
 			&& !(zeroflag && zflag))
 			continue;			/* the helper's word right operand, and only
@@ -1132,13 +1159,20 @@ PP(int reg;)								/* register to use */
 		if (skp->sk_def == ct_clridx
 			&& !(pflag && (idxframe(ltp) || idxptr(ltp))))
 			continue;			/* an indexed destination for a clear */
+		if (skp->sk_def == ct_ldzmov && !ldzmovflag)
+			continue;			/* -@ldzmov: the move #0 zero load */
+		if (skp->sk_def == ct_asgcalll
+			&& !(idxlongflag && pflag && idxframe(ltp)))
+			continue;			/* -@idxlong: the long-typed indexed store */
 		if (skp->sk_def == ct_asgstor
 			&& !(idxstoreflag && pflag && idxframe(ltp)))
 			continue;			/* -@idxstore: the folded destination */
 		if (skp->sk_def == ct_asgidx && !(pflag && idxframe(ltp)))
 			continue;			/* only an indexed frame destination */
 		if (skp->sk_def == ct_loadidx &&
-			!(pflag && idxframe(ltp) && BASETYPE(ltp->t_type) != CHAR))
+			!(pflag && (idxframe(ltp)
+						|| (ptridxflag && idxptr(ltp)))
+			  && BASETYPE(ltp->t_type) != CHAR))
 			continue;			/* and only where ct14d's clr is redundant */
 #ifdef DEBUG
 		if (mflag > 1)
