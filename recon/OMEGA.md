@@ -3890,11 +3890,53 @@ and they converge on three:
   that fit a byte are word-wide in the original at 259 sites, and two
   independent scans agree on the specimen at `0x26aba`, where one `switch` holds
   word branches at displacements 22 and 24 alongside short ones at 12 and 14.
-  One offshoot is concrete and testable: all seven backward word-branches in the
-  image that would fit a byte sit at exactly -128, so Origin's range test
-  excluded -128 where `as68`'s `ival.l >= -128` includes it.
+  One offshoot was concrete and testable, and is now settled -- see below.
 - **The switch default is `jmp`, not `bra`.**  `parser.h`'s `OUTGOTO` is
   unconditional and `icode.c` uses it for `deflab`.
 - **A `long op int` helper call**, now solved as `-0` but only after the rows
   were put in `fr_ldiv` rather than `fr_div`: `ldiv` dispatches through the
   former, and a row in the latter is simply never reached.
+
+
+### The -128 boundary, settled
+
+The backward half of the branch-width problem turned out to be one comparison.
+
+`as68`'s shortening pass in `pass1a.c` asks `ival.l >= -128 && ival.l <= 127`.
+Origin's revision used the open bound: it would not shorten a backward branch
+whose displacement is exactly -128, though the encoding reaches it.
+
+The image says so without ambiguity.  Over OMEGA.PRG's 199568 bytes there are
+866 short backward branches and the most negative is **-126**; there are seven
+backward branches encoded as words whose displacement would have fitted a byte,
+and **every one of them is at exactly -128**, with no other backward
+displacement where a word branch would have fitted.  (-127 cannot occur:
+branch displacements are even.)  The counter-check is the decisive half --
+zero short backward branches at -128 anywhere in the image.
+
+    disp   -128   -127   -126   -124   -122 ...
+    short     0      0      8      4      7
+    word      7      -      0      0      0
+
+All seven sit below `0x2f3e0`, so this is the game code's assembler.  The
+library cluster has no branch at that displacement either way and so says
+nothing, and `bsr` gives no evidence either -- seven short backward, none at
+-128, and no word-encoded one that would have fitted -- so the `jsr` arm is
+left alone.
+
+The flag is `as68 -m`, and it joins `-j`, `-q` and `-k` as a revision flag that
+`compare` clears.  No module registered so far has such a branch, so it is
+inert today -- verified rather than assumed: all 104 objects build
+byte-identical with it on.
+
+This does not touch the forward half, which is the larger part: 282 forward
+branches that fit a byte are word-encoded, and no displacement bound explains
+them, since short forward branches exist at every displacement up to 126.
+
+Rebuilding `as68` cleanly on this host for the first time turned up the same
+trap the parser had: `make` had been linking objects built elsewhere, and a
+fresh build failed on `close()`, which the `mktemp` shim at `main.c:25` needs.
+`<unistd.h>` cannot simply be included -- it declares a `getmode` that clashes
+with as68's own -- so the one function is declared where the shim is.  The
+rebuilt assembler produces byte-identical output for all 104 objects, which is
+the check that matters: the stale objects were not hiding a difference.

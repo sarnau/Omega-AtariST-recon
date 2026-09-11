@@ -50,6 +50,18 @@ AS_Q = -q
 # it into the nop the original has at the head of _Load's loop.  Stock as68
 # deletes such a branch outright.
 AS_K = -k
+# -m keeps a backward branch whose displacement is exactly -128 word-sized.
+# Origin's revision would not shorten one, though the encoding reaches it: of
+# OMEGA.PRG's 866 short backward branches the most negative is -126, and every
+# one of the seven backward branches at -128 is word-encoded, with no other
+# backward displacement where a word branch would have fitted a byte.  (-127
+# cannot occur -- displacements are even.)  All seven sit below 0x2f3e0, so
+# this is the game code's assembler; the library cluster has no branch at that
+# displacement either way and so says nothing.  bsr likewise gives no evidence,
+# and the jsr arm is left alone.  No module registered so far has such a
+# branch, so the flag is inert today -- verified, not assumed: every one of the
+# 104 objects builds byte-identical with it on.
+AS_M = -m
 ifdef EMULATED
   CC = cd $(HATARI_MCP) && ASFLAGS="$(ASFLAGS)" CFLAGS="$(CFLAGS)" \
        CGFLAGS="$(CGFLAGS)" \
@@ -240,106 +252,106 @@ $(BUILD)/pascnum.o: S := -s
 $(BUILD)/pascnum.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
 $(BUILD)/pascnum.o: OPTR := -r
 $(BUILD)/pascnum.o: OPTX := -x -a
-$(BUILD)/pascnum.o: ASFLAGS := -j -k -q -r
+$(BUILD)/pascnum.o: ASFLAGS := -j -k -q -r $(AS_M)
 
 $(BUILD)/ptokniz.o: S := -s
 $(BUILD)/ptokniz.o: CP := -c
 $(BUILD)/ptokniz.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -M -S -O -R -I
 $(BUILD)/ptokniz.o: OPTR := -r
 $(BUILD)/ptokniz.o: OPTX := -x -a
-$(BUILD)/ptokniz.o: ASFLAGS := -j -k -q -r
+$(BUILD)/ptokniz.o: ASFLAGS := -j -k -q -r $(AS_M)
 
 $(BUILD)/plabela.o: S := -s
 $(BUILD)/plabela.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
 $(BUILD)/plabela.o: OPTR := -r
 $(BUILD)/plabela.o: OPTX := -x -a
-$(BUILD)/plabela.o: ASFLAGS := -j -k -q -r
+$(BUILD)/plabela.o: ASFLAGS := -j -k -q -r $(AS_M)
 
 $(BUILD)/pisvlab.o: S := -s
 $(BUILD)/pisvlab.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
 $(BUILD)/pisvlab.o: OPTR := -r
 $(BUILD)/pisvlab.o: OPTX := -x -a
-$(BUILD)/pisvlab.o: ASFLAGS := -j -k -q -r
+$(BUILD)/pisvlab.o: ASFLAGS := -j -k -q -r $(AS_M)
 
 $(BUILD)/pchklab.o: S := -s
 $(BUILD)/pchklab.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -M -S -O -R -I
 $(BUILD)/pchklab.o: OPTR := -r
 $(BUILD)/pchklab.o: OPTX := -x -a
-$(BUILD)/pchklab.o: ASFLAGS := -j -k -q -r
+$(BUILD)/pchklab.o: ASFLAGS := -j -k -q -r $(AS_M)
 
 $(BUILD)/dlgtone.o: S := -s
 $(BUILD)/dlgtone.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -K
 $(BUILD)/dlgtone.o: OPTR := -r
 $(BUILD)/dlgtone.o: OPTX := -x -a
-$(BUILD)/dlgtone.o: ASFLAGS := -j -k -q -r
+$(BUILD)/dlgtone.o: ASFLAGS := -j -k -q -r $(AS_M)
 
 $(BUILD)/cyberr.o: S := -s
 $(BUILD)/cyberr.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W
 $(BUILD)/cyberr.o: OPTR := -r
 $(BUILD)/cyberr.o: OPTX := -x -a
-$(BUILD)/cyberr.o: ASFLAGS := -j -k -q -r
+$(BUILD)/cyberr.o: ASFLAGS := -j -k -q -r $(AS_M)
 
 $(BUILD)/pcmdsrc.o: S := -s
 $(BUILD)/pcmdsrc.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
 $(BUILD)/pcmdsrc.o: OPTR := -r
 $(BUILD)/pcmdsrc.o: OPTX := -x -a
-$(BUILD)/pcmdsrc.o: ASFLAGS := -j -k -q -r
+$(BUILD)/pcmdsrc.o: ASFLAGS := -j -k -q -r $(AS_M)
 
 $(BUILD)/pvarset.o: S := -s
 $(BUILD)/pvarset.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
 $(BUILD)/pvarset.o: OPTR := -r
 $(BUILD)/pvarset.o: OPTX := -x -a
-$(BUILD)/pvarset.o: ASFLAGS := -j -k -q -r
+$(BUILD)/pvarset.o: ASFLAGS := -j -k -q -r $(AS_M)
 
 $(BUILD)/pcmdval.o: S := -s
 $(BUILD)/pcmdval.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
 $(BUILD)/pcmdval.o: OPTR := -r
 $(BUILD)/pcmdval.o: OPTX := -x -a
-$(BUILD)/pcmdval.o: ASFLAGS := -j -k -q -r
+$(BUILD)/pcmdval.o: ASFLAGS := -j -k -q -r $(AS_M)
 
 $(BUILD)/plabelb.o: S := -s
 $(BUILD)/plabelb.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
 $(BUILD)/plabelb.o: OPTR := -r
 $(BUILD)/plabelb.o: OPTX := -x -a
-$(BUILD)/plabelb.o: ASFLAGS := -j -k -q -r
+$(BUILD)/plabelb.o: ASFLAGS := -j -k -q -r $(AS_M)
 
 $(BUILD)/ptokinp.o: S := -s
 $(BUILD)/ptokinp.o: CP := -c
 $(BUILD)/ptokinp.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -M -S -O -R -I -Y
 $(BUILD)/ptokinp.o: OPTR := -r
 $(BUILD)/ptokinp.o: OPTX := -x -a
-$(BUILD)/ptokinp.o: ASFLAGS := -j -k -q -r
+$(BUILD)/ptokinp.o: ASFLAGS := -j -k -q -r $(AS_M)
 
 $(BUILD)/btxres.o: S := -s
 $(BUILD)/btxres.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W
 $(BUILD)/btxres.o: OPTR := -r
 $(BUILD)/btxres.o: OPTX := -x -a
-$(BUILD)/btxres.o: ASFLAGS := -j -k -q -r
+$(BUILD)/btxres.o: ASFLAGS := -j -k -q -r $(AS_M)
 
 $(BUILD)/parsinit.o: S := -s
 $(BUILD)/parsinit.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
 $(BUILD)/parsinit.o: OPTR := -r
 $(BUILD)/parsinit.o: OPTX := -x -a
-$(BUILD)/parsinit.o: ASFLAGS := -j -k -q -r
+$(BUILD)/parsinit.o: ASFLAGS := -j -k -q -r $(AS_M)
 
 $(BUILD)/txtres.o: S := -s
 $(BUILD)/txtres.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
 $(BUILD)/txtres.o: OPTR := -r
 $(BUILD)/txtres.o: OPTX := -x -a
-$(BUILD)/txtres.o: ASFLAGS := -j -k -q -r
+$(BUILD)/txtres.o: ASFLAGS := -j -k -q -r $(AS_M)
 
 $(BUILD)/fsdrive.o: S := -s
 $(BUILD)/fsdrive.o: CP := -c
 $(BUILD)/fsdrive.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -M -S -O -R
 $(BUILD)/fsdrive.o: OPTR := -r
 $(BUILD)/fsdrive.o: OPTX := -x -a
-$(BUILD)/fsdrive.o: ASFLAGS := -j -k -q -r
+$(BUILD)/fsdrive.o: ASFLAGS := -j -k -q -r $(AS_M)
 
 $(BUILD)/fsvalid.o: S := -s
 $(BUILD)/fsvalid.o: CG := -p -v -i -b -k -y -z -h -C -q -u -B -E -F -G -H -M -S -O -R -W
 $(BUILD)/fsvalid.o: OPTR := -r
 $(BUILD)/fsvalid.o: OPTX := -x -a
-$(BUILD)/fsvalid.o: ASFLAGS := -j -k -q -r
+$(BUILD)/fsvalid.o: ASFLAGS := -j -k -q -r $(AS_M)
 
 $(BUILD)/drvavail.o: S := -s
 $(BUILD)/drvavail.o: CG := -p -v -i -b -k -y -z -h -C -q -u -B -E -F -G -H -M -S -W
@@ -400,7 +412,7 @@ $(BUILD)/sndmute.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R 
 $(BUILD)/sndfrq.o:  CG := -p -v -i -b -k -y -z -h -C -B -E -F -G -H -S -O -R -I -P
 $(GRP4): OPTR := -r
 $(GRP4): OPTX := -x -a
-$(GRP4): ASFLAGS := -j -k -q -r
+$(GRP4): ASFLAGS := -j -k -q -r $(AS_M)
 
 # The mouse driver proper, at 0x2b4a6.  mousvec is the IKBD packet handler and
 # takes -c: its packet byte lives at -1, so link a6,#-2.  moudraw is the first
@@ -421,7 +433,7 @@ $(BUILD)/mourimg.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R 
 $(BUILD)/mouhide.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -K
 $(GRP3): OPTR := -r
 $(GRP3): OPTX := -x -a
-$(GRP3): ASFLAGS := -j -k -q -r
+$(GRP3): ASFLAGS := -j -k -q -r $(AS_M)
 
 # The mouse, keyboard and coordinate group at 0x2bb5e, still working down.
 # mouse needs -M for the reload after an in-place subq, and -J so an indirect
@@ -440,7 +452,7 @@ $(BUILD)/cprot.o:   CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R 
 $(BUILD)/svblvec.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -U -M
 $(GRP2): OPTR := -r
 $(GRP2): OPTX := -x -a
-$(GRP2): ASFLAGS := -j -k -q -r
+$(GRP2): ASFLAGS := -j -k -q -r $(AS_M)
 
 # The screen-clipping and design-file group at 0x2c290, working down from
 # 0x2c9c8.  setclip needs -X and drops -v: a word compare whose right operand
@@ -456,7 +468,7 @@ $(BUILD)/wrtdsn.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R 
 $(BUILD)/newsim.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W
 $(GRP1): OPTR := -r
 $(GRP1): OPTX := -x -a
-$(GRP1): ASFLAGS := -j -k -q -r
+$(GRP1): ASFLAGS := -j -k -q -r $(AS_M)
 
 # The .SIM save group at 0x2c9c8.  savesim is the module that needed -U: an
 # address that has to be added up is worked out in a data register and moved
@@ -469,7 +481,7 @@ $(BUILD)/savesim.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R 
 $(BUILD)/wrtsim.o $(BUILD)/gtclear.o $(BUILD)/cpyswap.o $(BUILD)/savesim.o: OPTR := -r
 $(BUILD)/wrtsim.o $(BUILD)/gtclear.o $(BUILD)/cpyswap.o $(BUILD)/savesim.o: OPTX := -x -a
 $(BUILD)/wrtsim.o $(BUILD)/gtclear.o $(BUILD)/cpyswap.o $(BUILD)/savesim.o: \
-	ASFLAGS := -j -k -q -r
+	ASFLAGS := -j -k -q -r $(AS_M)
 
 # The screen-page and geometry group at 0x29d5e, working down from gfxasm.s.
 # scrflip exchanges the two page pointers through Setscreen, scrcopy seeds the
@@ -491,7 +503,7 @@ $(GRP5): S := -s
 $(GRP5): CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
 $(GRP5): OPTR := -r
 $(GRP5): OPTX := -x -a
-$(GRP5): ASFLAGS := -j -k -q -r
+$(GRP5): ASFLAGS := -j -k -q -r $(AS_M)
 
 # The rectangle primitives at 0x2a1da, the C layer directly above gfxasm.s.
 # All three want -M for the ordered loop tails and -Z, the new c168 flag:
@@ -508,7 +520,7 @@ $(GRP6): CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -M -Z
 $(BUILD)/blkclr.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -M -u -Z
 $(GRP6): OPTR := -r
 $(GRP6): OPTX := -x -a
-$(GRP6): ASFLAGS := -j -k -q -r
+$(GRP6): ASFLAGS := -j -k -q -r $(AS_M)
 
 # The raster block move at 0x29904, the module the -R flag exists for: it
 # keeps four register pointers, so the shipped three-entry aregtab spills the
@@ -520,7 +532,7 @@ $(BUILD)/cpyrect.o: CP := -R
 $(BUILD)/cpyrect.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -M
 $(BUILD)/cpyrect.o: OPTR := -r
 $(BUILD)/cpyrect.o: OPTX := -x -a
-$(BUILD)/cpyrect.o: ASFLAGS := -j -k -q -r
+$(BUILD)/cpyrect.o: ASFLAGS := -j -k -q -r $(AS_M)
 
 # The drawing-address generator at 0x2a0e6, the module -n exists for.  It
 # folds a (y,x) pair and the current screen into drawadr, picking the row and
@@ -532,7 +544,7 @@ $(BUILD)/drwmove.o: S := -s
 $(BUILD)/drwmove.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -P -n
 $(BUILD)/drwmove.o: OPTR := -r
 $(BUILD)/drwmove.o: OPTX := -x -a
-$(BUILD)/drwmove.o: ASFLAGS := -j -k -q -r
+$(BUILD)/drwmove.o: ASFLAGS := -j -k -q -r $(AS_M)
 
 # The back-buffer flag and the palette entry loader at 0x29f0c.  scrback is
 # the module -1 exists for: it returns a BYTE global and the original has no
@@ -545,7 +557,7 @@ $(BUILD)/scrback.o: S := -s
 $(BUILD)/scrback.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -1
 $(BUILD)/scrback.o: OPTR := -r
 $(BUILD)/scrback.o: OPTX := -x -a
-$(BUILD)/scrback.o: ASFLAGS := -j -k -q -r
+$(BUILD)/scrback.o: ASFLAGS := -j -k -q -r $(AS_M)
 
 # The palette loader at 0x29f42, the module the ct_bopaddr guard and cteop05w
 # exist for.  Its stpal[i] subscript is i*2, which canon.c rewrites into a
@@ -580,7 +592,7 @@ $(BUILD)/rleplot.o: S := -s
 $(BUILD)/rleplot.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -M -x -2 -j -Z -P -3 -4
 $(BUILD)/rleplot.o: OPTR := -r
 $(BUILD)/rleplot.o: OPTX := -x -a
-$(BUILD)/rleplot.o: ASFLAGS := -j -k -q -r
+$(BUILD)/rleplot.o: ASFLAGS := -j -k -q -r $(AS_M)
 
 # The title and startup group at 0x283aa, the first modules below the
 # graphics layer.  sndload brings the seven combat effects into file groups
@@ -617,7 +629,7 @@ $(BUILD)/screxit.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R 
 $(BUILD)/vidinit.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -G -H -S -O -R -I
 $(GRP7): OPTR := -r
 $(GRP7): OPTX := -x -a
-$(GRP7): ASFLAGS := -j -k -q -r
+$(GRP7): ASFLAGS := -j -k -q -r $(AS_M)
 
 # The OMEGA.FON loader at 0x290c4.  The font is 128 glyphs of sixteen bytes,
 # read as 1536 then 512; fontext records whether the upper 32 were there, and
@@ -631,7 +643,7 @@ $(BUILD)/ldfont.o: S := -s
 $(BUILD)/ldfont.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -K -W -1
 $(BUILD)/ldfont.o: OPTR := -r
 $(BUILD)/ldfont.o: OPTX := -x -a
-$(BUILD)/ldfont.o: ASFLAGS := -j -k -q -r
+$(BUILD)/ldfont.o: ASFLAGS := -j -k -q -r $(AS_M)
 
 # The slider's press-and-hold tracker at 0x277fc, the first of the widget
 # family below the graphics layer.  Every part that repeats while the button
@@ -651,7 +663,7 @@ $(BUILD)/sldhit.o: CP := -c
 $(BUILD)/sldhit.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -N -1 -7
 $(BUILD)/sldhit.o: OPTR := -r
 $(BUILD)/sldhit.o: OPTX := -x -a
-$(BUILD)/sldhit.o: ASFLAGS := -j -k -q -r
+$(BUILD)/sldhit.o: ASFLAGS := -j -k -q -r $(AS_M)
 
 # One bit plane's and-mask and xor-value at 0x295c4, and the module -8 exists
 # for.  The glyph plotter draws a two-colour pattern a plane at a time; this
@@ -669,7 +681,7 @@ $(BUILD)/plnmask.o: S := -s
 $(BUILD)/plnmask.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -j -M -8
 $(BUILD)/plnmask.o: OPTR := -r
 $(BUILD)/plnmask.o: OPTX := -x -a
-$(BUILD)/plnmask.o: ASFLAGS := -j -k -q -r
+$(BUILD)/plnmask.o: ASFLAGS := -j -k -q -r $(AS_M)
 
 # -0: lmul and ldiv with a word right operand push the long left first
 # and take the -z slot return; -6 folds the indirect member.  No -E.
@@ -677,7 +689,7 @@ $(BUILD)/sldpos.o: S := -s
 $(BUILD)/sldpos.o: CG := -p -v -i -b -k -y -z -h -C -q -B -F -G -H -S -O -R -I -6 -0
 $(BUILD)/sldpos.o: OPTR := -r
 $(BUILD)/sldpos.o: OPTX := -x -a
-$(BUILD)/sldpos.o: ASFLAGS := -j -k -q -r
+$(BUILD)/sldpos.o: ASFLAGS := -j -k -q -r $(AS_M)
 
 # -6 for the indirect member folds, -K for the cmpi.  Not -q: the
 # right operand does not go first here.
@@ -685,13 +697,13 @@ $(BUILD)/slddraw.o: S := -s
 $(BUILD)/slddraw.o: CG := -p -v -i -b -k -y -z -h -C -B -E -F -G -H -S -O -R -I -6 -K
 $(BUILD)/slddraw.o: OPTR := -r
 $(BUILD)/slddraw.o: OPTX := -x -a
-$(BUILD)/slddraw.o: ASFLAGS := -j -k -q -r
+$(BUILD)/slddraw.o: ASFLAGS := -j -k -q -r $(AS_M)
 
 $(BUILD)/sldset.o: S := -s
 $(BUILD)/sldset.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -J -Q
 $(BUILD)/sldset.o: OPTR := -r
 $(BUILD)/sldset.o: OPTX := -x -a
-$(BUILD)/sldset.o: ASFLAGS := -j -k -q -r
+$(BUILD)/sldset.o: ASFLAGS := -j -k -q -r $(AS_M)
 
 # -9 lets the static's address fold with the constant when the result
 # is an index base; -Q pushes the ?: once; -K gives the cmpi.  Not -q.
@@ -699,19 +711,19 @@ $(BUILD)/splanim.o: S := -s
 $(BUILD)/splanim.o: CG := -p -v -i -b -k -y -z -h -C -B -E -F -G -H -S -O -R -I -9 -Q -K
 $(BUILD)/splanim.o: OPTR := -r
 $(BUILD)/splanim.o: OPTX := -x -a
-$(BUILD)/splanim.o: ASFLAGS := -j -k -q -r
+$(BUILD)/splanim.o: ASFLAGS := -j -k -q -r $(AS_M)
 
 $(BUILD)/cntteam.o: S := -s
 $(BUILD)/cntteam.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
 $(BUILD)/cntteam.o: OPTR := -r
 $(BUILD)/cntteam.o: OPTX := -x -a
-$(BUILD)/cntteam.o: ASFLAGS := -j -k -q -r
+$(BUILD)/cntteam.o: ASFLAGS := -j -k -q -r $(AS_M)
 
 $(BUILD)/selupd.o: S := -s
 $(BUILD)/selupd.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -K -M -Q
 $(BUILD)/selupd.o: OPTR := -r
 $(BUILD)/selupd.o: OPTX := -x -a
-$(BUILD)/selupd.o: ASFLAGS := -j -k -q -r
+$(BUILD)/selupd.o: ASFLAGS := -j -k -q -r $(AS_M)
 
 # -@cmpidx compares an indexed element in place.  as68 without -r: the
 # break at 0x26bc4 only stays word if the shortening pass runs once.
@@ -728,7 +740,7 @@ $(BUILD)/teamsel.o: S := -s
 $(BUILD)/teamsel.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -@pea
 $(BUILD)/teamsel.o: OPTR := -r
 $(BUILD)/teamsel.o: OPTX := -x -a
-$(BUILD)/teamsel.o: ASFLAGS := -j -k -q -r
+$(BUILD)/teamsel.o: ASFLAGS := -j -k -q -r $(AS_M)
 
 
 $(BUILD)/sndplay2.o: ASFLAGS :=
@@ -781,7 +793,7 @@ omega: $(OMEGA_OBJS)
 # compare test two different compilers.
 # Sections where the two toolchains are expected to disagree.  Nothing, now:
 # the objects are identical.  Any entry appearing here again is a regression.
-KITREV := S= CG= OPTR= OPTX= CFLAGS= CGFLAGS=-w OPTFLAGS= AS_J= AS_Q= AS_K=
+KITREV := S= CG= OPTR= OPTX= CFLAGS= CGFLAGS=-w OPTFLAGS= AS_J= AS_Q= AS_K= AS_M=
 
 KNOWN_crunts1 :=
 KNOWN_cmd1    :=

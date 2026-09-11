@@ -157,7 +157,8 @@ short pass1a(NOTHING)
 					ival.l -= loctr + 2L;
 					if (astrace)
 						fprintf(stderr, " disp=%ld%s", (long) ival.l,
-								(ival.l >= -128 && ival.l <= 127)
+								(ival.l >= (no128br ? -127 : -128)
+								 && ival.l <= 127)
 								? " FITS" : " too far");
 					if (format == 9)
 					{
@@ -171,7 +172,8 @@ short pass1a(NOTHING)
 							continue;
 						}
 						stbuf[2].itop.ptrw2 = bsrptr;	/* chng to bsr */
-					} else if (ival.l >= -128 && ival.l <= 127)
+					} else if (ival.l >= (no128br ? -127 : -128)
+							   && ival.l <= 127)
 					{
 						if (ival.l == 2 && !keepnextbr)
 							i = 4;		/* branch to next instr - delete */

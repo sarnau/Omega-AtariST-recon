@@ -22,6 +22,13 @@
 
 #ifndef __ALCYON__
 int mkstemp(char *template);
+/*
+ * close() comes from <unistd.h>, but that header also declares a getmode()
+ * that clashes with as68's own, so the one function this shim needs is
+ * declared here instead.
+ */
+extern int close(P(int) fd);
+
 #define mktemp(f) close(mkstemp(f))
 #endif
 
@@ -113,6 +120,18 @@ short didorg;
 short nojsropt;					/* -j: keep jsr, do not make it bsr */
 short brloop;					/* -r: iterate the branch-shortening pass */
 short keepnextbr;				/* -k: nop a branch to the next instruction */
+/*
+ * -m: Origin's revision would not shorten a backward branch whose
+ * displacement is exactly -128, though the encoding reaches it.  Over
+ * OMEGA.PRG's 199568 bytes there are 866 short backward branches and the most
+ * negative is -126; every one of the seven backward branches at -128 is
+ * word-encoded, and there is no other backward displacement where a word
+ * branch would have fitted a byte.  (-127 cannot occur: displacements are
+ * even.)  bsr gives no evidence either way -- seven short backward, none at
+ * -128, and no word-encoded one that would have fitted -- so the jsr arm is
+ * left alone.
+ */
+short no128br;
 short nomoveq;					/* -q: keep move #n, do not make it moveq */
 short shortadr;         /* short addresses if set */
 short m68010;           /* 68010 code */
@@ -1169,6 +1188,11 @@ PP(char **argv;)
 		case 'Q':						/* keep move #n, do not make it moveq */
 		case 'q':
 			nomoveq++;
+			break;
+
+		case 'M':						/* a backward branch at exactly -128 */
+		case 'm':						/* stays word */
+			no128br++;
 			break;
 
 		case 'K':						/* shorten a branch to the next instr */
