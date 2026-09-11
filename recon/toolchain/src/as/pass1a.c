@@ -173,7 +173,8 @@ short pass1a(NOTHING)
 						}
 						stbuf[2].itop.ptrw2 = bsrptr;	/* chng to bsr */
 					} else if (ival.l >= (no128br ? -127 : -128)
-							   && ival.l <= 127)
+							   && ival.l <= (shortmeas && ival.l > 0
+											 ? 129 : 127))
 					{
 						if (ival.l == 2 && !keepnextbr)
 							i = 4;		/* branch to next instr - delete */

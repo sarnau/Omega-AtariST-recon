@@ -248,6 +248,32 @@ PP(int reg;)								/* register to load */
 			stacksize++;
 			return reg;
 		}
+		/*
+		 * -@peaptr: the same pea, off a pointer variable rather than an
+		 * address.  canon cancels the ADDR against the INDR, so the left
+		 * arrives as a bare SYMBOL with REGOFF storage -- the pointer's
+		 * value -- and falls past every arm above to the generic ADD.
+		 * The image splits cleanly: `moveal d(fp),An' followed by
+		 * `pea off(An)' stands at 15 sites, every one inside
+		 * 0x1e280..0x24b44, while the unfolded movel/addq/movel stands at
+		 * 11, five elsewhere in the game code and six in the library.
+		 * 0x1e288 settles the key: in one call a frame array's address
+		 * plus 2 takes the unfolded form while a pointer variable plus 9
+		 * two instructions earlier takes the pea, so this must key on
+		 * SYMBOL/REGOFF and leave ADDR alone -- that is -V's territory.
+		 */
+		if (peaptrflag && off != 0 && rtp->t_op == SYMBOL
+			&& rtp->t_sc == REGOFF)
+		{
+			ar = codegen(rtp, FORREG, AREG(0));
+			ltp = snalloc(tp->t_type, AUTO, (int32_t) off, 0, 0);
+			ltp->t_reg = ar;
+			oprintf("pea ");
+			outaexpr(ltp, A_NOIMMED);
+			oputchar('\n');
+			stacksize++;
+			return reg;
+		}
 		if (off != 0 && rtp->t_op == ADD
 			&& (ISFRAMEADDR(rtp->t_left) || ISFRAMEADDR(rtp->t_right)))
 		{
@@ -270,6 +296,8 @@ PP(int reg;)								/* register to load */
 	}
 	if (tp->t_op == INDR || LOADABLE(tp))
 	{
+		short leabase = 0;
+
 		PUTEXPR((cflag > 1), "loadexpr", tp);
 		type = tp->t_type;
 		if (tp->t_op == INDR && (ltp = tp->t_left)->t_op == ADD)
@@ -277,8 +305,21 @@ PP(int reg;)								/* register to load */
 			rtp = ltp->t_right;
 			ltp = ltp->t_left;
 			off = 0;
-			if (rtp->t_op == CINT && ((off = rtp->t_value) < -128 || off > 127 || ltp->t_op != ADD))
+			if (rtp->t_op == CINT && ((off = rtp->t_value) < -128 || off > 127
+									  || ltp->t_op != ADD
+									  || (leaidxflag
+										  && ltp->t_right->t_op == CINT)))
 			{
+				/*
+				 * -@leaidx: p->member[k].  The member offset belongs to the
+				 * base, which reaches an address register with a lea of its
+				 * own, and the subscript is the displacement on top of it.
+				 * The image has this shape at 0x185e6, 0x18614, 0x18648 and
+				 * 0x24b74; a plain pointer subscript still folds, so the
+				 * rule is specifically that a member array keeps its base.
+				 */
+				leabase = (leaidxflag && ltp->t_op == ADD
+						   && ltp->t_right->t_op == CINT);
 				/*
 				 * -G: the newer cluster never folds a negative constant into a
 				 * d(An) displacement -- OMEGA.PRG has 1385 positive ones on an
@@ -294,7 +335,21 @@ PP(int reg;)								/* register to load */
 					off = 0;
 				}
 				tp = snalloc(type, AUTO, (int32_t) off, 0, 0);
-				if (indexreg(ltp))
+				if (leabase && !gsub)
+				{
+					int32_t kval = ltp->t_right->t_value;
+
+					r = codegen(ltp->t_left, FORREG,
+								(Bflag && !ISAREG(reg) && !a0live)
+								? AREG(0) : AREG(reg));
+					if (ISDREG(r))
+					{
+						outmovr(r, AREG(r), ltp);
+						r = AREG(r);
+					}
+					oprintf("lea %ld(R%d),R%d\n", (long) kval, r, r);
+					tp->t_reg = r;
+				} else if (indexreg(ltp))
 				{
 					tp->t_reg = ltp->t_reg;
 				} else
@@ -420,7 +475,16 @@ PP(int reg;)								/* register to load */
 				 */
 				if (atp && !(idxregflag && dxreg))
 					nr++;
-				if (xtp && (xtp->t_op != ADDR || lflag))
+				/*
+				 * Nor does the index, under dxreg: it is compiled into
+				 * DREG(reg) itself, not into a register beyond it, so the
+				 * highest data register this form uses is reg.  Counting it
+				 * cost the indexed form at d2 exactly as counting the base
+				 * cost it at d1 -- the original indexes with d2 at four
+				 * sites in lstdraw alone.
+				 */
+				if (xtp && (xtp->t_op != ADDR || lflag)
+					&& !(idxregflag && dxreg))
 					nr++;
 				if (DREG(nr + reg) <= HICREG)
 				{

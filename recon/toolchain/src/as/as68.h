@@ -357,7 +357,8 @@ extern char *sfname;				/* Source filename */
 extern short didorg;
 extern short nojsropt;
 extern short keepnextbr;
-extern short no128br;			/* -m: a backward branch at -128 stays word */
+extern short no128br;
+extern short shortmeas;			/* -g: a forward branch is measured shortened */			/* -m: a backward branch at -128 stays word */
 extern short nomoveq;
 extern short shortadr;         /* short addresses if set */
 extern short m68010;           /* 68010 code */

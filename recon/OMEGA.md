@@ -3940,3 +3940,104 @@ fresh build failed on `close()`, which the `mktemp` shim at `main.c:25` needs.
 with as68's own -- so the one function is declared where the shim is.  The
 rebuilt assembler produces byte-identical output for all 104 objects, which is
 the check that matters: the stale objects were not hiding a difference.
+
+## The sim setup screen, and what sixteen readings of one screen cost
+
+`0x24b40` to `0x25d52` is the simulation setup screen -- the sibling of the
+roster screen above it -- plus two accessors of the file selector's disk block
+that sit just below.  Sixteen functions were reconstructed against it and
+thirteen came out byte-identical, 3476 bytes:
+
+	simset  994   simclik 854   simdraw 556   fixmenu 224   deltank 176
+	simscrl 152   lsttitl 142   loadsim 110   setcat  104   numtnk   58
+	dirpath  44   tkslmax  38   dskdrv   24
+
+	31428 of 199568 text bytes (15.75%), 250 of 1037 functions
+
+Six more codegen behaviours and a second assembler one came out of it.
+`-@peaptr` is `pea d(An)` off a pointer *variable* rather than an address:
+`0x1e288` decides the key, because in one call a frame array's address plus 2
+takes the unfolded form while a pointer variable plus 9 two instructions
+earlier takes the `pea`, so the rule is `SYMBOL`/`REGOFF` and must leave `ADDR`
+alone.  `-@leaidx` keeps a member array's own base `lea` (`0x185e6`,
+`0x18614`, `0x18648`, `0x24b74`); a plain pointer subscript still folds.
+`-@bopidx` lets an indexed element be a binop's memory operand.  `-@relvh`
+keeps a call-with-arithmetic right operand in a register instead of stacking
+the left across the call.  `-@idxstore` grew four `fe_eqop` arms, and that one
+is not cosmetic: without them stock `c168` emits a `move.w` into an address
+register, which `as68` rejects outright.
+
+### Two of our own rules were wrong
+
+`ct_bopaddr` required `-q`.  But `-q` also enables `ct_bopright`'s
+constant-left arm, which is unconditional, and that flips `8057 + i * 4` to
+evaluate the shift first where the original loads the constant.  A module
+needing both rules could not have them.  `-q` was incidental to the modules
+`ct_bopaddr` was derived from, and dropping it from the gate costs nothing
+measurable.
+
+`-@idxreg` was still charging for one register too many.  Its first version
+stopped counting the base under `dxreg`; but the index is compiled into
+`DREG(reg)` itself, not a register beyond it, so it should not be counted
+either.  With `HICREG` at 2 that is the difference between the indexed form
+surviving at `d1` and surviving at `d2`, and the original indexes with `d2`
+freely.
+
+### as68 -g: the second assembler difference
+
+`pass1a` decides a branch's form from the displacement it has *while still
+word-sized*.  A forward branch whose final displacement would be 126 therefore
+measures 128, one over the bound, and stays word for ever -- no number of `-r`
+iterations lowers it, because the two bytes in question are the branch's own.
+The image is unambiguous: the largest short forward displacement anywhere is
+**126**, with four sites at exactly that and none above, which is precisely the
+set our assembler could not produce.  Forward only; a backward branch's own
+shrinkage does not move its target.
+
+### The forward branch widths, after four hypotheses
+
+Still open, but three readings are now dead and the fourth is measured.
+
+- **A displacement threshold** is refuted by `simmenu`: four `break`s to the
+  *same label in the same switch*, word at displacements 112 and 54, short at
+  42 and 38.
+- **Labels crossed** looked convincing on `simmenu` -- the word ones cross 8
+  and 5, the short ones 1 each -- and is refuted by the committed modules,
+  where 58 short forward branches cross two or more labels, one crossing 13.
+  Label count tracks distance, which is why it fit one function.
+- **Accumulated reduction within a module** was proposed from `simbar` and
+  `selbar`, whose splits sit between pass-1 displacements 24 and 26; its own
+  author supplied the counter-evidence, five committed modules with no
+  word-but-fits branch at all.
+- **Recency rank** is the first that survives its own region.  Rank a forward
+  branch by how many later-created forward references are still pending when
+  its target is reached.  In `0x24000..0x2a800` every one of the 511 fitting
+  branches at rank 0 or 1 is short, and every one of the 31 fitting-but-word
+  branches has rank >= 2.  Whole-image there are 52 counterexamples, all of
+  them outside that range and plausibly linear-disassembly desync on data,
+  which has not been checked.  It is necessary, not sufficient: rank >= 2 is
+  mixed, 340 short against 81 word.  So it cannot yet be implemented.
+
+Four modules -- `simbar` (84), `simbutn` (218), `simmenu` (248) and `setname`
+(282) -- are instruction-for-instruction identical and wait only on this.
+
+### Naming, when sixteen readings meet
+
+Byte-identity is blind to names, so the reconciliation rules are about
+consistency: a name the binary's own strings attest beats a coined one, a
+committed name beats a new reading, and otherwise the reconstruction that
+produced the function names it.  Two cases were not cosmetic.
+
+`0x38f94` and `0x38f9d` are **two adjacent symbols, not one array**.  Three
+readings disagreed; `deltank` settles it, because a deletion shifts one against
+the other and that only works if both are real symbols.  Written as a single
+table, every `0x38f9d` site needs `arr[i+1]`, which costs an `addq` in front of
+the `muls #9`.  That in turn removed a flag: `numtnk` had been reaching the
+second symbol as `&tanknam[1]` with `-9`, and needs no flag at all once the
+symbol is named.
+
+The other was a mechanism, not a name.  `fixmenu` first closed with `-@extl` --
+a flag, a guard suppressing the `CONVOP` strip, and a duplicate skeleton row.
+`simdraw` showed the whole thing is one line: `EXLR` in `ctrelzc`, which widens
+the left operand to the comparison's width and emits nothing unless that width
+is long.  `-@extl` was deleted rather than left standing beside it.

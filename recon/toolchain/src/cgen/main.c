@@ -99,6 +99,10 @@ short zeroflag; /* bool: -0, the long helper takes a word right operand */
 short eflag; /* -@pea: pea d(An) off a static base */
 short cmpidxflag; /* -@cmpidx: an indexed compare operand folds in */
 short rightflag; /* -@right: a hard right operand is evaluated first */
+short bopidxflag; /* -@bopidx: an indexed element folds into a binop */
+short peaptrflag; /* -@peaptr: pea d(An) off a pointer variable */
+short leaidxflag; /* -@leaidx: a member array keeps its own base lea */
+short relvhflag; /* -@relvh: a hard right operand stays in a register */
 short idxregflag; /* -@idxreg: an indexed base costs no data register */
 short idxstoreflag; /* -@idxstore: a folded indexed destination */
 
@@ -117,6 +121,10 @@ static struct namedflag {
 	{ "pea", &eflag },
 	{ "cmpidx", &cmpidxflag },
 	{ "right", &rightflag },
+	{ "bopidx", &bopidxflag },
+	{ "peaptr", &peaptrflag },
+	{ "leaidx", &leaidxflag },
+	{ "relvh", &relvhflag },
 	{ "idxreg", &idxregflag },
 	{ "idxstore", &idxstoreflag },
 	{ NULL, NULL }

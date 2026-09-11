@@ -1021,6 +1021,24 @@ static char const ctbop02i[] = {
 const char *const ct_bopindr = ctbop02i;
 
 /*
+ * -@bopidx: the same fold where the indirect operand is an indexed array
+ * element.  ctbop02i renders ROFFSET(CAR) by hand and so has nowhere to put
+ * an index register, which is why `x + t[i].m' comes out as a load into a
+ * temporary and then an add.  RADDR renders the INDEXED node smatch builds,
+ * giving the original's single `add.w d(An,Dn.w),Dm'.
+ */
+static char const ctbop02x[] = {
+	LEFT, 0,
+	RIGHT, S_INDR | S_NEXT,
+	OP, TLEFT, ' ', RADDR, ',', CR, '\n',
+	0,
+	0,
+	0						/* distinct body: the linker must not merge these */
+};
+
+const char *const ct_bopidx = ctbop02x;
+
+/*
  * -j: a char register variable as the right operand of an arithmetic op is
  * promoted where it sits.  The stock path evaluates the operand as a
  * sub-tree, which copies it into a temporary and extends that; the original
@@ -1109,6 +1127,28 @@ static char const ctrel06v[] = {
 };
 
 const char *const ct_relright = ctrel06v;
+
+/*
+ * -@relvh: ctrel06v's body once more, for a word relational whose right
+ * operand is hard -- a call with arithmetic hung off it, which sucomp scores
+ * SU_VHARD.  Every ctrel06v row above stops at SU_EASY on the right, so such
+ * a compare falls past ctbop06c (left must be long), past ctbop06w (-X, left
+ * SU_ADDR and right a bare call) and onto ctbop09, which stacks the left
+ * operand across the call.  The -X comment already records this hole for the
+ * bare-call case; this is its call-plus-arithmetic twin.
+ */
+static char const ctrel06vh[] = {
+	RIGHT, S_NEXT | S_CVT,
+	LEFT, 0,
+	EXLR,
+	EXRLN,
+	OP, TEITHER, ' ', NR, ',', CR, '\n',
+	0,
+	0,
+	0
+};
+
+const char *const ct_relvh = ctrel06vh;
 
 /*
  * -q with two hard operands.  ctbop07 pushes the right operand and adds it
@@ -1369,6 +1409,7 @@ static struct skeleton const fr_add[] = {
 	{ SU_ANY | T_ANY, SU_EASY | T_LONG, ctbop06v },
 	{ SU_ANY | T_LONG, SU_EASY | T_ANY, ctbop06v },
 	{ SU_ANY | T_LONG, SU_EASY | T_LONG, ctbop06v },
+	{ SU_ANY | T_ANY, SU_EASY | T_INT | T_INDR, ctbop02x },
 	{ SU_ANY | T_ANY, SU_EASY | T_ANY, ctbop06x },
 	{ SU_ANY | T_ANY, SU_EASY | T_LONG, ctbop06x },
 	{ SU_ANY | T_LONG, SU_EASY | T_ANY, ctbop06x },
@@ -2226,6 +2267,20 @@ static struct skeleton const fe_eqop[] = {
 	{ SU_ANY | T_LONG, SU_ZERO | T_ANY, ctasg09 },
 	{ SU_ADDR | T_ANY, SU_CONST | T_INT, ctasg09 },
 	{ SU_ADDR | T_LONG, SU_CONST | T_INT, ctasg09 },
+	/*
+	 * -@idxstore reaches a compound assignment too.  ctasg19 below renders
+	 * LOFFSET(CAR) by hand and cannot carry an index register, so an
+	 * indexed destination with a constant right operand -- t[i] &= 15 --
+	 * had no arm at all here and fell to the generic S_INDR path, which
+	 * compiles the whole ADD into an address register and then hands the
+	 * subscript one as well.  That is not merely different code: as68
+	 * rejects the move.w it produces into an address register.  These
+	 * arms are dead unless -@idxstore is passed.
+	 */
+	{ SU_ANY | T_ANY | T_INDR, SU_ZERO | T_ANY, ctasg19v },
+	{ SU_ANY | T_LONG | T_INDR, SU_ZERO | T_ANY, ctasg19v },
+	{ SU_ANY | T_ANY | T_INDR, SU_CONST | T_INT, ctasg19v },
+	{ SU_ANY | T_LONG | T_INDR, SU_CONST | T_INT, ctasg19v },
 	{ SU_ANY | T_ANY | T_INDR, SU_ZERO | T_ANY, ctasg19 },
 	{ SU_ANY | T_LONG | T_INDR, SU_ZERO | T_ANY, ctasg19 },
 	{ SU_ANY | T_ANY | T_INDR, SU_CONST | T_INT, ctasg19 },
@@ -2886,6 +2941,7 @@ static char const ct72p[] = {
  */
 static char const ctrelzc[] = {
 	LEFT, 0,
+	EXLR,
 	OP, TRIGHT, ' ', RADDR, ',', CR, '\n',
 	0
 };
@@ -2997,6 +3053,7 @@ static struct skeleton const fc_rel[] = {
 	{ SU_ANY | T_ANY, SU_ANY | T_LONG, ctbop08 },
 	{ SU_ANY | T_LONG, SU_ANY | T_LONG, ctbop08 },
 	{ SU_ADDR | T_ANY, SU_ANY | T_ANY, ctbop06w },
+	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctrel06vh },
 	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctbop09v },
 	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctbop09 },
 	{ SU_ANY | T_FLOAT, SU_ANY | T_FLOAT, ct72p },

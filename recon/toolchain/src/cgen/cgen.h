@@ -334,6 +334,7 @@ extern const char *const ct_asgmask; /* the -y masked widening, in an assignment
 extern const char *const ct_shftcnt;
 extern const char *const ct_bopscr;
 extern const char *const ct_bopindr;
+extern const char *const ct_bopidx; /* the -@bopidx indexed fold */
 extern const char *const ct_bopregc;
 extern const char *const ct_eqreg;
 extern const char *const ct_eqareg;
@@ -390,6 +391,11 @@ extern short cmpidxflag; /* bool: -9, an indexed compare operand folds into the 
 extern short Uflag; /* bool: -U, an indexed op= keeps its right operand in a register */
 extern short Kflag; /* bool: -K, an immediate against a computed value is cmpi */
 extern short rightflag; /* -@right: a hard right operand is evaluated first */
+extern short bopidxflag; /* -@bopidx: an indexed element folds into a binop */
+extern short peaptrflag; /* -@peaptr: pea d(An) off a pointer variable */
+extern short leaidxflag; /* -@leaidx: a member array keeps its own base lea */
+extern short relvhflag; /* -@relvh: a hard right operand stays in a register */
+extern const char *const ct_relvh; /* the -@relvh relational row */
 extern short idxregflag; /* -@idxreg: an indexed base costs no data register */
 extern short idxstoreflag; /* -@idxstore: a folded indexed destination */
 extern const char *const ct_relright; /* the -@right relational twin */

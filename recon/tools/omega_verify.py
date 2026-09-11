@@ -27,7 +27,7 @@ import pathlib, struct, sys
 PINNED = {"wrtsim": 0x2c9c8, "wrtdsn": 0x2c822}
 
 # Modules known to be in OMEGA.PRG, and how much of it they account for.
-BASELINE_BYTES = 27952       # crunts1.s (116) and cmd2.c (104), both shared with
+BASELINE_BYTES = 31428       # crunts1.s (116) and cmd2.c (104), both shared with
                             # COMMAND.PRG, plus gemdos.c (610), fileio.c (648),
                             # string.c (372), strsearch.c (184), parse.c (730),
                             # doprint.c (1670), minmax.c (138), mem.c (258),
@@ -80,7 +80,14 @@ BASELINE_BYTES = 27952       # crunts1.s (116) and cmd2.c (104), both shared wit
                             # selupd.c (332), tnkbutn.c (324), the module
                             # -@cmpidx exists for, and teamsel.c (818),
                             # the module -@pea exists for -- and
-                            # splanim.c (1166), the module -9 exists for.
+                            # splanim.c (1166), the module -9 exists for,
+                            # plus the sim setup screen below it:
+                            # dirpath.c (44), dskdrv.c (24), tkslmax.c (38),
+                            # simset.c (994), loadsim.c (110),
+                            # simdraw.c (556), simscrl.c (152),
+                            # numtnk.c (58), simclik.c (854),
+                            # deltank.c (176), setcat.c (104),
+                            # lsttitl.c (142) and fixmenu.c (224).
                             # Note copyprot has no link frames, so it adds
                             # bytes but no functions to the count below
 

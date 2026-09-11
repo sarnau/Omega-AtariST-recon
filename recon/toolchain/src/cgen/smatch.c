@@ -434,6 +434,7 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 					arc = reg;
 				arcount++;
 				if (skp->sk_def == ct_asgidx || skp->sk_def == ct_asgstor
+					|| skp->sk_def == ct_bopidx
 					|| skp->sk_def == ct_loadidx
 					|| skp->sk_def == ct_eqidx || skp->sk_def == ct_asgcall
 					|| skp->sk_def == ct_asgsrc || skp->sk_def == ct_clridx
@@ -598,7 +599,33 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 					 * compiled using the remaining registers, update current and next
 					 * registers, saving us the trouble of moving the register.
 					 */
-					if (c == TREE || ((ISDREG(sreg)) && subtrees > 0 &&
+					/*
+					 * -@relvh: a call does not lend its result register to
+					 * the rest of the tree.  The adoption below would let
+					 * the sub-tree that landed in d0 keep d0, so the
+					 * arithmetic hung off the call is applied there and NR
+					 * collapses onto CR -- cmp.w d0,d0.  The original moves
+					 * the result out and goes on working in NR, and does it
+					 * with a move.l, the same long move ctbop06c and
+					 * ctbop06w write out by hand.  By codegen time the node
+					 * is FJSR, so gating on CALL alone is inert.
+					 *
+					 * This is deliberately not narrowed to ct_relvh, the row
+					 * the flag exists for: restricting it that way takes
+					 * simscrl from 152/0 to 150/38, so the suppression is
+					 * wanted at a site where the skeleton being expanded is
+					 * some other one.  It stays behind the flag, which no
+					 * module takes unless it needs exactly this, and the
+					 * right scope is worth pinning down before any module
+					 * outside this screen uses it.
+					 */
+					if (relvhflag
+						&& (p->t_op == CALL || p->t_op == NACALL
+							|| p->t_op == FJSR)
+						&& ISDREG(sreg) && ISDREG(freg))
+					{
+						oprintf("move.l R%d,R%d\n", sreg, DREG(freg));
+					} else if (c == TREE || ((ISDREG(sreg)) && subtrees > 0 &&
 									  ((c == LEFT &&
 										sucomp(rtp, sreg, 0) <= skp->sk_right &&
 										sucomp(rtp, sreg, 1) <= SU_ANY) ||
@@ -907,7 +934,16 @@ PP(int reg;)								/* register to use */
 				 && op != PREINC && op != PREDEC))
 			continue;			/* ++ and -- stay in place; op= does not */
 		if (skp->sk_def == ct_bopaddr
-			&& !(pflag && qflag && ISBASEADDR(ltp)
+			/*
+			 * -q was incidental to the modules this row was derived from,
+			 * and requiring it makes two rules that a single module can
+			 * need both of mutually exclusive: -q also turns on
+			 * ct_bopright's constant-left arm, which is unconditional, and
+			 * that flips `8057 + i * 4' to evaluate the shift first where
+			 * the original loads the constant.  Dropping -q here costs
+			 * nothing measurable -- see the corpus and object checks.
+			 */
+			&& !(pflag && ISBASEADDR(ltp)
 				 && (ISWORDMULT(rtp) || ISWORDSHFT(rtp) || ISWORDIDX(rtp))))
 			continue;			/* and only where the left operand is a lea:
 						   a static array's is as much a lea as a
@@ -962,10 +998,15 @@ PP(int reg;)								/* register to use */
 						   that turned this up take no arguments */
 		if (skp->sk_def == ct_bopreg && !qflag)
 			continue;			/* two hard operands, kept in registers */
+		if (skp->sk_def == ct_bopidx && !bopidxflag)
+			continue;			/* -@bopidx: the indexed operand folds in */
 		if (skp->sk_def == ct_relright
 			&& !(rightflag && qflag && bop
 				 && ADDRESSABLE(ltp) && !ADDRESSABLE(rtp)))
 			continue;			/* -@right, the relational half */
+		if (skp->sk_def == ct_relvh
+			&& !(relvhflag && bop && !ADDRESSABLE(rtp)))
+			continue;			/* -@relvh: a hard right operand */
 		if (skp->sk_def == ct_bopright
 			&& !(qflag && ((ltp->t_op == CINT || ltp->t_op == CLONG)
 				|| (rightflag && ADDRESSABLE(ltp) && !ADDRESSABLE(rtp)))))

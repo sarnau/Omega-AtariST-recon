@@ -187,7 +187,7 @@ OMEGA_OBJS = $(BUILD)/crunts1.o $(BUILD)/cmd2.o $(OMEGA_CObj) \
              $(BUILD)/timrd.o \
              $(BUILD)/sndnote.o $(BUILD)/timer.o $(BUILD)/kclick.o \
              $(BUILD)/gfxasm.o $(GRP5) $(GRP6) $(BUILD)/cpyrect.o $(BUILD)/drwmove.o $(BUILD)/scrback.o $(BUILD)/setpal.o $(BUILD)/rleplot.o $(GRP7) $(BUILD)/ldfont.o $(BUILD)/sldhit.o $(BUILD)/plnmask.o \
-             $(GRP8) \
+             $(GRP8) $(GRP9) \
              $(BUILD)/ldiv.o $(BUILD)/lrem.o $(BUILD)/copyprot.o \
              $(BUILD)/sndplay2.o
 
@@ -622,6 +622,17 @@ GRP7 = $(BUILD)/sndload.o $(BUILD)/credits.o $(BUILD)/splchar.o \
 GRP8 = $(BUILD)/sldpos.o $(BUILD)/slddraw.o $(BUILD)/sldset.o \
         $(BUILD)/splanim.o $(BUILD)/cntteam.o $(BUILD)/selupd.o \
         $(BUILD)/tnkbutn.o $(BUILD)/teamsel.o
+
+# The sim setup screen, 0x24b40..0x25d52 -- the sibling of the roster screen
+# above it, plus two accessors of the file selector's disk block that sit
+# just below it.  Names were reconciled across the sixteen reconstructions
+# that ran against this screen; 0x38f94 and 0x38f9d are two adjacent symbols,
+# not one array, which is what deltank needs to shift one against the other.
+GRP9 = $(BUILD)/dirpath.o $(BUILD)/dskdrv.o $(BUILD)/tkslmax.o \
+       $(BUILD)/simset.o $(BUILD)/loadsim.o $(BUILD)/simdraw.o \
+       $(BUILD)/simscrl.o $(BUILD)/numtnk.o $(BUILD)/simclik.o \
+       $(BUILD)/deltank.o $(BUILD)/setcat.o $(BUILD)/lsttitl.o \
+       $(BUILD)/fixmenu.o
 $(GRP7): S := -s
 $(GRP7): CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
 $(BUILD)/credits.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W
@@ -741,6 +752,106 @@ $(BUILD)/teamsel.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R 
 $(BUILD)/teamsel.o: OPTR := -r
 $(BUILD)/teamsel.o: OPTX := -x -a
 $(BUILD)/teamsel.o: ASFLAGS := -j -k -q -r $(AS_M)
+
+# -@peaptr: pea d(An) off a pointer variable.  This function is not the
+# head of a module -- the accessors either side of it are methods on the
+# same file-selector block, which runs from at or below 0x246ee.
+$(BUILD)/dirpath.o: S := -s
+$(BUILD)/dirpath.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@peaptr
+$(BUILD)/dirpath.o: OPTR := -r
+$(BUILD)/dirpath.o: OPTX := -x -a
+$(BUILD)/dirpath.o: ASFLAGS := -j -k -q -r $(AS_M)
+
+# -@leaidx: a member array keeps its own base lea.  The image has the
+# shape at 0x185e6, 0x18614, 0x18648 and here; a plain pointer subscript
+# still folds, so the rule is about member arrays only.
+$(BUILD)/dskdrv.o: S := -s
+$(BUILD)/dskdrv.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@leaidx
+$(BUILD)/dskdrv.o: OPTR := -r
+$(BUILD)/dskdrv.o: OPTX := -x -a
+$(BUILD)/dskdrv.o: ASFLAGS := -j -k -q -r $(AS_M)
+
+$(BUILD)/tkslmax.o: S := -s
+$(BUILD)/tkslmax.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -M
+$(BUILD)/tkslmax.o: OPTR := -r
+$(BUILD)/tkslmax.o: OPTX := -x -a
+$(BUILD)/tkslmax.o: ASFLAGS := -j -k -q -r $(AS_M)
+
+$(BUILD)/simset.o: S := -s
+$(BUILD)/simset.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W
+$(BUILD)/simset.o: OPTR := -r
+$(BUILD)/simset.o: OPTX := -x -a
+$(BUILD)/simset.o: ASFLAGS := -j -k -q -r $(AS_M)
+
+# -@idxstore reaches the compound assignment tkteams[i] &= 15.  Without it
+# stock c168 emits a move.w into an address register, which as68 rejects.
+$(BUILD)/loadsim.o: S := -s
+$(BUILD)/loadsim.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -@idxstore
+$(BUILD)/loadsim.o: OPTR := -r
+$(BUILD)/loadsim.o: OPTX := -x -a
+$(BUILD)/loadsim.o: ASFLAGS := -j -k -q -r $(AS_M)
+
+# No -q: it would evaluate 8057 + i * 4 right operand first, and the
+# original loads the constant into d0 first.  This is the module that
+# showed ct_bopaddr's -q requirement was wrong -- the two rules are
+# mutually exclusive inside one file.
+$(BUILD)/simdraw.o: S := -s
+$(BUILD)/simdraw.o: CG := -p -v -i -b -k -y -z -h -C -B -E -F -G -H -S -O -R -I
+$(BUILD)/simdraw.o: OPTR := -r
+$(BUILD)/simdraw.o: OPTX := -x -a
+$(BUILD)/simdraw.o: ASFLAGS := -j -k -q -r $(AS_M)
+
+# -@relvh: a word relational whose right operand is a call with arithmetic
+# hung off it keeps that operand in a register instead of stacking the
+# left across the call.  -c puts the one BYTE local at -1, -1 drops the
+# ext.w before the char return.
+$(BUILD)/simscrl.o: S := -s
+$(BUILD)/simscrl.o: CP := -c
+$(BUILD)/simscrl.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -M -1 -@relvh
+$(BUILD)/simscrl.o: OPTR := -r
+$(BUILD)/simscrl.o: OPTX := -x -a
+$(BUILD)/simscrl.o: ASFLAGS := -j -k -q -r $(AS_M)
+
+$(BUILD)/numtnk.o: S := -s
+$(BUILD)/numtnk.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+$(BUILD)/numtnk.o: OPTR := -r
+$(BUILD)/numtnk.o: OPTX := -x -a
+$(BUILD)/numtnk.o: ASFLAGS := -j -k -q -r $(AS_M)
+
+# No -q, and -W for the ext.w after move.b #-1,d0.  854 bytes, the second
+# largest single function reconstructed so far.
+$(BUILD)/simclik.o: S := -s
+$(BUILD)/simclik.o: CG := -p -v -i -b -k -y -z -h -C -B -E -F -G -H -S -O -R -I -W
+$(BUILD)/simclik.o: OPTR := -r
+$(BUILD)/simclik.o: OPTX := -x -a
+$(BUILD)/simclik.o: ASFLAGS := -j -k -q -r $(AS_M)
+
+$(BUILD)/deltank.o: S := -s
+$(BUILD)/deltank.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+$(BUILD)/deltank.o: OPTR := -r
+$(BUILD)/deltank.o: OPTX := -x -a
+$(BUILD)/deltank.o: ASFLAGS := -j -k -q -r $(AS_M)
+
+$(BUILD)/setcat.o: S := -s
+$(BUILD)/setcat.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+$(BUILD)/setcat.o: OPTR := -r
+$(BUILD)/setcat.o: OPTX := -x -a
+$(BUILD)/setcat.o: ASFLAGS := -j -k -q -r $(AS_M)
+
+$(BUILD)/lsttitl.o: S := -s
+$(BUILD)/lsttitl.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+$(BUILD)/lsttitl.o: OPTR := -r
+$(BUILD)/lsttitl.o: OPTX := -x -a
+$(BUILD)/lsttitl.o: ASFLAGS := -j -k -q -r $(AS_M)
+
+# The module the EXLR in ctrelzc exists for: btlname[0] != 0L widens the
+# left operand to the comparison's width.
+$(BUILD)/fixmenu.o: S := -s
+$(BUILD)/fixmenu.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -K
+$(BUILD)/fixmenu.o: OPTR := -r
+$(BUILD)/fixmenu.o: OPTX := -x -a
+$(BUILD)/fixmenu.o: ASFLAGS := -j -k -q -r $(AS_M)
+
 
 
 $(BUILD)/sndplay2.o: ASFLAGS :=

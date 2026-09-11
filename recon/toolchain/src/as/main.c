@@ -131,6 +131,20 @@ short keepnextbr;				/* -k: nop a branch to the next instruction */
  * -128, and no word-encoded one that would have fitted -- so the jsr arm is
  * left alone.
  */
+/*
+ * -g: Origin's revision measured a forward branch by the displacement it
+ * would have once shortened, not the one it has while still word-sized.
+ * pass1a subtracts loctr + 2 with the target still at its word-form address,
+ * so a branch whose final displacement is 126 measures 128 here, one over the
+ * bound, and stays word for ever -- no number of -r iterations lowers it,
+ * because the two bytes in question are the branch's own.  The image has four
+ * short forward branches at displacement exactly 126 (0xde1e, 0x10756,
+ * 0x257a8, 0x29c2c) and none above it, which is precisely the set our as68
+ * cannot produce.  Forward only: a backward branch's own shrinkage does not
+ * move its target.
+ */
+short shortmeas;
+
 short no128br;
 short nomoveq;					/* -q: keep move #n, do not make it moveq */
 short shortadr;         /* short addresses if set */
@@ -1193,6 +1207,11 @@ PP(char **argv;)
 		case 'M':						/* a backward branch at exactly -128 */
 		case 'm':						/* stays word */
 			no128br++;
+			break;
+
+		case 'G':						/* a forward branch is measured as */
+		case 'g':						/* the shortened form it will become */
+			shortmeas++;
 			break;
 
 		case 'K':						/* shorten a branch to the next instr */

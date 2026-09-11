@@ -382,8 +382,19 @@ PP(struct tnode **tpp;)
 			{
 				if (!cval)
 				{
-					tp = ltp;
-					continue;
+					/*
+					 * -@leaidx: a zero subscript on a member array keeps its
+					 * own ADD, so the member offset stays the base and the
+					 * subscript stays the displacement.  Restricted to an
+					 * INDR parent: keeping it everywhere miscompiled
+					 * sndplay.c, adding a move.l #0 that clobbered an
+					 * address about to be pushed.
+					 */
+					if (!(leaidxflag && ltp->t_op == ADD && myparent == INDR))
+					{
+						tp = ltp;
+						continue;
+					}
 				}
 				if (ltp->t_op == ADDR
 					&& !(pflag && !(nineflag && (myparent == INDR
