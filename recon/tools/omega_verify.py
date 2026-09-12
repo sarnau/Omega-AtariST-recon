@@ -53,7 +53,7 @@ PINNED = {"wrtsim": 0x2c9c8, "wrtdsn": 0x2c822, "rdsim": 0x24f8c,
           "rdsim2": 0x1e130, "tnkinfo": 0x1d93a}
 
 # Modules known to be in OMEGA.PRG, and how much of it they account for.
-BASELINE_BYTES = 61042       # crunts1.s (116) and cmd2.c (104), both shared with
+BASELINE_BYTES = 64938       # crunts1.s (116) and cmd2.c (104), both shared with
                             # COMMAND.PRG, plus gemdos.c (610), fileio.c (648),
                             # string.c (372), strsearch.c (184), parse.c (730),
                             # doprint.c (1670), minmax.c (138), mem.c (258),

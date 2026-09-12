@@ -48,7 +48,7 @@ output), every name defined in a module must be declared at an address inside
 that module.  That needs no comment on the definition and no convention in the
 header: the address comes from where the linked object actually lands.
 """
-import re, sys, pathlib, collections
+import re, sys, pathlib, collections, struct
 
 DEF  = re.compile(r'^(?:VOID|WORD|LONG|BYTE|UBYTE|UWORD|BOOLEAN|BYTE \*|WORD \*)\s*(\w+)\s*\(', re.M)
 EXT  = re.compile(r'^EXTERN\s+(.+?)\s*\**\s*(\w+)\s*(?:\(\s*\)|\[\s*\])?\s*;', re.M)
@@ -161,8 +161,8 @@ def main(root, ranges=None):
     # The definition carries no address, so it took a second declaration
     # elsewhere to expose rdtnk naming both 0x1e4b2 and 0x1e1fc.  With the
     # module ranges in hand one declaration is enough.
+    mods = {}
     if ranges:
-        mods = {}
         for line in pathlib.Path(ranges).read_text().splitlines():
             f = line.split()
             if len(f) == 3 and f[2].startswith("0x"):
@@ -178,6 +178,44 @@ def main(root, ranges=None):
                         print(f"  {m.group(1)} is defined in {p.name} "
                               f"({lo:#07x}..{hi:#07x}) but {where} declares it "
                               f"at {a:#07x}, outside that module")
+                        bad += 1
+
+    # ---- an EXTERN naming a reconstructed address must name its symbol ----
+    # The three checks above all key on NAMES, so they are blind to the case
+    # that has now broken the link three times: one module defines ButEnter
+    # and another declares butenter for the same address.  Two different
+    # names collide with nothing, and a definition carries no address
+    # comment, so nothing fires -- yet the caller references a symbol no
+    # object defines.  Here the objects settle it: if an EXTERN's address
+    # falls inside a module we build, that module's object must define that
+    # very symbol.
+    if ranges:
+        objdir = pathlib.Path(ranges).parent
+        defs = {}
+        for o in sorted(objdir.glob("*.o")):
+            d = o.read_bytes()
+            if len(d) < 28:
+                continue
+            _, tl, dl, bl, syl = struct.unpack(">HIIII", d[:18])
+            st = d[28 + tl + dl:28 + tl + dl + syl]
+            for i in range(0, len(st) - 13, 14):
+                nm = st[i:i + 8].split(b"\0")[0].decode("latin1")
+                flags, = struct.unpack(">H", st[i + 8:i + 10])
+                if nm.startswith("_") and (flags & 0x8000) and not (flags & 0x0800):
+                    defs.setdefault(o.stem, set()).add(nm[1:])
+        for name, v in sorted(n2a.items()):
+            for a, where in sorted(v):
+                for mod, (lo, sz) in mods.items():
+                    # the symbol table holds the truncation, not the source
+                    # name: eight characters including the underscore, so
+                    # ButCatWord is stored as ButCatW.  Compare truncations.
+                    if lo <= a < lo + sz and mod in defs \
+                            and name.lstrip("_")[:7] not in {d[:7] for d in defs[mod]}:
+                        near = sorted(n for n in defs[mod]
+                                      if n[:4].lower() == name.lstrip("_")[:4].lower())
+                        print(f"  {where} declares {name} at {a:#07x}, inside {mod}, "
+                              f"but {mod}.o defines no such symbol"
+                              + (f" (it defines {', '.join(near)})" if near else ""))
                         bad += 1
 
     for n, t in sorted(types.items()):

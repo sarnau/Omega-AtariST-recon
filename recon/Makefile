@@ -187,7 +187,7 @@ OMEGA_OBJS = $(BUILD)/crunts1.o $(BUILD)/cmd2.o $(OMEGA_CObj) \
              $(BUILD)/timrd.o \
              $(BUILD)/sndnote.o $(BUILD)/timer.o $(BUILD)/kclick.o \
              $(BUILD)/gfxasm.o $(GRP5) $(GRP6) $(BUILD)/cpyrect.o $(BUILD)/drwmove.o $(BUILD)/scrback.o $(BUILD)/setpal.o $(BUILD)/rleplot.o $(GRP7) $(BUILD)/ldfont.o $(BUILD)/sldhit.o $(BUILD)/plnmask.o \
-             $(GRP8) $(GRP9) $(GRP10) $(GRP11) $(GRP12) $(GRP13) $(GRP14) $(GRP15) $(GRP16) $(GRP17) $(GRP18) $(GRP19) $(GRP20) $(GRP21) \
+             $(GRP8) $(GRP9) $(GRP10) $(GRP11) $(GRP12) $(GRP13) $(GRP14) $(GRP15) $(GRP16) $(GRP17) $(GRP18) $(GRP19) $(GRP20) $(GRP21) $(GRP22) \
              $(BUILD)/ldiv.o $(BUILD)/lrem.o $(BUILD)/copyprot.o \
              $(BUILD)/sndplay2.o
 
@@ -717,6 +717,24 @@ GRP12 = $(BUILD)/drwchar.o $(BUILD)/scrlrec.o
 #
 # First round since the branch-width problem was identified that adds nothing
 # to the blocked list.
+# Round O -- 0x1d1c0..0x1d92e, the tank-program editor's button panel.
+# The But prefix is the binary's own: 0x1cfc0 reports "ButCatWord: Too Long"
+# (0x33042) against itself, the way EdBuffSwap, EdDisplay and FCLoad name
+# themselves elsewhere in .data.
+#
+# The globals split two ways and three agents proposed each name at least
+# twice, so they are unified here: syn* is the NEW_SYN.DAT record being
+# walked -- synptr 0x392a2 into its token run, synend 0x36f24 one past it,
+# syntype 0x3927e its type byte -- and but* is the button panel's own state
+# -- butword 0x36f22 the instruction being assembled, butwid 0x3927c the
+# widest label, titlbuf 0x39282 the title line.
+GRP22 = $(BUILD)/synkind.o $(BUILD)/butskip.o $(BUILD)/butmaxl.o \
+        $(BUILD)/butsub.o $(BUILD)/buttitle.o $(BUILD)/butenter.o \
+        $(BUILD)/butgetwd.o $(BUILD)/buttop.o $(BUILD)/butnext.o \
+        $(BUILD)/butinit.o $(BUILD)/butcatwd.o $(BUILD)/butdigit.o \
+        $(BUILD)/butadd.o $(BUILD)/butlevl.o $(BUILD)/butback.o \
+        $(BUILD)/butpick.o
+
 GRP21 = $(BUILD)/curpane.o $(BUILD)/drwline.o $(BUILD)/mainscr.o \
         $(BUILD)/rdsim2.o $(BUILD)/rdsym.o $(BUILD)/ldtnk.o
 
@@ -1393,6 +1411,122 @@ $(BUILD)/optchk.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R 
 # expression lies between it and its target.  That is what makes promo's
 # switch breaks word-encoded, and it is NOT the standing forward-branch
 # blocker -- tested inert on the modules waiting on that.
+$(GRP22): S := -s
+$(GRP22): OPTR := -r
+$(GRP22): OPTX := -x -a
+$(GRP22): ASFLAGS := -j -k -q -r $(AS_M) -g
+
+$(BUILD)/synkind.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -Y
+
+# -X: the original evaluates strlen() first and moves its result to d1, where
+# the kit pushes the loop counter and pops it back.
+$(BUILD)/butskip.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -X
+
+# -P puts the word index in d3, not d1 -- the four corpus modules that show
+# ext.l R3 (ldtnk, rdtnk, rdbatl, ctrline) all carry -P and the ext.l R1 ones
+# do not.  -F: the butsyn + off < butend compare is signed, giving bge.
+$(BUILD)/butmaxl.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -Y -P
+$(BUILD)/butmaxl.o: ASFLAGS := -j -k -q -r $(AS_M)
+
+# -W: the (BYTE) -1 keeps its ext.w.  Ghidra has this function's polarity
+# backwards -- tst.w/bne sends the NON-zero case to the move.b #-1 arm --
+# and inverts its sibling at 0x1cab6 the same way.
+$(BUILD)/butsub.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W
+
+# -K and -@relmask together: this function carries cmpi.w #32 (the strlen
+# test) beside cmp.w #254 and cmp.w #171.  -K alone makes all three cmpi;
+# -@relmask exempts exactly the two whose left operand is a byte mask,
+# which is what that flag was added for last round.
+$(BUILD)/buttitle.o: CP := -c
+$(BUILD)/buttitle.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -P -Y -K -@relmask
+
+# -@ptrbase: a pointer variable is as good an indexed base as an array's
+# address.  Without it the -J -@cmpidx path hands the indexed-address
+# builder DREG(nreg) -- the very register the subscript was compiled into --
+# and emits move.l R1,R8 / cmp 2(R8,R1),R0, destroying the index before the
+# mode that uses it.  That is wrong code, not a different shape.
+$(BUILD)/butenter.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -Y -@memarra -@idxreg -J -@cmpidx -@ptrbase
+
+# -@relmask is widened here rather than joined by a new flag: it already said a
+# -Y byte mask as a relational's left operand is compared and not believed, but
+# only for -K's cmpi/cmp split.  Against ZERO the two zero rows branch on the
+# mask's own flags instead; the original writes cmp.w #0,Dn.  The image agrees
+# -- of 161 and.w #255,Dn, three feed a compare against zero and all three are
+# cmp.w #0, none feeds a tst.w, and none feeds a conditional branch.
+$(BUILD)/butgetwd.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -Y -P -@relmask
+
+# buttop is butsub's complement -- same global, arms reversed -- and loads with
+# move.w where butsub tests in place, because it is written as a truth test and
+# not as `== 0'.  That word is also what keeps the two 30-byte halves from
+# colliding in the masked scan, so neither needs a pin.  butfld's parameter is
+# dead and byte-neutral; it is written because all four callers push butword.
+$(BUILD)/buttop.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W
+
+# The second mechanism found for the forward-branch-width problem, after
+# dropping -r.  as68 -x extends -D/dcfreeze one level out: -D refuses to
+# shorten a branch spanning a label a .dc expression has measured (a -T jump
+# table); -x does the same for a label named absolutely in any non-branch
+# operand, which is what c068 -j's switch `jmp L12' is.  The case-70 break at
+# 0x1d8e0 has pass-1 displacement 64 and stays word, while the default's at
+# 0x1d908 has 24 and shortens -- no displacement bound separates them, and the
+# image has 4147 short forward branches up to 126 beside 275 word ones at 127
+# or less, so no bound ever could.  It does NOT reach neweval, whose switch has
+# no source default and so emits no jmp to pin.
+#
+# -E must be OFF here: `while (again == -1)' is cmpi.b #-1,-5(a6) in place, and
+# -E splits it into two register loads.
+$(BUILD)/butnext.o: CP := -c -j
+$(BUILD)/butnext.o: CG := -p -v -i -b -k -y -z -h -C -q -B -F -G -H -S -O -R -I -Y -@scridx -@ptrbase -@memarra
+$(BUILD)/butnext.o: ASFLAGS := -j -k -q -r $(AS_M) -g -x
+
+# butinit reaches BELOW its assigned range: rdbut at 0x1c9f6 has exactly one
+# reference, inside ButInit, and the two build as one 192-byte object.  Its
+# frame is link a6,#-2 with no local ever addressed, so rdbut declares one
+# unused WORD -- an unused BYTE * gives -4, and storing the Fread result adds
+# a store the original does not have.
+$(BUILD)/butinit.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+
+# -@bopvh is existing (prnt, ctrtext, prnsim pass it): strlen(buf)+strlen(x)
+# is a binop with a bare call on the right, and ct_bopvhcl spills the left
+# operand long and brings it back.  -@relmask is butgetwd's widening, whose
+# own comment names this module's two sites, 0x1cfec and 0x1d05e, by address.
+$(BUILD)/butcatwd.o: CP := -c
+$(BUILD)/butcatwd.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -Y -@relmask -@bopvh
+
+# The braces round the return decide the block: c068 folds an unbraced
+# `if (E) return;' into IFGOTO(TRUE, function end) and both halves of the ||
+# branch straight to the unlk -- 62 bytes.  Braced, condbr's LOR/dir==FALSE arm
+# makes a private label and the bra island is the two bytes that make 64.
+$(BUILD)/butdigit.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+
+# The second module to need as68 -x, found independently, and the first to need
+# it WITH -r dropped: -r alone shortens 7 branches wrongly, without it 5, and -x
+# fixes those 5 only when the pass runs once.  c068 -j gives the switch a real
+# default and so a `jmp Ln'; -x marks that label and pass1a's spansdc then
+# refuses any branch crossing it.  No displacement bound can explain this module
+# -- a conditional at displacement 70 must shorten while a bra at 42 must not.
+$(BUILD)/butadd.o:  CP := -Z -j
+$(BUILD)/butadd.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+$(BUILD)/butadd.o:  ASFLAGS := -j -k -q $(AS_M) -g -x
+
+# -@relzbop: `(x & MASK) != 0' builds a relational and reloads, where a bare
+# `if (x & MASK)' branches on the and's own flags.  The image splits 150 to 6
+# that way, and the four sites here plus 0x6ee0 and 0x6fc8 are the six.
+$(BUILD)/butlevl.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@relzbop
+
+# butback is butadd's mirror and takes the same shape of flags: c068 -j for the
+# switch's real default, as68 -x for the label that jmp pins.  Dropping -r does
+# not help here -- the two mechanisms are independent.
+$(BUILD)/butback.o: CP := -j
+$(BUILD)/butback.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+$(BUILD)/butback.o: ASFLAGS := -j -k -q $(AS_M) -g -x
+
+# This module is why -@scridx carries an ADD guard: ct_bopscri descends the
+# right operand with S_INDR, and smatch's S_INDR arm assumed the node under the
+# INDR was base + subscript.  Two of the six promoted words here have no
+# subscript at all, so it read t_left of a SYMBOL node and c168 segfaulted.
+$(BUILD)/butpick.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@idxreg -@ptrbase -J -@cmpidx -@memarra -@scridx
+
 $(GRP21): S := -s
 $(GRP21): OPTR := -r
 $(GRP21): OPTX := -x -a

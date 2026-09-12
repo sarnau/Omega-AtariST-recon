@@ -46,7 +46,7 @@
 #include "portab.h"
 
 EXTERN VOID setshow();			/* 0x29eca -- pick the drawn page */
-EXTERN WORD keystat();			/* 0x2bc8c -- Bconstat(2), after a VBL poll */
+EXTERN WORD kbd_stat();			/* 0x2bc8c -- Bconstat(2), after a VBL poll */
 EXTERN WORD keyget();			/* 0x2bcb0 -- wait for a stroke and translate it */
 EXTERN WORD mnukey();			/* 0x23064 -- match a stroke to an item */
 EXTERN VOID mnuwid();			/* 0x22f64 -- lay the items out, width to +18 */
@@ -64,14 +64,14 @@ BYTE *mp;
 	WORD	item;
 
 	setshow((BYTE) -1);
-	if (keystat()) {
+	if (kbd_stat()) {
 		if ((item = mnukey(mp, keyget())) >= 0)
 			return (item);
 	}
 	mnuwid(mp);
 	mnudraw(mp);
 	while ((BYTE) -1) {
-		if (keystat()) {
+		if (kbd_stat()) {
 			if ((item = mnukey(mp, keyget())) >= 0)
 				return (item);
 		}

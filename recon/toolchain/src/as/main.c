@@ -147,6 +147,7 @@ short shortmeas;
 
 short no128br;
 short dcfreeze;
+short absfreeze;					/* -X: an absolute operand pins its label */
 short nomoveq;					/* -q: keep move #n, do not make it moveq */
 short shortadr;         /* short addresses if set */
 short m68010;           /* 68010 code */
@@ -656,6 +657,23 @@ static VOID cisit(NOTHING)
 	i = calcilen();
 	stbuf[1].itrl = i;					/* assumed instruction length */
 	stbuf[0].itrl = itwc;				/* number of it entries */
+	if (absfreeze && format != 6 && opcpt != jsrptr && opcpt != bsrptr)
+	{
+		/*
+		 * -X: the same rule as -D, for a label an instruction names by its
+		 * absolute address rather than a .dc expression.  c068 -j reaches a
+		 * switch default with `jmp Ln', which is the compare-chain twin of
+		 * the -T table -D was written for, and the original does not move
+		 * such a label either: pass1a must not shorten a branch that spans
+		 * it.  Branch formats are excluded, and so are jsr and bsr -- those
+		 * operands are what the shortening pass itself adjusts.
+		 */
+		register struct it *tw;
+
+		for (tw = &stbuf[ITOP1]; tw < &stbuf[itwc]; tw++)
+			if (tw->itty == ITSY && tw->itop.ptrw2)
+				((struct symtab *)(tw->itop.ptrw2))->flags |= SYDC;
+	}
 	wostb();							/* write out statement buffer */
 	loctr += i;
 }
@@ -1218,6 +1236,11 @@ PP(char **argv;)
 		case 'D':						/* a branch that spans a label used in */
 		case 'd':						/* a .dc expression -- a switch jump */
 			dcfreeze++;					/* table -- is not shortened */
+			break;
+
+		case 'X':						/* a branch that spans a label an */
+		case 'x':						/* absolute operand already names is */
+			absfreeze++;				/* not shortened */
 			break;
 
 		case 'K':						/* shorten a branch to the next instr */

@@ -542,6 +542,7 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 					|| skp->sk_def == ct_asgcalll
 					|| skp->sk_def == ct_asgcallc
 					|| skp->sk_def == ct_bopidx
+					|| skp->sk_def == ct_bopscri
 					|| skp->sk_def == ct_eqopidx
 					|| skp->sk_def == ct_loadidx
 					|| skp->sk_def == ct_eqidx || skp->sk_def == ct_asgcall
@@ -549,6 +550,8 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 					|| skp->sk_def == ct_relidx
 					|| skp->sk_def == ct_relcidx)
 				{
+				  if (p->t_op == ADD)
+				  {
 					/*
 					 * t[i].m = x.  The scaled index goes in a data
 					 * register and the array's address in this one, so
@@ -624,6 +627,26 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 						}
 						oprintf("lea %ld(R%d),R%d\n",
 								(long) xbp->t_right->t_value, xar, xar);
+					} else if (ptrbaseflag && !ISARRBASE(xbp)
+							   && ADDRESSABLE(xbp))
+					{
+						/*
+						 * -@ptrbase: the base is a pointer variable, not an
+						 * address worked out at run time.  One movea.l puts
+						 * it in a0, so it goes straight there -- the arm
+						 * below hands it DREG(nreg), the very register the
+						 * subscript was just compiled into, and the index is
+						 * gone before the mode that uses it is written.
+						 * codegen's own indexed arm already asks for AREG(0)
+						 * under dxreg; this is the same rule on the skeleton
+						 * path.
+						 */
+						xar = codegen(xbp, FORREG, AREG(0));
+						if (ISDREG(xar))
+						{
+							outmovr(xar, AREG(0), xbp);
+							xar = AREG(0);
+						}
 					} else if (ISARRBASE(xbp))
 					{
 						/*
@@ -690,6 +713,37 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 					xdone = 1;
 				  xplain:
 					;
+				  } else
+				  {
+					/*
+					 * The same rows with no subscript at all: the operand is
+					 * a member reached through a pointer variable, so the
+					 * base is the whole address and the member offset is the
+					 * mode's displacement -- d(An), not d(An,Dn.w).  Without
+					 * this the descent leaves the untouched INDR as the
+					 * operand and RADDR cannot render it.
+					 */
+					struct tnode *xqp;
+
+					if (ptrbaseflag && !ISARRBASE(p) && ADDRESSABLE(p))
+						xar = codegen(p, FORREG, AREG(0));
+					else
+						xar = codegen(p, FORREG, ISAREG(reg) ? reg : AREG(0));
+					if (ISDREG(xar))
+					{
+						outmovr(xar, AREG(0), p);
+						xar = AREG(0);
+					}
+					xqp = snalloc((c == RIGHT) ? rtp->t_type : ltp->t_type,
+								  REGOFF, (int32_t) xcoff, 0, 0);
+					xqp->t_reg = xar;
+					xqp->t_su = SU_ADDR;
+					if (c == RIGHT)
+						rtp = xqp;
+					else
+						ltp = xqp;
+					xdone = 1;
+				  }
 				}
 #ifdef DEBUG
 				if (eflag)
@@ -1205,12 +1259,40 @@ PP(int reg;)								/* register to use */
 						   a static array's is as much a lea as a
 						   frame one's, and a char array's index
 						   carries no MULT to scale it */
+		/*
+		 * -@relmask, the zero row.  The flag already says that a -Y byte
+		 * mask standing as a relational's left operand is compared rather
+		 * than believed: -K renders such a compare cmp.w and not cmpi.w.
+		 * Against zero the same mask is not believed either -- the two rows
+		 * below branch on the mask's own flags, or on -M reload and tst,
+		 * and the original writes cmp.w #0,Dn.  All three sites in
+		 * OMEGA.PRG are `and.w #255,Dn' feeding cmp.w #0,Dn (0x1cfe8,
+		 * 0x1d05a, 0x1d342) and there is no and.w #255 feeding a bare
+		 * branch or a tst anywhere in the text, so the mask never stands
+		 * for its own condition codes.  Skipping the zero rows here drops
+		 * the compare through to the immediate row that #171 and #254
+		 * already take.
+		 */
+		if ((skp->sk_def == ct_relzcc || skp->sk_def == ct_relzero)
+			&& relmaskflag && YMASK(ltp) && bop && RELOP(op))
+			continue;
 		if (skp->sk_def == ct_relzero
 			&& !(Mflag && (op >= GREAT && op <= LESSEQ
 						   || (relzcallflag && (op == EQUALS || op == NEQUALS)
 							   && ltp->t_op == ASSIGN
 							   && (ltp->t_right->t_op == CALL
-								   || ltp->t_right->t_op == NACALL)))))
+								   || ltp->t_right->t_op == NACALL))))
+			/*
+			 * -@relzbop: a bare `if (x & MASK)' branches on the and's own
+			 * flags -- 150 of the image's 156 and-immediate-then-branch
+			 * sites do -- but `(x & MASK) != 0' builds a relational and
+			 * reloads.  ISASGOP is excluded so this does not overlap
+			 * -@relzcall, and ADDRESSABLE so a leaf like `butword == 0'
+			 * keeps its tst in memory.
+			 */
+			&& !(relzbopflag && (op == EQUALS || op == NEQUALS)
+				 && BINOP(ltp->t_op) && !RELOP(ltp->t_op)
+				 && !ISASGOP(ltp->t_op) && !ADDRESSABLE(ltp)))
 			continue;			/* ordered only: equality may use the flags --
 						   -@relzcall: except where the value is a
 						   call's result stored into a variable */
@@ -1394,6 +1476,8 @@ PP(int reg;)								/* register to use */
 			continue;			/* the folded indirect member */
 		if (skp->sk_def == ct_bopindl && !bopindlflag)
 			continue;			/* -@bopindl: its long twin */
+		if (skp->sk_def == ct_bopscri && !scridxflag)
+			continue;			/* -@scridx: ct_bopscrl's indexed twin */
 		if (skp->sk_def == ct_helpwv
 			&& !(helpvhflag && zeroflag && zflag && bop
 				 && !ADDRESSABLE(rtp)))
@@ -1411,7 +1495,9 @@ PP(int reg;)								/* register to use */
 			continue;			/* the same rule, via the assignment */
 		if (skp->sk_def == ct_itlmask && !yflag)
 			continue;			/* the mask is Origin's, not the kit's */
-		if (skp->sk_def == ct_asgsrc && !(pflag && bop && idxframe(rtp)))
+		if (skp->sk_def == ct_asgsrc
+			&& !(pflag && bop && (idxframe(rtp)
+								  || (ptrbaseflag && idxptr(rtp)))))
 			continue;			/* an indexed source, straight to memory */
 		if (skp->sk_def == ct_clridx
 			&& !(pflag && (idxframe(ltp) || idxptr(ltp))))

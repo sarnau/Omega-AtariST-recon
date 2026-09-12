@@ -54,7 +54,7 @@ EXTERN VOID idle_tick();		/* 0x15dd0 -- run the idle timer once */
 EXTERN WORD optchk();			/* 0x202ac -- is this option bit set */
 EXTERN WORD vwtop();			/* 0x204b0 -- scanner window's top row */
 EXTERN WORD vwleft();			/* 0x20490 -- scanner window's left column */
-EXTERN VOID scrclip();			/* 0x2c2ba -- set the clipping rectangle */
+EXTERN VOID setclip();			/* 0x2c2ba -- set the clipping rectangle */
 EXTERN VOID drawbox();			/* 0x23e18 -- draw a rectangle outline */
 EXTERN VOID scrfull();			/* 0x2c38e -- clip to the whole screen */
 
@@ -88,7 +88,7 @@ VOID mapdraw()
 	if (!optchk(1)) {
 		y = 8020 + vwtop();
 		x = 8011 + vwleft();
-		scrclip(8021, 8012, 8085, 8076);
+		setclip(8021, 8012, 8085, 8076);
 		drawbox(y, x, y + 11, x + 11, 4);
 		scrfull();
 	}

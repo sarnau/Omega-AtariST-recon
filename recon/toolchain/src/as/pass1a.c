@@ -184,7 +184,7 @@ short pass1a(NOTHING)
 				}
 				if (itype == ITCN && !extflg && reloc != ABS)
 				{
-					if (dcfreeze && format != 9 && ival.l > loctr
+					if ((dcfreeze || absfreeze) && format != 9 && ival.l > loctr
 						&& spansdc(loctr, ival.l))
 					{
 						if (astrace)

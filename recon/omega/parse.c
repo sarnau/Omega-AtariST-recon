@@ -14,8 +14,8 @@ EXTERN WORD tolower();
 EXTERN BYTE _ungot;			/* a character has been pushed back */
 EXTERN WORD _ungotc;			/* and this is it */
 EXTERN WORD min();
-EXTERN VOID _doprint();			/* the formatter, 0x30156 */
-EXTERN VOID _conputc();			/* its console output hook, 0x307f8 */
+EXTERN VOID doprnt();			/* the formatter, 0x30156 */
+EXTERN VOID putchar();			/* its console output hook, 0x307f8 */
 EXTERN BYTE *_sbufp;			/* where sprintf is currently writing */
 EXTERN VOID PTPut();
 EXTERN VOID strcpy();
@@ -154,14 +154,14 @@ VOID tick()
 }
 
 /*
- * printf and sprintf both hand _doprint a pointer to the first variadic
+ * printf and sprintf both hand doprnt a pointer to the first variadic
  * argument, written as &fmt + 1, together with the routine that consumes each
  * character.
  */
 VOID printf(fmt)
 BYTE *fmt;
 {
-	_doprint(fmt, &fmt + 1, _conputc, 0L);
+	doprnt(fmt, &fmt + 1, putchar, 0L);
 }
 
 VOID sputc(c)
@@ -175,6 +175,6 @@ BYTE *buf;
 BYTE *fmt;
 {
 	_sbufp = buf;
-	_doprint(fmt, &fmt + 1, sputc, 0L);
+	doprnt(fmt, &fmt + 1, sputc, 0L);
 	*_sbufp = '\0';
 }

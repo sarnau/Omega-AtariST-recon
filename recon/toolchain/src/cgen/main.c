@@ -102,6 +102,7 @@ short bopnrflag; /* -@bopnr */
 short callcrflag; /* -@callcr */
 short rightflag; /* -@right: a hard right operand is evaluated first */
 short bopidxflag; /* -@bopidx: an indexed element folds into a binop */
+short scridxflag; /* -@scridx: a promoted indexed word goes to the scratch */
 short eqopidxflag; /* -@eqopidx: an op= off an indexed element */
 short bopvhlflag; /* -@bopvhl: ct_bopreg's long twin */
 short rightnrflag; /* -@rightnr: CR is the reordered operand's scratch */
@@ -144,6 +145,7 @@ short relnrflag; /* -@relnr: a relational with two hard operands reorders */
 short relldflag; /* -@relld: a relational loads its addressable right operand */
 short addkflag; /* -@addk: an add of a constant is emitted as written */
 short rightcrflag; /* -@rightcr: -@right leaves the reordered operand in CR */
+short relzbopflag; /* -@relzbop: a computed expression compared with zero reloads and tests */
 short relzcallflag; /* -@relzcall: -M reloads and tests a call result for equality too */
 short prevhflag; /* -@prevh: the value of a pre-++/-- is pushed from a register */
 short bopnrvflag; /* -@bopnrv: -@bopnr's addressable-left half alone */
@@ -152,6 +154,7 @@ short idxfreeflag; /* -@idxfree: an address sub-tree indexes from the caller's f
 short memvalflag; /* -@memval: p->member as a value is a lea off an address register */
 short bopindlflag; /* -@bopindl: ct_bopindr's long twin */
 short relmaskflag; /* -@relmask: a -Y byte mask as a relational's left operand compares with cmp */
+short ptrbaseflag; /* -@ptrbase: a pointer variable is as good an indexed base as an array's address */
 short idxfreereg = -1; /* that register, while -B redirects the base to a0 */
 
 /*
@@ -172,6 +175,7 @@ static struct namedflag {
 	{ "bopnr", &bopnrflag },
 	{ "callcr", &callcrflag },
 	{ "bopidx", &bopidxflag },
+	{ "scridx", &scridxflag },
 	{ "eqopidx", &eqopidxflag },
 	{ "bopvhl", &bopvhlflag },
 	{ "rightnr", &rightnrflag },
@@ -212,6 +216,7 @@ static struct namedflag {
 	{ "relld", &relldflag },
 	{ "addk", &addkflag },
 	{ "rightcr", &rightcrflag },
+	{ "relzbop", &relzbopflag },
 	{ "relzcall", &relzcallflag },
 	{ "prevh", &prevhflag },
 	{ "bopnrv", &bopnrvflag },
@@ -220,6 +225,7 @@ static struct namedflag {
 	{ "memval", &memvalflag },
 	{ "bopindl", &bopindlflag },
 	{ "relmask", &relmaskflag },
+	{ "ptrbase", &ptrbaseflag },
 	{ NULL, NULL }
 };
 short relswap; /* bool: the last compare put the right operand in CR */

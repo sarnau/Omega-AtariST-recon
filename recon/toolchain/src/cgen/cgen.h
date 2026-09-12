@@ -222,6 +222,7 @@ extern short idxfreeflag; /* -@idxfree */
 extern short memvalflag; /* -@memval */
 extern short bopindlflag; /* -@bopindl */
 extern short relmaskflag; /* -@relmask: a -Y byte mask as a relational's left operand compares with cmp */
+extern short ptrbaseflag; /* -@ptrbase: a pointer variable is as good an indexed base as an array's address */
 extern short idxfreereg;
 extern short bflag; /* bool: -b, (char)const is a byte immediate */
 extern short hasslot; /* bool: this frame reserves the (sp) arg slot */
@@ -237,6 +238,7 @@ extern const char *const ct_relprom; /* the -E promoted char compare */
 extern const char *const ct_relmove; /* the -M memory-through-CR compare */
 extern const char *const ct_relreg; /* the -M register-through-CR compare */
 extern const char *const ct_relzero; /* the -M reload-and-test against zero */
+extern const char *const ct_relzcc; /* branch on the operand's own flags */
 extern const char *const ct_bophard; /* the -v two-hard-operand binop skeleton */
 extern const char *const ct_bopregw; /* -@bopvh: ct_bopreg's word twin */
 extern const char *const ct_bopvhc; /* -@bopvh: the arithmetic two-hard row */
@@ -407,6 +409,7 @@ extern const char *const ct_asgnar;
 extern const char *const ct_bopindr;
 extern const char *const ct_bopindl;
 extern const char *const ct_bopidx; /* the -@bopidx indexed fold */
+extern const char *const ct_bopscri; /* -@scridx: ct_bopscrl's indexed twin */
 extern const char *const ct_eqopidx; /* -@eqopidx: an op= off an indexed element */
 extern const char *const ct_bopregl; /* -@bopvhl: ct_bopreg's long twin */
 extern const char *const ct_bopregc;
@@ -466,6 +469,7 @@ extern short Uflag; /* bool: -U, an indexed op= keeps its right operand in a reg
 extern short Kflag; /* bool: -K, an immediate against a computed value is cmpi */
 extern short rightflag; /* -@right: a hard right operand is evaluated first */
 extern short bopidxflag; /* -@bopidx: an indexed element folds into a binop */
+extern short scridxflag; /* -@scridx: a promoted indexed word goes to the scratch */
 extern short eqopidxflag; /* -@eqopidx: an op= off an indexed element */
 extern short bopvhlflag; /* -@bopvhl: ct_bopreg's long twin */
 extern short rightnrflag; /* -@rightnr: CR is the reordered operand's scratch */
@@ -508,6 +512,7 @@ extern short ccbconstflag; /* -@ccbconst: a (BYTE) constant condition is not pro
 extern short notccflag; /* -@notcc */
 extern short idxaddflag; /* -@idxadd: a hard base or index is added up, not indexed */
 extern short idx2dflag; /* -@idx2d: the second subscript of a 2-D array is the accumulator */
+extern short relzbopflag; /* -@relzbop: a computed expression compared with zero reloads and tests */
 extern short relzcallflag; /* -@relzcall */
 extern short relnrflag; /* -@relnr: a relational with two hard operands reorders */
 extern short relldflag; /* -@relld: a relational loads its addressable right operand */

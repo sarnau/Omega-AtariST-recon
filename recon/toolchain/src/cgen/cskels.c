@@ -1179,6 +1179,29 @@ static char const ctbop02x[] = {
 const char *const ct_bopidx = ctbop02x;
 
 /*
+ * -@scridx: ct_bopscrl's indexed twin.  ctbop06t promotes a memory word to
+ * long in the scratch register before a long add, but it renders the right
+ * operand inline and so only reaches one that is already addressable; an
+ * indexed array element falls past it into ctbop06d and is loaded into the
+ * next free data register instead.  Descending the right side the way
+ * ct_bopidx does builds the INDEXED node, and RADDR then renders it, giving
+ * the original's move.w d(An,Dn.w),d3 / ext.l d3 / add.l d3,Dm at 0x1d8a6
+ * and 0x1d8ce -- and, with the same shape, at 0xaf60, 0xaf8a and 0xfdbe.
+ */
+static char const ctbop06ti[] = {
+	LEFT, 0,
+	RIGHT, S_INDR | S_NEXT,
+	MOV, TRIGHT, ' ', RADDR, ',', SCR, '\n',
+	EXRSCR,
+	OP, TEITHER, ' ', SCR, ',', CR, '\n',
+	0,
+	0,
+	0						/* distinct body: the linker must not merge these */
+};
+
+const char *const ct_bopscri = ctbop06ti;
+
+/*
  * -j: a char register variable as the right operand of an arithmetic op is
  * promoted where it sits.  The stock path evaluates the operand as a
  * sub-tree, which copies it into a temporary and extends that; the original
@@ -1785,6 +1808,7 @@ static struct skeleton const fr_add[] = {
 	{ SU_ANY | T_ANY, SU_REG | T_CHAR, ctbop06j },
 	{ SU_ANY | T_ANY, SU_ADDR | T_CHAR, ctbop06s },
 	{ SU_ANY | T_LONG, SU_ADDR | T_INT, ctbop06t },
+	{ SU_ANY | T_LONG, SU_EASY | T_INT | T_INDR, ctbop06ti },
 	{ SU_ANY | T_CHAR, SU_ZERO | T_ANY, ctbop00 },
 	{ SU_ANY | T_INT, SU_ZERO | T_ANY, ctbop01 },
 	{ SU_ANY | T_LONG, SU_ZERO | T_ANY, ctbop01 },
@@ -3358,6 +3382,8 @@ static char const ctrel01[] = {
 	LEFT, S_FORCC,
 	0
 };
+
+const char *const ct_relzcc = ctrel01;
 
 /*
  * -M against zero.  ctrel01 above compiles the operand for its condition codes
