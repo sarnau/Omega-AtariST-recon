@@ -160,6 +160,7 @@ short scrbidxflag; /* -@scrbidx: a promoted indexed byte goes to the scratch */
 short cvtcharflag; /* -@cvtchar: a char right operand widens after the left operand, not at its load */
 short relmaskflag; /* -@relmask: a -Y byte mask as a relational's left operand compares with cmp */
 short idxthruflag; /* -@idxthru: the memory-to-memory assign declines an indexed destination */
+short asgbyteflag; /* -@asgbyte: a char stored into a char element is not widened at its load */
 short globptrflag; /* -@globptr: a global pointer variable stands where a frame one does */
 short globidxflag; /* -@globidx: a constant element of an array member through one */
 short mulglobflag; /* -@mulglob: a word multiply added to a global pointer's array element */
@@ -241,6 +242,7 @@ static struct namedflag {
 	{ "cvtchar", &cvtcharflag },
 	{ "scrbidx", &scrbidxflag },
 	{ "idxthru", &idxthruflag },
+	{ "asgbyte", &asgbyteflag },
 	{ "globptr", &globptrflag },
 	{ "globidx", &globidxflag },
 	{ "mulglob", &mulglobflag },

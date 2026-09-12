@@ -1,0 +1,299 @@
+/*
+ * FIREOPS.C - the thirteen acting opcodes, at 0x1972c..0x19a96: the two
+ * Comm-Link data statements, the three DETECT forms, all seven FIRE forms
+ * and GET DISTANCE.
+ *
+ * Thirteen link a6 frames and no tail gap, 874 bytes, between the rts at
+ * 0x1972a that closes BREAK (0x196e6) and the link at 0x19a96 that opens
+ * GET RANDOM.  Three agents reconstructed the three pieces independently
+ * -- 0x1972c, 0x197fa and 0x19952 -- and concatenated in address order
+ * they come out byte-identical at 0x1972c under one flag set.  The object
+ * emits no .data and no .bss.
+ *
+ * Unlike the IF block above, these opcodes ACT: they step simpc through
+ * opval(), spend fuel and cycles, and write their answers back into the
+ * register file.  The statement order here is alphabetical by first word
+ * -- CLEAR, COPY, DETECT, FIRE, GET -- with the editor's menu order
+ * inside each group, which is why the three DETECT forms and the seven
+ * FIRE forms are each contiguous but not sorted among themselves.
+ *
+ *   slot  address   statement                                name
+ *    88   0x1972c   CLEAR COMMLINK DATA                      comclr
+ *    62   0x1976c   COPY COMMLINK DATA                       comcpy
+ *    10   0x197fa   DETECT OBSTRUCTION AT <n>                detobs
+ *    37   0x19812   DETECT OBSTRUCTION AT SCANNER DIRECTION  detscn
+ *    36   0x1982a   DETECT OBSTRUCTION AT TANK DIRECTION     dettnk
+ *    99   0x19842   FIRE WEAPON AT ENEMY HQ                  firehq
+ *     3   0x19876   FIRE WEAPON AT CLOSEST OBJECT            firobj
+ *    92   0x198aa   FIRE WEAPON AT OBSTRUCTION               firobs
+ *    91   0x198de   FIRE WEAPON AT SCANNER DIRECTION         firscn
+ *    30   0x19952   FIRE WEAPON AT ENEMY TANK                firetnk
+ *    90   0x19986   FIRE WEAPON AT TANK DIRECTION            firetdr
+ *    53   0x199fa   FIRE WEAPON AT <x> <y>                   firexy
+ *    89   0x19a20   GET DISTANCE TO <x> <y>                  getdist
+ *
+ * TWO SHARED ROUTINES, both below this file and both named on the same
+ * model.  doscan 0x18e22 is committed scnfor.c's name for the sweep
+ * engine, and its six references in the whole text are scnfor.c's three
+ * SCAN wrappers and the three DETECT wrappers here -- a detect costs 4
+ * cycles and leaves the scanner lock alone where a scan costs 8 and
+ * clears it, which the engine decides on the same first argument.
+ * dofire 0x19484 is coined here on doscan's model; its seven references
+ * in the whole text are exactly the seven FIRE opcodes, all of them in
+ * this file.  Two agents reached it with two different spellings and
+ * they are reconciled to one here, because two names for one address is
+ * the hazard that has silently broken links in this project before.
+ *
+ * dofire's arguments are ROW then COLUMN, and that is fixed by the
+ * callee's own body rather than inferred from the call sites: 0x1957a
+ * saves register 23 beside 8(a6) and register 22 beside 10(a6), and
+ * 0x195e2 indexes the field array at 0x39f0e as row * 64 + column out of
+ * that first pair.  It burns two units of fuel, refuses if the weapon is
+ * damaged (register 28 >= 100), absent (tr_part[3] == 0), the tank dead
+ * or the shield up, and charges tr_wait by weapon class.
+ *
+ * WHICH SQUARE EACH FIRE FORM AIMS AT.  Four of them just hand over what
+ * a SCAN or DETECT left behind: 43/42 is ENEMYHQ, 6/5 CLOSEST OBJECT,
+ * 14/13 OBSTACLE, 10/9 ENEMY.  The two direction forms have no stored
+ * square, so they build one four squares along a heading -- register 1
+ * for the scanner, register 19 for the hull -- through the same 8-word
+ * delta tables committed movshld.c's setdest uses.  Nothing clamps the
+ * result to the board the way setdest does; dofire's own walk stops at
+ * the edge instead.
+ *
+ * simdcol 0x32ef6 and simdrow 0x32f06 are read from four sites here and
+ * from 0x1ae96/0x1aeec inside committed movshld.c, two modules away, so
+ * they are genuinely global and no reader owns them as statics.  That
+ * answers the question movshld.c left open.
+ *
+ * ANOTHER BUG IN THE SHIPPED GAME.  CLEAR COMMLINK DATA clears TEN
+ * registers, 29..38, where COPY copies eight.  37 and 38 are KITSLEFT
+ * and REMOTESLEFT -- committed repair.c spends tr_reg[37] and launscn.c
+ * spends tr_reg[38] -- so clearing the mailbox also wipes the tank's
+ * repair kits and its remote scanners.  Not inferred: cmpi.w #10 at
+ * 0x19760 against cmpi.w #8 at 0x197b6.
+ *
+ * THE MAILBOX.  tr_reg[29..39] plus [47] is what arrives, and COPY
+ * snapshots it into [46] and [48..56] where the tank's own program reads
+ * it.  Committed comlink.c's transmit writes exactly 29, 30, 32, 33, 34,
+ * 36, 39 and 47 into the receiver and then calls tnkdist to recompute 31
+ * and 35 -- which is why those two are the gaps -- and every index here
+ * lands on its counterpart in the IBM port's register table, eleven for
+ * eleven.
+ *
+ * BYTE-IDENTICAL: 874 bytes, and identical in all 874 once every
+ * external is resolved from the object's own symbol table and relocation
+ * stream and patched in.  The module's masked skeleton occurs exactly
+ * once in the 0x30b90 text.  Taken alone three of the thirteen would
+ * need pins -- firehq matches 4 addresses and firetnk and firexy 5 each,
+ * all of them the same two-loads-and-a-call shape over a register pair
+ * -- but the module does not.  The three 24-byte DETECT forwarders do
+ * NOT collide, despite their size: the immediate pair each one pushes is
+ * unrelocated, so each matches only itself.
+ *
+ * FLAGS, and two toolchain changes, each reached independently by two
+ * agents from two different functions.
+ *
+ * -@mulglob needed one line widened.  Its guard tested ISWORDMULT, but
+ * canon.c's power2() rewrites a multiply by a power of two into LSH
+ * before that test is reached, so a CONSTANT multiplier could never
+ * satisfy it -- and both direction-firing forms multiply by 4.  The
+ * proof that it is only the MULT/LSH distinction: compiling the same
+ * source with *5 instead of *4 under the stock flag produces the
+ * original's exact register assignment, with only the muls differing
+ * from the shipped asl.  Measured: every committed module rebuilds
+ * byte-identical, and movshld.o -- the only other -@mulglob module -- is
+ * untouched because its multiplier is a variable.
+ *
+ * -@asgbyte is new.  `t[i] = u[j]' between two char elements reaches
+ * ctasg05v, whose RIGHT codegens the load through ctlod02: MOV LADDR,CR
+ * plus EXTW CR.  The original never widens there -- the byte is stored
+ * as a byte and nothing reads the promoted value.  ct_loadidx, the LADDR
+ * form without the EXTW, is excluded for CHAR by its own guard and
+ * ctlod02 has no guarded twin, so suppressing the widening is the only
+ * way in.  Measured inert across all committed objects even when forced
+ * on: no committed module contains this shape.
+ *
+ * The rest is the base plus -@leaidx, -@memarra, -@idxreg, -@globidx and
+ * -@idxthru.  Dropping -@idxreg or -@idxthru produces a file as68
+ * refuses outright.  There is not a single branch in the FIRE half, so
+ * none of the forward-branch-width machinery applies to it.
+ */
+#include "portab.h"
+
+EXTERN VOID doscan();			/* 0x18e22 -- sweep for a thing, answer in four registers */
+EXTERN VOID dofire();			/* 0x19484 -- put a round on a square (row, column) */
+EXTERN WORD simdcol[];			/* 0x32ef6 -- column step per compass point */
+EXTERN WORD simdrow[];			/* 0x32f06 -- row step per compass point */
+EXTERN WORD opval();			/* 0x18392 -- one p-code operand */
+EXTERN WORD abs();			/* 0x3080a */
+EXTERN WORD max();			/* 0x30824 */
+
+/*
+ * The two Comm-Link data opcodes, optab slots 88 and 62 -- "CLEAR COMMLINK
+ * DATA" and "COPY COMMLINK DATA" in the editor's statement table.  The names
+ * follow comlink.c's, which took comoff/comon/transmit from SWITCH COMMLINK
+ * OFF / SWITCH COMMLINK ON / TRANSMIT CODE.
+ *
+ * Neither takes an operand, so neither steps simpc or calls opval; both are
+ * reached only from optab (the long 0x1972c appears once in the image, at
+ * 0x32e8a, and 0x1976c once, at 0x32e22).
+ *
+ * The mailbox.  comlink.c's transmit writes registers 29, 30, 32, 33, 34, 36,
+ * 39 and 47 into the receiving tank and then calls tnkdist() to recompute 31
+ * and 35 -- which is why those two are the gaps.  The IBM port's register
+ * table names 29..36 ALLYX ALLYY ALLYDIST ALLYDIR ALLYENEMYX ALLYENEMYY
+ * ALLYENEMYDIST ALLYENEMYDIR, 39 ALLYCODE and 47 ALLYNUM; 46 and 48..56 are
+ * COPYNUM and COPYX..COPYCODE, the same eleven slots one block over.  So the
+ * received data lives in tr_reg[29..39] plus tr_reg[47], and COPY snapshots
+ * it into tr_reg[46] and tr_reg[48..56] where the tank's own program reads
+ * it.  Every index below lands on its counterpart, which is what fixes the
+ * struct offsets: base 70 (tr_reg) with 29+i and 48+i as the subscripts.
+ *
+ * comclr clears TEN registers, 29..38, where comcpy copies eight.  37 and 38
+ * are KITSLEFT and REMOTESLEFT -- committed repair.c spends tr_reg[37] and
+ * launscn.c spends tr_reg[38] -- so CLEAR COMMLINK DATA also wipes the tank's
+ * repair kits and remote scanners.  The bound is not a guess: the compare is
+ * cmpi.w #10 at 0x19760 against cmpi.w #8 at 0x197b6.
+ */
+
+/*
+ * The cybertank record, 170 bytes -- rdbatl.c's, with simexec.c's split of
+ * the two bytes at 68 into the cycle counter and the call depth.
+ */
+struct tnkrec {
+	BYTE	tr_pad0[9];		/* 0 */
+	BYTE	tr_part[5];		/* 9 -- one index into parts[i] per choice */
+	BYTE	tr_spcl[9];		/* 14 -- one flag per special item */
+	BYTE	tr_pad23[9];		/* 23 */
+	LONG	tr_pc;			/* 32 */
+	LONG	tr_seg[8];		/* 36 */
+	BYTE	tr_wait;		/* 68 -- cycles still owed for this opcode */
+	BYTE	tr_depth;		/* 69 -- GOSUB nesting */
+	BYTE	tr_reg[98];		/* 70 -- INVGet's register file */
+	BYTE	tr_mem[2];		/* 168 -- the code and data area */
+};
+
+EXTERN struct tnkrec *curtnk;		/* 0x36eea -- the tank now running */
+
+EXTERN WORD simdcol[];			/* 0x32ef6 -- column step per compass point */
+EXTERN WORD simdrow[];			/* 0x32f06 -- row step per compass point */
+
+
+VOID comclr()
+{
+	WORD	i;
+
+	if (curtnk->tr_spcl[1])
+		for (i = 0; i < 10; i++)
+			curtnk->tr_reg[29 + i] = 0;
+}
+
+VOID comcpy()
+{
+	WORD	i;
+
+	if (curtnk->tr_spcl[1]) {
+		for (i = 0; i < 8; i++)
+			curtnk->tr_reg[48 + i] = curtnk->tr_reg[29 + i];
+		curtnk->tr_reg[56] = curtnk->tr_reg[39];
+		curtnk->tr_reg[46] = curtnk->tr_reg[47];
+	}
+}
+
+/*
+ * DETECT * OBSTRUCTION AT <n> -- opcode 10.
+ */
+VOID detobs()
+{
+	doscan(4, 16);
+}
+
+/*
+ * DETECT * OBSTRUCTION AT SCANNER DIRECTION -- opcode 37.
+ */
+VOID detscn()
+{
+	doscan(6, 16);
+}
+
+/*
+ * DETECT * OBSTRUCTION AT TANK DIRECTION -- opcode 36.
+ */
+VOID dettnk()
+{
+	doscan(5, 16);
+}
+
+/*
+ * FIRE * WEAPON AT ENEMY HQ -- opcode 99.
+ */
+VOID firehq()
+{
+	dofire(curtnk->tr_reg[43], curtnk->tr_reg[42]);
+}
+
+/*
+ * FIRE * WEAPON AT * CLOSEST OBJECT -- opcode 3.
+ */
+VOID firobj()
+{
+	dofire(curtnk->tr_reg[6], curtnk->tr_reg[5]);
+}
+
+/*
+ * FIRE * WEAPON AT OBSTRUCTION -- opcode 92.
+ */
+VOID firobs()
+{
+	dofire(curtnk->tr_reg[14], curtnk->tr_reg[13]);
+}
+
+/*
+ * FIRE * WEAPON AT SCANNER DIRECTION -- opcode 91.
+ */
+VOID firscn()
+{
+	dofire(simdrow[curtnk->tr_reg[1]] * 4 + curtnk->tr_reg[23],
+	       simdcol[curtnk->tr_reg[1]] * 4 + curtnk->tr_reg[22]);
+}
+
+/*
+ * FIRE * WEAPON AT * ENEMY TANK -- opcode 30.
+ */
+VOID firetnk()
+{
+	dofire(curtnk->tr_reg[10], curtnk->tr_reg[9]);
+}
+
+/*
+ * FIRE * WEAPON AT TANK DIRECTION -- opcode 90.
+ */
+VOID firetdr()
+{
+	dofire(simdrow[curtnk->tr_reg[19]] * 4 + curtnk->tr_reg[23],
+		simdcol[curtnk->tr_reg[19]] * 4 + curtnk->tr_reg[22]);
+}
+
+/*
+ * FIRE * WEAPON AT <n> <n> -- opcode 53.
+ */
+VOID firexy()
+{
+	WORD	x;
+
+	x = opval();
+	dofire(opval(), x);
+}
+
+/*
+ * GET DISTANCE * TO <n> <n> -- opcode 89.
+ */
+VOID getdist()
+{
+	WORD	d;
+
+	d = opval();
+	d = max(abs(curtnk->tr_reg[23] - opval()), abs(curtnk->tr_reg[22] - d));
+	curtnk->tr_reg[41] = d;
+}

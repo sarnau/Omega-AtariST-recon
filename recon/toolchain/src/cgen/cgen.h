@@ -258,6 +258,7 @@ VOID vextflush PROTO((NOTHING));
 VOID vextdrop PROTO((NOTHING));
 extern short relmaskflag; /* -@relmask: a -Y byte mask as a relational's left operand compares with cmp */
 extern short idxthruflag; /* -@idxthru */
+extern short asgbyteflag; /* -@asgbyte */
 extern short globptrflag; /* -@globptr */
 extern short globidxflag; /* -@globidx */
 extern short mulglobflag; /* -@mulglob */

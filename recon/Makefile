@@ -740,8 +740,8 @@ GRP12 = $(BUILD)/drwchar.o $(BUILD)/scrlrec.o
 GRP26 = $(BUILD)/ifnot.o $(BUILD)/ifops.o $(BUILD)/shlddwn.o $(BUILD)/ifrange.o $(BUILD)/ifscan.o $(BUILD)/launscn.o $(BUILD)/lokscan.o $(BUILD)/asgops.o $(BUILD)/jamscan.o $(BUILD)/rotface.o $(BUILD)/scnfor.o $(BUILD)/repair.o \
         $(BUILD)/movshld.o $(BUILD)/ifkey.o $(BUILD)/rotscn.o \
         $(BUILD)/repops.o \
-        $(BUILD)/ifobstr.o $(BUILD)/notscan.o $(BUILD)/ifnface.o \
-        $(BUILD)/ifobj.o
+        $(BUILD)/ifobstr.o \
+        $(BUILD)/ifobj.o $(BUILD)/simthen.o $(BUILD)/fireops.o
 
 GRP25 = $(BUILD)/mnuqry.o $(BUILD)/mainmnu.o $(BUILD)/sndfx.o \
         $(BUILD)/prncovr.o
@@ -1471,8 +1471,6 @@ $(BUILD)/ifobstr.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 # _is_being_scanned(...)', which answers TRUE for a tank carrying no Listener
 # where these bytes answer FALSE.  Second port/ST disagreement after
 # op_lock_scanner.
-$(BUILD)/notscan.o: CP := -c
-$(BUILD)/notscan.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@leaidx -@memarra
 
 # Opcode slots 48, 44, 79, 17, 76 -- the negated facing tests over the private
 # evaluator at 0x19c4a, whose only three references in the whole image are these
@@ -1487,8 +1485,6 @@ $(BUILD)/notscan.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 # unconditional bra to the next label, so this bne-to-the-next-label reaches
 # as68 intact.  With -k the module is 210 bytes, 4e71 at 0x1a0b0.  A new
 # mechanism for the branch family: deleted vs nop'd, not a width question.
-$(BUILD)/ifnface.o: ASFLAGS := -j -q -r $(AS_M) -g
-$(BUILD)/ifnface.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@leaidx
 
 # Opcode slots 95, 63, 96, 73, 70, 74, 97, 98 -- the CLOSEST OBJECT and OBSTRUCTION
 # tests, which ask whether the square a DETECT left behind is one of the two
@@ -1516,6 +1512,74 @@ $(BUILD)/ifnface.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 # unchanged, and a forced -@relnr over everything moves five modules that do not
 # pass it.
 $(BUILD)/ifobj.o:   CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@leaidx -@notcc -@idxreg -@relnr
+
+# Opcode slots 65, 100, 68, 101, 47, 43, 69, 16, 75, 42.  Two agents built the two
+# halves of this range independently and the concatenation is byte-identical at
+# 0x19e40 under one flag set, so it is one file.
+# The ENEMY HQ quadruple that opens it is ifobj.c's
+# CLOSEST OBJECT quadruple with two subscripts changed and nothing else: same
+# four sizes, same four shapes, 7 -> 44 and 8 -> 42.  Register 44 is
+# ENEMYHQDIST, as committed shlddwn.c predicted from the other side.
+# WAS FOUND reads 42, the X coordinate, NOT a found latch: OBJ 5/6/7 has latch 8
+# and ENEMY 9/10/11 has latch 12, but 45 is RANDOMNUM, so the ENEMYHQ triple has
+# none and a non-zero column is the sighting.  tnkdist.c keeps the same
+# invariant from the other end -- it stores zero into DIST whenever X is zero.
+# The facing five are the exact positive twins of ifnface.c's five, and IF FUEL IS
+# REMAINING (0x19f98) is the FOURTH dead opcode: no jsr, an `if' with an empty
+# statement, byte-for-byte identical to ifnface.c's nofuel.  as68 -k is dropped for
+# that one branch, exactly as ifnface.c drops it.  -@memarra is wanted by nalign
+# alone -- the only function in either file that loads tr_reg[] twice in one
+# expression, where without it the second load is adda.l #70,a0 for a lea.
+
+# simthen 0x19bcc is the busiest leaf in the region: every IF opcode in the game
+# ends by handing it one truth value, and ten committed modules already reference
+# the symbol _simthen.  Taking the branch is NOT open-coded -- simthen calls the
+# BRANCH TO opcode handler at 0x19b88 (optab slot 49), which is why THEN and
+# BRANCH TO share the high-bit "call a segment" convention.  BYTE is proven, not
+# assumed: WORD cond gives move.w 8(a6),d0 where the binary has move.b 9(a6),d0.
+# With it, its two private evaluators -- facing 0x19be8 and ifnface.c's nfacing
+# 0x19c4a, the same function with seq against sne -- and optab slot 41.
+# The relational's operand order is the expensive half: written with the register
+# first the module is 282 bytes and 90 words out, because c168 then has to park
+# the load across the call.  Computed side first.
+$(BUILD)/simthen.o: CP := -c
+$(BUILD)/simthen.o: ASFLAGS := -j -q -r $(AS_M) -g
+$(BUILD)/simthen.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@idxreg -@leaidx -@memarra -@notcc
+
+# Opcode slots 30, 90, 53, 89 -- three of the seven FIRE forms and GET DISTANCE
+# TO <x> <y>.  All seven FIRE opcodes are leaves over one shared routine at
+# 0x19484, which is referenced from exactly those seven sites and nothing else.
+# Its arguments are ROW then COLUMN: 0x1957a saves register 23 beside 8(a6) and
+# register 22 beside 10(a6), and 0x195e2 indexes the field array as row*64+col
+# out of that pair -- so the order is fixed by the callee's own body, not merely
+# inferred from the call sites.
+# -@mulglob needed one line widened in c168: its guard tested ISWORDMULT, but
+# canon.c's power2() rewrites a multiply by a power of two into LSH before that
+# test is reached, so a CONSTANT multiplier could never satisfy it.  Compiling
+# the same source with *5 instead of *4 under the stock flag produces the
+# original's exact register assignment with only the muls differing, which is
+# what proves it is the MULT/LSH distinction and nothing else.  Measured: all
+# modules rebuild byte-identical, and movshld.o -- the only other -@mulglob
+# module -- is unaffected because its multiplier is a variable.
+$(BUILD)/fireops.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@leaidx -@memarra -@idxreg -@globidx -@mulglob -@idxthru -@asgbyte
+
+# Opcode slots 88 and 62, CLEAR and COPY COMMLINK DATA -- the other half of
+# committed comlink.c's subsystem, 8K away.  The mailbox is tr_reg[29..39] plus
+# [47] and COPY snapshots it into [46] and [48..56]; every index lands on its
+# counterpart in the IBM port's table, eleven for eleven, and comlink.c's
+# transmit writes exactly 29/30/32/33/34/36/39/47 and then recomputes 31 and 35
+# through tnkdist -- which is why those two are the gaps.
+# ANOTHER BUG IN THE SHIPPED GAME: CLEAR clears TEN registers, 29..38, where
+# COPY copies eight.  37 and 38 are KITSLEFT and REMOTESLEFT, so CLEAR COMMLINK
+# DATA also wipes the tank's repair kits and remote scanners.  Not inferred:
+# cmpi.w #10 at 0x19760 against cmpi.w #8 at 0x197b6.
+# NEW FLAG -@asgbyte: `t[i] = u[j]' between two char elements reaches ctasg05v,
+# whose RIGHT codegens the load through ctlod02 -- MOV LADDR,CR plus EXTW CR.
+# The original never widens there: the byte is stored as a byte and nothing
+# reads the promoted value.  ct_loadidx, the LADDR form without the EXTW, is
+# excluded for CHAR by its own guard and ctlod02 has no guarded twin, so the
+# suppression is the only way in.  Measured inert across all 297 committed
+# objects even when FORCED on -- no committed module contains this shape.
 
 # Opcode slots 66, 67, 31.  IF WEAPON IS FUNCTIONAL is BROKEN in the shipped
 # game: 0x1a956 contains no jsr at all, so it never calls simthen, simpc is never

@@ -807,6 +807,25 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 				sreg = codegen(p, scookie, xtgt);
 				vnoextw = savext;
 				vextdefer = 1;		/* it comes out at the EXRLN below */
+			} else if (asgbyteflag && c == RIGHT
+					   && skp->sk_def == ct_asgidx
+					   && BASETYPE(p->t_type) == CHAR
+					   && ltp != NULL && BASETYPE(ltp->t_type) == CHAR)
+			{
+				/*
+				 * -@asgbyte: `t[i] = u[j]' between two char elements.  The
+				 * value the load leaves is stored as a byte and nothing
+				 * else reads it, so the promotion ctlod02 prints is dead;
+				 * the original never widens there.  ctasg05v's own EXRL
+				 * slot is where a deferred widening would come out, and
+				 * this one is thrown away instead.
+				 */
+				savext = vnoextw;
+				vnoextw++;
+				sreg = codegen(p, scookie, xtgt);
+				vnoextw = savext;
+				if (!vnoextw)
+					vextdrop();
 			} else if (Yflag && c == LEFT && rtp != NULL && op == AND
 				&& rtp->t_op == CINT && rtp->t_value == 255
 				&& BASETYPE(p->t_type) == CHAR)
@@ -1318,7 +1337,12 @@ PP(int reg;)								/* register to use */
 				 && (ISWORDIDX(rtp)
 					 || (memvalflag && (ISWORDSHFT(rtp)
 										|| ISWORDMULT(rtp)))))
-				|| (mulglobflag && bop && ISWORDMULT(ltp)
+				/* -@mulglob: canon.c's power2() rewrites a multiply by a
+				   power of two into LSH before this test is reached, so a
+				   CONSTANT multiplier never satisfies ISWORDMULT.  The
+				   shifted form is the same shape and takes the same row. */
+				|| (mulglobflag && bop
+					&& (ISWORDMULT(ltp) || ISWORDSHFT(ltp))
 					&& !ADDRESSABLE(ltp) && ISGLOBIDX(rtp))))
 			continue;			/* -@idx2d: only a[i][j]'s outer add.
 						   -@mulglob: the same body for a word
