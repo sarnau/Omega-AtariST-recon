@@ -298,8 +298,11 @@ PP(int reg;)								/* register to load */
 		 * two instructions earlier takes the pea, so this must key on
 		 * SYMBOL/REGOFF and leave ADDR alone -- that is -V's territory.
 		 */
-		if (peaptrflag && off != 0 && rtp->t_op == SYMBOL
-			&& rtp->t_sc == REGOFF && ISPOINTER(rtp->t_type))
+		if ((peaptrflag || globptrflag) && off != 0 && rtp->t_op == SYMBOL
+			&& ((peaptrflag && rtp->t_sc == REGOFF)
+				|| (globptrflag && (rtp->t_sc == EXTERNAL
+									|| rtp->t_sc == STATIC)))
+			&& ISPOINTER(rtp->t_type))
 		{
 			ar = codegen(rtp, FORREG, AREG(0));
 			ltp = snalloc(tp->t_type, AUTO, (int32_t) off, 0, 0);
@@ -368,6 +371,19 @@ PP(int reg;)								/* register to load */
 			 */
 			keepadd = (idx2dldflag && rtp->t_op != CINT && ltp->t_op == ADD
 					   && ISARRBASE(ltp->t_left) && ISWORDIDX(rtp));
+			/*
+			 * -@idxadd, the scaled-index half.  The nr = HICREG + 1 arm
+			 * below drops a hard subscript out of the indexed form but
+			 * leaves the whole INDR to the ordinary path, which compiles a
+			 * scaled index straight into the address register the base then
+			 * leas over -- ext.l on an address register, which as68 rejects.
+			 * Keep the add instead: the address is worked out in a data
+			 * register, moved to a0 and dereferenced with no index, which is
+			 * the shape the image has at 0x1c7f4 and 0x18694.
+			 */
+			if (idxaddflag && rtp->t_op != CINT && ISARRBASE(ltp)
+				&& !(rtp->t_op == ADDR || ADDRESSABLE(rtp)))
+				keepadd = 1;
 			if (keepadd || (rtp->t_op == CINT && ((off = rtp->t_value) < -128 || off > 127
 									  || ltp->t_op != ADD
 									  || (leaidxflag
@@ -1065,6 +1081,7 @@ PP(int reg;)								/* first available register */
 	 */
 	if ((memarrflag || memarraflag) && cookie == FORREG
 		&& (ISAREG(reg) || memarraflag)
+		&& !(globptrflag && ISDREG(reg) && ISGLOBVAL(tp))
 		&& (ISMEMARR(tp) || (memarraflag && ISMEMARRI(tp))))
 	{
 		/*
@@ -1116,7 +1133,8 @@ PP(int reg;)								/* first available register */
 	 * move.l a0,d0 at 0x1f142, where the plain add renders move.l into the
 	 * data register and add.l #168 on top of it.
 	 */
-	if (memvalflag && cookie == FORREG && ISDREG(reg) && ISMEMVAL(tp))
+	if ((memvalflag || globptrflag) && cookie == FORREG && ISDREG(reg)
+		&& (ISMEMVAL(tp) || (globptrflag && ISGLOBVAL(tp))))
 	{
 		short saveidx = idxfreereg;
 

@@ -187,7 +187,7 @@ OMEGA_OBJS = $(BUILD)/crunts1.o $(BUILD)/cmd2.o $(OMEGA_CObj) \
              $(BUILD)/timrd.o \
              $(BUILD)/sndnote.o $(BUILD)/timer.o $(BUILD)/kclick.o \
              $(BUILD)/gfxasm.o $(GRP5) $(GRP6) $(BUILD)/cpyrect.o $(BUILD)/drwmove.o $(BUILD)/scrback.o $(BUILD)/setpal.o $(BUILD)/rleplot.o $(GRP7) $(BUILD)/ldfont.o $(BUILD)/sldhit.o $(BUILD)/plnmask.o \
-             $(GRP8) $(GRP9) $(GRP10) $(GRP11) $(GRP12) $(GRP13) $(GRP14) $(GRP15) $(GRP16) $(GRP17) $(GRP18) $(GRP19) $(GRP20) $(GRP21) $(GRP22) \
+             $(GRP8) $(GRP9) $(GRP10) $(GRP11) $(GRP12) $(GRP13) $(GRP14) $(GRP15) $(GRP16) $(GRP17) $(GRP18) $(GRP19) $(GRP20) $(GRP21) $(GRP22) $(GRP23) $(GRP24) \
              $(BUILD)/ldiv.o $(BUILD)/lrem.o $(BUILD)/copyprot.o \
              $(BUILD)/sndplay2.o
 
@@ -728,6 +728,16 @@ GRP12 = $(BUILD)/drwchar.o $(BUILD)/scrlrec.o
 # syntype 0x3927e its type byte -- and but* is the button panel's own state
 # -- butword 0x36f22 the instruction being assembled, butwid 0x3927c the
 # widest label, titlbuf 0x39282 the title line.
+# Round Q -- 0x1c120..0x1c9f6, below the button panel.  Mostly very small
+# functions: at 14 to 24 bytes the masked comparison matches almost anything of
+# the same shape, so each module records its own skeleton-scan counts.
+# Round R -- 0x1b3b4..0x1c120, the cybertank interpreter's opcode handlers.
+GRP24 = $(BUILD)/clrdest.o $(BUILD)/tnkdist.o
+
+GRP23 = $(BUILD)/wrtstat.o $(BUILD)/msinput.o $(BUILD)/simctl.o \
+        $(BUILD)/endbatl.o $(BUILD)/simval.o $(BUILD)/neweval.o \
+        $(BUILD)/batlset.o $(BUILD)/simexec.o
+
 GRP22 = $(BUILD)/synkind.o $(BUILD)/butskip.o $(BUILD)/butmaxl.o \
         $(BUILD)/butsub.o $(BUILD)/buttitle.o $(BUILD)/butenter.o \
         $(BUILD)/butgetwd.o $(BUILD)/buttop.o $(BUILD)/butnext.o \
@@ -1411,6 +1421,98 @@ $(BUILD)/optchk.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R 
 # expression lies between it and its target.  That is what makes promo's
 # switch breaks word-encoded, and it is NOT the standing forward-branch
 # blocker -- tested inert on the modules waiting on that.
+$(GRP24): S := -s
+$(GRP24): OPTR := -r
+$(GRP24): OPTX := -x -a
+$(GRP24): ASFLAGS := -j -k -q -r $(AS_M) -g
+
+# -@leaidx and -@memarra are the load and store halves of one shape,
+# curtnk->tr_reg[k]: the member offset takes an address register with its own
+# lea and the constant subscript is the displacement on top.  batlset.o already
+# uses the same pair.  This module corrects tnkstep.c's guess about registers
+# 21/20 -- they are the destination row and column, not a previous position:
+# the function ending at 0x1af3c writes them as current position plus a compass
+# delta times a distance, clamped to 0..63.
+$(BUILD)/clrdest.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@leaidx -@memarra
+
+# -@idxstore is not optional here: without it c168 clobbers R8 with both the
+# index and the base for posrow[i] = 127 and as68 rejects the result.  The same
+# indexed LOAD compiles correctly with no flag; only the store needs it.
+# -@bopvh is abs(f() - g()): the original evaluates the LEFT call first and
+# parks it as a long, where the kit evaluates the right one and pushes a word.
+$(BUILD)/tnkdist.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@bopvh -@idxstore
+
+$(GRP23): S := -s
+$(GRP23): OPTR := -r
+$(GRP23): OPTX := -x -a
+$(GRP23): ASFLAGS := -j -k -q -r $(AS_M) -g
+
+# wrtstat is the Fwrite twin of committed rdstat, which names it in prose.  Its
+# own 40-byte skeleton matches rdstat at 0x1fffc as well, so it needs a pin.
+$(BUILD)/wrtstat.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+
+# The seven-function input forwarder layer.  Three agents reached the same
+# boundary independently: the run is contiguous, every member wraps the same
+# mouse/keyboard group, the same three clients use it, and mouflag and stubc
+# have exactly one caller each -- the forwarder here.  Keeping the seven in one
+# file is also what makes them locatable: a 14-byte forwarder's skeleton matches
+# nine addresses and a 24-byte one matches three, while the 138-byte module
+# matches exactly one.  Split apart they would all need pinning.
+$(BUILD)/msinput.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+
+# Three exported entry points, all reached only from the main-screen key and
+# battle dispatcher around 0x5000..0x5a30 -- none of the neighbours calls them,
+# so they are not anyone's private helper.  simturn 0x392aa is simstat[0] under
+# a second name, which the word read at 0x1c766 forces; see namecheck's ALIAS.
+$(BUILD)/simctl.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W
+
+# -@idxadd is extended here to the scaled-index case.  As shipped it only
+# declined the indexed form and left the whole INDR to the ordinary path,
+# which compiles a scaled index into the very address register the base then
+# leas over and emits ext.l on an address register -- as68 rejects that, so the
+# module could not be assembled at all.  Keeping the add gives the shape the
+# image has at 0x1c7f4 and 0x18694.
+$(BUILD)/endbatl.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@idx2d -@idxadd
+
+# as68 -c, the THIRD member of the branch-freeze family after -D (a label a .dc
+# expression measured) and -x (a label a jmp names): a forward branch spanning a
+# switch's CASE label is not shortened.  The image's own population says so --
+# of 46 compare-chain switch heads, 45 are word-encoded and 41 of those sit at
+# displacement 127 or less, some as low as 22, and a switch head by construction
+# spans every case label.  The single short one is above 0x2f3e0, in the library
+# cluster built by the other assembler.
+$(BUILD)/simval.o:  CP := -Z
+$(BUILD)/simval.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+$(BUILD)/simval.o:  ASFLAGS := -j -k -q -r $(AS_M) -g -c
+
+# neweval was blocked from round M until now: five forward branches the original
+# leaves word, which refused a displacement bound (two branches at the same final
+# displacement 68, one shortened and one not), -r, -x, -D, -T and a source
+# default.  -c explains all five: each spans a case label, and the two the
+# original DOES shorten span none.
+$(BUILD)/neweval.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@bconst
+$(BUILD)/neweval.o: ASFLAGS := -j -k -q -r $(AS_M) -g -c
+
+# -@idxthru: t[i] = u[j] with a static t is SU_EASY on both sides, so ctasg20v
+# wins over ctasg23v and renders LOFFSET(CAR), which carries no index register --
+# it builds the address into the register the subscript wants and emits
+# add.w a0,a0 / ext.l a0, which as68 rejects.  Same failure -@idxlong and
+# -@idxchar already exist for, one row earlier.
+# -@globptr: a pointer variable in bss stands where a frame one does, in
+# -@peaptr's pea d(An) arm and ISMEMVAL's lea arm.  Both key on SYMBOL/REGOFF,
+# so an EXTERNAL pointer used as a struct base falls past them.  curtnk 0x36eea
+# is the corpus's first global pointer used that way.
+$(BUILD)/batlset.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -9 -@memarra -@leaidx -@idxstore -@idxthru -@globptr
+$(BUILD)/batlset.o: ASFLAGS := -j -k -q -r $(AS_M)
+
+# -@eqopcr: `chg |= f();' on a char destination.  fe_eqop's SU_ADDR|T_CHAR row
+# does the right thing but cannot take a call, so a hard right operand falls to
+# the generic cteop04 and load-op-stores.  The 8-byte simstop stub alone matches
+# NINETEEN addresses in the text; it is unambiguous only because it ships in the
+# same object as simexec.
+$(BUILD)/simexec.o: CP := -c
+$(BUILD)/simexec.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@leaidx -@memarra -@eqopcr
+
 $(GRP22): S := -s
 $(GRP22): OPTR := -r
 $(GRP22): OPTX := -x -a

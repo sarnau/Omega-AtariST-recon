@@ -746,6 +746,9 @@ static char const ctasg20[] = {
 	0
 };
 
+const char *const ct_asgmem = ctasg20;
+
+
 static char const ctasg23[] = {
 	RIGHT, S_STACK,
 	LEFT, S_INDR,
@@ -2774,6 +2777,27 @@ static char const cteop10v[] = {
 
 const char *const ct_eqidx = cteop10v;
 
+/*
+ * -@eqopcr: a compound assignment whose destination is a char and whose right
+ * operand has code of its own -- a call -- operates from the call register
+ * straight into the destination, or.b d0,-2(a6).  The SU_ADDR|T_CHAR row of
+ * ctasg02 above already does that where the right operand is addressable, but
+ * it cannot take a call, and the generic cteop04 below loads the destination
+ * into a second register and stores it back.
+ */
+static char const cteqopcr[] = {
+	RIGHT, 0,
+	OP, TLEFT, ' ', CR, ',', LADDR, '\n',
+	0,
+	0,
+	0,
+	0,
+	0,
+	0							/* distinct body: the linker must not merge */
+};
+
+const char *const ct_eqopcr = cteqopcr;
+
 static struct skeleton const fe_eqop[] = {
 	{ SU_ADDR | T_ANY, SU_ZERO | T_ANY, ctasg09v },
 	{ SU_ANY | T_LONG, SU_ZERO | T_ANY, ctasg09v },
@@ -2815,6 +2839,7 @@ static struct skeleton const fe_eqop[] = {
 	{ SU_ADDR | T_INT, SU_ANY | T_ANY, ctasg02 },
 	{ SU_EASY | T_INT | T_INDR, SU_ANY | T_INT | T_INDR, cteop02 },
 	{ SU_EASY | T_LONG | T_INDR, SU_ANY | T_LONG | T_INDR, cteop02 },
+	{ SU_ADDR | T_CHAR, SU_ANY | T_ANY, cteqopcr },
 	{ SU_ADDR | T_ANY, SU_ANY | T_INT | T_INDR, cteop03 },
 	{ SU_ADDR | T_ANY, SU_ANY | T_ANY, cteop04 },
 	{ SU_ANY | T_INT | T_INDR, SU_ANY | T_ANY, cteop05w },

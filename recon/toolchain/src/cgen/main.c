@@ -145,6 +145,7 @@ short relnrflag; /* -@relnr: a relational with two hard operands reorders */
 short relldflag; /* -@relld: a relational loads its addressable right operand */
 short addkflag; /* -@addk: an add of a constant is emitted as written */
 short rightcrflag; /* -@rightcr: -@right leaves the reordered operand in CR */
+short eqopcrflag; /* -@eqopcr: a char op= with a hard right operand stays in place */
 short relzbopflag; /* -@relzbop: a computed expression compared with zero reloads and tests */
 short relzcallflag; /* -@relzcall: -M reloads and tests a call result for equality too */
 short prevhflag; /* -@prevh: the value of a pre-++/-- is pushed from a register */
@@ -154,6 +155,8 @@ short idxfreeflag; /* -@idxfree: an address sub-tree indexes from the caller's f
 short memvalflag; /* -@memval: p->member as a value is a lea off an address register */
 short bopindlflag; /* -@bopindl: ct_bopindr's long twin */
 short relmaskflag; /* -@relmask: a -Y byte mask as a relational's left operand compares with cmp */
+short idxthruflag; /* -@idxthru: the memory-to-memory assign declines an indexed destination */
+short globptrflag; /* -@globptr: a global pointer variable stands where a frame one does */
 short ptrbaseflag; /* -@ptrbase: a pointer variable is as good an indexed base as an array's address */
 short idxfreereg = -1; /* that register, while -B redirects the base to a0 */
 
@@ -216,6 +219,7 @@ static struct namedflag {
 	{ "relld", &relldflag },
 	{ "addk", &addkflag },
 	{ "rightcr", &rightcrflag },
+	{ "eqopcr", &eqopcrflag },
 	{ "relzbop", &relzbopflag },
 	{ "relzcall", &relzcallflag },
 	{ "prevh", &prevhflag },
@@ -226,6 +230,8 @@ static struct namedflag {
 	{ "bopindl", &bopindlflag },
 	{ "relmask", &relmaskflag },
 	{ "ptrbase", &ptrbaseflag },
+	{ "idxthru", &idxthruflag },
+	{ "globptr", &globptrflag },
 	{ NULL, NULL }
 };
 short relswap; /* bool: the last compare put the right operand in CR */

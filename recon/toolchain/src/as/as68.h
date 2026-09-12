@@ -262,6 +262,8 @@ extern FILE *ifn;              /* source file descriptor */
 extern int pitix;              /* ptr to it buffer */
 extern short dcfreeze;				/* -D: a .dc label pins the code before it */
 extern short absfreeze;				/* -X: an absolute operand pins its label */
+extern short casefreeze;			/* -C: a compare chain's case label is pinned */
+extern struct symtab *beqptr;
 extern short itwc;             /* number of words in it buffer */
 extern struct it *pitw;        /* ptr to it buffer next entry */
 extern short itype;            /* type of item */

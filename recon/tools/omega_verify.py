@@ -50,10 +50,12 @@ PINNED = {"wrtsim": 0x2c9c8, "wrtdsn": 0x2c822, "rdsim": 0x24f8c,
           # rdsim2 is the third of the rdsim/wrtsim set -- same text,
           # different call target.  tnkinfo is one of four identical
           # `return (0);' stubs (0x2c4f2, 0x2c506, 0x2c512).
-          "rdsim2": 0x1e130, "tnkinfo": 0x1d93a}
+          "rdsim2": 0x1e130, "tnkinfo": 0x1d93a,
+          # wrtstat is rdstat with Fwrite: same text but the call target
+          "wrtstat": 0x1c944}
 
 # Modules known to be in OMEGA.PRG, and how much of it they account for.
-BASELINE_BYTES = 64938       # crunts1.s (116) and cmd2.c (104), both shared with
+BASELINE_BYTES = 68260       # crunts1.s (116) and cmd2.c (104), both shared with
                             # COMMAND.PRG, plus gemdos.c (610), fileio.c (648),
                             # string.c (372), strsearch.c (184), parse.c (730),
                             # doprint.c (1670), minmax.c (138), mem.c (258),

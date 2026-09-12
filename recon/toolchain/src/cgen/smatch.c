@@ -1435,8 +1435,16 @@ PP(int reg;)								/* register to use */
 			continue;			/* the constant at the destination's width */
 		if (skp->sk_def == ct_asgptr && !Rflag)
 			continue;			/* reload the destination, do not stack it */
-		if (skp->sk_def == ct_asgthru && !Rflag)
-			continue;			/* memory to memory is the older form */
+		if ((skp->sk_def == ct_asgthru || skp->sk_def == ct_asgmem)
+			&& ((skp->sk_def == ct_asgthru && !Rflag)
+				|| (idxthruflag && pflag && idxframe(ltp))))
+			continue;			/* memory to memory is the older form.
+						   -@idxthru: both bodies render LOFFSET(CAR),
+						   which carries no index register, so an
+						   indexed destination has to fall through to
+						   ct_asgcall -- t[i] = u[j] otherwise builds
+						   the whole address into the register the
+						   subscript also wants, and as68 rejects it */
 		if (skp->sk_def == ct_asgnar && !asgnarflag)
 			continue;			/* -@asgnar: the widths stay apart */
 		if ((skp->sk_def == ct_xorreg || skp->sk_def == ct_xorscr
@@ -1460,6 +1468,9 @@ PP(int reg;)								/* register to use */
 						   only, the same split the -P row makes */
 		if ((skp->sk_def == ct_eqreg || skp->sk_def == ct_eqareg) && xflag)
 			continue;			/* -x: no register-operand short form */
+		if (skp->sk_def == ct_eqopcr && !eqopcrflag)
+			continue;			/* -@eqopcr: op= into a char takes its right
+						   operand out of the call register */
 		if (skp->sk_def == ct_negchar && !twoflag)
 			continue;			/* the byte-wide complement */
 		if (skp->sk_def == ct_bopdefer

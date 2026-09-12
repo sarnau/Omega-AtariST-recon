@@ -64,7 +64,10 @@ DEFN = re.compile(r'^(?:VOID|WORD|LONG|BYTE|UBYTE|UWORD|BOOLEAN|BYTE \*|WORD \*)
 # is also the first element of the 272-byte block, and loadsim.c declares both
 # on purpose, saying so.  An entry here must be a documented alias, never a
 # collision someone could not be bothered to fix.
-ALIAS = {0x38f90}
+# 0x392aa likewise: rdstat.c and wrtstat.c reach the 48-byte status record as
+# BYTE simstat[], but simover() at 0x1c754 reads its first field as a word
+# (cmpi.w #5120,0x392aa at 0x1c766), which a BYTE array cannot express.
+ALIAS = {0x38f90, 0x392aa}
 
 EXTA = re.compile(r'^EXTERN\s+(.+?)\s*\**\s*(\w+)\s*(?:\(\s*\)|\[[^\]]*\](?:\[[^\]]*\])?)?\s*;(.*)$', re.M)
 ADDR = re.compile(r'0x([0-9a-f]+)')

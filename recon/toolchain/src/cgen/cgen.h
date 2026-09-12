@@ -178,6 +178,21 @@ extern short pflag; /* bool: -p, &frameobj via a scratch address register */
  * the shape: the base is an indexed load, and the original still takes it
  * into an address register and leas the member offset onto it.
  */
+/*
+ * -@globptr: a pointer variable that lives in bss rather than in the frame.
+ * The instructions are the ones every other arm already knows -- movea.l the
+ * pointer into an address register, then lea or pea the member offset onto
+ * it -- but -@peaptr and ISMEMVAL both key on SYMBOL/REGOFF, so a global
+ * pointer falls past them and the offset is added in a data register
+ * instead.  curtnk at 0x36eea, the tank interpreter's base pointer, is
+ * reloaded from bss at every use and is the first of its shape.
+ */
+#define ISGLOBPTR(p)	((p)->t_op == SYMBOL && ISPOINTER((p)->t_type) \
+						 && ((p)->t_sc == EXTERNAL || (p)->t_sc == STATIC))
+#define ISGLOBVAL(p)	((p)->t_op == ADD && (p)->t_right->t_op == CINT \
+						 && (p)->t_right->t_value != 0 \
+						 && ISGLOBPTR((p)->t_left))
+
 #define ISMEMVAL(p)	((p)->t_op == ADD && (p)->t_right->t_op == CINT \
 					 && (p)->t_right->t_value != 0 \
 					 && LONGORPTR((p)->t_left->t_type) \
@@ -222,6 +237,8 @@ extern short idxfreeflag; /* -@idxfree */
 extern short memvalflag; /* -@memval */
 extern short bopindlflag; /* -@bopindl */
 extern short relmaskflag; /* -@relmask: a -Y byte mask as a relational's left operand compares with cmp */
+extern short idxthruflag; /* -@idxthru */
+extern short globptrflag; /* -@globptr */
 extern short ptrbaseflag; /* -@ptrbase: a pointer variable is as good an indexed base as an array's address */
 extern short idxfreereg;
 extern short bflag; /* bool: -b, (char)const is a byte immediate */
@@ -414,9 +431,11 @@ extern const char *const ct_eqopidx; /* -@eqopidx: an op= off an indexed element
 extern const char *const ct_bopregl; /* -@bopvhl: ct_bopreg's long twin */
 extern const char *const ct_bopregc;
 extern const char *const ct_eqreg;
+extern const char *const ct_eqopcr; /* -@eqopcr: op= into a char takes CR straight */
 extern const char *const ct_eqareg;
 extern const char *const ct_bopscrl; /* the -P promoted arithmetic operand */
 extern const char *const ct_asgthru;
+extern const char *const ct_asgmem; /* the plain memory-to-memory assign */
 extern const char *const ct_asgptr;
 extern const char *const ct_asgcnst;
 extern const char *const ct_asgsrc;
@@ -510,6 +529,7 @@ extern short bconstflag; /* -@bconst: a constant assigned to a char loads at byt
 extern short ptridxflag; /* -@ptridx: p[i] indexes off the pointer's own register */
 extern short ccbconstflag; /* -@ccbconst: a (BYTE) constant condition is not promoted */
 extern short notccflag; /* -@notcc */
+extern short eqopcrflag; /* -@eqopcr */
 extern short idxaddflag; /* -@idxadd: a hard base or index is added up, not indexed */
 extern short idx2dflag; /* -@idx2d: the second subscript of a 2-D array is the accumulator */
 extern short relzbopflag; /* -@relzbop: a computed expression compared with zero reloads and tests */

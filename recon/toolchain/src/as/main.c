@@ -118,6 +118,8 @@ char *sfname;				/* Source filename */
 /* assembler flag variables */
 short didorg;
 short nojsropt;					/* -j: keep jsr, do not make it bsr */
+struct symtab *beqptr;				/* -C: the switch chain's own branch */
+static short prevcmp;				/* -C: the last statement was a compare */
 short brloop;					/* -r: iterate the branch-shortening pass */
 short keepnextbr;				/* -k: nop a branch to the next instruction */
 /*
@@ -148,6 +150,7 @@ short shortmeas;
 short no128br;
 short dcfreeze;
 short absfreeze;					/* -X: an absolute operand pins its label */
+short casefreeze;					/* -C: a compare chain's case label is pinned */
 short nomoveq;					/* -q: keep move #n, do not make it moveq */
 short shortadr;         /* short addresses if set */
 short m68010;           /* 68010 code */
@@ -657,6 +660,31 @@ static VOID cisit(NOTHING)
 	i = calcilen();
 	stbuf[1].itrl = i;					/* assumed instruction length */
 	stbuf[0].itrl = itwc;				/* number of it entries */
+	if (casefreeze)
+	{
+		/*
+		 * -C: the same rule as -D and -X once more, for the labels a c068
+		 * compare-chain switch selects.  outswitch emits the case bodies
+		 * first and the `cmp #k,R0 / beq Ln' chain after them, so every one
+		 * of those beq's names a label that is already defined -- and the
+		 * original does not move such a label: no branch that spans one is
+		 * ever short in OMEGA.PRG's game code.  A beq whose previous
+		 * statement was not a compare against a constant is an ordinary
+		 * conditional and pins nothing, which is what keeps a do/while
+		 * loop and a `cmp.l -4(a6),d0' out of this.
+		 */
+		if (format == 6 && opcpt == beqptr && prevcmp)
+		{
+			register struct it *tw;
+			register struct symtab *sy;
+
+			for (tw = &stbuf[ITOP1]; tw < &stbuf[itwc]; tw++)
+				if (tw->itty == ITSY && (sy = tw->itop.ptrw2) != 0
+					&& (sy->flags & SYDF))
+					sy->flags |= SYDC;
+		}
+	}
+	prevcmp = ((opcpt == cmpptr || opcpt == cmpiptr) && immed[0]);
 	if (absfreeze && format != 6 && opcpt != jsrptr && opcpt != bsrptr)
 	{
 		/*
@@ -1243,6 +1271,11 @@ PP(char **argv;)
 			absfreeze++;				/* not shortened */
 			break;
 
+		case 'C':						/* a branch that spans a label the */
+		case 'c':						/* compare chain of a switch already */
+			casefreeze++;				/* selects is not shortened */
+			break;
+
 		case 'K':						/* shorten a branch to the next instr */
 		case 'k':						/* instead of deleting it, so that */
 			keepnextbr++;				/* pass 2 turns it into a nop */
@@ -1366,7 +1399,7 @@ PP(char **argv;)
 	mkopd("asr",     8, 0160000);
 	mkopd("bcc",     6, 0062000);
 	mkopd("bcs",     6, 0062400);
-	mkopd("beq",     6, 0063400);
+	beqptr = mkopd("beq",     6, 0063400);
 	mkopd("bze",     6, 0063400);
 	mkopd("bge",     6, 0066000);
 	mkopd("bgt",     6, 0067000);
