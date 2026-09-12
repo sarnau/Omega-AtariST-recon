@@ -570,6 +570,7 @@ extern const char *const ct_addzero; /* -@addk: x + 0 as a clr */
 extern short prevhflag; /* -@prevh */
 extern short bopnrvflag; /* -@bopnrv */
 extern short adrnrflag; /* -@adrnr */
+extern short adrmemflag; /* -@adrmem */
 extern short rightcrflag; /* -@rightcr: -@right leaves the reordered operand in CR */
 extern short ptrscaleflag; /* -@ptrscale: a scaled subscript still names the pointer as base */
 extern const char *const ct_relright; /* the -@right relational twin */

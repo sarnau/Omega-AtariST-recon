@@ -741,7 +741,7 @@ GRP26 = $(BUILD)/ifnot.o $(BUILD)/ifops.o $(BUILD)/shlddwn.o $(BUILD)/ifrange.o 
         $(BUILD)/movshld.o $(BUILD)/ifkey.o $(BUILD)/rotscn.o \
         $(BUILD)/repops.o \
         $(BUILD)/ifobstr.o \
-        $(BUILD)/ifobj.o $(BUILD)/simthen.o $(BUILD)/fireops.o
+        $(BUILD)/ifobj.o $(BUILD)/simthen.o $(BUILD)/fireops.o $(BUILD)/branch.o
 
 GRP25 = $(BUILD)/mnuqry.o $(BUILD)/mainmnu.o $(BUILD)/sndfx.o \
         $(BUILD)/prncovr.o
@@ -1561,7 +1561,20 @@ $(BUILD)/simthen.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 # what proves it is the MULT/LSH distinction and nothing else.  Measured: all
 # modules rebuild byte-identical, and movshld.o -- the only other -@mulglob
 # module -- is unaffected because its multiplier is a variable.
-$(BUILD)/fireops.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@leaidx -@memarra -@idxreg -@globidx -@mulglob -@idxthru -@asgbyte
+$(BUILD)/fireops.o: CG := $(S) -P -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@leaidx -@memarra -@idxreg -@globidx -@mulglob -@idxthru -@asgbyte -@idxstore -@globptr -@adrmem
+
+# DO and BRANCH TO, with the segment-call helper they share.  branch is what
+# simthen calls to take a THEN branch, which is why THEN and BRANCH TO share the
+# high-bit "call a segment" convention: bit 15 of the label means GOSUB.  opcall
+# is the exact mirror of repops.c's RESUME.  Its stack shift moves 32 bytes where
+# 28 would do -- the original's own off-by-one, harmless only because the next
+# statement overwrites tr_seg[7] anyway.
+# NEW FLAG -@adrmem: ct_bopaddr is gated on ISARRBASE, which -@memarr/-@memarra
+# widen to a member array reached through a pointer.  This file needs -@memarra
+# for its four lea k(An),An AND needs ct_bopaddr not to fire on curtnk->tr_mem,
+# and no existing flag separates the two.  -@adrmem narrows that one gate to
+# ISBASEADDR.  Measured inert: every object builds byte-identical.
+$(BUILD)/branch.o:  CG := $(S) -P -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@leaidx -@memarra -@idxstore -@globptr -@adrmem
 
 # Opcode slots 88 and 62, CLEAR and COPY COMMLINK DATA -- the other half of
 # committed comlink.c's subsystem, 8K away.  The mailbox is tr_reg[29..39] plus

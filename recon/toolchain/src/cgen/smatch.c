@@ -1362,7 +1362,7 @@ PP(int reg;)								/* register to use */
 			 * the original loads the constant.  Dropping -q here costs
 			 * nothing measurable -- see the corpus and object checks.
 			 */
-			&& !(pflag && ISARRBASE(ltp)
+			&& !(pflag && (adrmemflag ? ISBASEADDR(ltp) : ISARRBASE(ltp))
 				 && (ISWORDMULT(rtp) || ISWORDSHFT(rtp) || ISWORDIDX(rtp))))
 			continue;			/* and only where the left operand is a lea:
 						   a static array's is as much a lea as a

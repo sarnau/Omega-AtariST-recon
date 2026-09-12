@@ -152,6 +152,7 @@ short relzcallflag; /* -@relzcall: -M reloads and tests a call result for equali
 short prevhflag; /* -@prevh: the value of a pre-++/-- is pushed from a register */
 short bopnrvflag; /* -@bopnrv: -@bopnr's addressable-left half alone */
 short adrnrflag; /* -@adrnr: ct_bopaddr with a hard right operand */
+short adrmemflag; /* -@adrmem: ct_bopaddr declines a pointer's member array as a base */
 short idxfreeflag; /* -@idxfree: an address sub-tree indexes from the caller's free data register */
 short memvalflag; /* -@memval: p->member as a value is a lea off an address register */
 short bopindlflag; /* -@bopindl: ct_bopindr's long twin */
@@ -233,6 +234,7 @@ static struct namedflag {
 	{ "prevh", &prevhflag },
 	{ "bopnrv", &bopnrvflag },
 	{ "adrnr", &adrnrflag },
+	{ "adrmem", &adrmemflag },
 	{ "idxfree", &idxfreeflag },
 	{ "memval", &memvalflag },
 	{ "bopindl", &bopindlflag },

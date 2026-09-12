@@ -38,7 +38,7 @@
  * share the high-bit "call a segment" convention.  That name is
  * provisional until the file owning 0x19b88 is reconstructed; two agents
  * reached this range with two different spellings for it (`branch' and
- * `brnchto') and they are reconciled here to one, because two names for
+ * `branch') and they are reconciled here to one, because two names for
  * one address is exactly the hazard that has silently broken links in
  * this project before.
  *
@@ -101,9 +101,9 @@
  *
  * AND THE ALLY PAIR IS WRONG TWICE OVER.  alyact and alyinac do not call
  * simthen at all -- they inline its job and get it wrong in two separate
- * ways.  brnchto() is called from inside the roster loop with no break,
+ * ways.  branch() is called from inside the roster loop with no break,
  * so two matching allies branch twice; and `simpc += 2' runs
- * unconditionally at the end, after brnchto has already stored the
+ * unconditionally at the end, after branch has already stored the
  * target, so a taken branch lands two bytes past where it should.  Their
  * operand guard is vacuous as well: `n != 0 || n < 8' is true for every
  * n, so the loop always runs.  The && the author plainly meant compiles
@@ -166,7 +166,7 @@
 #include "portab.h"
 
 EXTERN WORD dirto();			/* 0x158ca -- the eight-way heading test */
-EXTERN VOID brnchto();			/* 0x19b88 -- BRANCH TO, opcode 49 */
+EXTERN VOID branch();			/* 0x19b88 -- BRANCH TO, opcode 49 */
 EXTERN BYTE *simpc;			/* 0x36efe -- the p-code cursor */
 EXTERN WORD opval();			/* 0x18392 -- one p-code operand */
 EXTERN WORD INVGet();			/* 0x2cdde -- read a tank's register */
@@ -202,7 +202,7 @@ VOID simthen(cond)
 BYTE cond;
 {
 	if (cond)
-		brnchto();
+		branch();
 	else
 		simpc += 2;
 }
@@ -258,7 +258,7 @@ VOID alyact()
 			if ((tkteams[i] & 15) == (team & 15)
 			    && (tkteams[i] >> 4) == n
 			    && !INVGet(i, 61))
-				brnchto();
+				branch();
 	simpc += 2;
 }
 
@@ -279,7 +279,7 @@ VOID alyinac()
 			if ((tkteams[i] & 15) == (team & 15)
 			    && (tkteams[i] >> 4) == n
 			    && INVGet(i, 61))
-				brnchto();
+				branch();
 	simpc += 2;
 }
 

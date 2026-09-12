@@ -1,13 +1,28 @@
 /*
- * FIREOPS.C - the thirteen acting opcodes, at 0x1972c..0x19a96: the two
- * Comm-Link data statements, the three DETECT forms, all seven FIRE forms
- * and GET DISTANCE.
+ * FIREOPS.C - the fifteen acting opcodes, at 0x1972c..0x19ae2: the two
+ * Comm-Link data statements, the three DETECT forms, all seven FIRE forms,
+ * GET DISTANCE and the two GET RANDOM forms.
  *
- * Thirteen link a6 frames and no tail gap, 874 bytes, between the rts at
- * 0x1972a that closes BREAK (0x196e6) and the link at 0x19a96 that opens
- * GET RANDOM.  Three agents reconstructed the three pieces independently
- * -- 0x1972c, 0x197fa and 0x19952 -- and concatenated in address order
- * they come out byte-identical at 0x1972c under one flag set.  The object
+ * Fifteen link a6 frames and no tail gap, 950 bytes, between the rts at
+ * 0x1972a that closes BREAK (0x196e6) and the link at 0x19ae2 that opens
+ * the DO/BRANCH TO file's private helper.  Four agents reconstructed the
+ * pieces independently -- 0x1972c, 0x197fa, 0x19952 and 0x19a96 -- and
+ * concatenated in address order they come out byte-identical at 0x1972c
+ * under one flag set.
+ *
+ * WHERE IT ENDS, and this one is read off the statement order rather than
+ * off a flag conflict.  Through this whole file the statements run
+ * alphabetically by first word -- ALIGN, BEEP, BREAK, CLEAR, COPY, DETECT,
+ * FIRE, GET DISTANCE, GET RANDOM, GET RANDOM TO -- and then it stops: DO
+ * and BRANCH TO follow at 0x19b70 and 0x19b88, where the alphabet would
+ * have put them before BREAK.  Their private helper, which has no statement
+ * to sort by, sits between GET RANDOM TO and them and is reached only from
+ * them.  That is the shape of a later-added file opening with its own
+ * helper -- the same signature that identified committed ifkey.c, whose IF
+ * LAST KEY pair sits between RAISE and REPAIR.  The whole run 0x1972c
+ * through 0x1a1a6 does concatenate byte-identically under a union flag
+ * set, so nothing here is proved; the order is the only evidence that
+ * separates them, and it points at 0x19ae2.  The object
  * emits no .data and no .bss.
  *
  * Unlike the IF block above, these opcodes ACT: they step simpc through
@@ -31,6 +46,8 @@
  *    90   0x19986   FIRE WEAPON AT TANK DIRECTION            firetdr
  *    53   0x199fa   FIRE WEAPON AT <x> <y>                   firexy
  *    89   0x19a20   GET DISTANCE TO <x> <y>                  getdist
+ *   104   0x19a96   GET RANDOM                               getrand
+ *   105   0x19a20+  GET RANDOM TO <value>                    getrndt
  *
  * TWO SHARED ROUTINES, both below this file and both named on the same
  * model.  doscan 0x18e22 is committed scnfor.c's name for the sweep
@@ -81,7 +98,9 @@
  * lands on its counterpart in the IBM port's register table, eleven for
  * eleven.
  *
- * BYTE-IDENTICAL: 874 bytes, and identical in all 874 once every
+ * GET RANDOM stores rand(99) + 1 into tr_reg[45], RANDOMNUM.
+ *
+ * BYTE-IDENTICAL: 950 bytes, and identical in all 874 once every
  * external is resolved from the object's own symbol table and relocation
  * stream and patched in.  The module's masked skeleton occurs exactly
  * once in the 0x30b90 text.  Taken alone three of the thirteen would
@@ -120,6 +139,11 @@
  * none of the forward-branch-width machinery applies to it.
  */
 #include "portab.h"
+EXTERN WORD rand();			/* 0x15972 -- 0..n-1, fldrnd.c */
+EXTERN WORD oplab();			/* 0x1844a -- one p-code label operand */
+EXTERN VOID memmove_src2dest();		/* 0x30894 -- mem.c */
+EXTERN BYTE *simpc;			/* 0x36efe -- its program counter */
+
 
 EXTERN VOID doscan();			/* 0x18e22 -- sweep for a thing, answer in four registers */
 EXTERN VOID dofire();			/* 0x19484 -- put a round on a square (row, column) */
@@ -297,3 +321,20 @@ VOID getdist()
 	d = max(abs(curtnk->tr_reg[23] - opval()), abs(curtnk->tr_reg[22] - d));
 	curtnk->tr_reg[41] = d;
 }
+
+/*
+ * GET RANDOM -- opcode 104.
+ */
+VOID getrand()
+{
+	curtnk->tr_reg[45] = rand(99) + 1;
+}
+
+/*
+ * GET RANDOM TO <value> -- opcode 105.
+ */
+VOID getrndt()
+{
+	curtnk->tr_reg[45] = rand(opval()) + 1;
+}
+
