@@ -187,7 +187,7 @@ OMEGA_OBJS = $(BUILD)/crunts1.o $(BUILD)/cmd2.o $(OMEGA_CObj) \
              $(BUILD)/timrd.o \
              $(BUILD)/sndnote.o $(BUILD)/timer.o $(BUILD)/kclick.o \
              $(BUILD)/gfxasm.o $(GRP5) $(GRP6) $(BUILD)/cpyrect.o $(BUILD)/drwmove.o $(BUILD)/scrback.o $(BUILD)/setpal.o $(BUILD)/rleplot.o $(GRP7) $(BUILD)/ldfont.o $(BUILD)/sldhit.o $(BUILD)/plnmask.o \
-             $(GRP8) $(GRP9) $(GRP10) $(GRP11) $(GRP12) $(GRP13) $(GRP14) $(GRP15) $(GRP16) $(GRP17) $(GRP18) $(GRP19) $(GRP20) $(GRP21) $(GRP22) $(GRP23) $(GRP24) \
+             $(GRP8) $(GRP9) $(GRP10) $(GRP11) $(GRP12) $(GRP13) $(GRP14) $(GRP15) $(GRP16) $(GRP17) $(GRP18) $(GRP19) $(GRP20) $(GRP21) $(GRP22) $(GRP23) $(GRP24) $(GRP25) \
              $(BUILD)/ldiv.o $(BUILD)/lrem.o $(BUILD)/copyprot.o \
              $(BUILD)/sndplay2.o
 
@@ -732,6 +732,11 @@ GRP12 = $(BUILD)/drwchar.o $(BUILD)/scrlrec.o
 # functions: at 14 to 24 bytes the masked comparison matches almost anything of
 # the same shape, so each module records its own skeleton-scan counts.
 # Round R -- 0x1b3b4..0x1c120, the cybertank interpreter's opcode handlers.
+# Modules unblocked by as68 -c, the case-label freeze.  These waited on the
+# forward-branch-width problem for many rounds; -c puts every one at the right
+# size and mnuqry and mainmnu fall out exact.
+GRP25 = $(BUILD)/mnuqry.o $(BUILD)/mainmnu.o $(BUILD)/sndfx.o
+
 GRP24 = $(BUILD)/clrdest.o $(BUILD)/tnkdist.o $(BUILD)/comlink.o \
         $(BUILD)/simkill.o $(BUILD)/turntnk.o $(BUILD)/trnface.o \
         $(BUILD)/scnlock.o $(BUILD)/tnkmove.o
@@ -1423,6 +1428,22 @@ $(BUILD)/optchk.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R 
 # expression lies between it and its target.  That is what makes promo's
 # switch breaks word-encoded, and it is NOT the standing forward-branch
 # blocker -- tested inert on the modules waiting on that.
+$(GRP25): S := -s
+$(GRP25): OPTR := -r
+$(GRP25): OPTX := -x -a
+$(GRP25): ASFLAGS := -j -k -q -r $(AS_M) -g -c
+
+$(BUILD)/mnuqry.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+$(BUILD)/mainmnu.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W
+
+# sndfx needs BOTH freeze mechanisms: -c for the branches spanning case labels
+# and -x for the one spanning the label its jmp names.  With -c alone it is the
+# right size but 55 words out; with both, 4; and the last four were -W widening
+# a return the original does not cast.
+$(BUILD)/sndfx.o:   CP := -j -Z
+$(BUILD)/sndfx.o:   CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -Q
+$(BUILD)/sndfx.o:   ASFLAGS := -j -k -q -r $(AS_M) -g -c -x
+
 $(GRP24): S := -s
 $(GRP24): OPTR := -r
 $(GRP24): OPTX := -x -a
