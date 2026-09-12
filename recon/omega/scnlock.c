@@ -67,7 +67,8 @@
  *   unlscn 0x1b7dc  drop the lock.  50 bytes just below 0x1b80e, called from
  *                    0x1ba50, 0x1ba5e and 0x1ba6c and from nowhere else in the
  *                    text -- three call sites, all three inside this function,
- *                    so it is this function's private helper and belongs to
+ *                    so it is called only from here -- though it is ALSO optab slot 25, UNLOCK
+ *                    SCANNER, which trnface.c reconstructs under that name; it belongs to
  *                    whichever file owns 0x1b7dc.  It is `if (tr_spcl[3])
  *                    { tr_reg[59] = 0; tr_pad[0] = 5; }', the same special-item
  *                    gate the lock opcode opens with.  clrdest.c's clr-prefix.

@@ -737,7 +737,7 @@ GRP12 = $(BUILD)/drwchar.o $(BUILD)/scrlrec.o
 # size and mnuqry and mainmnu fall out exact.
 # Round S -- 0x1ae46..0x1b366, the movement and scanner opcodes.  Names come
 # from tools/opcodes.py, not from coinage.
-GRP26 = $(BUILD)/rotface.o $(BUILD)/scnfor.o $(BUILD)/repair.o \
+GRP26 = $(BUILD)/ifops.o $(BUILD)/shlddwn.o $(BUILD)/ifrange.o $(BUILD)/ifscan.o $(BUILD)/launscn.o $(BUILD)/lokscan.o $(BUILD)/asgops.o $(BUILD)/jamscan.o $(BUILD)/rotface.o $(BUILD)/scnfor.o $(BUILD)/repair.o \
         $(BUILD)/movshld.o $(BUILD)/ifkey.o $(BUILD)/rotscn.o \
         $(BUILD)/repops.o
 
@@ -1446,6 +1446,74 @@ $(GRP26): ASFLAGS := -j -k -q -r $(AS_M) -g
 # ends in tnkturn and INVSets 19).  Each function alone is ambiguous -- rotxy
 # matches 2 addresses, rotenm 5, rottoxy 5 -- and the module matches 1, the
 # same counts trnface.c recorded independently for its own halves.
+# Opcode slots 66, 67, 31.  IF WEAPON IS FUNCTIONAL is BROKEN in the shipped
+# game: 0x1a956 contains no jsr at all, so it never calls simthen, simpc is never
+# stepped past the THEN branch, and the body always runs.  Its twin at 0x1a23a
+# (slot 32, IF WEAPON IS NOT FUNCTIONAL) computes the same thing with the same
+# polarity and is equally inert -- writing this one as `if (reg[28] < 100)
+# return (part[3]);' reproduces that neighbour's 46 bytes exactly.
+# -1 is a return-type property, not a codegen one: c168's interf.c documents it
+# as the char-return ext.w.
+$(BUILD)/ifops.o:   CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@leaidx -@bopvh -1
+
+# Opcode slots 19, 18, 59, 71.  -@notcc (drwfld.c's and fldvis.c's) is what makes
+# the && in value context re-materialise the condition with sne before and #1.
+$(BUILD)/shlddwn.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@leaidx -@notcc
+
+# Opcode slots 72, 14, 64.  A finding worth keeping: c068 does NOT honour a
+# char-returning EXTERN -- the original's ext.w after the oprel call comes from a
+# source (BYTE) cast on the RESULT, which only widens when the declaration is
+# WORD.  Declaring EXTERN BYTE oprel() gives 182 bytes instead of 184.
+$(BUILD)/ifrange.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@leaidx -@memarra
+
+# Opcode slots 34, 28, 27.  tr_spcl[4] is the Listener, and this module is what
+# identifies it: the twin at 0x1a12c (IF TANK IS NOT BEING SCANNED) has the same
+# roster walk behind the same gate and answers FALSE when the item is missing --
+# without the detector a tank can learn neither that it is nor that it is not
+# being scanned.  The IBM port's table agrees: 4 = Listener.
+$(BUILD)/ifscan.o:  CP := -c
+$(BUILD)/ifscan.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@leaidx -@memarra
+
+# Opcode slot 35, and it preserves a bug in the shipped game: the distance is
+# measured to `tank', the incumbent, where the rest of the loop uses `i'.
+# Substituting i differs from the binary in exactly two words, one per call, so
+# the original really did index the wrong variable -- which means dist < best can
+# never fire after the first pass and the opcode locks the first live enemy in
+# roster order while reporting a range belonging to somebody else.
+$(BUILD)/launscn.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@leaidx -@memarra -@idxreg -P -@scrind
+
+# Opcode slot 24.  It corrects scnlock.c's account of this opcode from the other
+# end: usefuel() runs FIRST, before any gate, and there are three gates not one --
+# tr_spcl[3], then scanner damage (reg 4) and WEAPON damage (reg 28) both != 100.
+# The weapon gate is real: moveb 28(a0),d0 / cmpw #100 / beqw at 0x1ad52.
+# The Python port's op_lock_scanner has the same three gates over the same six
+# registers but swaps the mode numbers and tag constants -- the ST bytes win.
+$(BUILD)/lokscan.o: CP := -j
+$(BUILD)/lokscan.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@leaidx -@memarra
+$(BUILD)/lokscan.o: ASFLAGS := -j -k -q -r $(AS_M) -g -x
+
+# Opcode slots 52, 54, 55 -- the assignment statements.  These are the ONLY
+# handlers the game's data cannot name: their statements render as `?b1 = ?b0'
+# with no keyword at all, and cmdtab has no LET (the only entry sorting between
+# LAUNCH and LOCK is LEFT, a direction word).  So the region's op* fallback is
+# used, as rotscn.c and turntnk.c use it.
+#
+# opadd and opsub are NOT symmetric in the original: opadd is one expression,
+# opval() + opval(), where -@bopvh parks the left call as a long; opsub has a
+# real second local.  Measured both ways -- opsub as one expression is 172 bytes
+# and 33 out, opadd with a local is 180 and 101 out.
+$(BUILD)/asgops.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@bopvh
+
+# Opcode slot 33.  The fuel is burned unconditionally, ahead of the curtnk load,
+# so a tank with no Jammer still pays for the instruction.  tr_spcl[5] is the
+# Jammer: the IBM port's special-item table (recoverable with `git show
+# HEAD:Omega_Python/omega_sim/config.py' -- the file is deleted in the working
+# tree) lists 0 Energy Miser, 1 Comm-Link, 2 Repair Kit, 3 Scanner Lock,
+# 4 Listener, 5 Jammer, 6 Launcher, 7 Shield, 8 Accelerator -- and every one of
+# comlink.c [1], scnlock.c [3], jamscan [5], movshld.c [7] and simstrt.c [8]
+# found its own entry independently.
+$(BUILD)/jamscan.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@leaidx -@memarra
+
 $(BUILD)/rotface.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@leaidx
 
 # Opcode slots 13, 20, 58 and 4.  Unusually, NO function here needs a pin even
