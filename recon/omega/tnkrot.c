@@ -11,7 +11,7 @@
  *
  * It is the animation, not the bookkeeping.  The register is written once,
  * unconditionally, at the end; everything before it exists only to show the
- * turret coming round.  tnkcur() (0x2031a) caches the tank's 23/22/19/62 in
+ * scanner coming round.  tnkcur() (0x2031a) caches the tank's 23/22/19/62 in
  * tnkrow/tnkcol/tnkhul/tnkdir, and if the square is not on the tactical
  * display -- fldvis() (0x20730) -- or the tank is already facing that way,
  * nothing is drawn at all and only the INVSet happens.
@@ -21,7 +21,7 @@
  * documents it -- so "dirstep" here; it is being reconstructed in parallel
  * this round and should give way to whatever that module settles on.  Each
  * notch is drawn by drwtank() (0x2178e) with the *hull* heading left at
- * tnkhul and the turret at the intermediate value, the erase flag set so
+ * tnkhul and the scanner at the intermediate value, the erase flag set so
  * the terrain goes down first, and 12 ticks of delay() (0x2095a) -- 160 ms
  * at 75 Hz -- between notches.  The last notch is drawn and then the loop
  * breaks, so there is no trailing delay.

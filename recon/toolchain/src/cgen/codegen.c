@@ -977,6 +977,7 @@ PP(int inlog;)
 					vnoextw++;
 				outmovr(scodegen(ltp, FORREG, reg), reg, ltp);
 				vnoextw = 0;
+				vextdrop();
 				oprintf("s%s R%d\n", op == EQUALS ? "eq" : "ne", reg);
 				if (inlog)
 					oprintf("tst.b R%d\n", reg);
@@ -986,6 +987,7 @@ PP(int inlog;)
 				vnoextw++;
 			scodegen(tp, FORCC, reg);
 			vnoextw = 0;
+			vextdrop();
 			return sccrel(tp, op, reg, inlog);
 		}
 		/*
@@ -1004,6 +1006,7 @@ PP(int inlog;)
 			vnoextw++;
 		outmovr(scodegen(tp, FORREG, reg), reg, tp);
 		vnoextw = 0;
+		vextdrop();
 		return FALSE;
 	}
 }
@@ -1363,6 +1366,8 @@ PP(int reg;)								/* first available register */
 			skp = match(tp, cookie, reg);
 			r = skp ? expand(tp, cookie, reg, skp) : reg;
 			vnoextw = savext;
+			if (!vnoextw)
+			vextdrop();
 			if (wantext)
 				oprintf("ext.w R%d\n", r);
 			return r;
@@ -2096,12 +2101,14 @@ PP(int reg;)
 				r = scodegen(ltp, FORREG, reg);
 				stacksize--;
 				vnoextw = 0;
+				vextdrop();
 				oprintf("move.l R%d,R%d\n", DREG(r), DREG(reg));
 				oprintf("move.l (sp)+,R0\n");
 			} else
 			{
 			r = scodegen(ltp, FORREG, reg);
 			vnoextw = 0;
+			vextdrop();
 			if (ISDREG(r))
 				outmovr(r, reg, ltp);
 			else
@@ -2118,6 +2125,7 @@ PP(int reg;)
 			relswap = 0;
 			scodegen(tp, FORCC, reg);
 			vnoextw = 0;
+			vextdrop();
 			if (relswap && RELOP(op))
 				op = swaprel[op - EQUALS];
 			relswap = 0;

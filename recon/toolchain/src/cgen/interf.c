@@ -76,6 +76,7 @@ PP(struct tnode *tp;)
 			vnoextw++;
 		outmovr(scodegen(canon(tp), FORREG, 0), 0, tp);
 		vnoextw = 0;
+		vextdrop();
 	}
 }
 

@@ -193,6 +193,19 @@ extern short pflag; /* bool: -p, &frameobj via a scratch address register */
 						 && (p)->t_right->t_value != 0 \
 						 && ISGLOBPTR((p)->t_left))
 
+/*
+ * -@globidx: one element of an array member reached through a global pointer
+ * -- curtnk->tr_reg[19], the tank interpreter's register file.  ISGLOBVAL
+ * covers the member itself; this is that member subscripted by a constant,
+ * which is an extra ADD and so scores SU_EASY rather than SU_ADDR.  The
+ * whole operand still renders into CR through a scratch *address* register
+ * and never touches NR, which is the only thing the register-form binop
+ * bodies need of a left operand.
+ */
+#define ISGLOBIDX(p)	((p)->t_op == INDR && (p)->t_left->t_op == ADD \
+						 && (p)->t_left->t_right->t_op == CINT \
+						 && ISGLOBVAL((p)->t_left->t_left))
+
 #define ISMEMVAL(p)	((p)->t_op == ADD && (p)->t_right->t_op == CINT \
 					 && (p)->t_right->t_value != 0 \
 					 && LONGORPTR((p)->t_left->t_type) \
@@ -236,9 +249,17 @@ extern short pflag; /* bool: -p, &frameobj via a scratch address register */
 extern short idxfreeflag; /* -@idxfree */
 extern short memvalflag; /* -@memval */
 extern short bopindlflag; /* -@bopindl */
+extern short vextopflag; /* -@vextop */
+extern short cvtcharflag;
+extern short scrbidxflag; /* -@scrbidx */ /* -@cvtchar */
+extern short vextcap; /* -@vextop: an ext.w line is being held */
+extern short vextdefer; /* -@cvtchar: the held line waits for the other operand */
+VOID vextflush PROTO((NOTHING));
+VOID vextdrop PROTO((NOTHING));
 extern short relmaskflag; /* -@relmask: a -Y byte mask as a relational's left operand compares with cmp */
 extern short idxthruflag; /* -@idxthru */
 extern short globptrflag; /* -@globptr */
+extern short globidxflag; /* -@globidx */
 extern short ptrbaseflag; /* -@ptrbase: a pointer variable is as good an indexed base as an array's address */
 extern short idxfreereg;
 extern short bflag; /* bool: -b, (char)const is a byte immediate */
@@ -267,6 +288,7 @@ extern short bopnrflag;
 extern short callcrflag;
 extern const char *const ct_bopreg;
 extern const char *const ct_bopcall;
+extern const char *const ct_bopglobi; /* -@globidx */
 extern const char *const ct_eqshcall; /* op= whose count is a call */
 extern const char *const ct_bopsym;   /* a compare against a symbol's address */ /* op= whose count is a call */ /* the -X word compare against a call */
 extern const char *const ct_relmem;  /* the -J compare in place, any left */
@@ -427,6 +449,8 @@ extern const char *const ct_bopindr;
 extern const char *const ct_bopindl;
 extern const char *const ct_bopidx; /* the -@bopidx indexed fold */
 extern const char *const ct_bopscri; /* -@scridx: ct_bopscrl's indexed twin */
+extern const char *const ct_bopscrx; /* -@scrbidx: ct_bopscr's indexed twin */
+extern const char *const ct_bopscrn; /* -@scrind: ct_bopscr's indirect twin */
 extern const char *const ct_eqopidx; /* -@eqopidx: an op= off an indexed element */
 extern const char *const ct_bopregl; /* -@bopvhl: ct_bopreg's long twin */
 extern const char *const ct_bopregc;
@@ -489,6 +513,7 @@ extern short Kflag; /* bool: -K, an immediate against a computed value is cmpi *
 extern short rightflag; /* -@right: a hard right operand is evaluated first */
 extern short bopidxflag; /* -@bopidx: an indexed element folds into a binop */
 extern short scridxflag; /* -@scridx: a promoted indexed word goes to the scratch */
+extern short scrindflag; /* -@scrind: a promoted member byte goes to the scratch */
 extern short eqopidxflag; /* -@eqopidx: an op= off an indexed element */
 extern short bopvhlflag; /* -@bopvhl: ct_bopreg's long twin */
 extern short rightnrflag; /* -@rightnr: CR is the reordered operand's scratch */

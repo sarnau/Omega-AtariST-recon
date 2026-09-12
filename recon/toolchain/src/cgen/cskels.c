@@ -1205,6 +1205,58 @@ static char const ctbop06ti[] = {
 const char *const ct_bopscri = ctbop06ti;
 
 /*
+ * -@scrbidx: ct_bopscr's indexed twin, the byte-to-word counterpart of
+ * ctbop06ti above.  ctbop06s promotes a memory byte into the scratch
+ * register before a word add, but it renders the right operand inline and
+ * so only reaches one that is already addressable; a table element whose
+ * subscript is itself a load -- tab[p->part[2]] -- falls past it and is
+ * loaded into the next free data register instead.  Descending the right
+ * side the way ctbop06ti does builds the INDEXED node and RADDR renders it,
+ * giving move.b d(An,Dn.w),d3 / ext.w d3 / add.w d3,Dm.  The row sits below
+ * ctbop06v so a constant left operand still reaches -q's reordering.
+ */
+static char const ctbop06si2[] = {
+	LEFT, 0,
+	RIGHT, S_INDR | S_NEXT,
+	MOV, TRIGHT, ' ', RADDR, ',', SCR, '\n',
+	EXTW, ' ', SCR, '\n',
+	OP, TEITHER, ' ', SCR, ',', CR, '\n',
+	0,
+	0,
+	0						/* distinct body: the linker must not merge these */
+};
+
+const char *const ct_bopscrx = ctbop06si2;
+
+/*
+ * -@scrind: ct_bopscr's indirect twin.  ctbop06s promotes a memory byte in
+ * the scratch register before a word add or sub, but it renders the right
+ * operand inline and so only reaches one that is already addressable; a
+ * member byte reached through a pointer -- p->m[k] -- is SU_EASY|T_INDR and
+ * falls past it into the generic rows, which load it into the next free data
+ * register instead.  Compiling the right sub-tree straight into the scratch
+ * register, which S_SCR is, gives the original's move.b d16(An),d3 /
+ * ext.w d3 / sub.w d3,Dm -- the ext comes from the sub-tree, so the body
+ * carries no extend of its own.
+ *
+ * Same scan as ct_bopscr's, restricted to the indirect shape: move.b
+ * d16(An),dN then ext.w dN then a word add/sub/and/or into another register
+ * is in d3 at 24 sites in OMEGA.PRG (12 add, 12 sub) and in a compiler
+ * temporary at none; in d1 the same shape appears 11 times and every one of
+ * them feeds cmp, which is the compare side the -E rows own.
+ */
+static char const ctbop06si[] = {
+	LEFT, 0,
+	RIGHT, S_SCR,
+	OP, TEITHER, ' ', SCR, ',', CR, '\n',
+	0,
+	0,
+	0						/* distinct body: the linker must not merge these */
+};
+
+const char *const ct_bopscrn = ctbop06si;
+
+/*
  * -j: a char register variable as the right operand of an arithmetic op is
  * promoted where it sits.  The stock path evaluates the operand as a
  * sub-tree, which copies it into a temporary and extends that; the original
@@ -1445,6 +1497,31 @@ static char const ctbop06w[] = {
 	0
 };
 const char *const ct_bopcall = ctbop06w;
+
+/*
+ * -@globidx: ctbop06w's body for a left operand that is a constant element
+ * of an array member reached through a global pointer -- curtnk->tr_reg[19].
+ * The rows above stop at SU_ADDR because a left that needs a data register
+ * of its own would be handed NR and destroy the call's result; this one
+ * needs a scratch *address* register and nothing else, so the result is
+ * safe in NR.  Without it `curtnk->tr_reg[19] - opval()' falls to ctbop09
+ * and subtracts the call's result off the stack, and OMEGA.PRG has no
+ * sub.w (sp)+,Dn anywhere.
+ */
+static char const ctbop06wg[] = {
+	RIGHT, 0,
+	MOVL, ' ', CR, ',', NR, '\n',
+	LEFT, 0,
+	EXRLN,
+	OP, TEITHER, ' ', NR, ',', CR, '\n',
+	0,
+	0,
+	0,
+	0,
+	0,
+	0					/* distinct body: identical ones would merge */
+};
+const char *const ct_bopglobi = ctbop06wg;
 
 
 
@@ -1812,6 +1889,7 @@ static struct skeleton const fr_add[] = {
 	{ SU_ANY | T_ANY, SU_ADDR | T_CHAR, ctbop06s },
 	{ SU_ANY | T_LONG, SU_ADDR | T_INT, ctbop06t },
 	{ SU_ANY | T_LONG, SU_EASY | T_INT | T_INDR, ctbop06ti },
+	{ SU_ANY | T_ANY, SU_EASY | T_CHAR | T_INDR, ctbop06si },
 	{ SU_ANY | T_CHAR, SU_ZERO | T_ANY, ctbop00 },
 	{ SU_ANY | T_INT, SU_ZERO | T_ANY, ctbop01 },
 	{ SU_ANY | T_LONG, SU_ZERO | T_ANY, ctbop01 },
@@ -1836,6 +1914,7 @@ static struct skeleton const fr_add[] = {
 	{ SU_ANY | T_ANY, SU_EASY | T_LONG, ctbop06v },
 	{ SU_ANY | T_LONG, SU_EASY | T_ANY, ctbop06v },
 	{ SU_ANY | T_LONG, SU_EASY | T_LONG, ctbop06v },
+	{ SU_ANY | T_ANY, SU_EASY | T_CHAR | T_INDR, ctbop06si2 },
 	{ SU_ANY | T_ANY, SU_EASY | T_INT | T_INDR, ctbop02x },
 	{ SU_ANY | T_ANY, SU_EASY | T_ANY, ctbop06x },
 	{ SU_ANY | T_ANY, SU_EASY | T_LONG, ctbop06x },
@@ -1860,6 +1939,7 @@ static struct skeleton const fr_add[] = {
 	 * and clobbered d1.
 	 */
 	{ SU_ADDR | T_ANY, SU_ANY | T_ANY, ctbop06cw },
+	{ SU_EASY | T_ANY, SU_ANY | T_ANY, ctbop06wg },
 	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctbop09vc },
 	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctbop09vb },
 	{ SU_ADDR | T_ANY, SU_ANY | T_ANY, ctbop06w },

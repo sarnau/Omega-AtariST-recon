@@ -732,7 +732,9 @@ GRP12 = $(BUILD)/drwchar.o $(BUILD)/scrlrec.o
 # functions: at 14 to 24 bytes the masked comparison matches almost anything of
 # the same shape, so each module records its own skeleton-scan counts.
 # Round R -- 0x1b3b4..0x1c120, the cybertank interpreter's opcode handlers.
-GRP24 = $(BUILD)/clrdest.o $(BUILD)/tnkdist.o
+GRP24 = $(BUILD)/clrdest.o $(BUILD)/tnkdist.o $(BUILD)/comlink.o \
+        $(BUILD)/simkill.o $(BUILD)/turntnk.o $(BUILD)/trnface.o \
+        $(BUILD)/scnlock.o $(BUILD)/tnkmove.o
 
 GRP23 = $(BUILD)/wrtstat.o $(BUILD)/msinput.o $(BUILD)/simctl.o \
         $(BUILD)/endbatl.o $(BUILD)/simval.o $(BUILD)/neweval.o \
@@ -1441,6 +1443,85 @@ $(BUILD)/clrdest.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R 
 # -@bopvh is abs(f() - g()): the original evaluates the LEFT call first and
 # parks it as a long, where the kit evaluates the right one and pushes a word.
 $(BUILD)/tnkdist.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@bopvh -@idxstore
+
+# Three CommLink opcodes as one file: SWITCH OFF (0x3D, 0x1b366), SWITCH ON
+# (0x57, 0x1b38c) and TRANSMIT CODE (0x56, 0x1b3b4).  All three are optab leaves
+# -- no text calls them, only the dispatch table at 0x32d2a -- and the first two
+# gate on the same tr_spcl[1] and set tr_reg[64], which is what fixes register
+# 64's meaning for the third.  The concatenation verifies, but note that with no
+# literals and no tail gap it would verify for ANY adjacent run, so the family is
+# the argument and the build is only corroboration.  Two more CommLink opcodes,
+# CLEAR DATA (0x58) and COPY DATA (0x3E), are contiguous with each other 8KB
+# away -- so either there are two CommLink files or the grouping is looser.
+# -@idxreg is not optional: the second tkteams[simcur] targets d1, the indexed
+# form is costed two data registers, and c168 emits an address register as both
+# base and index -- which as68 rejects.
+$(BUILD)/comlink.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@idxreg -@leaidx -@memarra
+
+# -U, not a new flag: tmlive[tkteams[simcur] & 15]-- does not assemble under the
+# base set at all -- the address goes to an address register and the scaled index
+# is handed the same one, giving ext.l on an address register.  -@idxadd fixes
+# the LOAD twin of this expression in endbatl.c and does nothing on the store
+# side; -@idxstore assembles but folds the subscript in, which is not the shape
+# at 0x1b898 or 0x18694.  -U gives it exactly, and -@memarra then restores the
+# lea for curtnk->tr_reg[61] = -1 that -U alone turns into add-and-move.
+$(BUILD)/simkill.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -U -@leaidx -@memarra -W
+
+# The opcode handlers' names come out of BUTTONS.DAT, not from coinage.  That
+# file spells each editor statement as a run of cmdtab indices followed by 0xFC
+# and the opcode number -- the encoding butgetwd.c documents for the syntax runs
+# -- so 9D AB 91 64 FC 05 at file offset 0x3f5 is TURN * TANK LEFT, opcode 5.
+# This decodes every opcode in the region; use it.
+#
+# -@globidx: ct_bopcall (-X) and ct_bopregw (-@bopvh) already carry the right
+# body but bound their LEFT operand at SU_ADDR, and curtnk->tr_reg[19] is one
+# ADD deeper than addressable, so it scores SU_EASY and falls to ctbop09 --
+# sub.w (sp)+,d0, an instruction that appears nowhere in OMEGA.PRG.  Widening
+# those rows outright is what cskels.c records as breaking ctrtext.
+$(BUILD)/turntnk.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@leaidx -@globidx
+
+# Opcode slots 8, 11, 12 and 25.  tools/opcodes.py names all 108 handlers from
+# NEW_SYN.DAT -- 109 big-endian offsets then one run of cmdtab indices per
+# opcode, in opcode order.  Two agents derived that decoding independently from
+# different files (the other from BUTTONS.DAT) and they agree slot for slot.
+# Split out, three of these four would need pins: trnehq's 52-byte skeleton
+# matches four addresses, trnenm's five, trntoxy's five -- their sibling opcodes
+# over a different back end.  The module matches one.
+$(BUILD)/trnface.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@leaidx -@memarra
+
+# c068 -j with as68 -x is the switch recipe, and it behaves exactly as the -x
+# finding predicts: -j reaches the source default by jmp, -x then refuses to
+# shorten the two forward branches spanning that jmp's label, leaving bra.w at
+# 0x1b926/0x1b930 beside bra.s at 0x1b93a/0x1b93c.
+#
+# -@scrind is -P's rule for a member byte reached through a pointer: -P's own
+# ctbop06s row is entered at SU_ADDR|T_CHAR and so only reaches an operand that
+# is already addressable, while curtnk->tr_reg[23] scores SU_EASY|T_INDR.  The
+# image splits the same way -P's absolute form does -- of the byte-load/ext.w/
+# word-op sites, d3 carries 24 arithmetic and no compares, d1 carries 11
+# compares and no arithmetic.
+$(BUILD)/scnlock.o: CP := -j
+$(BUILD)/scnlock.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@leaidx -@memarra -P -@scrind
+$(BUILD)/scnlock.o: ASFLAGS := -j -k -q -r $(AS_M) -g -x
+
+# Three flags, all of them the same story one level deeper than an existing one:
+#   -@vextop   -v's vnoextw is consumed at the FIRST ext.w the skeleton reader
+#              meets, which in a nested expression is the wrong one: the char
+#              subscript widens before the byte it fetches.  The one to drop is
+#              the sub-tree's last, unknown until the sub-tree ends, so the flag
+#              holds the line in a one-line buffer.
+#   -@cvtchar  what S_CVT already does for -q's unsigned INT2L, for a char right
+#              operand -- a char has no conversion node to strip, so the load's
+#              own widening is withheld and released at the EXRL directive.
+#   -@scrbidx  ct_bopscr's indexed twin: the byte-to-word counterpart of
+#              -@scridx and sibling of -@scrind.
+#
+# The module also preserves an ORIGINAL BUG, and it is load-bearing: `t' does
+# triple duty in one frame slot (destination column, map cell, terrain class),
+# so case 5's `if (t == 83)' compares a class 0..6 against a terrain code and is
+# dead.  The object proves it -- cmpi.w #83,-8(a6) at 0x1be9c tests the same
+# slot the switch dispatches on at 0x1bd38.
+$(BUILD)/tnkmove.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -9 -@memarra -@leaidx -@idxreg -@idx2d -@vextop -@cvtchar -@scrbidx
 
 $(GRP23): S := -s
 $(GRP23): OPTR := -r

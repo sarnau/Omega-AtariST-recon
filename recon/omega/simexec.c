@@ -82,7 +82,7 @@
  * NAMES.  Nothing here is attested by a string, so all of these are coined.
  * Their Ghidra counterparts, as leads only: simexec 0x1c496 is
  * SIM_opcode_processing, simstop 0x1c48e is SIM_shutdown, shwcode 0xaf0e is
- * SIM_Disassemble_code, usefuel 0x185b4 is SIM_tank_burn_fuel_cycle, tnkdead
+ * SIM_Disassemble_code, usefuel 0x185b4 is SIM_tank_burn_fuel_cycle, simkill
  * 0x1b80e is SIM_tank_process_deaths, scnlock 0x1b8e8 is
  * SIM_tank_scanner_lock_tracking, tnkmove 0x1bb32 is SIM_tank_process_move,
  * tnkdist 0x1bfee is SIM_tank_update_scanner_vars, optab 0x32d2a is
@@ -123,7 +123,7 @@ struct tnkrec {
 EXTERN VOID Error();			/* 0x15be4 -- report and carry on */
 EXTERN VOID shwcode();			/* 0xaf0e -- show the p-code line at a pc */
 EXTERN VOID usefuel();			/* 0x185b4 -- burn one unit of fuel */
-EXTERN VOID tnkdead();			/* 0x1b80e -- the end-of-pass death sweep */
+EXTERN VOID simkill();			/* 0x1b80e -- the end-of-pass death sweep */
 EXTERN BYTE scnlock();			/* 0x1b8e8 -- follow a held scanner lock */
 EXTERN BYTE tnkmove();			/* 0x1bb32 -- one step of a tank's move */
 EXTERN VOID tnkdist();			/* 0x1bfee -- recompute the scan distances */
@@ -189,7 +189,7 @@ BYTE trace;
 			}
 		}
 		if (flag)
-			tnkdead();
+			simkill();
 		simflip = (simflip == 0);
 	}
 }

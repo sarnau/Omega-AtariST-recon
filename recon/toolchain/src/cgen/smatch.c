@@ -283,7 +283,21 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 					macro++;
 				break;
 			}
-			if (vnoextw)
+			if (vnoextw && vextopflag)
+			{
+				/*
+				 * -@vextop: hold this widening rather than dropping it.
+				 * The one -v means is the sub-tree's last, and an indexed
+				 * char load emits its subscript's first; anything printed
+				 * after this lets the held line out again, and the end of
+				 * the window throws away whatever is still held.
+				 */
+				if (!vextcap)
+				{
+					vextflush();
+					vextcap = 1;
+				}
+			} else if (vnoextw)
 			{
 				/*
 				 * -v: a char-valued condition wants the flags the byte
@@ -388,6 +402,17 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 
 		case EXRL:
 		case EXRLN:
+			/*
+			 * -@cvtchar: the right operand's own widening was held back
+			 * while the left operand was compiled; this is where the
+			 * original has it.  outextend itself only fires for a long
+			 * target, so a word promotion could never come from here.
+			 */
+			if (vextdefer)
+			{
+				vextdefer = 0;
+				vextflush();
+			}
 			outextend(rtp, ltp->t_type, c == EXRL ? freg : nreg);
 			break;
 
@@ -453,6 +478,13 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 				reg = nreg;
 			else
 				reg = freg;
+			/*
+			 * -@scrind: the sub-tree's value belongs in the scratch
+			 * register, which is outside the allocator's three, so it is
+			 * named here the way SCR names it in a body.
+			 */
+			if (flag & S_SCR)
+				reg = DREG(SHFTCREG);
 			/*
 			 * -@right: the reordered operand is the first thing this
 			 * skeleton computes, so CR is still free and the original uses
@@ -543,6 +575,7 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 					|| skp->sk_def == ct_asgcallc
 					|| skp->sk_def == ct_bopidx
 					|| skp->sk_def == ct_bopscri
+					|| skp->sk_def == ct_bopscrx
 					|| skp->sk_def == ct_eqopidx
 					|| skp->sk_def == ct_loadidx
 					|| skp->sk_def == ct_eqidx || skp->sk_def == ct_asgcall
@@ -755,7 +788,26 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 				xdone = 0;
 				break;				/* the INDEXED node is the operand now */
 			}
-			if (Yflag && c == LEFT && rtp != NULL && op == AND
+			/*
+			 * -@cvtchar: a char right operand of a word binop is compiled
+			 * as the byte it is, and ctbop06v's EXRLN widens it -- after
+			 * the left operand's code rather than before it.  S_CVT
+			 * already does exactly this for -q's unsigned INT2L; a char
+			 * has no conversion node to strip, so the load's own widening
+			 * is withheld instead.  40 + tab[i] comes out move.b / move
+			 * #40,d0 / ext.w / add, which is what the image has.
+			 */
+			if (cvtcharflag && c == RIGHT && (flag & S_NEXT)
+				&& (skp->sk_def == ct_bopright || skp->sk_def == ct_relright)
+				&& BASETYPE(p->t_type) == CHAR
+				&& ltp != NULL && BASETYPE(ltp->t_type) == INT)
+			{
+				savext = vnoextw;
+				vnoextw++;
+				sreg = codegen(p, scookie, xtgt);
+				vnoextw = savext;
+				vextdefer = 1;		/* it comes out at the EXRLN below */
+			} else if (Yflag && c == LEFT && rtp != NULL && op == AND
 				&& rtp->t_op == CINT && rtp->t_value == 255
 				&& BASETYPE(p->t_type) == CHAR)
 			{
@@ -769,6 +821,8 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 				vnoextw++;
 				sreg = codegen(p, scookie, xtgt);
 				vnoextw = savext;
+				if (!vnoextw)
+				vextdrop();
 			} else if (skp->sk_def == ct_bopdefer && c == LEFT
 					   && YMASKAND(p))
 			{
@@ -780,6 +834,8 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 				vnoextw++;
 				sreg = codegen(p->t_left, scookie, xtgt);
 				vnoextw = savext;
+				if (!vnoextw)
+				vextdrop();
 				vmaskdefer = 1;
 			} else if (skp->sk_def == ct_bopdefer && c == LEFT)
 			{
@@ -794,6 +850,8 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 				vnoextw++;
 				sreg = codegen(p, scookie, xtgt);
 				vnoextw = savext;
+				if (!vnoextw)
+				vextdrop();
 			} else if (skp->sk_def == ct_negchar && c == LEFT)
 			{
 				/*
@@ -804,6 +862,8 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 				vnoextw++;
 				sreg = codegen(p, scookie, xtgt);
 				vnoextw = savext;
+				if (!vnoextw)
+				vextdrop();
 			} else if ((skp->sk_def == ct_bopaddr
 						|| skp->sk_def == ct_bopadrh) && c == RIGHT
 					   && (p->t_op == LSH || p->t_op == MULT)
@@ -829,6 +889,8 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 				vnoextw++;
 				sreg = codegen(p, scookie, xtgt);
 				vnoextw = savext;
+				if (!vnoextw)
+				vextdrop();
 			} else if (rightnrflag && c == RIGHT && (flag & S_NEXT)
 					   && scookie == FORREG && ISDREG(reg) && reg == nreg
 					   && (skp->sk_def == ct_bopright
@@ -844,6 +906,20 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 				crfreereg = freg;
 				sreg = codegen(p, scookie, xtgt);
 				crfreereg = savecr;
+			} else if (flag & S_SCR)
+			{
+				/*
+				 * -@scrind: the scratch register is outside the compiler's
+				 * three temporaries, so outcreg would call it too complex.
+				 * adoptreg is the same door -8 opens for an assignment
+				 * evaluated into its own destination.
+				 */
+				short saveadopt;
+
+				saveadopt = adoptreg;
+				adoptreg = DREG(SHFTCREG);
+				sreg = codegen(p, scookie, xtgt);
+				adoptreg = saveadopt;
 			} else
 				sreg = codegen(p, scookie, xtgt);	/* code for subtree */
 			idxfreereg = -1;
@@ -1370,6 +1446,12 @@ PP(int reg;)								/* register to use */
 			continue;			/* only a call, which is what the nine are --
 						   NACALL as well as CALL, since the ones
 						   that turned this up take no arguments */
+		if (skp->sk_def == ct_bopglobi
+			&& !(globidxflag && bop && ISGLOBIDX(ltp)
+				 && (rtp->t_op == CALL || rtp->t_op == NACALL)))
+			continue;			/* -@globidx: ct_bopcall with the left operand
+						   one element of an array member reached
+						   through a global pointer */
 		if (skp->sk_def == ct_bopregw && !bopvhflag)
 			continue;			/* -@bopvh: ct_bopreg's word twin */
 		if (skp->sk_def == ct_bopvhc
@@ -1489,6 +1571,12 @@ PP(int reg;)								/* register to use */
 			continue;			/* -@bopindl: its long twin */
 		if (skp->sk_def == ct_bopscri && !scridxflag)
 			continue;			/* -@scridx: ct_bopscrl's indexed twin */
+		if (skp->sk_def == ct_bopscrx && !scrbidxflag)
+			continue;			/* -@scrbidx: ct_bopscr's indexed twin */
+		if (skp->sk_def == ct_bopscrn
+			&& !(scrindflag && Pflag && bop
+				 && BASETYPE(rtp->t_type) == CHAR && !LONGORPTR(ltp->t_type)))
+			continue;			/* -@scrind: ct_bopscr's indirect twin */
 		if (skp->sk_def == ct_helpwv
 			&& !(helpvhflag && zeroflag && zflag && bop
 				 && !ADDRESSABLE(rtp)))

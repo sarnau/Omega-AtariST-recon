@@ -103,6 +103,7 @@ short callcrflag; /* -@callcr */
 short rightflag; /* -@right: a hard right operand is evaluated first */
 short bopidxflag; /* -@bopidx: an indexed element folds into a binop */
 short scridxflag; /* -@scridx: a promoted indexed word goes to the scratch */
+short scrindflag; /* -@scrind: a promoted member byte goes to the scratch */
 short eqopidxflag; /* -@eqopidx: an op= off an indexed element */
 short bopvhlflag; /* -@bopvhl: ct_bopreg's long twin */
 short rightnrflag; /* -@rightnr: CR is the reordered operand's scratch */
@@ -154,9 +155,13 @@ short adrnrflag; /* -@adrnr: ct_bopaddr with a hard right operand */
 short idxfreeflag; /* -@idxfree: an address sub-tree indexes from the caller's free data register */
 short memvalflag; /* -@memval: p->member as a value is a lea off an address register */
 short bopindlflag; /* -@bopindl: ct_bopindr's long twin */
+short vextopflag; /* -@vextop: a dropped char widening is the sub-tree's last, not its first */
+short scrbidxflag; /* -@scrbidx: a promoted indexed byte goes to the scratch */
+short cvtcharflag; /* -@cvtchar: a char right operand widens after the left operand, not at its load */
 short relmaskflag; /* -@relmask: a -Y byte mask as a relational's left operand compares with cmp */
 short idxthruflag; /* -@idxthru: the memory-to-memory assign declines an indexed destination */
 short globptrflag; /* -@globptr: a global pointer variable stands where a frame one does */
+short globidxflag; /* -@globidx: a constant element of an array member through one */
 short ptrbaseflag; /* -@ptrbase: a pointer variable is as good an indexed base as an array's address */
 short idxfreereg = -1; /* that register, while -B redirects the base to a0 */
 
@@ -179,6 +184,7 @@ static struct namedflag {
 	{ "callcr", &callcrflag },
 	{ "bopidx", &bopidxflag },
 	{ "scridx", &scridxflag },
+	{ "scrind", &scrindflag },
 	{ "eqopidx", &eqopidxflag },
 	{ "bopvhl", &bopvhlflag },
 	{ "rightnr", &rightnrflag },
@@ -230,8 +236,12 @@ static struct namedflag {
 	{ "bopindl", &bopindlflag },
 	{ "relmask", &relmaskflag },
 	{ "ptrbase", &ptrbaseflag },
+	{ "vextop", &vextopflag },
+	{ "cvtchar", &cvtcharflag },
+	{ "scrbidx", &scrbidxflag },
 	{ "idxthru", &idxthruflag },
 	{ "globptr", &globptrflag },
+	{ "globidx", &globidxflag },
 	{ NULL, NULL }
 };
 short relswap; /* bool: the last compare put the right operand in CR */
@@ -668,6 +678,59 @@ _va_dcl
 
 
 /*
+ * -@vextop: vnoextw says "the promotion to int of this value is not
+ * wanted", and the skeleton reader consumes it at the FIRST ext.w it
+ * meets.  In a nested expression that is the wrong one: an indexed char
+ * load widens its subscript before it widens the byte it fetches, and the
+ * index needs its ext.w -- `if (!tab[p->part[0]])' is move.b / ext.w /
+ * lea / move.b / branch, one ext.w short of what the flag removes today.
+ * The one to drop is the sub-tree's LAST, which is not known until the
+ * sub-tree is finished, so it is held back instead: the ext.w goes into
+ * this buffer, anything else printed lets it out, and the end of the
+ * window -- where vnoextw goes back to zero -- throws it away.
+ */
+static char vexthold[64];
+static short vextlen;
+short vextcap;						/* the ext.w line is being held */
+short vextdefer;					/* -@cvtchar: hold it over the other operand */
+
+VOID vextflush(NOTHING)
+{
+	register short i;
+
+	for (i = 0; i < vextlen; i++)
+	{
+		if (dflag > 1)
+			fputc(vexthold[i], stdout);
+		fputc(vexthold[i], ofil);
+	}
+	vextlen = 0;
+}
+
+
+VOID vextdrop(NOTHING)
+{
+	vextlen = 0;
+	vextcap = 0;
+	vextdefer = 0;
+}
+
+
+static VOID vextadd(P(const char *) t)
+PP(const char *t;)
+{
+	while (*t)
+	{
+		if (vextlen < (short) sizeof(vexthold))
+			vexthold[vextlen++] = *t;
+		if (*t == '\n')
+			vextcap = 0;
+		t++;
+	}
+}
+
+
+/*
  * oputchar - special version
  *		This allows the use of printf for error messages, debugging
  *		output and normal output.
@@ -675,6 +738,17 @@ _va_dcl
 VOID oputchar(P(char) c)
 PP(char c;)
 {
+	char b[2];
+
+	if (vextcap)
+	{
+		b[0] = c;
+		b[1] = 0;
+		vextadd(b);
+		return;
+	}
+	if (vextlen && !vextdefer)
+		vextflush();
 	if (dflag > 1)
 		fputc(c, stdout);
 	if (c != '\r')
@@ -687,7 +761,18 @@ PP(const char *string;)
 _va_dcl
 {
 	va_list args;
-	
+	char b[256];
+
+	if (vextcap)
+	{
+		va_start(args, string);
+		vsprintf(b, string, args);
+		va_end(args);
+		vextadd(b);
+		return;
+	}
+	if (vextlen && !vextdefer)
+		vextflush();
 	va_start(args, string);
 	if (dflag > 1)
 		vfprintf(stdout, string, args);

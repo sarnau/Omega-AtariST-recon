@@ -61,6 +61,9 @@
 #define	S_AOK		32		/* an address register is an acceptable
 									   result: adopt it as CR, do not copy */
 
+#define	S_SCR		64		/* -@scrind: into the scratch register,
+									   outside the allocator's own three */
+
 /* Sethy-Ullman values */
 #define	SU_ZERO		0x000		/* zero */
 #define	SU_ONE		0x100		/* one */

@@ -3,9 +3,9 @@
  *
  * One function, 288 bytes, one link a6,#-2 frame and no tail gap.  It is the
  * chassis half of a pair: 0x20f16, twenty-two bytes below the end of this
- * one, is the same routine for the turret and ends INVSet(tank, 62, dir),
+ * one, is the same routine for the scanner and ends INVSet(tank, 62, dir),
  * while this one ends INVSet(tank, 19, dir) and only carries 62 along when
- * told to.  Register 19 is the hull heading and 62 the turret facing, the
+ * told to.  Register 19 is the hull heading and 62 the scanner facing, the
  * pair tnkcur() (0x2031a) caches in tnkhul / tnkdir and drwtank() (0x2178e)
  * turns into its two overlaid glyph banks.
  *
