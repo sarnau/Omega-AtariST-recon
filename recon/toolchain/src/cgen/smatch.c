@@ -1310,15 +1310,24 @@ PP(int reg;)								/* register to use */
 			&& addkflag)
 			continue;			/* -@addk: x + 0 adds the zero */
 		if (skp->sk_def == ct_bopidx2
-			&& !(idx2dflag && bop && LONGORPTR(ltp->t_type)
+			&& !((idx2dflag && bop && LONGORPTR(ltp->t_type)
 				 && ltp->t_op == ADD
 				 && ((ISARRBASE(ltp->t_left)
 					  && ltp->t_right->t_op != CINT)
 					 || (memvalflag && ISMEMVAL(ltp)))
 				 && (ISWORDIDX(rtp)
 					 || (memvalflag && (ISWORDSHFT(rtp)
-										|| ISWORDMULT(rtp))))))
-			continue;			/* -@idx2d: only a[i][j]'s outer add */
+										|| ISWORDMULT(rtp)))))
+				|| (mulglobflag && bop && ISWORDMULT(ltp)
+					&& !ADDRESSABLE(ltp) && ISGLOBIDX(rtp))))
+			continue;			/* -@idx2d: only a[i][j]'s outer add.
+						   -@mulglob: the same body for a word
+						   multiply added to one element of an array
+						   member reached through a global pointer --
+						   -@globidx's operand, on the right.  The
+						   product takes NR and the element the
+						   accumulator, so the add reads NR,CR with
+						   the multiply still emitted first. */
 		if (skp->sk_def == ct_bopaddr
 			/*
 			 * -q was incidental to the modules this row was derived from,

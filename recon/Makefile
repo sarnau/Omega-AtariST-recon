@@ -738,7 +738,7 @@ GRP12 = $(BUILD)/drwchar.o $(BUILD)/scrlrec.o
 # Round S -- 0x1ae46..0x1b366, the movement and scanner opcodes.  Names come
 # from tools/opcodes.py, not from coinage.
 GRP26 = $(BUILD)/rotface.o $(BUILD)/scnfor.o $(BUILD)/repair.o \
-        $(BUILD)/movtank.o $(BUILD)/ifkey.o $(BUILD)/rotscn.o \
+        $(BUILD)/movshld.o $(BUILD)/ifkey.o $(BUILD)/rotscn.o \
         $(BUILD)/repops.o
 
 GRP25 = $(BUILD)/mnuqry.o $(BUILD)/mainmnu.o $(BUILD)/sndfx.o \
@@ -1461,8 +1461,20 @@ $(BUILD)/scnfor.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R 
 # original's order, not an artefact.
 $(BUILD)/repair.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@leaidx -@memarra -@idxchar -@bopvh
 
-# Opcode slots 1, 2 and 77.  BACKWARD is (19+4)&7, the opposite compass point.
-$(BUILD)/movtank.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@leaidx -@memarra
+# Opcode slots 78, 2, 1, 77 -- LOWER SHIELD, MOVE BACKWARD, MOVE FORWARD, RAISE
+# SHIELD -- plus setdest, their private helper.  One file, on three independent
+# grounds: setdest's only two references are inside the MOVE opcodes; the RAISE
+# and LOWER SHIELD pair would otherwise be split across a boundary; and the four
+# statements are consecutive in the alphabetical order the handlers are laid out
+# in.  My original cut at 0x1af3e went straight through it.
+#
+# -@mulglob: the original computes simdrow[dir]*dist into d1 and tr_reg[23] into
+# d0, the kit does the reverse.  It is ct_bopidx2's body -- the one -@idx2d uses --
+# admitted for a word multiply added to an element of an array member reached
+# through a global pointer, i.e. -@globidx's own operand appearing on the right.
+# Two broader guards were rejected by corpus measurement first: the loosest moved
+# four modules, the middle one still moved doprint.
+$(BUILD)/movshld.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@leaidx -@memarra -@mulglob -@idxreg
 
 # Opcode slots 93 and 94, and a module boundary read off the TEXT ORDER: the
 # opcode handlers run alphabetically by statement -- JAM, LAUNCH, assignments,

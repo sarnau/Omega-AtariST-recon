@@ -260,6 +260,7 @@ extern short relmaskflag; /* -@relmask: a -Y byte mask as a relational's left op
 extern short idxthruflag; /* -@idxthru */
 extern short globptrflag; /* -@globptr */
 extern short globidxflag; /* -@globidx */
+extern short mulglobflag; /* -@mulglob */
 extern short ptrbaseflag; /* -@ptrbase: a pointer variable is as good an indexed base as an array's address */
 extern short idxfreereg;
 extern short bflag; /* bool: -b, (char)const is a byte immediate */

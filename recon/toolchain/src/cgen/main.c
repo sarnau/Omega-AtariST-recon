@@ -162,6 +162,7 @@ short relmaskflag; /* -@relmask: a -Y byte mask as a relational's left operand c
 short idxthruflag; /* -@idxthru: the memory-to-memory assign declines an indexed destination */
 short globptrflag; /* -@globptr: a global pointer variable stands where a frame one does */
 short globidxflag; /* -@globidx: a constant element of an array member through one */
+short mulglobflag; /* -@mulglob: a word multiply added to a global pointer's array element */
 short ptrbaseflag; /* -@ptrbase: a pointer variable is as good an indexed base as an array's address */
 short idxfreereg = -1; /* that register, while -B redirects the base to a0 */
 
@@ -242,6 +243,7 @@ static struct namedflag {
 	{ "idxthru", &idxthruflag },
 	{ "globptr", &globptrflag },
 	{ "globidx", &globidxflag },
+	{ "mulglob", &mulglobflag },
 	{ NULL, NULL }
 };
 short relswap; /* bool: the last compare put the right operand in CR */
