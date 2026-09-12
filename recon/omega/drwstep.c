@@ -8,7 +8,10 @@
  * a square, the same pair drwstrt() uses, while the map proper starts at
  * (8021, 8012) with one unit to a square.
  *
- * One call site, 0x18ff4, inside the simulated-CPU move opcode at 0x18e22.
+ * One call site, 0x18ff4, inside the scan engine at 0x18e22 -- this is the
+ * arrow animation the sweep plays as it walks outward, not a move.  Six call
+ * sites hand that engine a (kind, last-register) pair, and three of them are
+ * the DETECT OBSTRUCTION opcodes.
  * It pushes 0x36f02 -- the tank the simulator is currently running -- and
  * nothing else, and the line before it is 0x20f16(0x36f02, dir), the
  * routine that walks a tank round to a new facing one notch at a time and

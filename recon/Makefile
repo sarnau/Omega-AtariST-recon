@@ -187,7 +187,7 @@ OMEGA_OBJS = $(BUILD)/crunts1.o $(BUILD)/cmd2.o $(OMEGA_CObj) \
              $(BUILD)/timrd.o \
              $(BUILD)/sndnote.o $(BUILD)/timer.o $(BUILD)/kclick.o \
              $(BUILD)/gfxasm.o $(GRP5) $(GRP6) $(BUILD)/cpyrect.o $(BUILD)/drwmove.o $(BUILD)/scrback.o $(BUILD)/setpal.o $(BUILD)/rleplot.o $(GRP7) $(BUILD)/ldfont.o $(BUILD)/sldhit.o $(BUILD)/plnmask.o \
-             $(GRP8) $(GRP9) $(GRP10) $(GRP11) $(GRP12) $(GRP13) $(GRP14) $(GRP15) $(GRP16) $(GRP17) $(GRP18) $(GRP19) $(GRP20) $(GRP21) $(GRP22) $(GRP23) $(GRP24) $(GRP25) \
+             $(GRP8) $(GRP9) $(GRP10) $(GRP11) $(GRP12) $(GRP13) $(GRP14) $(GRP15) $(GRP16) $(GRP17) $(GRP18) $(GRP19) $(GRP20) $(GRP21) $(GRP22) $(GRP23) $(GRP24) $(GRP25) $(GRP26) \
              $(BUILD)/ldiv.o $(BUILD)/lrem.o $(BUILD)/copyprot.o \
              $(BUILD)/sndplay2.o
 
@@ -735,6 +735,12 @@ GRP12 = $(BUILD)/drwchar.o $(BUILD)/scrlrec.o
 # Modules unblocked by as68 -c, the case-label freeze.  These waited on the
 # forward-branch-width problem for many rounds; -c puts every one at the right
 # size and mnuqry and mainmnu fall out exact.
+# Round S -- 0x1ae46..0x1b366, the movement and scanner opcodes.  Names come
+# from tools/opcodes.py, not from coinage.
+GRP26 = $(BUILD)/rotface.o $(BUILD)/scnfor.o $(BUILD)/repair.o \
+        $(BUILD)/movtank.o $(BUILD)/ifkey.o $(BUILD)/rotscn.o \
+        $(BUILD)/repops.o
+
 GRP25 = $(BUILD)/mnuqry.o $(BUILD)/mainmnu.o $(BUILD)/sndfx.o \
         $(BUILD)/prncovr.o
 
@@ -1429,6 +1435,62 @@ $(BUILD)/optchk.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R 
 # expression lies between it and its target.  That is what makes promo's
 # switch breaks word-encoded, and it is NOT the standing forward-branch
 # blocker -- tested inert on the modules waiting on that.
+$(GRP26): S := -s
+$(GRP26): OPTR := -r
+$(GRP26): OPTX := -x -a
+$(GRP26): ASFLAGS := -j -k -q -r $(AS_M) -g
+
+# Opcode slots 56 and 57, plus their private helper rotxy -- the scanner twin of
+# committed trnface.c, byte-for-byte over a different mover (oprot 0x18d26,
+# which ends in tnkrot and INVSets register 62, against opturn 0x18da0, which
+# ends in tnkturn and INVSets 19).  Each function alone is ambiguous -- rotxy
+# matches 2 addresses, rotenm 5, rottoxy 5 -- and the module matches 1, the
+# same counts trnface.c recorded independently for its own halves.
+$(BUILD)/rotface.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@leaidx
+
+# Opcode slots 13, 20, 58 and 4.  Unusually, NO function here needs a pin even
+# taken alone: only the jsr operand is relocated, so the immediate pair each
+# wrapper pushes -- #3,#45 / #1,#8 / #2,#12 -- separates the three from each
+# other and from the identically shaped DETECT trio at 0x197fa/0x19812/0x1982a.
+$(BUILD)/scnfor.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@leaidx -@memarra
+
+# repair is the REPAIR family's private helper -- all five references are the
+# wrappers at 0x1b118..0x1b168 (ARMOR, INTERNAL, SCANNER, TREADS, WEAPON), whose
+# constants 25/17/4/24/28 are the damage registers.  A kit is spent BEFORE the
+# damage test, so REPAIR on an undamaged part burns one for nothing; that is the
+# original's order, not an artefact.
+$(BUILD)/repair.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@leaidx -@memarra -@idxchar -@bopvh
+
+# Opcode slots 1, 2 and 77.  BACKWARD is (19+4)&7, the opposite compass point.
+$(BUILD)/movtank.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@leaidx -@memarra
+
+# Opcode slots 93 and 94, and a module boundary read off the TEXT ORDER: the
+# opcode handlers run alphabetically by statement -- JAM, LAUNCH, assignments,
+# LOCK, LOWER, MOVE BACKWARD, MOVE FORWARD, RAISE, then REPAIR x5, RESUME,
+# ROTATE x5, SCAN -- and this pair is the single break, sitting between RAISE
+# and REPAIR.  The linker concatenates whole files, so a file holding RAISE and
+# REPAIR contiguously could not have foreign text between them: this pair is its
+# own, later-added file.  Both are pure optab leaves -- each address occurs
+# exactly once in the whole image, in the table.
+$(BUILD)/ifkey.o:   CP := -c
+$(BUILD)/ifkey.o:   CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W
+
+# Opcode slots 0, 21, 22, 23.  TWO slots carry the statement RESUME and their
+# NEW_SYN.DAT runs are the identical single byte 82: slot 51 (0x1b17c) pops the
+# DO stack only, slot 0 (here) pops it if non-empty and otherwise restarts the
+# program at tr_mem -- so the editor emits 51 for a RESUME inside a DO body and
+# 0 for the one that ends the main program.  opresum is prefixed because the
+# bare name resume is already committed for 0x1f268 and would collide at seven
+# significant characters.
+$(BUILD)/rotscn.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@leaidx -@globidx -@memarra
+
+# Opcode slots 82, 81, 84, 83, 85 and 51.  The five REPAIR wrappers are in
+# alphabetical order of the word after REPAIR, NOT opcode order -- source order,
+# not table order.  Register numbers confirmed twice over: the IBM port's table
+# in Omega_Python/omega_sim/config.py, and the five-row hit-damage table at
+# 0x42f7e, which lists exactly these five systems.
+$(BUILD)/repops.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@leaidx -@memarra
+
 $(GRP25): S := -s
 $(GRP25): OPTR := -r
 $(GRP25): OPTX := -x -a
