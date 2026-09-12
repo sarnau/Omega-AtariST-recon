@@ -741,7 +741,8 @@ GRP26 = $(BUILD)/ifnot.o $(BUILD)/ifops.o $(BUILD)/shlddwn.o $(BUILD)/ifrange.o 
         $(BUILD)/movshld.o $(BUILD)/ifkey.o $(BUILD)/rotscn.o \
         $(BUILD)/repops.o \
         $(BUILD)/ifobstr.o \
-        $(BUILD)/ifobj.o $(BUILD)/simthen.o $(BUILD)/fireops.o $(BUILD)/branch.o
+        $(BUILD)/ifobj.o $(BUILD)/simthen.o $(BUILD)/fireops.o $(BUILD)/branch.o \
+        $(BUILD)/cansee.o $(BUILD)/oprot.o
 
 GRP25 = $(BUILD)/mnuqry.o $(BUILD)/mainmnu.o $(BUILD)/sndfx.o \
         $(BUILD)/prncovr.o
@@ -1575,6 +1576,34 @@ $(BUILD)/fireops.o: CG := $(S) -P -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -
 # and no existing flag separates the two.  -@adrmem narrows that one gate to
 # ISBASEADDR.  Measured inert: every object builds byte-identical.
 $(BUILD)/branch.o:  CG := $(S) -P -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@leaidx -@memarra -@idxstore -@globptr -@adrmem
+
+# The battlefield geometry the simulator shares -- clip a square to the board,
+# step toward a destination, step along a straight line, decide whether one
+# square sees another, find the tank on a square, take a compass heading.  None
+# is an optab leaf; these are what the opcodes are built out of.
+# THE UPPER EDGE IS A FLAG CONFLICT, the strong boundary test: committed oprot.c
+# needs -W and this file is broken by it (-W puts an ext.w in front of cansee's
+# `return ((BYTE) -1)').  No single c168 command line compiles both.
+# Two behaviours worth knowing: calcdir compares SIGNS only, so one row north
+# and forty columns east still reads "northeast"; and cansee never tests the
+# square it starts on, so a tank inside a wall can see out of it.
+# fldclip's object has zero relocated words, so masked and unmasked comparison
+# are the same comparison for that part of the file.
+$(BUILD)/cansee.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@idx2d
+
+# oprot 0x18d26 swings the scanner to a heading and opturn 0x18da0 the chassis;
+# five callers each, all outside the module, so neither is anyone's private
+# helper and the pair is its own file.  Both charge 16 cycles unconditionally,
+# then refuse the swing if the moving part is dead or unbought or the tank is
+# out of fuel.
+# A REAL FINDING in the gates: opturn tests tr_reg[24]/tr_part[2], the treads
+# and chassis pair, which is tnkmove.c's own refusal test -- but oprot tests
+# tr_reg[28]/tr_part[3], the WEAPON pair, not the scanner's.  0x18d26 swings the
+# turret, and the turret carries the gun: fireops.c fires along tr_reg[1], the
+# very register oprot writes.  So the scanner stops turning when the weapon dies.
+# Undecidable from the bytes and recorded as such: the guard gives the same 252
+# bytes written positively or as tnkmove.c's early-return form.
+$(BUILD)/oprot.o:   CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -@leaidx -@memarra
 
 # Opcode slots 88 and 62, CLEAR and COPY COMMLINK DATA -- the other half of
 # committed comlink.c's subsystem, 8K away.  The mailbox is tr_reg[29..39] plus

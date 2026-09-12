@@ -1,10 +1,11 @@
 /*
- * FIREOPS.C - the fifteen acting opcodes, at 0x1972c..0x19ae2: the two
+ * FIREOPS.C - the nineteen acting opcodes, at 0x19682..0x19ae2: the two
+ * ALIGN forms, BEEP, BREAK, the two
  * Comm-Link data statements, the three DETECT forms, all seven FIRE forms,
  * GET DISTANCE and the two GET RANDOM forms.
  *
- * Fifteen link a6 frames and no tail gap, 950 bytes, between the rts at
- * 0x1972a that closes BREAK (0x196e6) and the link at 0x19ae2 that opens
+ * Nineteen link a6 frames and no tail gap, 1120 bytes, between the rts at
+ * 0x19680 that closes dofire (0x19484) and the link at 0x19ae2 that opens
  * the DO/BRANCH TO file's private helper.  Four agents reconstructed the
  * pieces independently -- 0x1972c, 0x197fa, 0x19952 and 0x19a96 -- and
  * concatenated in address order they come out byte-identical at 0x1972c
@@ -33,6 +34,10 @@
  * FIRE forms are each contiguous but not sorted among themselves.
  *
  *   slot  address   statement                                name
+ *    38   0x19682   ALIGN TANK WITH SCANNER                  algntnk
+ *    80   0x196a4   ALIGN SCANNER WITH TANK                  algnscn
+ *   106   0x196c6   BEEP                                     opbeep
+ *   107   0x196e6   BREAK                                    opbreak
  *    88   0x1972c   CLEAR COMMLINK DATA                      comclr
  *    62   0x1976c   COPY COMMLINK DATA                       comcpy
  *    10   0x197fa   DETECT OBSTRUCTION AT <n>                detobs
@@ -100,6 +105,29 @@
  *
  * GET RANDOM stores rand(99) + 1 into tr_reg[45], RANDOMNUM.
  *
+ * THE TWO ALIGN FORMS cross the two movers over: ALIGN TANK WITH SCANNER
+ * reads the scanner heading and calls opturn, the chassis mover, and ALIGN
+ * SCANNER WITH TANK reads the hull heading and calls oprot.  Each is the
+ * committed <mover> DIRECTION opcode with opval() replaced by a register
+ * read -- turntnk.c's turndir and rotscn.c's rotdir respectively.
+ *
+ * BEEP and BREAK are both gated on `simcur == curtank': only the tank the
+ * display is following is heard, and only it can stop the battle.  BREAK
+ * drops the run into single step and ticks the Single Step menu item, but
+ * only while simmode says the simulator owns the screen.  The two globals
+ * it writes belong to the battle dispatcher at 0x4a00..0x6800, which is
+ * not reconstructed yet, so simrun 0x38f18 and simstep 0x38f1c are
+ * provisional spellings.  What separates them is 0xaf12, `if (simstep)
+ * simrun = 0;' at the end of a pass -- that is what makes one the run flag
+ * and the other the mode flag -- and 0x6790 does `simstep = mnuqry(2, 6,
+ * 18)', i.e. simstep IS the state of the very menu item BREAK writes.
+ *
+ * A NAME THAT HAD TO BE BENT.  The second ALIGN wants to be alignscn, but
+ * committed simthen.c already defines alignsc for 0x19cac, and at Alcyon's
+ * seven significant characters alignscn truncates to exactly that and would
+ * link to the wrong function.  algnscn drops the vowel the way trnface.c's
+ * trnenm and trntoxy do.
+ *
  * BYTE-IDENTICAL: 950 bytes, and identical in all 874 once every
  * external is resolved from the object's own symbol table and relocation
  * stream and patched in.  The module's masked skeleton occurs exactly
@@ -143,8 +171,6 @@ EXTERN WORD rand();			/* 0x15972 -- 0..n-1, fldrnd.c */
 EXTERN WORD oplab();			/* 0x1844a -- one p-code label operand */
 EXTERN VOID memmove_src2dest();		/* 0x30894 -- mem.c */
 EXTERN BYTE *simpc;			/* 0x36efe -- its program counter */
-
-
 EXTERN VOID doscan();			/* 0x18e22 -- sweep for a thing, answer in four registers */
 EXTERN VOID dofire();			/* 0x19484 -- put a round on a square (row, column) */
 EXTERN WORD simdcol[];			/* 0x32ef6 -- column step per compass point */
@@ -152,38 +178,18 @@ EXTERN WORD simdrow[];			/* 0x32f06 -- row step per compass point */
 EXTERN WORD opval();			/* 0x18392 -- one p-code operand */
 EXTERN WORD abs();			/* 0x3080a */
 EXTERN WORD max();			/* 0x30824 */
+EXTERN WORD simdcol[];			/* 0x32ef6 -- column step per compass point */
+EXTERN WORD simdrow[];			
+
+
+EXTERN VOID oprot();			/* 0x18d26 -- swing the scanner to a heading */
+EXTERN VOID opturn();			/* 0x18da0 -- swing the chassis to a heading */
+EXTERN VOID beep();			/* 0x2cfac -- the refusal tone */
+EXTERN VOID mnuitem();			/* 0x2271a -- set one property of one menu item */
 
 /*
- * The two Comm-Link data opcodes, optab slots 88 and 62 -- "CLEAR COMMLINK
- * DATA" and "COPY COMMLINK DATA" in the editor's statement table.  The names
- * follow comlink.c's, which took comoff/comon/transmit from SWITCH COMMLINK
- * OFF / SWITCH COMMLINK ON / TRANSMIT CODE.
- *
- * Neither takes an operand, so neither steps simpc or calls opval; both are
- * reached only from optab (the long 0x1972c appears once in the image, at
- * 0x32e8a, and 0x1976c once, at 0x32e22).
- *
- * The mailbox.  comlink.c's transmit writes registers 29, 30, 32, 33, 34, 36,
- * 39 and 47 into the receiving tank and then calls tnkdist() to recompute 31
- * and 35 -- which is why those two are the gaps.  The IBM port's register
- * table names 29..36 ALLYX ALLYY ALLYDIST ALLYDIR ALLYENEMYX ALLYENEMYY
- * ALLYENEMYDIST ALLYENEMYDIR, 39 ALLYCODE and 47 ALLYNUM; 46 and 48..56 are
- * COPYNUM and COPYX..COPYCODE, the same eleven slots one block over.  So the
- * received data lives in tr_reg[29..39] plus tr_reg[47], and COPY snapshots
- * it into tr_reg[46] and tr_reg[48..56] where the tank's own program reads
- * it.  Every index below lands on its counterpart, which is what fixes the
- * struct offsets: base 70 (tr_reg) with 29+i and 48+i as the subscripts.
- *
- * comclr clears TEN registers, 29..38, where comcpy copies eight.  37 and 38
- * are KITSLEFT and REMOTESLEFT -- committed repair.c spends tr_reg[37] and
- * launscn.c spends tr_reg[38] -- so CLEAR COMMLINK DATA also wipes the tank's
- * repair kits and remote scanners.  The bound is not a guess: the compare is
- * cmpi.w #10 at 0x19760 against cmpi.w #8 at 0x197b6.
- */
-
-/*
- * The cybertank record, 170 bytes -- rdbatl.c's, with simexec.c's split of
- * the two bytes at 68 into the cycle counter and the call depth.
+ * The cybertank record, turntnk.c's, unchanged.  Only tr_reg is touched
+ * here: 1 is the scanner heading and 19 the hull heading.
  */
 struct tnkrec {
 	BYTE	tr_pad0[9];		/* 0 */
@@ -192,16 +198,58 @@ struct tnkrec {
 	BYTE	tr_pad23[9];		/* 23 */
 	LONG	tr_pc;			/* 32 */
 	LONG	tr_seg[8];		/* 36 */
-	BYTE	tr_wait;		/* 68 -- cycles still owed for this opcode */
-	BYTE	tr_depth;		/* 69 -- GOSUB nesting */
+	BYTE	tr_wait;		/* 68 */
+	BYTE	tr_depth;		/* 69 */
 	BYTE	tr_reg[98];		/* 70 -- INVGet's register file */
 	BYTE	tr_mem[2];		/* 168 -- the code and data area */
 };
 
-EXTERN struct tnkrec *curtnk;		/* 0x36eea -- the tank now running */
+EXTERN struct tnkrec *curtnk;		/* 0x36eea -- the tank being run */
+EXTERN WORD simcur;			/* 0x36f02 -- its number */
+EXTERN BYTE curtank;			/* 0x390da -- the tank the display follows */
+EXTERN WORD simmode;			/* 0x3927a -- which screen owns the machine */
+EXTERN BYTE simrun;			/* 0x38f18 -- advance the battle one pass */
+EXTERN BYTE simstep;			/* 0x38f1c -- single-step mode is on */
 
-EXTERN WORD simdcol[];			/* 0x32ef6 -- column step per compass point */
-EXTERN WORD simdrow[];			/* 0x32f06 -- row step per compass point */
+/*
+ * ALIGN TANK * WITH * SCANNER -- opcode 38.
+ */
+VOID algntnk()
+{
+	opturn(curtnk->tr_reg[1]);
+}
+
+/*
+ * ALIGN SCANNER * WITH * TANK -- opcode 80.
+ */
+VOID algnscn()
+{
+	oprot(curtnk->tr_reg[19]);
+}
+
+/*
+ * BEEP -- opcode 106.  Only the tank the display is following is heard.
+ */
+VOID opbeep()
+{
+	if (simcur == curtank)
+		beep();
+}
+
+/*
+ * BREAK -- opcode 107.  Drop the running battle into single step and tick
+ * the Single Step menu item, but only for the tank being watched and only
+ * while the simulator owns the screen.
+ */
+VOID opbreak()
+{
+	if (simcur == curtank && simmode == 3) {
+		simstep = -1;
+		simrun = 0;
+		mnuitem(2, 6, 18);
+	}
+}
+/* 0x32f06 -- row step per compass point */
 
 
 VOID comclr()
