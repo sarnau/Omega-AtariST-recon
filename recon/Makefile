@@ -735,7 +735,8 @@ GRP12 = $(BUILD)/drwchar.o $(BUILD)/scrlrec.o
 # Modules unblocked by as68 -c, the case-label freeze.  These waited on the
 # forward-branch-width problem for many rounds; -c puts every one at the right
 # size and mnuqry and mainmnu fall out exact.
-GRP25 = $(BUILD)/mnuqry.o $(BUILD)/mainmnu.o $(BUILD)/sndfx.o
+GRP25 = $(BUILD)/mnuqry.o $(BUILD)/mainmnu.o $(BUILD)/sndfx.o \
+        $(BUILD)/prncovr.o
 
 GRP24 = $(BUILD)/clrdest.o $(BUILD)/tnkdist.o $(BUILD)/comlink.o \
         $(BUILD)/simkill.o $(BUILD)/turntnk.o $(BUILD)/trnface.o \
@@ -1443,6 +1444,8 @@ $(BUILD)/mainmnu.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R 
 $(BUILD)/sndfx.o:   CP := -j -Z
 $(BUILD)/sndfx.o:   CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -Q
 $(BUILD)/sndfx.o:   ASFLAGS := -j -k -q -r $(AS_M) -g -c -x
+
+$(BUILD)/prncovr.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -X
 
 $(GRP24): S := -s
 $(GRP24): OPTR := -r
