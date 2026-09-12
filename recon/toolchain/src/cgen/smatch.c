@@ -1505,6 +1505,9 @@ PP(int reg;)								/* register to use */
 		if (skp->sk_def == ct_relnr
 			&& !(relnrflag && bop && !ADDRESSABLE(ltp) && !ADDRESSABLE(rtp)))
 			continue;			/* -@relnr: both operands hard */
+		if (skp->sk_def == ct_relcnr
+			&& !(relnrflag && bop && !ADDRESSABLE(ltp) && !ADDRESSABLE(rtp)))
+			continue;			/* -@relnr: both operands hard, at char width */
 		if (skp->sk_def == ct_relvh
 			&& !(relvhflag && bop && !ADDRESSABLE(rtp)))
 			continue;			/* -@relvh: a hard right operand */

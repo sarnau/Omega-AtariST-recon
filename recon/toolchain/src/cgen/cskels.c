@@ -1064,6 +1064,36 @@ static char const ctrelcv[] = {
 const char *const ct_relprom = ctrelcv;
 
 /*
+ * -@relnr at char width: ctrel06n's char twin.  The
+ * { SU_ANY|T_CHAR, SU_ANY|T_CHAR|T_INDR } rows below render the right operand
+ * inside the cmp -- ctrelc as ROFFSET(CAR) and ctrelcx as RADDR -- so a byte
+ * compare whose right operand is an indexed array element never reaches the
+ * reordering rows the int width has.  The four HQ-position opcodes (0x1a268,
+ * 0x1a324, 0x1a462, 0x1a4fc) compare curtnk->tr_reg[k] against strty[n] or
+ * strtx[n], and the original computes the table element first, into NR, then
+ * the member into CR and cmp.b NR,CR -- ctrel06n's shape at byte width, where
+ * TLEFT keeps the compare a cmp.b and ctrel06n's TEITHER would widen it.  The
+ * distinct trailing zeroes keep this body from being merged with ctrel06n's:
+ * the gate tests sk_def by pointer.
+ */
+static char const ctrelcn[] = {
+	RIGHT, S_NEXT | S_CVT,
+	LEFT, 0,
+	EXLR,
+	EXRLN,
+	OP, TLEFT, ' ', NR, ',', CR, '\n',
+	0,
+	0,
+	0,
+	0,
+	0,
+	0,
+	0
+};
+
+const char *const ct_relcnr = ctrelcn;
+
+/*
  * -@relcidx: ct_relidx's char twin.  The right operand is an indexed array
  * element and the compare is byte against byte, so the scaled subscript
  * folds into the effective address -- cmp.b 0(a0,d1.w),d0 -- instead of
@@ -3672,6 +3702,7 @@ static struct skeleton const fc_rel[] = {
 	{ SU_ANY | T_CHAR, SU_ADDR | T_INT, ctbop02 },
 	{ SU_ANY | T_LONG, SU_ADDR | T_UNSN, ct66p },
 	{ SU_ANY | T_LONG, SU_ADDR | T_INT, ctrel05 },
+	{ SU_ANY | T_CHAR, SU_ANY | T_CHAR | T_INDR, ctrelcn },
 	{ SU_ANY | T_CHAR, SU_ANY | T_CHAR | T_INDR, ctrelcx },
 	{ SU_ANY | T_CHAR, SU_ANY | T_CHAR | T_INDR, ctrelc },
 	{ SU_ANY | T_ANY, SU_EASY | T_ANY, ctrel06v },

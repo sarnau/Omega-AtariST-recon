@@ -541,6 +541,7 @@ extern const char *const ct_asgcallc; /* the -@idxchar char-typed indexed store 
 extern short helpvhflag; /* -@helpvh: the helper's hard word right operand first */
 extern const char *const ct_relvh; /* the -@relvh relational row */
 extern const char *const ct_relnr; /* the -@relnr relational reorder */
+extern const char *const ct_relcnr; /* -@relnr's char twin */
 extern const char *const ct_relld; /* -@relld: the memory right operand is loaded */
 extern short usizeofflag; /* -@usizeof */
 extern short relcidxflag; /* -@relcidx */

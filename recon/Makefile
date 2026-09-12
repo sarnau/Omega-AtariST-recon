@@ -740,7 +740,8 @@ GRP12 = $(BUILD)/drwchar.o $(BUILD)/scrlrec.o
 GRP26 = $(BUILD)/ifnot.o $(BUILD)/ifops.o $(BUILD)/shlddwn.o $(BUILD)/ifrange.o $(BUILD)/ifscan.o $(BUILD)/launscn.o $(BUILD)/lokscan.o $(BUILD)/asgops.o $(BUILD)/jamscan.o $(BUILD)/rotface.o $(BUILD)/scnfor.o $(BUILD)/repair.o \
         $(BUILD)/movshld.o $(BUILD)/ifkey.o $(BUILD)/rotscn.o \
         $(BUILD)/repops.o \
-        $(BUILD)/ifobstr.o $(BUILD)/notscan.o $(BUILD)/ifnface.o
+        $(BUILD)/ifobstr.o $(BUILD)/notscan.o $(BUILD)/ifnface.o \
+        $(BUILD)/ifobj.o
 
 GRP25 = $(BUILD)/mnuqry.o $(BUILD)/mainmnu.o $(BUILD)/sndfx.o \
         $(BUILD)/prncovr.o
@@ -1488,6 +1489,33 @@ $(BUILD)/notscan.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 # mechanism for the branch family: deleted vs nop'd, not a width question.
 $(BUILD)/ifnface.o: ASFLAGS := -j -q -r $(AS_M) -g
 $(BUILD)/ifnface.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@leaidx
+
+# Opcode slots 95, 63, 96, 73, 70, 74, 97, 98 -- the CLOSEST OBJECT and OBSTRUCTION
+# tests, which ask whether the square a DETECT left behind is one of the two
+# teams' start squares.  Three agents reached the same three sources and the
+# same c168 change independently, each from a different function; concatenated in
+# address order the eight come out byte-identical at 0x1a268, flush against ifnot.c
+# below and ifobstr.c above, so the range is one file and not four fragments.
+#
+# strty[]/strtx[] are indexed 0 and 1 for teams 1 and 2, so a tank's OWN HQ is
+# batlset.c's (tkteams[i] & 15) - 1 and the ENEMY's is 2 - (tkteams[i] & 15).
+# The four extra bytes between 0x1a324 (150) and 0x1a268 (154) are exactly that
+# difference: `x - 1' assembles subq, `2 - x' needs move #2 / sub.
+#
+# THE TOOLCHAIN CHANGE.  -@relnr ("a relational with two hard operands computes
+# the right one first, into NR") had rows only at T_ANY/T_LONG, and the char
+# pair above them -- ctrelcx and ctrelc -- matches first, so a byte compare
+# never reached it.  Stock c168 gets these four functions wrong two different
+# ways: with -v it builds the subscript with an illegal ext.l on an address
+# register, which as68 rejects outright, and with -@relcidx it folds the load
+# into a one-instruction cmp.b 0(a0,d1.w),d0.  Added ctrelcn -- ctrel06n's body
+# with TLEFT for TEITHER, which is what keeps the compare a cmp.b -- one row
+# ahead of the ctrelcx/ctrelc pair, and a gate on the EXISTING relnrflag.  No
+# new command-line flag: this is ctrelcx's own precedent one level up.  Measured
+# inert: with -@relnr passed only by fldstep.o, all 232 committed modules build
+# unchanged, and a forced -@relnr over everything moves five modules that do not
+# pass it.
+$(BUILD)/ifobj.o:   CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@leaidx -@notcc -@idxreg -@relnr
 
 # Opcode slots 66, 67, 31.  IF WEAPON IS FUNCTIONAL is BROKEN in the shipped
 # game: 0x1a956 contains no jsr at all, so it never calls simthen, simpc is never
