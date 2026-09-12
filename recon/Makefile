@@ -737,9 +737,10 @@ GRP12 = $(BUILD)/drwchar.o $(BUILD)/scrlrec.o
 # size and mnuqry and mainmnu fall out exact.
 # Round S -- 0x1ae46..0x1b366, the movement and scanner opcodes.  Names come
 # from tools/opcodes.py, not from coinage.
-GRP26 = $(BUILD)/ifops.o $(BUILD)/shlddwn.o $(BUILD)/ifrange.o $(BUILD)/ifscan.o $(BUILD)/launscn.o $(BUILD)/lokscan.o $(BUILD)/asgops.o $(BUILD)/jamscan.o $(BUILD)/rotface.o $(BUILD)/scnfor.o $(BUILD)/repair.o \
+GRP26 = $(BUILD)/ifnot.o $(BUILD)/ifops.o $(BUILD)/shlddwn.o $(BUILD)/ifrange.o $(BUILD)/ifscan.o $(BUILD)/launscn.o $(BUILD)/lokscan.o $(BUILD)/asgops.o $(BUILD)/jamscan.o $(BUILD)/rotface.o $(BUILD)/scnfor.o $(BUILD)/repair.o \
         $(BUILD)/movshld.o $(BUILD)/ifkey.o $(BUILD)/rotscn.o \
-        $(BUILD)/repops.o
+        $(BUILD)/repops.o \
+        $(BUILD)/ifobstr.o $(BUILD)/notscan.o $(BUILD)/ifnface.o
 
 GRP25 = $(BUILD)/mnuqry.o $(BUILD)/mainmnu.o $(BUILD)/sndfx.o \
         $(BUILD)/prncovr.o
@@ -1446,6 +1447,48 @@ $(GRP26): ASFLAGS := -j -k -q -r $(AS_M) -g
 # ends in tnkturn and INVSets 19).  Each function alone is ambiguous -- rotxy
 # matches 2 addresses, rotenm 5, rottoxy 5 -- and the module matches 1, the
 # same counts trnface.c recorded independently for its own halves.
+# Opcode slots 29, 60, 15, 32 -- the negated twins of ifscan.c's scnfunc,
+# shlddwn.c's enmfnd, ifrange.c's trdfunc and ifops.c's wpnok.  Built from those
+# four committed sources rather than from the disassembly, and exact on the first
+# attempt.  ifops.c's prediction for 0x1a23a was right to the byte: 46 bytes, no
+# jsr, so BOTH forms of IF WEAPON IS FUNCTIONAL are dead in the shipped game.
+$(BUILD)/ifnot.o:   CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@leaidx -1
+
+# Opcode slots 39, 45, 26 -- the three positive IF-opcodes that open the block
+# ifnot.c's twins negate.  Slot 39 fixes tr_reg[15] as OBSTACLEDIST, the byte
+# DETECT OBSTRUCTION leaves behind (the OBSTACLE triple is 13/14/15): "movement
+# is obstructed" is distance exactly 1, not >= 1.  IS LOCKED has no negated
+# form, which is why the negative block skips it.
+$(BUILD)/ifobstr.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@leaidx
+
+# Opcode slots 40, 46, 9 -- ifobstr.c's first two negated, plus the negated twin
+# of ifscan.c's roster walk.  The residual that mattered is `== 0' against `!':
+# on a byte in value context `!x' promotes first and emits ext.w/seq/tst.b/and,
+# where the original's move.b/seq/and comes from the written relational.  So the
+# rule is about the ! operator, not about byte operands.
+# The IBM port is wrong on slot 9: op_if_not_being_scanned is `not
+# _is_being_scanned(...)', which answers TRUE for a tank carrying no Listener
+# where these bytes answer FALSE.  Second port/ST disagreement after
+# op_lock_scanner.
+$(BUILD)/notscan.o: CP := -c
+$(BUILD)/notscan.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@leaidx -@memarra
+
+# Opcode slots 48, 44, 79, 17, 76 -- the negated facing tests over the private
+# evaluator at 0x19c4a, whose only three references in the whole image are these
+# three functions; committed trnface.c is the same three shapes over the mover.
+# IF FUEL IS EMPTY (0x1a098) is BROKEN like ifops.c's wpnok: no jsr at all, so
+# simthen is never called and the body always runs.  It is byte-for-byte
+# identical to its positive twin at 0x19f98 -- once the branch is gone the
+# relational's polarity leaves no trace, so the bytes cannot say which was
+# written.  Third dead opcode found this way.
+# as68 -k must be DROPPED here: -k turns a zero-displacement branch into a nop,
+# and without it as68 deletes it.  optimize's nextbra pass only removes an
+# unconditional bra to the next label, so this bne-to-the-next-label reaches
+# as68 intact.  With -k the module is 210 bytes, 4e71 at 0x1a0b0.  A new
+# mechanism for the branch family: deleted vs nop'd, not a width question.
+$(BUILD)/ifnface.o: ASFLAGS := -j -q -r $(AS_M) -g
+$(BUILD)/ifnface.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@leaidx
+
 # Opcode slots 66, 67, 31.  IF WEAPON IS FUNCTIONAL is BROKEN in the shipped
 # game: 0x1a956 contains no jsr at all, so it never calls simthen, simpc is never
 # stepped past the THEN branch, and the body always runs.  Its twin at 0x1a23a
