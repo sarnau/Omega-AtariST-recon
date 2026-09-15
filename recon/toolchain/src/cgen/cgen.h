@@ -289,8 +289,10 @@ extern short subsymflag; /* -@subsym */
 extern short submemflag; /* -@submem */
 extern short vextccflag; /* -@vextcc */
 extern short reldeferflag; /* -@reldefer */
+extern short reldefhflag; /* -@reldefh */
 extern short muldivrflag; /* -@muldivr */
 extern const char *const ct_reldefer; /* -@reldefer */
+extern const char *const ct_reldefh; /* -@reldefh */
 extern const char *const ct_muldivr; /* -@muldivr */
 extern short relzasgflag; /* -@relzasg */
 extern short lmulidxflag; /* -@lmulidx */

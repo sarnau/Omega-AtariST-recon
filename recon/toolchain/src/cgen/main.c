@@ -204,6 +204,7 @@ short scrcnstflag; /* -@scrcnst: the word-to-long scratch row declines a constan
 short andnegflag; /* -@andneg: &= on a char keeps a constant below -128 unmasked (andi.b #-129 is ff7f) */
 short submemflag; /* -@submem: ct_bopsub for a pointer's member-array address */
 short reldeferflag; /* -@reldefer: a char left operand of a relational widens after the right */
+short reldefhflag; /* -@reldefh: -@reldefer against a call assigned to a word */
 short muldivrflag; /* -@muldivr: k * (x / f()) keeps the call in CR and divides in NR */
 short vextccflag; /* -@vextcc: -@vextop inside a -v char condition only */
 short lmulidxflag; /* -@lmulidx: p[(LONG) i * k + d] clears d(An,Dn.l) */
@@ -343,6 +344,7 @@ static struct namedflag {
 	{ "submem", &submemflag },
 	{ "vextcc", &vextccflag },
 	{ "reldefer", &reldeferflag },
+	{ "reldefh", &reldefhflag },
 	{ "muldivr", &muldivrflag },
 	{ "relzasg", &relzasgflag },
 	{ "lmulidx", &lmulidxflag },

@@ -1072,7 +1072,27 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 				if (!vnoextw)
 				vextdrop();
 				vmaskdefer = 1;
-			} else if ((skp->sk_def == ct_bopdefer || skp->sk_def == ct_reldefer)
+			} else if (skp->sk_def == ct_reldefh && c == RIGHT)
+			{
+				/*
+				 * -@reldefh: the char left is live in CR across the call.
+				 * Spill it long, deliver the call's result into NR by hand
+				 * as -@callcr does, bring CR back, and only then store the
+				 * assignment from NR.
+				 */
+				oprintf("move.l R%d,-(sp)\n", DREG(freg));
+				stacksize++;
+				sreg = scodegen(p->t_right, FORREG, reg);
+				stacksize--;
+				vextdrop();
+				oprintf("move.l R%d,R%d\n", DREG(sreg), DREG(reg));
+				oprintf("move.l (sp)+,R%d\n", DREG(freg));
+				oprintf("move R%d,", DREG(reg));
+				outaexpr(p->t_left, A_NOIMMED);
+				oprintf("\n");
+				sreg = reg;
+			} else if ((skp->sk_def == ct_bopdefer || skp->sk_def == ct_reldefer
+						|| skp->sk_def == ct_reldefh)
 					   && c == LEFT)
 			{
 				/*
@@ -1980,6 +2000,13 @@ PP(int reg;)								/* register to use */
 				 && BASETYPE(ltp->t_type) == CHAR && ADDRESSABLE(ltp)
 				 && BASETYPE(rtp->t_type) == INT && !ADDRESSABLE(rtp)))
 			continue;			/* -@reldefer: char left, computed word right */
+		if (skp->sk_def == ct_reldefh
+			&& !(reldefhflag && bop && RELOP(op)
+				 && BASETYPE(ltp->t_type) == CHAR
+				 && BASETYPE(rtp->t_type) == INT && rtp->t_op == ASSIGN
+				 && (rtp->t_right->t_op == CALL || rtp->t_right->t_op == NACALL)
+				 && ADDRESSABLE(rtp->t_left)))
+			continue;			/* -@reldefh: char left, v = f() right */
 		if (skp->sk_def == ct_mulcallv
 			&& !(mulvhflag && bop && !ADDRESSABLE(rtp) && BINOP(rtp->t_op)
 				 && (rtp->t_left->t_op == CALL || rtp->t_left->t_op == NACALL)

@@ -1494,6 +1494,29 @@ static char const ctrel06x[] = {
 const char *const ct_reldefer = ctrel06x;
 
 /*
+ * -@reldefh: ctrel06x for a hard right operand, `lastval[i] != (v = f())'.
+ * The char left is loaded unwidened into CR, the assignment is worked out
+ * in NR -- the call spills CR across itself -- and only then is the left
+ * widened: move.b / move.l d0,-(sp) / jsr / move.l d0,d1 / move.l (sp)+,d0 /
+ * move d1,v / ext.w d0 / cmp d1,d0 at 0x60d4, 0x6226, 0x641a and 0x6482,
+ * the only four in the image.  Distinct body so match() can tell it apart.
+ */
+static char const ctrel06xh[] = {
+	LEFT, 0,
+	RIGHT, S_NEXT,
+	EXTW, ' ', CR, '\n',
+	EXRLN,
+	OP, TEITHER, ' ', NR, ',', CR, '\n',
+	0,
+	0,
+	0,
+	0,
+	0
+};
+
+const char *const ct_reldefh = ctrel06xh;
+
+/*
  * -@relnr: the relational twin of -@bopnr's ctbop06vn.  ctrel06v above
  * reorders a hard right operand in front of the left, but only where the
  * left is addressable; when both operands are hard the relational table has
@@ -4245,6 +4268,7 @@ static struct skeleton const fc_rel[] = {
 	{ SU_ANY | T_ANY, SU_ANY | T_LONG, ctbop08 },
 	{ SU_ANY | T_LONG, SU_ANY | T_LONG, ctbop08 },
 	{ SU_ADDR | T_ANY, SU_ANY | T_ANY, ctbop06w },
+	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctrel06xh },
 	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctrel06vh },
 	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctbop09v },
 	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctbop09 },
