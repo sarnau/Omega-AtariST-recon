@@ -28,8 +28,9 @@ register WORD n;
 
 /*
  * An empty function, and the whole of it in the binary is link/unlk/rts.  It
- * sits between this module and the playback loop and is called from nowhere in
- * the image, so what it was for is not recoverable; it is here because those
+ * sits between this module and the playback loop.  Its one caller is imprint
+ * (imprint.c, the jsr at 0x13632), which passes it simname before switching
+ * the file selector's directory, so it is a do-nothing hook; it is here because those
  * eight bytes are the last hole in the run above the copy protection.  The
  * name is ours: anything beginning strfind would truncate to the same eight
  * characters as strfindchar and collide with it.
