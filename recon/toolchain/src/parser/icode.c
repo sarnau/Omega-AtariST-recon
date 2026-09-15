@@ -370,6 +370,36 @@ PP(struct swtch *sp;)						/* switch table pointer */
 	     * direct switch, searches down table of values for match, if match
 	     * found, branches to corresponding label in label table.
 	     */
+		if (bsearchflag)
+		{
+			/*
+			 * -B: Origin's sparse switch.  The kit walks the value table
+			 * down with cmp.l (R8)+ / dbeq over LONG values and LONG label
+			 * addresses; Origin's revision hands the table to a library
+			 * helper that binary-searches it, and the table is words
+			 * throughout -- ncases values, then ncases offsets from the
+			 * enclosing function's entry label, then the default's offset.
+			 * The helper takes the table in R9, twice the case count in R1
+			 * and the entry label in R8, and adds the chosen offset to R8.
+			 * All three sites in OMEGA.PRG (0x74fe, 0xbb1c, 0x11dc2) have
+			 * exactly this shape, and the table needs no relocation entry
+			 * per case.
+			 */
+			tlab = nextlabel++;
+			oprintf("\tmove.l #L%d,R9\n", tlab);
+			oprintf("\tmove #%d,R1\n", ncases * 2);
+			oprintf("\tmove.l #_%.*s,R8\n", SSIZE, swfunc);
+			oprintf("\tjsr switch\n\tjmp (R8)\n");
+			outdata();
+			OUTLAB(tlab);
+			for (s = sp, i = ncases; --i >= 0; s++)
+				oprintf("\t.dc.w %d\n", s->sw_value);
+			for (s = sp, i = ncases; --i >= 0; s++)
+				oprintf("\t.dc.w L%d-_%.*s\n", s->sw_label, SSIZE, swfunc);
+			oprintf("\t.dc.w L%d-_%.*s\n", deflab, SSIZE, swfunc);
+			OUTTEXT();
+			return;
+		}
 		tlab = nextlabel++;
 		oprintf("\text.l R0\n\tmove.l #L%d,R8\n\tmove #%d,R1\n", tlab, ncases);
 		i = nextlabel++;
