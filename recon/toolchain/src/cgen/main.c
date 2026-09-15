@@ -130,6 +130,8 @@ short asguextflag; /* -@asguext: an unsigned word stored into an indexed long wi
 short helpvhflag; /* -@helpvh: the helper's hard word right operand first */
 short usizeofflag; /* -@usizeof */
 short relextflag; /* -@relext: a promoted computed char compared with cmpi under -K */
+short relzextflag; /* -@relzext: a computed char against zero is widened, then tst.w */
+short idx2drflag; /* -@idx2dr: a hard column subscript is computed before the row address */
 short relcidxflag; /* -@relcidx */
 short idx2dldflag; /* -@idx2dld */
 short idx2dldflag; /* -@idx2dld */
@@ -229,6 +231,8 @@ static struct namedflag {
 	{ "relcidx", &relcidxflag },
 	{ "usizeof", &usizeofflag },
 	{ "relext", &relextflag },
+	{ "relzext", &relzextflag },
+	{ "idx2dr", &idx2drflag },
 	{ "idx2dld", &idx2dldflag },
 	{ "idxstore", &idxstoreflag },
 	{ "eqscrl", &eqscrlflag },

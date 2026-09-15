@@ -1008,6 +1008,21 @@ static char const ctbop02k[] = {
 };
 const char *const ct_relext = ctbop02k;
 
+/*
+ * -@relzext: ct_relext's zero row.  A computed char -- (BYTE)(w = c), an int
+ * assignment of a char, re-promoted -- tested against zero is widened and
+ * tested at int width, ext.w / tst.w, where ctrel01 tests the byte.  TSave
+ * 0x1677e and 0xbc6e are the only two ext.w-tst.w pairs in the image.
+ */
+static char const ctrelzt[] = {
+	LEFT, 0,
+	EXLR,
+	't', 's', 't', TRIGHT, ' ', CR, '\n',
+	0,
+	0							/* distinct body: identical ones would merge */
+};
+const char *const ct_relzext = ctrelzt;
+
 static char const ctbop02[] = {
 	LEFT, 0,
 	EXLR,
@@ -1648,6 +1663,30 @@ static char const ctbop06d[] = {
 
 const char *const ct_bopidx2 = ctbop06d;
 
+/*
+ * -@idx2dr: a[i][j] where the scaled column subscript has code of its own --
+ * an element of another array, not a plain variable.  The original computes
+ * the column first, as the word it is, into the accumulator; then the row
+ * address into NR; and only then widens the column.  TSave 0x166d6:
+ *
+ *	move 8(a0,d0.w),d0 / asl #2,d0 / move grp,d1 / muls #388,d1 /
+ *	lea _toffset,a0 / ext.l d1 / add.l a0,d1 / ext.l d0 / add.l d1,d0
+ */
+static char const ctbop06r[] = {
+	RIGHT, S_CVT,
+	LEFT, S_NEXT,
+	EXRL,
+	OP, TEITHER, ' ', NR, ',', CR, '\n',
+	0,
+	0,
+	0,
+	0,
+	0,
+	0							/* distinct body: identical ones would merge */
+};
+
+const char *const ct_bopidx2r = ctbop06r;
+
 static char const ctbop06a[] = {
 	RIGHT, 0,
 	LEFT, S_NEXT | S_AOK,
@@ -1947,6 +1986,7 @@ const char *const ct_helpwv = ctbop12wv;
 const char *const ct_helpslot = ctbop12v;
 
 static struct skeleton const fr_add[] = {
+	{ SU_ANY | T_LONG, SU_ANY | T_LONG, ctbop06r },
 	{ SU_ANY | T_ANY, SU_EASY | T_INT | T_INDR, ctbop02i },
 	/*
 	 * -@bopindl: ct_bopindr at long width.  add.l d16(An),Dn stands at
@@ -3799,6 +3839,7 @@ const char *const ct_rellidx = ctrelilx;
 
 static struct skeleton const fc_rel[] = {
 	{ SU_ADDR | T_CHAR, SU_ZERO | T_ANY, ctrelzc },
+	{ SU_ANY | T_CHAR, SU_ZERO | T_ANY, ctrelzt },
 	{ SU_CONST | T_INT, SU_ZERO | T_ANY, ctshft00 },
 	{ SU_CONST | T_INT, SU_CONST | T_INT, ctbop05 },
 	{ SU_AREG | T_LONG, SU_ZERO | T_ANY, ctlod03 },

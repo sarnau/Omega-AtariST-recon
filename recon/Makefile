@@ -742,7 +742,7 @@ GRP26 = $(BUILD)/ifnot.o $(BUILD)/ifops.o $(BUILD)/shlddwn.o $(BUILD)/ifrange.o 
         $(BUILD)/repops.o \
         $(BUILD)/ifobstr.o \
         $(BUILD)/ifobj.o $(BUILD)/simthen.o $(BUILD)/fireops.o $(BUILD)/branch.o \
-        $(BUILD)/tlib.o $(BUILD)/thuffrd.o $(BUILD)/tlbread.o $(BUILD)/trender.o $(BUILD)/tplane.o $(BUILD)/tdraw.o $(BUILD)/tblit.o $(BUILD)/trect.o $(BUILD)/tfill.o $(BUILD)/tmouse.o $(BUILD)/posset.o $(BUILD)/operand.o $(BUILD)/usefuel.o $(BUILD)/cansee.o $(BUILD)/oprot.o $(BUILD)/doscan.o $(BUILD)/dofire.o
+        $(BUILD)/tlib.o $(BUILD)/thuffrd.o $(BUILD)/tlbread.o $(BUILD)/tsave.o $(BUILD)/trender.o $(BUILD)/tplane.o $(BUILD)/tdraw.o $(BUILD)/tblit.o $(BUILD)/trect.o $(BUILD)/tfill.o $(BUILD)/tmouse.o $(BUILD)/posset.o $(BUILD)/operand.o $(BUILD)/usefuel.o $(BUILD)/cansee.o $(BUILD)/oprot.o $(BUILD)/doscan.o $(BUILD)/dofire.o
 
 GRP25 = $(BUILD)/mnuqry.o $(BUILD)/mainmnu.o $(BUILD)/sndfx.o \
         $(BUILD)/prncovr.o
@@ -1645,6 +1645,15 @@ $(BUILD)/thuffrd.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 # committed module, the corpus and COMMAND.PRG rebuild identically.
 $(BUILD)/tlbread.o: CP := -c -S
 $(BUILD)/tlbread.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@idxstore -@idxtst -1 -U -@idx2d -@bopindl -@eqscrl -3
+
+# tsave.c 0x1663e: Twrite and TSave write a .TLB back out -- both DEAD, TSave has no
+# reference of any kind -- plus Tfree (35 callers), Tdrop and the dead Tcount.
+# The tile library could save libraries; the shipped game never does.
+# NEW FLAGS -@relzext ((BYTE)(x = y) < 0 as ext.w / tst.w) and -@idx2dr (a 2-D
+# element whose column is itself a loaded element, column first).  Both forced on:
+# 0 committed objects change.
+$(BUILD)/tsave.o:   CP := -S
+$(BUILD)/tsave.o:   CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -U -1 -@relzext -@idx2dr
 
 # Trender 0x16b72: draw a tile body by type, clipped -- the library's renderer.
 # A FOURTH shift miscompile, fixed unconditionally: a value that makes a call,

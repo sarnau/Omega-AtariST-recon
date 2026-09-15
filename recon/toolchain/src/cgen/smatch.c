@@ -537,8 +537,16 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 				reg = AREG(0);		/* let codegen's lea keep its own,
 									   in a0 as every -p arm does */
 			xtgt = reg;
+			/*
+			 * -@idx2dr: the scaled column is a word shift canon typed long;
+			 * compile it at its own width and let EXRL widen it after the
+			 * row address.
+			 */
+			if ((flag & S_CVT) != 0 && skp->sk_def == ct_bopidx2r
+				&& c == RIGHT && ISWORDSHFT(p))
+				p->t_type = INT;
 			if ((flag & S_CVT) != 0 && p->t_op == INT2L
-				&& UNSIGN(p->t_left->t_type))
+				&& (UNSIGN(p->t_left->t_type) || skp->sk_def == ct_bopidx2r))
 			{
 				/*
 				 * -q: compile the operand as the word it is and leave the
@@ -1416,6 +1424,15 @@ PP(int reg;)								/* register to use */
 		if ((skp->sk_def == ct_addzchr || skp->sk_def == ct_addzero)
 			&& addkflag)
 			continue;			/* -@addk: x + 0 adds the zero */
+		if (skp->sk_def == ct_bopidx2r
+			&& !(idx2drflag && bop && op == ADD && LONGORPTR(ltp->t_type)
+				 && ltp->t_op == ADD && ISARRBASE(ltp->t_left)
+				 && ltp->t_right->t_op != CINT
+				 && (rtp->t_op == INT2L || ISWORDSHFT(rtp))
+				 && rtp->t_left->t_op == INDR))
+			continue;			/* -@idx2dr: only a column that is itself a
+						   loaded element goes first -- tlbread.c's
+						   toffset[g][i - 1] keeps the row first */
 		if (skp->sk_def == ct_bopidx2
 			&& !((idx2dflag && bop && LONGORPTR(ltp->t_type)
 				 && ltp->t_op == ADD
@@ -1537,6 +1554,10 @@ PP(int reg;)								/* register to use */
 			continue;			/* only a long constant: the row renders the
 						   right operand in place, and memory
 						   against memory is not an instruction */
+		if (skp->sk_def == ct_relzext
+			&& !(relzextflag && bop && RELOP(op) && ltp->t_op == TOCHAR
+				 && ltp->t_left->t_op == ASSIGN))
+			continue;			/* -@relzext: only (BYTE)(w = c) against zero */
 		if (skp->sk_def == ct_relzchar && !Eflag)
 			continue;			/* a char against zero promotes too */
 		if (skp->sk_def == ct_relprom && !Eflag)

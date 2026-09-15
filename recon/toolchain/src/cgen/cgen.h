@@ -568,6 +568,10 @@ extern const char *const ct_relcnr; /* -@relnr's char twin */
 extern const char *const ct_relld; /* -@relld: the memory right operand is loaded */
 extern short usizeofflag; /* -@usizeof */
 extern short relextflag; /* -@relext */
+extern short relzextflag; /* -@relzext */
+extern const char *const ct_relzext; /* -@relzext: ext.w / tst.w */
+extern short idx2drflag; /* -@idx2dr */
+extern const char *const ct_bopidx2r; /* -@idx2dr: the column first */
 extern const char *const ct_relext; /* -@relext: ctbop02 under -K */
 extern short relcidxflag; /* -@relcidx */
 extern short idx2dldflag; /* -@idx2dld: a 2-D subscript's row address is not an index base */
