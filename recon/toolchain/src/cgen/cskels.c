@@ -2521,6 +2521,22 @@ static char const ctdiv06[] = {
 	MODSWAP, 0
 };
 
+/*
+ * -@divexl: ctdiv06 with the left operand's ext.l after the right operand
+ * instead of before it -- LEFT, RIGHT into NR, ext.l CR, divs NR,CR.  The
+ * button panel's layout at 0xe7da, 0xe82c and 0xe8c0 is the only word
+ * divide by a computed register in OMEGA.PRG, and all three widen there.
+ */
+static char const ctdiv06x[] = {
+	LEFT, 0,
+	RIGHT, S_NEXT,
+	EXL,
+	OP, ' ', NR, ',', CR, '\n',
+	MODSWAP, 0
+};
+
+const char *const ct_divexl = ctdiv06x;
+
 static char const ctdiv07[] = {
 	LEFT, 0,
 	RIGHT, S_NEXT,
@@ -2558,6 +2574,7 @@ static struct skeleton const fr_div[] = {
 	{ SU_ANY | T_LONG, SU_EASY | T_INT | T_INDR, ctdiv4a },
 	{ SU_ANY | T_ANY, SU_EASY | T_INT | T_INDR, ctdiv04 },
 	{ SU_ADDR | T_UNSN, SU_EASY | T_ANY, ctdiv05 },
+	{ SU_ANY | T_ANY, SU_EASY | T_ANY, ctdiv06x },
 	{ SU_ANY | T_ANY, SU_EASY | T_ANY, ctdiv06 },
 	{ SU_ANY | T_LONG, SU_EASY | T_ANY, ctdiv07 },
 	{ SU_ANY | T_LONG, SU_CONST | T_INT, ctdiv08 },

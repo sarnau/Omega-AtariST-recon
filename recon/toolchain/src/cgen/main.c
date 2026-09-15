@@ -192,6 +192,7 @@ short scrcnstflag; /* -@scrcnst: the word-to-long scratch row declines a constan
 short subsymflag; /* -@subsym: ct_bopsym for a long subtract too */
 short globaddflag; /* -@globadd: a pointer variable that lives in memory of its own is not an indexed base */
 short leftmdflag; /* -@leftmd: -q leaves a constant left operand first against a call-free multiply or divide */
+short divexlflag; /* -@divexl: a word divide by a computed operand widens the left operand after the right */
 short eqopadrflag; /* -@eqopadr: an op= through a pointer keeps an addressable right operand in place */
 short idxfreereg = -1; /* that register, while -B redirects the base to a0 */
 
@@ -302,6 +303,7 @@ static struct namedflag {
 	{ "subsym", &subsymflag },
 	{ "adrleft", &adrleftflag },
 	{ "eqopadr", &eqopadrflag },
+	{ "divexl", &divexlflag },
 	{ NULL, NULL }
 };
 short relswap; /* bool: the last compare put the right operand in CR */
