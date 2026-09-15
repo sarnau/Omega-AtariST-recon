@@ -561,6 +561,7 @@ extern short scridxflag; /* -@scridx: a promoted indexed word goes to the scratc
 extern short scrindflag; /* -@scrind: a promoted member byte goes to the scratch */
 extern short eqopidxflag; /* -@eqopidx: an op= off an indexed element */
 extern short bopvhlflag; /* -@bopvhl: ct_bopreg's long twin */
+extern short eqopnrflag; /* -@eqopnr */
 extern short rightnrflag; /* -@rightnr: CR is the reordered operand's scratch */
 extern short crfreereg;
 extern short peaptrflag; /* -@peaptr: pea d(An) off a pointer variable */

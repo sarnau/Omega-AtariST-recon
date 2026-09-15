@@ -742,7 +742,7 @@ GRP26 = $(BUILD)/ifnot.o $(BUILD)/ifops.o $(BUILD)/shlddwn.o $(BUILD)/ifrange.o 
         $(BUILD)/repops.o \
         $(BUILD)/ifobstr.o \
         $(BUILD)/ifobj.o $(BUILD)/simthen.o $(BUILD)/fireops.o $(BUILD)/branch.o \
-        $(BUILD)/dlgbtn.o $(BUILD)/dlgradio.o $(BUILD)/dupmode.o $(BUILD)/dupgo.o $(BUILD)/dupscr.o $(BUILD)/butpanl.o $(BUILD)/srchdlg.o $(BUILD)/edsrdlg.o $(BUILD)/edtloop.o $(BUILD)/editscr.o $(BUILD)/edinsdel.o $(BUILD)/edsel.o $(BUILD)/eddisp.o $(BUILD)/edmarks.o $(BUILD)/edshow.o $(BUILD)/edarea.o $(BUILD)/eddrwln.o $(BUILD)/edwin.o $(BUILD)/edcursor.o $(BUILD)/edbswap.o $(BUILD)/logdlg.o $(BUILD)/iddisk.o $(BUILD)/imprint.o $(BUILD)/scanner.o $(BUILD)/retscan.o $(BUILD)/idinfo.o $(BUILD)/login.o $(BUILD)/fsinit.o $(BUILD)/fspane.o $(BUILD)/catclik.o $(BUILD)/fsdisk.o $(BUILD)/tnkpane.o $(BUILD)/fsstep.o $(BUILD)/filesel.o $(BUILD)/savechg.o $(BUILD)/kbwait.o $(BUILD)/rand.o $(BUILD)/txtprnt.o $(BUILD)/prntat.o $(BUILD)/sndidle.o $(BUILD)/tlib.o $(BUILD)/thuffrd.o $(BUILD)/tlbread.o $(BUILD)/tload.o $(BUILD)/tsave.o $(BUILD)/trender.o $(BUILD)/tplane.o $(BUILD)/tdraw.o $(BUILD)/tblit.o $(BUILD)/trect.o $(BUILD)/tfill.o $(BUILD)/tmouse.o $(BUILD)/posset.o $(BUILD)/operand.o $(BUILD)/usefuel.o $(BUILD)/cansee.o $(BUILD)/oprot.o $(BUILD)/doscan.o $(BUILD)/dofire.o
+        $(BUILD)/dlgbtn.o $(BUILD)/dlgradio.o $(BUILD)/dlglist.o $(BUILD)/dupmode.o $(BUILD)/dupgo.o $(BUILD)/dupscr.o $(BUILD)/butpanl.o $(BUILD)/srchdlg.o $(BUILD)/edsrdlg.o $(BUILD)/edtloop.o $(BUILD)/editscr.o $(BUILD)/edinsdel.o $(BUILD)/edsel.o $(BUILD)/eddisp.o $(BUILD)/edmarks.o $(BUILD)/edshow.o $(BUILD)/edarea.o $(BUILD)/eddrwln.o $(BUILD)/edwin.o $(BUILD)/edcursor.o $(BUILD)/edbswap.o $(BUILD)/logdlg.o $(BUILD)/iddisk.o $(BUILD)/imprint.o $(BUILD)/scanner.o $(BUILD)/retscan.o $(BUILD)/idinfo.o $(BUILD)/login.o $(BUILD)/fsinit.o $(BUILD)/fspane.o $(BUILD)/catclik.o $(BUILD)/fsdisk.o $(BUILD)/tnkpane.o $(BUILD)/fsstep.o $(BUILD)/filesel.o $(BUILD)/savechg.o $(BUILD)/kbwait.o $(BUILD)/rand.o $(BUILD)/txtprnt.o $(BUILD)/prntat.o $(BUILD)/sndidle.o $(BUILD)/tlib.o $(BUILD)/thuffrd.o $(BUILD)/tlbread.o $(BUILD)/tload.o $(BUILD)/tsave.o $(BUILD)/trender.o $(BUILD)/tplane.o $(BUILD)/tdraw.o $(BUILD)/tblit.o $(BUILD)/trect.o $(BUILD)/tfill.o $(BUILD)/tmouse.o $(BUILD)/posset.o $(BUILD)/operand.o $(BUILD)/usefuel.o $(BUILD)/cansee.o $(BUILD)/oprot.o $(BUILD)/doscan.o $(BUILD)/dofire.o
 
 GRP25 = $(BUILD)/mnuqry.o $(BUILD)/mainmnu.o $(BUILD)/sndfx.o \
         $(BUILD)/prncovr.o
@@ -1639,6 +1639,13 @@ $(BUILD)/dlgbtn.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 $(BUILD)/dlgradio.o: CP := -j -c -Z
 $(BUILD)/dlgradio.o: ASFLAGS := -j -k -q -r $(AS_M) -g -x
 $(BUILD)/dlgradio.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -Q -W -J -7 -6 -@andneg
+
+# dlglist.c 0xd046: the text and keyboard item types, dlgnew, dlgadd (a -T jump
+# table), dlgdraw and dlgrun.  c068 -L keeps the string before the table in
+# .data.  The new -@eqopnr gives -U's char op= row -@rightnr's free-CR rule.
+$(BUILD)/dlglist.o: CP := -j -T -L
+$(BUILD)/dlglist.o: ASFLAGS := -j -k -q -r $(AS_M) -g -x -D
+$(BUILD)/dlglist.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -Q -@bconst -7 -@ccbconst -U -M -@eqopnr
 
 # dupmode.c 0xd9f6 and dupgo.c 0xdde4: the disk Duplicator's buttons and its
 # copy step.  Probably one file with dupscr.c's first function; see dupmode.c.

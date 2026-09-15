@@ -109,6 +109,7 @@ short scrindflag; /* -@scrind: a promoted member byte goes to the scratch */
 short eqopidxflag; /* -@eqopidx: an op= off an indexed element */
 short bopvhlflag; /* -@bopvhl: ct_bopreg's long twin */
 short rightnrflag; /* -@rightnr: CR is the reordered operand's scratch */
+short eqopnrflag; /* -@eqopnr: -@rightnr's rule for the -U char op= row */
 short crfreereg = -1; /* the free CR while -@rightnr compiles that operand */
 short peaptrflag; /* -@peaptr: pea d(An) off a pointer variable */
 short leaidxflag; /* -@leaidx: a member array keeps its own base lea */
@@ -227,6 +228,7 @@ static struct namedflag {
 	{ "eqopidx", &eqopidxflag },
 	{ "bopvhl", &bopvhlflag },
 	{ "rightnr", &rightnrflag },
+	{ "eqopnr", &eqopnrflag },
 	{ "peaptr", &peaptrflag },
 	{ "leaidx", &leaidxflag },
 	{ "leaadd", &leaaddflag },

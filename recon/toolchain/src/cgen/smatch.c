@@ -254,7 +254,8 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 	 * scratch rather than climbing past NR.  Without this the shift in
 	 * `sy1 + (i * dy + (n >> 1)) / n' lands in d2 where the original has d0.
 	 */
-	if (rightnrflag && crfreereg >= 0 && DREG(freg) == DREG(crfreereg) + 1)
+	if ((rightnrflag || eqopnrflag) && crfreereg >= 0
+		&& DREG(freg) == DREG(crfreereg) + 1)
 		nreg = crfreereg;
 	while ((c = *macro++) != 0)
 	{
@@ -1053,12 +1054,25 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 				vnoextw = savext;
 				if (!vnoextw)
 				vextdrop();
-			} else if (rightnrflag && c == RIGHT && (flag & S_NEXT)
-					   && scookie == FORREG && ISDREG(reg) && reg == nreg
-					   && (skp->sk_def == ct_bopright
-						   || skp->sk_def == ct_relright
-						   || skp->sk_def == ct_bopnrv))
+			} else if (((rightnrflag
+						 && (skp->sk_def == ct_bopright
+							 || skp->sk_def == ct_relright
+							 || skp->sk_def == ct_bopnrv))
+						|| (eqopnrflag && skp->sk_def == ct_eqopreg))
+					   && c == RIGHT && (flag & S_NEXT)
+					   && scookie == FORREG && ISDREG(reg) && reg == nreg)
 			{
+				/*
+				 * -@eqopnr: cteop05r (-U's char op= row) is a reordering
+				 * skeleton too -- it computes the right operand into NR
+				 * before the destination is loaded into CR, so CR is free
+				 * for that sub-tree's own scratch.  Every
+				 * `c |= 1 << (w - k)' and `c &= ~(1 << (w - k))' on a char
+				 * member in OMEGA.PRG (0xc2c8, 0xc30c, 0xd33a, 0xd35c,
+				 * 0x232b0, 0x232d2, 0x2335e, 0x23402) is move #1,d1 /
+				 * move w,d0 / sub #k,d0 / asl d0,d1: the count in d0,
+				 * under the value in d1.
+				 */
 				/*
 				 * -@rightnr: CR is free for the length of this sub-tree.
 				 */
