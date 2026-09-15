@@ -418,9 +418,23 @@ PP(int reg;)								/* register to load */
 				{
 					int32_t kval = ltp->t_right->t_value;
 
-					r = codegen(ltp->t_left, FORREG,
-								(Bflag && !ISAREG(reg) && !a0live)
-								? AREG(0) : AREG(reg));
+					{
+						short saveidx = idxfreereg;
+
+						/*
+						 * -@idxfree reaches the member array's base too: it
+						 * indexes from the data register the value is headed
+						 * for, as the plain arm below does -- movea.l
+						 * 0(a0,d1.w),a0 / lea 9(a0),a0 / move.b (a0),d1 at
+						 * 0x186e8.
+						 */
+						if (idxfreeflag && Bflag && !ISAREG(reg) && !a0live)
+							idxfreereg = DREG(reg);
+						r = codegen(ltp->t_left, FORREG,
+									(Bflag && !ISAREG(reg) && !a0live)
+									? AREG(0) : AREG(reg));
+						idxfreereg = saveidx;
+					}
 					if (ISDREG(r))
 					{
 						outmovr(r, AREG(r), ltp);
@@ -583,6 +597,18 @@ PP(int reg;)								/* register to load */
 				if (idxaddflag
 					&& ((atp && !(atp->t_op == ADDR || ADDRESSABLE(atp)))
 						|| (xtp && !(xtp->t_op == ADDR || ADDRESSABLE(xtp)))))
+					nr = HICREG + 1;
+				/*
+				 * -@idxaddb: the narrow half of -@idxadd.  Only a byte
+				 * array's unscaled subscript that is an expression of its
+				 * own is added up -- armour[tnkptr[t]->tr_part[0] - 1] at
+				 * 0x18702 -- while a scaled subscript still folds, however
+				 * it was computed: cpuspd[curtnk->tr_part[2]] at 0x185f8.
+				 */
+				if (idxaddbflag && dxreg && xtp
+					&& xtp->t_op != LSH && xtp->t_op != MULT
+					&& !(xtp->t_op == INT2L && ADDRESSABLE(xtp->t_left))
+					&& !ADDRESSABLE(xtp))
 					nr = HICREG + 1;
 				if (DREG(nr + reg) <= HICREG)
 				{
@@ -1911,6 +1937,36 @@ PP(struct tnode *tp;)
 		return 0;
 	return (LONGORPTR(p->t_left->t_type) && ISSCALEIDX(p->t_right))
 		|| (LONGORPTR(p->t_right->t_type) && ISSCALEIDX(p->t_left));
+}
+
+
+/*
+ * idxsimple - t[i] whose subscript, scale and widening aside, is a plain
+ * operand.  -@idxsimp: the original folds such a subscript into d(An,Dn.w)
+ * for an in-place store or test, but a subscript that is an expression of
+ * its own -- tmlive[tkteams[simcur] & 15]-- at 0x1869a -- is added up.
+ */
+int idxsimple(P(struct tnode *) tp)
+PP(struct tnode *tp;)
+{
+	register struct tnode *p, *x;
+
+	if (tp->t_op != INDR)
+		return 0;
+	p = tp->t_left;
+	if (p->t_op == ADD && p->t_right->t_op == CINT)
+		p = p->t_left;
+	if (p->t_op != ADD)
+		return 0;
+	x = ISARRBASE(p->t_left) ? p->t_right : p->t_left;
+	if (x->t_op == INT2L)
+		x = x->t_left;
+	if ((x->t_op == LSH || x->t_op == MULT)
+		&& (x->t_right->t_op == CINT || x->t_right->t_op == CLONG))
+		x = x->t_left;
+	if (x->t_op == INT2L)
+		x = x->t_left;
+	return ADDRESSABLE(x);
 }
 
 

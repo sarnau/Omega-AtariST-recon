@@ -3633,6 +3633,25 @@ static char const ctrelzc[] = {
 
 const char *const ct_relzchar = ctrelzc;
 
+/*
+ * -@idxtst: a zero test of an indexed element, tst.w d(An,Dn.w) -- 0x185d8.
+ * ctasg08 renders LOFFSET(CAR), which carries no index register.
+ */
+static char const ctrelzx[] = {
+	LEFT, S_INDR,
+	AOP, TLEFT, ' ', LADDR, '\n',
+	0,
+	0,
+	0,
+	0,
+	0,
+	0,
+	0,
+	0							/* distinct body: the linker must not merge */
+};
+
+const char *const ct_tstidx = ctrelzx;
+
 static struct skeleton const fc_rel[] = {
 	{ SU_ADDR | T_CHAR, SU_ZERO | T_ANY, ctrelzc },
 	{ SU_CONST | T_INT, SU_ZERO | T_ANY, ctshft00 },
@@ -3648,6 +3667,8 @@ static struct skeleton const fc_rel[] = {
 	 * address had to be worked out first, as tab[*s & 0x7f] at 0x2d3b4 is.
 	 */
 	{ SU_ANY | T_CHAR | T_INDR, SU_ZERO | T_ANY, ctrelzc },
+	{ SU_ANY | T_ANY | T_INDR, SU_ZERO | T_ANY, ctrelzx },
+	{ SU_ANY | T_LONG | T_INDR, SU_ZERO | T_ANY, ctrelzx },
 	{ SU_ANY | T_ANY | T_INDR, SU_ZERO | T_ANY, ctasg08 },
 	{ SU_ANY | T_LONG | T_INDR, SU_ZERO | T_ANY, ctasg08 },
 	{ SU_ANY | T_FLOAT | T_INDR, SU_ZERO | T_ANY, ctasg08 },

@@ -580,6 +580,7 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 					|| skp->sk_def == ct_loadidx
 					|| skp->sk_def == ct_eqidx || skp->sk_def == ct_asgcall
 					|| skp->sk_def == ct_asgsrc || skp->sk_def == ct_clridx
+					|| skp->sk_def == ct_tstidx
 					|| skp->sk_def == ct_relidx
 					|| skp->sk_def == ct_relcidx)
 				{
@@ -864,6 +865,21 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 				 * cannot do this -- outextend only fires when the target is
 				 * long, so for a word promotion it emits nothing at all and
 				 * the ext.w seen here comes from the char load.
+				 */
+				savext = vnoextw;
+				vnoextw++;
+				sreg = codegen(p, scookie, xtgt);
+				vnoextw = savext;
+				if (!vnoextw)
+				vextdrop();
+			} else if (shfcharflag && c == RIGHT
+					   && (op == LSH || op == RSH || op == EQLSH || op == EQRSH)
+					   && BASETYPE(p->t_type) == CHAR)
+			{
+				/*
+				 * -@shfchar: a char shift count is not widened -- the
+				 * shift reads six bits of the register.  0x18710 and
+				 * 0x18874 are move.b / move.w / asr.w d1,d0 with no ext.w.
 				 */
 				savext = vnoextw;
 				vnoextw++;
@@ -1657,8 +1673,13 @@ PP(int reg;)								/* register to use */
 			&& !(idxcharflag && pflag && idxframe(ltp)))
 			continue;			/* -@idxchar: the char-typed indexed store */
 		if (skp->sk_def == ct_asgstor
-			&& !(idxstoreflag && pflag && idxframe(ltp)))
+			&& !(idxstoreflag && pflag && idxframe(ltp)
+				 && !(idxsimpflag && !idxsimple(ltp))))
 			continue;			/* -@idxstore: the folded destination */
+		if (skp->sk_def == ct_tstidx
+			&& !(idxtstflag && pflag && idxframe(ltp)
+				 && !(idxsimpflag && !idxsimple(ltp))))
+			continue;			/* -@idxtst: tst d(An,Dn.w) */
 		if (skp->sk_def == ct_asgidx && !(pflag && idxframe(ltp)))
 			continue;			/* only an indexed frame destination */
 		/*

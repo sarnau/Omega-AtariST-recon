@@ -742,7 +742,7 @@ GRP26 = $(BUILD)/ifnot.o $(BUILD)/ifops.o $(BUILD)/shlddwn.o $(BUILD)/ifrange.o 
         $(BUILD)/repops.o \
         $(BUILD)/ifobstr.o \
         $(BUILD)/ifobj.o $(BUILD)/simthen.o $(BUILD)/fireops.o $(BUILD)/branch.o \
-        $(BUILD)/operand.o $(BUILD)/cansee.o $(BUILD)/oprot.o $(BUILD)/dofire.o
+        $(BUILD)/operand.o $(BUILD)/usefuel.o $(BUILD)/cansee.o $(BUILD)/oprot.o $(BUILD)/dofire.o
 
 GRP25 = $(BUILD)/mnuqry.o $(BUILD)/mainmnu.o $(BUILD)/sndfx.o \
         $(BUILD)/prncovr.o
@@ -1630,6 +1630,24 @@ $(BUILD)/oprot.o:   CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 $(BUILD)/operand.o: CP := -Z
 $(BUILD)/operand.o: ASFLAGS := -j -k -q -r $(AS_M) -g -c
 $(BUILD)/operand.o: CG := $(S) -p -v -i -b -k -y -z -h -C -B -E -F -G -H -S -O -R -I -@memarra -@idxreg -@relnr -U -@asgadd -@relltoi
+
+# The simulator's costs and damage.  usefuel takes three off the tank's
+# interpreter clock and, when it runs out, refills it from the CPU part (doubled
+# with the Energy Miser) and burns one unit of fuel -- the tank that burns its
+# last unit is booked dead exactly as simkill.c books it.  tnkhurt damages one
+# register, shifted by chassis class, randomised to 1..amt, capped at 100.
+# hittnk applies a weapon's five damage rows to a tank, halved per shield shift;
+# hitfld turns terrain to rubble and a hit start base clears that side's strength.
+# hittnk and hitfld were named independently by this file's agent and by
+# dofire.c's, and the two spellings agree.
+# FOUR NEW FLAGS: -@idxtst (tst.w d(An,Dn.w)), -@idxsimp (idxstore/idxtst fold
+# only a plain subscript), -@idxaddb (an unscaled computed subscript is added up),
+# -@shfchar (a char shift count is not widened); and -@idxfree extended to a
+# member array's base.  Forced onto every module: -@idxtst 0 and -@shfchar 0
+# objects change, -@idxsimp 1 and -@idxaddb 5 -- so those two stay opt-in.
+$(BUILD)/usefuel.o: CP := -j
+$(BUILD)/usefuel.o: ASFLAGS := -j -k -q -r $(AS_M) -g -x
+$(BUILD)/usefuel.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -9 -X -U -@leaidx -@memarra -@idx2d -@idxreg -@idxstore -@idxthru -@idxfree -@vextop -@idxtst -@idxsimp -@idxaddb -@shfchar
 
 $(BUILD)/dofire.o:  ASFLAGS := -j -k -q -r $(AS_M) -g -c
 $(BUILD)/dofire.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@leaidx -@idx2d -K -@relext
