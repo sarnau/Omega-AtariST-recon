@@ -8,6 +8,13 @@
 /* Code Skeleton expansion and matching */
 
 #include "cgen.h"
+
+/* p->member[k] under -@leaidx: INDR(ADD(ADD(base, CINT), CINT)) */
+#define ISLEAMEMK(q)	((q)->t_op == INDR && (q)->t_left->t_op == ADD \
+					 && (q)->t_left->t_right->t_op == CINT \
+					 && (q)->t_left->t_left->t_op == ADD \
+					 && (q)->t_left->t_left->t_right->t_op == CINT)
+
 int hascall(P(struct tnode *));
 
 #define	SK_TYPE(x)	(x&017)
@@ -631,7 +638,9 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 					|| skp->sk_def == ct_relidx
 					|| skp->sk_def == ct_relcidx)
 				{
-				  if (p->t_op == ADD)
+				  if (p->t_op == ADD
+					  && !(leaidxflag && skp->sk_def == ct_bopidx
+						   && p->t_right->t_op == CINT))
 				  {
 					/*
 					 * t[i].m = x.  The scaled index goes in a data
@@ -806,7 +815,18 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 					 */
 					struct tnode *xqp;
 
-					if (ptrbaseflag && !ISARRBASE(p) && ADDRESSABLE(p))
+					if (leaidxflag && skp->sk_def == ct_bopidx
+						&& p->t_op == ADD && p->t_right->t_op == CINT)
+					{
+						xar = codegen(p->t_left, FORREG, AREG(0));
+						if (ISDREG(xar))
+						{
+							outmovr(xar, AREG(0), p->t_left);
+							xar = AREG(0);
+						}
+						oprintf("lea %ld(R%d),R%d\n",
+								(long) p->t_right->t_value, xar, xar);
+					} else if (ptrbaseflag && !ISARRBASE(p) && ADDRESSABLE(p))
 						xar = codegen(p, FORREG, AREG(0));
 					else
 						xar = codegen(p, FORREG, ISAREG(reg) ? reg : AREG(0));
@@ -1696,7 +1716,8 @@ PP(int reg;)								/* register to use */
 		if (skp->sk_def == ct_bopright
 			&& !(qflag && !(rightflag && rtp->t_op == QMARK)
 				&& ((ltp->t_op == CINT || ltp->t_op == CLONG)
-				|| (rightflag && ADDRESSABLE(ltp) && !ADDRESSABLE(rtp))
+				|| (rightflag && ADDRESSABLE(ltp) && !ADDRESSABLE(rtp)
+					&& !(leaidxflag && bopidxflag && ISLEAMEMK(rtp)))
 				/* -@rightma: a member-array lea on the left and a plain word
 				   load on the right -- the load comes first, into d1.  doscan's
 				   `scantbl + 80 + *(WORD *)(...)' at 0x18ffc.  Narrowed to a plain

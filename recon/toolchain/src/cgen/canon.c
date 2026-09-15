@@ -378,6 +378,22 @@ PP(struct tnode **tpp;)
 		switch (op)
 		{
 		case ADD:
+			/*
+			 * -@leaidx: p->member[k].field.  The subscript and the field
+			 * offset are one displacement on top of the member's lea --
+			 * lea 6(a0),a0 / move.w 14(a0),d1 for eb_mk[3].mk_line at
+			 * 0x125b4.  Without the fold the field is a displacement of its
+			 * own and the subscript a second lea.
+			 */
+			if (p && !lconst && leaidxflag && bopidxflag && myparent == INDR
+				&& ltp->t_op == ADD && ltp->t_right->t_op == CINT
+				&& ltp->t_left->t_op == ADD
+				&& ltp->t_left->t_right->t_op == CINT)
+			{
+				ltp->t_right->t_value += cval;
+				tp = ltp;
+				continue;
+			}
 			if (p)
 			{
 				if (!cval)
