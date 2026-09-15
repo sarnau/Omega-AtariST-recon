@@ -1537,6 +1537,8 @@ PP(int reg;)
 }
 
 
+static short rcgdepth;			/* rcodegen nesting: above 1 the value is used */
+
 static int rcgen(P(struct tnode **) tpp, P(int) cookie, P(int) reg)					/* returns changed flag */
 PP(struct tnode **tpp;)						/* pointer to tree */
 PP(int cookie;)								/* code generation goals */
@@ -1658,6 +1660,19 @@ PP(int reg;)								/* register to use */
 		case EQOR:
 		case EQXOR:
 			PUTEXPR((cflag > 1), "rcgen EQOP", tp);
+			/*
+			 * -@ldzmov: a zero stored into a data register variable whose
+			 * value is wanted -- `n = i = 0' -- is loaded with move #0.
+			 * The same zero stored for effect alone stays a clr.
+			 */
+			if (ldzmovflag && op == ASSIGN && rcgdepth > 1
+				&& ISDREG(ltp->t_reg) && rtp->t_op == CINT
+				&& rtp->t_value == 0 && ltp->t_type == INT)
+			{
+				oprintf("move #0,R%d\n", ltp->t_reg);
+				tp = ltp;
+				continue;
+			}
 			if (ltp->t_type == CHAR)
 			{
 #ifdef DEBUG
@@ -1695,6 +1710,7 @@ PP(int reg;)								/* register to use for code */
 	tp = *tpp;
 	op = tp->t_op;
 	change = 0;
+	rcgdepth++;
 	if (!LEAFOP(op) && op != COMMA && op != QMARK && op != LAND && op != LOR &&
 		op != LESS && op != LESSEQ && op != GREAT && op != GREATEQ)
 	{
@@ -1703,6 +1719,7 @@ PP(int reg;)								/* register to use for code */
 			change += rcodegen(&tp->t_right, cookie, reg);
 		change += rcgen(tpp, cookie, reg);
 	}									/* stop getting to this code on <, >, <=, >= */
+	rcgdepth--;
 	if (change)
 		*tpp = canon(*tpp);
 	return change;

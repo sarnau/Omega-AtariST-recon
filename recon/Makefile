@@ -742,7 +742,7 @@ GRP26 = $(BUILD)/ifnot.o $(BUILD)/ifops.o $(BUILD)/shlddwn.o $(BUILD)/ifrange.o 
         $(BUILD)/repops.o \
         $(BUILD)/ifobstr.o \
         $(BUILD)/ifobj.o $(BUILD)/simthen.o $(BUILD)/fireops.o $(BUILD)/branch.o \
-        $(BUILD)/filesel.o $(BUILD)/savechg.o $(BUILD)/kbwait.o $(BUILD)/txtprnt.o $(BUILD)/prntat.o $(BUILD)/tlib.o $(BUILD)/thuffrd.o $(BUILD)/tlbread.o $(BUILD)/tload.o $(BUILD)/tsave.o $(BUILD)/trender.o $(BUILD)/tplane.o $(BUILD)/tdraw.o $(BUILD)/tblit.o $(BUILD)/trect.o $(BUILD)/tfill.o $(BUILD)/tmouse.o $(BUILD)/posset.o $(BUILD)/operand.o $(BUILD)/usefuel.o $(BUILD)/cansee.o $(BUILD)/oprot.o $(BUILD)/doscan.o $(BUILD)/dofire.o
+        $(BUILD)/fsstep.o $(BUILD)/filesel.o $(BUILD)/savechg.o $(BUILD)/kbwait.o $(BUILD)/rand.o $(BUILD)/txtprnt.o $(BUILD)/prntat.o $(BUILD)/sndidle.o $(BUILD)/tlib.o $(BUILD)/thuffrd.o $(BUILD)/tlbread.o $(BUILD)/tload.o $(BUILD)/tsave.o $(BUILD)/trender.o $(BUILD)/tplane.o $(BUILD)/tdraw.o $(BUILD)/tblit.o $(BUILD)/trect.o $(BUILD)/tfill.o $(BUILD)/tmouse.o $(BUILD)/posset.o $(BUILD)/operand.o $(BUILD)/usefuel.o $(BUILD)/cansee.o $(BUILD)/oprot.o $(BUILD)/doscan.o $(BUILD)/dofire.o
 
 GRP25 = $(BUILD)/mnuqry.o $(BUILD)/mainmnu.o $(BUILD)/sndfx.o \
         $(BUILD)/prncovr.o
@@ -1620,6 +1620,11 @@ $(BUILD)/oprot.o:   CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 # the binary's own "Invalid TPallette call %d %d" and by committed credits.c.
 $(BUILD)/tmouse.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -Y -X -K -@bconst
 
+# fsstep.c 0x14f66: step the file list's selection, scan a directory into it, and
+# the selector's key handler.  as68 -k is DROPPED: a ?: with a zero-length arm.
+$(BUILD)/fsstep.o:  ASFLAGS := -j -q -r $(AS_M) -g
+$(BUILD)/fsstep.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@relvh -W -1
+
 # filesel.c 0x15132: the file selector dialog -- Open, Save, Delete, "Save As:" --
 # and its three wrappers selopen, delfile and selsave (selsave confirmed: mode 0).
 # -Q loads each constant ?: argument into d0 before pushing it.
@@ -1636,6 +1641,11 @@ $(BUILD)/savechg.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 # and after, none differ, though 233 modules carry -H.
 $(BUILD)/kbwait.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -P -n
 
+# rand.c 0x1584a: bonk, dirto, rand and their neighbours.  rand is a 30-bit LCG,
+# multiplier 27941, increment 1.  dirto, like calcdir, compares signs only.
+# NEW FLAG -@divadr: a divide pushes its dividend before loading the divisor.
+$(BUILD)/rand.o:    CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -P -@divadr
+
 # txtprnt.c 0x15a40: text to the screen through doprnt.  "vka" is doprnt's parse
 # table, giving every prntat and Error string inline %v row, %k column, %a colour.
 $(BUILD)/txtprnt.o: CP := -j
@@ -1647,6 +1657,10 @@ $(BUILD)/txtprnt.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 # tlib.c's begins.
 $(BUILD)/prntat.o:  CP := -c
 $(BUILD)/prntat.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -K -@idxstore
+
+# sndidle.c 0x15d1a: sound shutdown, idle_tick, and the tile groups' init/term.
+# -@ldzmov extended: `n = i = 0' on register variables loads move #0.
+$(BUILD)/sndidle.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -K -@idxstore -@ldzmov
 
 # tlib.c 0x15e38: the head of the tile library -- DBInit, Tlocate, TDecode and the
 # clip forwarders.  THE HUFFMAN PATH IS DEAD: DBInit, TDecode and the table.dec

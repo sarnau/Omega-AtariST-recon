@@ -12,9 +12,9 @@
  * kbchk, abtwait and kbwait are named by their committed callers, twenty and
  * more each.  kbtime and ticwait have no reference of any kind -- no
  * absolute long at either alignment, no pc-relative jsr, lea or pea, no bsr
- * of either width -- so both are dead; their names are COINED.  f15d68
- * 0x15d68 is a PLACEHOLDER for a function outside this file, and follows
- * whatever its own file calls it.
+ * of either width -- so both are dead; their names are COINED.  sndbusy
+ * 0x15d68 is committed sndidle.c's; this file first declared it under a
+ * placeholder name.
  *
  * BYTE-IDENTICAL: 280 bytes, 0 masked and 0 strong mismatches.  Every
  * function alone, and the module, matches exactly once in the text.
@@ -37,7 +37,7 @@ EXTERN WORD kbget();			/* 0x1c9da -- take a key */
 EXTERN WORD getmous();			/* 0x1c96c -- take a click */
 EXTERN VOID idle_tick();		/* 0x15dd0 -- run the idle timer once */
 EXTERN LONG timrd();			/* 0x2b094 -- the tick count */
-EXTERN WORD f15d68();			/* 0x15d68 -- counts non-null longs in a 5 x 14-byte table at 0x38f20 */
+EXTERN WORD sndbusy();			/* 0x15d68 -- counts non-null longs in a 5 x 14-byte table at 0x38f20 */
 
 WORD kbchk()
 {
@@ -71,7 +71,7 @@ WORD n;
 	n *= 7;
 	t = timrd();
 	while (!kbchk() && (!n || t + n > timrd())) {
-		if (f15d68())
+		if (sndbusy())
 			idle_tick();
 	}
 }
@@ -83,7 +83,7 @@ WORD n;
 
 	t = timrd() + n * 7;
 	while (timrd() < t) {
-		if (f15d68())
+		if (sndbusy())
 			idle_tick();
 	}
 	abtwait();

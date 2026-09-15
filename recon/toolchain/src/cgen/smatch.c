@@ -1769,6 +1769,10 @@ PP(int reg;)								/* register to use */
 				 && !ADDRESSABLE(rtp)))
 			continue;			/* -@helpvh: the word right operand has code
 						   of its own, so it goes into NR first */
+		if ((skp->sk_def == ct_divadrw || skp->sk_def == ct_divadrl)
+			&& !(divadrflag && zflag && bop))
+			continue;			/* -@divadr: the long divide over an
+						   addressable right pushes the left first */
 		if ((skp->sk_def == ct_helpwm || skp->sk_def == ct_helpwd)
 			&& !(zeroflag && zflag))
 			continue;			/* the helper's word right operand, and only

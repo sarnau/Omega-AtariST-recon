@@ -321,6 +321,9 @@ extern const char *const ct_eqidx; /* the -u load/operate/store, indexed */
 extern const char *const ct_helpmul;
 extern const char *const ct_helpwm;
 extern const char *const ct_helpwd;
+extern const char *const ct_divadrw;
+extern const char *const ct_divadrl;
+extern short divadrflag;
 extern const char *const ct_helpwv;
 extern const char *const ct_eqopreg; /* the -U indexed op= skeleton */
 extern const char *const ct_rellidx; /* -I -@idxtst: cmpi.l #k,d(An,Dn.w) */

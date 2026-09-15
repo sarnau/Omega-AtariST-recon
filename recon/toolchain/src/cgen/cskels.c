@@ -2533,7 +2533,40 @@ static char const ctldiv3[] = {
 	POP8, 0
 };
 
+/*
+ * -@divadr: Origin's divide helper over an addressable right operand.  The
+ * kit's ctldiv1 pushes the widened right first and pops eight; ctbop12v loads
+ * the right into NR before either push.  At both addressable sites in
+ * OMEGA.PRG (rand, 0x15996 and 0x159e0) the left is loaded and pushed, then
+ * the right is loaded into the same register and pushed.
+ */
+static char const ctdivadrw[] = {
+	LEFT, 0,
+	MOVL, ' ', CR, ',', PSH, '\n',
+	RIGHT, 0,
+	EXRL,
+	MOVL, ' ', CR, ',', PSH, '\n',
+	JSR, ' ', OPCALL, '\n',
+	MOVL, ' ', POP, ',', CR, '\n',
+	POP4, 0
+};
+
+static char const ctdivadrl[] = {
+	LEFT, 0,
+	MOVL, ' ', CR, ',', PSH, '\n',
+	RIGHT, 0,
+	MOVL, ' ', CR, ',', PSH, '\n',
+	JSR, ' ', OPCALL, '\n',
+	MOVL, ' ', POP, ',', CR, '\n',
+	POP4, 0
+};
+
+const char *const ct_divadrw = ctdivadrw;
+const char *const ct_divadrl = ctdivadrl;
+
 static struct skeleton const fr_ldiv[] = {
+	{ SU_ANY | T_LONG, SU_ADDR | T_INT, ctdivadrw },
+	{ SU_ANY | T_LONG, SU_ADDR | T_LONG, ctdivadrl },
 	{ SU_ADDR | T_UNSN, SU_ADDR | T_INT, ctdiv00 },
 	{ SU_ANY | T_ANY, SU_ADDR | T_INT, ctdiv02 },
 	{ SU_ANY | T_LONG, SU_ADDR | T_INT, ctldiv1 },
