@@ -48,7 +48,7 @@ EXTERN VOID fldbutn();			/* 0x25676 -- the two unlabelled buttons */
 EXTERN VOID setcat();			/* 0x2596e -- clicking a panel selects it */
 EXTERN VOID simscrl();			/* 0x2524e -- scroll the Other Tanks list */
 EXTERN VOID tmlist();			/* 0x27e00 */
-EXTERN VOID tnkpane();			/* 0x14cc4 -- the tank readout at the right */
+EXTERN VOID tnkpane();			/* 0x14cc4 -- the scrolling list pane */
 EXTERN VOID tnkinfo();			/* 0x1d93a */
 EXTERN VOID dlgnul();			/* 0x22860 */
 EXTERN VOID dlgkey();			/* 0x25b5c */

@@ -15,7 +15,10 @@
  *
  * EdDisplay is the binary's own ("No window in EdDisplay"), copyrgn likewise
  * ("Invalid mark %d to copyrgn").  COINED: fsreset, DLGet, eddelc, edchar,
- * edgoto, edmove, ednextl, edbol, edsetmk, edcurs, fschdir, dskmenu.
+ * edgoto, edmove, ednextl, edbol, edsetmk, edcursw, fschdir, dskmenu.
+ * (0x11706 was first declared here as edcurs, but that name belongs to the
+ * forwarder at 0x14f4e that simclik.c calls; this file calls 0x11706
+ * directly, so it is edcursw.)
  *
  * Flags: baseline plus c168 -@addk -W -Q.  -@addk keeps `fsitem + 0'.
  */
@@ -37,7 +40,7 @@ EXTERN VOID edsetmk();			/* 0x10f62 */
 EXTERN VOID edmark();			/* 0x10fc6 */
 EXTERN VOID EdDisplay();		/* 0x110d2 */
 EXTERN VOID EdScroll();			/* 0x1131a */
-EXTERN VOID edcurs();			/* 0x11706 */
+EXTERN VOID edcursw();			/* 0x11706 */
 EXTERN BOOLEAN fschdir();		/* 0x14e22 */
 EXTERN VOID fsscan();			/* 0x15072 */
 EXTERN VOID Tmouse();			/* 0x17970 */
@@ -57,7 +60,7 @@ VOID fsreset()
 	Tmouse(0, 3);
 	mnuset(dskmenu, 0, 36, dsknum(selblk));
 	DLItem(fsitem + 0, 36, 1);
-	edcurs(0);
+	edcursw(0);
 	fscur = 0;
 	fsscan(fsfilt);
 	edmark(0);
@@ -67,7 +70,7 @@ VOID fsreset()
 		ednextl();
 		edsetmk(4);
 		edmark(0);
-		edcurs((BYTE) -1);
+		edcursw((BYTE) -1);
 	}
 	if (fsrows == 6)
 		DLItem(fsitem + 4, edlines() > 0 ? 24 : 16);
@@ -89,11 +92,11 @@ WORD n;
 {
 	if (n != fscur) {
 		fscur = n;
-		edcurs(0);
+		edcursw(0);
 		edgoto(fscur + 1);
 		edsetmk(4);
 		edbol();
-		edcurs((BYTE) -1);
+		edcursw((BYTE) -1);
 		EdDisplay((BYTE) -1);
 	}
 }
@@ -111,7 +114,7 @@ WORD item;
 			DLItem(item, 20);
 	} else {
 		edsel(3);
-		edcurs(0);
+		edcursw(0);
 		edmark(0);
 		eddel(1);
 		edsel(2);
@@ -123,7 +126,7 @@ WORD item;
 		edmark(0);
 		eddelc();
 		eddelc();
-		edcurs((BYTE) -1);
+		edcursw((BYTE) -1);
 		EdDisplay((BYTE) -1);
 		edsel(2);
 	}
