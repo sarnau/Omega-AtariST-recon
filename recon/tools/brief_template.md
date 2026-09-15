@@ -42,7 +42,14 @@ not registered -- no authority.**
 characters INCLUDING the leading underscore -- 7 source characters are significant. A different
 spelling links to nothing, and a name that truncates onto another function (`alignscn` -> `alignsc`)
 links to the WRONG one; in both cases the compiler and the byte comparison stay silent.
-Run `python3 /Users/sarnau/GitHub/Omega-Origin-Systems/recon/tools/namecheck.py <your dir>`.
+**Check names against the WHOLE tree, not just your directory** -- a run on your own directory cannot
+see that a committed file already uses your name for a different address, and an agent shipped
+exactly that clash (`curteam`, a BYTE at one address, already committed as a WORD at another):
+```
+T=$(mktemp -d); cp /Users/sarnau/GitHub/Omega-Origin-Systems/recon/omega/*.c mymod.c $T/
+python3 /Users/sarnau/GitHub/Omega-Origin-Systems/recon/tools/namecheck.py $T
+```
+It must say `no name hazards`.
 **Opcode handlers are named from the game's own data**: `recon/tools/opcodes.py` prints all 108 optab
 entries with the editor statement each implements. Derive the name from the statement; do not coin one
 freely, and never name a function after its file. A string in the binary beats any coined name.
