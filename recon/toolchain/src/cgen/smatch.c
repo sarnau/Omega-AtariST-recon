@@ -1482,6 +1482,8 @@ PP(int reg;)								/* register to use */
 								|| BASETYPE(rtp->t_type) == INT
 								|| BASETYPE(rtp->t_type) == UNSIGNED)))
 			continue;			/* -@eqscrl */
+		if (skp->sk_def == ct_eqopadr && !eqopadrflag)
+			continue;			/* -@eqopadr: the right operand stays in place */
 		if (skp->sk_def == ct_eqopwrd && !Uflag)
 			continue;			/* the same, for a word destination */
 		if (skp->sk_def == ct_eqopreg && !Uflag)

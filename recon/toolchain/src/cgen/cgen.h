@@ -274,6 +274,7 @@ extern short globidxflag; /* -@globidx */
 extern short mulglobflag; /* -@mulglob */
 extern short bopautoflag; /* -@bopauto */
 extern short leftmdflag; /* -@leftmd */
+extern short eqopadrflag; /* -@eqopadr */
 extern short ptrbaseflag; /* -@ptrbase: a pointer variable is as good an indexed base as an array's address */
 extern short idxfreereg;
 extern short bflag; /* bool: -b, (char)const is a byte immediate */
@@ -334,6 +335,7 @@ extern const char *const ct_eqopreg; /* the -U indexed op= skeleton */
 extern const char *const ct_rellidx; /* -I -@idxtst: cmpi.l #k,d(An,Dn.w) */
 extern const char *const ct_eqscrl; /* -@eqscrl */
 extern const char *const ct_eqopwrd; /* the -U non-char indirect op= skeleton */
+extern const char *const ct_eqopadr; /* -@eqopadr */
 extern const char *const ct_negchar; /* the -2 byte-wide complement */
 extern const char *const ct_bopdefer; /* the -4 deferred left promotion */
 extern const char *const ct_helpmulk; /* the -z multiply helper, no discard */

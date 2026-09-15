@@ -3068,6 +3068,29 @@ static char const cteop05w[] = {
 const char *const ct_eqopwrd = cteop05w;
 
 /*
+ * -@eqopadr: cteop05w with an addressable right operand rendered in place.
+ * The -U row brings a word destination reached through a pointer into a data
+ * register, operates and stores it back, but it spends a second data register
+ * on the right operand: move.w 8(a6),d1 / move.w 10(a0),d0 / sub.w d1,d0.
+ * The original does not -- move.w 10(a0),d0 / sub.w 8(a6),d0 /
+ * move.w d0,10(a0), EdScroll's `edwin->ew_row -= n' at 0x1141a, and the add
+ * twin at 0x26a96.  Those two are the only load/operate/store of this shape
+ * in the image whose base is not a6; every a6 one reaches ctasg09v, which
+ * already renders the right operand in place, and this row gives the pointer
+ * case the same rule.
+ */
+static char const cteop05wa[] = {
+	LEFT, S_INDR,
+	MOV, TLEFT, ' ', LOFFSET, '(', CAR, ')', ',', CR, '\n',
+	OP, TLEFT, ' ', RADDR, ',', CR, '\n',
+	MOV, TLEFT, ' ', CR, ',', LOFFSET, '(', CAR, ')', '\n',
+	0,
+	0,
+	0							/* distinct body: the linker must not merge */
+};
+const char *const ct_eqopadr = cteop05wa;
+
+/*
  * -@eqscrl: a long op= through an indirect destination whose right operand
  * is a word promoted to long.  The destination is loaded into CR, the word
  * goes to the scratch register and is widened there -- ct_bopscrl's rule --
@@ -3224,6 +3247,7 @@ static struct skeleton const fe_eqop[] = {
 	{ SU_ADDR | T_ANY, SU_ANY | T_ANY, cteop04 },
 	{ SU_ANY | T_LONG | T_INDR, SU_ADDR | T_INT, cteop05l },
 	{ SU_ANY | T_LONG | T_INDR, SU_ADDR | T_UNSN, cteop05l },
+	{ SU_ANY | T_INT | T_INDR, SU_ADDR | T_INT, cteop05wa },
 	{ SU_ANY | T_INT | T_INDR, SU_ANY | T_ANY, cteop05w },
 	{ SU_EASY | T_INT | T_INDR, SU_EASY | T_ANY, ctasg05 },
 	{ SU_ANY | T_INT | T_INDR, SU_ANY | T_ANY, ctasg06 },
