@@ -1059,8 +1059,10 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 				vnoextw = savext;
 				if (!vnoextw)
 				vextdrop();
-			} else if (skp->sk_def == ct_bopdefer && c == LEFT
+			} else if ((skp->sk_def == ct_bopdefer && c == LEFT
 					   && YMASKAND(p))
+					   || (skp->sk_def == ct_relmdef && c == LEFT)
+					   || (skp->sk_def == ct_asgmdef && c == RIGHT))
 			{
 				/*
 				 * -@ymdefer: emit the char load here and leave the mask to
@@ -1862,6 +1864,13 @@ PP(int reg;)								/* register to use */
 			continue;			/* a char against zero promotes too */
 		if (skp->sk_def == ct_relprom && !Eflag)
 			continue;			/* only the newer cluster promotes */
+		if (skp->sk_def == ct_relmdef
+			&& !(mdeferflag && Jflag && bop && YMASKAND(ltp)))
+			continue;			/* -@mdefer: the mask after the address */
+		if (skp->sk_def == ct_asgmdef
+			&& !(mdeferflag && rtp != NULL && YMASKAND(rtp)
+				 && BASETYPE(ltp->t_type) == INT))
+			continue;			/* -@mdefer: the store's twin */
 		if (skp->sk_def == ct_relmem && !Jflag)
 			continue;			/* the in-place form of the indirect compare */
 		/*
@@ -2206,6 +2215,14 @@ PP(int reg;)								/* register to use */
 			continue;			/* the same rule, via the assignment */
 		if (skp->sk_def == ct_itlmask && !yflag)
 			continue;			/* the mask is Origin's, not the kit's */
+		if (skp->sk_def == ct_asgind && asgindflag
+			&& rtp->t_op == INDR && rtp->t_left->t_op == ADD
+			&& rtp->t_left->t_left->t_op == SYMBOL
+			&& rtp->t_left->t_left->t_sc == EXTERNAL
+			&& rtp->t_left->t_right->t_op != CINT)
+			continue;			/* -@asgind: off = *(synofs + idx) at
+						   0x750e reads the word into d0 and
+						   stores it, not move (a0),d(a6) */
 		if (skp->sk_def == ct_asgsrc
 			&& (!(pflag && bop && (idxframe(rtp)
 								   || (ptrbaseflag && idxptr(rtp))))

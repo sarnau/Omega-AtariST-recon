@@ -501,6 +501,21 @@ PP(int reg;)								/* register to load */
 				&& ISPOINTER(rtp->t_type)
 				&& (ISWORDSHFT(rtp) || ISWORDMULT(rtp)))
 				keepadd = 1;
+			/*
+			 * -@globz: -@globadd with no constant on top.  *(syndat + off),
+			 * syndat an extern char pointer, is added up in a data register
+			 * and moved to a0 at 0x77e0 and 0x7bde: move.l _syndat,d0 /
+			 * move.w off,d3 / ext.l d3 / add.l d3,d0 / movea.l d0,a0 /
+			 * move.b (a0),d0.
+			 */
+			if (globzflag && rtp->t_op != CINT
+				&& ltp->t_op == SYMBOL
+				&& ltp->t_sc != REGOFF
+				&& ltp->t_sc != REGISTER
+				&& ISPOINTER(ltp->t_type)
+				&& BASETYPE(type) == CHAR
+				&& ISINTIDX(rtp))
+				keepadd = 1;
 			if (globkeep)
 				off = rtp->t_value;
 			if (keepadd || globkeep || (rtp->t_op == CINT && ((off = rtp->t_value) < -128 || off > 127

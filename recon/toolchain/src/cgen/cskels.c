@@ -699,6 +699,8 @@ static char const ctasg17[] = {
 	0
 };
 
+const char *const ct_asgind = ctasg17;
+
 static char const ctasg18[] = {
 	RIGHT, 0,
 	EXRL,
@@ -871,6 +873,22 @@ static char const ctasg23c[] = {
 
 const char *const ct_asgptr = ctasg23c;
 
+/*
+ * -@mdefer: ctasg23c with the byte mask deferred past the destination's
+ * address.  `*code = *(syndat + off + 1) & 0xFF' at 0x7906 is move.b 1(a0),d0
+ * / movea.l code,a0 / and.w #255,d0 / move.w d0,(a0).
+ */
+static char const ctasg23cm[] = {
+	RIGHT, 0,
+	LEFT, S_INDR,
+	EXTW, ' ', CR, '\n',
+	OP, TLEFT, ' ', CR, ',', LOFFSET, '(', CAR, ')', '\n',
+	0,
+	0
+};
+
+const char *const ct_asgmdef = ctasg23cm;
+
 
 /*
  * -@asgnar: a data register stored into a narrower destination is loaded into
@@ -957,6 +975,7 @@ static struct skeleton const fe_assign[] = {
 	{ SU_ANY | T_ANY | T_INDR, SU_CONST | T_INT, ctasg19 },
 	{ SU_ANY | T_LONG | T_INDR, SU_CONST | T_INT, ctasg19 },
 	{ SU_ANY | T_FLOAT | T_INDR, SU_ADDR | T_FLOAT, ctasg19 },
+	{ SU_ANY | T_INT | T_INDR, SU_ANY | T_ANY, ctasg23cm },
 	{ SU_EASY | T_CHAR | T_INDR, SU_EASY | T_CHAR | T_INDR, ctasg20v },
 	{ SU_EASY | T_INT | T_INDR, SU_EASY | T_INT | T_INDR, ctasg20v },
 	{ SU_EASY | T_LONG | T_INDR, SU_EASY | T_LONG | T_INDR, ctasg20v },
@@ -4048,6 +4067,22 @@ static char const ctrel02m[] = {
 const char *const ct_relmem = ctrel02m;
 
 /*
+ * -@mdefer: ctrel02m with -@ymdefer's deferred byte mask.  `(*p & 0xFF) !=
+ * *toks' at 0x75ba is move.b (a0),d0 / movea.l toks,a0 / and.w #255,d0 /
+ * cmp.w (a0),d0: the char is loaded, the right operand's address is worked
+ * out, and only then is the mask applied.
+ */
+static char const ctrel02md[] = {
+	LEFT, 0,
+	RIGHT, S_INDR,
+	EXTW, ' ', CR, '\n',
+	OP, TRIGHT, ' ', ROFFSET, '(', CAR, ')', ',', CR, '\n',
+	0,
+	0
+};
+const char *const ct_relmdef = ctrel02md;
+
+/*
  * -9: the same in-place compare, but the indirect right operand is an
  * indexed array element.  RADDR renders the INDEXED node smatch builds, so
  * the scaled subscript folds into the effective address instead of being
@@ -4224,6 +4259,7 @@ static struct skeleton const fc_rel[] = {
 	{ SU_REG | T_LONG, SU_ADDR | T_LONG, ctasg09 },
 	{ SU_REG | T_INT, SU_ANY | T_CHAR, ctasg10 },
 	{ SU_ANY | T_INT, SU_ANY | T_INT | T_INDR, ctrel02x },
+	{ SU_ANY | T_INT, SU_ANY | T_INT | T_INDR, ctrel02md },
 	{ SU_ANY | T_INT, SU_ANY | T_INT | T_INDR, ctrel02m },
 	{ SU_REG | T_INT, SU_ANY | T_INT | T_INDR, ctrel02 },
 	{ SU_REG | T_LONG, SU_ANY | T_LONG | T_INDR, ctrel02 },

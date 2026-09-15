@@ -78,6 +78,7 @@ short zflag;					/* -Z: the zero case of a switch chain compares */
 short jmpdeflt;					/* -j: a real default is reached with jmp */
 short tflag2;					/* -T: Origin's word-offset jump table */
 short swstrflag;				/* -L: that table goes in the string file */
+short usortflag;				/* -U: case values sort as unsigned words */
 short bsearchflag;				/* -B: Origin's searched word table */
 short rflag;					/* -R: a fourth register pointer reaches a2 */
 char swfunc[SSIZE];				/* the function outswitch is inside */
@@ -302,6 +303,10 @@ PP(char **argv;)							/* argument pointers */
 			case 'L':					/* and that table is written to the */
 				swstrflag++;			/* string file, so it lands among the */
 				continue;				/* literals in creation order */
+
+			case 'U':					/* the case values of a switch sort */
+				usortflag++;			/* as unsigned words: 0 .. 0x4000 */
+				continue;				/* before 0x8000 and 0xB000 */
 
 			case 'B':					/* a sparse switch searches a word */
 				bsearchflag++;			/* table through the library helper */

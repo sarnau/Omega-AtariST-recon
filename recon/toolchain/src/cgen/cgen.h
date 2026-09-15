@@ -283,6 +283,9 @@ extern short idxcallflag; /* -@idxcall */
 extern short globptrflag; /* -@globptr */
 extern short scrcnstflag; /* -@scrcnst */
 extern short globaddflag; /* -@globadd */
+extern short globzflag; /* -@globz */
+extern short mdeferflag; /* -@mdefer */
+extern short asgindflag; /* -@asgind */
 extern short globsclflag; /* -@globscl */
 extern short andnegflag; /* -@andneg */
 extern short subsymflag; /* -@subsym */
@@ -527,6 +530,9 @@ extern const char *const ct_eqopcr; /* -@eqopcr: op= into a char takes CR straig
 extern const char *const ct_eqareg;
 extern const char *const ct_bopscrl; /* the -P promoted arithmetic operand */
 extern const char *const ct_asgthru;
+extern const char *const ct_relmdef; /* -@mdefer */
+extern const char *const ct_asgmdef; /* -@mdefer */
+extern const char *const ct_asgind; /* -@asgind: ctasg17 */
 extern const char *const ct_asgmem; /* the plain memory-to-memory assign */
 extern const char *const ct_asgptr;
 extern const char *const ct_asgcnst;

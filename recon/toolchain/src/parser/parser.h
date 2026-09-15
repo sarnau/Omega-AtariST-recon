@@ -241,6 +241,7 @@ extern struct symbol *tdp; 			/* points to typedef prototype */
 extern short localsize;				/* length of local variables */
 extern short cflag;					/* -c: a char local takes one byte */
 extern short swstrflag;
+extern short usortflag;				/* -U: unsigned case sort */
 extern short bsearchflag;				/* -B: Origin's searched word table */
 extern short tflag2;					/* -T: Origin's word-offset jump table */
 extern short rflag;					/* -R: a fourth register pointer reaches a2 */

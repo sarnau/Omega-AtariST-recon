@@ -139,7 +139,13 @@ PP(int nlab;)								/* new label */
 			error(_("duplicate case value"));
 			return 0;					/* don't add it in !!!! */
 		}
-		if (s->sw_value < nswp->sw_value)
+		/*
+		 * -U: the compare chains at 0x6b74, 0x7a34 and 0x7e54 run 0x2000,
+		 * 0x4000, 0x8000, 0xB000 and 0, 0xFFFF -- the only chains in the
+		 * image that mix signs, and every one of them ascends as unsigned.
+		 */
+		if (usortflag ? ((unsigned short) s->sw_value < (unsigned short) nswp->sw_value)
+			: (s->sw_value < nswp->sw_value))
 		{
 			temp = s->sw_value;
 			s->sw_value = nswp->sw_value;
