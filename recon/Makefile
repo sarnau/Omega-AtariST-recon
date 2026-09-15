@@ -742,7 +742,7 @@ GRP26 = $(BUILD)/ifnot.o $(BUILD)/ifops.o $(BUILD)/shlddwn.o $(BUILD)/ifrange.o 
         $(BUILD)/repops.o \
         $(BUILD)/ifobstr.o \
         $(BUILD)/ifobj.o $(BUILD)/simthen.o $(BUILD)/fireops.o $(BUILD)/branch.o \
-        $(BUILD)/operand.o $(BUILD)/usefuel.o $(BUILD)/cansee.o $(BUILD)/oprot.o $(BUILD)/dofire.o
+        $(BUILD)/operand.o $(BUILD)/usefuel.o $(BUILD)/cansee.o $(BUILD)/oprot.o $(BUILD)/doscan.o $(BUILD)/dofire.o
 
 GRP25 = $(BUILD)/mnuqry.o $(BUILD)/mainmnu.o $(BUILD)/sndfx.o \
         $(BUILD)/prncovr.o
@@ -1648,6 +1648,22 @@ $(BUILD)/operand.o: CG := $(S) -p -v -i -b -k -y -z -h -C -B -E -F -G -H -S -O -
 $(BUILD)/usefuel.o: CP := -j
 $(BUILD)/usefuel.o: ASFLAGS := -j -k -q -r $(AS_M) -g -x
 $(BUILD)/usefuel.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -9 -X -U -@leaidx -@memarra -@idx2d -@idxreg -@idxstore -@idxthru -@idxfree -@vextop -@idxtst -@idxsimp -@idxaddb -@shfchar
+
+# doscan 0x18e22, the sweep engine behind every SCAN FOR and DETECT OBSTRUCTION:
+# 1634 bytes in ONE function, the largest single function reconstructed so far.
+# A scan fans rays out from the tank along the scanner heading -- the ray count
+# from the scanner part, halved by a raised shield, doubled on a diagonal -- and
+# the rays themselves come out of scantbl.dat, a 1024-byte table of offsets and
+# deltas read at startup, with a 0x8n byte restarting the stream n bytes in.
+# The first thing a ray meets is written back as found/distance/row/column.
+# The LOWER EDGE IS A FLAG CONFLICT, the third: oprot.c needs -W and -W puts an
+# ext.w into this file's `while ((BYTE) -1)' -- the same conflict that separates
+# cansee.c from oprot.c on the other side.
+# NEW FLAG -@rightma: `scantbl + 80 + *(WORD *)(...)' with the word load computed
+# before the member-array lea; a wider first gate broke branch.c, so it is
+# narrowed to a plain load on the right.  Forced on: 0 of 302 objects change.
+$(BUILD)/doscan.o:  ASFLAGS := -j -k -q -r $(AS_M) -g -c
+$(BUILD)/doscan.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@leaidx -@memarra -@idx2d -@idxchar -K -M -@idxreg -@adrmem -@rightma
 
 $(BUILD)/dofire.o:  ASFLAGS := -j -k -q -r $(AS_M) -g -c
 $(BUILD)/dofire.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@leaidx -@idx2d -K -@relext

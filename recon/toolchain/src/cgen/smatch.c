@@ -1571,7 +1571,14 @@ PP(int reg;)								/* register to use */
 		if (skp->sk_def == ct_bopright
 			&& !(qflag && !(rightflag && rtp->t_op == QMARK)
 				&& ((ltp->t_op == CINT || ltp->t_op == CLONG)
-				|| (rightflag && ADDRESSABLE(ltp) && !ADDRESSABLE(rtp)))))
+				|| (rightflag && ADDRESSABLE(ltp) && !ADDRESSABLE(rtp))
+				/* -@rightma: a member-array lea on the left and a plain word
+				   load on the right -- the load comes first, into d1.  doscan's
+				   `scantbl + 80 + *(WORD *)(...)' at 0x18ffc.  Narrowed to a plain
+				   load: a wider gate broke branch.c's &curtnk->tr_mem[ofs & 0x7fff]. */
+				|| (rightmaflag && bop && ISMEMARR(ltp) && !ADDRESSABLE(rtp)
+					&& (rtp->t_op == INDR
+						|| (rtp->t_op == INT2L && rtp->t_left->t_op == INDR))))))
 			continue;			/* -q evaluates the right operand first, but
 						   only to get a constant left operand out
 						   from in front of it: a left operand with
