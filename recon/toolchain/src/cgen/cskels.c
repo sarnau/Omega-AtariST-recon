@@ -2908,6 +2908,28 @@ static char const cteop05w[] = {
 };
 const char *const ct_eqopwrd = cteop05w;
 
+/*
+ * -@eqscrl: a long op= through an indirect destination whose right operand
+ * is a word promoted to long.  The destination is loaded into CR, the word
+ * goes to the scratch register and is widened there -- ct_bopscrl's rule --
+ * and the result is stored back through the same address register:
+ * move.l (a0),d0 / move.w -2(a6),d3 / and.l #65535,d3 / add.l d3,d0 /
+ * move.l d0,(a0) at 0x16414.  An unsigned word needs -3 to reach the row.
+ */
+static char const cteop05l[] = {
+	LEFT, S_INDR,
+	MOV, TLEFT, ' ', LOFFSET, '(', CAR, ')', ',', CR, '\n',
+	MOV, TRIGHT, ' ', RADDR, ',', SCR, '\n',
+	EXRSCR,
+	OP, TLEFT, ' ', SCR, ',', CR, '\n',
+	MOV, TLEFT, ' ', CR, ',', LOFFSET, '(', CAR, ')', '\n',
+	0,
+	0,
+	0,
+	0							/* distinct body: the linker must not merge */
+};
+const char *const ct_eqscrl = cteop05l;
+
 static char const cteop05[] = {
 	RIGHT, S_STACK,
 	LEFT, S_INDR,
@@ -3041,6 +3063,8 @@ static struct skeleton const fe_eqop[] = {
 	{ SU_ADDR | T_CHAR, SU_ANY | T_ANY, cteqopcr },
 	{ SU_ADDR | T_ANY, SU_ANY | T_INT | T_INDR, cteop03 },
 	{ SU_ADDR | T_ANY, SU_ANY | T_ANY, cteop04 },
+	{ SU_ANY | T_LONG | T_INDR, SU_ADDR | T_INT, cteop05l },
+	{ SU_ANY | T_LONG | T_INDR, SU_ADDR | T_UNSN, cteop05l },
 	{ SU_ANY | T_INT | T_INDR, SU_ANY | T_ANY, cteop05w },
 	{ SU_EASY | T_INT | T_INDR, SU_EASY | T_ANY, ctasg05 },
 	{ SU_ANY | T_INT | T_INDR, SU_ANY | T_ANY, ctasg06 },
@@ -3727,6 +3751,28 @@ static char const ctrelzx[] = {
 
 const char *const ct_tstidx = ctrelzx;
 
+/*
+ * -I with -@idxtst: a long immediate against an indexed element, in place --
+ * cmpi.l #$544c4252,0(a0,d0.w) at 0x162ce.  ctasg09l renders LADDR for an
+ * addressable operand only; this is its indexed twin, as ctrelzx is
+ * ctasg08's.
+ */
+static char const ctrelilx[] = {
+	LEFT, S_INDR,
+	OP, TLEFT, ' ', RADDR, ',', LADDR, '\n',
+	0,
+	0,
+	0,
+	0,
+	0,
+	0,
+	0,
+	0,
+	0							/* distinct body: the linker must not merge */
+};
+
+const char *const ct_rellidx = ctrelilx;
+
 static struct skeleton const fc_rel[] = {
 	{ SU_ADDR | T_CHAR, SU_ZERO | T_ANY, ctrelzc },
 	{ SU_CONST | T_INT, SU_ZERO | T_ANY, ctshft00 },
@@ -3754,6 +3800,7 @@ static struct skeleton const fc_rel[] = {
 	{ SU_ANY | T_FLOAT, SU_ZERO | T_ANY, ctrel01 },
 	{ SU_ADDR | T_LONG, SU_ADDR | T_LONG, ctasg09l },
 	{ SU_ADDR | T_ANY, SU_ADDR | T_LONG, ctasg09l },
+	{ SU_ANY | T_LONG | T_INDR, SU_ADDR | T_LONG, ctrelilx },
 	/*
 	 * -E: an addressable char against a non-zero constant is loaded and
 	 * promoted, the same rule the zero rows above and the T_INDR row below

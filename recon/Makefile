@@ -742,7 +742,7 @@ GRP26 = $(BUILD)/ifnot.o $(BUILD)/ifops.o $(BUILD)/shlddwn.o $(BUILD)/ifrange.o 
         $(BUILD)/repops.o \
         $(BUILD)/ifobstr.o \
         $(BUILD)/ifobj.o $(BUILD)/simthen.o $(BUILD)/fireops.o $(BUILD)/branch.o \
-        $(BUILD)/tlib.o $(BUILD)/trender.o $(BUILD)/tplane.o $(BUILD)/tdraw.o $(BUILD)/tblit.o $(BUILD)/trect.o $(BUILD)/tfill.o $(BUILD)/tmouse.o $(BUILD)/posset.o $(BUILD)/operand.o $(BUILD)/usefuel.o $(BUILD)/cansee.o $(BUILD)/oprot.o $(BUILD)/doscan.o $(BUILD)/dofire.o
+        $(BUILD)/tlib.o $(BUILD)/tlbread.o $(BUILD)/trender.o $(BUILD)/tplane.o $(BUILD)/tdraw.o $(BUILD)/tblit.o $(BUILD)/trect.o $(BUILD)/tfill.o $(BUILD)/tmouse.o $(BUILD)/posset.o $(BUILD)/operand.o $(BUILD)/usefuel.o $(BUILD)/cansee.o $(BUILD)/oprot.o $(BUILD)/doscan.o $(BUILD)/dofire.o
 
 GRP25 = $(BUILD)/mnuqry.o $(BUILD)/mainmnu.o $(BUILD)/sndfx.o \
         $(BUILD)/prncovr.o
@@ -1626,6 +1626,15 @@ $(BUILD)/tmouse.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 # Its .data matches the image only at 0x32b06, which puts the mask tables tblit.c
 # and tdraw.c use in this file.
 $(BUILD)/tlib.o:    CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -U -K -@bopindl -@idx2d -@memval
+
+# Tlbread 0x1628e: TLoad's per-file callback, which reads a .TLB.  The format was
+# checked against CREDITS.TLB from the game disk: 'TLBR', the file length, a tile
+# count (negative for a Huffman library), then count+1 offsets.  -@idx2d is
+# extended to a scaled word subscript and -I now compares a long immediate in
+# place under -@idxtst; NEW FLAG -@eqscrl for toffset[g][i] += (UWORD) n.  Every
+# committed module, the corpus and COMMAND.PRG rebuild identically.
+$(BUILD)/tlbread.o: CP := -c -S
+$(BUILD)/tlbread.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@idxstore -@idxtst -1 -U -@idx2d -@bopindl -@eqscrl -3
 
 # Trender 0x16b72: draw a tile body by type, clipped -- the library's renderer.
 # A FOURTH shift miscompile, fixed unconditionally: a value that makes a call,

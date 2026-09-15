@@ -133,6 +133,7 @@ short relcidxflag; /* -@relcidx */
 short idx2dldflag; /* -@idx2dld */
 short idx2dldflag; /* -@idx2dld */
 short idxregflag; /* -@idxreg: an indexed base costs no data register */
+short eqscrlflag; /* -@eqscrl: a long op= of a promoted word through the scratch register */
 short idxstoreflag; /* -@idxstore: a folded indexed destination */
 short memarraflag; /* -@memarra */
 short memarrflag; /* -@memarr: a pointer's array member is a base */
@@ -228,6 +229,7 @@ static struct namedflag {
 	{ "relext", &relextflag },
 	{ "idx2dld", &idx2dldflag },
 	{ "idxstore", &idxstoreflag },
+	{ "eqscrl", &eqscrlflag },
 	{ "memarr", &memarrflag },
 	{ "memarra", &memarraflag },
 	{ "asgext", &asgextflag },

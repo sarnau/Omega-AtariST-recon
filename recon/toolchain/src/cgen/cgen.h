@@ -247,6 +247,7 @@ extern short pflag; /* bool: -p, &frameobj via a scratch address register */
 					 || (ptrscaleflag && (ISWORDSHFT(q) || ISWORDMULT(q))))
 
 extern short idxfreeflag; /* -@idxfree */
+extern short eqscrlflag; /* -@eqscrl */
 extern short memvalflag; /* -@memval */
 extern short bopindlflag; /* -@bopindl */
 extern short vextopflag; /* -@vextop */
@@ -322,6 +323,8 @@ extern const char *const ct_helpwm;
 extern const char *const ct_helpwd;
 extern const char *const ct_helpwv;
 extern const char *const ct_eqopreg; /* the -U indexed op= skeleton */
+extern const char *const ct_rellidx; /* -I -@idxtst: cmpi.l #k,d(An,Dn.w) */
+extern const char *const ct_eqscrl; /* -@eqscrl */
 extern const char *const ct_eqopwrd; /* the -U non-char indirect op= skeleton */
 extern const char *const ct_negchar; /* the -2 byte-wide complement */
 extern const char *const ct_bopdefer; /* the -4 deferred left promotion */

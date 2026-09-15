@@ -128,6 +128,8 @@ PP(int ltype;)
 }
 
 
+static short eqscrlnr;		/* -@eqscrl: the next ct_bopidx2 leaves NR free */
+
 /*
  * expand - code skeleton expansion
  * Handles the expansion of code skeleton macros.
@@ -226,6 +228,18 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 		}
 	}
 	nreg = freg + 1;
+	/*
+	 * -@eqscrl: the destination address of a long op= whose right operand
+	 * waits for the scratch register.  The original puts the row address of
+	 * a two-level subscript one register further up than a plain load does
+	 * -- move.w _Tcurlib,d2 ... add.l d2,d0 / movea.l d0,a0 at 0x163f4 --
+	 * as though NR were still held for the right operand.
+	 */
+	if (eqscrlnr && skp->sk_def == ct_bopidx2)
+	{
+		nreg = freg + 2;
+		eqscrlnr = 0;
+	}
 	/*
 	 * -@rightnr: the counterpart of -@rightcr.  A reordering skeleton
 	 * computes its right operand before the left, so CR is still free while
@@ -603,6 +617,7 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 					|| skp->sk_def == ct_eqidx || skp->sk_def == ct_asgcall
 					|| skp->sk_def == ct_asgsrc || skp->sk_def == ct_clridx
 					|| skp->sk_def == ct_tstidx
+					|| skp->sk_def == ct_rellidx
 					|| skp->sk_def == ct_relidx
 					|| skp->sk_def == ct_relcidx)
 				{
@@ -995,7 +1010,12 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 				sreg = codegen(p, scookie, xtgt);
 				adoptreg = saveadopt;
 			} else
+			{
+				if (skp->sk_def == ct_eqscrl && (flag & S_INDR))
+					eqscrlnr = 1;
 				sreg = codegen(p, scookie, xtgt);	/* code for subtree */
+				eqscrlnr = 0;
+			}
 			idxfreereg = -1;
 			/*
 			 * A sub-tree that left its value in a0 keeps it there while the
@@ -1379,6 +1399,11 @@ PP(int reg;)								/* register to use */
 			continue;			/* an indexed frame destination, value in a register */
 		if (skp->sk_def == ct_eqidx && !(uflag && pflag && idxframe(ltp)))
 			continue;			/* an indexed destination, and only for op= */
+		if (skp->sk_def == ct_eqscrl
+			&& !(eqscrlflag && (rtp->t_op == INT2L
+								|| BASETYPE(rtp->t_type) == INT
+								|| BASETYPE(rtp->t_type) == UNSIGNED)))
+			continue;			/* -@eqscrl */
 		if (skp->sk_def == ct_eqopwrd && !Uflag)
 			continue;			/* the same, for a word destination */
 		if (skp->sk_def == ct_eqopreg && !Uflag)
@@ -1397,7 +1422,8 @@ PP(int reg;)								/* register to use */
 					  && ltp->t_right->t_op != CINT)
 					 || (memvalflag && ISMEMVAL(ltp)))
 				 && (ISWORDIDX(rtp)
-					 || (memvalflag && (ISWORDSHFT(rtp)
+					 || ((memvalflag || ISARRBASE(ltp->t_left))
+						 && (ISWORDSHFT(rtp)
 										|| ISWORDMULT(rtp)))))
 				/* -@mulglob: canon.c's power2() rewrites a multiply by a
 				   power of two into LSH before this test is reached, so a
@@ -1500,6 +1526,10 @@ PP(int reg;)								/* register to use */
 				 && !(usizeofflag && UNSIGN(rtp->t_type))
 				 && !(relmaskflag && YMASK(ltp))))
 			continue;			/* only an immediate, and only a relational */
+		if (skp->sk_def == ct_rellidx
+			&& !(Iflag && idxtstflag && bop && RELOP(op)
+				 && (rtp->t_op == CLONG || rtp->t_op == DCLONG)))
+			continue;			/* -I -@idxtst: ct_rellong's indexed twin */
 		if (skp->sk_def == ct_rellong
 			&& !(Iflag && bop
 				 && (rtp->t_op == CLONG || rtp->t_op == DCLONG)))

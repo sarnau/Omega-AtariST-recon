@@ -356,7 +356,10 @@ PP(int reg;)								/* register to load */
 			&& !(idx2dflag && ltp->t_left->t_op == ADD
 				 && LONGORPTR(ltp->t_left->t_type)
 				 && ISARRBASE(ltp->t_left->t_left)
-				 && ISWORDIDX(ltp->t_right)))
+				 && ltp->t_right->t_op != CINT
+				 && (ISWORDIDX(ltp->t_right)
+					 || ISWORDSHFT(ltp->t_right)
+					 || ISWORDMULT(ltp->t_right))))
 		{
 			rtp = ltp->t_right;
 			ltp = ltp->t_left;
