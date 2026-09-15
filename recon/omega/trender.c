@@ -19,8 +19,8 @@
  * strings (TDecode, table.dec, "Can't load Huff") belong to code further
  * down.  Tplane and Trle are committed tplane.c's -- this file's agent
  * declared them as Tplanes and Tpacked, which are different symbols and
- * would have linked to nothing; reconciled.  Trlehdr 0x15eca is
- * PROVISIONAL and follows whatever its own file calls it.
+ * would have linked to nothing; reconciled.  Tdim 0x15eca is committed
+ * tlib.c's; this file first called it Tdim.
  *
  * A FOURTH SHIFT MISCOMPILE, fixed unconditionally in c168.
  * `(x + (width << pixshft()) - cliprgt) >> pixshft()' shifts a value that
@@ -39,7 +39,7 @@
  */
 #include "portab.h"
 
-EXTERN BYTE *Trlehdr();			/* 0x15eca */
+EXTERN BYTE *Tdim();			/* 0x15eca */
 EXTERN VOID Tplane();			/* 0x1683a */
 EXTERN VOID Trle();			/* 0x16a3a */
 EXTERN BYTE scrback();			/* 0x29f0c */
@@ -126,7 +126,7 @@ BYTE	type;
 	x = max(x, cliplft);
 	rows -= top;
 	if ((type & 0xff) == 7) {
-		rle = Trlehdr(data, &hdr, &size);
+		rle = Tdim(data, &hdr, &size);
 		data = rle + hdr;
 		if (scrback())
 			mouhide(y, x, y + rows, x + ((width - skipl - skipr) << pixshft()));
