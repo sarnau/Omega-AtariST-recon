@@ -2544,3 +2544,10 @@ names: $(OMEGA_OBJS)
 
 clean:
 	@rm -rf $(BUILD)
+
+# A compiler or assembler change invalidates every object.  Without this, make
+# keeps the objects it already has, and a before/after comparison of a c168
+# change silently compares a build to itself.
+$(OMEGA_OBJS) $(OBJS): $(ALCYON)/bin/c168 $(ALCYON)/bin/c068 $(ALCYON)/bin/as68 \
+                       $(ALCYON)/bin/cp68 $(ALCYON)/bin/optimize
+
