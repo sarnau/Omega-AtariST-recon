@@ -93,7 +93,7 @@ WORD n;
 	       5, 8065, 8012, 28, 62, 34, lstclik,
 	       5, 8011, 8012, 8, 60, 34, lstclik,
 	       5, 8056, 8012, 8, 60, 34, lstclik,
-	       8, tnkinfo, 20, 8, dlgnul, 7, listkey, 0);
+	       8, dlgnul, 20, 8, tnkinfo, 7, listkey, 0);
 	curlist = 0;
 	cursel = 0;
 	for (i = 0; i <= 2; i++)
