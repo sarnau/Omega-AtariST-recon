@@ -742,7 +742,7 @@ GRP26 = $(BUILD)/ifnot.o $(BUILD)/ifops.o $(BUILD)/shlddwn.o $(BUILD)/ifrange.o 
         $(BUILD)/repops.o \
         $(BUILD)/ifobstr.o \
         $(BUILD)/ifobj.o $(BUILD)/simthen.o $(BUILD)/fireops.o $(BUILD)/branch.o \
-        $(BUILD)/operand.o $(BUILD)/usefuel.o $(BUILD)/cansee.o $(BUILD)/oprot.o $(BUILD)/doscan.o $(BUILD)/dofire.o
+        $(BUILD)/tmouse.o $(BUILD)/posit.o $(BUILD)/operand.o $(BUILD)/usefuel.o $(BUILD)/cansee.o $(BUILD)/oprot.o $(BUILD)/doscan.o $(BUILD)/dofire.o
 
 GRP25 = $(BUILD)/mnuqry.o $(BUILD)/mainmnu.o $(BUILD)/sndfx.o \
         $(BUILD)/prncovr.o
@@ -1615,6 +1615,19 @@ $(BUILD)/oprot.o:   CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 # NEW FLAG -@relext: a computed char re-promoted as a relational's left operand
 # renders through ctbop02 as ext.w then cmp; -K covers only the int row and the
 # original has cmpi.  Forced onto every module, 0 of 298 objects change.
+# The tile library starts here.  Tmouse turns a tile into the mouse cursor and
+# TPallette sets a palette from a palette tile; TPallette is attested twice, by
+# the binary's own "Invalid TPallette call %d %d" and by committed credits.c.
+$(BUILD)/tmouse.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -Y -X -K -@bconst
+
+# The start-position screen's callbacks: setteam (the team radio buttons),
+# teamtxt and posmenu.  The screen is the dialog at 0x17b0c.  posteam 0x36ee8
+# was first spelled curteam, which is already committed at 0x36fb4 as a WORD --
+# the tree-wide name check caught the clash an agent's own check could not.
+$(BUILD)/posit.o:   CP := -j
+$(BUILD)/posit.o:   ASFLAGS := -j -k -q -r $(AS_M) -g -x
+$(BUILD)/posit.o:   CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -P
+
 # The interpreter's operand core: opval fetches a value operand (bit 7 means a
 # register), opset stores clamped to 0..100, oplab fetches a two-byte label and
 # range-checks it against the tank's program, oprel applies relational code 0..5.
