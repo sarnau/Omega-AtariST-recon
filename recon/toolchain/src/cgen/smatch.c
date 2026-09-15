@@ -8,6 +8,7 @@
 /* Code Skeleton expansion and matching */
 
 #include "cgen.h"
+int hascall(P(struct tnode *));
 
 #define	SK_TYPE(x)	(x&017)
 
@@ -1535,9 +1536,15 @@ PP(int reg;)								/* register to use */
 				 && (rtp->t_left->t_sc == EXTERNAL
 					 || rtp->t_left->t_sc == STATIC)))
 			continue;			/* only a static's or function's address */
+		if (skp->sk_def == ct_shfcals
+			&& !(bop && DREG(reg) == DREG(0)
+				 && (rtp->t_op == CALL || rtp->t_op == NACALL)
+				 && hascall(ltp)))
+			continue;			/* both the value and the count make calls */
 		if (skp->sk_def == ct_shfcall
 			&& !(bop && DREG(reg) == DREG(0)
-				 && (rtp->t_op == CALL || rtp->t_op == NACALL)))
+				 && (rtp->t_op == CALL || rtp->t_op == NACALL)
+				 && !hascall(ltp)))
 			continue;			/* a shift counted by a bare call */
 		if (skp->sk_def == ct_shfcalr
 			&& !(bop && DREG(reg) != DREG(0)

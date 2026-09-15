@@ -2001,7 +2001,7 @@ PP(struct tnode *tp;)
 
 
 /* hascall - does the tree make a call? */
-static int hascall(P(struct tnode *) tp)
+int hascall(P(struct tnode *) tp)
 PP(register struct tnode *tp;)
 {
 	if (tp == 0)

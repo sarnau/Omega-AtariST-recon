@@ -742,7 +742,7 @@ GRP26 = $(BUILD)/ifnot.o $(BUILD)/ifops.o $(BUILD)/shlddwn.o $(BUILD)/ifrange.o 
         $(BUILD)/repops.o \
         $(BUILD)/ifobstr.o \
         $(BUILD)/ifobj.o $(BUILD)/simthen.o $(BUILD)/fireops.o $(BUILD)/branch.o \
-        $(BUILD)/tdraw.o $(BUILD)/tblit.o $(BUILD)/trect.o $(BUILD)/tfill.o $(BUILD)/tmouse.o $(BUILD)/posset.o $(BUILD)/operand.o $(BUILD)/usefuel.o $(BUILD)/cansee.o $(BUILD)/oprot.o $(BUILD)/doscan.o $(BUILD)/dofire.o
+        $(BUILD)/trender.o $(BUILD)/tplane.o $(BUILD)/tdraw.o $(BUILD)/tblit.o $(BUILD)/trect.o $(BUILD)/tfill.o $(BUILD)/tmouse.o $(BUILD)/posset.o $(BUILD)/operand.o $(BUILD)/usefuel.o $(BUILD)/cansee.o $(BUILD)/oprot.o $(BUILD)/doscan.o $(BUILD)/dofire.o
 
 GRP25 = $(BUILD)/mnuqry.o $(BUILD)/mainmnu.o $(BUILD)/sndfx.o \
         $(BUILD)/prncovr.o
@@ -1619,6 +1619,19 @@ $(BUILD)/oprot.o:   CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 # TPallette sets a palette from a palette tile; TPallette is attested twice, by
 # the binary's own "Invalid TPallette call %d %d" and by committed credits.c.
 $(BUILD)/tmouse.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -Y -X -K -@bconst
+
+# Trender 0x16b72: draw a tile body by type, clipped -- the library's renderer.
+# A FOURTH shift miscompile, fixed unconditionally: a value that makes a call,
+# shifted by a count that is a call.  ctshf05s saves the value across the call as
+# the original does; ctshf05c now refuses a value that makes a call.
+$(BUILD)/trender.o: ASFLAGS := -j -k -q -r $(AS_M) -g -c
+$(BUILD)/trender.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -Y -K -@relmask -@bopnrv -P -@right -@rightnr
+
+# Tplane and Trle: the plain and run-length tile plotters, private to the renderer
+# at 0x16b72.  Tplane's even-width fast paths fall through by a missing break to
+# the byte blitters.  c068 -Z: its switch opens with cmp #0 rather than tst.
+$(BUILD)/tplane.o:  CP := -Z
+$(BUILD)/tplane.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -Y -@bopnr -M -P
 
 # Tdraw 0x17208 and its dispatcher Tdrawp: fourteen committed modules call Tdraw.
 # NEW FLAG -@shfvh: a call inside a shift COUNT destroyed the value being shifted --

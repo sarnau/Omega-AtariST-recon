@@ -303,6 +303,7 @@ extern const char *const ct_bopcall;
 extern const char *const ct_bopglobi; /* -@globidx */
 extern const char *const ct_shfcall;
 extern const char *const ct_shfcalr;
+extern const char *const ct_shfcals; /* value with a call, shifted by a call */
 extern const char *const ct_eqshcall; /* op= whose count is a call */
 extern const char *const ct_bopsym;   /* a compare against a symbol's address */ /* op= whose count is a call */ /* the -X word compare against a call */
 extern const char *const ct_relmem;  /* the -J compare in place, any left */

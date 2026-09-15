@@ -2169,6 +2169,24 @@ static char const ctshf05r[] = {
 };
 const char *const ct_shfcalr = ctshf05r;
 
+/*
+ * A shift whose count is a bare call and whose value makes a call of its
+ * own: ctshf05c's call-first order lets the value's call destroy the saved
+ * count, and ctshf02's value-first order lets the count's call destroy the
+ * value.  The original spills the value long across the call.  Tplot's
+ * (x + (width << pixshft()) - cliprgt) >> pixshft() at 0x16e0a.
+ */
+static char const ctshf05s[] = {
+	LEFT, 0,
+	MOVL, ' ', CR, ',', PSH, '\n',
+	RIGHT, 0,
+	MOVL, ' ', CR, ',', NR, '\n',
+	MOVL, ' ', POP, ',', CR, '\n',
+	OP, TLEFTL, ' ', NR, ',', CR, '\n',
+	0
+};
+const char *const ct_shfcals = ctshf05s;
+
 static struct skeleton const fr_shft[] = {
 	{ SU_ANY | T_ANY, SU_ZERO | T_ANY, ctshft00 },
 	{ SU_ANY | T_LONG, SU_ZERO | T_ANY, ctshft00 },
@@ -2178,6 +2196,7 @@ static struct skeleton const fr_shft[] = {
 	{ SU_ANY | T_ANY, SU_ADDR | T_LONG, ctshf03 },
 	{ SU_ANY | T_LONG, SU_ADDR | T_ANY, ctshf03 },
 	{ SU_ANY | T_LONG, SU_ADDR | T_LONG, ctshf03 },
+	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctshf05s },
 	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctshf05c },
 	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctshf05r },
 	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctshf09m },
