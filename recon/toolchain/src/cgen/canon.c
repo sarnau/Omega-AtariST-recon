@@ -440,7 +440,7 @@ PP(struct tnode **tpp;)
 				}
 				if (ltp->t_op == ADDR
 					&& !(pflag && !(nineflag && ((myparent == INDR && !(fold1flag && (ltp->t_left->t_offset || ltp->t_left->t_ssp)))
-												 || myparent == ADD))
+												 || (myparent == ADD && !(fold1flag && (ltp->t_left->t_offset || ltp->t_left->t_ssp)))))
 						 && (ltp->t_left->t_sc == EXTERNAL
 							 || ltp->t_left->t_sc == STATIC))
 					&& !(Vflag && myparent != INDR

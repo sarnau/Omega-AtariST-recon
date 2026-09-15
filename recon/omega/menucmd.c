@@ -18,8 +18,8 @@
  * byte-identically under the union of their flags, and this file's literals
  * end where chasscr.c's begin.  Weak evidence; kept as two files.
  *
- * dsnprnt and the cap* names are provisional until their defining module
- * (0x0960e..0x09ad0) lands.
+ * dsnprnt and the cap* names are dsnprnt.c's, the defining module, which kept
+ * the spellings coined here.
  *
  * -W keeps the ext.w on fileact's (BYTE) -1; -Q routes the ?: argument of
  * mnuitem through d0; as68 -c keeps the case bodies' word branches.

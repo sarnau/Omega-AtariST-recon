@@ -344,6 +344,12 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 		case EXTL:
 		case LEA:
 		case STK:
+			if (c == EXTL && vextdefer && addcharflag)
+			{
+				/* -@addchar: the held ext.w goes in front of the ext.l */
+				vextdefer = 0;
+				vextflush();
+			}
 			oprintf("%s", strtab[c - 128]);
 			break;
 
@@ -967,6 +973,28 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 			 * move #7,d0 (0xad42) while `i < parts[sel].pt_cnt' in the same
 			 * function widens at the load, before i is fetched (0xad20).
 			 */
+			if (addcharflag && c == RIGHT && op == ADD
+				&& BASETYPE(p->t_type) == CHAR
+				&& ltp != NULL && LONGORPTR(ltp->t_type))
+			{
+				/*
+				 * -@addchar: `tab[c]' added up by hand, c a char -- -@idxaddb's
+				 * hexdig[cybpart[i]]   at 0x09694.  The byte is loaded as
+				 * it is, the table's lea follows, and only then is it widened:
+				 * move.b / lea / ext.w / ext.l / add.l.  The load's own ext.w
+				 * is held back with -@cvtchar's deferral and let out by the
+				 * skeleton's EXTL, in front of the ext.l.
+				 */
+				short savevx = vextopflag;
+
+				vextopflag = 1;
+				savext = vnoextw;
+				vnoextw++;
+				sreg = codegen(p, scookie, xtgt);
+				vnoextw = savext;
+				vextopflag = savevx;
+				vextdefer = 1;
+			} else
 			if (((cvtcharflag || cvtbopflag) && c == RIGHT && (flag & S_NEXT)
 				&& (skp->sk_def == ct_bopright
 					|| (skp->sk_def == ct_relright && !cvtbopflag)

@@ -628,6 +628,7 @@ PP(const char *sym;)						/* symbol name */
 	ep->t_sc = sc;
 	ep->t_su = 0;
 	ep->t_offset = 0;
+	ep->t_ssp = 0;		/* read by -@fold1; talloc does not clear */
 	symcopy(sym, ep->t_symbol);
 	return ep;
 }

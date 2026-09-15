@@ -179,6 +179,7 @@ short scrbidxflag; /* -@scrbidx: a promoted indexed byte goes to the scratch */
 short cvtcharflag; /* -@cvtchar: a char right operand widens after the left operand, not at its load */
 short cvtbopflag; /* -@cvtbop: -@cvtchar for an arithmetic binop only, not a relational */
 short cvtccflag; /* -@cvtcc: -@cvtchar also where the left operand is a char */
+short addcharflag; /* -@addchar: a char added to an address is widened after the address is loaded */
 short scrwordflag; /* -@scrword: -P's word-to-long row not for a[i][j]'s outer add */
 short relmaskflag; /* -@relmask: a -Y byte mask as a relational's left operand compares with cmp */
 short idxthruflag; /* -@idxthru: the memory-to-memory assign declines an indexed destination */
@@ -308,6 +309,7 @@ static struct namedflag {
 	{ "cvtchar", &cvtcharflag },
 	{ "cvtbop", &cvtbopflag },
 	{ "cvtcc", &cvtccflag },
+	{ "addchar", &addcharflag },
 	{ "scrword", &scrwordflag },
 	{ "scrbidx", &scrbidxflag },
 	{ "idxthru", &idxthruflag },

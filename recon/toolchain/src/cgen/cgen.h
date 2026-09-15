@@ -257,6 +257,7 @@ extern short vextopflag; /* -@vextop */
 extern short cvtcharflag;
 extern short cvtbopflag;
 extern short cvtccflag;
+extern short addcharflag;
 extern short scrwordflag;
 extern short scrbidxflag; /* -@scrbidx */ /* -@cvtchar */
 extern short vextcap; /* -@vextop: an ext.w line is being held */
