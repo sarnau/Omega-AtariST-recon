@@ -465,7 +465,25 @@ static char const ctasg23r[] = {
 
 const char *const ct_asgvidx2 = ctasg23r;
 
+/*
+ * -@mdefb: -@mdefer's store for a byte destination whose value is wanted as
+ * well.  `pcount = (*dst = (BYTE) 0 & 255) & 255' at 0x7e06 is move.b #0,d0 /
+ * movea.l dst,a0 / and.w #255,d0 / move.b d0,(a0) / and.w #255,d0: the load
+ * at its place, the destination's address, and only then the mask.  The
+ * same body as ctasg23cm, in fr_assign; dead unless -@mdefb is passed.
+ */
+static char const ctasg23cb[] = {
+	RIGHT, 0,
+	LEFT, S_INDR,
+	EXTW, ' ', CR, '\n',
+	OP, TLEFT, ' ', CR, ',', LOFFSET, '(', CAR, ')', '\n',
+	0, 0, 0						/* distinct from ctasg23cm: must not merge */
+};
+
+const char *const ct_asgmdefb = ctasg23cb;
+
 static struct skeleton const fr_assign[] = {
+	{ SU_ANY | T_CHAR | T_INDR, SU_ANY | T_ANY, ctasg23cb },
 	{ SU_ADDR | T_LONG, SU_ADDR | T_UNSN, ctasg01 },
 	{ SU_ADDR | T_ANY, SU_ANY | T_ANY, ctasg02 },
 	{ SU_ADDR | T_ANY, SU_ANY | T_LONG, ctasg02 },

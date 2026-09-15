@@ -1063,7 +1063,8 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 			} else if ((skp->sk_def == ct_bopdefer && c == LEFT
 					   && YMASKAND(p))
 					   || (skp->sk_def == ct_relmdef && c == LEFT)
-					   || (skp->sk_def == ct_asgmdef && c == RIGHT))
+					   || ((skp->sk_def == ct_asgmdef || skp->sk_def == ct_asgmdefb)
+						   && c == RIGHT))
 			{
 				/*
 				 * -@ymdefer: emit the char load here and leave the mask to
@@ -1886,6 +1887,10 @@ PP(int reg;)								/* register to use */
 		if (skp->sk_def == ct_relmdef
 			&& !(mdeferflag && Jflag && bop && YMASKAND(ltp)))
 			continue;			/* -@mdefer: the mask after the address */
+		if (skp->sk_def == ct_asgmdefb
+			&& !(mdefbflag && mdeferflag && rtp != NULL && YMASKAND(rtp)
+				 && BASETYPE(ltp->t_type) == CHAR))
+			continue;			/* -@mdefb: the byte store, value wanted */
 		if (skp->sk_def == ct_asgmdef
 			&& !(mdeferflag && rtp != NULL && YMASKAND(rtp)
 				 && BASETYPE(ltp->t_type) == INT))

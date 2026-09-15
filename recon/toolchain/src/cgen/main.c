@@ -218,6 +218,7 @@ short lmulidxflag; /* -@lmulidx: p[(LONG) i * k + d] clears d(An,Dn.l) */
 short relzasgflag; /* -@relzasg: a char assignment against zero is widened and compared */
 short subsymflag; /* -@subsym: ct_bopsym for a long subtract too */
 short globsclflag; /* -@globscl: -@globadd for a pointer-arithmetic scaled subscript, with or without a member offset */
+short mdefbflag; /* -@mdefb: -@mdefer's store row for a byte destination too */
 short mdeferflag; /* -@mdefer: -@ymdefer's deferred mask in an in-place compare and a store through a pointer */
 short globzflag; /* -@globz: -@globadd with no constant -- *(p + i), p a char pointer in memory of its own */
 short asgindflag; /* -@asgind: a value read through a computed address is loaded before it is stored */
@@ -355,6 +356,7 @@ static struct namedflag {
 	{ "globadd", &globaddflag },
 	{ "globz", &globzflag },
 	{ "mdefer", &mdeferflag },
+	{ "mdefb", &mdefbflag },
 	{ "asgind", &asgindflag },
 	{ "globscl", &globsclflag },
 	{ "subsym", &subsymflag },

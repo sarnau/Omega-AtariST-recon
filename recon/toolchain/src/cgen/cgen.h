@@ -284,6 +284,7 @@ extern short globptrflag; /* -@globptr */
 extern short scrcnstflag; /* -@scrcnst */
 extern short globaddflag; /* -@globadd */
 extern short globzflag; /* -@globz */
+extern short mdefbflag; /* -@mdefb */
 extern short mdeferflag; /* -@mdefer */
 extern short asgindflag; /* -@asgind */
 extern short globsclflag; /* -@globscl */
@@ -532,6 +533,7 @@ extern const char *const ct_bopscrl; /* the -P promoted arithmetic operand */
 extern const char *const ct_asgthru;
 extern const char *const ct_relmdef; /* -@mdefer */
 extern const char *const ct_asgmdef; /* -@mdefer */
+extern const char *const ct_asgmdefb; /* -@mdefb */
 extern const char *const ct_asgind; /* -@asgind: ctasg17 */
 extern const char *const ct_asgmem; /* the plain memory-to-memory assign */
 extern const char *const ct_asgptr;
