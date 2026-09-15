@@ -813,6 +813,29 @@ static char const ctasg23b[] = {
 const char *const ct_asgcallc = ctasg23b;
 
 /*
+ * -@asguext: an unsigned word stored into an indexed long element.  ctasg05v
+ * widens the value before the destination's index is compiled; the original
+ * computes the word, then the index and the array's lea, and masks last --
+ * move.w -4(a6),d0 / addq.w #2,d0 / move.w _curgrp,d1 / muls.w #388,d1 /
+ * lea _toffset,a0 / and.l #65535,d0 / move.l d0,0(a0,d1.w) at 0x16160 and
+ * 0x165aa, the only two word-to-long indexed stores in the image.
+ */
+static char const ctasg23u[] = {
+	RIGHT, 0,
+	LEFT, S_INDR | S_NEXT,
+	EXRL,
+	OP, TLEFT, ' ', CR, ',', LADDR, '\n',
+	0,
+	0,
+	0,
+	0,
+	0,
+	0							/* distinct body: the linker must not merge */
+};
+
+const char *const ct_asguext = ctasg23u;
+
+/*
  * -R: the same skeleton for a plain pointer destination.  ctasg06 below saves
  * the destination address on the stack across the right operand's code and
  * pops it back into an address register; OMEGA.PRG has no movea.l (sp)+,An at
@@ -920,6 +943,7 @@ static struct skeleton const fe_assign[] = {
 	{ SU_EASY | T_CHAR | T_INDR, SU_EASY | T_CHAR | T_INDR, ctasg20 },
 	{ SU_EASY | T_INT | T_INDR, SU_EASY | T_INT | T_INDR, ctasg20 },
 	{ SU_EASY | T_LONG | T_INDR, SU_EASY | T_LONG | T_INDR, ctasg20 },
+	{ SU_EASY | T_LONG | T_INDR, SU_EASY | T_ANY, ctasg23u },
 	{ SU_EASY | T_ANY | T_INDR, SU_EASY | T_ANY, ctasg05v },
 	{ SU_EASY | T_ANY | T_INDR, SU_EASY | T_LONG, ctasg05v },
 	{ SU_EASY | T_LONG | T_INDR, SU_EASY | T_ANY, ctasg05v },

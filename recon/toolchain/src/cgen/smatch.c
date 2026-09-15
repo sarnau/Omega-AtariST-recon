@@ -609,6 +609,7 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 				if (skp->sk_def == ct_asgidx || skp->sk_def == ct_asgstor
 					|| skp->sk_def == ct_asgcalll
 					|| skp->sk_def == ct_asgcallc
+					|| skp->sk_def == ct_asguext
 					|| skp->sk_def == ct_bopidx
 					|| skp->sk_def == ct_bopscri
 					|| skp->sk_def == ct_bopscrx
@@ -1770,6 +1771,11 @@ PP(int reg;)								/* register to use */
 		if (skp->sk_def == ct_asgcalll
 			&& !(idxlongflag && pflag && idxframe(ltp)))
 			continue;			/* -@idxlong: the long-typed indexed store */
+		if (skp->sk_def == ct_asguext
+			&& !(asguextflag && pflag && idxframe(ltp)
+				 && LONGORPTR(ltp->t_type)
+				 && !LONGORPTR(rtp->t_type) && UNSIGN(rtp->t_type)))
+			continue;			/* -@asguext: widen after the index */
 		if (skp->sk_def == ct_asgcallc
 			&& !(idxcharflag && pflag && idxframe(ltp)))
 			continue;			/* -@idxchar: the char-typed indexed store */

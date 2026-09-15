@@ -559,6 +559,8 @@ extern short idxlongflag; /* -@idxlong: a long value stored into an indexed word
 extern const char *const ct_asgcalll; /* the -@idxlong long-typed indexed store */
 extern short idxcharflag; /* -@idxchar: a hard value stored into an indexed char */
 extern const char *const ct_asgcallc; /* the -@idxchar char-typed indexed store */
+extern const char *const ct_asguext; /* the -@asguext widening indexed store */
+extern short asguextflag; /* -@asguext */
 extern short helpvhflag; /* -@helpvh: the helper's hard word right operand first */
 extern const char *const ct_relvh; /* the -@relvh relational row */
 extern const char *const ct_relnr; /* the -@relnr relational reorder */

@@ -742,7 +742,7 @@ GRP26 = $(BUILD)/ifnot.o $(BUILD)/ifops.o $(BUILD)/shlddwn.o $(BUILD)/ifrange.o 
         $(BUILD)/repops.o \
         $(BUILD)/ifobstr.o \
         $(BUILD)/ifobj.o $(BUILD)/simthen.o $(BUILD)/fireops.o $(BUILD)/branch.o \
-        $(BUILD)/tlib.o $(BUILD)/tlbread.o $(BUILD)/trender.o $(BUILD)/tplane.o $(BUILD)/tdraw.o $(BUILD)/tblit.o $(BUILD)/trect.o $(BUILD)/tfill.o $(BUILD)/tmouse.o $(BUILD)/posset.o $(BUILD)/operand.o $(BUILD)/usefuel.o $(BUILD)/cansee.o $(BUILD)/oprot.o $(BUILD)/doscan.o $(BUILD)/dofire.o
+        $(BUILD)/tlib.o $(BUILD)/thuffrd.o $(BUILD)/tlbread.o $(BUILD)/trender.o $(BUILD)/tplane.o $(BUILD)/tdraw.o $(BUILD)/tblit.o $(BUILD)/trect.o $(BUILD)/tfill.o $(BUILD)/tmouse.o $(BUILD)/posset.o $(BUILD)/operand.o $(BUILD)/usefuel.o $(BUILD)/cansee.o $(BUILD)/oprot.o $(BUILD)/doscan.o $(BUILD)/dofire.o
 
 GRP25 = $(BUILD)/mnuqry.o $(BUILD)/mainmnu.o $(BUILD)/sndfx.o \
         $(BUILD)/prncovr.o
@@ -1626,6 +1626,16 @@ $(BUILD)/tmouse.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 # Its .data matches the image only at 0x32b06, which puts the mask tables tblit.c
 # and tdraw.c use in this file.
 $(BUILD)/tlib.o:    CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -U -K -@bopindl -@idx2d -@memval
+
+# thuffrd.c 0x1600a: Tconvgrp (hand each tile body to tlib.c's empty Tconv hook)
+# and Thuffrd, the Huffman library loader.  DEAD IN PRACTICE, now from three
+# directions: its database is never allocated (tlib.c), none of the 19 shipped
+# .TLB files is compressed, and there is no table.dec in the tree.
+# NEW FLAG -@asguext: an unsigned word stored into an indexed long element is
+# masked after the index, not before -- occurs twice in the image, here and TLoad.
+$(BUILD)/thuffrd.o: CP := -S
+$(BUILD)/thuffrd.o: ASFLAGS := -j -k -q -r $(AS_M) -g -c
+$(BUILD)/thuffrd.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -Y -@idxreg -@right -U -@idx2d -3 -P -@asguext
 
 # Tlbread 0x1628e: TLoad's per-file callback, which reads a .TLB.  The format was
 # checked against CREDITS.TLB from the game disk: 'TLBR', the file length, a tile

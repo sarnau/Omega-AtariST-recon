@@ -126,6 +126,7 @@ short asgnarflag; /* -@asgnar: a register stored narrower is loaded first */
 short callsplflag; /* -@callspl: an assignment off a call is not split */
 short idxlongflag; /* -@idxlong: a long value stored into an indexed word */
 short idxcharflag; /* -@idxchar: a hard value stored into an indexed char */
+short asguextflag; /* -@asguext: an unsigned word stored into an indexed long widens last */
 short helpvhflag; /* -@helpvh: the helper's hard word right operand first */
 short usizeofflag; /* -@usizeof */
 short relextflag; /* -@relext: a promoted computed char compared with cmpi under -K */
@@ -216,6 +217,7 @@ static struct namedflag {
 	{ "helpvh", &helpvhflag },
 	{ "idxlong", &idxlongflag },
 	{ "idxchar", &idxcharflag },
+	{ "asguext", &asguextflag },
 	{ "adoptld", &adoptldflag },
 	{ "ldzmov", &ldzmovflag },
 	{ "asgcc", &asgccflag },
