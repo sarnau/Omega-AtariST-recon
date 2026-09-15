@@ -193,8 +193,10 @@ short bopautoflag; /* -@bopauto: ct_bopsym for a frame object's address too */
 short bopaddcflag; /* -@bopaddc: ctbop06w's body for a left operand that is addressable plus a constant */
 short adrleftflag; /* -@adrleft: a static array's base as the left operand of an address add takes the accumulator */
 short scrcnstflag; /* -@scrcnst: the word-to-long scratch row declines a constant right operand */
+short andnegflag; /* -@andneg: &= on a char keeps a constant below -128 unmasked (andi.b #-129 is ff7f) */
 short subsymflag; /* -@subsym: ct_bopsym for a long subtract too */
 short globaddflag; /* -@globadd: a pointer variable that lives in memory of its own is not an indexed base */
+short leftshflag; /* -@leftsh: -@leftmd for a call-free shift or and */
 short leftmdflag; /* -@leftmd: -q leaves a constant left operand first against a call-free multiply or divide */
 short divexlflag; /* -@divexl: a word divide by a computed operand widens the left operand after the right */
 short eqopadrflag; /* -@eqopadr: an op= through a pointer keeps an addressable right operand in place */
@@ -277,6 +279,7 @@ static struct namedflag {
 	{ "bopnrv", &bopnrvflag },
 	{ "adrnr", &adrnrflag },
 	{ "adrmem", &adrmemflag },
+	{ "andneg", &andnegflag },
 	{ "asgadd", &asgaddflag },
 	{ "relltoi", &relltoiflag },
 	{ "memneg", &memnegflag },
@@ -306,6 +309,7 @@ static struct namedflag {
 	{ "bopauto", &bopautoflag },
 	{ "bopaddc", &bopaddcflag },
 	{ "leftmd", &leftmdflag },
+	{ "leftsh", &leftshflag },
 	{ "scrcnst", &scrcnstflag },
 	{ "globadd", &globaddflag },
 	{ "subsym", &subsymflag },

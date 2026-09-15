@@ -546,7 +546,7 @@ PP(struct tnode **tpp;)
 				{
 					warning("value assigned to char truncated");
 					rtp->t_value = tmp & 0xff;
-				} else if (tmp < -128)
+				} else if (tmp < -128 && !(andnegflag && tp->t_op == EQAND))
 				{
 					warning("value assigned to char truncated");
 					rtp->t_value = (char) (tmp & 0xff);

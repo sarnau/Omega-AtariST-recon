@@ -1858,11 +1858,15 @@ PP(int reg;)								/* register to use */
 				   sub d1,d0, the editor's tab stop, at 0x10a2c, 0x11590,
 				   0x11956 and 0x12a70.  With a call inside, the right is
 				   first: 0xe5a8. */
-				&& !(leftmdflag && bop
+				/* -@leftsh: the same for a shift or an and -- dlgbtn's
+				   4000 + (c2 >> 1) and 9 | di_color & 0xf0 at 0xc624, 0xc6b2 */
+				&& !((leftmdflag || leftshflag) && bop
 					 && (ltp->t_op == CINT || ltp->t_op == CLONG)
 					 && !LONGORPTR(rtp->t_type)
-					 && (rtp->t_op == MULT || rtp->t_op == DIV
-						 || rtp->t_op == MOD)
+					 && ((leftmdflag && (rtp->t_op == MULT || rtp->t_op == DIV
+						 || rtp->t_op == MOD))
+						 || (leftshflag && (rtp->t_op == RSH
+							|| rtp->t_op == LSH || rtp->t_op == AND)))
 					 && !hascall(rtp))
 				&& ((ltp->t_op == CINT || ltp->t_op == CLONG)
 				|| (rightflag && ADDRESSABLE(ltp) && !ADDRESSABLE(rtp)

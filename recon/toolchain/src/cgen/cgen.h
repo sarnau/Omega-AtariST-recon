@@ -275,12 +275,14 @@ extern short idxcallflag; /* -@idxcall */
 extern short globptrflag; /* -@globptr */
 extern short scrcnstflag; /* -@scrcnst */
 extern short globaddflag; /* -@globadd */
+extern short andnegflag; /* -@andneg */
 extern short subsymflag; /* -@subsym */
 extern short globidxflag; /* -@globidx */
 extern short mulglobflag; /* -@mulglob */
 extern short bopautoflag; /* -@bopauto */
 extern short adrleftflag; /* -@adrleft */
 extern short leftmdflag; /* -@leftmd */
+extern short leftshflag; /* -@leftsh */
 extern short eqopadrflag; /* -@eqopadr */
 extern short divexlflag; /* -@divexl */
 extern short ptrbaseflag; /* -@ptrbase: a pointer variable is as good an indexed base as an array's address */
