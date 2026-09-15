@@ -742,7 +742,7 @@ GRP26 = $(BUILD)/ifnot.o $(BUILD)/ifops.o $(BUILD)/shlddwn.o $(BUILD)/ifrange.o 
         $(BUILD)/repops.o \
         $(BUILD)/ifobstr.o \
         $(BUILD)/ifobj.o $(BUILD)/simthen.o $(BUILD)/fireops.o $(BUILD)/branch.o \
-        $(BUILD)/dlgbtn.o $(BUILD)/dlgradio.o $(BUILD)/dlglist.o $(BUILD)/dupmode.o $(BUILD)/dupgo.o $(BUILD)/dupscr.o $(BUILD)/butpanl.o $(BUILD)/srchdlg.o $(BUILD)/edsrdlg.o $(BUILD)/edtloop.o $(BUILD)/editscr.o $(BUILD)/edinsdel.o $(BUILD)/edsel.o $(BUILD)/eddisp.o $(BUILD)/edmarks.o $(BUILD)/edshow.o $(BUILD)/edarea.o $(BUILD)/eddrwln.o $(BUILD)/edwin.o $(BUILD)/edcursor.o $(BUILD)/edbswap.o $(BUILD)/logdlg.o $(BUILD)/iddisk.o $(BUILD)/imprint.o $(BUILD)/scanner.o $(BUILD)/retscan.o $(BUILD)/idinfo.o $(BUILD)/login.o $(BUILD)/fsinit.o $(BUILD)/fspane.o $(BUILD)/catclik.o $(BUILD)/fsdisk.o $(BUILD)/tnkpane.o $(BUILD)/fsstep.o $(BUILD)/filesel.o $(BUILD)/savechg.o $(BUILD)/kbwait.o $(BUILD)/rand.o $(BUILD)/txtprnt.o $(BUILD)/prntat.o $(BUILD)/sndidle.o $(BUILD)/tlib.o $(BUILD)/thuffrd.o $(BUILD)/tlbread.o $(BUILD)/tload.o $(BUILD)/tsave.o $(BUILD)/trender.o $(BUILD)/tplane.o $(BUILD)/tdraw.o $(BUILD)/tblit.o $(BUILD)/trect.o $(BUILD)/tfill.o $(BUILD)/tmouse.o $(BUILD)/posset.o $(BUILD)/operand.o $(BUILD)/usefuel.o $(BUILD)/cansee.o $(BUILD)/oprot.o $(BUILD)/doscan.o $(BUILD)/dofire.o
+        $(BUILD)/numedit.o $(BUILD)/varproc.o $(BUILD)/dlgproc.o $(BUILD)/dlgbtn.o $(BUILD)/dlgradio.o $(BUILD)/dlglist.o $(BUILD)/dlgpoll.o $(BUILD)/dupmode.o $(BUILD)/dupgo.o $(BUILD)/dupscr.o $(BUILD)/butpanl.o $(BUILD)/srchdlg.o $(BUILD)/edsrdlg.o $(BUILD)/edtloop.o $(BUILD)/editscr.o $(BUILD)/edinsdel.o $(BUILD)/edsel.o $(BUILD)/eddisp.o $(BUILD)/edmarks.o $(BUILD)/edshow.o $(BUILD)/edarea.o $(BUILD)/eddrwln.o $(BUILD)/edwin.o $(BUILD)/edcursor.o $(BUILD)/edbswap.o $(BUILD)/logdlg.o $(BUILD)/iddisk.o $(BUILD)/imprint.o $(BUILD)/scanner.o $(BUILD)/retscan.o $(BUILD)/idinfo.o $(BUILD)/login.o $(BUILD)/fsinit.o $(BUILD)/fspane.o $(BUILD)/catclik.o $(BUILD)/fsdisk.o $(BUILD)/tnkpane.o $(BUILD)/fsstep.o $(BUILD)/filesel.o $(BUILD)/savechg.o $(BUILD)/kbwait.o $(BUILD)/rand.o $(BUILD)/txtprnt.o $(BUILD)/prntat.o $(BUILD)/sndidle.o $(BUILD)/tlib.o $(BUILD)/thuffrd.o $(BUILD)/tlbread.o $(BUILD)/tload.o $(BUILD)/tsave.o $(BUILD)/trender.o $(BUILD)/tplane.o $(BUILD)/tdraw.o $(BUILD)/tblit.o $(BUILD)/trect.o $(BUILD)/tfill.o $(BUILD)/tmouse.o $(BUILD)/posset.o $(BUILD)/operand.o $(BUILD)/usefuel.o $(BUILD)/cansee.o $(BUILD)/oprot.o $(BUILD)/doscan.o $(BUILD)/dofire.o
 
 GRP25 = $(BUILD)/mnuqry.o $(BUILD)/mainmnu.o $(BUILD)/sndfx.o \
         $(BUILD)/prncovr.o
@@ -1628,6 +1628,21 @@ $(BUILD)/edarea.o:  CP := -j -c -B
 $(BUILD)/edarea.o:  ASFLAGS := -j -k -q -r $(AS_M) -g -D -x
 $(BUILD)/edarea.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -Q -W -J
 
+# numedit.c 0xb974 and varproc.c 0xbb34: typing a number into a field, and the
+# simulator's register page.  A flag conflict (-W) proves a file boundary at
+# 0xbb34.  c068 -L now keeps a -B searched table among the literals too.
+$(BUILD)/numedit.o: CP := -c -B -L
+$(BUILD)/numedit.o: ASFLAGS := -j -k -q -r $(AS_M) -g -D
+$(BUILD)/numedit.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -P
+$(BUILD)/varproc.o: CP := -j
+$(BUILD)/varproc.o: ASFLAGS := -j -k -q -r $(AS_M) -g -c
+$(BUILD)/varproc.o: CG := $(S) -p -v -i -b -k -y -z -h -C -B -E -F -G -H -S -O -R -I -@relzext -W -1
+
+# dlgproc.c 0xbfa6: dlgbox, dlgproc and the item-type table dlgtype.
+$(BUILD)/dlgproc.o: CP := -c -T
+$(BUILD)/dlgproc.o: ASFLAGS := -j -k -q -r $(AS_M) -g -D
+$(BUILD)/dlgproc.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -Q -W -7 -U -@leftsh -@andneg -@eqopnr
+
 # dlgbtn.c 0xc48a: the push button and radio group item procedures.  The new
 # -@leftsh extends -@leftmd to a call-free shift or and on the right.
 $(BUILD)/dlgbtn.o:  CP := -T -j
@@ -1646,6 +1661,12 @@ $(BUILD)/dlgradio.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S 
 $(BUILD)/dlglist.o: CP := -j -T -L
 $(BUILD)/dlglist.o: ASFLAGS := -j -k -q -r $(AS_M) -g -x -D
 $(BUILD)/dlglist.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -Q -@bconst -7 -@ccbconst -U -M -@eqopnr
+
+# dlgpoll.c 0xd5aa: one pass of the dialog loop, dlgend, DLItem, dlgeach, DLGet.
+# The new -@globscl adds a pointer global and a scaled subscript in a data
+# register instead of indexing through it.
+$(BUILD)/dlgpoll.o: ASFLAGS := -j -k -q -r $(AS_M) -g -c
+$(BUILD)/dlgpoll.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -4 -@globscl -@andneg
 
 # dupmode.c 0xd9f6 and dupgo.c 0xdde4: the disk Duplicator's buttons and its
 # copy step.  Probably one file with dupscr.c's first function; see dupmode.c.

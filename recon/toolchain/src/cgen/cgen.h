@@ -275,6 +275,7 @@ extern short idxcallflag; /* -@idxcall */
 extern short globptrflag; /* -@globptr */
 extern short scrcnstflag; /* -@scrcnst */
 extern short globaddflag; /* -@globadd */
+extern short globsclflag; /* -@globscl */
 extern short andnegflag; /* -@andneg */
 extern short subsymflag; /* -@subsym */
 extern short globidxflag; /* -@globidx */

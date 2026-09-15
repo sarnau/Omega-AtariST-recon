@@ -390,14 +390,31 @@ PP(struct swtch *sp;)						/* switch table pointer */
 			oprintf("\tmove #%d,R1\n", ncases * 2);
 			oprintf("\tmove.l #_%.*s,R8\n", SSIZE, swfunc);
 			oprintf("\tjsr switch\n\tjmp (R8)\n");
-			outdata();
+			/*
+			 * -L applies to the searched table too: at 0xbb1c numedit's
+			 * "%d%( %)" (0x31f60), created before the switch, stands
+			 * ahead of the table (0x31f68) in the image.
+			 */
+			if (swstrflag)
+			{
+				SAVESTATE(savep, sfil, sbol);
+			} else
+			{
+				outdata();
+			}
 			OUTLAB(tlab);
 			for (s = sp, i = ncases; --i >= 0; s++)
 				oprintf("\t.dc.w %d\n", s->sw_value);
 			for (s = sp, i = ncases; --i >= 0; s++)
 				oprintf("\t.dc.w L%d-_%.*s\n", s->sw_label, SSIZE, swfunc);
 			oprintf("\t.dc.w L%d-_%.*s\n", deflab, SSIZE, swfunc);
-			OUTTEXT();
+			if (swstrflag)
+			{
+				RESTORSTATE(savep, sbol);
+			} else
+			{
+				OUTTEXT();
+			}
 			return;
 		}
 		tlab = nextlabel++;

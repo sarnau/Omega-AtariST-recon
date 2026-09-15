@@ -196,6 +196,7 @@ short adrleftflag; /* -@adrleft: a static array's base as the left operand of an
 short scrcnstflag; /* -@scrcnst: the word-to-long scratch row declines a constant right operand */
 short andnegflag; /* -@andneg: &= on a char keeps a constant below -128 unmasked (andi.b #-129 is ff7f) */
 short subsymflag; /* -@subsym: ct_bopsym for a long subtract too */
+short globsclflag; /* -@globscl: -@globadd for a pointer-arithmetic scaled subscript, with or without a member offset */
 short globaddflag; /* -@globadd: a pointer variable that lives in memory of its own is not an indexed base */
 short leftshflag; /* -@leftsh: -@leftmd for a call-free shift or and */
 short leftmdflag; /* -@leftmd: -q leaves a constant left operand first against a call-free multiply or divide */
@@ -314,6 +315,7 @@ static struct namedflag {
 	{ "leftsh", &leftshflag },
 	{ "scrcnst", &scrcnstflag },
 	{ "globadd", &globaddflag },
+	{ "globscl", &globsclflag },
 	{ "subsym", &subsymflag },
 	{ "adrleft", &adrleftflag },
 	{ "eqopadr", &eqopadrflag },

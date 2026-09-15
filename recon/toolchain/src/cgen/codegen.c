@@ -413,6 +413,38 @@ PP(int reg;)								/* register to load */
 						&& ltp->t_left->t_sc != REGOFF
 						&& LONGORPTR(ltp->t_left->t_type)
 						&& ISINTIDX(ltp->t_right));
+			/*
+			 * -@globscl: -@globadd for a scaled subscript.  A typed pointer
+			 * that lives in memory of its own, subscripted by a word, is
+			 * added up in a data register and moved to a0 whether or not a
+			 * member offset follows -- dlgbase[i].di_proc at 0xd8e8 is
+			 * move.l _dlgbase,d0 / move.w i,d1 / asl.w #5,d1 / ext.l d1 /
+			 * add.l d1,d0 / movea.l d0,a0 / movea.l (a0),a0, and .di_flag
+			 * at 0xd96a is the same add then move.b 28(a0),d0.  Left alone
+			 * the arms below index with the pointer as a long index
+			 * register, d(An,A1.l), a form that is nowhere in the image.
+			 * Only a scale the compiler made for the pointer arithmetic,
+			 * which canon retypes to the pointer: *(UWORD *)(butdata +
+			 * i * 4) has its multiply written out, still typed int, and
+			 * the original indexes it (butpick.c, butenter.c).
+			 */
+			if (globsclflag && !globkeep && rtp->t_op == CINT
+				&& ltp->t_op == ADD
+				&& ltp->t_left->t_op == SYMBOL
+				&& ltp->t_left->t_sc != REGOFF
+				&& ltp->t_left->t_sc != REGISTER
+				&& ISPOINTER(ltp->t_left->t_type)
+				&& ISPOINTER(ltp->t_right->t_type)
+				&& (ISWORDSHFT(ltp->t_right) || ISWORDMULT(ltp->t_right)))
+				globkeep = 1;
+			if (globsclflag && rtp->t_op != CINT
+				&& ltp->t_op == SYMBOL
+				&& ltp->t_sc != REGOFF
+				&& ltp->t_sc != REGISTER
+				&& ISPOINTER(ltp->t_type)
+				&& ISPOINTER(rtp->t_type)
+				&& (ISWORDSHFT(rtp) || ISWORDMULT(rtp)))
+				keepadd = 1;
 			if (globkeep)
 				off = rtp->t_value;
 			if (keepadd || globkeep || (rtp->t_op == CINT && ((off = rtp->t_value) < -128 || off > 127
