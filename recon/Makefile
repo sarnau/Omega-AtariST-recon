@@ -742,7 +742,7 @@ GRP26 = $(BUILD)/ifnot.o $(BUILD)/ifops.o $(BUILD)/shlddwn.o $(BUILD)/ifrange.o 
         $(BUILD)/repops.o \
         $(BUILD)/ifobstr.o \
         $(BUILD)/ifobj.o $(BUILD)/simthen.o $(BUILD)/fireops.o $(BUILD)/branch.o \
-        $(BUILD)/cansee.o $(BUILD)/oprot.o
+        $(BUILD)/cansee.o $(BUILD)/oprot.o $(BUILD)/dofire.o
 
 GRP25 = $(BUILD)/mnuqry.o $(BUILD)/mainmnu.o $(BUILD)/sndfx.o \
         $(BUILD)/prncovr.o
@@ -1604,6 +1604,19 @@ $(BUILD)/cansee.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 # Undecidable from the bytes and recorded as such: the guard gives the same 252
 # bytes written positively or as tnkmove.c's early-return form.
 $(BUILD)/oprot.o:   CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -@leaidx -@memarra
+
+# dofire 0x19484: put a round on a square.  Its seven callers are the seven FIRE
+# statements in fireops.c.  THE WALK IS FOUR SQUARES WHATEVER THE TARGET: it
+# steps at most four times along the line and fires wherever it has got to, so
+# a FIRE at a square ten away lands four along -- the weapon range the WITHIN
+# and BEYOND opcodes test against 4, enforced by the walk rather than a refusal.
+# as68 -c keeps the switch dispatch's bra.w long; -m matters for a beq.w whose
+# displacement is exactly -128.
+# NEW FLAG -@relext: a computed char re-promoted as a relational's left operand
+# renders through ctbop02 as ext.w then cmp; -K covers only the int row and the
+# original has cmpi.  Forced onto every module, 0 of 298 objects change.
+$(BUILD)/dofire.o:  ASFLAGS := -j -k -q -r $(AS_M) -g -c
+$(BUILD)/dofire.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@leaidx -@idx2d -K -@relext
 
 # Opcode slots 88 and 62, CLEAR and COPY COMMLINK DATA -- the other half of
 # committed comlink.c's subsystem, 8K away.  The mailbox is tr_reg[29..39] plus

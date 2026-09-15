@@ -545,6 +545,8 @@ extern const char *const ct_relnr; /* the -@relnr relational reorder */
 extern const char *const ct_relcnr; /* -@relnr's char twin */
 extern const char *const ct_relld; /* -@relld: the memory right operand is loaded */
 extern short usizeofflag; /* -@usizeof */
+extern short relextflag; /* -@relext */
+extern const char *const ct_relext; /* -@relext: ctbop02 under -K */
 extern short relcidxflag; /* -@relcidx */
 extern short idx2dldflag; /* -@idx2dld: a 2-D subscript's row address is not an index base */
 extern short idxregflag; /* -@idxreg: an indexed base costs no data register */

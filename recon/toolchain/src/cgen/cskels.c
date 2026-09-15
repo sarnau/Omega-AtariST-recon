@@ -970,6 +970,20 @@ static char const ctbop01[] = {
 const char *const ct_addzchr = ctbop00;
 const char *const ct_addzero = ctbop01;
 
+/*
+ * -@relext: ctbop02 under -K.  A computed char value -- an int assignment
+ * whose source is a char, re-promoted as the relational's left operand --
+ * is widened and then compared with cmpi, the same encoding ct_relimm gives
+ * a computed int.  dofire 0x19624, and 0x2d4ba.
+ */
+static char const ctbop02k[] = {
+	LEFT, 0,
+	EXLR,
+	'c', 'm', 'p', 'i', TRIGHT, ' ', RADDR, ',', CR, '\n',
+	0
+};
+const char *const ct_relext = ctbop02k;
+
 static char const ctbop02[] = {
 	LEFT, 0,
 	EXLR,
@@ -3699,6 +3713,7 @@ static struct skeleton const fc_rel[] = {
 	{ SU_ANY | T_LONG, SU_ADDR | T_LONG, ctbop06y },
 	{ SU_ANY | T_LONG, SU_ADDR | T_LONG, ctbop05 },
 	{ SU_ANY | T_LONG, SU_CONST | T_INT, ctbop05 },
+	{ SU_ANY | T_CHAR, SU_ADDR | T_INT, ctbop02k },
 	{ SU_ANY | T_CHAR, SU_ADDR | T_INT, ctbop02 },
 	{ SU_ANY | T_LONG, SU_ADDR | T_UNSN, ct66p },
 	{ SU_ANY | T_LONG, SU_ADDR | T_INT, ctrel05 },

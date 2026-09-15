@@ -126,6 +126,7 @@ short idxlongflag; /* -@idxlong: a long value stored into an indexed word */
 short idxcharflag; /* -@idxchar: a hard value stored into an indexed char */
 short helpvhflag; /* -@helpvh: the helper's hard word right operand first */
 short usizeofflag; /* -@usizeof */
+short relextflag; /* -@relext: a promoted computed char compared with cmpi under -K */
 short relcidxflag; /* -@relcidx */
 short idx2dldflag; /* -@idx2dld */
 short idx2dldflag; /* -@idx2dld */
@@ -211,6 +212,7 @@ static struct namedflag {
 	{ "idx2dld", &idx2dldflag },
 	{ "relcidx", &relcidxflag },
 	{ "usizeof", &usizeofflag },
+	{ "relext", &relextflag },
 	{ "idx2dld", &idx2dldflag },
 	{ "idxstore", &idxstoreflag },
 	{ "memarr", &memarrflag },

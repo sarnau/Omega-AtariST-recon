@@ -1428,6 +1428,10 @@ PP(int reg;)								/* register to use */
 		 * 0x1f134, plain literals against cmpi at 0x1f06c, 0x1f0ac and
 		 * 0x1f222.
 		 */
+		if (skp->sk_def == ct_relext
+			&& !(relextflag && Kflag && bop && RELOP(op)
+				 && (rtp->t_op == CINT || rtp->t_op == CLONG)))
+			continue;			/* -@relext: a promoted computed char */
 		if (skp->sk_def == ct_relimm
 			&& !(Kflag && bop && RELOP(op)
 				 && (rtp->t_op == CINT || rtp->t_op == CLONG)
