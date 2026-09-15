@@ -742,7 +742,7 @@ GRP26 = $(BUILD)/ifnot.o $(BUILD)/ifops.o $(BUILD)/shlddwn.o $(BUILD)/ifrange.o 
         $(BUILD)/repops.o \
         $(BUILD)/ifobstr.o \
         $(BUILD)/ifobj.o $(BUILD)/simthen.o $(BUILD)/fireops.o $(BUILD)/branch.o \
-        $(BUILD)/tlib.o $(BUILD)/thuffrd.o $(BUILD)/tlbread.o $(BUILD)/tsave.o $(BUILD)/trender.o $(BUILD)/tplane.o $(BUILD)/tdraw.o $(BUILD)/tblit.o $(BUILD)/trect.o $(BUILD)/tfill.o $(BUILD)/tmouse.o $(BUILD)/posset.o $(BUILD)/operand.o $(BUILD)/usefuel.o $(BUILD)/cansee.o $(BUILD)/oprot.o $(BUILD)/doscan.o $(BUILD)/dofire.o
+        $(BUILD)/tlib.o $(BUILD)/thuffrd.o $(BUILD)/tlbread.o $(BUILD)/tload.o $(BUILD)/tsave.o $(BUILD)/trender.o $(BUILD)/tplane.o $(BUILD)/tdraw.o $(BUILD)/tblit.o $(BUILD)/trect.o $(BUILD)/tfill.o $(BUILD)/tmouse.o $(BUILD)/posset.o $(BUILD)/operand.o $(BUILD)/usefuel.o $(BUILD)/cansee.o $(BUILD)/oprot.o $(BUILD)/doscan.o $(BUILD)/dofire.o
 
 GRP25 = $(BUILD)/mnuqry.o $(BUILD)/mainmnu.o $(BUILD)/sndfx.o \
         $(BUILD)/prncovr.o
@@ -1645,6 +1645,14 @@ $(BUILD)/thuffrd.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 # committed module, the corpus and COMMAND.PRG rebuild identically.
 $(BUILD)/tlbread.o: CP := -c -S
 $(BUILD)/tlbread.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@idxstore -@idxtst -1 -U -@idx2d -@bopindl -@eqscrl -3
+
+# tload.c 0x164e2: TLoad (32 callers) -- append .TLB, reserve the group, and read the
+# file through fileproc with Tlbread, or rebuild the offsets if already loaded.
+# A c168 fix, unconditional: under -R an assignment to an indexed member that is
+# itself a value built the destination address in the register holding that
+# value.  ctasg04i keeps the value in CR and the subscript in NR.  All 314 committed
+# objects compared byte for byte before and after: 0 differ.
+$(BUILD)/tload.o:   CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -@idx2d -U -3 -@scridx -@asguext
 
 # tsave.c 0x1663e: Twrite and TSave write a .TLB back out -- both DEAD, TSave has no
 # reference of any kind -- plus Tfree (35 callers), Tdrop and the dead Tcount.

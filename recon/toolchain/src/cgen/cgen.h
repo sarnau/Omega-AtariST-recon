@@ -482,6 +482,7 @@ extern const char *const ct_asgthru;
 extern const char *const ct_asgmem; /* the plain memory-to-memory assign */
 extern const char *const ct_asgptr;
 extern const char *const ct_asgcnst;
+extern const char *const ct_asgvidx; /* -R: n = t[i].m = x, value in CR, subscript in NR */
 extern const char *const ct_asgsrc;
 extern const char *const ct_clridx;
 extern const char *const ct_rellong;

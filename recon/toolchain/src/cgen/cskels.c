@@ -390,6 +390,23 @@ static char const ctasg04v[] = {
 
 const char *const ct_asgcnst = ctasg04v;
 
+/*
+ * -R, an indexed destination whose assignment is itself a value --
+ * n = t[g].m = x with x addressable.  ctasg04v loads the value into CR and
+ * then lets LEFT build the destination address in CR as well, so the value
+ * is gone before the store (wrong code, not a longer instruction).  The
+ * original loads the value into d0 and indexes with d1:
+ * move.w d0,8(a0,d1.w) / move.w d0,-198(a6) at 0x1659e (TLoad).
+ */
+static char const ctasg04i[] = {
+	MOV, TLEFT, ' ', RADDR, ',', CR, '\n',
+	LEFT, S_NEXT | S_INDR,
+	OP, TLEFT, ' ', CR, ',', LADDR, '\n',
+	0
+};
+
+const char *const ct_asgvidx = ctasg04i;
+
 static char const ctasg04[] = {
 	LEFT, S_INDR,
 	MOV, TRIGHT, ' ', RADDR, ',', CR, '\n',
@@ -439,6 +456,9 @@ static struct skeleton const fr_assign[] = {
 	{ SU_ADDR | T_LONG, SU_ANY | T_LONG, ctasg02 },
 	{ SU_ADDR | T_FLOAT, SU_ANY | T_FLOAT, ctasg02 },
 	{ SU_ANY | T_LONG | T_INDR, SU_ADDR | T_UNSN, ctasg03 },
+	{ SU_ANY | T_CHAR | T_INDR, SU_ADDR | T_INT, ctasg04i },
+	{ SU_ANY | T_INT | T_INDR, SU_ADDR | T_INT, ctasg04i },
+	{ SU_ANY | T_LONG | T_INDR, SU_ADDR | T_LONG, ctasg04i },
 	{ SU_ANY | T_CHAR | T_INDR, SU_ADDR | T_INT, ctasg04v },
 	{ SU_ANY | T_INT | T_INDR, SU_ADDR | T_INT, ctasg04v },
 	{ SU_ANY | T_LONG | T_INDR, SU_ADDR | T_LONG, ctasg04v },

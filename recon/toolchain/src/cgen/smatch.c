@@ -615,6 +615,7 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 					arc = reg;
 				arcount++;
 				if (skp->sk_def == ct_asgidx || skp->sk_def == ct_asgstor
+					|| skp->sk_def == ct_asgvidx
 					|| skp->sk_def == ct_asgcalll
 					|| skp->sk_def == ct_asgcallc
 					|| skp->sk_def == ct_asguext
@@ -1694,6 +1695,8 @@ PP(int reg;)								/* register to use */
 						   only to get a constant left operand out
 						   from in front of it: a left operand with
 						   code of its own still goes first */
+		if (skp->sk_def == ct_asgvidx && !(Rflag && pflag && idxframe(ltp)))
+			continue;			/* the value in CR, the subscript in NR */
 		if (skp->sk_def == ct_asgcnst && !Rflag)
 			continue;			/* the constant at the destination's width */
 		if (skp->sk_def == ct_asgptr && !Rflag)
