@@ -72,7 +72,18 @@ PP(struct tnode *tp;)
 		 *
 		 * The flag is a digit because c168's 52 letters are used up.
 		 */
-		if (oneflag && BASETYPE(tp->t_type) == CHAR)
+		/*
+		 * -@retcast: except a (BYTE) cast of a computed value.  In a BYTE
+		 * function such a cast says nothing, so it marks a WORD function
+		 * returning a char, where the widening is correct -- and vnoextw
+		 * over the whole tree would also drop the widenings inside it.
+		 * chkopd's return ((BYTE) (perrcod = err)) at 0x6df4 is move.b /
+		 * ext.w / move.w d0,_perrcod / ext.w.
+		 */
+		if (oneflag && BASETYPE(tp->t_type) == CHAR
+			&& !(retcastflag && tp->t_op == TOCHAR
+				 && tp->t_left->t_op != CINT
+				 && BASETYPE(tp->t_left->t_type) != CHAR))
 			vnoextw++;
 		outmovr(scodegen(canon(tp), FORREG, 0), 0, tp);
 		vnoextw = 0;

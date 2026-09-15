@@ -127,6 +127,10 @@ short xoropflag; /* -@xorop: eor's right operand takes no compiler temporary */
 short asgnarflag; /* -@asgnar: a register stored narrower is loaded first */
 short callsplflag; /* -@callspl: an assignment off a call is not split */
 short idxlongflag; /* -@idxlong: a long value stored into an indexed word */
+short retcastflag; /* -@retcast: -1 spares a (BYTE) cast of a computed value */
+short relcasgflag; /* -@relcasg: -K's cmpi spares a char assignment's value */
+short relpchrflag; /* -@relpchr: -E's promoted compare is for a char only */
+short asgvidxflag; /* -@asgvidx: a valued store into an indexed char */
 short idxcharflag; /* -@idxchar: a hard value stored into an indexed char */
 short asguextflag; /* -@asguext: an unsigned word stored into an indexed long widens last */
 short divadrflag; /* -@divadr: long divide, addressable right, left pushed first */
@@ -262,6 +266,10 @@ static struct namedflag {
 	{ "divadr", &divadrflag },
 	{ "idxlong", &idxlongflag },
 	{ "idxchar", &idxcharflag },
+	{ "asgvidx", &asgvidxflag },
+	{ "relpchr", &relpchrflag },
+	{ "relcasg", &relcasgflag },
+	{ "retcast", &retcastflag },
 	{ "asguext", &asguextflag },
 	{ "adoptld", &adoptldflag },
 	{ "ldzmov", &ldzmovflag },

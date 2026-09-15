@@ -448,6 +448,23 @@ static char const ctasg06[] = {
 	0
 };
 
+/*
+ * -@asgvidx: the same indexed char store where the assignment's value is
+ * wanted -- if ((varmap[idx] = numlbl++) >= 32) at 0x6c84 is move.b / addq.b
+ * / move.w idx,d1 / lea varmap,a0 / move.b d0,0(a0,d1.w) / ext.w d0.
+ * fr_assign has no indexed row for a value that needs a register, so the
+ * kit adds the address up and stores through (a0).  Distinct body so smatch
+ * can guard it.
+ */
+static char const ctasg23r[] = {
+	RIGHT, 0,
+	LEFT, S_INDR | S_NEXT,
+	OP, TLEFT, ' ', CR, ',', LADDR, '\n',
+	0, 0						/* distinct body: the linker must not merge */
+};
+
+const char *const ct_asgvidx2 = ctasg23r;
+
 static struct skeleton const fr_assign[] = {
 	{ SU_ADDR | T_LONG, SU_ADDR | T_UNSN, ctasg01 },
 	{ SU_ADDR | T_ANY, SU_ANY | T_ANY, ctasg02 },
@@ -467,6 +484,7 @@ static struct skeleton const fr_assign[] = {
 	{ SU_ANY | T_LONG | T_INDR, SU_ADDR | T_INT, ctasg04 },
 	{ SU_ANY | T_LONG | T_INDR, SU_ADDR | T_LONG, ctasg04 },
 	{ SU_ANY | T_FLOAT | T_INDR, SU_ADDR | T_FLOAT, ctasg04 },
+	{ SU_ANY | T_CHAR | T_INDR, SU_ANY | T_ANY, ctasg23r },	/* -@asgvidx */
 	{ SU_EASY | T_ANY | T_INDR, SU_EASY | T_ANY, ctasg05 },
 	{ SU_EASY | T_ANY | T_INDR, SU_EASY | T_LONG, ctasg05 },
 	{ SU_EASY | T_LONG | T_INDR, SU_EASY | T_LONG, ctasg05 },

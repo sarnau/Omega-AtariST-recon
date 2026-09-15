@@ -614,6 +614,11 @@ extern short callsplflag; /* -@asgcc: an assignment as a condition keeps FORCC *
 extern const char *const ct_ldzmov; /* the -@ldzmov zero load */
 extern short idxlongflag; /* -@idxlong: a long value stored into an indexed word */
 extern const char *const ct_asgcalll; /* the -@idxlong long-typed indexed store */
+extern short retcastflag; /* -@retcast */
+extern short relcasgflag; /* -@relcasg */
+extern short relpchrflag; /* -@relpchr */
+extern short asgvidxflag; /* -@asgvidx: a valued store into an indexed char */
+extern const char *const ct_asgvidx2; /* its body */
 extern short idxcharflag; /* -@idxchar: a hard value stored into an indexed char */
 extern const char *const ct_asgcallc; /* the -@idxchar char-typed indexed store */
 extern const char *const ct_asguext; /* the -@asguext widening indexed store */

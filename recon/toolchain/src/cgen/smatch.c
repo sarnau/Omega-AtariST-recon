@@ -648,6 +648,7 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 					|| skp->sk_def == ct_asgvidx
 					|| skp->sk_def == ct_asgcalll
 					|| skp->sk_def == ct_asgcallc
+					|| skp->sk_def == ct_asgvidx2
 					|| skp->sk_def == ct_asguext
 					|| skp->sk_def == ct_bopidx
 					|| skp->sk_def == ct_bopidxl
@@ -1840,7 +1841,16 @@ PP(int reg;)								/* register to use */
 			&& !(Kflag && bop && RELOP(op)
 				 && (rtp->t_op == CINT || rtp->t_op == CLONG)
 				 && !(usizeofflag && UNSIGN(rtp->t_type))
-				 && !(relmaskflag && YMASK(ltp))))
+				 && !(relmaskflag && YMASK(ltp))
+				 /*
+				  * -@relcasg: a char assignment's value, widened after
+				  * the store, is compared the way -E's promoted char
+				  * loads are -- with cmp.  if ((varmap[idx] = numlbl++)
+				  * >= 32) at 0x6c84 is move.b d0,0(a0,d1.w) / ext.w d0 /
+				  * cmp.w #32,d0.
+				  */
+				 && !(relcasgflag && ltp->t_op == ASSIGN
+					  && BASETYPE(ltp->t_left->t_type) == CHAR)))
 			continue;			/* only an immediate, and only a relational */
 		if (skp->sk_def == ct_rellidx
 			&& !(Iflag && idxtstflag && bop && RELOP(op)
@@ -1864,6 +1874,15 @@ PP(int reg;)								/* register to use */
 			continue;			/* a char against zero promotes too */
 		if (skp->sk_def == ct_relprom && !Eflag)
 			continue;			/* only the newer cluster promotes */
+		/*
+		 * -@relpchr: and it promotes a char only.  The T_INDR row is typed
+		 * T_ANY, so under -E an int through a pointer is loaded before it is
+		 * compared too; the original compares that in place --
+		 * cmpi.w #1,2(a0) for p[1] != 1 at 0x6eaa.
+		 */
+		if (skp->sk_def == ct_relprom && relpchrflag
+			&& BASETYPE(ltp->t_type) != CHAR)
+			continue;
 		if (skp->sk_def == ct_relmdef
 			&& !(mdeferflag && Jflag && bop && YMASKAND(ltp)))
 			continue;			/* -@mdefer: the mask after the address */
@@ -2242,6 +2261,9 @@ PP(int reg;)								/* register to use */
 				 && LONGORPTR(ltp->t_type)
 				 && !LONGORPTR(rtp->t_type) && UNSIGN(rtp->t_type)))
 			continue;			/* -@asguext: widen after the index */
+		if (skp->sk_def == ct_asgvidx2
+			&& !(asgvidxflag && pflag && idxframe(ltp)))
+			continue;			/* -@asgvidx: the valued indexed char store */
 		if (skp->sk_def == ct_asgcallc
 			&& !(idxcharflag && pflag && idxframe(ltp)))
 			continue;			/* -@idxchar: the char-typed indexed store */
