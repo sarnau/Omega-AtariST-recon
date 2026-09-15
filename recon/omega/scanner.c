@@ -1,11 +1,13 @@
 /*
  * SCANNER.C - the identification disk's retinal scanner animation, at
- * 0x13924..0x13cc2.
+ * 0x1378e..0x13cc2.
  *
- * Four link a6 frames and no tail gap, 926 bytes, and 48 bytes of .data at
+ * Five link a6 frames and no tail gap, 1332 bytes, and 48 bytes of .data at
  * 0x326de: " Scanning  ", " Verifying ", " Focusing  " and "    Off    ".
  * The data ends exactly where retscan.c's begins.
  *
+ *   0x1378e  scanlns  406  one focusing pass: dashes swept across the eye,
+ *                          row by row, alternating direction
  *   0x13924  scanat   418  one frame: the eye lit up to (y, x), cross hairs
  *   0x13ac6  scanvfy  276  sweep the cross hairs down, "Scanning", and back
  *                          up, "Verifying"; any key stops either sweep
@@ -17,12 +19,17 @@
  * cross hairs across a picture of an eye while the strip reads Focusing,
  * Scanning and Verifying, and a keypress skips straight to the end.
  *
- * NAMES.  All COINED from Ghidra leads and what the code does.  scanlns
- * 0x1378e, which draws the focusing passes, is PROVISIONAL.  retscan.c
+ * scanlns was registered here after the rest: its only three references in
+ * the whole image are scanner's three calls, which makes it this file's
+ * private helper, and the two concatenate byte-identically under this file's
+ * flags -- scanlns is indifferent to -W.  It has no .data, so the data layout
+ * cannot argue either way.
+ *
+ * NAMES.  All COINED from Ghidra leads and what the code does.  retscan.c
  * first declared scanner and idclear as scanseq and scanclr, and now
  * follows this file.
  *
- * BYTE-IDENTICAL: 926 bytes of text, 0 masked and 0 strong mismatches, and
+ * BYTE-IDENTICAL: 1332 bytes of text, 0 masked and 0 strong mismatches, and
  * 48 bytes of data identical to the image.  scanat, scanvfy, scanner and
  * the module each match once in the text; idclear alone, a 60-byte call
  * sequence, would match 65 addresses and need a pin.
@@ -44,10 +51,44 @@ EXTERN VOID ctrtext();			/* 0x23a5e */
 EXTERN VOID scrcopy();			/* 0x29e16 -- shown page to the other */
 EXTERN WORD kbchk();			/* 0x15732 */
 EXTERN VOID scrfull();			/* 0x2c38e -- clip to the whole screen */
-EXTERN VOID scanlns();			/* 0x1378e -- sweep scan lines over the image */
 EXTERN VOID abtwait();			/* 0x1575a -- swallow a pending stroke */
 EXTERN VOID Tclip();			/* 0x15f84 */
 EXTERN VOID Tnoclip();			/* 0x15fa4 */
+EXTERN VOID setclip();			/* 0x2c2ba */
+
+/* 0x1378e: one focusing pass -- scan lines swept over the eye, row by row */
+VOID scanlns(pass)
+WORD	pass;
+{
+	WORD	y;
+	WORD	x;
+	LONG	t;
+
+	setclip(0, 0, 0, 0);
+	for (y = 8068; y < 8091 && !kbchk(); y++) {
+		if (y & 1) {
+			for (x = 8008; x < 8051; x += 4) {
+				t = timrd() + 1;
+				Tdraw(8068, 8008, 1, pass);
+				setclip(y, x, y + 1, x + 4);
+				fillrec(y, x + 1, y + 1, x + 3, 1);
+				while (t > timrd())
+					;
+			}
+		} else {
+			for (x = 8047; x >= 8006; x -= 4) {
+				t = timrd() + 1;
+				Tdraw(8068, 8008, 1, pass);
+				setclip(y, x, y + 1, x + 4);
+				fillrec(y, x + 1, y + 1, x + 3, 1);
+				while (t > timrd())
+					;
+			}
+		}
+	}
+	Tdraw(8068, 8008, 1, pass);
+	scrfull();
+}
 
 /* 0x13924: one frame -- the eye lit up to (y, x), cross hairs at that point */
 VOID scanat(y, x)

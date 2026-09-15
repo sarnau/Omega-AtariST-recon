@@ -1620,7 +1620,7 @@ $(BUILD)/oprot.o:   CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 # the binary's own "Invalid TPallette call %d %d" and by committed credits.c.
 $(BUILD)/tmouse.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -Y -X -K -@bconst
 
-# scanner.c 0x13924 and retscan.c 0x13cc2: the identification disk's retinal scanner
+# scanner.c 0x1378e and retscan.c 0x13cc2: the identification disk's retinal scanner
 # and password login.  The scan is theatre -- nothing is measured.  Their .data
 # runs contiguously in the image, scanner's then retscan's.
 $(BUILD)/scanner.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W
