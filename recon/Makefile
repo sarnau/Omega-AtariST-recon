@@ -742,7 +742,7 @@ GRP26 = $(BUILD)/ifnot.o $(BUILD)/ifops.o $(BUILD)/shlddwn.o $(BUILD)/ifrange.o 
         $(BUILD)/repops.o \
         $(BUILD)/ifobstr.o \
         $(BUILD)/ifobj.o $(BUILD)/simthen.o $(BUILD)/fireops.o $(BUILD)/branch.o \
-        $(BUILD)/tmouse.o $(BUILD)/posit.o $(BUILD)/operand.o $(BUILD)/usefuel.o $(BUILD)/cansee.o $(BUILD)/oprot.o $(BUILD)/doscan.o $(BUILD)/dofire.o
+        $(BUILD)/tfill.o $(BUILD)/tmouse.o $(BUILD)/posset.o $(BUILD)/posit.o $(BUILD)/operand.o $(BUILD)/usefuel.o $(BUILD)/cansee.o $(BUILD)/oprot.o $(BUILD)/doscan.o $(BUILD)/dofire.o
 
 GRP25 = $(BUILD)/mnuqry.o $(BUILD)/mainmnu.o $(BUILD)/sndfx.o \
         $(BUILD)/prncovr.o
@@ -1624,6 +1624,20 @@ $(BUILD)/tmouse.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 # teamtxt and posmenu.  The screen is the dialog at 0x17b0c.  posteam 0x36ee8
 # was first spelled curteam, which is already committed at 0x36fb4 as a WORD --
 # the tree-wide name check caught the clash an agent's own check could not.
+# Tfill 0x17778: fill a rectangle with a pattern tile.  NOTHING CALLS IT -- no
+# absolute or pc-relative reference anywhere -- so it is dead code, kept with the
+# tile library it plainly belongs to.  It exposed a c168 bug, fixed
+# unconditionally: `x >> call()' loaded x before the call, which then destroyed it
+# (asr d0,d0).  ctshf05c is the call-first body, ct_eqshcall's twin for a plain
+# shift.  Every committed module and the corpus rebuild identically with it in.
+$(BUILD)/tfill.o:   CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -X
+
+# posset 0x17b0c: the start-position screen itself.  The tile library stops at
+# 0x17b0c: this is a screen reached only from the dispatcher, and its callees are
+# referenced only from inside it.  Tsetmap, which it calls, is an empty stub.
+$(BUILD)/posset.o:  CP := -c
+$(BUILD)/posset.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -P
+
 $(BUILD)/posit.o:   CP := -j
 $(BUILD)/posit.o:   ASFLAGS := -j -k -q -r $(AS_M) -g -x
 $(BUILD)/posit.o:   CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -P

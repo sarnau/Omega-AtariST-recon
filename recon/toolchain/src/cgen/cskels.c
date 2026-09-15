@@ -2116,6 +2116,20 @@ static char const ctshf03[] = {
 
 const char *const ct_shftcnt = ctshf03;
 
+/*
+ * A shift whose count is a bare call: the call first, its result moved
+ * aside into NR, then the left operand -- ctbop06w's order.  ctshf02 loads
+ * the left first and the call destroys it (asr d0,d0).  0x17778.
+ */
+static char const ctshf05c[] = {
+	RIGHT, 0,
+	MOVL, ' ', CR, ',', NR, '\n',
+	LEFT, 0,
+	OP, TLEFTL, ' ', NR, ',', CR, '\n',
+	0
+};
+const char *const ct_shfcall = ctshf05c;
+
 static struct skeleton const fr_shft[] = {
 	{ SU_ANY | T_ANY, SU_ZERO | T_ANY, ctshft00 },
 	{ SU_ANY | T_LONG, SU_ZERO | T_ANY, ctshft00 },
@@ -2125,6 +2139,7 @@ static struct skeleton const fr_shft[] = {
 	{ SU_ANY | T_ANY, SU_ADDR | T_LONG, ctshf03 },
 	{ SU_ANY | T_LONG, SU_ADDR | T_ANY, ctshf03 },
 	{ SU_ANY | T_LONG, SU_ADDR | T_LONG, ctshf03 },
+	{ SU_ADDR | T_ANY, SU_ANY | T_ANY, ctshf05c },
 	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctshf02 },
 	{ SU_ANY | T_ANY, SU_ANY | T_LONG, ctshf02 },
 	{ SU_ANY | T_LONG, SU_ANY | T_ANY, ctshf02 },

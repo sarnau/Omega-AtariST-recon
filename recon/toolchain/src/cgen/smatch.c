@@ -1497,6 +1497,9 @@ PP(int reg;)								/* register to use */
 				 && (rtp->t_left->t_sc == EXTERNAL
 					 || rtp->t_left->t_sc == STATIC)))
 			continue;			/* only a static's or function's address */
+		if (skp->sk_def == ct_shfcall
+			&& !(bop && (rtp->t_op == CALL || rtp->t_op == NACALL)))
+			continue;			/* a shift counted by a bare call */
 		if (skp->sk_def == ct_eqshcall
 			&& !(bop && (rtp->t_op == CALL || rtp->t_op == NACALL)))
 			continue;			/* only a call, which is the broken case */
