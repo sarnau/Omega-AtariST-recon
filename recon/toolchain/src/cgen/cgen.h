@@ -267,6 +267,7 @@ extern short idxthruflag; /* -@idxthru */
 extern short idxtstflag; /* -@idxtst */
 extern short idxsimpflag; /* -@idxsimp */
 extern short idxaddbflag; /* -@idxaddb */
+extern short idxnestflag; /* -@idxnest */
 extern short shfcharflag; /* -@shfchar */
 extern const char *const ct_tstidx; /* -@idxtst */
 int idxsimple PROTO((struct tnode *tp));

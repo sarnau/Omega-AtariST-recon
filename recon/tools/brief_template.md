@@ -11,8 +11,15 @@ Target: **@@RANGE@@**. Probed: `link a6` frame(s), no tail gap, and no committed
   **Do** build a private copy to test a compiler hypothesis; that is how most flags were found.
   Copy with `(cd recon && tar cf - toolchain) | (cd <dst> && tar xf -)`, then **delete
   `src/cgen/*.o` and `src/cgen/c168` before building** or you measure the tree you started from.
-  `cp68` segfaults on a long `$ALCYON` path: put the copy behind a short symlink, and `test ! -e`
-  the symlink path first -- several `/tmp/wN` names are already taken.
+  `cp68` segfaults on a long `$ALCYON` path, so the copy needs a short symlink.  Create it ONLY
+  like this, and stop if it fails:
+  ```
+  L=/tmp/z$RANDOM$RANDOM; ln -sn "$PWD/toolchain" "$L" || { echo "link $L exists"; exit 1; }
+  ```
+  `ln -sn` without `-f` refuses an existing name.  A plain `ln -s` onto an existing symlink to a
+  directory silently creates the link INSIDE that directory, and everything after it writes into
+  another agent's toolchain -- that destroyed a private copy once.  Never reuse a `/tmp` name you
+  did not create in this session, and never build or edit through one.
 - zsh does not word-split unquoted variables: write flag lists out in full or use `${=VAR}`.
 - **BSD sed has no `\b`** -- `sed 's/\bfoo\b/bar/'` silently does nothing and a "passing" build after
   it proves nothing. Rename with `python3 -c` and `re.sub`, then grep for both names.

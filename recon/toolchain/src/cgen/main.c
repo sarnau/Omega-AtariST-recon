@@ -183,6 +183,7 @@ short idxthruflag; /* -@idxthru: the memory-to-memory assign declines an indexed
 short idxtstflag; /* -@idxtst: a zero test of an indexed element folds the subscript */
 short shfcharflag; /* -@shfchar: a char shift count is not widened */
 short idxaddbflag; /* -@idxaddb: a byte array's computed unscaled subscript is added up */
+short idxnestflag; /* -@idxnest: an array subscripted by another array element is added up */
 short idxsimpflag; /* -@idxsimp: -@idxstore and -@idxtst fold only a plain subscript */
 short asgbyteflag; /* -@asgbyte: a char stored into a char element is not widened at its load */
 short idxcallflag; /* -@idxcall: an indexed source whose subscript makes a call is added up, not folded */
@@ -307,6 +308,7 @@ static struct namedflag {
 	{ "idxtst", &idxtstflag },
 	{ "idxsimp", &idxsimpflag },
 	{ "idxaddb", &idxaddbflag },
+	{ "idxnest", &idxnestflag },
 	{ "shfchar", &shfcharflag },
 	{ "asgbyte", &asgbyteflag },
 	{ "idxcall", &idxcallflag },

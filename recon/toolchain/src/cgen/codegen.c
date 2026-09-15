@@ -188,6 +188,26 @@ PP(int size;)								/* structure size to copy */
  *	loading an addressable expression...
  *  returns register loaded or -1
  */
+/*
+ * -@idxnest: does this subscript read an element of an array -- an INDR of
+ * an add whose base is an array's address?
+ */
+static int nestidx(P(struct tnode *) tp)
+PP(struct tnode *tp;)
+{
+	if (tp == 0)
+		return 0;
+	if (tp->t_op == INDR && tp->t_left->t_op == ADD
+		&& (ISBASEADDR(tp->t_left->t_left) || ISBASEADDR(tp->t_left->t_right)))
+		return 1;
+	if (LEAFOP(tp->t_op))
+		return 0;
+	if (nestidx(tp->t_left))
+		return 1;
+	return BINOP(tp->t_op) && nestidx(tp->t_right);
+}
+
+
 static int loadexpr(P(struct tnode *) tp, P(int) cookie, P(int) reg)
 PP(struct tnode *tp;)						/* pointer to expression tree */
 PP(int cookie;)
@@ -395,6 +415,16 @@ PP(int reg;)								/* register to load */
 			 */
 			if (idxaddflag && rtp->t_op != CINT && ISARRBASE(ltp)
 				&& !(rtp->t_op == ADDR || ADDRESSABLE(rtp)))
+				keepadd = 1;
+			/*
+			 * -@idxnest: the narrow half of -@idxadd.  Only a subscript
+			 * that is itself an array element read is added up --
+			 * cmdtab[sysvar[*pc++ & 255] & 255] at 0xb01c and 0xaed8 --
+			 * while cmdtab[*p & 255] in the same function at 0xb136
+			 * still indexes.
+			 */
+			if (idxnestflag && rtp->t_op != CINT && ISARRBASE(ltp)
+				&& nestidx(rtp))
 				keepadd = 1;
 			/*
 			 * -@globadd: *(p + i + k) where p is a pointer that lives in
