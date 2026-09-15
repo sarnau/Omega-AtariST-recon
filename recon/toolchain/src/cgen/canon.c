@@ -410,7 +410,7 @@ PP(struct tnode **tpp;)
 					}
 				}
 				if (ltp->t_op == ADDR
-					&& !(pflag && !(nineflag && (myparent == INDR
+					&& !(pflag && !(nineflag && ((myparent == INDR && !(fold1flag && ltp->t_left->t_offset))
 												 || myparent == ADD))
 						 && (ltp->t_left->t_sc == EXTERNAL
 							 || ltp->t_left->t_sc == STATIC))
@@ -815,6 +815,7 @@ PP(struct tnode **tpp;)
 			case ADD:
 				if (pflag && p->t_op == ADDR && p->t_left->t_op == SYMBOL
 					&& (p->t_left->t_sc == EXTERNAL || p->t_left->t_sc == STATIC)
+					&& !(fold1flag && p->t_left->t_offset)
 					&& (rtp = constant(ltp->t_right, &tlc)) != NULL && !tlc)
 				{
 					/*

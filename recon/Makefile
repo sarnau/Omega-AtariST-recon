@@ -742,7 +742,7 @@ GRP26 = $(BUILD)/ifnot.o $(BUILD)/ifops.o $(BUILD)/shlddwn.o $(BUILD)/ifrange.o 
         $(BUILD)/repops.o \
         $(BUILD)/ifobstr.o \
         $(BUILD)/ifobj.o $(BUILD)/simthen.o $(BUILD)/fireops.o $(BUILD)/branch.o \
-        $(BUILD)/scanner.o $(BUILD)/retscan.o $(BUILD)/idinfo.o $(BUILD)/fspane.o $(BUILD)/catclik.o $(BUILD)/fsdisk.o $(BUILD)/tnkpane.o $(BUILD)/fsstep.o $(BUILD)/filesel.o $(BUILD)/savechg.o $(BUILD)/kbwait.o $(BUILD)/rand.o $(BUILD)/txtprnt.o $(BUILD)/prntat.o $(BUILD)/sndidle.o $(BUILD)/tlib.o $(BUILD)/thuffrd.o $(BUILD)/tlbread.o $(BUILD)/tload.o $(BUILD)/tsave.o $(BUILD)/trender.o $(BUILD)/tplane.o $(BUILD)/tdraw.o $(BUILD)/tblit.o $(BUILD)/trect.o $(BUILD)/tfill.o $(BUILD)/tmouse.o $(BUILD)/posset.o $(BUILD)/operand.o $(BUILD)/usefuel.o $(BUILD)/cansee.o $(BUILD)/oprot.o $(BUILD)/doscan.o $(BUILD)/dofire.o
+        $(BUILD)/scanner.o $(BUILD)/retscan.o $(BUILD)/idinfo.o $(BUILD)/login.o $(BUILD)/fsinit.o $(BUILD)/fspane.o $(BUILD)/catclik.o $(BUILD)/fsdisk.o $(BUILD)/tnkpane.o $(BUILD)/fsstep.o $(BUILD)/filesel.o $(BUILD)/savechg.o $(BUILD)/kbwait.o $(BUILD)/rand.o $(BUILD)/txtprnt.o $(BUILD)/prntat.o $(BUILD)/sndidle.o $(BUILD)/tlib.o $(BUILD)/thuffrd.o $(BUILD)/tlbread.o $(BUILD)/tload.o $(BUILD)/tsave.o $(BUILD)/trender.o $(BUILD)/tplane.o $(BUILD)/tdraw.o $(BUILD)/tblit.o $(BUILD)/trect.o $(BUILD)/tfill.o $(BUILD)/tmouse.o $(BUILD)/posset.o $(BUILD)/operand.o $(BUILD)/usefuel.o $(BUILD)/cansee.o $(BUILD)/oprot.o $(BUILD)/doscan.o $(BUILD)/dofire.o
 
 GRP25 = $(BUILD)/mnuqry.o $(BUILD)/mainmnu.o $(BUILD)/sndfx.o \
         $(BUILD)/prncovr.o
@@ -1630,6 +1630,16 @@ $(BUILD)/retscan.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 # into the 20-byte user record, then the retinal scan in record mode.
 $(BUILD)/idinfo.o:  CP := -c
 $(BUILD)/idinfo.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -1
+
+# login.c 0x14396 and fsinit.c 0x144a2: the login screen, and the list pane's
+# start-up, scrolling and line adding.  Verified as one range, registered as two:
+# login's literals end exactly where the pane's data tables begin.
+# NEW FLAG -@fold1 (fsinit): under -9, fold the index into a static's address but
+# not the member offset.  Forced on it moves three -9 modules, so per-module only.
+$(BUILD)/login.o:   ASFLAGS := -j -k -q -r $(AS_M) -g -c
+$(BUILD)/login.o:   CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@relvh -M -9 -@fold1
+$(BUILD)/fsinit.o:  ASFLAGS := -j -k -q -r $(AS_M) -g -c
+$(BUILD)/fsinit.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@relvh -M -9 -@fold1
 
 # fspane.c 0x1460c: rescan and redraw the list pane, pick a line, open a line.
 $(BUILD)/fspane.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@addk -W -Q

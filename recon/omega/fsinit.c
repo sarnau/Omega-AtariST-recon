@@ -1,0 +1,121 @@
+/*
+ * FSINIT.C - the list pane's start-up, scrolling and line adding, at
+ * 0x144a2..0x1460c.
+ *
+ * Four link a6 frames and no tail gap, 362 bytes, and 8 bytes of .data at
+ * 0x32aa0 -- the folder glyph "\032\033" and the indent "  " -- directly
+ * before committed filesel.c's data.
+ *
+ *   0x144a2  fsinit  68  at start-up: list directories, find the current
+ *                        drive, grey out drive B in both menus if absent
+ *   0x144e6  fsterm   8  empty, at shutdown
+ *   0x144ee  fsscrl 158  scroll the pane n lines, +-2 a page, clamped
+ *   0x1458c  fsadd  128  dirscan's callback: one line, sorted into place
+ *
+ * fsadd prefixes a directory with the folder glyph and a file with two
+ * spaces, cuts the extension off when a filter is set, and inserts the line
+ * in sorted order.  The pane's initialised tables sit in .data between
+ * login.c's literals and these two strings, at 0x32974..0x32aa0, and are
+ * not reconstructed: this c068 rejects &selblk[81] as an initialiser and
+ * places initialiser strings in declaration order, which disagrees with
+ * the image.
+ *
+ * NAMES.  fsinit and fsterm are COINED; fsscrl is committed catclik.c's and
+ * tnkpane.c's; fsadd is committed fsstep.c's.  fsterm alone matches 19
+ * empty stubs in the text and would need a pin if split; the module does not.
+ *
+ * BYTE-IDENTICAL: 362 bytes of text, 0 masked and 0 strong mismatches, and
+ * 8 bytes of data identical to the image.
+ *
+ * FLAGS: the base plus -@relvh (fsscrl evaluates edlines() first), -M (the
+ * tst.w after fstop + n), -9 and the new -@fold1, and as68 -c.
+ * NEW FLAG -@fold1: under -9, fsinit's `fsdrvs[1].mi_flag = 1' folds the
+ * array index 8 into the static's address but not the member offset 7 --
+ * lea 8+_fsdrvs,a0 / move.b #1,7(a0).  Stock c168 folds both or neither.
+ * Forced onto every module it changes batlset, tnkmove and usefuel, three of
+ * the five -9 users, so it is strictly per-module; off, it changes nothing.
+ */
+#include "portab.h"
+
+typedef struct {
+	LONG	mi_text;
+	WORD	mi_val;
+	BYTE	mi_key;
+	BYTE	mi_flag;
+} MITEM;
+
+EXTERN VOID TLoad();			/* 0x164e2 */
+EXTERN VOID Tfree();			/* 0x167f4 */
+EXTERN VOID logdraw();			/* 0x13136 -- draw the login screen, build its dialog */
+EXTERN VOID dlgmsg();			/* 0x12ee6 */
+EXTERN VOID btnbar();			/* 0x12fec -- load a button-bar preset into items 1..3 */
+EXTERN VOID DLItem();			/* 0xd890 */
+EXTERN WORD dlgrun();			/* 0xd530 */
+EXTERN BOOLEAN chkpass();		/* 0x13e84 */
+EXTERN WORD idinfo();			/* 0x14092 -- a BYTE function; see above */
+EXTERN VOID dskcurr();			/* 0x24928 */
+EXTERN WORD drive_is_available();	/* 0x2e660 */
+EXTERN WORD edlines();			/* 0x10816 */
+EXTERN VOID EdScroll();			/* 0x1131a */
+EXTERN VOID strcpy();			/* 0x2fd3e */
+EXTERN VOID strcat();			/* 0x2fcc8 */
+EXTERN BYTE *strchr();			/* 0x2fd8a */
+EXTERN VOID edins();			/* 0x10336 -- insert a line in sorted order */
+
+EXTERN BYTE dsgpath[];			/* 0x312f0 */
+EXTERN WORD nbattle;			/* 0x390dc */
+EXTERN BYTE selblk[];			/* 0x36bf8 */
+EXTERN BYTE fsdirs;			/* 0x36cd0 */
+EXTERN BYTE fsdrvs[];			/* 0x32a1c */
+EXTERN BYTE *drvnams[];			/* 0x329d8 */
+EXTERN WORD fstop;			/* 0x36bf0 */
+EXTERN BYTE *fsfilt;			/* 0x36ccc */
+EXTERN WORD fsrows;			/* 0x36cd2 */
+
+VOID fsinit()
+{
+	fsdirs = -1;
+	dskcurr(selblk);
+	if (!drive_is_available(1)) {
+		((MITEM *) fsdrvs)[1].mi_flag = 1;
+		((MITEM *) drvnams)[1].mi_flag = 1;
+	}
+}
+
+VOID fsterm()
+{
+}
+
+VOID fsscrl(item, n)
+WORD item;
+WORD n;
+{
+	if (n == 2)
+		n = fsrows - 1;
+	else if (n == -2)
+		n = 1 - fsrows;
+	if (fstop + n > edlines() - fsrows)
+		n = edlines() - fsrows - fstop;
+	else if (fstop + n < 0)
+		n = -fstop;
+	fstop += n;
+	EdScroll(n, fstop);
+}
+
+VOID fsadd(name, isdir)
+BYTE *name;
+BYTE isdir;
+{
+	BYTE	line[82];
+
+	if (!isdir || fsdirs) {
+		if (isdir)
+			strcpy(line, "\032\033");
+		else
+			strcpy(line, "  ");
+		strcat(line, name);
+		if (!isdir && fsfilt)
+			*strchr(line, '.') = 0;
+		edins(line);
+	}
+}

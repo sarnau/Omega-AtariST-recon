@@ -142,6 +142,7 @@ short idxstoreflag; /* -@idxstore: a folded indexed destination */
 short memarraflag; /* -@memarra */
 short memarrflag; /* -@memarr: a pointer's array member is a base */
 short asgextflag; /* -@asgext: a char assignment's value widens after the store */
+short fold1flag; /* -@fold1: a static folds one constant, not an index base and a member */
 short ymdeferflag; /* -@ymdefer: -Y's byte mask is the deferred left promotion */
 short bconstflag; /* -@bconst: a constant assigned to a char loads at byte width */
 short ptridxflag; /* -@ptridx: p[i] indexes off the pointer's own register */
@@ -241,6 +242,7 @@ static struct namedflag {
 	{ "memarr", &memarrflag },
 	{ "memarra", &memarraflag },
 	{ "asgext", &asgextflag },
+	{ "fold1", &fold1flag },
 	{ "ymdefer", &ymdeferflag },
 	{ "bconst", &bconstflag },
 	{ "ptridx", &ptridxflag },

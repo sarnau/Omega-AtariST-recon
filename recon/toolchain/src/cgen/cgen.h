@@ -584,6 +584,7 @@ extern short idxstoreflag; /* -@idxstore: a folded indexed destination */
 extern short memarrflag; /* -@memarr: a pointer's array member is a base */
 extern short memarraflag; /* -@memarra: -@memarr for a base that is not a frame pointer */
 extern short asgextflag; /* -@asgext: a char assignment's value widens after the store */
+extern short fold1flag;
 extern short ymdeferflag; /* -@ymdefer: -Y's byte mask is the deferred left promotion */
 extern short bconstflag; /* -@bconst: a constant assigned to a char loads at byte width */
 extern short ptridxflag; /* -@ptridx: p[i] indexes off the pointer's own register */
