@@ -3,7 +3,7 @@
 EXTERN VOID mnuitms();			/* 0x22778 -- the range form */
 EXTERN VOID mnuitem();			/* 0x2271a, as teamsel.c names it */
 EXTERN VOID DLItem();
-EXTERN WORD tnkfree();
+EXTERN WORD numtnk();
 
 EXTERN BYTE tnknam[16][9];
 EXTERN BYTE btlname[];
@@ -21,7 +21,7 @@ VOID fixmenu()
 			mnuitem(2, 5, 24);
 		}
 	}
-	if (edscrn == 6 && edmode == 10 && tnkfree() == 14)
+	if (edscrn == 6 && edmode == 10 && numtnk() == 14)
 		DLItem(7, 16);
 	else
 		DLItem(7, 24);

@@ -26,7 +26,7 @@ EXTERN BYTE *strchr();
 EXTERN WORD toupper();
 EXTERN LONG _gemdos();
 EXTERN WORD strlen();
-EXTERN VOID movmem();
+EXTERN VOID memmove_src2dest();
 EXTERN BYTE fs_sep;
 
 /*
@@ -262,6 +262,6 @@ BYTE *buf;
 		fs_sep = buf[2] = '/';
 	}
 	if (buf[3] == '/' || buf[3] == '\\') {
-		movmem(buf + 3, buf + 2, strlen(buf + 3) + 1);
+		memmove_src2dest(buf + 3, buf + 2, strlen(buf + 3) + 1);
 	}
 }

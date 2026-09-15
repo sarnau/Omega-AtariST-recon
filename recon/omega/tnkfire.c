@@ -72,7 +72,7 @@
 #include "portab.h"
 
 EXTERN WORD optchk();
-EXTERN VOID scrclip();
+EXTERN VOID setclip();
 EXTERN WORD INVGet();
 EXTERN WORD flddir();
 EXTERN VOID tnkrot();
@@ -124,7 +124,7 @@ WORD	kind;
 	if (optchk(1) != 0) {
 		return;
 	}
-	scrclip(8013, 8008, 8085, 8080);
+	setclip(8013, 8008, 8085, 8080);
 	frow = INVGet(tank, 23);
 	fcol = INVGet(tank, 22);
 	if ((dir = flddir(frow, fcol, row, col)) >= 0)

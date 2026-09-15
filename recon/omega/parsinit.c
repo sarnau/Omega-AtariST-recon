@@ -25,13 +25,13 @@
 #define TK_OTHER	5
 
 EXTERN BYTE gParserTokenTable[];
-EXTERN VOID parsvars();
+EXTERN VOID pvarsetup();
 EXTERN VOID memset();
 EXTERN WORD chkalldf();
 
 VOID parsinit()
 {
-	parsvars();
+	pvarsetup();
 	memset(gParserTokenTable, 0x21, TK_ILLEGAL);
 	memset(gParserTokenTable + 0x21, 0x5e, TK_OTHER);
 	memset(gParserTokenTable + 0x61, 26, TK_ALPHA);

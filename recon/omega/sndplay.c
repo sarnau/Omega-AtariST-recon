@@ -115,7 +115,7 @@ EXTERN VOID snd_mute_all();
 EXTERN VOID snd_keyclick_off();
 EXTERN VOID snd_set_register();
 EXTERN VOID snd_do_playback();
-EXTERN WORD check_for_mouse_or_key();
+EXTERN WORD kbchk();
 
 VOID play_sound_effect(count)
 WORD count;
@@ -157,11 +157,11 @@ WORD count;
 		for (k = 0; k < i; k++) {
 			snd_do_playback(tbl[k].data, (WORD) tbl[k].size,
 					tbl[k].speed, tbl[k].count);
-			if (check_for_mouse_or_key()) {
+			if (kbchk()) {
 				break;
 			}
 		}
-		if (check_for_mouse_or_key()) {
+		if (kbchk()) {
 			break;
 		}
 	}

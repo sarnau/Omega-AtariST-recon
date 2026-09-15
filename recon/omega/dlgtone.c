@@ -18,9 +18,9 @@
 EXTERN WORD Fread();
 EXTERN LONG timrd();
 EXTERN VOID sndfrq();
-EXTERN VOID kbwait();
+EXTERN VOID abtwait();
 EXTERN WORD kbchk();
-EXTERN VOID sndoff();
+EXTERN VOID snd_mute_all();
 
 EXTERN BYTE gHardDriveMode;
 
@@ -51,7 +51,7 @@ VOID dtone()
 	LONG t;
 	WORD f;
 
-	kbwait();
+	abtwait();
 	f = 284;
 	t = timrd();
 	while (!kbchk()) {
@@ -63,6 +63,6 @@ VOID dtone()
 			;
 		t += 1;
 	}
-	sndoff();
-	kbwait();
+	snd_mute_all();
+	abtwait();
 }

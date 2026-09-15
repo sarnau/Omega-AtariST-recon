@@ -16,21 +16,21 @@
  */
 #include "portab.h"
 
-EXTERN VOID blt_save_screen();
-EXTERN VOID blt_set_draw_target();
-EXTERN VOID dialog_draw_message_box();
-EXTERN VOID Dlg_play_descending_tone_and_wait();
-EXTERN VOID blt_restore_screen();
+EXTERN VOID scrcopy();
+EXTERN VOID setshow();
+EXTERN VOID msgbox();
+EXTERN VOID dtone();
+EXTERN VOID scrflip();
 
 EXTERN WORD nlabels;
 
 VOID error_illegal_cybertank()
 {
-	blt_save_screen();
-	blt_set_draw_target((BYTE) -1);
-	dialog_draw_message_box("Security Breach", 0L, "Illegal Cybertank", "Access Code");
-	Dlg_play_descending_tone_and_wait();
-	blt_restore_screen();
+	scrcopy();
+	setshow((BYTE) -1);
+	msgbox("Security Breach", 0L, "Illegal Cybertank", "Access Code");
+	dtone();
+	scrflip();
 }
 
 WORD numlab()

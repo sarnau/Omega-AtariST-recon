@@ -14,7 +14,7 @@
 EXTERN BYTE *gCmdList[];
 
 EXTERN WORD pisvlab();
-EXTERN WORD pcrelab();
+EXTERN WORD plabeladd();
 EXTERN WORD strlen();
 
 WORD pchklab(index)
@@ -25,6 +25,6 @@ WORD index;
 
 	p = gCmdList[index];
 	if ((rc = pisvlab(p)) < 0)
-		return (pcrelab(p, strlen(p)));
+		return (plabeladd(p, strlen(p)));
 	return (rc);
 }

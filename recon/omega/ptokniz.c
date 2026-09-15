@@ -18,14 +18,14 @@
  */
 #include "portab.h"
 
-EXTERN VOID bmove();
+EXTERN VOID memmove_src2dest();
 EXTERN WORD toupper();
-EXTERN WORD pcbsrch();
-EXTERN WORD pisvcmd();
-EXTERN WORD pclabb();
-EXTERN WORD pasc2nm();
+EXTERN WORD bsrchcm();
+EXTERN WORD pcmdval();
+EXTERN WORD plabelb();
+EXTERN WORD parsnum();
 EXTERN WORD pisvlab();
-EXTERN WORD pclab();
+EXTERN WORD plabeladd();
 EXTERN VOID preserr();
 
 EXTERN BYTE gcmdlst[];
@@ -49,27 +49,27 @@ BYTE islstrt;
 		len = 13;
 		ovfl = -1;
 	}
-	bmove(str, buf, len);
+	memmove_src2dest(str, buf, len);
 	buf[len] = '\0';
 	for (p = buf; *p; p++)
 		*p = toupper(*p);
 	if (!islstrt) {
-		if ((idx = pcbsrch(buf)) >= 0) {
-			if (pisvcmd(idx, gcmdlst, 104) >= 0)
+		if ((idx = bsrchcm(buf)) >= 0) {
+			if (pcmdval(idx, gcmdlst, 104) >= 0)
 				*tokid = 0x0000;
-			else if (pisvcmd(idx, gsyslst, 59) >= 0)
+			else if (pcmdval(idx, gsyslst, 59) >= 0)
 				*tokid = 0x2000;
-			else if (pclabb(buf, len, &idx))
+			else if (plabelb(buf, len, &idx))
 				*tokid = 0xB000;
 			else
 				goto dolabel;
 		} else {
-			if (pasc2nm(buf, &idx) || pclabb(buf, len, &idx))
+			if (parsnum(buf, &idx) || plabelb(buf, len, &idx))
 				*tokid = 0xB000;
 			else {
 dolabel:
 				if ((idx = pisvlab(buf)) < 0)
-					idx = pclab(buf, len);
+					idx = plabeladd(buf, len);
 				*tokid = 0x8000;
 				if (ovfl)
 					preserr(4, 0, buf, 0);
@@ -77,7 +77,7 @@ dolabel:
 		}
 	} else {
 		if ((idx = pisvlab(buf)) < 0)
-			idx = pclab(buf, len);
+			idx = plabeladd(buf, len);
 		*tokid = 0x4000;
 		if (ovfl)
 			preserr(12, 0, buf, 0);

@@ -21,8 +21,8 @@
 #include "portab.h"
 
 EXTERN WORD pfindtok();
-EXTERN VOID ptokize();
-EXTERN VOID memmv2();
+EXTERN VOID ptokniz();
+EXTERN VOID memmove_src2dest();
 EXTERN VOID preserr();
 
 EXTERN BYTE gCurLbl[];
@@ -57,9 +57,9 @@ WORD *tokenList;
 		}
 		if (tokenStart)
 			isLineStart = FALSE;
-		ptokize(str, tokenLen, &tokenId, &tokenOffset, isLineStart);
+		ptokniz(str, tokenLen, &tokenId, &tokenOffset, isLineStart);
 		if (isLineStart && tokenId == 0x4000)
-			memmv2(str, gCurLbl, tokenLen + 1);
+			memmove_src2dest(str, gCurLbl, tokenLen + 1);
 		str += tokenLen;
 		*tokenList++ = tokenId + tokenOffset;
 		tokenCount += 1;

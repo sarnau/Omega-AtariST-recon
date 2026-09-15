@@ -4,7 +4,7 @@ EXTERN VOID fileproc();
 EXTERN BOOLEAN fileact();
 EXTERN BYTE rdfld();
 EXTERN VOID fldclr();
-EXTERN VOID setpos();
+EXTERN VOID mapset();
 
 EXTERN BYTE curcol;
 EXTERN BYTE currow;
@@ -19,6 +19,6 @@ BYTE *filename;
 		return (FALSE);
 	fldclr();
 	currow = curcol = 1;
-	setpos(0, 0);
+	mapset(0, 0);
 	return ((BYTE) -1);
 }

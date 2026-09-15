@@ -46,7 +46,7 @@ EXTERN VOID mouhide();			/* lift the cursor off a rectangle */
 EXTERN VOID moudraw();			/* and put it back */
 EXTERN WORD numplan();			/* planes in the current mode */
 EXTERN VOID setplan();
-EXTERN VOID setdraw();			/* drawadr = (y, x) */
+EXTERN VOID drwmove();			/* drawadr = (y, x) */
 EXTERN VOID boxfill();			/* one plane, read and write */
 EXTERN VOID blkclr();			/* every plane, cleared */
 EXTERN VOID drwfill();			/* one plane, stored */
@@ -130,13 +130,13 @@ BYTE colour;
 	{
 		bits = (colour >> plane) & 1 ? -1 : 0;
 		setplan(plane);
-		setdraw(y1, x1);
+		drwmove(y1, x1);
 		if (xoff)
 			boxfill(bits & lmask, (colour & 0x80) ? -1 : ~lmask,
 				y2, 2);
 		if (nwords > 0)
 		{
-			setdraw(y1, x1 + xoff);
+			drwmove(y1, x1 + xoff);
 			if (colour & 0x80)
 				boxfill(bits, -1, y2, nwords + nwords);
 			else if (colour == 0)
@@ -149,7 +149,7 @@ BYTE colour;
 		}
 		if (rmask)
 		{
-			setdraw(y1, x2);
+			drwmove(y1, x2);
 			boxfill(bits & rmask, (colour & 0x80) ? -1 : ~rmask,
 				y2, 2);
 		}

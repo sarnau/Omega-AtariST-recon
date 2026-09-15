@@ -1,6 +1,6 @@
 #include "portab.h"
 
-EXTERN LONG timr200();
+EXTERN LONG rhz200();
 
 EXTERN LONG ghz200;
 
@@ -8,7 +8,7 @@ LONG timrd()
 {
 	LONG t;
 
-	t = timr200() - ghz200;
+	t = rhz200() - ghz200;
 	return (t + t + t >> 3);
 }
 
