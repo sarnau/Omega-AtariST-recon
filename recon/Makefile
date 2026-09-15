@@ -742,7 +742,7 @@ GRP26 = $(BUILD)/ifnot.o $(BUILD)/ifops.o $(BUILD)/shlddwn.o $(BUILD)/ifrange.o 
         $(BUILD)/repops.o \
         $(BUILD)/ifobstr.o \
         $(BUILD)/ifobj.o $(BUILD)/simthen.o $(BUILD)/fireops.o $(BUILD)/branch.o \
-        $(BUILD)/dupmode.o $(BUILD)/dupgo.o $(BUILD)/dupscr.o $(BUILD)/butpanl.o $(BUILD)/srchdlg.o $(BUILD)/edsrdlg.o $(BUILD)/edtloop.o $(BUILD)/editscr.o $(BUILD)/edsel.o $(BUILD)/eddisp.o $(BUILD)/edmarks.o $(BUILD)/edshow.o $(BUILD)/edarea.o $(BUILD)/eddrwln.o $(BUILD)/edwin.o $(BUILD)/edcursor.o $(BUILD)/edbswap.o $(BUILD)/logdlg.o $(BUILD)/iddisk.o $(BUILD)/imprint.o $(BUILD)/scanner.o $(BUILD)/retscan.o $(BUILD)/idinfo.o $(BUILD)/login.o $(BUILD)/fsinit.o $(BUILD)/fspane.o $(BUILD)/catclik.o $(BUILD)/fsdisk.o $(BUILD)/tnkpane.o $(BUILD)/fsstep.o $(BUILD)/filesel.o $(BUILD)/savechg.o $(BUILD)/kbwait.o $(BUILD)/rand.o $(BUILD)/txtprnt.o $(BUILD)/prntat.o $(BUILD)/sndidle.o $(BUILD)/tlib.o $(BUILD)/thuffrd.o $(BUILD)/tlbread.o $(BUILD)/tload.o $(BUILD)/tsave.o $(BUILD)/trender.o $(BUILD)/tplane.o $(BUILD)/tdraw.o $(BUILD)/tblit.o $(BUILD)/trect.o $(BUILD)/tfill.o $(BUILD)/tmouse.o $(BUILD)/posset.o $(BUILD)/operand.o $(BUILD)/usefuel.o $(BUILD)/cansee.o $(BUILD)/oprot.o $(BUILD)/doscan.o $(BUILD)/dofire.o
+        $(BUILD)/dupmode.o $(BUILD)/dupgo.o $(BUILD)/dupscr.o $(BUILD)/butpanl.o $(BUILD)/srchdlg.o $(BUILD)/edsrdlg.o $(BUILD)/edtloop.o $(BUILD)/editscr.o $(BUILD)/edinsdel.o $(BUILD)/edsel.o $(BUILD)/eddisp.o $(BUILD)/edmarks.o $(BUILD)/edshow.o $(BUILD)/edarea.o $(BUILD)/eddrwln.o $(BUILD)/edwin.o $(BUILD)/edcursor.o $(BUILD)/edbswap.o $(BUILD)/logdlg.o $(BUILD)/iddisk.o $(BUILD)/imprint.o $(BUILD)/scanner.o $(BUILD)/retscan.o $(BUILD)/idinfo.o $(BUILD)/login.o $(BUILD)/fsinit.o $(BUILD)/fspane.o $(BUILD)/catclik.o $(BUILD)/fsdisk.o $(BUILD)/tnkpane.o $(BUILD)/fsstep.o $(BUILD)/filesel.o $(BUILD)/savechg.o $(BUILD)/kbwait.o $(BUILD)/rand.o $(BUILD)/txtprnt.o $(BUILD)/prntat.o $(BUILD)/sndidle.o $(BUILD)/tlib.o $(BUILD)/thuffrd.o $(BUILD)/tlbread.o $(BUILD)/tload.o $(BUILD)/tsave.o $(BUILD)/trender.o $(BUILD)/tplane.o $(BUILD)/tdraw.o $(BUILD)/tblit.o $(BUILD)/trect.o $(BUILD)/tfill.o $(BUILD)/tmouse.o $(BUILD)/posset.o $(BUILD)/operand.o $(BUILD)/usefuel.o $(BUILD)/cansee.o $(BUILD)/oprot.o $(BUILD)/doscan.o $(BUILD)/dofire.o
 
 GRP25 = $(BUILD)/mnuqry.o $(BUILD)/mainmnu.o $(BUILD)/sndfx.o \
         $(BUILD)/prncovr.o
@@ -1659,6 +1659,12 @@ $(BUILD)/edtloop.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 # subscript) and the new -@adrleft loads the base before the subscript in
 # `&staticarr[i]' -- three sites in the image against 47 of the other shape.
 $(BUILD)/editscr.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -1 -9 -M -Q -W -@fold1 -@idxstore -@memarra -@scridx -@adrleft
+
+# edinsdel.c 0x100a8: write the source out, insert, delete, copy a region.
+# Held in wip/ at 526 mismatches; finished with -@subsym, -P -@scrcnst and four
+# new flags: -@memneg, -@subauto, -@keepltoi, -@rightsu.
+$(BUILD)/edinsdel.o: CP := -c
+$(BUILD)/edinsdel.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@leaidx -@bopidx -@memarra -@idxreg -@relltoi -1 -J -@subsym -P -@scrcnst -7 -Q -@asgext -@asgcc -V -@memneg -@subauto -@keepltoi -@rightsu
 
 # edsel.c 0x10852: edcopy, edcol, buffer selection, edgoto, edmove.  Three new
 # flags (-@scrcnst, -@globadd, -@subsym) and -@idxstore now folds a pointer

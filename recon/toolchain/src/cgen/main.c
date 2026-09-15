@@ -163,6 +163,10 @@ short prevhflag; /* -@prevh: the value of a pre-++/-- is pushed from a register 
 short bopnrvflag; /* -@bopnrv: -@bopnr's addressable-left half alone */
 short adrnrflag; /* -@adrnr: ct_bopaddr with a hard right operand */
 short asgaddflag; /* -@asgadd: an indexed store with a hard subscript adds the address up */
+short memnegflag; /* -@memneg: -@memarra takes neither a negative subscript nor a frame address */
+short subautoflag; /* -@subauto: -@subsym for a frame object's address */
+short keepltoiflag; /* -@keepltoi: a long->int stays on a relational's left and a subtract's right */
+short rightsuflag; /* -@rightsu: -@rightvh only for a hard right operand that is an indirect load */
 short relltoiflag; /* -@relltoi: a relational keeps a long->int on its right */
 short adrmemflag; /* -@adrmem: ct_bopaddr declines a pointer's member array as a base */
 short idxfreeflag; /* -@idxfree: an address sub-tree indexes from the caller's free data register */
@@ -275,6 +279,10 @@ static struct namedflag {
 	{ "adrmem", &adrmemflag },
 	{ "asgadd", &asgaddflag },
 	{ "relltoi", &relltoiflag },
+	{ "memneg", &memnegflag },
+	{ "subauto", &subautoflag },
+	{ "keepltoi", &keepltoiflag },
+	{ "rightsu", &rightsuflag },
 	{ "idxfree", &idxfreeflag },
 	{ "memval", &memvalflag },
 	{ "bopindl", &bopindlflag },

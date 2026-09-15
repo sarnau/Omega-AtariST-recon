@@ -1716,6 +1716,26 @@ static char const ctbop06ys[] = {
 const char *const ct_bopsub = ctbop06ys;
 
 /*
+ * -@subauto: ctbop06ys for a FRAME object's address.  `(WORD) (p - buf)'
+ * with buf a local array is move.l p,d0 / lea buf,a0 / sub.l a0,d0 at
+ * 0x1014e and 0x1016a; the address scores SU_EASY, so ct_bopsub's SU_ADDR
+ * row cannot reach it.
+ */
+static char const ctbop06yf[] = {
+	LEFT, 0,
+	RIGHT, S_NEXT | S_AOK,
+	OP, TEITHER, ' ', NR, ',', CR, '\n',
+	0,
+	0,
+	0,
+	0,
+	0,
+	0,
+	0							/* distinct body: identical ones would merge */
+};
+const char *const ct_subfrm = ctbop06yf;
+
+/*
  * -@idx2d: the outer add of a two-dimensional subscript.  The inner add is
  * ct_bopaddr's -- move the scaled row index into the accumulator, lea the
  * array base, ext.l, add the base in -- and the original then compiles that
@@ -2086,6 +2106,7 @@ static struct skeleton const fr_add[] = {
 	{ SU_ANY | T_LONG, SU_ZERO | T_ANY, ctbop01 },
 	{ SU_ANY | T_ANY, SU_ADDR | T_INT, ctbop02 },
 	{ SU_ANY | T_LONG, SU_ADDR | T_LONG, ctbop06ys },
+	{ SU_ANY | T_LONG, SU_EASY | T_LONG, ctbop06yf },
 	{ SU_ANY | T_ANY, SU_ADDR | T_LONG, ctbop02 },
 	{ SU_ANY | T_LONG, SU_ADDR | T_LONG, ctbop02 },
 	{ SU_ANY | T_LONG, SU_ADDR | T_UNSN, ctbop03 },

@@ -1230,6 +1230,29 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 
 
 /*
+ * -@rightsu: a load through an address whose address has a subscript that
+ * is not a constant somewhere down its chain of adds --
+ * `edbufp->eb_mk[n].mk_pos' is INDR(ADD(ADD(ADD(_edbufp, 6), n << 2), 0)),
+ * where `edbufp->eb_mk[2].mk_pos' folds to constants all the way down.  The
+ * base must be a pointer VALUE: editscr.c's `edbufs[i - 1].eb_size' off the
+ * static array's address keeps -@scridx's d3 and its left-first order at
+ * 0xfdbe.
+ */
+static int isvarelem(P(struct tnode *) tp)
+PP(struct tnode *tp;)
+{
+	register int var = 0;
+
+	if (tp->t_op != INDR || ADDRESSABLE(tp))
+		return 0;
+	for (tp = tp->t_left; tp->t_op == ADD; tp = tp->t_left)
+		if (tp->t_right->t_op != CINT && tp->t_right->t_op != CLONG)
+			var = 1;
+	return var && tp->t_op == SYMBOL && LONGORPTR(tp->t_type);
+}
+
+
+/*
  * skelmatch - sub-tree type matching for match
  * This checks a subtree for type compatibility in match.
  */
@@ -1344,7 +1367,8 @@ PP(int reg;)								/* register to use */
 			if (op != LSH && !CONVOP(rtp->t_op)
 				&& !(fiveflag && (rtp->t_op == CALL || rtp->t_op == NACALL)
 					 && LONGORPTR(rtp->t_type))
-				&& cookie != FORSTACK && cookie != FORSP && cookie != FORCREG)
+				&& cookie != FORSTACK && cookie != FORSP && cookie != FORCREG
+				&& !(keepltoiflag && RELOP(op) && ltp->t_op == LONG2I))
 			{
 				if (!(UNSIGN(ltp->t_left->t_type)) || op == ASSIGN)
 				{
@@ -1368,13 +1392,21 @@ PP(int reg;)								/* register to use */
 			 * match the stripped operand without changes.
 			 */
 			/*
+			 * -@keepltoi: the same for a subtract, `w - (WORD)(p - q)' --
+			 * move.w w,d0 / move.l p,d1 / sub.l q,d1 / sub.w d1,d0 at
+			 * 0x105ca -- and, in the left arm above, for a relational's
+			 * left operand: `(WORD)(edend - edbase) >= edbufp->eb_size' is
+			 * cmp.w 4(a0),d0 at 0x101ba.
+			 */
+			/*
 			 * -@relltoi: `w >= (WORD)(p - q)' compares words.  Stripping
 			 * the LONG2I lets a mixed int/long row widen the left with
 			 * ext.l and compare long; the original computes the long, keeps
 			 * its low word and emits cmp.w -- oplab at 0x184a6.
 			 */
 			if ((!(UNSIGN(rtp->t_left->t_type)) || op == ASSIGN || threeflag)
-				&& !(relltoiflag && RELOP(op) && rtp->t_op == LONG2I))
+				&& !(relltoiflag && RELOP(op) && rtp->t_op == LONG2I)
+				&& !(keepltoiflag && op == SUB && rtp->t_op == LONG2I))
 			{
 				tp->t_right = rtp->t_left;
 				if ((skp = match(tp, cookie, reg)) != 0)
@@ -1711,6 +1743,11 @@ PP(int reg;)								/* register to use */
 		 * the only `lea d(a6),An' feeding a `cmp.l An,Dn' in OMEGA.PRG,
 		 * and the copy-through-a-data-register shape stands nowhere.
 		 */
+		if (skp->sk_def == ct_subfrm
+			&& !(subautoflag && pflag && bop && op == SUB
+				 && rtp->t_op == ADDR && rtp->t_left->t_op == SYMBOL
+				 && rtp->t_left->t_sc == REGOFF))
+			continue;			/* -@subauto: a long subtract's frame address */
 		if (skp->sk_def == ct_bopfrm
 			&& !(bopautoflag && pflag && bop && rtp->t_op == ADDR
 				 && rtp->t_left->t_sc == REGOFF))
@@ -1841,7 +1878,14 @@ PP(int reg;)								/* register to use */
 				   left operand -- the right one being hard is enough.  The
 				   relational half (ct_relright) stays off with it. */
 				|| (rightvhflag && bop && !ADDRESSABLE(rtp)
-					&& rtp->t_op != QMARK))))
+					&& rtp->t_op != QMARK)
+				/* -@rightsu: -@rightvh for a right operand that is an element
+				   load under a computed subscript, not an arithmetic result.  `(WORD)(edend - edbase) - mk[n].mk_pos'
+				   at 0x105f6 and `edbase + mk[n].mk_pos' at 0x10620 load the
+				   element into d1 first; `mk[n].mk_pos - (WORD)(edcur -
+				   edbase)' at 0x105ba keeps the element on the left first,
+				   where -@rightvh would take the subtract first. */
+				|| (rightsuflag && bop && isvarelem(rtp)))))
 			continue;			/* -q evaluates the right operand first, but
 						   only to get a constant left operand out
 						   from in front of it: a left operand with
@@ -1915,8 +1959,15 @@ PP(int reg;)								/* register to use */
 			continue;			/* the folded indirect member */
 		if (skp->sk_def == ct_bopindl && !bopindlflag)
 			continue;			/* -@bopindl: its long twin */
-		if (skp->sk_def == ct_bopscri && !scridxflag)
-			continue;			/* -@scridx: ct_bopscrl's indexed twin */
+		if (skp->sk_def == ct_bopscri
+			&& !(scridxflag
+				 && !(rightsuflag && bop && isvarelem(rtp))))
+			continue;			/* -@scridx: ct_bopscrl's indexed twin.
+						   -@rightsu's element goes first, and is
+						   already in a register when the add comes:
+						   `edbase + mk[n].mk_pos' at 0x10620 is
+						   move.w d(a0,d1.w),d1 / move.l _edbase,d0 /
+						   ext.l d1 / add.l d1,d0, no scratch d3 */
 		if (skp->sk_def == ct_bopscrx && !scrbidxflag)
 			continue;			/* -@scrbidx: ct_bopscr's indexed twin */
 		if (skp->sk_def == ct_bopscrn

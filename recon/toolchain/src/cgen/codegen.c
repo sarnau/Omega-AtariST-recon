@@ -1449,7 +1449,18 @@ PP(int reg;)								/* first available register */
 				sucomp(tp, reg, 1);
 			}
 			savext = vnoextw;
-			vnoextw++;					/* the byte is the value, not an int */
+			/*
+			 * -@asgext keeps the operands' widening where the value
+			 * stored is a relational's truth value, not a byte: `nl =
+			 * *edcur == '\n'' as an argument is move.b / ext.w / cmp.w /
+			 * seq / and.w / move.b / ext.w at 0x103c0 -- only the final
+			 * ext.w is the assignment's own.
+			 */
+			ltp = tp->t_right;
+			if (ltp->t_op == TOCHAR)
+				ltp = ltp->t_left;
+			if (!(wantext && RELOP(ltp->t_op)))
+				vnoextw++;					/* the byte is the value, not an int */
 			skp = match(tp, cookie, reg);
 			r = skp ? expand(tp, cookie, reg, skp) : reg;
 			vnoextw = savext;

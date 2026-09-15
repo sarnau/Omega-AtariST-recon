@@ -160,8 +160,10 @@ extern short pflag; /* bool: -p, &frameobj via a scratch address register */
 #define ISMEMARR(p)	((p)->t_op == ADD && (p)->t_right->t_op == CINT \
 						 && LONGORPTR((p)->t_left->t_type) \
 						 && ((memarraflag && (((p)->t_left->t_op == SYMBOL \
-											   && (p)->t_left->t_sc != REGOFF) \
-											  || (p)->t_left->t_op == ADDR)) \
+											   && (p)->t_left->t_sc != REGOFF \
+											   && !(memnegflag && (p)->t_right->t_value < 0)) \
+											  || ((p)->t_left->t_op == ADDR \
+												  && !(memnegflag && ISFRAMEADDR((p)->t_left))))) \
 							 || (memarrflag && (p)->t_left->t_op == SYMBOL \
 								 && (p)->t_left->t_sc == REGOFF)))
 /* the same, where the member array's own base is an indexed array element */
@@ -622,6 +624,11 @@ extern short adrnrflag; /* -@adrnr */
 extern short adrmemflag; /* -@adrmem */
 extern short asgaddflag; /* -@asgadd */
 extern short relltoiflag; /* -@relltoi */
+extern short memnegflag; /* -@memneg */
+extern short subautoflag; /* -@subauto */
+extern short keepltoiflag; /* -@keepltoi */
+extern short rightsuflag; /* -@rightsu */
+extern const char *const ct_subfrm;   /* -@subauto */
 extern short rightcrflag; /* -@rightcr: -@right leaves the reordered operand in CR */
 extern short ptrscaleflag; /* -@ptrscale: a scaled subscript still names the pointer as base */
 extern const char *const ct_relright; /* the -@right relational twin */
