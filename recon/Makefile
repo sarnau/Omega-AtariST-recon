@@ -742,7 +742,7 @@ GRP26 = $(BUILD)/ifnot.o $(BUILD)/ifops.o $(BUILD)/shlddwn.o $(BUILD)/ifrange.o 
         $(BUILD)/repops.o \
         $(BUILD)/ifobstr.o \
         $(BUILD)/ifobj.o $(BUILD)/simthen.o $(BUILD)/fireops.o $(BUILD)/branch.o \
-        $(BUILD)/fsstep.o $(BUILD)/filesel.o $(BUILD)/savechg.o $(BUILD)/kbwait.o $(BUILD)/rand.o $(BUILD)/txtprnt.o $(BUILD)/prntat.o $(BUILD)/sndidle.o $(BUILD)/tlib.o $(BUILD)/thuffrd.o $(BUILD)/tlbread.o $(BUILD)/tload.o $(BUILD)/tsave.o $(BUILD)/trender.o $(BUILD)/tplane.o $(BUILD)/tdraw.o $(BUILD)/tblit.o $(BUILD)/trect.o $(BUILD)/tfill.o $(BUILD)/tmouse.o $(BUILD)/posset.o $(BUILD)/operand.o $(BUILD)/usefuel.o $(BUILD)/cansee.o $(BUILD)/oprot.o $(BUILD)/doscan.o $(BUILD)/dofire.o
+        $(BUILD)/scanner.o $(BUILD)/retscan.o $(BUILD)/idinfo.o $(BUILD)/fspane.o $(BUILD)/fsdisk.o $(BUILD)/fsstep.o $(BUILD)/filesel.o $(BUILD)/savechg.o $(BUILD)/kbwait.o $(BUILD)/rand.o $(BUILD)/txtprnt.o $(BUILD)/prntat.o $(BUILD)/sndidle.o $(BUILD)/tlib.o $(BUILD)/thuffrd.o $(BUILD)/tlbread.o $(BUILD)/tload.o $(BUILD)/tsave.o $(BUILD)/trender.o $(BUILD)/tplane.o $(BUILD)/tdraw.o $(BUILD)/tblit.o $(BUILD)/trect.o $(BUILD)/tfill.o $(BUILD)/tmouse.o $(BUILD)/posset.o $(BUILD)/operand.o $(BUILD)/usefuel.o $(BUILD)/cansee.o $(BUILD)/oprot.o $(BUILD)/doscan.o $(BUILD)/dofire.o
 
 GRP25 = $(BUILD)/mnuqry.o $(BUILD)/mainmnu.o $(BUILD)/sndfx.o \
         $(BUILD)/prncovr.o
@@ -1619,6 +1619,25 @@ $(BUILD)/oprot.o:   CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 # TPallette sets a palette from a palette tile; TPallette is attested twice, by
 # the binary's own "Invalid TPallette call %d %d" and by committed credits.c.
 $(BUILD)/tmouse.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -Y -X -K -@bconst
+
+# scanner.c 0x13924 and retscan.c 0x13cc2: the identification disk's retinal scanner
+# and password login.  The scan is theatre -- nothing is measured.  Their .data
+# runs contiguously in the image, scanner's then retscan's.
+$(BUILD)/scanner.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W
+$(BUILD)/retscan.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -1 -Q
+
+# idinfo.c 0x14092: the ID disk's "Enter Personal Info" screen -- name and password
+# into the 20-byte user record, then the retinal scan in record mode.
+$(BUILD)/idinfo.o:  CP := -c
+$(BUILD)/idinfo.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -1
+
+# fspane.c 0x1460c: rescan and redraw the list pane, pick a line, open a line.
+$(BUILD)/fspane.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@addk -W -Q
+
+# fsdisk.c 0x14b5e: the pane's drive and path popups and the Save As field hooks.
+# It settles tnkpane: filesel.c is right, it is the list pane -- simset.c's "tank
+# readout at the right" only describes where simset places the same pane.
+$(BUILD)/fsdisk.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -M -Q
 
 # fsstep.c 0x14f66: step the file list's selection, scan a directory into it, and
 # the selector's key handler.  as68 -k is DROPPED: a ?: with a zero-length arm.
