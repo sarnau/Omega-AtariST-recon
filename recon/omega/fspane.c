@@ -28,7 +28,7 @@
 EXTERN VOID DLItem();			/* 0xd890 */
 EXTERN BOOLEAN DLGet();			/* 0xd95e */
 EXTERN VOID eddelc();			/* 0x1043a */
-EXTERN VOID eddel();			/* 0x104fe */
+EXTERN VOID delrgn();			/* 0x104fe */
 EXTERN VOID copyrgn();			/* 0x1067e */
 EXTERN WORD edlines();			/* 0x10816 */
 EXTERN WORD edchar();			/* 0x10842 */
@@ -117,7 +117,7 @@ WORD item;
 		edsel(3);
 		edcursw(0);
 		edmark(0);
-		eddel(1);
+		delrgn(1);
 		edsel(2);
 		copyrgn(4, 3);
 		edsel(3);

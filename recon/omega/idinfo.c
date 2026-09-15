@@ -34,7 +34,7 @@
 EXTERN WORD dlgrun();			/* 0xd530 */
 EXTERN VOID DLItem();			/* 0xd890 */
 EXTERN VOID winset();			/* 0xfef6 */
-EXTERN VOID eddel();			/* 0x104fe */
+EXTERN VOID delrgn();			/* 0x104fe */
 EXTERN VOID edcopy();			/* 0x10852 -- copy the selected edit text out, n chars max */
 EXTERN VOID edsel();			/* 0x10ac2 */
 EXTERN VOID edmark();			/* 0x10fc6 */
@@ -75,12 +75,12 @@ BYTE idinfo()
 	edsel(3);
 	winset(1, 3, 8046, 8064, 1, 9);
 	edmark(0);
-	eddel(1);
+	delrgn(1);
 	edblink(0);
 	edsel(2);
 	winset(0, 2, 8046, 8012, 1, 9);
 	edmark(0);
-	eddel(1);
+	delrgn(1);
 	DLItem(4, 40, 8046, 8012);
 	DLItem(4, 25);
 	DLItem(5, 40, 8046, 8064);

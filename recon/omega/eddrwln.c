@@ -25,7 +25,7 @@
  * (0x114f6, 0x11520), all passing edwin->ew_cols as ncols.
  *
  * EDMKADJ(dpos, dline) is called from every routine that changes the text:
- * EdInsChr 0x101a4, EdInsStr 0x1025e, edins 0x10336, eddel 0x104fe and
+ * EdInsChr 0x101a4, EdInsStr 0x1025e, edins 0x10336, delrgn 0x104fe and
  * copyrgn 0x1067e.  Marks 3..6 strictly after the point move by dpos and
  * dline, floored at the point with max(); mark 2 -- the text's length --
  * uses >= so it moves when it sits exactly at the point.  Mark 1 (the saved

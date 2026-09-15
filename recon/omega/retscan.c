@@ -43,7 +43,7 @@ EXTERN VOID dlgmsg();			/* 0x12ee6 */
 EXTERN WORD dlgrun();			/* 0xd530 */
 EXTERN VOID DLItem();			/* 0xd890 */
 EXTERN VOID winset();			/* 0xfef6 */
-EXTERN VOID eddel();			/* 0x104fe */
+EXTERN VOID delrgn();			/* 0x104fe */
 EXTERN VOID edcopy();			/* 0x10852 */
 EXTERN VOID edsel();			/* 0x10ac2 */
 EXTERN VOID edmark();			/* 0x10fc6 */
@@ -109,7 +109,7 @@ BOOLEAN chkpass()
 	edfmt((BYTE) -1, 8);
 	edsel(3);
 	edmark(0);
-	eddel(1);
+	delrgn(1);
 	DLItem(4, 40, 8049, 8040);
 	winset(0, 3, 8049, 8040, 1, 9);
 	DLItem(4, 25);

@@ -67,7 +67,7 @@ struct edwin {
 
 EXTERN WORD EdInsChr();			/* 0x101a4 */
 EXTERN VOID eddelc();			/* 0x1043a */
-EXTERN VOID eddel();			/* 0x104fe */
+EXTERN VOID delrgn();			/* 0x104fe */
 EXTERN WORD edtopln();			/* 0x10a62 */
 EXTERN BOOLEAN edselon();		/* 0x10a78 */
 EXTERN BOOLEAN edbol();			/* 0x10daa */
@@ -218,7 +218,7 @@ VOID eddelsl()
 {
 	if (edselon()) {
 		edcursw(0);
-		eddel(4);
+		delrgn(4);
 		if (!edfilt) {
 			edwrap();
 			edchg = (BYTE) -1;

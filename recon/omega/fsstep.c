@@ -24,7 +24,7 @@
  *                     and 260 are the keypad north and south codes (posset.c's
  *                     gridval); Return opens only while curpane() is 0.
  *
- * NAMES.  fsdone, fslist, winset, eddel, edsel, edmark are filesel.c's and
+ * NAMES.  fsdone, fslist, winset, delrgn, edsel, edmark are filesel.c's and
  * selblk is savechg.c's.  EdScroll is the binary's own ("No window in
  * EdScroll" at 0x3242c, pushed at 0x11326).  COINED HERE: fsstep, fsscan,
  * edlines, fsadd, fspick, fsopen, fscur, fstop, fsitem, fsfilt, fsrows.
@@ -48,7 +48,7 @@
 
 EXTERN VOID DLItem();			/* 0xd890 -- "DLItem index %d/%d invalid" */
 EXTERN VOID winset();			/* 0xfef6 -- "Invalid window %d"; -1 = off */
-EXTERN VOID eddel();			/* 0x104fe */
+EXTERN VOID delrgn();			/* 0x104fe */
 EXTERN WORD edlines();			/* 0x10816 -- lines in the current buffer */
 EXTERN VOID edsel();			/* 0x10ac2 -- make buffer n current */
 EXTERN VOID edmark();			/* 0x10fc6 -- "Invalid mark %d for PtoM" */
@@ -100,7 +100,7 @@ BYTE *ext;
 	fsfilt = ext;
 	edsel(2);
 	edmark(0);
-	eddel(1);
+	delrgn(1);
 	dirscan(selblk, ext, fsadd);
 	edmark(0);
 }

@@ -39,7 +39,7 @@ EXTERN VOID fsgetnm();			/* 0x14e8a */
 EXTERN VOID fsext();			/* 0x14f0c */
 EXTERN VOID fsdone();			/* 0x1505c */
 EXTERN VOID winset();			/* 0xfef6 */
-EXTERN VOID eddel();			/* 0x104fe */
+EXTERN VOID delrgn();			/* 0x104fe */
 EXTERN VOID edsel();			/* 0x10ac2 */
 EXTERN VOID edmark();			/* 0x10fc6 */
 EXTERN VOID edfmt();			/* 0x11aba */
@@ -78,7 +78,7 @@ BYTE mode;
 	if (!mode) {
 		edsel(3);
 		edmark(0);
-		eddel(1);
+		delrgn(1);
 		winset(1, 3, 12013, 11952, 1, 14);
 		edsel(2);
 		abtwait();
