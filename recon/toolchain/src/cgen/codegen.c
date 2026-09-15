@@ -966,7 +966,7 @@ PP(int inlog;)
 			v = (lv && v);
 		if (Hflag && inlog)
 		{
-			if (op == LAND && !(lv && v))
+			if (!(lv && v))
 			{
 				oprintf("sne R%d\n", reg);
 				v = TRUE;
