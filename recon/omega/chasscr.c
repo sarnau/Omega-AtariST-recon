@@ -17,8 +17,9 @@
  * which dsnpage 0xa5a6 and crdline 0xaa9c push: the file continues past
  * this function.
  *
- * The handlers dsnpage, crdline and dsnpick are named here provisionally;
- * whichever module DEFINES them will win.
+ * The handlers dsnpage, crdline (dsnpage.c) and dsnpick (dsnpick.c) kept the
+ * names coined here.  chasscr.c, dsnpage.c and dsnpick.c build as one file
+ * under the union of their flags: probably one source file, in three pieces.
  *
  * COINED HERE: chasscr, dsnpage 0xa5a6, crdline 0xaa9c, dsnpick 0xaae2,
  * crdleft 0x3677e, cybpart 0x38f6f, cybspcl 0x38f74 (the design record at

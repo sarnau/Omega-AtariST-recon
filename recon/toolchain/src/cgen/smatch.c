@@ -1665,6 +1665,19 @@ PP(int reg;)								/* register to use */
 				 && ltp->t_op == ADD && ISARRBASE(ltp->t_left)
 				 && ltp->t_right->t_op != CINT
 				 && (rtp->t_op == INT2L || ISWORDSHFT(rtp))
+				 && rtp->t_left->t_op == INDR)
+			/*
+			 * -@idx2dmr: -@idx2dr for a member array's element, t[i].m[j]
+			 * with a column that is itself a loaded element -- the column
+			 * first, into CR, then the member array's lea with the row in
+			 * NR, then the add: move.b 0(a0,d0.w),d0 / ext.w d0 / asl.w
+			 * #2,d0 / move i,d1 / muls #76,d1 / lea _parts,a0 / lea
+			 * 10(a0,d1.w),a0 / ext.l d0 / add.l a0,d0 at 0xa682, and the
+			 * same at 0xa82c and 0xab7c.  -@idx2dm's plain column keeps
+			 * the member array first.
+			 */
+			&& !(idx2dmrflag && bop && op == ADD && ISMEMARRI(ltp)
+				 && (rtp->t_op == INT2L || ISWORDSHFT(rtp))
 				 && rtp->t_left->t_op == INDR))
 			continue;			/* -@idx2dr: only a column that is itself a
 						   loaded element goes first -- tlbread.c's
@@ -1927,6 +1940,12 @@ PP(int reg;)								/* register to use */
 				 && (rtp->t_right->t_op == CALL || rtp->t_right->t_op == NACALL)
 				 && DREG(reg) + 2 <= HICREG))
 			continue;			/* -@shfvh: k - f() as a shift count */
+		if (skp->sk_def == ct_bopvhk
+			&& !(bopvhkflag && bop && ltp->t_op == CINT
+				 && !ADDRESSABLE(rtp) && BINOP(rtp->t_op)
+				 && (rtp->t_left->t_op == CALL || rtp->t_left->t_op == NACALL)
+				 && ADDRESSABLE(rtp->t_right)))
+			continue;			/* -@bopvhk: k - f() * n */
 		if (skp->sk_def == ct_bopregw && !bopvhflag)
 			continue;			/* -@bopvh: ct_bopreg's word twin */
 		if (skp->sk_def == ct_bopvhc

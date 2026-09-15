@@ -1128,9 +1128,16 @@ PP(int inlog;)
 			 * original loads the operand and sets on that, where a
 			 * FORCC would test it in memory in place.
 			 */
+			/*
+			 * -@vzchar: not for a char inside a && or ||.  The original
+			 * widens it and compares with an immediate zero -- move.b
+			 * 0(a0,d0.w),d0 / ext.w d0 / cmp.w #0,d0 / seq d0 / tst.b d0
+			 * at 0xaa1e, `... && cybspcl[i] == 0'.
+			 */
 			if ((op == EQUALS || op == NEQUALS)
 				&& (p = constant(tp->t_right, &islong)) != NULL
-				&& !islong && p->t_value == 0)
+				&& !islong && p->t_value == 0
+				&& !(vzcharflag && inlog && tp->t_left->t_type == CHAR))
 			{
 				ltp = tp->t_left;
 				if (ltp->t_type == CHAR)

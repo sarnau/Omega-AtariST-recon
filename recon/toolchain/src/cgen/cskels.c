@@ -1974,6 +1974,32 @@ static char const ctbop06cw[] = {
 const char *const ct_bopregw = ctbop06cw;
 
 /*
+ * -@bopvhk: ctbop06cw for a right operand that is arithmetic hung off a
+ * call.  Only the call is rendered into CR; the result moves to NR at once
+ * and the rest of the right operand is finished there, before the constant
+ * left operand is loaded -- `8048 - strlen(s) * 2' at 0xa712 is jsr strlen /
+ * move.l d0,d1 / asl.w #1,d1 / move #8048,d0 / sub.w d1,d0, where ctbop06cw
+ * shifts in d0 and moves afterwards.
+ */
+static char const ctbop06ck[] = {
+	RCORE,
+	MOVL, ' ', CR, ',', NR, '\n',
+	RREST,
+	LEFT, 0,
+	EXRLN,
+	OP, TEITHER, ' ', NR, ',', CR, '\n',
+	0,
+	0,
+	0,
+	0,
+	0,
+	0,
+	0,
+	0							/* distinct body: identical ones would merge */
+};
+const char *const ct_bopvhk = ctbop06ck;
+
+/*
  * -@bopvh: a binop whose right operand is a call with arithmetic hung off it.
  * fr_add's tail rows push one operand at its own width and take the other off
  * the stack -- add.w (sp)+,Dn -- and OMEGA.PRG has no such instruction: over
@@ -2196,6 +2222,7 @@ static struct skeleton const fr_add[] = {
 	 * result.  Entered SU_EASY this row swallowed ctrtext's subtraction
 	 * and clobbered d1.
 	 */
+	{ SU_ADDR | T_ANY, SU_ANY | T_ANY, ctbop06ck },
 	{ SU_ADDR | T_ANY, SU_ANY | T_ANY, ctbop06cw },
 	{ SU_EASY | T_ANY, SU_ANY | T_ANY, ctbop06wg },
 	{ SU_EASY | T_ANY, SU_ANY | T_ANY, ctbop06wk },

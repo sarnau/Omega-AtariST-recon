@@ -256,6 +256,10 @@ extern short bopindlflag; /* -@bopindl */
 extern short vextopflag; /* -@vextop */
 extern short cvtcharflag;
 extern short cvtbopflag;
+extern short idx2dmrflag; /* -@idx2dmr */
+extern short vzcharflag; /* -@vzchar */
+extern short bopvhkflag; /* -@bopvhk */
+extern const char *const ct_bopvhk;
 extern short cvtccflag;
 extern short addcharflag;
 extern short scrwordflag;
