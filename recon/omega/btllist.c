@@ -15,15 +15,15 @@
  *
  * Every name here is COINED (tnkclik, not lstclik: teamsel.c has lstclik at
  * 0x26468), including lsttop 0x36772, prevtop 0x36776,
- * mnuopt6 0x36774, mnuopt7 0x36778, tnkicon 0x3677a and the placeholders
- * fn7e88 / fn84e4.  poscol 0x392ca is tnkdist.c's comment's name.
+ * mnuopt6 0x36774, mnuopt7 0x36778, tnkicon 0x3677a and the placeholder
+ * fn84e4; 0x7e88 is btlscr.c's saveqry.  poscol 0x392ca is tnkdist.c's comment's name.
  *
  * FLAGS: base without -q, plus c168 -Q -K -W -X -@idxstore -@idxchar and
  * the NEW -@reldefer and -@muldivr; c068 -j; as68 -x -c.
  */
 #include "portab.h"
 
-EXTERN BOOLEAN fn7e88();		/* 0x7e88 */
+EXTERN BOOLEAN saveqry();		/* 0x7e88 */
 EXTERN VOID fn84e4();			/* 0x84e4 */
 EXTERN VOID DLItem();			/* 0xd890 */
 EXTERN WORD kbchk();			/* 0x15732 */
@@ -177,7 +177,7 @@ VOID btlmenu()
 	case 2:
 		switch (key) {
 		case 1:
-			if (fn7e88()) {
+			if (saveqry()) {
 				for (i = 0; i < numtank; i++) {
 					posrow[i] = INVGet(i, 23);
 					poscol[i] = INVGet(i, 22);
