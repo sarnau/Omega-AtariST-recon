@@ -13,21 +13,21 @@
  * cybertank's name (or "<None>"), and the dialog loop on menu 7.  With a
  * loaded design it goes straight on to screen 9.
  *
- * UNDOMNU reads edcmd -- or, when that is Redo and undook is set, the
- * command being undone -- and sets the item to "Can't Undo" (disabled),
+ * UNDOMNU reads edcmd -- or, when that is Redo and redoflg is set, redocmd,
+ * the command being redone -- and sets the item to "Can't Undo" (disabled),
  * "Undo Cut/Paste/Typing/Clear/Select", "Redo" or "Undo Insert".  It is
  * called only from edreset 0x914e and EdSaveUndo 0x918e, just above.
  *
- * NAMES.  COINED: dsgscr ("mainscr" is taken by mainscr.c), undomnu,
- * dsgload 0x9522 (provisional: its defining module wins), undook 0x3677c,
- * undocmd 0x36780.
+ * NAMES.  COINED: dsgscr ("mainscr" is taken by mainscr.c), undomnu.  edopen
+ * 0x9522, redoflg 0x3677c and redocmd 0x36780 are edcmds.c's, the module
+ * that writes them.
  *
  * FLAGS: c068 -s -Z; c168 base plus -M -Q; as68 -j -k -q -r -m -g -c.
  */
 #include "portab.h"
 
 EXTERN VOID edreset();			/* 0x914e */
-EXTERN WORD dsgload();			/* 0x9522 -- PROVISIONAL */
+EXTERN WORD edopen();			/* 0x9522 */
 EXTERN VOID menucmd();			/* 0x9ad0 */
 EXTERN VOID dlgnew();			/* 0xd1c2 */
 EXTERN VOID dlgadd();			/* 0xd1ea */
@@ -53,8 +53,8 @@ EXTERN VOID strcpy();			/* 0x2fd3e */
 
 EXTERN BYTE dsgpath[];			/* 0x312f0 */
 EXTERN BYTE empname[];			/* 0x357cf */
-EXTERN BYTE undook;			/* 0x3677c */
-EXTERN BYTE undocmd;			/* 0x36780 */
+EXTERN BYTE redoflg;			/* 0x3677c */
+EXTERN BYTE redocmd;			/* 0x36780 */
 EXTERN BYTE simname[];			/* 0x38eb2 */
 EXTERN BYTE cybname[];			/* 0x38f66 */
 EXTERN BYTE edcmd;			/* 0x38f8c */
@@ -70,7 +70,7 @@ WORD n;
 		if ((fd = Fopen(dsgpath, 0)) >= 0) {
 			Fclose(fd);
 			strcpy(simname, dsgpath);
-			if (dsgload())
+			if (edopen())
 				prtkind = 1;
 			else
 				prtkind = 0;
@@ -119,8 +119,8 @@ VOID undomnu()
 {
 	WORD	k;
 
-	if (edcmd == 7 && undook)
-		k = undocmd;
+	if (edcmd == 7 && redoflg)
+		k = redocmd;
 	else
 		k = edcmd;
 	switch (k) {
