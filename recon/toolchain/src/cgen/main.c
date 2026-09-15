@@ -102,6 +102,7 @@ short bopnrflag; /* -@bopnr */
 short callcrflag; /* -@callcr */
 short rightflag; /* -@right: a hard right operand is evaluated first */
 short rightmaflag; /* -@rightma: -@right where the left operand is a member-array lea */
+short rightvhflag; /* -@rightvh: ct_bopright with a hard left operand too */
 short bopidxflag; /* -@bopidx: an indexed element folds into a binop */
 short scridxflag; /* -@scridx: a promoted indexed word goes to the scratch */
 short scrindflag; /* -@scrind: a promoted member byte goes to the scratch */
@@ -205,6 +206,7 @@ static struct namedflag {
 	{ "cmpidx", &cmpidxflag },
 	{ "right", &rightflag },
 	{ "rightma", &rightmaflag },
+	{ "rightvh", &rightvhflag },
 	{ "bopnr", &bopnrflag },
 	{ "callcr", &callcrflag },
 	{ "bopidx", &bopidxflag },

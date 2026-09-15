@@ -540,6 +540,7 @@ extern short cmpidxflag; /* bool: -9, an indexed compare operand folds into the 
 extern short Uflag; /* bool: -U, an indexed op= keeps its right operand in a register */
 extern short Kflag; /* bool: -K, an immediate against a computed value is cmpi */
 extern short rightmaflag; /* -@rightma */
+extern short rightvhflag; /* -@rightvh */
 extern short rightflag; /* -@right: a hard right operand is evaluated first */
 extern short bopidxflag; /* -@bopidx: an indexed element folds into a binop */
 extern short scridxflag; /* -@scridx: a promoted indexed word goes to the scratch */

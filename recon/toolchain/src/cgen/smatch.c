@@ -1804,7 +1804,12 @@ PP(int reg;)								/* register to use */
 				   load: a wider gate broke branch.c's &curtnk->tr_mem[ofs & 0x7fff]. */
 				|| (rightmaflag && bop && ISMEMARR(ltp) && !ADDRESSABLE(rtp)
 					&& (rtp->t_op == INDR
-						|| (rtp->t_op == INT2L && rtp->t_left->t_op == INDR))))))
+						|| (rtp->t_op == INT2L && rtp->t_left->t_op == INDR)))
+				/* -@rightvh: the binop half of -@right with no condition on the
+				   left operand -- the right one being hard is enough.  The
+				   relational half (ct_relright) stays off with it. */
+				|| (rightvhflag && bop && !ADDRESSABLE(rtp)
+					&& rtp->t_op != QMARK))))
 			continue;			/* -q evaluates the right operand first, but
 						   only to get a constant left operand out
 						   from in front of it: a left operand with
