@@ -134,6 +134,7 @@ short helpvhflag; /* -@helpvh: the helper's hard word right operand first */
 short usizeofflag; /* -@usizeof */
 short relextflag; /* -@relext: a promoted computed char compared with cmpi under -K */
 short relzextflag; /* -@relzext: a computed char against zero is widened, then tst.w */
+short idx2dmflag; /* -@idx2dm: t[i].m[j] with a plain column: the member array's address first */
 short idx2drflag; /* -@idx2dr: a hard column subscript is computed before the row address */
 short relcidxflag; /* -@relcidx */
 short idx2dldflag; /* -@idx2dld */
@@ -176,6 +177,7 @@ short bopindlflag; /* -@bopindl: ct_bopindr's long twin */
 short vextopflag; /* -@vextop: a dropped char widening is the sub-tree's last, not its first */
 short scrbidxflag; /* -@scrbidx: a promoted indexed byte goes to the scratch */
 short cvtcharflag; /* -@cvtchar: a char right operand widens after the left operand, not at its load */
+short cvtbopflag; /* -@cvtbop: -@cvtchar for an arithmetic binop only, not a relational */
 short cvtccflag; /* -@cvtcc: -@cvtchar also where the left operand is a char */
 short scrwordflag; /* -@scrword: -P's word-to-long row not for a[i][j]'s outer add */
 short relmaskflag; /* -@relmask: a -Y byte mask as a relational's left operand compares with cmp */
@@ -262,6 +264,7 @@ static struct namedflag {
 	{ "usizeof", &usizeofflag },
 	{ "relext", &relextflag },
 	{ "relzext", &relzextflag },
+	{ "idx2dm", &idx2dmflag },
 	{ "idx2dr", &idx2drflag },
 	{ "idx2dld", &idx2dldflag },
 	{ "idxstore", &idxstoreflag },
@@ -303,6 +306,7 @@ static struct namedflag {
 	{ "ptrbase", &ptrbaseflag },
 	{ "vextop", &vextopflag },
 	{ "cvtchar", &cvtcharflag },
+	{ "cvtbop", &cvtbopflag },
 	{ "cvtcc", &cvtccflag },
 	{ "scrword", &scrwordflag },
 	{ "scrbidx", &scrbidxflag },

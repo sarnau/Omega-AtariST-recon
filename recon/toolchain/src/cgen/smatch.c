@@ -754,6 +754,40 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 							 && ISWORDIDX(xip->t_left)
 							 && ISWORDIDX(xip->t_right))
 						xip->t_type = INT;
+					if (idx2dmflag && memarraflag && !xptr && xcoff == 0
+						&& ISMEMARRI(xbp) && memcol(xip))
+					{
+						/*
+						 * -@idx2dm on a skeleton's own operand: the member
+						 * array's address first, into the register past the
+						 * column's, then the column, then the add.
+						 */
+						short xt = (skp->sk_def == ct_asgidx
+									|| (flag & S_NEXT) != 0)
+								   ? DREG(nreg) : DREG(freg);
+
+						xar = codegen(xbp, FORREG, AREG(xt + 1));
+						if (ISAREG(xar))
+							oprintf("move.l R%d,R%d\n", xar, DREG(xt + 1));
+						else if (xar != DREG(xt + 1))
+							oprintf("move.l R%d,R%d\n", xar, DREG(xt + 1));
+						xxr = codegen(xip, FORREG, xt);
+						oprintf("ext.l R%d\n", xxr);
+						oprintf("add.l R%d,R%d\n", DREG(xt + 1), xxr);
+						xar = AREG(0);
+						oprintf("move.l R%d,R%d\n", xxr, xar);
+						if (c == RIGHT)
+						{
+							rtp = snalloc(rtp->t_type, AUTO, 0L, 0, 0);
+							rtp->t_reg = xar;
+						} else
+						{
+							ltp = snalloc(ltp->t_type, AUTO, 0L, 0, 0);
+							ltp->t_reg = xar;
+						}
+						xdone = 1;
+						goto xplain;
+					}
 					xxr = codegen(xip, FORREG,
 								  (skp->sk_def == ct_asgidx
 								   || (flag & S_NEXT) != 0)
@@ -927,8 +961,15 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 			 * is withheld instead.  40 + tab[i] comes out move.b / move
 			 * #40,d0 / ext.w / add, which is what the image has.
 			 */
-			if ((cvtcharflag && c == RIGHT && (flag & S_NEXT)
-				&& (skp->sk_def == ct_bopright || skp->sk_def == ct_relright
+			/*
+			 * -@cvtbop: the same, for the arithmetic rows only.  The design
+			 * screen's `7 + parts[sel].pt_cnt' defers its ext.w past the
+			 * move #7,d0 (0xad42) while `i < parts[sel].pt_cnt' in the same
+			 * function widens at the load, before i is fetched (0xad20).
+			 */
+			if (((cvtcharflag || cvtbopflag) && c == RIGHT && (flag & S_NEXT)
+				&& (skp->sk_def == ct_bopright
+					|| (skp->sk_def == ct_relright && !cvtbopflag)
 					|| skp->sk_def == ct_bopnrv)
 				&& BASETYPE(p->t_type) == CHAR
 				&& ltp != NULL && BASETYPE(ltp->t_type) == INT)
@@ -1151,6 +1192,19 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 				} else if (flag & S_NEXT)
 				{
 					nreg = sreg;
+					/*
+					 * -@idx2dm: the member array's address came back in
+					 * a0; the add is long data arithmetic, so it is parked
+					 * in the data register it was meant for.
+					 */
+					if (idx2dmflag && c == LEFT && skp->sk_def == ct_bopidx2
+						&& ISAREG(sreg) && ISMEMARRI(p))
+					{
+						oprintf("move.l R%d,R%d\n", sreg, DREG(reg));
+						nreg = DREG(reg);
+						if (sreg == AREG(0))
+							a0live = savea0;
+					}
 					/*
 					 * -@right: the reordered operand landed in CR, so CR
 					 * moves up for the operand still to come.
@@ -1601,6 +1655,9 @@ PP(int reg;)								/* register to use */
 				   power of two into LSH before this test is reached, so a
 				   CONSTANT multiplier never satisfies ISWORDMULT.  The
 				   shifted form is the same shape and takes the same row. */
+				|| (idx2dmflag && bop && op == ADD
+					&& LONGORPTR(ltp->t_type) && ISMEMARRI(ltp)
+					&& rtp->t_op != CINT && memcol(rtp))
 				|| (mulglobflag && bop
 					&& (ISWORDMULT(ltp) || ISWORDSHFT(ltp))
 					&& !ADDRESSABLE(ltp) && ISGLOBIDX(rtp))))

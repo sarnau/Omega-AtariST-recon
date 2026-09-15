@@ -255,6 +255,7 @@ extern short memvalflag; /* -@memval */
 extern short bopindlflag; /* -@bopindl */
 extern short vextopflag; /* -@vextop */
 extern short cvtcharflag;
+extern short cvtbopflag;
 extern short cvtccflag;
 extern short scrwordflag;
 extern short scrbidxflag; /* -@scrbidx */ /* -@cvtchar */
@@ -271,6 +272,7 @@ extern short idxnestflag; /* -@idxnest */
 extern short shfcharflag; /* -@shfchar */
 extern const char *const ct_tstidx; /* -@idxtst */
 int idxsimple PROTO((struct tnode *tp));
+int memcol PROTO((struct tnode *tp));
 extern short asgbyteflag; /* -@asgbyte */
 extern short idxcallflag; /* -@idxcall */
 extern short globptrflag; /* -@globptr */
@@ -616,6 +618,7 @@ extern short idx2drflag; /* -@idx2dr */
 extern const char *const ct_bopidx2r; /* -@idx2dr: the column first */
 extern const char *const ct_relext; /* -@relext: ctbop02 under -K */
 extern short relcidxflag; /* -@relcidx */
+extern short idx2dmflag;
 extern short idx2dldflag; /* -@idx2dld: a 2-D subscript's row address is not an index base */
 extern short idxregflag; /* -@idxreg: an indexed base costs no data register */
 extern short idxstoreflag; /* -@idxstore: a folded indexed destination */

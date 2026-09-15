@@ -427,6 +427,17 @@ PP(int reg;)								/* register to load */
 				&& nestidx(rtp))
 				keepadd = 1;
 			/*
+			 * -@idx2dm: t[i].m[j] read for its value where j is a plain
+			 * operand.  The member array's address is worked out first and
+			 * parked in NR, the column goes in the accumulator, and the two
+			 * are added up -- parts[sel].pt_cost[i] at 0xabb0, 0xaca6 and
+			 * 0xad8a: lea 54(a0,d2.w),a0 / move.l a0,d2 / move i,d1 /
+			 * asl #1,d1 / ext.l d1 / add.l d2,d1 / movea.l d1,a0.
+			 */
+			if (idx2dmflag && rtp->t_op != CINT && ISMEMARRI(ltp)
+				&& memcol(rtp))
+				keepadd = 1;
+			/*
 			 * -@globadd: *(p + i + k) where p is a pointer that lives in
 			 * memory of its own -- an extern or a static, not the frame.
 			 * The original does not index off it: the pointer and the
@@ -2121,6 +2132,26 @@ PP(struct tnode *tp;)
  * for an in-place store or test, but a subscript that is an expression of
  * its own -- tmlive[tkteams[simcur] & 15]-- at 0x1869a -- is added up.
  */
+/*
+ * memcol - -@idx2dm: a column subscript that is a plain operand, scale and
+ * widening aside.
+ */
+int memcol(P(struct tnode *) tp)
+PP(struct tnode *tp;)
+{
+	register struct tnode *x = tp;
+
+	if (x->t_op == INT2L)
+		x = x->t_left;
+	if ((x->t_op == LSH || x->t_op == MULT)
+		&& (x->t_right->t_op == CINT || x->t_right->t_op == CLONG))
+		x = x->t_left;
+	if (x->t_op == INT2L)
+		x = x->t_left;
+	return x->t_op != CINT && x->t_op != CLONG && ADDRESSABLE(x);
+}
+
+
 int idxsimple(P(struct tnode *) tp)
 PP(struct tnode *tp;)
 {
