@@ -167,6 +167,9 @@ short adrnrflag; /* -@adrnr: ct_bopaddr with a hard right operand */
 short asgaddflag; /* -@asgadd: an indexed store with a hard subscript adds the address up */
 short memnegflag; /* -@memneg: -@memarra takes neither a negative subscript nor a frame address */
 short subautoflag; /* -@subauto: -@subsym for a frame object's address */
+short asgltoiflag; /* -@asgltoi: an assignment keeps a word cast of a long, then widens it */
+short bopidxlflag; /* -@bopidxl: a long indexed element folds into a binop */
+short memvaddflag; /* -@memvadd: p->m[i] read for its value is added up in a data register */
 short keepltoiflag; /* -@keepltoi: a long->int stays on a relational's left and a subtract's right */
 short rightsuflag; /* -@rightsu: -@rightvh only for a hard right operand that is an indirect load */
 short relltoiflag; /* -@relltoi: a relational keeps a long->int on its right */
@@ -303,6 +306,9 @@ static struct namedflag {
 	{ "memneg", &memnegflag },
 	{ "subauto", &subautoflag },
 	{ "keepltoi", &keepltoiflag },
+	{ "asgltoi", &asgltoiflag },
+	{ "memvadd", &memvaddflag },
+	{ "bopidxl", &bopidxlflag },
 	{ "rightsu", &rightsuflag },
 	{ "idxfree", &idxfreeflag },
 	{ "memval", &memvalflag },

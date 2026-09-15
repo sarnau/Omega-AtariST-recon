@@ -742,7 +742,7 @@ GRP26 = $(BUILD)/ifnot.o $(BUILD)/ifops.o $(BUILD)/shlddwn.o $(BUILD)/ifrange.o 
         $(BUILD)/repops.o \
         $(BUILD)/ifobstr.o \
         $(BUILD)/ifobj.o $(BUILD)/simthen.o $(BUILD)/fireops.o $(BUILD)/branch.o \
-        $(BUILD)/statdrw.o $(BUILD)/plabref.o $(BUILD)/pargs.o $(BUILD)/btlscr.o $(BUILD)/posedit.o $(BUILD)/btllist.o $(BUILD)/dsgscr.o $(BUILD)/edcmds.o $(BUILD)/dsnprnt.o $(BUILD)/menucmd.o $(BUILD)/chasscr.o $(BUILD)/dsnpage.o $(BUILD)/dsnpick.o $(BUILD)/pcvar.o $(BUILD)/shwcode.o $(BUILD)/varshow.o $(BUILD)/numedit.o $(BUILD)/varproc.o $(BUILD)/dlgproc.o $(BUILD)/dlgbtn.o $(BUILD)/dlgradio.o $(BUILD)/dlglist.o $(BUILD)/dlgpoll.o $(BUILD)/dupmode.o $(BUILD)/dupgo.o $(BUILD)/dupscr.o $(BUILD)/butpanl.o $(BUILD)/srchdlg.o $(BUILD)/edsrdlg.o $(BUILD)/edtloop.o $(BUILD)/editscr.o $(BUILD)/edinsdel.o $(BUILD)/edsel.o $(BUILD)/eddisp.o $(BUILD)/edmarks.o $(BUILD)/edshow.o $(BUILD)/edarea.o $(BUILD)/eddrwln.o $(BUILD)/edwin.o $(BUILD)/edcursor.o $(BUILD)/edbswap.o $(BUILD)/logdlg.o $(BUILD)/iddisk.o $(BUILD)/imprint.o $(BUILD)/scanner.o $(BUILD)/retscan.o $(BUILD)/idinfo.o $(BUILD)/login.o $(BUILD)/fsinit.o $(BUILD)/fspane.o $(BUILD)/catclik.o $(BUILD)/fsdisk.o $(BUILD)/tnkpane.o $(BUILD)/fsstep.o $(BUILD)/filesel.o $(BUILD)/savechg.o $(BUILD)/kbwait.o $(BUILD)/rand.o $(BUILD)/txtprnt.o $(BUILD)/prntat.o $(BUILD)/sndidle.o $(BUILD)/tlib.o $(BUILD)/thuffrd.o $(BUILD)/tlbread.o $(BUILD)/tload.o $(BUILD)/tsave.o $(BUILD)/trender.o $(BUILD)/tplane.o $(BUILD)/tdraw.o $(BUILD)/tblit.o $(BUILD)/trect.o $(BUILD)/tfill.o $(BUILD)/tmouse.o $(BUILD)/posset.o $(BUILD)/operand.o $(BUILD)/usefuel.o $(BUILD)/cansee.o $(BUILD)/oprot.o $(BUILD)/doscan.o $(BUILD)/dofire.o
+        $(BUILD)/statdrw.o $(BUILD)/rstbatl.o $(BUILD)/plabref.o $(BUILD)/pargs.o $(BUILD)/btlscr.o $(BUILD)/posedit.o $(BUILD)/btllist.o $(BUILD)/dsgscr.o $(BUILD)/edcmds.o $(BUILD)/dsnprnt.o $(BUILD)/menucmd.o $(BUILD)/chasscr.o $(BUILD)/dsnpage.o $(BUILD)/dsnpick.o $(BUILD)/pcvar.o $(BUILD)/shwcode.o $(BUILD)/varshow.o $(BUILD)/numedit.o $(BUILD)/varproc.o $(BUILD)/dlgproc.o $(BUILD)/dlgbtn.o $(BUILD)/dlgradio.o $(BUILD)/dlglist.o $(BUILD)/dlgpoll.o $(BUILD)/dupmode.o $(BUILD)/dupgo.o $(BUILD)/dupscr.o $(BUILD)/butpanl.o $(BUILD)/srchdlg.o $(BUILD)/edsrdlg.o $(BUILD)/edtloop.o $(BUILD)/editscr.o $(BUILD)/edinsdel.o $(BUILD)/edsel.o $(BUILD)/eddisp.o $(BUILD)/edmarks.o $(BUILD)/edshow.o $(BUILD)/edarea.o $(BUILD)/eddrwln.o $(BUILD)/edwin.o $(BUILD)/edcursor.o $(BUILD)/edbswap.o $(BUILD)/logdlg.o $(BUILD)/iddisk.o $(BUILD)/imprint.o $(BUILD)/scanner.o $(BUILD)/retscan.o $(BUILD)/idinfo.o $(BUILD)/login.o $(BUILD)/fsinit.o $(BUILD)/fspane.o $(BUILD)/catclik.o $(BUILD)/fsdisk.o $(BUILD)/tnkpane.o $(BUILD)/fsstep.o $(BUILD)/filesel.o $(BUILD)/savechg.o $(BUILD)/kbwait.o $(BUILD)/rand.o $(BUILD)/txtprnt.o $(BUILD)/prntat.o $(BUILD)/sndidle.o $(BUILD)/tlib.o $(BUILD)/thuffrd.o $(BUILD)/tlbread.o $(BUILD)/tload.o $(BUILD)/tsave.o $(BUILD)/trender.o $(BUILD)/tplane.o $(BUILD)/tdraw.o $(BUILD)/tblit.o $(BUILD)/trect.o $(BUILD)/tfill.o $(BUILD)/tmouse.o $(BUILD)/posset.o $(BUILD)/operand.o $(BUILD)/usefuel.o $(BUILD)/cansee.o $(BUILD)/oprot.o $(BUILD)/doscan.o $(BUILD)/dofire.o
 
 GRP25 = $(BUILD)/mnuqry.o $(BUILD)/mainmnu.o $(BUILD)/sndfx.o \
         $(BUILD)/prncovr.o
@@ -1631,6 +1631,12 @@ $(BUILD)/edarea.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 # statdrw.c 0x6024: the battle-status panel's redraw step.  The base without -q,
 # and the new -@reldefh for `lastval[i] != (v = INVGet(...))'.
 $(BUILD)/statdrw.o: CG := $(S) -p -v -i -b -k -y -z -h -C -B -E -F -G -H -S -O -R -I -Q -@leaidx -9 -@vextcc -@reldefh
+
+# rstbatl.c 0x6632: restart the battle, and wrtbatl, rdbatl.c's write twin.
+# Three new flags: -@asgltoi, -@memvadd (a codegen wrong-code fix, gated) and
+# -@bopidxl.
+$(BUILD)/rstbatl.o: CP := -c -S
+$(BUILD)/rstbatl.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -K -U -@idx2d -@usizeof -@idxfree -@memval -@bopindl -@submem -@asgltoi -@memvadd -@bopidxl -W -Q
 
 # plabref.c 0x6fc0 and pargs.c 0x7158: the AI parser's label reference and its
 # argument matching.  Built as one they give the right text but the wrong data:

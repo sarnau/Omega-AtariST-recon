@@ -423,6 +423,21 @@ PP(int reg;)								/* register to load */
 			 * while cmdtab[*p & 255] in the same function at 0xb136
 			 * still indexes.
 			 */
+			/*
+			 * -@memvadd: p->m[i] read for its value, where p is itself a
+			 * computed pointer.  -U's rule for a store's address holds for a
+			 * load too: the member array's address is parked in the next
+			 * data register, the scaled subscript is added to it in the
+			 * accumulator and the sum moved to a0 -- lea 36(a0),a0 / move.l
+			 * a0,d1 / move.w i,d0 / asl.w #2,d0 / ext.l d0 / add.l d1,d0 /
+			 * movea.l d0,a0 / move.l (a0),d0 at 0x68c6, wrtbatl's
+			 * tnkptr[t]->tr_seg[i] - tnkptr[t]->tr_mem.  Without it that
+			 * left operand indexed with a0 as both base and index: wrong
+			 * code that as68 rejects.
+			 */
+			if (memvaddflag && rtp->t_op != CINT && ISMEMVAL(ltp)
+				&& !(rtp->t_op == ADDR || ADDRESSABLE(rtp)))
+				keepadd = 1;
 			if (idxnestflag && rtp->t_op != CINT && ISARRBASE(ltp)
 				&& nestidx(rtp))
 				keepadd = 1;

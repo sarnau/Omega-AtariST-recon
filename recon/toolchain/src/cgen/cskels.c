@@ -1285,6 +1285,22 @@ static char const ctbop02x[] = {
 const char *const ct_bopidx = ctbop02x;
 
 /*
+ * -@bopidxl: ct_bopidx at long width.  sub.l d(An,Dn.w),Dm -- the tank
+ * block's length, tnkend[t] - tnkptr[t], at 0x683e.
+ */
+static char const ctbop02xl[] = {
+	LEFT, 0,
+	RIGHT, S_INDR | S_NEXT,
+	OP, TLEFT, ' ', RADDR, ',', CR, '\n',
+	0,
+	0,
+	0,
+	0						/* distinct body: the linker must not merge these */
+};
+
+const char *const ct_bopidxl = ctbop02xl;
+
+/*
  * -@scridx: ct_bopscrl's indexed twin.  ctbop06t promotes a memory word to
  * long in the scratch register before a long add, but it renders the right
  * operand inline and so only reaches one that is already addressable; an
@@ -2187,6 +2203,7 @@ static struct skeleton const fr_add[] = {
 	 * -@bopindl: ct_bopindr at long width.  add.l d16(An),Dn stands at
 	 * 0x1f16c and 0x1f1c8 among others, all below 0x2f3e0.
 	 */
+	{ SU_ANY | T_LONG, SU_EASY | T_LONG | T_INDR, ctbop02xl },
 	{ SU_ANY | T_LONG, SU_EASY | T_LONG | T_INDR, ctbop02l },
 	{ SU_ANY | T_ANY, SU_REG | T_CHAR, ctbop06j },
 	{ SU_ANY | T_ANY, SU_ADDR | T_CHAR, ctbop06s },

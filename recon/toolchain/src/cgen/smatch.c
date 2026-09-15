@@ -650,6 +650,7 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 					|| skp->sk_def == ct_asgcallc
 					|| skp->sk_def == ct_asguext
 					|| skp->sk_def == ct_bopidx
+					|| skp->sk_def == ct_bopidxl
 					|| skp->sk_def == ct_bopscri
 					|| skp->sk_def == ct_bopscrx
 					|| skp->sk_def == ct_eqopidx
@@ -1549,7 +1550,16 @@ PP(int reg;)								/* register to use */
 			 */
 			if ((!(UNSIGN(rtp->t_left->t_type)) || op == ASSIGN || threeflag)
 				&& !(relltoiflag && RELOP(op) && rtp->t_op == LONG2I)
-				&& !(keepltoiflag && op == SUB && rtp->t_op == LONG2I))
+				&& !(keepltoiflag && op == SUB && rtp->t_op == LONG2I)
+				/*
+				 * -@asgltoi: `l = (WORD)(p - q)' widens the word it kept.
+				 * Stripping INT2L and then LONG2I left a plain long store;
+				 * the original computes the long, keeps it as a word and
+				 * extends it back -- sub.l a0,d0 / ext.l d0 at 0x6894 and
+				 * 0x68f0, wrtbatl turning tr_pc and tr_seg[] into offsets.
+				 */
+				&& !(asgltoiflag && op == ASSIGN && rtp->t_op == INT2L
+					 && rtp->t_left->t_op == LONG2I))
 			{
 				tp->t_right = rtp->t_left;
 				if ((skp = match(tp, cookie, reg)) != 0)
@@ -2020,6 +2030,12 @@ PP(int reg;)								/* register to use */
 			continue;			/* -@bopvhl: ct_bopreg's long twin */
 		if (skp->sk_def == ct_bopidx && !bopidxflag)
 			continue;			/* -@bopidx: the indexed operand folds in */
+		if (skp->sk_def == ct_bopidxl
+			&& !(bopidxlflag && bop && rtp->t_op == INDR
+				 && rtp->t_left->t_op == ADD
+				 && (ISBASEADDR(rtp->t_left->t_left)
+					 || ISBASEADDR(rtp->t_left->t_right))))
+			continue;			/* -@bopidxl: the same at long width */
 		if (skp->sk_def == ct_eqopidx && !eqopidxflag)
 			continue;			/* -@eqopidx: the same, for op= */
 		if (skp->sk_def == ct_relright

@@ -657,6 +657,10 @@ extern short relltoiflag; /* -@relltoi */
 extern short memnegflag; /* -@memneg */
 extern short subautoflag; /* -@subauto */
 extern short keepltoiflag; /* -@keepltoi */
+extern short asgltoiflag; /* -@asgltoi */
+extern short memvaddflag; /* -@memvadd */
+extern short bopidxlflag; /* -@bopidxl */
+extern const char *const ct_bopidxl;
 extern short rightsuflag; /* -@rightsu */
 extern const char *const ct_subfrm;   /* -@subauto */
 extern short rightcrflag; /* -@rightcr: -@right leaves the reordered operand in CR */
