@@ -1935,6 +1935,25 @@ PP(struct tnode *tp;)
 }
 
 
+/* idxeasy - can an indexed destination's subscript be computed in one register? (-@asgadd) */
+int idxeasy(P(struct tnode *) tp)
+PP(register struct tnode *tp;)
+{
+	register struct tnode *p, *x;
+
+	p = tp->t_left;
+	if (p->t_op == ADD && p->t_right->t_op == CINT)
+		p = p->t_left;
+	x = ISARRBASE(p->t_left) ? p->t_right : p->t_left;
+	if (x->t_op == INT2L)
+		x = x->t_left;
+	if (x->t_op == CINT || ADDRESSABLE(x) || LEAFOP(x->t_op) || !BINOP(x->t_op))
+		return 1;
+	/* hard only when the subscript's own right operand needs a register */
+	return x->t_right->t_op == CINT || ADDRESSABLE(x->t_right);
+}
+
+
 /* coffset - check offset for addressable node */
 struct tnode *coffset(P(struct tnode *)tp)						/* returns ptr to const off node */
 PP(struct tnode *tp;)						/* pointer to node */

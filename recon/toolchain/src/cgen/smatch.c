@@ -1206,7 +1206,14 @@ PP(int reg;)								/* register to use */
 			 * shape.  BASETYPE folds UNSIGNED to INT, so the existing rows
 			 * match the stripped operand without changes.
 			 */
-			if (!(UNSIGN(rtp->t_left->t_type)) || op == ASSIGN || threeflag)
+			/*
+			 * -@relltoi: `w >= (WORD)(p - q)' compares words.  Stripping
+			 * the LONG2I lets a mixed int/long row widen the left with
+			 * ext.l and compare long; the original computes the long, keeps
+			 * its low word and emits cmp.w -- oplab at 0x184a6.
+			 */
+			if ((!(UNSIGN(rtp->t_left->t_type)) || op == ASSIGN || threeflag)
+				&& !(relltoiflag && RELOP(op) && rtp->t_op == LONG2I))
 			{
 				tp->t_right = rtp->t_left;
 				if ((skp = match(tp, cookie, reg)) != 0)
@@ -1654,6 +1661,14 @@ PP(int reg;)								/* register to use */
 			continue;			/* -@idxstore: the folded destination */
 		if (skp->sk_def == ct_asgidx && !(pflag && idxframe(ltp)))
 			continue;			/* only an indexed frame destination */
+		/*
+		 * -@asgadd: the store twin of -@idxadd.  p->m[k + (i & 31)] = x, a
+		 * subscript that is an expression of its own, is not rendered as
+		 * d(An,Dn.w): the original adds the address up (ext.l / add.l /
+		 * movea.l, with -U) and stores through (An) -- opset at 0x1843e.
+		 */
+		if (skp->sk_def == ct_asgidx && asgaddflag && !idxeasy(ltp))
+			continue;
 		if (skp->sk_def == ct_loadidx &&
 			!(pflag && (idxframe(ltp)
 						|| (ptridxflag && idxptr(ltp)))

@@ -436,6 +436,7 @@ int scodegen PROTO((struct tnode *tp, int cookie, int reg));
 short codegen PROTO((struct tnode *tp, int cookie, int reg));
 struct tnode *coffset PROTO((struct tnode *tp));
 int idxframe PROTO((struct tnode *tp));
+int idxeasy PROTO((struct tnode *tp));
 int idxptr PROTO((struct tnode *tp));
 extern const char *const ct_asgidx; /* the -p indexed-destination assign */
 extern const char *const ct_loadidx; /* the -p indexed-source load, non-char */
@@ -573,6 +574,8 @@ extern short prevhflag; /* -@prevh */
 extern short bopnrvflag; /* -@bopnrv */
 extern short adrnrflag; /* -@adrnr */
 extern short adrmemflag; /* -@adrmem */
+extern short asgaddflag; /* -@asgadd */
+extern short relltoiflag; /* -@relltoi */
 extern short rightcrflag; /* -@rightcr: -@right leaves the reordered operand in CR */
 extern short ptrscaleflag; /* -@ptrscale: a scaled subscript still names the pointer as base */
 extern const char *const ct_relright; /* the -@right relational twin */

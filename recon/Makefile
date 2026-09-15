@@ -742,7 +742,7 @@ GRP26 = $(BUILD)/ifnot.o $(BUILD)/ifops.o $(BUILD)/shlddwn.o $(BUILD)/ifrange.o 
         $(BUILD)/repops.o \
         $(BUILD)/ifobstr.o \
         $(BUILD)/ifobj.o $(BUILD)/simthen.o $(BUILD)/fireops.o $(BUILD)/branch.o \
-        $(BUILD)/cansee.o $(BUILD)/oprot.o $(BUILD)/dofire.o
+        $(BUILD)/operand.o $(BUILD)/cansee.o $(BUILD)/oprot.o $(BUILD)/dofire.o
 
 GRP25 = $(BUILD)/mnuqry.o $(BUILD)/mainmnu.o $(BUILD)/sndfx.o \
         $(BUILD)/prncovr.o
@@ -1615,6 +1615,22 @@ $(BUILD)/oprot.o:   CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 # NEW FLAG -@relext: a computed char re-promoted as a relational's left operand
 # renders through ctbop02 as ext.w then cmp; -K covers only the int row and the
 # original has cmpi.  Forced onto every module, 0 of 298 objects change.
+# The interpreter's operand core: opval fetches a value operand (bit 7 means a
+# register), opset stores clamped to 0..100, oplab fetches a two-byte label and
+# range-checks it against the tank's program, oprel applies relational code 0..5.
+# All four names were fixed by committed callers before the file existed.
+# oplab reports a bad label through Error() with the binary's own string
+# "Lab 0x%x/0x%x tnk %d off 0x%x" -- the attestation branch.c relied on.
+# -q is DROPPED here: it reverses opset's `66 + (reg & 31)'.
+# NEW FLAGS: -@relltoi keeps a long->int conversion on a relational's right, so
+# `w >= (WORD)(p - q)' stays cmp.w (c168 stripped it and compared long); and
+# -@asgadd, the store twin of -@idxadd, makes an indexed store whose subscript
+# is an expression of its own add the address up instead of d(An,Dn.w).  Both
+# forced onto all 300 objects: 0 change.
+$(BUILD)/operand.o: CP := -Z
+$(BUILD)/operand.o: ASFLAGS := -j -k -q -r $(AS_M) -g -c
+$(BUILD)/operand.o: CG := $(S) -p -v -i -b -k -y -z -h -C -B -E -F -G -H -S -O -R -I -@memarra -@idxreg -@relnr -U -@asgadd -@relltoi
+
 $(BUILD)/dofire.o:  ASFLAGS := -j -k -q -r $(AS_M) -g -c
 $(BUILD)/dofire.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@leaidx -@idx2d -K -@relext
 
