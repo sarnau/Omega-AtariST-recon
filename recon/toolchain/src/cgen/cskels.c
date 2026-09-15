@@ -1653,6 +1653,20 @@ static char const ctbop06y[] = {
 const char *const ct_bopsym = ctbop06y;
 
 /*
+ * -@bopauto: ctbop06y for a frame object's address.  Same body; a separate
+ * skeleton so the table row can be gated on its own.
+ */
+static char const ctbop06ya[] = {
+	LEFT, 0,
+	RIGHT, S_NEXT | S_AOK,
+	OP, TEITHER, ' ', NR, ',', CR, '\n',
+	0,
+	0,
+	0							/* distinct body: identical ones would merge */
+};
+const char *const ct_bopfrm = ctbop06ya;
+
+/*
  * -@idx2d: the outer add of a two-dimensional subscript.  The inner add is
  * ct_bopaddr's -- move the scaled row index into the accumulator, lea the
  * array base, ext.l, add the base in -- and the original then compiles that
@@ -3972,6 +3986,7 @@ static struct skeleton const fc_rel[] = {
 	{ SU_ANY | T_LONG, SU_ADDR | T_LONG, ctbop05i },
 	{ SU_ANY | T_LONG, SU_CONST | T_INT, ctbop05i },
 	{ SU_ANY | T_LONG, SU_ADDR | T_LONG, ctbop06y },
+	{ SU_ANY | T_LONG, SU_EASY | T_LONG, ctbop06ya },
 	{ SU_ANY | T_LONG, SU_ADDR | T_LONG, ctbop05 },
 	{ SU_ANY | T_LONG, SU_CONST | T_INT, ctbop05 },
 	{ SU_ANY | T_CHAR, SU_ADDR | T_INT, ctbop02k },

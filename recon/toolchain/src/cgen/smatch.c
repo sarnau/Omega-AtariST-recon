@@ -1669,6 +1669,20 @@ PP(int reg;)								/* register to use */
 				 && (rtp->t_left->t_sc == EXTERNAL
 					 || rtp->t_left->t_sc == STATIC)))
 			continue;			/* only a static's or function's address */
+		/*
+		 * -@bopauto: the same rule for a FRAME object's address.  A local
+		 * array's address as the right operand of a long compare is a lea,
+		 * which scores SU_EASY rather than the SU_ADDR a static's address
+		 * gets, so ct_bopsym's row cannot reach it; this is that row at
+		 * SU_EASY.  The original compares against the lea's address
+		 * register directly -- lea -50(a6),a0 / cmp.l a0,d0 at 0x1222a,
+		 * the only `lea d(a6),An' feeding a `cmp.l An,Dn' in OMEGA.PRG,
+		 * and the copy-through-a-data-register shape stands nowhere.
+		 */
+		if (skp->sk_def == ct_bopfrm
+			&& !(bopautoflag && pflag && bop && rtp->t_op == ADDR
+				 && rtp->t_left->t_sc == REGOFF))
+			continue;			/* only a frame object's address */
 		if (skp->sk_def == ct_shfcals
 			&& !(bop && DREG(reg) == DREG(0)
 				 && (rtp->t_op == CALL || rtp->t_op == NACALL)

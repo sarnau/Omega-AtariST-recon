@@ -272,6 +272,7 @@ extern short idxcallflag; /* -@idxcall */
 extern short globptrflag; /* -@globptr */
 extern short globidxflag; /* -@globidx */
 extern short mulglobflag; /* -@mulglob */
+extern short bopautoflag; /* -@bopauto */
 extern short leftmdflag; /* -@leftmd */
 extern short ptrbaseflag; /* -@ptrbase: a pointer variable is as good an indexed base as an array's address */
 extern short idxfreereg;
@@ -308,6 +309,7 @@ extern const char *const ct_shfcalr;
 extern const char *const ct_shfcals; /* value with a call, shifted by a call */
 extern const char *const ct_eqshcall; /* op= whose count is a call */
 extern const char *const ct_bopsym;   /* a compare against a symbol's address */ /* op= whose count is a call */ /* the -X word compare against a call */
+extern const char *const ct_bopfrm;   /* -@bopauto: the same, a frame object's */
 extern const char *const ct_relmem;  /* the -J compare in place, any left */
 extern const char *const ct_relinpl; /* -@usizeof: the in-place compare row */
 extern const char *const ct_relcidx; /* -@relcidx: ct_relidx at char width */
