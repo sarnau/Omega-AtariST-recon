@@ -1056,6 +1056,19 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 							|| skp->sk_def == ct_relright)
 						&& DREG(freg) == DREG(nreg))
 						freg = nreg + 1;
+					/*
+					 * -@relvh: a bare call on the right lands in d0, which
+					 * is CR, and the left then overwrote it -- cmp.w d0,d0.
+					 * Move the result to the register above CR, long, as
+					 * ctbop06w does (catclik 0x1493e).
+					 */
+					else if (relvhflag && c == RIGHT
+						&& skp->sk_def == ct_relvh
+						&& ISDREG(sreg) && DREG(sreg) == DREG(freg))
+					{
+						oprintf("move.l R%d,R%d\n", sreg, DREG(freg) + 1);
+						nreg = DREG(freg) + 1;
+					}
 				} else if ((flag & S_AOK) != 0 && ISAREG(sreg))
 				{
 					freg = sreg;	/* CR is that address register now */

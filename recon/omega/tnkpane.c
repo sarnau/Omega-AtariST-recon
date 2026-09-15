@@ -46,7 +46,7 @@ EXTERN VOID edblink();			/* 0x11670 */
 EXTERN VOID edcursw();			/* 0x11706 */
 EXTERN VOID fsscrl();			/* 0x144ee */
 EXTERN VOID fsreset();			/* 0x1460c */
-EXTERN VOID fsclik();			/* 0x1493e */
+EXTERN VOID catclik();			/* 0x1493e */
 EXTERN VOID fsdisk();			/* 0x14b5e */
 EXTERN VOID fsclimb();			/* 0x14c04 */
 EXTERN VOID dskadd();			/* 0x24750 */
@@ -91,7 +91,7 @@ WORD item;
 	dlgadd(8, mnuproc, 35, dskmenu, 40, py, px, 34, fsclimb, 42, 16,
 	       8, mnuproc, 35, drvmenu, 40, dy, dx, 34, fsdisk, 42, 10,
 	       8, tmlist, 40, sy, sx, 42, 11, 35, &fstop, 34, fsscrl,
-	       5, ly, lx, rows * 4, 60, 34, fsclik, 0);
+	       5, ly, lx, rows * 4, 60, 34, catclik, 0);
 	edsel(2);
 	winset(0, 2, ly, lx, fsrows, 14);
 	edblink(0);
