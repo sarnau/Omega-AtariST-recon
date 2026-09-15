@@ -43,8 +43,8 @@
 
 typedef struct {
 	WORD th_rows;
-	WORD th_x;
-	WORD th_y;
+	WORD th_y;		/* hotspot row -- Trect subtracts it from y */
+	WORD th_x;		/* hotspot column */
 	BYTE th_width;
 	BYTE th_type;
 } TILEHDR;

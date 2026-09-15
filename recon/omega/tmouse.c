@@ -46,8 +46,8 @@
 
 typedef struct {
 	WORD th_rows;
-	WORD th_x;
-	WORD th_y;
+	WORD th_y;		/* hotspot row -- Trect subtracts it from y */
+	WORD th_x;		/* hotspot column */
 	BYTE th_width;
 	BYTE th_type;
 } TILEHDR;
@@ -79,8 +79,8 @@ WORD tile;
 	{
 		return;
 	}
-	tmform[0] = hdr.th_x;
-	tmform[1] = hdr.th_y;
+	tmform[0] = hdr.th_y;
+	tmform[1] = hdr.th_x;
 	tmform[2] = tmform[3] = 16;
 	size = hdr.th_rows * (hdr.th_width & 0xff);
 	n = 32;

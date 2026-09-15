@@ -1500,6 +1500,10 @@ PP(int reg;)								/* register to use */
 		if (skp->sk_def == ct_shfcall
 			&& !(bop && (rtp->t_op == CALL || rtp->t_op == NACALL)))
 			continue;			/* a shift counted by a bare call */
+		if (skp->sk_def == ct_shfcalr
+			&& !(bop && DREG(reg) != DREG(0)
+				 && (rtp->t_op == CALL || rtp->t_op == NACALL)))
+			continue;			/* the same, left not addressable, CR above d0 */
 		if (skp->sk_def == ct_eqshcall
 			&& !(bop && (rtp->t_op == CALL || rtp->t_op == NACALL)))
 			continue;			/* only a call, which is the broken case */

@@ -742,7 +742,7 @@ GRP26 = $(BUILD)/ifnot.o $(BUILD)/ifops.o $(BUILD)/shlddwn.o $(BUILD)/ifrange.o 
         $(BUILD)/repops.o \
         $(BUILD)/ifobstr.o \
         $(BUILD)/ifobj.o $(BUILD)/simthen.o $(BUILD)/fireops.o $(BUILD)/branch.o \
-        $(BUILD)/tfill.o $(BUILD)/tmouse.o $(BUILD)/posset.o $(BUILD)/posit.o $(BUILD)/operand.o $(BUILD)/usefuel.o $(BUILD)/cansee.o $(BUILD)/oprot.o $(BUILD)/doscan.o $(BUILD)/dofire.o
+        $(BUILD)/trect.o $(BUILD)/tfill.o $(BUILD)/tmouse.o $(BUILD)/posset.o $(BUILD)/posit.o $(BUILD)/operand.o $(BUILD)/usefuel.o $(BUILD)/cansee.o $(BUILD)/oprot.o $(BUILD)/doscan.o $(BUILD)/dofire.o
 
 GRP25 = $(BUILD)/mnuqry.o $(BUILD)/mainmnu.o $(BUILD)/sndfx.o \
         $(BUILD)/prncovr.o
@@ -1624,6 +1624,13 @@ $(BUILD)/tmouse.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 # teamtxt and posmenu.  The screen is the dialog at 0x17b0c.  posteam 0x36ee8
 # was first spelled curteam, which is already committed at 0x36fb4 as a WORD --
 # the tree-wide name check caught the clash an agent's own check could not.
+# Trect 0x1764e: the clipped screen rectangle Tdraw would paint (sldhit.c's name).
+# It settled the tile header: offset 2 is the hotspot ROW, offset 4 the column --
+# tmouse.c and tfill.c had those two field names swapped and are corrected.  A
+# second shift miscompile, `(b & 0xff) << call()' with the byte loaded before the
+# call, is fixed unconditionally by ctshf05r beside tfill's ctshf05c.
+$(BUILD)/trect.o:   CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -Y -K -J -@right
+
 # Tfill 0x17778: fill a rectangle with a pattern tile.  NOTHING CALLS IT -- no
 # absolute or pc-relative reference anywhere -- so it is dead code, kept with the
 # tile library it plainly belongs to.  It exposed a c168 bug, fixed

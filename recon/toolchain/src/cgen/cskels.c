@@ -2130,6 +2130,22 @@ static char const ctshf05c[] = {
 };
 const char *const ct_shfcall = ctshf05c;
 
+/*
+ * The same shift, where the left operand has code of its own and CR is not
+ * d0: the call goes first and its result is used as the count straight from
+ * d0 -- no move -- with the left operand loaded into CR after it.  ctshf02
+ * loads the left first and the call destroys it.  Trect's
+ * x + ((w & 0xff) << pixshft()) at 0x176c2.
+ */
+static char const ctshf05r[] = {
+	RIGHT, S_NEXT,
+	LEFT, 0,
+	OP, TLEFTL, ' ', NR, ',', CR, '\n',
+	0,
+	0
+};
+const char *const ct_shfcalr = ctshf05r;
+
 static struct skeleton const fr_shft[] = {
 	{ SU_ANY | T_ANY, SU_ZERO | T_ANY, ctshft00 },
 	{ SU_ANY | T_LONG, SU_ZERO | T_ANY, ctshft00 },
@@ -2140,6 +2156,7 @@ static struct skeleton const fr_shft[] = {
 	{ SU_ANY | T_LONG, SU_ADDR | T_ANY, ctshf03 },
 	{ SU_ANY | T_LONG, SU_ADDR | T_LONG, ctshf03 },
 	{ SU_ADDR | T_ANY, SU_ANY | T_ANY, ctshf05c },
+	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctshf05r },
 	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctshf02 },
 	{ SU_ANY | T_ANY, SU_ANY | T_LONG, ctshf02 },
 	{ SU_ANY | T_LONG, SU_ANY | T_ANY, ctshf02 },
