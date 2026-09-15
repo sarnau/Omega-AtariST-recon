@@ -304,6 +304,8 @@ extern short callcrflag;
 extern const char *const ct_bopreg;
 extern const char *const ct_bopcall;
 extern const char *const ct_bopglobi; /* -@globidx */
+extern const char *const ct_bopaddc; /* -@bopaddc */
+extern short bopaddcflag;
 extern const char *const ct_shfcall;
 extern const char *const ct_shfcalr;
 extern const char *const ct_shfcals; /* value with a call, shifted by a call */

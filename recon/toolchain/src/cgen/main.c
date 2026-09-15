@@ -185,6 +185,7 @@ short globidxflag; /* -@globidx: a constant element of an array member through o
 short mulglobflag; /* -@mulglob: a word multiply added to a global pointer's array element */
 short ptrbaseflag; /* -@ptrbase: a pointer variable is as good an indexed base as an array's address */
 short bopautoflag; /* -@bopauto: ct_bopsym for a frame object's address too */
+short bopaddcflag; /* -@bopaddc: ctbop06w's body for a left operand that is addressable plus a constant */
 short leftmdflag; /* -@leftmd: -q leaves a constant left operand first against a call-free multiply or divide */
 short idxfreereg = -1; /* that register, while -B redirects the base to a0 */
 
@@ -287,6 +288,7 @@ static struct namedflag {
 	{ "globidx", &globidxflag },
 	{ "mulglob", &mulglobflag },
 	{ "bopauto", &bopautoflag },
+	{ "bopaddc", &bopaddcflag },
 	{ "leftmd", &leftmdflag },
 	{ NULL, NULL }
 };

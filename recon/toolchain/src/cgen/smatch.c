@@ -1706,6 +1706,13 @@ PP(int reg;)								/* register to use */
 			continue;			/* only a call, which is what the nine are --
 						   NACALL as well as CALL, since the ones
 						   that turned this up take no arguments */
+		if (skp->sk_def == ct_bopaddc
+			&& !(bopaddcflag && bop
+				 && (rtp->t_op == CALL || rtp->t_op == NACALL)
+				 && ltp->t_op == ADD && ADDRESSABLE(ltp->t_left)
+				 && ltp->t_right->t_op == CINT))
+			continue;			/* -@bopaddc: ct_bopcall with the left operand
+						   an addressable value plus a constant */
 		if (skp->sk_def == ct_bopglobi
 			&& !(globidxflag && bop && ISGLOBIDX(ltp)
 				 && (rtp->t_op == CALL || rtp->t_op == NACALL)))

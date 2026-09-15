@@ -1626,6 +1626,33 @@ static char const ctbop06wg[] = {
 };
 const char *const ct_bopglobi = ctbop06wg;
 
+/*
+ * -@bopaddc: ctbop06w's body once more, for a left operand that is an
+ * addressable value plus a constant -- `col + 1 + wordwid(p)'.  sucomp scores
+ * an ADD SU_EASY, so such a left falls past ctbop06w's SU_ADDR bound and the
+ * binop lands on ctbop09, which pushes the call's result and pops it back.
+ * OMEGA.PRG has no add.w (sp)+,Dn and no sub.w (sp)+,Dn anywhere in its text
+ * (nor a long twin of either), so that shape is never the original's.  The
+ * left here needs only CR -- a load and an addq -- so NR still holds the
+ * call's result when the operator runs, which is the hole ctbop06w's SU_ADDR
+ * bound is protecting against.
+ */
+static char const ctbop06wk[] = {
+	RIGHT, 0,
+	MOVL, ' ', CR, ',', NR, '\n',
+	LEFT, 0,
+	EXRLN,
+	OP, TEITHER, ' ', NR, ',', CR, '\n',
+	0,
+	0,
+	0,
+	0,
+	0,
+	0,
+	0					/* distinct body: identical ones would merge */
+};
+const char *const ct_bopaddc = ctbop06wk;
+
 
 
 /*
@@ -2083,6 +2110,7 @@ static struct skeleton const fr_add[] = {
 	 */
 	{ SU_ADDR | T_ANY, SU_ANY | T_ANY, ctbop06cw },
 	{ SU_EASY | T_ANY, SU_ANY | T_ANY, ctbop06wg },
+	{ SU_EASY | T_ANY, SU_ANY | T_ANY, ctbop06wk },
 	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctbop09vc },
 	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctbop09vb },
 	{ SU_ADDR | T_ANY, SU_ANY | T_ANY, ctbop06w },
