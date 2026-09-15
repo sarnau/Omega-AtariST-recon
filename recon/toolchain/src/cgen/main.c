@@ -188,6 +188,9 @@ short ptrbaseflag; /* -@ptrbase: a pointer variable is as good an indexed base a
 short bopautoflag; /* -@bopauto: ct_bopsym for a frame object's address too */
 short bopaddcflag; /* -@bopaddc: ctbop06w's body for a left operand that is addressable plus a constant */
 short adrleftflag; /* -@adrleft: a static array's base as the left operand of an address add takes the accumulator */
+short scrcnstflag; /* -@scrcnst: the word-to-long scratch row declines a constant right operand */
+short subsymflag; /* -@subsym: ct_bopsym for a long subtract too */
+short globaddflag; /* -@globadd: a pointer variable that lives in memory of its own is not an indexed base */
 short leftmdflag; /* -@leftmd: -q leaves a constant left operand first against a call-free multiply or divide */
 short eqopadrflag; /* -@eqopadr: an op= through a pointer keeps an addressable right operand in place */
 short idxfreereg = -1; /* that register, while -B redirects the base to a0 */
@@ -294,6 +297,9 @@ static struct namedflag {
 	{ "bopauto", &bopautoflag },
 	{ "bopaddc", &bopaddcflag },
 	{ "leftmd", &leftmdflag },
+	{ "scrcnst", &scrcnstflag },
+	{ "globadd", &globaddflag },
+	{ "subsym", &subsymflag },
 	{ "adrleft", &adrleftflag },
 	{ "eqopadr", &eqopadrflag },
 	{ NULL, NULL }

@@ -345,6 +345,7 @@ PP(int reg;)								/* register to load */
 	{
 		short leabase = 0;
 		short keepadd = 0;
+		short globkeep = 0;
 
 		PUTEXPR((cflag > 1), "loadexpr", tp);
 		type = tp->t_type;
@@ -395,7 +396,26 @@ PP(int reg;)								/* register to load */
 			if (idxaddflag && rtp->t_op != CINT && ISARRBASE(ltp)
 				&& !(rtp->t_op == ADDR || ADDRESSABLE(rtp)))
 				keepadd = 1;
-			if (keepadd || (rtp->t_op == CINT && ((off = rtp->t_value) < -128 || off > 127
+			/*
+			 * -@globadd: *(p + i + k) where p is a pointer that lives in
+			 * memory of its own -- an extern or a static, not the frame.
+			 * The original does not index off it: the pointer and the
+			 * subscript are added up in a data register, moved to a0, and
+			 * the constant stays the displacement -- edcopy's
+			 * `*(edcur + len + 1)' at 0x108cc is move.l _edcur,d0 /
+			 * move.w len,d3 / ext.l d3 / add.l d3,d0 / movea.l d0,a0 /
+			 * move.b 1(a0),d0, where the frame-pointer arm below would
+			 * write move.b 1(a0,d0.w),d0.
+			 */
+			globkeep = (globaddflag && rtp->t_op == CINT
+						&& ltp->t_op == ADD
+						&& ltp->t_left->t_op == SYMBOL
+						&& ltp->t_left->t_sc != REGOFF
+						&& LONGORPTR(ltp->t_left->t_type)
+						&& ISINTIDX(ltp->t_right));
+			if (globkeep)
+				off = rtp->t_value;
+			if (keepadd || globkeep || (rtp->t_op == CINT && ((off = rtp->t_value) < -128 || off > 127
 									  || ltp->t_op != ADD
 									  || (leaidxflag
 										  && ltp->t_right->t_op == CINT))))
@@ -478,7 +498,7 @@ PP(int reg;)								/* register to load */
 						if (idxfreeflag && bredir)
 							idxfreereg = DREG(reg);
 						r = codegen(ltp, FORREG,
-									gsub ? DREG(reg)
+									(gsub || globkeep) ? DREG(reg)
 									: (bredir ? AREG(0) : AREG(reg)));
 						idxfreereg = saveidx;
 					}

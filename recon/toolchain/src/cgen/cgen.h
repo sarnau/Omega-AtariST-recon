@@ -271,6 +271,9 @@ int idxsimple PROTO((struct tnode *tp));
 extern short asgbyteflag; /* -@asgbyte */
 extern short idxcallflag; /* -@idxcall */
 extern short globptrflag; /* -@globptr */
+extern short scrcnstflag; /* -@scrcnst */
+extern short globaddflag; /* -@globadd */
+extern short subsymflag; /* -@subsym */
 extern short globidxflag; /* -@globidx */
 extern short mulglobflag; /* -@mulglob */
 extern short bopautoflag; /* -@bopauto */
@@ -314,6 +317,7 @@ extern const char *const ct_shfcalr;
 extern const char *const ct_shfcals; /* value with a call, shifted by a call */
 extern const char *const ct_eqshcall; /* op= whose count is a call */
 extern const char *const ct_bopsym;   /* a compare against a symbol's address */ /* op= whose count is a call */ /* the -X word compare against a call */
+extern const char *const ct_bopsub;   /* -@subsym: ct_bopsym in the arithmetic table */
 extern const char *const ct_bopfrm;   /* -@bopauto: the same, a frame object's */
 extern const char *const ct_relmem;  /* the -J compare in place, any left */
 extern const char *const ct_relinpl; /* -@usizeof: the in-place compare row */

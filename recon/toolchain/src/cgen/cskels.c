@@ -1694,6 +1694,28 @@ static char const ctbop06ya[] = {
 const char *const ct_bopfrm = ctbop06ya;
 
 /*
+ * -@subsym: ctbop06y in the arithmetic table, for a long subtract.  A
+ * static's address as the right operand goes into an address register with
+ * a lea and is subtracted from there -- `edbufp - edbufs' is move.l
+ * _edbufp,d0 / lea _edbufs,a0 / sub.l a0,d0 at 0x10aaa, and 0x1071a has
+ * the same shape -- where ctbop02 renders sub.l #_edbufs,d0, which occurs
+ * nowhere in OMEGA.PRG (no subi.l or addi.l against a data or bss address
+ * at all).
+ */
+static char const ctbop06ys[] = {
+	LEFT, 0,
+	RIGHT, S_NEXT | S_AOK,
+	OP, TEITHER, ' ', NR, ',', CR, '\n',
+	0,
+	0,
+	0,
+	0,
+	0,
+	0							/* distinct body: identical ones would merge */
+};
+const char *const ct_bopsub = ctbop06ys;
+
+/*
  * -@idx2d: the outer add of a two-dimensional subscript.  The inner add is
  * ct_bopaddr's -- move the scaled row index into the accumulator, lea the
  * array base, ext.l, add the base in -- and the original then compiles that
@@ -2063,6 +2085,7 @@ static struct skeleton const fr_add[] = {
 	{ SU_ANY | T_INT, SU_ZERO | T_ANY, ctbop01 },
 	{ SU_ANY | T_LONG, SU_ZERO | T_ANY, ctbop01 },
 	{ SU_ANY | T_ANY, SU_ADDR | T_INT, ctbop02 },
+	{ SU_ANY | T_LONG, SU_ADDR | T_LONG, ctbop06ys },
 	{ SU_ANY | T_ANY, SU_ADDR | T_LONG, ctbop02 },
 	{ SU_ANY | T_LONG, SU_ADDR | T_LONG, ctbop02 },
 	{ SU_ANY | T_LONG, SU_ADDR | T_UNSN, ctbop03 },

@@ -1688,6 +1688,12 @@ PP(int reg;)								/* register to use */
 				 && (ISMEMARRI(rtp->t_left->t_left)
 					 || ISMEMARR(rtp->t_left->t_left))))
 			continue;			/* and only where it is an indexed element */
+		if (skp->sk_def == ct_bopsub
+			&& !(subsymflag && pflag && bop && op == SUB
+				 && rtp->t_op == ADDR
+				 && (rtp->t_left->t_sc == EXTERNAL
+					 || rtp->t_left->t_sc == STATIC)))
+			continue;			/* -@subsym: a long subtract's static address */
 		if (skp->sk_def == ct_bopsym
 			&& !(pflag && bop && rtp->t_op == ADDR
 				 && (rtp->t_left->t_sc == EXTERNAL
@@ -1869,8 +1875,16 @@ PP(int reg;)								/* register to use */
 							&& ISARRBASE(ltp->t_left)
 							&& ltp->t_right->t_op != CINT)
 				 && bop && LONGORPTR(ltp->t_type)
+				 && !(scrcnstflag && (rtp->t_op == CINT
+									  || rtp->t_op == CLONG))
 				 && (rtp->t_op == INT2L || BASETYPE(rtp->t_type) == INT)))
-			continue;			/* the word-to-long form of the same rule */
+			continue;			/* the word-to-long form of the same rule.
+						   -@scrcnst: a constant right operand never
+						   took it -- `move.w #k,Dn / ext.l Dn' occurs
+						   nowhere in OMEGA.PRG, while edend - 1 at
+						   0x108c6 is subq.l and dst + len + 1 at
+						   0x1092a is addq.l, both beside the row's
+						   own move.w len,d3 / ext.l d3 / add.l d3,d0. */
 		if (skp->sk_def == ct_bopregc
 			&& !(jflag && bop && rtp->t_op == SYMBOL
 				 && rtp->t_sc == REGISTER && ISDREG(rtp->t_reg)
@@ -1951,7 +1965,15 @@ PP(int reg;)								/* register to use */
 			&& !(idxcharflag && pflag && idxframe(ltp)))
 			continue;			/* -@idxchar: the char-typed indexed store */
 		if (skp->sk_def == ct_asgstor
-			&& !(idxstoreflag && pflag && idxframe(ltp)
+			/*
+			 * -@ptrbase reaches the folded store as it already reaches
+			 * ct_asgsrc's source and ct_clridx: dst[len] = ' ' through a
+			 * frame pointer is move.w len,d0 / movea.l dst,a0 /
+			 * move.b #32,0(a0,d0.w) at 0x10904, beside dst[cnt] = 0's
+			 * clr.b 0(a0,d0.w) at 0x10962.
+			 */
+			&& !(idxstoreflag && pflag
+				 && (idxframe(ltp) || (ptrbaseflag && idxptr(ltp)))
 				 && !(idxsimpflag && !idxsimple(ltp))))
 			continue;			/* -@idxstore: the folded destination */
 		if (skp->sk_def == ct_tstidx
