@@ -4,7 +4,7 @@
  *
  *   fsreset (0x1460c)  rescan and redraw the pane: drive menu count, selection
  *                      back to line 0 (-1 when empty), scroll bar reset.
- *                      Called from 0x14bd0, 0x14c24, fschdir 0x14e76, fsext.
+ *                      Called from 0x14bd0, 0x14c24, fsenter 0x14e76, fsext.
  *   fsbutn  (0x14760)  the Open/Delete/Save button: enter a directory, else
  *                      DLItem(item, 21).
  *   fspick  (0x14786)  select line n: move the mark-4 highlight.
@@ -15,7 +15,8 @@
  *
  * EdDisplay is the binary's own ("No window in EdDisplay"), copyrgn likewise
  * ("Invalid mark %d to copyrgn").  COINED: fsreset, DLGet, eddelc, edchar,
- * edgoto, edmove, ednextl, edbol, edsetmk, edcursw, fschdir, dskmenu.
+ * edgoto, edmove, ednextl, edbol, edsetmk, edcursw, dskmenu.  fsenter 0x14e22
+ * is committed tnkpane.c's; this file first called it fschdir.
  * (0x11706 was first declared here as edcurs, but that name belongs to the
  * forwarder at 0x14f4e that simclik.c calls; this file calls 0x11706
  * directly, so it is edcursw.)
@@ -41,7 +42,7 @@ EXTERN VOID edmark();			/* 0x10fc6 */
 EXTERN VOID EdDisplay();		/* 0x110d2 */
 EXTERN VOID EdScroll();			/* 0x1131a */
 EXTERN VOID edcursw();			/* 0x11706 */
-EXTERN BOOLEAN fschdir();		/* 0x14e22 */
+EXTERN BOOLEAN fsenter();		/* 0x14e22 */
 EXTERN VOID fsscan();			/* 0x15072 */
 EXTERN VOID Tmouse();			/* 0x17970 */
 EXTERN VOID mnuset();			/* 0x23210 */
@@ -83,7 +84,7 @@ VOID fsreset()
 VOID fsbutn(item)
 WORD item;
 {
-	if (fschdir(item))
+	if (fsenter(item))
 		DLItem(item, 21);
 }
 
