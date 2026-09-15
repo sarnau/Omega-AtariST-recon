@@ -159,9 +159,10 @@ extern short pflag; /* bool: -p, &frameobj via a scratch address register */
  */
 #define ISMEMARR(p)	((p)->t_op == ADD && (p)->t_right->t_op == CINT \
 						 && LONGORPTR((p)->t_left->t_type) \
-						 && ((memarraflag && ((p)->t_left->t_op == SYMBOL \
+						 && ((memarraflag && (((p)->t_left->t_op == SYMBOL \
+											   && (p)->t_left->t_sc != REGOFF) \
 											  || (p)->t_left->t_op == ADDR)) \
-							 || ((p)->t_left->t_op == SYMBOL \
+							 || (memarrflag && (p)->t_left->t_op == SYMBOL \
 								 && (p)->t_left->t_sc == REGOFF)))
 /* the same, where the member array's own base is an indexed array element */
 #define ISMEMARRI(p)	((p)->t_op == ADD && (p)->t_right->t_op == CINT \
@@ -273,6 +274,7 @@ extern short globptrflag; /* -@globptr */
 extern short globidxflag; /* -@globidx */
 extern short mulglobflag; /* -@mulglob */
 extern short bopautoflag; /* -@bopauto */
+extern short adrleftflag; /* -@adrleft */
 extern short leftmdflag; /* -@leftmd */
 extern short eqopadrflag; /* -@eqopadr */
 extern short ptrbaseflag; /* -@ptrbase: a pointer variable is as good an indexed base as an array's address */

@@ -187,6 +187,7 @@ short mulglobflag; /* -@mulglob: a word multiply added to a global pointer's arr
 short ptrbaseflag; /* -@ptrbase: a pointer variable is as good an indexed base as an array's address */
 short bopautoflag; /* -@bopauto: ct_bopsym for a frame object's address too */
 short bopaddcflag; /* -@bopaddc: ctbop06w's body for a left operand that is addressable plus a constant */
+short adrleftflag; /* -@adrleft: a static array's base as the left operand of an address add takes the accumulator */
 short leftmdflag; /* -@leftmd: -q leaves a constant left operand first against a call-free multiply or divide */
 short eqopadrflag; /* -@eqopadr: an op= through a pointer keeps an addressable right operand in place */
 short idxfreereg = -1; /* that register, while -B redirects the base to a0 */
@@ -293,6 +294,7 @@ static struct namedflag {
 	{ "bopauto", &bopautoflag },
 	{ "bopaddc", &bopaddcflag },
 	{ "leftmd", &leftmdflag },
+	{ "adrleft", &adrleftflag },
 	{ "eqopadr", &eqopadrflag },
 	{ NULL, NULL }
 };

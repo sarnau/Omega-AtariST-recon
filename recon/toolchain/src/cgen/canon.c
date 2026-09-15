@@ -421,12 +421,25 @@ PP(struct tnode **tpp;)
 						&& !(leaidxflag && ltp->t_op == ADD
 							 && (myparent == INDR || leaaddflag)))
 					{
+						/*
+						 * -@fold1: a ZERO subscript on a static's address is
+						 * still the one constant the symbol may absorb.  The
+						 * add is dropped here and leaves no displacement to
+						 * see afterwards, so record the fold on the symbol
+						 * itself; the two arms that test fold1flag read it.
+						 * edbufs[0].eb_size at 0x0fd5c is the shape: the
+						 * element is a lea of the bare symbol and the member
+						 * offset is the store's displacement, exactly as
+						 * edbufs[1].eb_size is a lea of _edbufs+30.
+						 */
+						if (fold1flag && ISSTATICADDR(ltp))
+							ltp->t_left->t_ssp = 1;
 						tp = ltp;
 						continue;
 					}
 				}
 				if (ltp->t_op == ADDR
-					&& !(pflag && !(nineflag && ((myparent == INDR && !(fold1flag && ltp->t_left->t_offset))
+					&& !(pflag && !(nineflag && ((myparent == INDR && !(fold1flag && (ltp->t_left->t_offset || ltp->t_left->t_ssp)))
 												 || myparent == ADD))
 						 && (ltp->t_left->t_sc == EXTERNAL
 							 || ltp->t_left->t_sc == STATIC))
@@ -453,6 +466,8 @@ PP(struct tnode **tpp;)
 					 * per-module flag is for.
 					 */
 					ltp->t_left->t_offset += cval;
+					if (fold1flag)
+						ltp->t_left->t_ssp = 1;
 					tp = ltp;
 					continue;
 				}
@@ -831,7 +846,7 @@ PP(struct tnode **tpp;)
 			case ADD:
 				if (pflag && p->t_op == ADDR && p->t_left->t_op == SYMBOL
 					&& (p->t_left->t_sc == EXTERNAL || p->t_left->t_sc == STATIC)
-					&& !(fold1flag && p->t_left->t_offset)
+					&& !(fold1flag && (p->t_left->t_offset || p->t_left->t_ssp))
 					&& (rtp = constant(ltp->t_right, &tlc)) != NULL && !tlc)
 				{
 					/*

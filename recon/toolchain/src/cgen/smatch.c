@@ -1019,7 +1019,15 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 				if (!vnoextw)
 				vextdrop();
 			} else if ((skp->sk_def == ct_bopaddr
-						|| skp->sk_def == ct_bopadrh) && c == RIGHT
+						|| skp->sk_def == ct_bopadrh
+						/*
+						 * -@adrleft sends the same subscript through the
+						 * two-register body instead; it is still the word
+						 * arithmetic the address node's type hides, and the
+						 * widening belongs after the multiply.
+						 */
+						|| (adrleftflag && BINOP(tp->t_op)
+							&& ISSTATICADDR(tp->t_left))) && c == RIGHT
 					   && (p->t_op == LSH || p->t_op == MULT)
 					   && LONGORPTR(p->t_type)
 					   && ISWORDIDX(p->t_left) && ISWORDIDX(p->t_right))
@@ -1529,6 +1537,20 @@ PP(int reg;)								/* register to use */
 						   product takes NR and the element the
 						   accumulator, so the add reads NR,CR with
 						   the multiply still emitted first. */
+		/*
+		 * -@adrleft: &staticarr[i] where the address itself is the value.
+		 * ct_bopaddr makes the subscript the accumulator and adds the lea's
+		 * address register into it; the other revision loads the base into
+		 * the accumulator first and gives the subscript NR --
+		 * lea _edwins,a0 / move.l a0,d0 / move n,d1 / muls #22,d1 /
+		 * ext.l d1 / add.l d1,d0, winset at 0x0ff1a.  The image has three of
+		 * this shape -- 0x0ff1a, 0x10ada (edbufp = &edbufs[n] in edsel) and
+		 * 0x10b72 -- against 47 `lea abs.l,a0 / ext.l d0 / add.l a0,d0',
+		 * so it is a per-module property and off by default.
+		 */
+		if ((skp->sk_def == ct_bopaddr || skp->sk_def == ct_bopadrh)
+			&& adrleftflag && ISSTATICADDR(ltp))
+			continue;
 		if (skp->sk_def == ct_bopaddr
 			/*
 			 * -q was incidental to the modules this row was derived from,
