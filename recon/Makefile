@@ -742,7 +742,7 @@ GRP26 = $(BUILD)/ifnot.o $(BUILD)/ifops.o $(BUILD)/shlddwn.o $(BUILD)/ifrange.o 
         $(BUILD)/repops.o \
         $(BUILD)/ifobstr.o \
         $(BUILD)/ifobj.o $(BUILD)/simthen.o $(BUILD)/fireops.o $(BUILD)/branch.o \
-        $(BUILD)/tlib.o $(BUILD)/thuffrd.o $(BUILD)/tlbread.o $(BUILD)/tload.o $(BUILD)/tsave.o $(BUILD)/trender.o $(BUILD)/tplane.o $(BUILD)/tdraw.o $(BUILD)/tblit.o $(BUILD)/trect.o $(BUILD)/tfill.o $(BUILD)/tmouse.o $(BUILD)/posset.o $(BUILD)/operand.o $(BUILD)/usefuel.o $(BUILD)/cansee.o $(BUILD)/oprot.o $(BUILD)/doscan.o $(BUILD)/dofire.o
+        $(BUILD)/filesel.o $(BUILD)/savechg.o $(BUILD)/txtprnt.o $(BUILD)/prntat.o $(BUILD)/tlib.o $(BUILD)/thuffrd.o $(BUILD)/tlbread.o $(BUILD)/tload.o $(BUILD)/tsave.o $(BUILD)/trender.o $(BUILD)/tplane.o $(BUILD)/tdraw.o $(BUILD)/tblit.o $(BUILD)/trect.o $(BUILD)/tfill.o $(BUILD)/tmouse.o $(BUILD)/posset.o $(BUILD)/operand.o $(BUILD)/usefuel.o $(BUILD)/cansee.o $(BUILD)/oprot.o $(BUILD)/doscan.o $(BUILD)/dofire.o
 
 GRP25 = $(BUILD)/mnuqry.o $(BUILD)/mainmnu.o $(BUILD)/sndfx.o \
         $(BUILD)/prncovr.o
@@ -1619,6 +1619,29 @@ $(BUILD)/oprot.o:   CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 # TPallette sets a palette from a palette tile; TPallette is attested twice, by
 # the binary's own "Invalid TPallette call %d %d" and by committed credits.c.
 $(BUILD)/tmouse.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -Y -X -K -@bconst
+
+# filesel.c 0x15132: the file selector dialog -- Open, Save, Delete, "Save As:" --
+# and its three wrappers selopen, delfile and selsave (selsave confirmed: mode 0).
+# -Q loads each constant ?: argument into d0 before pushing it.
+$(BUILD)/filesel.o: CP := -c
+$(BUILD)/filesel.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -Q
+
+# savechg.c 0x154d0: the "Save changes?" query, the selector's drive and directory
+# helpers, and sysinit/systerm.  Its .data sits between the file selector's and
+# the formatter's.
+$(BUILD)/savechg.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W
+
+# txtprnt.c 0x15a40: text to the screen through doprnt.  "vka" is doprnt's parse
+# table, giving every prntat and Error string inline %v row, %k column, %a colour.
+$(BUILD)/txtprnt.o: CP := -j
+$(BUILD)/txtprnt.o: ASFLAGS := -j -k -q -r $(AS_M) -g -x
+$(BUILD)/txtprnt.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+
+# prntat.c 0x15ba8: prntat (68 callers), Error (56) and sndinit.  Error quits the
+# game if the key pressed on the error strip is 'q'.  Its .data ends exactly where
+# tlib.c's begins.
+$(BUILD)/prntat.o:  CP := -c
+$(BUILD)/prntat.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -K -@idxstore
 
 # tlib.c 0x15e38: the head of the tile library -- DBInit, Tlocate, TDecode and the
 # clip forwarders.  THE HUFFMAN PATH IS DEAD: DBInit, TDecode and the table.dec
