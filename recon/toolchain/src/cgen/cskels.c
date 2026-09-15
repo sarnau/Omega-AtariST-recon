@@ -1736,6 +1736,27 @@ static char const ctbop06yf[] = {
 const char *const ct_subfrm = ctbop06yf;
 
 /*
+ * -@submem: ctbop06ys for a pointer's member-array address.  `tr_pc -
+ * tnkptr[t]->tr_mem' is move.l 32(a0),d0 / ... / movea.l 0(a0,d1.w),a0 /
+ * lea 168(a0),a0 / sub.l a0,d0 at 0xb6f0: the member address stays in the
+ * address register -memval builds it in, and is subtracted from there.
+ */
+static char const ctbop06ym[] = {
+	LEFT, 0,
+	RIGHT, S_NEXT | S_AOK,
+	OP, TEITHER, ' ', NR, ',', CR, '\n',
+	0,
+	0,
+	0,
+	0,
+	0,
+	0,
+	0,
+	0							/* distinct body: identical ones would merge */
+};
+const char *const ct_submem = ctbop06ym;
+
+/*
  * -@idx2d: the outer add of a two-dimensional subscript.  The inner add is
  * ct_bopaddr's -- move the scaled row index into the accumulator, lea the
  * array base, ext.l, add the base in -- and the original then compiles that
@@ -2105,6 +2126,7 @@ static struct skeleton const fr_add[] = {
 	{ SU_ANY | T_INT, SU_ZERO | T_ANY, ctbop01 },
 	{ SU_ANY | T_LONG, SU_ZERO | T_ANY, ctbop01 },
 	{ SU_ANY | T_ANY, SU_ADDR | T_INT, ctbop02 },
+	{ SU_ANY | T_LONG, SU_ANY | T_LONG, ctbop06ym },
 	{ SU_ANY | T_LONG, SU_ADDR | T_LONG, ctbop06ys },
 	{ SU_ANY | T_LONG, SU_EASY | T_LONG, ctbop06yf },
 	{ SU_ANY | T_ANY, SU_ADDR | T_LONG, ctbop02 },
@@ -3977,6 +3999,23 @@ static char const ctrelzc[] = {
 const char *const ct_relzchar = ctrelzc;
 
 /*
+ * -@relzasg: ctrelzc for a char assignment.  `(c = *p++) < 0' is move.b
+ * (a0),d0 / move.b d0,c / ext.w d0 / cmp.w #0,d0 at 0xb3e4 -- the value
+ * is stored, then promoted and compared like any other char against zero,
+ * where ctrel01 would branch on the store's own flags.
+ */
+static char const ctrelza[] = {
+	LEFT, 0,
+	EXLR,
+	OP, TRIGHT, ' ', RADDR, ',', CR, '\n',
+	0,
+	0,
+	0							/* distinct body: identical ones would merge */
+};
+
+const char *const ct_relzasg = ctrelza;
+
+/*
  * -@idxtst: a zero test of an indexed element, tst.w d(An,Dn.w) -- 0x185d8.
  * ctasg08 renders LOFFSET(CAR), which carries no index register.
  */
@@ -4020,6 +4059,7 @@ const char *const ct_rellidx = ctrelilx;
 static struct skeleton const fc_rel[] = {
 	{ SU_ADDR | T_CHAR, SU_ZERO | T_ANY, ctrelzc },
 	{ SU_ANY | T_CHAR, SU_ZERO | T_ANY, ctrelzt },
+	{ SU_ANY | T_ANY, SU_ZERO | T_ANY, ctrelza },
 	{ SU_CONST | T_INT, SU_ZERO | T_ANY, ctshft00 },
 	{ SU_CONST | T_INT, SU_CONST | T_INT, ctbop05 },
 	{ SU_AREG | T_LONG, SU_ZERO | T_ANY, ctlod03 },

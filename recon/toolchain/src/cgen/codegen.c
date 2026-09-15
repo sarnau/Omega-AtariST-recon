@@ -1255,6 +1255,22 @@ PP(int reg;)								/* first available register */
 	 * move.l a0,d0 at 0x1f142, where the plain add renders move.l into the
 	 * data register and add.l #168 on top of it.
 	 */
+	/*
+	 * -@submem: ct_submem's right operand.  The member address is built in
+	 * a0 -- the base loaded through the index register smatch reserved,
+	 * then the lea -- and stays there for the sub.l.
+	 */
+	if (submemflag && cookie == FORREG && ISAREG(reg) && ISMEMVAL(tp))
+	{
+		r = codegen(tp->t_left, FORREG, AREG(0));
+		if (ISDREG(r))
+		{
+			outmovr(r, AREG(r), tp);
+			r = AREG(r);
+		}
+		oprintf("lea %ld(R%d),R%d\n", (long) tp->t_right->t_value, r, r);
+		return r;
+	}
 	if ((memvalflag || globptrflag) && cookie == FORREG && ISDREG(reg)
 		&& (ISMEMVAL(tp) || (globptrflag && ISGLOBVAL(tp))))
 	{
@@ -2056,6 +2072,14 @@ PP(struct tnode *tp;)
 	 */
 	if (leaidxflag && ISARRBASE(p))
 		return 0;
+	/*
+	 * -@lmulidx: symtab[(LONG) (v + numlbl) * 14 + 10] = 0 is lmul, then
+	 * movea.l _symtab,a0 / clr.b 10(a0,d0.l) at 0xb7a8 -- the long product
+	 * indexes with the long and the constant term is the displacement.
+	 */
+	if (ISLMULIDX(p->t_right) && LONGORPTR(p->t_left->t_type)
+		&& p->t_left->t_op == SYMBOL)
+		return 1;
 	return (LONGORPTR(p->t_left->t_type) && ISSCALEIDX(p->t_right))
 		|| (LONGORPTR(p->t_right->t_type) && ISSCALEIDX(p->t_left));
 }
@@ -2337,7 +2361,12 @@ PP(int reg;)
 				oprintf("move.l (sp)+,R0\n");
 			} else
 			{
+			short savevx = vextopflag;
+
+			if (vextccflag)
+				vextopflag = 1;		/* -@vextcc */
 			r = scodegen(ltp, FORREG, reg);
+			vextopflag = savevx;
 			vnoextw = 0;
 			vextdrop();
 			if (ISDREG(r))

@@ -278,6 +278,17 @@ extern short globaddflag; /* -@globadd */
 extern short globsclflag; /* -@globscl */
 extern short andnegflag; /* -@andneg */
 extern short subsymflag; /* -@subsym */
+extern short submemflag; /* -@submem */
+extern short vextccflag; /* -@vextcc */
+extern short relzasgflag; /* -@relzasg */
+extern short lmulidxflag; /* -@lmulidx */
+#define ISLMULIDX(q)	(lmulidxflag && (q)->t_op == ADD \
+						 && ((q)->t_right->t_op == CLONG || (q)->t_right->t_op == CINT) \
+						 && LONGORPTR((q)->t_left->t_type) \
+						 && !ISWORDMULT((q)->t_left) \
+						 && ((q)->t_left->t_op == MULT || (q)->t_left->t_op == LMULT))
+extern const char *const ct_submem;
+extern const char *const ct_relzasg;
 extern short globidxflag; /* -@globidx */
 extern short mulglobflag; /* -@mulglob */
 extern short bopautoflag; /* -@bopauto */

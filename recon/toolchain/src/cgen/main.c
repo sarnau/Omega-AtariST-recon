@@ -195,6 +195,10 @@ short bopaddcflag; /* -@bopaddc: ctbop06w's body for a left operand that is addr
 short adrleftflag; /* -@adrleft: a static array's base as the left operand of an address add takes the accumulator */
 short scrcnstflag; /* -@scrcnst: the word-to-long scratch row declines a constant right operand */
 short andnegflag; /* -@andneg: &= on a char keeps a constant below -128 unmasked (andi.b #-129 is ff7f) */
+short submemflag; /* -@submem: ct_bopsub for a pointer's member-array address */
+short vextccflag; /* -@vextcc: -@vextop inside a -v char condition only */
+short lmulidxflag; /* -@lmulidx: p[(LONG) i * k + d] clears d(An,Dn.l) */
+short relzasgflag; /* -@relzasg: a char assignment against zero is widened and compared */
 short subsymflag; /* -@subsym: ct_bopsym for a long subtract too */
 short globsclflag; /* -@globscl: -@globadd for a pointer-arithmetic scaled subscript, with or without a member offset */
 short globaddflag; /* -@globadd: a pointer variable that lives in memory of its own is not an indexed base */
@@ -320,6 +324,10 @@ static struct namedflag {
 	{ "adrleft", &adrleftflag },
 	{ "eqopadr", &eqopadrflag },
 	{ "divexl", &divexlflag },
+	{ "submem", &submemflag },
+	{ "vextcc", &vextccflag },
+	{ "relzasg", &relzasgflag },
+	{ "lmulidx", &lmulidxflag },
 	{ NULL, NULL }
 };
 short relswap; /* bool: the last compare put the right operand in CR */

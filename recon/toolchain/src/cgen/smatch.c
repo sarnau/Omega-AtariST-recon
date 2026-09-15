@@ -160,7 +160,7 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 	register struct tnode *p;
 	register short i, sreg, flag, subtrees, scookie;
 	struct tnode *xcp, *xbp, *xip;
-	short xcoff, xxr, xar, xdone, xptr;
+	short xcoff, xxr, xar, xdone, xptr, xlmul;
 	short xtgt;							/* where an S_INDR sub-tree is compiled */
 	short vmaskdefer = 0;				/* -@ymdefer: the EXTW slot owes a byte mask */
 	register const char *macro;
@@ -541,6 +541,8 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 			if (rightcrflag && c == RIGHT && (flag & S_NEXT)
 				&& (skp->sk_def == ct_bopright || skp->sk_def == ct_relright))
 				reg = freg;
+			if ((flag & S_AOK) && skp->sk_def == ct_submem)
+				idxfreereg = DREG(reg);		/* -@submem: the index goes in NR */
 			if (flag & S_AOK)
 				reg = AREG(0);		/* let codegen's lea keep its own,
 									   in a0 as every -p arm does */
@@ -687,6 +689,16 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 					 */
 					xbp = ISANYBASE(p->t_left) ? p->t_left : p->t_right;
 					xip = (xbp == p->t_left) ? p->t_right : p->t_left;
+					xlmul = 0;
+					if (xcoff == 0 && xbp == p->t_left && ISLMULIDX(xip)
+						&& xbp->t_op == SYMBOL)
+					{
+						xlmul = 1;		/* -@lmulidx */
+						xcoff = xip->t_right->t_op == CLONG
+							? (short) xip->t_right->t_lvalue
+							: xip->t_right->t_value;
+						xip = xip->t_left;
+					}
 					/*
 					 * canon retyped the scaled index to the pointer type it
 					 * was added to, so the node says pointer while both its
@@ -832,10 +844,10 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 					 */
 					if (c == RIGHT)
 						rtp = xnalloc(rtp->t_type, xar, (int32_t) xcoff, xxr,
-									  (xptr || leaaddflag) ? LONG : INT);
+									  (xptr || leaaddflag || xlmul) ? LONG : INT);
 					else
 						ltp = xnalloc(ltp->t_type, xar, (int32_t) xcoff, xxr,
-									  (xptr || leaaddflag) ? LONG : INT);
+									  (xptr || leaaddflag || xlmul) ? LONG : INT);
 					xdone = 1;
 				  xplain:
 					;
@@ -1695,6 +1707,10 @@ PP(int reg;)								/* register to use */
 			continue;			/* only a long constant: the row renders the
 						   right operand in place, and memory
 						   against memory is not an instruction */
+		if (skp->sk_def == ct_relzasg
+			&& !(relzasgflag && bop && RELOP(op) && ltp->t_op == ASSIGN
+				 && BASETYPE(ltp->t_left->t_type) == CHAR))
+			continue;			/* -@relzasg: only a char assignment */
 		if (skp->sk_def == ct_relzext
 			&& !(relzextflag && bop && RELOP(op) && ltp->t_op == TOCHAR
 				 && ltp->t_left->t_op == ASSIGN))
@@ -1736,6 +1752,9 @@ PP(int reg;)								/* register to use */
 				 && (ISMEMARRI(rtp->t_left->t_left)
 					 || ISMEMARR(rtp->t_left->t_left))))
 			continue;			/* and only where it is an indexed element */
+		if (skp->sk_def == ct_submem
+			&& !(submemflag && pflag && bop && op == SUB && ISMEMVAL(rtp)))
+			continue;			/* -@submem: a member-array address subtracted */
 		if (skp->sk_def == ct_bopsub
 			&& !(subsymflag && pflag && bop && op == SUB
 				 && rtp->t_op == ADDR
