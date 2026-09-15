@@ -15,8 +15,8 @@
  *
  * Every name here is COINED (tnkclik, not lstclik: teamsel.c has lstclik at
  * 0x26468), including lsttop 0x36772, prevtop 0x36776,
- * mnuopt6 0x36774, mnuopt7 0x36778, tnkicon 0x3677a and the placeholder
- * fn84e4; 0x7e88 is btlscr.c's saveqry.  poscol 0x392ca is tnkdist.c's comment's name.
+ * mnuopt6 0x36774, mnuopt7 0x36778, tnkicon 0x3677a and 0x7e88 is btlscr.c's
+ * saveqry and 0x84e4 posedit.c's posinfo.  poscol 0x392ca is tnkdist.c's comment's name.
  *
  * FLAGS: base without -q, plus c168 -Q -K -W -X -@idxstore -@idxchar and
  * the NEW -@reldefer and -@muldivr; c068 -j; as68 -x -c.
@@ -24,7 +24,7 @@
 #include "portab.h"
 
 EXTERN BOOLEAN saveqry();		/* 0x7e88 */
-EXTERN VOID fn84e4();			/* 0x84e4 */
+EXTERN VOID posinfo();			/* 0x84e4 */
 EXTERN VOID DLItem();			/* 0xd890 */
 EXTERN WORD kbchk();			/* 0x15732 */
 EXTERN VOID abtwait();			/* 0x1575a */
@@ -76,7 +76,7 @@ WORD t;
 {
 	seltank(t, (BYTE) -1);
 	drwlist();
-	fn84e4();
+	posinfo();
 }
 
 VOID tnkclik(item, r, c)

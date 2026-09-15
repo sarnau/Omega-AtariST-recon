@@ -12,11 +12,9 @@
  * menu 2/1 arm (0x8b88).  btlopts is called only from btlscr (0x81f4).
  * btlscr is reached only from the screen dispatcher (jsr at 0x2c730).
  *
- * NAMES.  All COINED: saveqry, btlopts, btlscr.  PROVISIONAL, defined
- * outside this range: btlkey 0x8346 (the dialog's item-7 key procedure),
- * fn85c8, btlclik 0x865c (posgrid's compass-button procedure; tnkstep.c
- * calls it the direction-key handler), btlmode 0x36770 (tnkstep.c's
- * "panel mode word").  tmapa 0x357f2 and tmapb 0x35802 are posset.c's,
+ * NAMES.  All COINED: saveqry, btlopts, btlscr.  pedkey 0x8346, posinfo
+ * 0x84e4, posmtgl 0x85c8, posdir 0x865c and posmode 0x36770 are posedit.c's,
+ * the module that defines them.  tmapa 0x357f2 and tmapb 0x35802 are posset.c's,
  * whose TLoad/Tsetmap pairs push the same two addresses.
  *
  * FLAGS: the base plus c168 -W (ext.w on a (BYTE) -1 argument) and
@@ -24,10 +22,10 @@
  */
 #include "portab.h"
 
-EXTERN VOID btlkey();			/* 0x8346 */
-EXTERN VOID fn84e4();			/* 0x84e4 */
-EXTERN VOID fn85c8();			/* 0x85c8 */
-EXTERN VOID btlclik();			/* 0x865c */
+EXTERN VOID pedkey();			/* 0x8346 */
+EXTERN VOID posinfo();			/* 0x84e4 */
+EXTERN VOID posmtgl();			/* 0x85c8 */
+EXTERN VOID posdir();			/* 0x865c */
 EXTERN VOID drwlist();			/* 0x8786 */
 EXTERN VOID tnkclik();			/* 0x8896 */
 EXTERN VOID lstscrl();			/* 0x898c */
@@ -60,7 +58,7 @@ EXTERN WORD max();			/* 0x30824 */
 
 EXTERN BYTE tmapa[];			/* 0x357f2 */
 EXTERN BYTE tmapb[];			/* 0x35802 */
-EXTERN WORD btlmode;			/* 0x36770 */
+EXTERN WORD posmode;			/* 0x36770 */
 EXTERN WORD lsttop;			/* 0x36772 */
 EXTERN BYTE mnuopt6;			/* 0x36774 */
 EXTERN WORD prevtop;			/* 0x36776 */
@@ -121,8 +119,8 @@ WORD n;
 	mnuitem(2, 8, 16);
 	dlgnew();
 	dlgadd(8, dlgnul, 20, 8, tnkinfo, 0);
-	dlgadd(7, btlkey, 0);
-	posgrid((BYTE) -1, btlclik);
+	dlgadd(7, pedkey, 0);
+	posgrid((BYTE) -1, posdir);
 	dlgadd(8, tmlist, 40, 8074, 8153, 42, 11, 36, max(numtank - 5 + 1, 0),
 	       35, &lsttop, 34, lstscrl,
 	       5, 8069, 8086, 25, 68, 34, tnkclik, 0);
@@ -134,10 +132,10 @@ WORD n;
 	currow = INVGet(curtank, 23);
 	curcol = INVGet(curtank, 22);
 	mapset(curcol - 1, currow - 1);
-	btlmode = 1;
-	fn85c8();
+	posmode = 1;
+	posmtgl();
 	drwlist();
-	fn84e4();
+	posinfo();
 	drwdisp();
 	nxtscr = 0;
 	while (!nxtscr) {
