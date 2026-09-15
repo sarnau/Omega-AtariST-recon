@@ -1472,6 +1472,28 @@ static char const ctrel06vh[] = {
 const char *const ct_relvh = ctrel06vh;
 
 /*
+ * -@reldefer: ctbop06x's deferred promotion in a relational.  A char left
+ * operand against a computed word is loaded as a byte, the right operand is
+ * worked out in NR, and only then is the left widened: move.b curtank,d0 /
+ * move lsttop,d1 / addq #5,d1 / ext.w d0 / cmp d1,d0 at 0x882c, and the
+ * same shape against numtank - 1 at 0x5804.  Distinct body so the gate in
+ * match() can tell the row apart.
+ */
+static char const ctrel06x[] = {
+	LEFT, 0,
+	RIGHT, S_NEXT,
+	EXTW, ' ', CR, '\n',
+	EXRLN,
+	OP, TEITHER, ' ', NR, ',', CR, '\n',
+	0,
+	0,
+	0,
+	0
+};
+
+const char *const ct_reldefer = ctrel06x;
+
+/*
  * -@relnr: the relational twin of -@bopnr's ctbop06vn.  ctrel06v above
  * reorders a hard right operand in front of the left, but only where the
  * left is addressable; when both operands are hard the relational table has
@@ -2474,6 +2496,25 @@ static char const ctmul03v[] = {
 };
 const char *const ct_mulcallv = ctmul03v;
 
+/*
+ * -@muldivr: a constant times a divide by a call, 5 * (delta / abs(delta)) at
+ * 0x89c6.  The call goes into CR, the dividend is loaded into NR and divided
+ * there by CR, and only then is the constant loaded: jsr abs / move d(a6),d1
+ * / ext.l d1 / divs d0,d1 / move #5,d0 / muls d1,d0.  The only divs d0,d1 in
+ * the image.
+ */
+static char const ctmul03r[] = {
+	RCOREM,
+	RRESTR,
+	LEFT, 0,
+	OP, ' ', NR, ',', CR, '\n',
+	0,
+	0,
+	0,
+	0
+};
+const char *const ct_muldivr = ctmul03r;
+
 static struct skeleton const fr_mult[] = {
 	{ SU_ANY | T_CHAR, SU_ZERO | T_ANY, ctbop00 },
 	{ SU_ANY | T_INT, SU_ZERO | T_ANY, ctbop01 },
@@ -2481,6 +2522,7 @@ static struct skeleton const fr_mult[] = {
 	{ SU_ANY | T_ANY, SU_ADDR | T_INT, ctmul01 },
 	{ SU_ANY | T_ANY, SU_EASY | T_INT | T_INDR, ctmul02 },
 	{ SU_ANY | T_ANY, SU_EASY | T_ANY, ctmul03 },
+	{ SU_ADDR | T_ANY, SU_ANY | T_ANY, ctmul03r },
 	{ SU_ADDR | T_ANY, SU_ANY | T_ANY, ctmul03v },
 	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctmul04 },
 	/*
@@ -4157,6 +4199,7 @@ static struct skeleton const fc_rel[] = {
 	{ SU_ANY | T_ANY, SU_EASY | T_LONG, ctrel06n },
 	{ SU_ANY | T_LONG, SU_EASY | T_ANY, ctrel06n },
 	{ SU_ANY | T_LONG, SU_EASY | T_LONG, ctrel06n },
+	{ SU_ANY | T_ANY, SU_EASY | T_ANY, ctrel06x },
 	{ SU_ANY | T_ANY, SU_EASY | T_ANY, ctbop06 },
 	{ SU_ANY | T_ANY, SU_EASY | T_LONG, ctbop06 },
 	{ SU_ANY | T_LONG, SU_EASY | T_ANY, ctbop06 },

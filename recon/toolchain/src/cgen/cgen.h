@@ -281,6 +281,10 @@ extern short andnegflag; /* -@andneg */
 extern short subsymflag; /* -@subsym */
 extern short submemflag; /* -@submem */
 extern short vextccflag; /* -@vextcc */
+extern short reldeferflag; /* -@reldefer */
+extern short muldivrflag; /* -@muldivr */
+extern const char *const ct_reldefer; /* -@reldefer */
+extern const char *const ct_muldivr; /* -@muldivr */
 extern short relzasgflag; /* -@relzasg */
 extern short lmulidxflag; /* -@lmulidx */
 #define ISLMULIDX(q)	(lmulidxflag && (q)->t_op == ADD \

@@ -474,6 +474,20 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 			}
 			break;
 
+		case RRESTR:
+			{
+				struct tnode *rr;
+
+				/* -@muldivr: rcore's left operand over the call's result
+				   in CR, computed in NR */
+				rr = tnalloc(rcore->t_op, rcore->t_type, rcore->t_su, 0,
+							 rcore->t_left,
+							 snalloc(rcore->t_right->t_type, REGISTER,
+									 (int32_t) DREG(freg), SU_REG, 0));
+				codegen(rr, FORREG, DREG(nreg));
+			}
+			break;
+
 		case RREST:
 			{
 				struct tnode *rr;
@@ -989,7 +1003,8 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 				if (!vnoextw)
 				vextdrop();
 				vmaskdefer = 1;
-			} else if (skp->sk_def == ct_bopdefer && c == LEFT)
+			} else if ((skp->sk_def == ct_bopdefer || skp->sk_def == ct_reldefer)
+					   && c == LEFT)
 			{
 				/*
 				 * -4: the left operand's load does not widen; the skeleton
@@ -1849,6 +1864,18 @@ PP(int reg;)								/* register to use */
 			&& !(bopvhflag && bop
 				 && (rtp->t_op == CALL || rtp->t_op == NACALL)))
 			continue;			/* -@bopvh: a bare call on the right */
+		if (skp->sk_def == ct_muldivr
+			&& !(muldivrflag && bop && DREG(reg) == DREG(0)
+				 && (ltp->t_op == CINT) && !ADDRESSABLE(rtp)
+				 && (rtp->t_op == DIV || rtp->t_op == MOD)
+				 && (rtp->t_right->t_op == CALL || rtp->t_right->t_op == NACALL)
+				 && ADDRESSABLE(rtp->t_left)))
+			continue;			/* -@muldivr: k * (x / f()) */
+		if (skp->sk_def == ct_reldefer
+			&& !(reldeferflag && bop && RELOP(op)
+				 && BASETYPE(ltp->t_type) == CHAR && ADDRESSABLE(ltp)
+				 && BASETYPE(rtp->t_type) == INT && !ADDRESSABLE(rtp)))
+			continue;			/* -@reldefer: char left, computed word right */
 		if (skp->sk_def == ct_mulcallv
 			&& !(mulvhflag && bop && !ADDRESSABLE(rtp) && BINOP(rtp->t_op)
 				 && (rtp->t_left->t_op == CALL || rtp->t_left->t_op == NACALL)

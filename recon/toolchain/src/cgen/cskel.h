@@ -53,6 +53,7 @@
 #define	RCOREM	174	/* -@shfvh: the call on the right of the count, on its own */
 #define	N2R	175	/* -@shfvh: the register above NR */
 #define	RRESTM	176	/* -@shfvh: the count, in NR, off the call in N2R */
+#define	RRESTR	177	/* -@muldivr: the right operand finished in NR, its call in CR */
 
 /* modifiers for compiling sub-trees */
 #define	S_INDR		1		/* indirection */
