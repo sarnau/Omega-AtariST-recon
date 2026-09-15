@@ -2000,6 +2000,41 @@ PP(struct tnode *tp;)
 }
 
 
+/* hascall - does the tree make a call? */
+static int hascall(P(struct tnode *) tp)
+PP(register struct tnode *tp;)
+{
+	if (tp == 0)
+		return 0;
+	if (tp->t_op == CALL || tp->t_op == NACALL || tp->t_op == FJSR)
+		return 1;
+	if (LEAFOP(tp->t_op))
+		return 0;
+	return hascall(tp->t_left) || (BINOP(tp->t_op) && hascall(tp->t_right));
+}
+
+
+/*
+ * idxcall - is this an indexed element whose subscript makes a call?
+ * (-@idxcall)  lftmask[pixfrac(cliplft - x)] at 0x173e2 and 0x1746a is
+ * asl #1 / lea / ext.l d0 / add.l a0,d0 / movea.l d0,a0 / move.w (a0),d(a6):
+ * the address added up, where ct_asgsrc folds it into 0(a0,d0.w).  Forced
+ * onto every module, 0 of 307 objects change.
+ */
+int idxcall(P(struct tnode *) tp)
+PP(struct tnode *tp;)
+{
+	register struct tnode *p;
+
+	if (!idxframe(tp))
+		return 0;
+	p = tp->t_left;
+	if (p->t_op == ADD && p->t_right->t_op == CINT)
+		p = p->t_left;
+	return hascall(ISARRBASE(p->t_left) ? p->t_right : p->t_left);
+}
+
+
 /* idxeasy - can an indexed destination's subscript be computed in one register? (-@asgadd) */
 int idxeasy(P(struct tnode *) tp)
 PP(register struct tnode *tp;)

@@ -819,16 +819,32 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 			 * is withheld instead.  40 + tab[i] comes out move.b / move
 			 * #40,d0 / ext.w / add, which is what the image has.
 			 */
-			if (cvtcharflag && c == RIGHT && (flag & S_NEXT)
+			if ((cvtcharflag && c == RIGHT && (flag & S_NEXT)
 				&& (skp->sk_def == ct_bopright || skp->sk_def == ct_relright
 					|| skp->sk_def == ct_bopnrv)
 				&& BASETYPE(p->t_type) == CHAR
 				&& ltp != NULL && BASETYPE(ltp->t_type) == INT)
+				|| (cvtccflag && c == RIGHT && (flag & S_NEXT)
+				&& skp->sk_def == ct_bopright
+				&& BASETYPE(p->t_type) == CHAR
+				&& ltp != NULL && BASETYPE(ltp->t_type) == CHAR))
 			{
+				/*
+				 * -@cvtcc: the same deferral where the left operand is a
+				 * char too -- `currow + posdy[dir]' at 0x17fcc is move.b
+				 * tab(i),d1 / move.b currow,d0 / ext.w d0 / ext.w d1 / add.
+				 * Holding the widening needs -@vextop's capture, so it is
+				 * turned on for this one operand.
+				 */
+				short savevx = vextopflag;
+
+				if (cvtccflag && BASETYPE(ltp->t_type) == CHAR)
+					vextopflag = 1;
 				savext = vnoextw;
 				vnoextw++;
 				sreg = codegen(p, scookie, xtgt);
 				vnoextw = savext;
+				vextopflag = savevx;
 				vextdefer = 1;		/* it comes out at the EXRLN below */
 			} else if (asgbyteflag && c == RIGHT
 					   && skp->sk_def == ct_asgidx
@@ -1520,7 +1536,8 @@ PP(int reg;)								/* register to use */
 					 || rtp->t_left->t_sc == STATIC)))
 			continue;			/* only a static's or function's address */
 		if (skp->sk_def == ct_shfcall
-			&& !(bop && (rtp->t_op == CALL || rtp->t_op == NACALL)))
+			&& !(bop && DREG(reg) == DREG(0)
+				 && (rtp->t_op == CALL || rtp->t_op == NACALL)))
 			continue;			/* a shift counted by a bare call */
 		if (skp->sk_def == ct_shfcalr
 			&& !(bop && DREG(reg) != DREG(0)
@@ -1643,7 +1660,10 @@ PP(int reg;)								/* register to use */
 			continue;			/* the byte-to-word form, and arithmetic
 						   only: a compare keeps its temporary */
 		if (skp->sk_def == ct_bopscrl
-			&& !(Pflag && bop && LONGORPTR(ltp->t_type)
+			&& !(Pflag && !(scrwordflag && ltp->t_op == ADD
+							&& ISARRBASE(ltp->t_left)
+							&& ltp->t_right->t_op != CINT)
+				 && bop && LONGORPTR(ltp->t_type)
 				 && (rtp->t_op == INT2L || BASETYPE(rtp->t_type) == INT)))
 			continue;			/* the word-to-long form of the same rule */
 		if (skp->sk_def == ct_bopregc
@@ -1700,9 +1720,11 @@ PP(int reg;)								/* register to use */
 		if (skp->sk_def == ct_itlmask && !yflag)
 			continue;			/* the mask is Origin's, not the kit's */
 		if (skp->sk_def == ct_asgsrc
-			&& !(pflag && bop && (idxframe(rtp)
-								  || (ptrbaseflag && idxptr(rtp)))))
-			continue;			/* an indexed source, straight to memory */
+			&& (!(pflag && bop && (idxframe(rtp)
+								   || (ptrbaseflag && idxptr(rtp))))
+				|| (idxcallflag && idxcall(rtp))))
+			continue;			/* an indexed source, straight to memory;
+						   -@idxcall: not where the subscript makes a call */
 		if (skp->sk_def == ct_clridx
 			&& !(pflag && (idxframe(ltp) || idxptr(ltp))))
 			continue;			/* an indexed destination for a clear */

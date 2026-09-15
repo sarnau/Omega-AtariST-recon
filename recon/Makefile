@@ -742,7 +742,7 @@ GRP26 = $(BUILD)/ifnot.o $(BUILD)/ifops.o $(BUILD)/shlddwn.o $(BUILD)/ifrange.o 
         $(BUILD)/repops.o \
         $(BUILD)/ifobstr.o \
         $(BUILD)/ifobj.o $(BUILD)/simthen.o $(BUILD)/fireops.o $(BUILD)/branch.o \
-        $(BUILD)/tdraw.o $(BUILD)/trect.o $(BUILD)/tfill.o $(BUILD)/tmouse.o $(BUILD)/posset.o $(BUILD)/posit.o $(BUILD)/operand.o $(BUILD)/usefuel.o $(BUILD)/cansee.o $(BUILD)/oprot.o $(BUILD)/doscan.o $(BUILD)/dofire.o
+        $(BUILD)/tdraw.o $(BUILD)/tblit.o $(BUILD)/trect.o $(BUILD)/tfill.o $(BUILD)/tmouse.o $(BUILD)/posset.o $(BUILD)/operand.o $(BUILD)/usefuel.o $(BUILD)/cansee.o $(BUILD)/oprot.o $(BUILD)/doscan.o $(BUILD)/dofire.o
 
 GRP25 = $(BUILD)/mnuqry.o $(BUILD)/mainmnu.o $(BUILD)/sndfx.o \
         $(BUILD)/prncovr.o
@@ -1620,10 +1620,6 @@ $(BUILD)/oprot.o:   CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 # the binary's own "Invalid TPallette call %d %d" and by committed credits.c.
 $(BUILD)/tmouse.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -Y -X -K -@bconst
 
-# The start-position screen's callbacks: setteam (the team radio buttons),
-# teamtxt and posmenu.  The screen is the dialog at 0x17b0c.  posteam 0x36ee8
-# was first spelled curteam, which is already committed at 0x36fb4 as a WORD --
-# the tree-wide name check caught the clash an agent's own check could not.
 # Tdraw 0x17208 and its dispatcher Tdrawp: fourteen committed modules call Tdraw.
 # NEW FLAG -@shfvh: a call inside a shift COUNT destroyed the value being shifted --
 # the third shift miscompile in this library.  The same patch widens -@cvtchar
@@ -1647,15 +1643,25 @@ $(BUILD)/trect.o:   CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 # shift.  Every committed module and the corpus rebuild identically with it in.
 $(BUILD)/tfill.o:   CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -X
 
-# posset 0x17b0c: the start-position screen itself.  The tile library stops at
-# 0x17b0c: this is a screen reached only from the dispatcher, and its callees are
-# referenced only from inside it.  Tsetmap, which it calls, is an empty stub.
-$(BUILD)/posset.o:  CP := -c
-$(BUILD)/posset.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -P
+# Tblit 0x1727c: the clipped tile blitter, DEAD -- nothing references it, and the
+# blthit/bltcopy/bltmask it draws through are empty stubs in gfxasm.s.
+# NEW FLAG -@idxcall; with it, ctshf05c is narrowed to a result in d0 and
+# ctshf05r takes over above d0 -- without that `(a - b) >> call()' still broke.
+$(BUILD)/tblit.o:   CP := -c
+$(BUILD)/tblit.o:   CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -Y -X -K -1 -U -@bopnr -@eqopcr -@adrnr -@idxcall
 
-$(BUILD)/posit.o:   CP := -j
-$(BUILD)/posit.o:   ASFLAGS := -j -k -q -r $(AS_M) -g -x
-$(BUILD)/posit.o:   CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -P
+# posset.c: the whole start-position screen, 0x17b0c..0x18392 -- the dialog, its
+# key handler, compass grid and click procedure, the team buttons, panel and menu.
+# Three agents built it as three pieces.  What proves it is ONE file is .data:
+# with its seven tables defined at the top, the object's 214 bytes match the image
+# at 0x32c1c exactly, where separate files would have put posset's strings first.
+# posteam 0x36ee8 was first spelled curteam, already committed at 0x36fb4 as a
+# WORD; the tree-wide name check caught the clash.  The tile library stops at
+# 0x17b0c: this screen is reached only from the dispatcher.
+# NEW FLAGS -@cvtcc and -@scrword (0 committed objects change with either forced on).
+$(BUILD)/posset.o:  CP := -c -S -j
+$(BUILD)/posset.o:  ASFLAGS := -j -k -q -r $(AS_M) -g -x
+$(BUILD)/posset.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -P -@idxreg -@relcidx -@right -@idxstore -@usizeof -@idx2d -@cvtcc -@scrword
 
 # The interpreter's operand core: opval fetches a value operand (bit 7 means a
 # register), opset stores clamped to 0..100, oplab fetches a two-byte label and

@@ -251,6 +251,8 @@ extern short memvalflag; /* -@memval */
 extern short bopindlflag; /* -@bopindl */
 extern short vextopflag; /* -@vextop */
 extern short cvtcharflag;
+extern short cvtccflag;
+extern short scrwordflag;
 extern short scrbidxflag; /* -@scrbidx */ /* -@cvtchar */
 extern short vextcap; /* -@vextop: an ext.w line is being held */
 extern short vextdefer; /* -@cvtchar: the held line waits for the other operand */
@@ -265,6 +267,7 @@ extern short shfcharflag; /* -@shfchar */
 extern const char *const ct_tstidx; /* -@idxtst */
 int idxsimple PROTO((struct tnode *tp));
 extern short asgbyteflag; /* -@asgbyte */
+extern short idxcallflag; /* -@idxcall */
 extern short globptrflag; /* -@globptr */
 extern short globidxflag; /* -@globidx */
 extern short mulglobflag; /* -@mulglob */
@@ -445,6 +448,7 @@ int scodegen PROTO((struct tnode *tp, int cookie, int reg));
 short codegen PROTO((struct tnode *tp, int cookie, int reg));
 struct tnode *coffset PROTO((struct tnode *tp));
 int idxframe PROTO((struct tnode *tp));
+int idxcall PROTO((struct tnode *tp));
 int idxeasy PROTO((struct tnode *tp));
 int idxptr PROTO((struct tnode *tp));
 extern const char *const ct_asgidx; /* the -p indexed-destination assign */
