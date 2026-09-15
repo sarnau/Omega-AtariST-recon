@@ -430,6 +430,27 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 				freg = sreg;
 			break;
 
+		case RCOREM:
+			rcore = rtp;
+			sreg = codegen(rtp->t_right, FORREG, freg);
+			break;
+
+		case N2R:
+			outcreg(nreg + 1);
+			break;
+
+		case RRESTM:
+			{
+				struct tnode *rr;
+
+				rr = tnalloc(rcore->t_op, rcore->t_type, rcore->t_su, 0,
+							 rcore->t_left,
+							 snalloc(rcore->t_right->t_type, REGISTER,
+									 (int32_t) DREG(nreg + 1), SU_REG, 0));
+				codegen(rr, FORREG, DREG(nreg));
+			}
+			break;
+
 		case RREST:
 			{
 				struct tnode *rr;
@@ -799,7 +820,8 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 			 * #40,d0 / ext.w / add, which is what the image has.
 			 */
 			if (cvtcharflag && c == RIGHT && (flag & S_NEXT)
-				&& (skp->sk_def == ct_bopright || skp->sk_def == ct_relright)
+				&& (skp->sk_def == ct_bopright || skp->sk_def == ct_relright
+					|| skp->sk_def == ct_bopnrv)
 				&& BASETYPE(p->t_type) == CHAR
 				&& ltp != NULL && BASETYPE(ltp->t_type) == INT)
 			{
@@ -1519,6 +1541,12 @@ PP(int reg;)								/* register to use */
 			continue;			/* -@globidx: ct_bopcall with the left operand
 						   one element of an array member reached
 						   through a global pointer */
+		if (skp->sk_def == ct_shfvh
+			&& !(shfvhflag && !ADDRESSABLE(ltp) && !ADDRESSABLE(rtp)
+				 && BINOP(rtp->t_op) && ADDRESSABLE(rtp->t_left)
+				 && (rtp->t_right->t_op == CALL || rtp->t_right->t_op == NACALL)
+				 && DREG(reg) + 2 <= HICREG))
+			continue;			/* -@shfvh: k - f() as a shift count */
 		if (skp->sk_def == ct_bopregw && !bopvhflag)
 			continue;			/* -@bopvh: ct_bopreg's word twin */
 		if (skp->sk_def == ct_bopvhc

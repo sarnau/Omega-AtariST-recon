@@ -113,6 +113,7 @@ short peaptrflag; /* -@peaptr: pea d(An) off a pointer variable */
 short leaidxflag; /* -@leaidx: a member array keeps its own base lea */
 short leaaddflag; /* -@leaadd: the same, where the address itself is the value */
 short bopvhflag; /* -@bopvh: two hard operands stay in registers */
+short shfvhflag; /* -@shfvh: a shift count computed off a call spills the value */
 short mulvhflag; /* -@mulvh: a multiply's hard right operand stays in a register */
 short relvhflag; /* -@relvh: a hard right operand stays in a register */
 short relregmflag; /* -@relregm: -M's register-left relational loads the left
@@ -204,6 +205,7 @@ static struct namedflag {
 	{ "leaidx", &leaidxflag },
 	{ "leaadd", &leaaddflag },
 	{ "bopvh", &bopvhflag },
+	{ "shfvh", &shfvhflag },
 	{ "mulvh", &mulvhflag },
 	{ "relvh", &relvhflag },
 	{ "relregm", &relregmflag },

@@ -288,6 +288,7 @@ extern const char *const ct_relzcc; /* branch on the operand's own flags */
 extern const char *const ct_bophard; /* the -v two-hard-operand binop skeleton */
 extern const char *const ct_bopregw; /* -@bopvh: ct_bopreg's word twin */
 extern const char *const ct_bopvhc; /* -@bopvh: the arithmetic two-hard row */
+extern const char *const ct_shfvh; /* -@shfvh: shift by k - f() */
 extern const char *const ct_mulcallv; /* -@mulvh: ctmul03 with arithmetic on the call */
 extern const char *const ct_bopright; /* the -q right-before-left binop skeleton */
 extern const char *const ct_bopnr;
@@ -534,6 +535,7 @@ extern short peaptrflag; /* -@peaptr: pea d(An) off a pointer variable */
 extern short leaidxflag; /* -@leaidx: a member array keeps its own base lea */
 extern short leaaddflag; /* -@leaadd: the same, where the address itself is the value */
 extern short bopvhflag; /* -@bopvh: two hard operands stay in registers */
+extern short shfvhflag; /* -@shfvh */
 extern short mulvhflag; /* -@mulvh: a multiply's hard right operand stays in a register */
 extern short relvhflag; /* -@relvh: a hard right operand stays in a register */
 extern short relregmflag; /* -@relregm: -M's register-left relational loads

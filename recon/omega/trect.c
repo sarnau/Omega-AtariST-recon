@@ -49,7 +49,7 @@ typedef struct {
 	BYTE	th_type;
 } TILEHDR;
 
-EXTERN LONG Tlocate();			/* 0x15e76 -- (grp, idx, &hdr) -> tile body, 0 if none */
+EXTERN BYTE *Tlocate();			/* 0x15e76 -- (grp, idx, &hdr) -> tile body, 0 if none */
 EXTERN VOID scalexy();			/* 0x2be24 */
 EXTERN WORD pixshft();			/* 0x2a054 */
 EXTERN WORD max();			/* 0x30824 */

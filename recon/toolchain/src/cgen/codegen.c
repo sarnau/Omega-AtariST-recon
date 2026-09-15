@@ -471,7 +471,16 @@ PP(int reg;)								/* register to load */
 									: (bredir ? AREG(0) : AREG(reg)));
 						idxfreereg = saveidx;
 					}
-					if (ISDREG(r))
+					/*
+					 * -B for the kept add too: the address worked out in a
+					 * data register goes to a0, whichever data register
+					 * that was -- movea.l d1,a0 / move.b (a0),d1 at 0x17258.
+					 */
+					if (ISDREG(r) && keepadd && Bflag && !a0live && r != 0)
+					{
+						outmovr(r, AREG(0), ltp);
+						r = 0;
+					} else if (ISDREG(r))
 						outmovr(r, AREG(r), ltp);
 					tp->t_reg = AREG(r);
 				}

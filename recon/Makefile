@@ -742,7 +742,7 @@ GRP26 = $(BUILD)/ifnot.o $(BUILD)/ifops.o $(BUILD)/shlddwn.o $(BUILD)/ifrange.o 
         $(BUILD)/repops.o \
         $(BUILD)/ifobstr.o \
         $(BUILD)/ifobj.o $(BUILD)/simthen.o $(BUILD)/fireops.o $(BUILD)/branch.o \
-        $(BUILD)/trect.o $(BUILD)/tfill.o $(BUILD)/tmouse.o $(BUILD)/posset.o $(BUILD)/posit.o $(BUILD)/operand.o $(BUILD)/usefuel.o $(BUILD)/cansee.o $(BUILD)/oprot.o $(BUILD)/doscan.o $(BUILD)/dofire.o
+        $(BUILD)/tdraw.o $(BUILD)/trect.o $(BUILD)/tfill.o $(BUILD)/tmouse.o $(BUILD)/posset.o $(BUILD)/posit.o $(BUILD)/operand.o $(BUILD)/usefuel.o $(BUILD)/cansee.o $(BUILD)/oprot.o $(BUILD)/doscan.o $(BUILD)/dofire.o
 
 GRP25 = $(BUILD)/mnuqry.o $(BUILD)/mainmnu.o $(BUILD)/sndfx.o \
         $(BUILD)/prncovr.o
@@ -1624,6 +1624,14 @@ $(BUILD)/tmouse.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 # teamtxt and posmenu.  The screen is the dialog at 0x17b0c.  posteam 0x36ee8
 # was first spelled curteam, which is already committed at 0x36fb4 as a WORD --
 # the tree-wide name check caught the clash an agent's own check could not.
+# Tdraw 0x17208 and its dispatcher Tdrawp: fourteen committed modules call Tdraw.
+# NEW FLAG -@shfvh: a call inside a shift COUNT destroyed the value being shifted --
+# the third shift miscompile in this library.  The same patch widens -@cvtchar
+# (to ct_bopnrv) and -B (the address -@idxadd builds).  Its private toolchain
+# predated the ctshf05r fix, so applied as written it would have DELETED that fix;
+# it was merged by hand and ctshf05r kept.
+$(BUILD)/tdraw.o:   CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -Y -K -@bopnrv -@adrnr -@relvh -@idxadd -@cvtchar -@vextop -@shfvh
+
 # Trect 0x1764e: the clipped screen rectangle Tdraw would paint (sldhit.c's name).
 # It settled the tile header: offset 2 is the hotspot ROW, offset 4 the column --
 # tmouse.c and tfill.c had those two field names swapped and are corrected.  A

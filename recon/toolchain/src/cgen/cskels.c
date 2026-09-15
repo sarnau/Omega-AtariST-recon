@@ -2117,6 +2117,28 @@ static char const ctshf03[] = {
 const char *const ct_shftcnt = ctshf03;
 
 /*
+ * -@shfvh: a hard value shifted by a count worked out off a call on the
+ * count's right, `(n & m) << (3 - pixshft())'.  ctshf02 compiles the value
+ * into CR and the count after it, and the call inside the count destroys CR:
+ * wrong code.  Origin's revision computes the value first, spills it long,
+ * takes the call's result out of CR into the register above NR, brings the
+ * value back and finishes the count in NR -- the one site is 0x17264,
+ * move.l d0,-(sp) / jsr / move.l d0,d2 / move.l (sp)+,d0 / move #3,d1 /
+ * sub d2,d1 / asl d1,d0.
+ */
+static char const ctshf09m[] = {
+	LEFT, 0,
+	MOVL, ' ', CR, ',', PSH, '\n',
+	RCOREM,
+	MOVL, ' ', CR, ',', N2R, '\n',
+	MOVL, ' ', POP, ',', CR, '\n',
+	RRESTM,
+	OP, TLEFTL, ' ', NR, ',', CR, '\n',
+	0
+};
+const char *const ct_shfvh = ctshf09m;
+
+/*
  * A shift whose count is a bare call: the call first, its result moved
  * aside into NR, then the left operand -- ctbop06w's order.  ctshf02 loads
  * the left first and the call destroys it (asr d0,d0).  0x17778.
@@ -2157,6 +2179,7 @@ static struct skeleton const fr_shft[] = {
 	{ SU_ANY | T_LONG, SU_ADDR | T_LONG, ctshf03 },
 	{ SU_ADDR | T_ANY, SU_ANY | T_ANY, ctshf05c },
 	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctshf05r },
+	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctshf09m },
 	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctshf02 },
 	{ SU_ANY | T_ANY, SU_ANY | T_LONG, ctshf02 },
 	{ SU_ANY | T_LONG, SU_ANY | T_ANY, ctshf02 },

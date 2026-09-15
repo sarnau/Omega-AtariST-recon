@@ -50,6 +50,9 @@
 #define	EXRSCR	171	/* widen the right operand into the scratch register */
 #define	RCORE	172	/* -@bopvh: the right operand's call, on its own */
 #define	RREST	173	/* -@bopvh: the rest of the right operand, in NR */
+#define	RCOREM	174	/* -@shfvh: the call on the right of the count, on its own */
+#define	N2R	175	/* -@shfvh: the register above NR */
+#define	RRESTM	176	/* -@shfvh: the count, in NR, off the call in N2R */
 
 /* modifiers for compiling sub-trees */
 #define	S_INDR		1		/* indirection */
