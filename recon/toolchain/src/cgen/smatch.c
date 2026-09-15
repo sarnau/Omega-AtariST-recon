@@ -638,7 +638,42 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 					|| skp->sk_def == ct_relidx
 					|| skp->sk_def == ct_relcidx)
 				{
-				  if (p->t_op == ADD
+				  if (memarraflag && (ISMEMARRI(p) || ISMEMARR(p)))
+				  {
+					/*
+					 * -@memarra: the operand is a field of a member array's
+					 * element, `t[i].m[k].f' or `p->m[k].f'.  The member
+					 * offset is a constant, not a subscript: ucodegen's
+					 * -@memarra arm builds the member array's address in a0
+					 * with one lea -- lea 6(a0,d1.w),a0 at 0x12b50, lea
+					 * 6(a0),a0 at 0x12c58 -- and the field offset is the
+					 * displacement on top.  The subscript arm below takes the
+					 * constant for the index and computes the base over it:
+					 * move #6,d1 / move.l _p,d1, wrong code.  A row index goes
+					 * in the register the subscript arm would give it.
+					 */
+					struct tnode *xqp0;
+
+					xar = codegen(p, FORREG,
+								  ISMEMARR(p) ? AREG(0)
+								  : AREG((skp->sk_def == ct_asgidx
+										  || (flag & S_NEXT) != 0)
+										 ? nreg : freg));
+					if (ISDREG(xar))
+					{
+						outmovr(xar, AREG(0), p);
+						xar = AREG(0);
+					}
+					xqp0 = snalloc((c == RIGHT) ? rtp->t_type : ltp->t_type,
+								   REGOFF, (int32_t) xcoff, 0, 0);
+					xqp0->t_reg = xar;
+					xqp0->t_su = SU_ADDR;
+					if (c == RIGHT)
+						rtp = xqp0;
+					else
+						ltp = xqp0;
+					xdone = 1;
+				  } else if (p->t_op == ADD
 					  && !(leaidxflag && skp->sk_def == ct_bopidx
 						   && p->t_right->t_op == CINT))
 				  {
@@ -1615,7 +1650,19 @@ PP(int reg;)								/* register to use */
 			continue;
 		if (skp->sk_def == ct_relcidx && !(relcidxflag && vflag))
 			continue;			/* -@relcidx: the char compare's indexed operand */
-		if (skp->sk_def == ct_relidx && !(cmpidxflag && Jflag))
+		/*
+		 * -@memarra reaches ct_relidx too: a field of a member array's
+		 * element on the right is one lea away, and the original compares
+		 * it in place -- lea 6(a0,d1.w),a0 / cmp.w 4(a0),d0 at 0x12b50 --
+		 * while a plain indexed element in the same function is loaded
+		 * first under -@right (0x12b9a).
+		 */
+		if (skp->sk_def == ct_relidx && !(cmpidxflag && Jflag)
+			&& !(memarraflag && bop && rtp->t_op == INDR
+				 && rtp->t_left->t_op == ADD
+				 && rtp->t_left->t_right->t_op == CINT
+				 && (ISMEMARRI(rtp->t_left->t_left)
+					 || ISMEMARR(rtp->t_left->t_left))))
 			continue;			/* and only where it is an indexed element */
 		if (skp->sk_def == ct_bopsym
 			&& !(pflag && bop && rtp->t_op == ADDR
@@ -1715,6 +1762,18 @@ PP(int reg;)								/* register to use */
 						   loaded rather than compared in place */
 		if (skp->sk_def == ct_bopright
 			&& !(qflag && !(rightflag && rtp->t_op == QMARK)
+				/* -@leftmd: a constant left operand against a word multiply,
+				   divide or modulo that makes no call still goes first --
+				   move #4,d0 / move -2(a6),d1 / divs #4,d1 / swap d1 /
+				   sub d1,d0, the editor's tab stop, at 0x10a2c, 0x11590,
+				   0x11956 and 0x12a70.  With a call inside, the right is
+				   first: 0xe5a8. */
+				&& !(leftmdflag && bop
+					 && (ltp->t_op == CINT || ltp->t_op == CLONG)
+					 && !LONGORPTR(rtp->t_type)
+					 && (rtp->t_op == MULT || rtp->t_op == DIV
+						 || rtp->t_op == MOD)
+					 && !hascall(rtp))
 				&& ((ltp->t_op == CINT || ltp->t_op == CLONG)
 				|| (rightflag && ADDRESSABLE(ltp) && !ADDRESSABLE(rtp)
 					&& !(leaidxflag && bopidxflag && ISLEAMEMK(rtp)))

@@ -272,6 +272,7 @@ extern short idxcallflag; /* -@idxcall */
 extern short globptrflag; /* -@globptr */
 extern short globidxflag; /* -@globidx */
 extern short mulglobflag; /* -@mulglob */
+extern short leftmdflag; /* -@leftmd */
 extern short ptrbaseflag; /* -@ptrbase: a pointer variable is as good an indexed base as an array's address */
 extern short idxfreereg;
 extern short bflag; /* bool: -b, (char)const is a byte immediate */

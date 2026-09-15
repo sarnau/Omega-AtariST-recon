@@ -313,10 +313,18 @@ PP(int reg;)								/* register to load */
 			stacksize++;
 			return reg;
 		}
+		/*
+		 * -@memarra: &t[i].m for a static or extern array as well --
+		 * lea _edtxt,a0 / pea 6(a0,d0.w) at 0x12c2c; the lea into a0 and
+		 * move.l a0,-(sp) is the member-array lea the same flag builds for
+		 * a value, and the original never pushes it that way.
+		 */
 		if (off != 0 && rtp->t_op == ADD
-			&& (ISFRAMEADDR(rtp->t_left) || ISFRAMEADDR(rtp->t_right)))
+			&& (ISFRAMEADDR(rtp->t_left) || ISFRAMEADDR(rtp->t_right)
+				|| (memarraflag && ISSTATICADDR(rtp->t_left)
+					&& !ISBASEADDR(rtp->t_right))))
 		{
-			atp = ISFRAMEADDR(rtp->t_left) ? rtp->t_left : rtp->t_right;
+			atp = ISBASEADDR(rtp->t_left) ? rtp->t_left : rtp->t_right;
 			xtp = (atp == rtp->t_left) ? rtp->t_right : rtp->t_left;
 			/*
 			 * The base is always a0 and an address indexes with
@@ -487,6 +495,27 @@ PP(int reg;)								/* register to load */
 						outmovr(r, AREG(r), ltp);
 					tp->t_reg = AREG(r);
 				}
+			} else if (memarraflag && rtp->t_op == CINT && !a0live
+					   && (ISMEMARRI(ltp) || ISMEMARR(ltp)))
+			{
+				/*
+				 * -@memarra: t[i].m[k].f read for its value.  The member
+				 * array's address is one lea -- ucodegen's -@memarra arm --
+				 * and the field offset is the displacement on top of it:
+				 * lea 6(a0,d0.w),a0 / move.w 4(a0),d0 at 0x12b3a.  The arm
+				 * below takes the member offset for an index and the row
+				 * address for a base, loads the constant into the data
+				 * register and then computes the base over it -- move #6,d0
+				 * / move 10(a6),d0 -- which is wrong code.
+				 */
+				r = codegen(ltp, FORREG, ISAREG(reg) ? reg : AREG(reg));
+				if (ISDREG(r))
+				{
+					outmovr(r, AREG(r), ltp);
+					r = AREG(r);
+				}
+				tp = snalloc(type, AUTO, (int32_t) off, 0, 0);
+				tp->t_reg = r;
 			} else
 			{
 				if (rtp->t_op == CINT)
