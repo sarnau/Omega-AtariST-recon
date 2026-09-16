@@ -37,6 +37,7 @@
 #include "fspane.h"
 #include "setdrv.h"
 #include "string.h"
+#include "tile.h"
 #include "tmouse.h"
 #include "tnkpane.h"
 
@@ -50,7 +51,7 @@ WORD drive;
 	if (dskdrv(blk) == dskdrv(selblk)) {
 		return;
 	}
-	Tmouse(0, 3);
+	Tmouse(TG_ALWAYS, 3);
 	if (dskok(blk)) {
 		memmove_src2dest(blk, selblk, 212);
 		fsreset();

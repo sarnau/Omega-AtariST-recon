@@ -53,6 +53,7 @@
 #include "fldvis.h"
 #include "fldxy.h"
 #include "tdraw.h"
+#include "tile.h"
 #include "tnkcur.h"
 
 VOID drwstep(tank)
@@ -66,7 +67,7 @@ WORD	tank;
 	tnkcur(tank);
 	if (fldstep(tnkrow, tnkcol, tnkdir, &y, &x, 1) && fldvis(y, x)) {
 		fldxy(y, x, &sy, &sx);
-		Tdraw(sy, sx, 4, tnkdir ? 15 + tnkdir : 23);
+		Tdraw(sy, sx, TG_TANKS, tnkdir ? 15 + tnkdir : 23);
 		delay(8L);
 		fldrdw(y, x, 2);
 	}

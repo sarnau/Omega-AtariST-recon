@@ -98,7 +98,8 @@ BYTE	panel;
 	for (row = r0; row <= r1; row++)
 		for (col = c0; col <= c1; col++)
 			if ((c = BLKCELL(BLOCK(teblkno), row, col)) >= 0)
-				Tdraw(y + (row + 1) * 8, x + col * 8, 3, c);
+				Tdraw(y + (row + 1) * 8, x + col * 8,
+				    TG_TERRAIN, c);
 	return;
 }
 

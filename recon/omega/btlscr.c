@@ -102,7 +102,7 @@ BOOLEAN saveqry()
 
 	scrcopy();
 	setshow((BYTE) -1);
-	Tdraw(AT_MID(-10), AT_MID(0), 0, 40);
+	Tdraw(AT_MID(-10), AT_MID(0), TG_ALWAYS, 40);
 	pnltitl(AT_MID(-24), AT_MID(-48), 96, "Save the new positions");
 	pnltitl(AT_MID(-18), AT_MID(-48), 96, "and restart, OR Resume");
 	pnltitl(AT_MID(-12), AT_MID(-48), 96, "the current battle.");
@@ -136,9 +136,9 @@ WORD n;
 	TLoad(1, "POSIT", TG_PANEL);
 	TLoad(1, "TANKS", TG_TANKS);
 	setshow(0);
-	Tdraw(AT(0), AT(0), 0, 41);
-	Tdraw(AT(0), AT(0), 1, 0);
-	Tdraw(AT(0), AT(0), 2, 0);
+	Tdraw(AT(0), AT(0), TG_ALWAYS, 41);
+	Tdraw(AT(0), AT(0), TG_SCREEN, 0);
+	Tdraw(AT(0), AT(0), TG_PANEL, 0);
 	mnubar(2, 0, 13);
 	mnuitem(2, 2, MA_DISABLE);
 	mnuitem(2, 3, MA_DISABLE);

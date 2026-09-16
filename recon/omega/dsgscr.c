@@ -135,8 +135,8 @@ WORD n;
 	TLoad(1, "mainscr", TG_PANEL);
 	do {
 		setshow(0);
-		Tdraw(AT(0), AT(0), 0, 41);
-		Tdraw(AT(0), AT(0), 2, 0);
+		Tdraw(AT(0), AT(0), TG_ALWAYS, 41);
+		Tdraw(AT(0), AT(0), TG_PANEL, 0);
 		mnubar(4, 0, 6, 7, 8);
 		edreset();
 		mnuitms(2, 3, 8, MA_DISABLE);

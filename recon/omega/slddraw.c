@@ -43,6 +43,7 @@
 #include "slddraw.h"
 #include "slider.h"
 #include "tdraw.h"
+#include "tile.h"
 
 /*
  * The trough's tile grid: across, TROUGHW pixels a tile (WIDE times that on
@@ -88,7 +89,7 @@ WORD to;						/* where it belongs */
 					x = SNAPX(x - WIDE * PASTX,
 					    WIDE * TROUGHW);
 			}
-			Tdraw(y, x, 0, IMG_HTROUGH);
+			Tdraw(y, x, TG_ALWAYS, IMG_HTROUGH);
 		} else {
 			y = from;
 			x = sb->sl_x;
@@ -101,16 +102,17 @@ WORD to;						/* where it belongs */
 			scalexy(sb->sl_y + sb->sl_len, 0, &y1, &x1);
 			if (y >= y1)
 				scalrel(y, x, HALVES(-1), 0, &y, &x);
-			Tdraw(y, x, 0, IMG_VTROUGH);
+			Tdraw(y, x, TG_ALWAYS, IMG_VTROUGH);
 		}
 	}
 	if (sb->sl_flags & 0x40) {
 		if (scrwide() < 600)
-			Tdraw(sb->sl_y, to, 0, IMG_HTHUMB + IMG_PHASE(to));
+			Tdraw(sb->sl_y, to,
+			    TG_ALWAYS, IMG_HTHUMB + IMG_PHASE(to));
 		else
-			Tdraw(sb->sl_y, to & -WIDE, 0,
+			Tdraw(sb->sl_y, to & -WIDE, TG_ALWAYS,
 			    IMG_HTHUMB + IMG_PHASE(to >> 1));
 	} else {
-		Tdraw(to, sb->sl_x, 0, IMG_VTHUMB);
+		Tdraw(to, sb->sl_x, TG_ALWAYS, IMG_VTHUMB);
 	}
 }

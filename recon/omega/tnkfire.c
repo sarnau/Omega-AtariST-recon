@@ -94,6 +94,7 @@
 #include "sndfx.h"
 #include "stdlib.h"
 #include "tdraw.h"
+#include "tile.h"
 #include "timrd.h"
 #include "tnkfire.h"
 #include "tnkrec.h"
@@ -174,7 +175,7 @@ WORD	kind;
 		scrflip();
 	}
 	if (fldvis(row, col)) {
-		Tdraw(sy2 + 4, sx2 - 4, 4, 44);
+		Tdraw(sy2 + 4, sx2 - 4, TG_TANKS, 44);
 		if (!sndfx(4))
 			delay(32L);
 		fldrdw(row, col, 2);

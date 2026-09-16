@@ -30,6 +30,7 @@
 #include "pnltitl.h"
 #include "scrsize.h"
 #include "tdraw.h"
+#include "tile.h"
 
 VOID pnltitl(y, x, w, fmt, args)
 WORD y;
@@ -51,8 +52,8 @@ WORD args;
 	if (scrhigh() >= 300)
 		y2++;
 	fillrec(y1, x, y2, x + w, 8);
-	Tdraw(y + 1, x, 0, 36);
-	Tdraw(y + 1, x + w - 4, 0, 37);
+	Tdraw(y + 1, x, TG_ALWAYS, 36);
+	Tdraw(y + 1, x + w - 4, TG_ALWAYS, 37);
 	if (fmt)
 		ctrtext(y + 1, x, w, 16, "%r", fmt, &args);
 }

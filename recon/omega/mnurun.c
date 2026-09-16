@@ -54,6 +54,7 @@
 #include "mnuwid.h"
 #include "mouschk.h"
 #include "scrdiss.h"
+#include "tile.h"
 #include "tmouse.h"
 
 WORD mnurun(mp)
@@ -80,6 +81,6 @@ BYTE *mp;
 				;
 			return (item);
 		}
-		Tmouse(0, mnuhit(mp, y, x, &item) ? 1 : 2);
+		Tmouse(TG_ALWAYS, mnuhit(mp, y, x, &item) ? 1 : 2);
 	}
 }

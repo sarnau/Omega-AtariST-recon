@@ -72,12 +72,12 @@ BYTE	new;
 
 	if (old >= 0) {
 		tepalxy(old, &y, &x);
-		Tdraw(y, x, 2, 7);
+		Tdraw(y, x, TG_PANEL, 7);
 	}
 	if (new >= 0) {
 		tetile = new;
 		tepalxy(tetile, &y, &x);
-		Tdraw(y, x, 2, 6);
+		Tdraw(y, x, TG_PANEL, 6);
 		if (teplop == 0) {
 			fldmap[currow][curcol] = tetile;
 			drwfld(teshblk, (BYTE) -1);

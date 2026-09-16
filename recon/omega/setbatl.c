@@ -71,10 +71,10 @@ VOID setbatl()
 
 	scrcopy();
 	setshow((BYTE) -1);
-	Tdraw(AT_MID(0), AT_MID(0), 0, 40);
-	Tdraw(AT_MID(0), AT_MID(0), 2, 1);
+	Tdraw(AT_MID(0), AT_MID(0), TG_ALWAYS, 40);
+	Tdraw(AT_MID(0), AT_MID(0), TG_PANEL, 1);
 	pnltitl(AT_MID(-14), AT_MID(-48), 96, "Set number of battles.");
-	Tdraw(AT_MID(-5), AT_MID(-4), 2, 2);
+	Tdraw(AT_MID(-5), AT_MID(-4), TG_PANEL, 2);
 	batlsel = batltot - 1;
 	batladj(0, SL_NOSTEP);
 	dlgnew();

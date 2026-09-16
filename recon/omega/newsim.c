@@ -8,7 +8,7 @@
 
 VOID newsim()
 {
-	Tmouse(0, 3);
+	Tmouse(TG_ALWAYS, 3);
 	edsel(0);
 	if (fileact(2, simname, 4, wrtdsn, (BYTE)-1))
 		edchg = FALSE;

@@ -43,6 +43,7 @@
 #include "scrdiss.h"
 #include "scrflip.h"
 #include "tdraw.h"
+#include "tile.h"
 
 WORD prnask(what)
 BYTE *what;
@@ -51,7 +52,7 @@ BYTE *what;
 
 	scrcopy();
 	setshow((BYTE) -1);
-	Tdraw(AT_MID(0), AT_MID(0), 0, 40);
+	Tdraw(AT_MID(0), AT_MID(0), TG_ALWAYS, 40);
 	pnltitl(AT_MID(-12), AT_MID(-44), 56, "OK to");
 	pnltitl(AT_MID(-3), AT_MID(-44), 56, "Print");
 	pnltitl(AT_MID(6), AT_MID(-44), 56, "%s?", what);

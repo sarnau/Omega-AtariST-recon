@@ -46,12 +46,13 @@ EXTERN WORD edchar();			/* 0x10842 */
 #include "menu.h"
 #include "mnuset.h"
 #include "stdlib.h"
+#include "tile.h"
 #include "tmouse.h"
 #include "tnkpane.h"
 
 VOID fsreset()
 {
-	Tmouse(0, 3);
+	Tmouse(TG_ALWAYS, 3);
 	mnuset(&dskmenu, 0, MA_COUNT, dsknum(selblk));
 	DLItem(fsitem + FP_PATH, DA_W, 1);
 	edcursw(0);

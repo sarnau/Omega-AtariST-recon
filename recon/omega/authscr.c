@@ -122,9 +122,9 @@ BYTE save;
 	first = (BYTE) -1;
 	do {
 		setshow(0);
-		Tdraw(AT(0), AT(0), 0, 41);
-		Tdraw(AT(0), AT(0), 2, 0);
-		Tdraw(AT(0), AT(0), 1, 0);
+		Tdraw(AT(0), AT(0), TG_ALWAYS, 41);
+		Tdraw(AT(0), AT(0), TG_PANEL, 0);
+		Tdraw(AT(0), AT(0), TG_SCREEN, 0);
 		mnubar(4, 0, 6, 7, 8);
 		mnuitms(2, 1, 10, MA_DISABLE);
 		mnuitms(3, 1, 10, MA_DISABLE);

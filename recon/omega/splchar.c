@@ -7,6 +7,7 @@
 #include "splanim.h"
 #include "splchar.h"
 #include "tdraw.h"
+#include "tile.h"
 #include "timrd.h"
 
 VOID splchar(n, anim)
@@ -21,9 +22,9 @@ BYTE anim;
 	t = timrd();
 	splanim(anim);
 	if (n < 0)
-		Tdraw(AT_MID(-3), AT_MID(0), 0, 8);
+		Tdraw(AT_MID(-3), AT_MID(0), TG_ALWAYS, 8);
 	else
-		Tdraw(AT_MID(0), AT_MID(0), 0, 0 + n);
+		Tdraw(AT_MID(0), AT_MID(0), TG_ALWAYS, 0 + n);
 	if (n == -2) {
 		return;
 	}

@@ -70,8 +70,8 @@ WORD step;
 
 	in = -1;
 	if (img >= 0) {
-		Tdraw(y, x, 0, img + IMG_ON);
-		Trect(y, x, 0, img, &y1, &x1, &y2, &x2);
+		Tdraw(y, x, TG_ALWAYS, img + IMG_ON);
+		Trect(y, x, TG_ALWAYS, img, &y1, &x1, &y2, &x2);
 	} else if (sb->sl_flags & 0x40) {
 		scalexy(sb->sl_y, y, &y1, &x1);
 		scalexy(sb->sl_y + 6, x, &y2, &x2);
@@ -87,7 +87,8 @@ WORD step;
 		if (in != hit) {
 			in = hit;
 			if (img >= 0)
-				Tdraw(y, x, 0, img + (in ? IMG_ON : 0));
+				Tdraw(y, x,
+				    TG_ALWAYS, img + (in ? IMG_ON : 0));
 		}
 		if (in && t <= timrd()) {
 			t = timrd() + 7;
@@ -112,6 +113,6 @@ WORD step;
 		}
 	} while (!msclick(&my, &mx));
 	if (in && img >= 0)
-		Tdraw(y, x, 0, img);
+		Tdraw(y, x, TG_ALWAYS, img);
 	return (in);
 }

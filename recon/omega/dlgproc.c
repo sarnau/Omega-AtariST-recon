@@ -75,7 +75,7 @@ WORD shape;
 	}
 	if (item->di_img >= 0)
 		Tdraw(item->di_y, item->di_x,
-		    item->di_img ? IMG_SET(item->di_img) : 0,
+		    item->di_img ? IMG_SET(item->di_img) : TG_ALWAYS,
 		    (item->di_img ? IMG_NUM(item->di_img) : shape) + base);
 	if (item->di_text) {
 		if (item->di_flag & DF_DISABLED) {

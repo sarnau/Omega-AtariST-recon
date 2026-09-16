@@ -145,12 +145,12 @@ WORD n;
 	nxtscr = 0;
 	do {
 		setshow(0);
-		Tdraw(AT(0), AT(0), 0, 41);
-		Tdraw(AT(0), AT(0), 1, 0);
-		Tdraw(AT(0), AT(0), 2, temode == 0 ? 0 : 1);
+		Tdraw(AT(0), AT(0), TG_ALWAYS, 41);
+		Tdraw(AT(0), AT(0), TG_SCREEN, 0);
+		Tdraw(AT(0), AT(0), TG_PANEL, temode == 0 ? 0 : 1);
 		for (i = 0, x = AT(11); i < 5; i++, x += 7) {
 			pnltitl(x, AT(100), 32, 0L);
-			Tdraw(x + 1, AT(136), 0, 46);
+			Tdraw(x + 1, AT(136), TG_ALWAYS, 46);
 		}
 		mnubar(4, 0, 10, 11, 12);
 		tereset();

@@ -109,20 +109,20 @@ WORD scr, mode;
 	do {
 		memset(lastval, 18, 127);
 		setshow(0);
-		Tdraw(AT(0), AT(0), 0, 41);
+		Tdraw(AT(0), AT(0), TG_ALWAYS, 41);
 		if (mode == 3)
-			Tdraw(AT(0), AT(0), 2, 0);
-		Tdraw(AT(0), AT(0), 1, 0);
+			Tdraw(AT(0), AT(0), TG_PANEL, 0);
+		Tdraw(AT(0), AT(0), TG_SCREEN, 0);
 		pnltitl(AT_FAR(-11), AT(8), 72, 0L);
 		mnubar(2, 0, (mode == 3) ? 9 : (mode == 1) ? 13 : 4);
 		mnuitms(2, 1, (mode == 3) ? 8 : (mode == 1) ? 9 : 5, MA_UNCHECK);
 		if (mode == 3) {
-			Tdraw(AT(0), AT(0), 1, 1);
+			Tdraw(AT(0), AT(0), TG_SCREEN, 1);
 			varlbls();
 			txtopen(AT(26), AT_MID(8), 16, 16, 1);
 			txtwrap(2);
 		} else {
-			Tdraw(AT(0), AT(0), 2, 0);
+			Tdraw(AT(0), AT(0), TG_PANEL, 0);
 			pnltitl(AT(14), AT_MID(16), 12, "F");
 			pnltitl(AT(22), AT_MID(16), 12, "I");
 			pnltitl(AT(28), AT_MID(16), 12, "A");
@@ -134,10 +134,10 @@ WORD scr, mode;
 			pnltitl(AT(73), AT_MID(40), 12, "B");
 			pnltitl(AT(80), AT_MID(40), 12, "S");
 			pnltitl(AT(87), AT_MID(40), 12, "A");
-			Tdraw(AT_FAR(-33), AT_FAR(-24), 2, 2);
-			Tdraw(AT_FAR(-26), AT_FAR(-24), 2, 2);
-			Tdraw(AT_FAR(-19), AT_FAR(-24), 2, 2);
-			Tdraw(AT_FAR(-12), AT_FAR(-24), 2, 2);
+			Tdraw(AT_FAR(-33), AT_FAR(-24), TG_PANEL, 2);
+			Tdraw(AT_FAR(-26), AT_FAR(-24), TG_PANEL, 2);
+			Tdraw(AT_FAR(-19), AT_FAR(-24), TG_PANEL, 2);
+			Tdraw(AT_FAR(-12), AT_FAR(-24), TG_PANEL, 2);
 		}
 		if (optchk(2))
 			mnuitem(2, (simmode == 1) ? 4 : (simmode == 2) ? 1 : 2, MA_CHECK);

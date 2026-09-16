@@ -45,8 +45,8 @@ WORD n;
 
 	TLoad(1, "team", TG_SCREEN);
 	setshow(0);
-	Tdraw(AT(0), AT(0), 0, 41);
-	Tdraw(AT(0), AT(0), 1, 0);
+	Tdraw(AT(0), AT(0), TG_ALWAYS, 41);
+	Tdraw(AT(0), AT(0), TG_SCREEN, 0);
 	pnltitl(AT(11), AT(12), 60, "Team 1");
 	pnltitl(AT(56), AT(12), 60, "Team 2");
 	pnltitl(AT(11), AT(84), 60, "Tanks");

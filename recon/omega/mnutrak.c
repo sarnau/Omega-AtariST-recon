@@ -52,6 +52,7 @@
 #include "mnutrak.h"
 #include "mouclik.h"
 #include "scrsize.h"
+#include "tile.h"
 #include "tmouse.h"
 
 WORD mnutrak(mn)
@@ -97,7 +98,7 @@ MENU *mn;
 			}
 			last = cur;
 		}
-		Tmouse(0, sel ? 1 : 2);
+		Tmouse(TG_ALWAYS, sel ? 1 : 2);
 		dohook();
 	} while (!hit && sel >= 0);
 	if (hit && sel < 0)

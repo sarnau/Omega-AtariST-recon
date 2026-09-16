@@ -74,10 +74,10 @@ WORD n;
 				crdleft -= parts[5].pt_cost[i];
 		}
 		setshow(0);
-		Tdraw(AT(0), AT(0), 0, 41);
-		Tdraw(AT(0), AT(0), 1, 0);
-		Tdraw(AT(77), AT_MID(12), 0, 15);
-		Tdraw(AT(86), AT_MID(12), 0, 15);
+		Tdraw(AT(0), AT(0), TG_ALWAYS, 41);
+		Tdraw(AT(0), AT(0), TG_SCREEN, 0);
+		Tdraw(AT(77), AT_MID(12), TG_ALWAYS, 15);
+		Tdraw(AT(86), AT_MID(12), TG_ALWAYS, 15);
 		mnubar(4, 0, 6, 7, 8);
 		edreset();
 		mnuitem(2, 5, MA_DISABLE);

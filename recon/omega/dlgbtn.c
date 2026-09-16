@@ -85,7 +85,7 @@ WORD x;
 			hl = 0;
 		if (item->di_img >= 0)
 			Tdraw(item->di_y, item->di_x,
-			    item->di_img ? IMG_SET(item->di_img) : 0,
+			    item->di_img ? IMG_SET(item->di_img) : TG_ALWAYS,
 			    (item->di_img ? IMG_NUM(item->di_img) : IMG_BUTTON)
 			    + hl);
 		if (item->di_text) {
@@ -93,7 +93,8 @@ WORD x;
 				c = item->di_x;
 			else {
 				Trect(item->di_y, item->di_x,
-				    item->di_img ? IMG_SET(item->di_img) : 0,
+				    item->di_img ? IMG_SET(item->di_img)
+				    : TG_ALWAYS,
 				    item->di_img ? IMG_NUM(item->di_img)
 				    : IMG_BUTTON,
 				    &r, &c, &r2, &c2);
@@ -130,7 +131,7 @@ WORD x;
 		if (item->di_flag & (DF_DISABLED | DF_HIDDEN))
 			return (0);
 		Trect(item->di_y, item->di_x,
-		    item->di_img ? IMG_SET(item->di_img) : 0,
+		    item->di_img ? IMG_SET(item->di_img) : TG_ALWAYS,
 		    item->di_img ? IMG_NUM(item->di_img) : IMG_BUTTON,
 		    &r, &c, &r2, &c2);
 		return (r <= y && y < r2 && c <= x && x < c2);

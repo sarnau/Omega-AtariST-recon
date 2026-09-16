@@ -15,7 +15,7 @@ VOID credits()
 	Tsetmap(credmap);
 	TLoad(0, "credits", TG_ALWAYS);
 	setshow(0);
-	Tdraw(AT(0), AT(0), 0, 1);
-	TPallette(0, 0, (BYTE)-1, 0);
+	Tdraw(AT(0), AT(0), TG_ALWAYS, 1);
+	TPallette(TG_ALWAYS, 0, (BYTE)-1, 0);
 	Tfree(TG_ALWAYS);
 }

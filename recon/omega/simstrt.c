@@ -130,8 +130,8 @@ BYTE kind;
 	BYTE	fixed;
 
 	setshow(0);
-	Tdraw(AT(0), AT(0), 0, 41);
-	Tdraw(AT(0), AT(0), 2, 0);
+	Tdraw(AT(0), AT(0), TG_ALWAYS, 41);
+	Tdraw(AT(0), AT(0), TG_PANEL, 0);
 	mnubar(4, 0, 1, 2, 3);
 	scrflip();
 	txtopen(AT(14), AT(8), 20, 36, 1);

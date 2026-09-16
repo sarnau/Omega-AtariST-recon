@@ -83,7 +83,7 @@ WORD dlgpoll()
 	} else
 		k = 2;
 	if (k >= 0)
-		Tmouse(0, k);
+		Tmouse(TG_ALWAYS, k);
 	else
 		moudef(0L);
 	if (kbstat()) {
@@ -126,7 +126,7 @@ WORD dlghit()
 		i = -1;
 	}
 	if (k >= 0)
-		Tmouse(0, k);
+		Tmouse(TG_ALWAYS, k);
 	else
 		moudef(0L);
 	return (i);

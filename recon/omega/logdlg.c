@@ -62,6 +62,7 @@
 #include "stdio.h"
 #include "string.h"
 #include "tdraw.h"
+#include "tile.h"
 
 WORD logedit(item, action, x, y)
 BYTE *item;
@@ -179,8 +180,8 @@ WORD key;
 VOID logdraw()
 {
 	setshow(0);
-	Tdraw(AT(0), AT(0), 0, 41);
-	Tdraw(AT(0), AT(0), 1, 0);
+	Tdraw(AT(0), AT(0), TG_ALWAYS, 41);
+	Tdraw(AT(0), AT(0), TG_SCREEN, 0);
 	ctrtext(AT(81), AT(57), 50, 16, "off");
 	dlgnew();
 	dlgadd(DI_PROC, tnkinfo,

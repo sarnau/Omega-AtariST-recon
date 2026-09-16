@@ -47,6 +47,7 @@
 #include "drwshot.h"
 #include "sndfx.h"
 #include "tdraw.h"
+#include "tile.h"
 
 VOID drwshot(y, x, kind, step)
 WORD	y;
@@ -61,6 +62,6 @@ WORD	step;
 		if (kind != 0 && step / 2 == (step - 1) / 2)
 			pic++;
 		pic += 5 * (x & 3);
-		Tdraw(y + 4, (x & ~3) - 4, 4, 24 + pic, 2);
+		Tdraw(y + 4, (x & ~3) - 4, TG_TANKS, 24 + pic, 2);
 	}
 }

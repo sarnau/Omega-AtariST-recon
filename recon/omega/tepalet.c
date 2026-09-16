@@ -114,7 +114,8 @@ BYTE	show;
 	if (temode == 0) {
 		for (i = 0, n = te6496 * 4; i < 4; i++)
 			for (j = 0; j < 4; j++)
-				Tdraw(AT(50) + i * 12 + 0 + 8, AT(100) + j * 12 + 0, 3, n++);
+				Tdraw(AT(50) + i * 12 + 0 + 8,
+				    AT(100) + j * 12 + 0, TG_TERRAIN, n++);
 		tetilsl(-1, tetile);
 	} else {
 		fillrec(AT(52), AT(104), AT(92), AT(144), 0);

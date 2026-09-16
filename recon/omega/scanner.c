@@ -51,6 +51,7 @@
 #include "setclip.h"
 #include "stdlib.h"
 #include "tdraw.h"
+#include "tile.h"
 #include "timrd.h"
 #include "tlib.h"
 
@@ -67,7 +68,7 @@ WORD	pass;
 		if (y & 1) {
 			for (x = AT(8); x < AT(51); x += 4) {
 				t = timrd() + 1;
-				Tdraw(AT(68), AT(8), 1, pass);
+				Tdraw(AT(68), AT(8), TG_SCREEN, pass);
 				setclip(y, x, y + 1, x + 4);
 				fillrec(y, x + 1, y + 1, x + 3, 1);
 				while (t > timrd())
@@ -76,7 +77,7 @@ WORD	pass;
 		} else {
 			for (x = AT(47); x >= AT(6); x -= 4) {
 				t = timrd() + 1;
-				Tdraw(AT(68), AT(8), 1, pass);
+				Tdraw(AT(68), AT(8), TG_SCREEN, pass);
 				setclip(y, x, y + 1, x + 4);
 				fillrec(y, x + 1, y + 1, x + 3, 1);
 				while (t > timrd())
@@ -84,7 +85,7 @@ WORD	pass;
 			}
 		}
 	}
-	Tdraw(AT(68), AT(8), 1, pass);
+	Tdraw(AT(68), AT(8), TG_SCREEN, pass);
 	scrfull();
 }
 
@@ -104,7 +105,7 @@ WORD	x;
 	x = max(x, AT(8));
 	scalexy(y, x, &py, &px);
 	setshow(0);
-	Tdraw(AT(68), AT(8), 1, 3);
+	Tdraw(AT(68), AT(8), TG_SCREEN, 3);
 	fillrec(AT(68), AT(8), y, x, 129);
 	fillrec(py - 1, AT(8), py, AT(50), 0);
 	fillrec(py, AT(8), py + 1, AT(50), 2);
@@ -134,7 +135,7 @@ VOID scanvfy()
 	for (y = AT(91), x = AT(52); y >= AT(68) && !kbchk(); y--, x -= 2)
 		scanat(y, x);
 	scrfull();
-	Tdraw(AT(68), AT(8), 1, 3);
+	Tdraw(AT(68), AT(8), TG_SCREEN, 3);
 	scrflip();
 	setshow((BYTE) -1);
 }
@@ -159,6 +160,6 @@ VOID scanner()
 VOID idclear()
 {
 	Tclip(AT(27), AT(8), AT(37), AT(108));
-	Tdraw(AT(0), AT(0), 1, 0);
+	Tdraw(AT(0), AT(0), TG_SCREEN, 0);
 	Tnoclip();
 }

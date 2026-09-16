@@ -56,6 +56,7 @@ EXTERN WORD slddrag();			/* 0x27aa8 */
 #include "sldset.h"
 #include "slider.h"
 #include "tdraw.h"
+#include "tile.h"
 #include "tmlist.h"
 #include "unscale.h"
 
@@ -84,13 +85,13 @@ union {
 	case DM_DRAW:
 		item->di_flag |= DF_DRAWN;
 		if (across) {
-			Tdraw(item->di_y, item->di_x - 6, 0, IMG_LEFT);
-			Tdraw(item->di_y, item->di_x + item->di_h + 2, 0,
-			    IMG_RIGHT);
+			Tdraw(item->di_y, item->di_x - 6, TG_ALWAYS, IMG_LEFT);
+			Tdraw(item->di_y, item->di_x + item->di_h + 2,
+			    TG_ALWAYS, IMG_RIGHT);
 		} else {
-			Tdraw(item->di_y - 5, item->di_x, 0, IMG_UP);
-			Tdraw(item->di_y + item->di_h + 6, item->di_x, 0,
-			    IMG_DOWN);
+			Tdraw(item->di_y - 5, item->di_x, TG_ALWAYS, IMG_UP);
+			Tdraw(item->di_y + item->di_h + 6, item->di_x,
+			    TG_ALWAYS, IMG_DOWN);
 		}
 		sldset(item, -1);
 		break;
