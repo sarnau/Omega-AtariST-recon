@@ -65,6 +65,7 @@
  * -J -D -x is load-bearing: dropping any one of them breaks the build.
  */
 #include "portab.h"
+#include "dialog.h"
 
 EXTERN VOID EdSaveUndo();		/* 0x918e */
 EXTERN WORD dlgproc();			/* 0xc124 */
@@ -99,17 +100,6 @@ EXTERN VOID beep();			/* 0x2cfac */
 EXTERN BYTE edfilt;			/* 0x36be4 */
 EXTERN BYTE edcmd;			/* 0x38f8c */
 EXTERN BYTE edchg;			/* 0x390ba */
-
-struct dlgitem {
-	BYTE	di_0[16];
-	WORD	di_y;			/* +16 */
-	WORD	di_x;			/* +18 */
-	WORD	di_20;
-	WORD	di_h;			/* +22 rows * 4 */
-	WORD	di_w;			/* +24 */
-	WORD	di_26;
-	BYTE	di_flag;		/* +28 bit 0 or 1 disables the item */
-};
 
 /* message 5 delivers the key in y; 2 and 3 deliver the mouse in (y, x) */
 WORD edarea(item, action, y, x)

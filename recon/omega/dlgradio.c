@@ -27,6 +27,7 @@
  * as68 -j -k -q -r -m -g -x; optimize -r -x -a.
  */
 #include "portab.h"
+#include "dialog.h"
 #include "string.h"
 
 EXTERN VOID dlgbox();			/* 0xbfa6 */
@@ -39,21 +40,6 @@ EXTERN VOID unscale();			/* 0x2c002 */
 EXTERN VOID scalrel();			/* 0x2c0ba */
 
 EXTERN LONG dlgtype[];			/* 0x31fa6 */
-
-struct dlgitem {
-	LONG	di_proc;		/* +0 */
-	WORD	(*di_call)();		/* +4 */
-	WORD	*di_var;		/* +8 */
-	BYTE	*di_text;		/* +12 */
-	WORD	di_y;			/* +16 */
-	WORD	di_x;			/* +18 */
-	WORD	di_20;
-	WORD	di_h;			/* +22 */
-	WORD	di_w;			/* +24 */
-	WORD	di_img;			/* +26 */
-	BYTE	di_flag;		/* +28 */
-	BYTE	di_pad[3];
-};
 
 EXTERN struct dlgitem *dlgbase;		/* 0x390d6 */
 

@@ -36,6 +36,7 @@
  * bytes at -19 and -20, not a word apart.
  */
 #include "portab.h"
+#include "dialog.h"
 #include "slider.h"
 
 EXTERN VOID Tdraw();			/* 0x17208 -- paint resource image (grp, idx) at y, x */
@@ -46,15 +47,6 @@ EXTERN LONG timrd();			/* 0x2b094 -- the 200 Hz clock, scaled */
 EXTERN WORD sldpos();			/* 0x27444 -- thumb pixel for a value */
 EXTERN VOID sldset();			/* 0x27762 -- clamp the value and redraw the thumb */
 EXTERN BYTE msclick();			/* 0x1c98e -- mouse position; TRUE when the click ends */
-
-/*
- * A slider is a dialog item: SLIDE is its view of the 32-byte struct dlgitem
- * (dlgradio.c), and the bar's index is its distance from the item array.
- * Only the size matters here.
- */
-struct dlgitem {
-	BYTE	di_bytes[32];
-};
 
 EXTERN struct dlgitem *dlgbase;		/* 0x390d6 -- the dialog item array */
 

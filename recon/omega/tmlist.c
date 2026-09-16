@@ -33,6 +33,7 @@
  * against memory; as68 -x keeps the break before the default word-sized.
  */
 #include "portab.h"
+#include "dialog.h"
 
 EXTERN WORD dlgproc();			/* 0xc124 */
 EXTERN VOID Tdraw();			/* 0x17208 */
@@ -43,23 +44,6 @@ EXTERN WORD sldhit();			/* 0x277fc */
 EXTERN WORD slddrag();			/* 0x27aa8 */
 EXTERN VOID unscale();			/* 0x2c002 */
 EXTERN VOID scalrel();			/* 0x2c0ba */
-
-struct dlgitem {
-	WORD	(*di_proc)();		/* +0 */
-	WORD	(*di_call)();		/* +4 */
-	WORD	*di_var;		/* +8 */
-	BYTE	*di_text;		/* +12 */
-	WORD	di_y;			/* +16 */
-	WORD	di_x;			/* +18 */
-	WORD	di_20;
-	WORD	di_h;			/* +22 */
-	WORD	di_w;			/* +24 */
-	WORD	di_img;			/* +26 */
-	BYTE	di_flag;		/* +28 */
-	BYTE	di_29;
-	BYTE	di_30;
-	BYTE	di_color;
-};
 
 WORD tmlist(item, action, v)
 struct dlgitem *item;

@@ -35,6 +35,7 @@
  * -@eqopnr; as68 -j -k -q -r -m -g -D; optimize -r -x -a.
  */
 #include "portab.h"
+#include "dialog.h"
 
 EXTERN WORD keymatch();			/* 0xbeec */
 EXTERN WORD dlgbtn();			/* 0xc48a */
@@ -48,23 +49,6 @@ EXTERN VOID prntat();			/* 0x15ba8 */
 EXTERN VOID Tdraw();			/* 0x17208 */
 EXTERN BYTE msclick();			/* 0x1c98e */
 EXTERN VOID scalrel();			/* 0x2c0ba */
-
-struct dlgitem {
-	WORD	(*di_proc)();		/* +0 */
-	WORD	(*di_call)();		/* +4 */
-	WORD	*di_var;		/* +8 */
-	BYTE	*di_text;		/* +12 */
-	WORD	di_y;			/* +16 */
-	WORD	di_x;			/* +18 */
-	WORD	di_20;
-	WORD	di_h;			/* +22 */
-	WORD	di_w;			/* +24 */
-	WORD	di_img;			/* +26 */
-	BYTE	di_flag;		/* +28 */
-	BYTE	di_29;		/* +29 */
-	BYTE	di_30;		/* +30 */
-	BYTE	di_color;			/* +31 */
-};
 
 EXTERN struct dlgitem *dlgbase;		/* 0x390d6 */
 

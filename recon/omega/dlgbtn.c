@@ -36,6 +36,7 @@
  * and, 4000 + (c2 >> 1) and 9 | di_color & 0xf0); as68 -j -k -q -r -m -g -x -D.
  */
 #include "portab.h"
+#include "dialog.h"
 #include "string.h"
 
 EXTERN WORD dlgproc();			/* 0xc124 */
@@ -48,23 +49,6 @@ EXTERN LONG timrd();			/* 0x2b094 */
 EXTERN VOID scalexy();			/* 0x2be24 */
 EXTERN VOID unscale();			/* 0x2c002 */
 EXTERN VOID scalrel();			/* 0x2c0ba */
-
-struct dlgitem {
-	LONG	di_proc;
-	WORD	(*di_call)();		/* +4 */
-	WORD	*di_var;		/* +8 */
-	BYTE	*di_text;		/* +12 */
-	WORD	di_y;			/* +16 */
-	WORD	di_x;			/* +18 */
-	WORD	di_20;
-	WORD	di_h;			/* +22 */
-	WORD	di_w;			/* +24 */
-	WORD	di_img;		/* +26 */
-	BYTE	di_flag;		/* +28 */
-	BYTE	di_29;
-	BYTE	di_30;
-	BYTE	di_color;		/* +31 */
-};
 
 EXTERN struct dlgitem *dlgbase;		/* 0x390d6 */
 

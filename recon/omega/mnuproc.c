@@ -41,8 +41,9 @@
  * as68 -x.  NOT -@right: `c < md->mn_wide << 2' keeps c first.
  */
 #include "portab.h"
-#include "stdio.h"
+#include "dialog.h"
 #include "menu.h"
+#include "stdio.h"
 
 EXTERN WORD dlgproc();			/* 0xc124 -- the default item procedure */
 EXTERN VOID mnudraw();			/* 0x22954 -- paint the menu */
@@ -54,21 +55,6 @@ EXTERN VOID mnuline();			/* 0x23474 -- draw one menu line */
 EXTERN VOID scrflip();			/* 0x29d6c */
 EXTERN VOID scrcopy();			/* 0x29e16 */
 EXTERN VOID unscale();			/* 0x2c002 -- pixels to logical units */
-
-struct dlgitem {
-	LONG	di_proc;		/* +0 */
-	WORD	(*di_call)();		/* +4 */
-	MENU	*di_menu;		/* +8 */
-	BYTE	*di_text;		/* +12 */
-	WORD	di_y;			/* +16 */
-	WORD	di_x;			/* +18 */
-	WORD	di_20;
-	WORD	di_h;			/* +22, the least width */
-	WORD	di_w;			/* +24, the selected entry */
-	WORD	di_img;			/* +26 */
-	BYTE	di_flag;		/* +28 */
-	BYTE	di_pad[3];
-};
 
 EXTERN struct dlgitem *dlgbase;		/* 0x390d6 -- the item array */
 
@@ -84,7 +70,7 @@ WORD x;
 	WORD	c;
 	BYTE	buf[42];
 
-	md = item->di_menu;
+	md = (MENU *) item->di_var;	/* a pop-up keeps its menu in di_var */
 	switch (action) {
 	case 0:
 		md->mn_flags |= MN_ATTACHED;

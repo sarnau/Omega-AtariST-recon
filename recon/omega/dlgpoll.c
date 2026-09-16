@@ -35,6 +35,7 @@
  * as68 -j -k -q -r -m -g -c; optimize -r -x -a.  -@globscl is new.
  */
 #include "portab.h"
+#include "dialog.h"
 
 EXTERN VOID dlgdraw();			/* 0xd4b4 */
 EXTERN VOID Error();			/* 0x15be4 */
@@ -46,21 +47,6 @@ EXTERN WORD kbget();			/* 0x1c9da */
 EXTERN VOID setshow();			/* 0x29eca */
 EXTERN VOID moudef();			/* 0x2bb80 */
 EXTERN VOID Bell();			/* 0x2c1b2 */
-
-struct dlgitem {
-	WORD	(*di_proc)();		/* +0 the item's type procedure */
-	WORD	(*di_call)();		/* +4 */
-	WORD	*di_var;		/* +8 */
-	BYTE	*di_text;		/* +12 */
-	WORD	di_y;			/* +16 */
-	WORD	di_x;			/* +18 */
-	WORD	di_20;			/* +20 the pointer tile over the item */
-	WORD	di_h;			/* +22 */
-	WORD	di_w;			/* +24 */
-	WORD	di_img;			/* +26 */
-	BYTE	di_flag;		/* +28 */
-	BYTE	di_pad[3];
-};
 
 EXTERN WORD ndlg;			/* 0x36a82 */
 EXTERN BYTE dlglive;			/* 0x36a84 */
