@@ -177,6 +177,7 @@ short asgltoiflag; /* -@asgltoi: an assignment keeps a word cast of a long, then
 short bopidxlflag; /* -@bopidxl: a long indexed element folds into a binop */
 short memvaddflag; /* -@memvadd: p->m[i] read for its value is added up in a data register */
 short keepltoiflag; /* -@keepltoi: a long->int stays on a relational's left and a subtract's right */
+short rightsaflag; /* -@rightsa: -@rightsu for a static array's element under a word-computed left */
 short rightsuflag; /* -@rightsu: -@rightvh only for a hard right operand that is an indirect load */
 short relltoiflag; /* -@relltoi: a relational keeps a long->int on its right */
 short adrmemflag; /* -@adrmem: ct_bopaddr declines a pointer's member array as a base */
@@ -334,6 +335,7 @@ static struct namedflag {
 	{ "memvadd", &memvaddflag },
 	{ "bopidxl", &bopidxlflag },
 	{ "rightsu", &rightsuflag },
+	{ "rightsa", &rightsaflag },
 	{ "idxfree", &idxfreeflag },
 	{ "memval", &memvalflag },
 	{ "bopindl", &bopindlflag },

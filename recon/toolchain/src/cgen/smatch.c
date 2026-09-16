@@ -1487,6 +1487,26 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
  * static array's address keeps -@scridx's d3 and its left-first order at
  * 0xfdbe.
  */
+/*
+ * -@rightsa: isvarelem's static-array twin.  `(lx >> 2) + lists[t].l_top'
+ * at 0x26650 and 0x26736 loads the element into d1 first and shifts in d0:
+ * move.w 12(a0,d1.w),d1 / move.w -2(a6),d0 / asr.w #2,d0 / add.w d1,d0.
+ * Only a word left operand that is itself computed, never a plain load --
+ * `lists[t].l_y + lists[t].l_h' beside it keeps -@bopidx's fold.
+ */
+static int issaelem(P(struct tnode *) tp)
+PP(struct tnode *tp;)
+{
+	register int var = 0;
+
+	if (tp->t_op != INDR || ADDRESSABLE(tp))
+		return 0;
+	for (tp = tp->t_left; tp->t_op == ADD; tp = tp->t_left)
+		if (tp->t_right->t_op != CINT && tp->t_right->t_op != CLONG)
+			var = 1;
+	return var && ISSTATICADDR(tp);
+}
+
 static int isvarelem(P(struct tnode *) tp)
 PP(struct tnode *tp;)
 {
@@ -2257,7 +2277,10 @@ PP(int reg;)								/* register to use */
 				   element into d1 first; `mk[n].mk_pos - (WORD)(edcur -
 				   edbase)' at 0x105ba keeps the element on the left first,
 				   where -@rightvh would take the subtract first. */
-				|| (rightsuflag && bop && isvarelem(rtp)))))
+				|| (rightsuflag && bop && isvarelem(rtp))
+				|| (rightsaflag && bop && op == ADD
+					&& !LONGORPTR(tp->t_type) && ltp->t_op == RSH
+					&& !ADDRESSABLE(ltp) && issaelem(rtp)))))
 			continue;			/* -q evaluates the right operand first, but
 						   only to get a constant left operand out
 						   from in front of it: a left operand with

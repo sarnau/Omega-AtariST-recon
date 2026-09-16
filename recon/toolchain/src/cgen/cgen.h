@@ -693,6 +693,7 @@ extern short memvaddflag; /* -@memvadd */
 extern short bopidxlflag; /* -@bopidxl */
 extern const char *const ct_bopidxl;
 extern short rightsuflag; /* -@rightsu */
+extern short rightsaflag; /* -@rightsa */
 extern const char *const ct_subfrm;   /* -@subauto */
 extern short rightcrflag; /* -@rightcr: -@right leaves the reordered operand in CR */
 extern short ptrscaleflag; /* -@ptrscale: a scaled subscript still names the pointer as base */

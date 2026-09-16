@@ -26,14 +26,14 @@ EXTERN VOID mnuitem();			/* 0x2271a -- "Invalid menu num (%d)" */
 EXTERN VOID dlgnew();			/* 0xd1c2 -- start a fresh item list */
 EXTERN VOID dlgadd();			/* 0xd1ea -- "To many dialog items" */
 EXTERN VOID dlgrun();			/* 0xd530 -- one pass of the dialog loop */
-EXTERN VOID lstdraw();			/* 0x26164 -- count/lay out one team */
-EXTERN VOID selbar();			/* 0x26aba */
+EXTERN VOID lstdraw();			/* 0x26164 -- lstdraw.c: paint one list panel */
+EXTERN VOID selbar();			/* 0x26aba -- lstdraw.c */
 EXTERN VOID selupd();			/* 0x26c42 */
 EXTERN VOID simevnt();			/* 0x26fe6 -- sets nxtscr */
 EXTERN VOID tnkbutn();			/* 0x26afe -- the three buttons' handler */
-EXTERN VOID tkscrol();			/* 0x26a00 */
+EXTERN WORD tkscrol();			/* 0x26a00 -- lstdraw.c */
 EXTERN VOID tmlist();			/* 0x27e00 */
-EXTERN VOID lstclik();			/* 0x26468 -- the five panes' painter */
+EXTERN VOID lstclik();			/* 0x26468 -- lstdraw.c: the five panes' click handler */
 EXTERN VOID listkey();			/* 0x26dd2 */
 EXTERN VOID tnkinfo();			/* 0x1d93a */
 EXTERN VOID dlgnul();			/* 0x22860 */
