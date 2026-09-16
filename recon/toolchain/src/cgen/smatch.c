@@ -644,7 +644,19 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 				 * the value being stored is in CR, so the address lands in
 				 * NR.  The S_INDR arm below moves it over.
 				 */
-				if (!(Uflag && p->t_op == ADD))
+				/*
+				 * -@asgpnr: ct_asgptr computes the value into CR first and
+				 * then builds the destination address.  Where that address
+				 * is arithmetic -- fldmap[row][col] = c ? 0 : 82 at 0x23ea
+				 * -- the kit hands it a0, whose data twin is CR, and the
+				 * column load overwrites the value before it is stored.
+				 * The original adds the address up in NR (row d2, column
+				 * d1) and moves it across: movea.l d1,a0 / move.b d0,(a0).
+				 */
+				if (asgpnrflag && skp->sk_def == ct_asgptr
+					&& p->t_op == ADD && !ISAREG(xtgt))
+					xtgt = DREG(nreg);
+				else if (!(Uflag && p->t_op == ADD))
 					xtgt = reg;
 				if (flag & S_NEXT)
 					arn = reg;

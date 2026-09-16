@@ -654,6 +654,7 @@ extern short bconstflag; /* -@bconst: a constant assigned to a char loads at byt
 extern short ptridxflag; /* -@ptridx: p[i] indexes off the pointer's own register */
 extern short ccbconstflag; /* -@ccbconst: a (BYTE) constant condition is not promoted */
 extern short notccflag; /* -@notcc */
+extern short asgpnrflag; /* -@asgpnr */
 extern short eqopcrflag; /* -@eqopcr */
 extern short idxaddflag; /* -@idxadd: a hard base or index is added up, not indexed */
 extern short idx2dflag; /* -@idx2d: the second subscript of a 2-D array is the accumulator */

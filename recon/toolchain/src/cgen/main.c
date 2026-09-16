@@ -155,6 +155,7 @@ short ymdeferflag; /* -@ymdefer: -Y's byte mask is the deferred left promotion *
 short bconstflag; /* -@bconst: a constant assigned to a char loads at byte width */
 short ptridxflag; /* -@ptridx: p[i] indexes off the pointer's own register */
 short ccbconstflag; /* -@ccbconst: a (BYTE) constant condition is not promoted */
+short asgpnrflag; /* -@asgpnr: ct_asgptr adds a destination address up in NR, above the value in CR */
 short notccflag; /* -@notcc: ! re-tests its operand; a && join promises a byte only when both arms left one */
 short ptrscaleflag; /* -@ptrscale: a scaled subscript still names the pointer as base */
 short idxaddflag; /* -@idxadd: a hard base or index is added up, not indexed */
@@ -299,6 +300,7 @@ static struct namedflag {
 	{ "ptridx", &ptridxflag },
 	{ "ccbconst", &ccbconstflag },
 	{ "notcc", &notccflag },
+	{ "asgpnr", &asgpnrflag },
 	{ "ptrscale", &ptrscaleflag },
 	{ "idxadd", &idxaddflag },
 	{ "idx2d", &idx2dflag },
