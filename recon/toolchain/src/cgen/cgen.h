@@ -267,6 +267,8 @@ extern short addzvhflag; /* -@addzvh */
 extern const char *const ct_addzvh;
 extern short bopvhkflag; /* -@bopvhk */
 extern const char *const ct_bopvhk;
+extern const char *const ct_suhvk; /* -@suhard */
+extern const char *const ct_suhcl; /* -@suhard */
 extern short cvtccflag;
 extern short addcharflag;
 extern short scrwordflag;
@@ -287,6 +289,11 @@ int idxsimple PROTO((struct tnode *tp));
 int memcol PROTO((struct tnode *tp));
 extern short eqbyteflag; /* -@eqbyte */
 extern short asgxadrflag; /* -@asgxadr */
+extern short suhardflag; /* -@suhard */
+extern short asgvindflag; /* -@asgvind */
+extern short leaaregflag; /* -@leaareg */
+extern short leaofsflag; /* -@leaofs */
+extern short leaindflag; /* -@leaind */
 extern short asgbyteflag; /* -@asgbyte */
 extern short idxcallflag; /* -@idxcall */
 extern short globptrflag; /* -@globptr */

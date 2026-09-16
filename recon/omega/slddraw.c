@@ -17,7 +17,7 @@
  * one of 300 or more -- hence the % 3 rather than a mask -- and 2 below
  * that.  A vertical bar also has an end to respect: past the row scalexy()
  * reports for sl_y + sl_len the patch is pulled back by very nearly a whole
- * logical unit, scaloff()'s 3999, so it cannot spill out of the trough.
+ * logical unit, scalrel()'s 3999, so it cannot spill out of the trough.
  * The trough tile is image 62 across, 38 down.
  *
  * Drawing the new thumb is the easy half.  A vertical bar has one image,
@@ -56,7 +56,7 @@ typedef struct {
 
 EXTERN VOID Tdraw();			/* paint resource image (grp, idx) at y, x */
 EXTERN VOID scalexy();			/* logical corner -> pixel corner */
-EXTERN VOID scaloff();			/* logical origin + extent -> pixels */
+EXTERN VOID scalrel();			/* 0x2c0ba -- logical origin + extent -> pixels */
 EXTERN WORD scrhigh();			/* screen height in pixels */
 EXTERN WORD scrwide();			/* screen width in pixels */
 
@@ -102,7 +102,7 @@ WORD to;						/* where it belongs */
 				y &= -2;
 			scalexy(sb->sl_y + sb->sl_len, 0, &y1, &x1);
 			if (y >= y1)
-				scaloff(y, x, 3999, 0, &y, &x);
+				scalrel(y, x, 3999, 0, &y, &x);
 			Tdraw(y, x, 0, 38);
 		}
 	}

@@ -210,6 +210,11 @@ short idxaddbflag; /* -@idxaddb: a byte array's computed unscaled subscript is a
 short idxnestflag; /* -@idxnest: an array subscripted by another array element is added up */
 short idxsimpflag; /* -@idxsimp: -@idxstore and -@idxtst fold only a plain subscript */
 short eqbyteflag; /* -@eqbyte: a char op= loads an addressable char right operand at byte width */
+short suhardflag; /* -@suhard: a binop whose two operands each need a register is hard */
+short asgvindflag; /* -@asgvind: a valued load through a pointer into a data register stays whole */
+short leaaregflag; /* -@leaareg: a static's address stored into an address register goes through a0 */
+short leaofsflag; /* -@leaofs: a static's address plus a constant, stored whole, is one lea */
+short leaindflag; /* -@leaind: a static's address stored through a pointer is built in d0 first */
 short asgxadrflag; /* -@asgxadr: -@asgext builds a computed address before the byte load */
 short asgbyteflag; /* -@asgbyte: a char stored into a char element is not widened at its load */
 short idxcallflag; /* -@idxcall: an indexed source whose subscript makes a call is added up, not folded */
@@ -372,6 +377,11 @@ static struct namedflag {
 	{ "asgbyte", &asgbyteflag },
 	{ "eqbyte", &eqbyteflag },
 	{ "asgxadr", &asgxadrflag },
+	{ "suhard", &suhardflag },
+	{ "asgvind", &asgvindflag },
+	{ "leaareg", &leaaregflag },
+	{ "leaofs", &leaofsflag },
+	{ "leaind", &leaindflag },
 	{ "idxcall", &idxcallflag },
 	{ "globptr", &globptrflag },
 	{ "globidx", &globidxflag },

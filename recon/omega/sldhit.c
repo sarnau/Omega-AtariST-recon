@@ -23,7 +23,7 @@
  *
  * A trough half also has to give ground: once the thumb has moved under the
  * pointer the part must stop, so the edge the thumb approaches is pulled in
- * to the thumb's new pixel on every repeat.  scaloff() converts the thumb
+ * to the thumb's new pixel on every repeat.  scalrel() converts the thumb
  * coordinate on the active axis; the other axis is a don't-care, and gets &v
  * -- the same variable the coordinate came out of -- as its destination.
  *
@@ -63,7 +63,7 @@ typedef struct {
 EXTERN VOID Tdraw();			/* paint resource image (grp, idx) at y, x */
 EXTERN VOID Trect();			/* where that image would land, in pixels */
 EXTERN VOID scalexy();			/* logical corner -> pixel corner */
-EXTERN VOID scaloff();			/* logical origin + extent -> pixels */
+EXTERN VOID scalrel();			/* 0x2c0ba -- logical origin + extent -> pixels */
 EXTERN LONG timrd();			/* the 200 Hz clock, scaled */
 EXTERN WORD sldpos();			/* thumb pixel for a value */
 EXTERN VOID sldset();			/* clamp the value and redraw the thumb */
@@ -122,12 +122,12 @@ WORD step;
 					if (step < 0)
 						x2 = v;
 					else
-						scaloff(0, v, 0, 4004, &v, &x1);
+						scalrel(0, v, 0, 4004, &v, &x1);
 				} else {
 					if (step < 0)
 						y2 = v;
 					else
-						scaloff(v, 0, 4004, 0, &y1, &v);
+						scalrel(v, 0, 4004, 0, &y1, &v);
 				}
 			}
 		}

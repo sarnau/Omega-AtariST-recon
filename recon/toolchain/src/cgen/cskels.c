@@ -2176,6 +2176,37 @@ static char const ctbop06ck[] = {
 const char *const ct_bopvhk = ctbop06ck;
 
 /*
+ * -@suhard: ctbop06ck and ctbop06cw for a left operand that is SU_EASY.  Their
+ * rows stop at SU_ADDR because a left that needs two registers used to score
+ * SU_EASY exactly and would be handed NR; under -@suhard such a left scores
+ * SU_HARD, so an SU_EASY left needs CR alone and the call's result is safe in
+ * NR.  scalexy's (y - 6000) * scale + (scrhigh() >> 1) at 0x2bec2 is jsr /
+ * move.l d0,d1 / asr.w #1,d1 / move.w d7,d0 / sub.w / muls / add.w d1,d0, and
+ * (y - 4000) * scale + scrhigh() at 0x2bee6 the same without the shift; the
+ * hard lefts two rows up spill across the call instead.
+ */
+static char const ctbop06ke[] = {
+	RCORE,
+	MOVL, ' ', CR, ',', NR, '\n',
+	RREST,
+	LEFT, 0,
+	EXRLN,
+	OP, TEITHER, ' ', NR, ',', CR, '\n',
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	/* distinct body: the linker must not merge */
+};
+const char *const ct_suhvk = ctbop06ke;
+
+static char const ctbop06we[] = {
+	RIGHT, 0,
+	MOVL, ' ', CR, ',', NR, '\n',
+	LEFT, 0,
+	EXRLN,
+	OP, TEITHER, ' ', NR, ',', CR, '\n',
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	/* distinct body: the linker must not merge */
+};
+const char *const ct_suhcl = ctbop06we;
+
+/*
  * -@bopvh: a binop whose right operand is a call with arithmetic hung off it.
  * fr_add's tail rows push one operand at its own width and take the other off
  * the stack -- add.w (sp)+,Dn -- and OMEGA.PRG has no such instruction: over
@@ -2404,6 +2435,8 @@ static struct skeleton const fr_add[] = {
 	 */
 	{ SU_ADDR | T_ANY, SU_ANY | T_ANY, ctbop06ck },
 	{ SU_ADDR | T_ANY, SU_ANY | T_ANY, ctbop06cw },
+	{ SU_EASY | T_ANY, SU_ANY | T_ANY, ctbop06ke },
+	{ SU_EASY | T_ANY, SU_ANY | T_ANY, ctbop06we },
 	{ SU_EASY | T_ANY, SU_ANY | T_ANY, ctbop06wg },
 	{ SU_EASY | T_ANY, SU_ANY | T_ANY, ctbop06wk },
 	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctbop09vc },

@@ -438,9 +438,16 @@ PP(struct tnode **tpp;)
 						continue;
 					}
 				}
+				/*
+				 * -@leaofs: the fold is kept where the sum is stored whole.
+				 * mouplot's img = (WORD *) &gmouse[260] at 0x2b1e4 is lea
+				 * _gmouse+260,a0 / move.l a0,-4(a6): one lea of the
+				 * displaced symbol, not a lea, a move and an add.
+				 */
 				if (ltp->t_op == ADDR
 					&& !(pflag && !(nineflag && ((myparent == INDR && !(fold1flag && (ltp->t_left->t_offset || ltp->t_left->t_ssp)))
 												 || (myparent == ADD && !(fold1flag && (ltp->t_left->t_offset || ltp->t_left->t_ssp)))))
+						 && !(leaofsflag && myparent == ASSIGN)
 						 && (ltp->t_left->t_sc == EXTERNAL
 							 || ltp->t_left->t_sc == STATIC))
 					&& !(Vflag && myparent != INDR

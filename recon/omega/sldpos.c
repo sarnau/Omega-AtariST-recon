@@ -19,7 +19,7 @@ typedef struct {
 } SLIDE;
 
 EXTERN VOID scalexy();
-EXTERN VOID scaloff();
+EXTERN VOID scalrel();			/* 0x2c0ba -- scalrel.c */
 
 WORD sldpos(sb, val)
 SLIDE *sb;
@@ -33,10 +33,10 @@ WORD val;
 
 	scalexy(sb->sl_y, sb->sl_x, &lo, &x);
 	if (sb->sl_flags & 0x40) {
-		scaloff(lo, x, 0, 4000 + sb->sl_len, &y, &hi);
+		scalrel(lo, x, 0, 4000 + sb->sl_len, &y, &hi);
 		lo = x;
 	} else
-		scaloff(lo, x, 4000 + sb->sl_len, 0, &hi, &y);
+		scalrel(lo, x, 4000 + sb->sl_len, 0, &hi, &y);
 	if (sb->sl_max > 1) {
 		n = hi - lo;
 		n = n * (LONG)val;

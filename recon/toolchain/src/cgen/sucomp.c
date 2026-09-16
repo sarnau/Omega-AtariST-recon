@@ -120,7 +120,18 @@ PP(int flag;)								/* 1=>set values in tree, 0=>return */
 			} else
 			{
 				sur = sucomp(rtp, nregs + 1, flag);
-				if (sur > SU_ADDR && nregs > HICREG)
+				/*
+				 * -@suhard: two operands that each need a register make
+				 * the pair hard whatever is left.  (y - 12000) * (scale >> 1)
+				 * in scalexy is left first and spilled across the scrhigh()
+				 * call at 0x2be6a, where (y - 4000) * scale is ct_bopreg's
+				 * call-first shape at 0x2bee6; scalrel's y + (dy - 4000) *
+				 * (scale >> 1) at 0x2c0f6 takes the multiply first.  Word
+				 * arithmetic only: the address rows still rely on the old
+				 * score, and forced onto rdbatl.c a long index broke as68.
+				 */
+				if (sur > SU_ADDR && (nregs > HICREG
+					|| (suhardflag && !LONGORPTR(tp->t_type))))
 					su = MAX(su, SU_HARD);
 			}
 			su = MAX(SU_EASY, su);

@@ -2126,6 +2126,16 @@ PP(int reg;)								/* register to use */
 				 && (rtp->t_right->t_op == CALL || rtp->t_right->t_op == NACALL)
 				 && DREG(reg) + 2 <= HICREG))
 			continue;			/* -@shfvh: k - f() as a shift count */
+		if (skp->sk_def == ct_suhvk
+			&& !(suhardflag && bopvhflag && bop && ltp->t_su == SU_EASY
+				 && !ADDRESSABLE(rtp) && BINOP(rtp->t_op)
+				 && (rtp->t_left->t_op == CALL || rtp->t_left->t_op == NACALL)
+				 && ADDRESSABLE(rtp->t_right)))
+			continue;			/* -@suhard: an easy left, k * n + (f() >> 1) */
+		if (skp->sk_def == ct_suhcl
+			&& !(suhardflag && bopvhflag && bop && ltp->t_su == SU_EASY
+				 && (rtp->t_op == CALL || rtp->t_op == NACALL)))
+			continue;			/* -@suhard: an easy left, k * n + f() */
 		if (skp->sk_def == ct_bopvhk
 			&& !(bopvhkflag && bop && ltp->t_op == CINT
 				 && !ADDRESSABLE(rtp) && BINOP(rtp->t_op)

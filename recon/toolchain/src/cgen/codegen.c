@@ -1573,6 +1573,53 @@ PP(int reg;)								/* first available register */
 			return reg;
 		}
 		/*
+		 * -@leaareg: the same rule for an address register variable.
+		 * save = gmimage at 0x2b1f8 is lea _gmimage,a0 / movea.l a0,a4;
+		 * movea.l #sym,An stands in the image only in the switch
+		 * dispatch, never for an assignment.
+		 */
+		if (leaaregflag && pflag && cookie == FOREFF
+			&& (rtp = tp->t_right)->t_op == ADDR
+			&& rtp->t_left->t_op == SYMBOL
+			&& (rtp->t_left->t_sc == EXTERNAL || rtp->t_left->t_sc == STATIC)
+			&& tp->t_left->t_op == SYMBOL
+			&& tp->t_left->t_sc == REGISTER
+			&& ISAREG(tp->t_left->t_reg))
+		{
+			r = AREG(reg);
+			oprintf("lea ");
+			outaexpr(rtp->t_left, A_NOIMMED);
+			oprintf(",R%d\nmove.l R%d,R%d\n", r, r, tp->t_left->t_reg);
+			return reg;
+		}
+		/*
+		 * -@leaind: and for a destination reached through a pointer.  The
+		 * address is formed first and parked in the data register while
+		 * the destination's own address takes a0 -- kbdvbas[4] = mousvec
+		 * at 0x2b760 is lea _mousvec,a0 / move.l a0,d0 / movea.l
+		 * _kbdvbas,a0 / move.l d0,16(a0).  Only for a destination whose
+		 * address is a plain pointer load, so nothing else wants d0.
+		 */
+		if (leaindflag && pflag && cookie == FOREFF && ISDREG(reg)
+			&& (rtp = tp->t_right)->t_op == ADDR
+			&& rtp->t_left->t_op == SYMBOL
+			&& (rtp->t_left->t_sc == EXTERNAL || rtp->t_left->t_sc == STATIC)
+			&& tp->t_left->t_op == INDR
+			&& LONGORPTR(tp->t_left->t_type)
+			&& ((ltp = tp->t_left->t_left)->t_op == SYMBOL
+				|| (ltp->t_op == ADD && ltp->t_left->t_op == SYMBOL
+					&& (ltp->t_right->t_op == CINT || ltp->t_right->t_op == CLONG)))
+			&& (ltp->t_op == SYMBOL ? ltp : ltp->t_left)->t_sc != REGISTER)
+		{
+			r = AREG(reg);
+			oprintf("lea ");
+			outaexpr(rtp->t_left, A_NOIMMED);
+			oprintf(",R%d\nmove.l R%d,R%d\n", r, r, reg);
+			tp->t_right = snalloc(tp->t_left->t_type, REGISTER, (int32_t) reg, 0, 0);
+			codegen(tp, FOREFF, reg + 1);
+			return reg;
+		}
+		/*
 		 * -b: storing a (BYTE) cast of a constant is a byte immediate
 		 * straight to the destination.  The TOCHAR arm above cannot see
 		 * that, since it is handed the same FORREG the loads get; folding
@@ -1803,6 +1850,17 @@ PP(int reg;)								/* register to use */
 		{
 		case ASSIGN:
 			if (ltp->t_sc != REGISTER)
+				return change;
+			/*
+			 * -@asgvind: a load through a pointer stored into a data
+			 * register whose value is wanted stays whole.  mouplot's
+			 * *save++ = w = *sv at 0x2b368 is move.w (a5),d0 / move.w
+			 * d0,d7 / move.w d0,(a4)+ -- the value built in d0 and copied
+			 * across -- not the split's move.w (a5),d7 / move.w d7,(a4)+.
+			 */
+			if (asgvindflag && (rcgdepth > 1 || cookie != FOREFF) && ISDREG(ltp->t_reg)
+				&& (rtp->t_op == INDR
+					|| (rtp->t_op == SYMBOL && rtp->t_sc == REGOFF)))
 				return change;
 			switch (rtp->t_op)
 			{
