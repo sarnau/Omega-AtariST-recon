@@ -14,8 +14,8 @@
  * register.  as68 -n: both branches of the loop are word-sized here.
  */
 #include "portab.h"
+#include "osbind.h"
 
-EXTERN LONG trap14();			/* 0x00064 -- crunts1.s: XBIOS, trap #14 */
 
 EXTERN WORD stpal[];			/* 0x36ff2 -- scrinit.c: the sixteen hardware words */
 
@@ -30,5 +30,5 @@ BYTE *p;
 		stpal[i] += ((*p++ & 0xff) / 36) << 4;
 		stpal[i] += (*p++ & 0xff) / 36;
 	}
-	trap14(6, stpal);
+	Setpallete(stpal);
 }

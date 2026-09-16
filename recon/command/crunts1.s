@@ -30,6 +30,9 @@
         .globl  _trap
         .globl  _trap13
         .globl  _trap14
+        .globl  _gemdos
+        .globl  _bios
+        .globl  _xbios
 
 *---------------------------------------------------------------
 * _start: Entry point. TOS passes basepage pointer on stack.
@@ -77,13 +80,16 @@ __start:
 * _trap: GEMDOS trap #1 wrapper
 *
 * Same (non-reentrant) idiom as the developer kit's own osbind.o, which
-* names its entries _gemdos/_bios/_xbios and its global "saveret".
+* names its entries _gemdos/_bios/_xbios and its global "saveret".  The
+* wrappers carry both names: COMMAND.PRG's symbol table gives _trap,
+* _trap13 and _trap14, and OMEGA.PRG's C code uses the kit's.
 *
 * Pops return address, issues trap #1, restores return address.
 * Caller pushes function number and parameters on stack before
 * calling, e.g.: move.w #$4A,-(SP) / jsr _trap
 *---------------------------------------------------------------
 _trap:
+_gemdos:                        * OMEGA.PRG's name (the Developer's Kit's)
         move.l  (SP)+,_save_ssp
         trap    #1
         move.l  _save_ssp,-(SP)
@@ -93,6 +99,7 @@ _trap:
 * _trap13: BIOS trap #13 wrapper
 *---------------------------------------------------------------
 _trap13:
+_bios:
         move.l  (SP)+,_save_ssp
         trap    #13
         move.l  _save_ssp,-(SP)
@@ -102,6 +109,7 @@ _trap13:
 * _trap14: XBIOS trap #14 wrapper
 *---------------------------------------------------------------
 _trap14:
+_xbios:
         move.l  (SP)+,_save_ssp
         trap    #14
         move.l  _save_ssp,-(SP)

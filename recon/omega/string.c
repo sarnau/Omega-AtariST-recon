@@ -7,8 +7,8 @@
  * they were written as empty functions and kept.
  */
 #include "portab.h"
+#include "osbind.h"
 
-EXTERN LONG trap();			/* 0x00044 -- crunts1.s: GEMDOS, trap #1 */
 
 VOID strcpy();
 
@@ -40,12 +40,12 @@ VOID prninit()
 VOID prnout(c)
 WORD c;
 {
-	trap(0x5, c);
+	Cprnout(c);
 }
 
 WORD prnready()
 {
-	if (trap(0x11))
+	if (Cprnos())
 		return (1);
 	else
 		return (0);

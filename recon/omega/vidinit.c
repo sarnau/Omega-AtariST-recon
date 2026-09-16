@@ -35,7 +35,6 @@
 #include "portab.h"
 #include "osbind.h"
 
-EXTERN LONG trap14();			/* 0x00064 -- crunts1.s: XBIOS, trap #14 */
 EXTERN VOID chkorig();			/* 0x2c1c6 */
 EXTERN VOID scrinit();			/* 0x28de0 */
 EXTERN WORD main();			/* 0x2c536 */
@@ -66,7 +65,7 @@ BYTE **argv;
 		if (!stkdone) {
 			stkdone = -1;
 			chkorig();
-			stkmain(trap14(2) - 32768L, argc, argv);
+			stkmain(Physbase() - 32768L, argc, argv);
 		}
 		scrinit();
 	}

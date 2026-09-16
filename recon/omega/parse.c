@@ -8,11 +8,11 @@
  */
 #include "portab.h"
 #include "ctype.h"
+#include "osbind.h"
 #include "stdio.h"
 #include "stdlib.h"
 #include "string.h"
 
-EXTERN LONG trap();			/* 0x00044 -- crunts1.s: GEMDOS, trap #1 */
 EXTERN VOID doprnt();			/* the formatter, 0x30156 */
 EXTERN VOID PTPut();			/* 0x307a2 */
 
@@ -73,10 +73,10 @@ WORD conin()
 {
 	if (_ungot) {
 		_ungot = 0;
-		trap(0x2, _ungotc);
+		Cconout(_ungotc);
 		return (_ungotc);
 	} else
-		return ((WORD) trap(0x1));
+		return ((WORD) Cconin());
 }
 
 /* Note the names: external identifiers are eight characters significant, so
@@ -115,7 +115,7 @@ WORD kbhit()
 	LONG c;
 
 	if (!_ungot) {
-		c = trap(0x6, 0xff);
+		c = Crawio(0xff);
 		if (c) {
 			if ((c & 0xffffL) == 0)
 				_ungotc = (WORD) ((c >> 16) + 256);
@@ -132,7 +132,7 @@ WORD kbhit()
 VOID conout(c)
 BYTE c;
 {
-	trap(0x6, c);
+	Crawio(c);
 }
 
 VOID conflush()
@@ -146,7 +146,7 @@ WORD maxlen;
 	BYTE pstr[130];
 
 	pstr[0] = (BYTE) min(maxlen, 128);
-	trap(0xa, pstr);
+	Cconrs(pstr);
 	PTPut(10);
 	pstr[pstr[1] + 2] = '\0';
 	strcpy(s, &pstr[2]);

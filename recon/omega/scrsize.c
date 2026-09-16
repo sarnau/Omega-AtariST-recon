@@ -1,6 +1,6 @@
 #include "portab.h"
+#include "osbind.h"
 
-EXTERN LONG trap14();			/* 0x00064 -- crunts1.s: XBIOS, trap #14 */
 EXTERN VOID setpal();			/* 0x29f42 -- 16 palette words from RGB triples */
 EXTERN VOID scrflip();			/* 0x29d6c -- show the other screen buffer */
 
@@ -10,7 +10,7 @@ VOID newpal(pal, speed)
 BYTE *pal;
 WORD speed;
 {
-	trap14(37);
+	Vsync();
 	setpal(pal);
 	scrflip();
 }

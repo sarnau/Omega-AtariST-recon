@@ -16,9 +16,9 @@
  * Flags: the baseline set.
  */
 #include "portab.h"
+#include "osbind.h"
 
 EXTERN LONG shz200();			/* 0x2b02e */
-EXTERN LONG trap14();			/* 0x00064 -- crunts1.s: XBIOS, trap #14 */
 
 EXTERN BYTE vblidle;			/* 0x3574c -- the VBL is inside the idle timer */
 
@@ -31,7 +31,7 @@ LONG rhz200()
 	if (vblidle || (LONG) &stk[1] < (LONG) rhz200)
 		return (shz200());
 	else
-		return (trap14(38, shz200));
+		return (Supexec(shz200));
 }
 
 VOID timinit()

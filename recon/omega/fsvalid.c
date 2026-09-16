@@ -18,11 +18,11 @@
  */
 #include "portab.h"
 #include "ctype.h"
+#include "osbind.h"
 #include "string.h"
 
 #define E_FILENOTFOUND	(-18)
 
-EXTERN LONG trap();			/* 0x00044 -- crunts1.s: GEMDOS, trap #1 */
 EXTERN BYTE fs_sep;			/* 0x36386 */
 
 /*
@@ -92,8 +92,8 @@ WORD attr;
 	}
 	*q = 0;
 
-	trap(0x1a, &fs_dta);
-	rc = trap(0x4e, name, attr);
+	Fsetdta(&fs_dta);
+	rc = Fsfirst(name, attr);
 	fs_found = (rc >= 0) ? 1 : -1;
 	if (fs_found > 0 || rc == E_FILENOTFOUND)
 		return (0);
@@ -135,8 +135,8 @@ BYTE *fs_next_filename()
 	}
 	do {
 		if (!fs_found) {
-			trap(0x1a, &fs_dta);
-			if (rc = trap(0x4f)) {
+			Fsetdta(&fs_dta);
+			if (rc = Fsnext()) {
 				fs_found = -1;
 				return (NULLPTR);
 			}
@@ -253,10 +253,10 @@ BYTE *s;
 VOID fs_current_path(buf)
 BYTE *buf;
 {
-	buf[0] = (trap(0x19) & 0xFF) + 'A';
+	buf[0] = (gemdos(0x19) & 0xFF) + 'A';	/* Dgetdrv(), without the kit macro's (int) cast */
 	buf[1] = ':';
 	buf[2] = fs_sep;
-	trap(0x47, buf + 3, buf[0] - 'A' + 1);
+	Dgetpath(buf + 3, buf[0] - 'A' + 1);
 	if (*strchr(buf, '/')) {
 		fs_sep = buf[2] = '/';
 	}

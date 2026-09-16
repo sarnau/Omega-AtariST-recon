@@ -15,8 +15,8 @@
  * timer period.  Flags: the newer-cluster set, as strfind.c.
  */
 #include "portab.h"
+#include "osbind.h"
 
-EXTERN LONG trap14();			/* 0x00064 -- crunts1.s: XBIOS, trap #14 */
 EXTERN VOID snd_playback();			/* 0x2e4a6 */
 
 /*
@@ -38,11 +38,11 @@ WORD count;
 {
 	LONG unused[2];			/* the frame reserves eight bytes nothing reads */
 
-	trap14(28, 255, 135);
-	trap14(31, 0, 1, speed, -1L);
+	Giaccess(255, 135);
+	Xbtimer(0, 1, speed, -1L);
 	snd_data = data;
 	snd_size = size;
 	snd_period = speed >> 1;
 	while (--count >= 0)
-		trap14(38, snd_playback);
+		Supexec(snd_playback);
 }

@@ -10,9 +10,8 @@
  * Flags: the newer-cluster set, as fsrepl.c.
  */
 #include "portab.h"
+#include "osbind.h"
 
-EXTERN LONG trap13();			/* 0x00054 -- crunts1.s: BIOS, trap #13 */
-EXTERN LONG trap14();			/* 0x00064 -- crunts1.s: XBIOS, trap #14 */
 
 #define NFLOPS	(*(WORD *)0x4a6)	/* how many floppies TOS found */
 
@@ -28,9 +27,9 @@ WORD drive;
 {
 	LONG map;
 
-	map = trap13(10);
+	map = Drvmap();
 	if (drive == 1) {
-		trap14(38, get_nflops);
+		Supexec(get_nflops);
 		if (nflops < 2)
 			map = 0;
 	}

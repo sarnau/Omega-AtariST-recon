@@ -1,6 +1,6 @@
 #include "portab.h"
+#include "osbind.h"
 
-EXTERN LONG trap14();			/* 0x00064 -- crunts1.s: XBIOS, trap #14 */
 EXTERN VOID mouhide();			/* 0x2b7e4 */
 EXTERN VOID mousave();			/* 0x2b8dc */
 EXTERN VOID mourimg();			/* 0x2b932 */
@@ -23,13 +23,13 @@ VOID scrflip()
 	mouhide(-1, -1, -1, -1);
 	mousave(msave);
 	if (scrshow)
-		trap14(5, scralt, scralt, -1);
+		Setscreen(scralt, scralt, -1);
 	else
-		trap14(5, scrdraw, scrdraw, -1);
+		Setscreen(scrdraw, scrdraw, -1);
 	old = scrdraw;
 	scrdraw = scralt;
 	scralt = old;
-	trap14(37);
+	Vsync();
 	mourimg(msave);
 	moudraw();
 }

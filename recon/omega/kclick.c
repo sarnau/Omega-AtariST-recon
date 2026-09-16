@@ -36,12 +36,12 @@
  * already int.
  */
 #include "portab.h"
+#include "osbind.h"
 
 #define CONTERM	(*(BYTE *)0x484L)	/* $484 bit 0 is the keyboard click */
 
 EXTERN VOID sndwreg();			/* the supervisor-mode YM write, 0x2ab5c */
 EXTERN VOID snd_mute_all();			/* 0x2ae8c */
-EXTERN LONG trap14();			/* 0x00064 -- crunts1.s: XBIOS, trap #14 */
 
 
 /*
@@ -174,7 +174,7 @@ BYTE flag;
 	if (vblidle || (LONG) &flag < (LONG) set_keyclick)
 		setkclk();
 	else
-		trap14(38, setkclk);
+		Supexec(setkclk);
 }
 
 VOID snd_set_register(data, regno)
@@ -184,7 +184,7 @@ BYTE regno;				/* bit 7 set means write */
 	if (vblidle || (LONG) &data < (LONG) snd_set_register)
 		sndwreg(regno & 15, data);
 	else
-		trap14(28, data, regno);
+		Giaccess(data, regno);
 }
 
 VOID snd_silence()

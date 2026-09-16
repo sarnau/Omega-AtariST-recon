@@ -13,8 +13,8 @@
  * value, and ct_bophard is not the row the original picked here.
  */
 #include "portab.h"
+#include "osbind.h"
 
-EXTERN LONG trap14();			/* 0x00064 -- crunts1.s: XBIOS, trap #14 */
 EXTERN WORD svblvec();			/* 0x2c22a -- the Supexec half of setvbl() */
 EXTERN VOID scalexy();			/* 0x2be24 -- logical corner -> pixel corner */
 EXTERN WORD scrhigh();			/* 0x2a01c -- screen height in pixels */
@@ -34,7 +34,7 @@ LONG fn;
 {
 	mvslot = slot;
 	mvfunc = fn;
-	return ((WORD) trap14(38, svblvec));
+	return ((WORD) Supexec(svblvec));
 }
 
 VOID setclip(y1, x1, y2, x2)

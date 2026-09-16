@@ -12,7 +12,6 @@
 #include "osbind.h"
 #include "string.h"
 
-EXTERN LONG trap();			/* 0x00044 -- crunts1.s: GEMDOS, trap #1 */
 
 /*
  * Which separator this TOS answers with, 0x36386.  fsdrive.c and fsvalid.c
@@ -74,9 +73,9 @@ WORD handle;
 	LONG cpos;
 	LONG epos;
 
-	cpos = trap(0x42, 0L, handle, 1);
-	epos = trap(0x42, 0L, handle, 2);
-	trap(0x42, cpos, handle, 0);
+	cpos = gemdos(0x42, 0L, handle, 1);
+	epos = gemdos(0x42, 0L, handle, 2);
+	gemdos(0x42, cpos, handle, 0);
 	return (epos);
 }
 

@@ -12,9 +12,9 @@
  */
 #include "portab.h"
 #include "ctype.h"
+#include "osbind.h"
 #include "string.h"
 
-EXTERN LONG trap();			/* 0x00044 -- crunts1.s: GEMDOS, trap #1 */
 EXTERN BYTE fs_sep;			/* 0x36386 -- fileio.c's: the separator this TOS answers with */
 
 BOOLEAN fs_set_path(path)
@@ -24,13 +24,13 @@ BYTE *path;
 
 	if (*path && path[1] == ':') {
 		drive = toupper(*path) - 'A';
-		if ((trap(0x0e, toupper(*path) - 'A') & 0xFF) <= drive) {
+		if ((Dsetdrv(toupper(*path) - 'A') & 0xFF) <= drive) {
 			return (FALSE);
 		}
 		path += 2;
 	}
 	if (*path) {
-		return (trap(0x3b, path) >= 0);
+		return (Dsetpath(path) >= 0);
 	} else {
 		return ((BYTE) -1);
 	}
@@ -50,7 +50,7 @@ BYTE *out;
 		*out++ = toupper(*in);
 		in += 2;
 	} else {
-		*out++ = (trap(0x19) & 0xFF) + 'A';
+		*out++ = (gemdos(0x19) & 0xFF) + 'A';	/* Dgetdrv(), without the kit macro's (int) cast */
 	}
 	*out++ = ':';
 	if (*strchr(in, '/')) {
@@ -58,7 +58,7 @@ BYTE *out;
 	}
 	if (*in != '/' && *in != '\\') {
 		*out = fs_sep;
-		trap(0x47, out + 1, out[-2] - 'A' + 1);
+		Dgetpath(out + 1, out[-2] - 'A' + 1);
 		if (*strchr(out, '/')) {
 			fs_sep = *out = '/';
 		}

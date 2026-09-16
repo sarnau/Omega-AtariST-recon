@@ -23,9 +23,16 @@
  * an immediate against a register is compared with cmpi here, not cmp.
  */
 #include "portab.h"
+/*
+ * xbios() is a WORD here: Setcolor's old colour is stored as a word, and
+ * with osbind.h's LONG the loop compiles differently (as68 even rejects the
+ * cast form).  XBIOS_WORD keeps osbind.h from declaring it LONG.
+ */
+#define XBIOS_WORD
+EXTERN WORD xbios();			/* 0x00064 -- crunts1.s: trap #14 */
+#include "osbind.h"
 #include "string.h"
 
-EXTERN WORD trap14();			/* 0x00064 -- crunts1.s: XBIOS, trap #14 */
 
 EXTERN LONG scrdraw;			/* 0x39270 -- the page being drawn into */
 EXTERN LONG scralt;			/* 0x3afd4 -- the other page */
@@ -40,11 +47,11 @@ VOID screxit()
 	memset(scrdraw, 32767, 0);
 	memset(scralt, 32767, 0);
 	for (i = 0; i < 16; i++)
-		scrpal[i] = trap14(7, i, scrpal[i]);
+		scrpal[i] = Setcolor(i, scrpal[i]);
 	if (scrdraw < scralt)
-		trap14(5, scralt, scralt, scrrez);
+		Setscreen(scralt, scralt, scrrez);
 	else
-		trap14(5, scrdraw, scrdraw, scrrez);
+		Setscreen(scrdraw, scrdraw, scrrez);
 	scrgem = -1;
 }
 

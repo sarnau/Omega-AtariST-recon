@@ -4,20 +4,22 @@
  * COMMAND.PRG reaches the OS through macros (see command/osbind.h), so
  * Pterm(0) expands to trap(0x4c,0) at the call site.  OMEGA.PRG instead has
  * real functions, recovered from Ghidra's typed decompilation of the region
- * around 0x2f72c.  They call the same trap wrapper at 0x44, _trap, the
- * name COMMAND.PRG's symbol table gives it (crunts1.s).
+ * around 0x2f72c.  They call the trap wrapper at 0x44 as gemdos(), the
+ * Developer's Kit's name; COMMAND.PRG's symbol table calls it _trap
+ * (crunts1.s carries both).  These functions take the names of the kit's
+ * OSBIND.H macros, so osbind.h leaves those macros out.
  */
 #include "portab.h"
+#include "osbind.h"
 #include "string.h"
 
-EXTERN LONG trap();			/* 0x00044 -- crunts1.s: GEMDOS, trap #1 */
 EXTERN LONG _endgbl;			/* 0x30b98 -- end of BSS, set by crunts1.s */
 EXTERN BYTE *_allocTop;			/* 0x36380 -- startup.c's: bump pointer for alloc() below */
 
 VOID Pterm(retcode)
 UWORD retcode;
 {
-	trap(0x4c, retcode);
+	gemdos(0x4c, retcode);
 }
 
 WORD Fopen(fname, mode)
@@ -28,7 +30,7 @@ WORD mode;
 
 	strcpy(name, fname);
 	strupper(name);
-	return ((WORD) trap(0x3d, name, mode));
+	return ((WORD) gemdos(0x3d, name, mode));
 }
 
 WORD Fcreate(fname)
@@ -38,7 +40,7 @@ BYTE *fname;
 
 	strcpy(name, fname);
 	strupper(name);
-	return ((WORD) trap(0x3c, name, 0));
+	return ((WORD) gemdos(0x3c, name, 0));
 }
 
 WORD Fread(handle, buf, count)
@@ -46,7 +48,7 @@ WORD handle;
 BYTE *buf;
 WORD count;
 {
-	return ((WORD) trap(0x3f, handle, (LONG) count, buf));
+	return ((WORD) gemdos(0x3f, handle, (LONG) count, buf));
 }
 
 WORD Fwrite(handle, buf, count)
@@ -54,13 +56,13 @@ WORD handle;
 BYTE *buf;
 WORD count;
 {
-	return ((WORD) trap(0x40, handle, (LONG) count, buf));
+	return ((WORD) gemdos(0x40, handle, (LONG) count, buf));
 }
 
 WORD Fclose(handle)
 WORD handle;
 {
-	return ((WORD) trap(0x3e, handle));
+	return ((WORD) gemdos(0x3e, handle));
 }
 
 WORD Fdelete(fname)
@@ -70,7 +72,7 @@ BYTE *fname;
 
 	strcpy(name, fname);
 	strupper(name);
-	return ((WORD) trap(0x41, name));
+	return ((WORD) gemdos(0x41, name));
 }
 
 WORD Frename(oldname, newname)
@@ -84,7 +86,7 @@ BYTE *newname;
 	strupper(name1);
 	strcpy(name2, newname);
 	strupper(name2);
-	return ((WORD) trap(0x56, 0, name1, name2));
+	return ((WORD) gemdos(0x56, 0, name1, name2));
 }
 
 LONG Fseek(handle, offset, mode)
@@ -92,7 +94,7 @@ WORD handle;
 LONG offset;
 WORD mode;
 {
-	return (trap(0x42, offset, handle, mode));
+	return (gemdos(0x42, offset, handle, mode));
 }
 
 /*
@@ -106,7 +108,7 @@ UWORD position;
 
 	l = position;
 	l = l << 7;
-	if (trap(0x42, l, handle, 0) < 0L)
+	if (gemdos(0x42, l, handle, 0) < 0L)
 		return (-1);
 	return (0);
 }

@@ -8,8 +8,8 @@
  * installs once: gmouok is the flag mouexit() clears.
  */
 #include "portab.h"
+#include "osbind.h"
 
-EXTERN LONG trap14();			/* 0x00064 -- crunts1.s: XBIOS, trap #14; Kbdvbase() is 34 */
 EXTERN VOID moudef();			/* 0x2bb80 */
 EXTERN WORD setvbl();			/* 0x2c290 -- -2: the first free slot */
 EXTERN VOID mousvec();			/* 0x2b4a6 -- the IKBD packet handler */
@@ -37,7 +37,7 @@ VOID mouinst()
 	gmousex = 32;
 	gmleft = gmright = gmrdown = gmldown = gmldbl = gmrdbl = (BYTE) -1;
 	gmclick = 0;
-	kbdvbas = (LONG *) trap14(34);
+	kbdvbas = (LONG *) Kbdvbase();
 	oldmvec = kbdvbas[4];
 	gmdrawn = 0;
 	gmhide = 0;
