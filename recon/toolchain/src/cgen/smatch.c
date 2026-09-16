@@ -2382,6 +2382,10 @@ PP(int reg;)								/* register to use */
 						   ext.l d1 / add.l d1,d0, no scratch d3 */
 		if (skp->sk_def == ct_bopscrx && !scrbidxflag)
 			continue;			/* -@scrbidx: ct_bopscr's indexed twin */
+		if (skp->sk_def == ct_bopscrm
+			&& !(scrmaskflag && Pflag && bop && (op == ADD || op == SUB)
+				 && YMASK(rtp) && !LONGORPTR(ltp->t_type)))
+			continue;			/* -@scrmask: ct_bopscr for a byte mask */
 		if (skp->sk_def == ct_bopscrn
 			&& !(scrindflag && Pflag && bop
 				 && BASETYPE(rtp->t_type) == CHAR && !LONGORPTR(ltp->t_type)))

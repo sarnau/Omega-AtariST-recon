@@ -778,6 +778,8 @@ PP(struct tnode **tpp;)
 		case EQRSH:
 			if (p)
 			{
+				if (!cval && op == RSH && tp->t_ssp == BFZMARK)
+					break;		/* -@bfzero: the field's own zero shift */
 				if (!cval)
 				{
 					tp = ltp;
@@ -1073,6 +1075,22 @@ PP(struct tnode *tp;)						/* pointer to tree */
 	{
 		foff = BFOFFS(tp->t_su);
 		fmask = (1 << BFLEN(tp->t_su)) - 1;
+		if (bfzeroflag && foff == 0 && fmask == -1)
+		{
+			/*
+			 * -@bfzero: a whole-word field at bit 0.  The extraction is a
+			 * shift by nothing and a mask of everything; the mask folds,
+			 * the shift is kept, and ctshft00 renders it as the bare load.
+			 * What survives is that the operand is no longer an INDR or a
+			 * SYMBOL, so it is loaded into a register before it is pushed
+			 * or added -- move (a0),d0 / move d0,-(sp) at 0x17024 and
+			 * move -2(a6),d1 / add d1,d0 at 0x17118 and 0x17124, three
+			 * shapes that occur nowhere else in OMEGA.PRG.
+			 */
+			tp = tnalloc(RSH, INT, 0, 0, tp->t_left, cnalloc(INT, 0));
+			tp->t_ssp = BFZMARK;
+			return tp;
+		}
 		tp = tnalloc(RSH, INT, 0, 0, tp->t_left, cnalloc(INT, foff));
 		tp = tnalloc(AND, INT, 0, 0, tp, cnalloc(INT, fmask));
 	} else

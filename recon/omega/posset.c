@@ -94,7 +94,7 @@ EXTERN VOID DLItem();
 EXTERN VOID mapset();			
 EXTERN VOID drwfld();			
 EXTERN VOID drwstrt();			
-EXTERN VOID dlgnul();			
+EXTERN VOID dlgnul();			/* 0x22860 -- dlgnul.c */
 EXTERN VOID tnkinfo();			
 
 EXTERN BYTE tmapa[];			

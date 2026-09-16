@@ -1449,6 +1449,25 @@ static char const ctbop06si[] = {
 const char *const ct_bopscrn = ctbop06si;
 
 /*
+ * -@scrmask: ct_bopscr for a -Y byte mask.  Under -P a promoted memory byte
+ * added to or subtracted from a word goes to the scratch register; the
+ * original does the same when the promotion is written as `c & 0xff':
+ * y + (p.p_y & 0xff) at 0x1709c is move.b -3(a6),d3 / and.w #255,d3 /
+ * add.w d3,d0.  The mask is compiled whole into the scratch register.
+ */
+static char const ctbop06sm[] = {
+	LEFT, 0,
+	RIGHT, S_SCR,
+	OP, TEITHER, ' ', SCR, ',', CR, '\n',
+	0,
+	0,
+	0,
+	0						/* distinct body: the linker must not merge these */
+};
+
+const char *const ct_bopscrm = ctbop06sm;
+
+/*
  * -j: a char register variable as the right operand of an arithmetic op is
  * promoted where it sits.  The stock path evaluates the operand as a
  * sub-tree, which copies it into a temporary and extends that; the original
@@ -2328,6 +2347,7 @@ static struct skeleton const fr_add[] = {
 	{ SU_ANY | T_LONG, SU_ADDR | T_INT, ctbop06t },
 	{ SU_ANY | T_LONG, SU_EASY | T_INT | T_INDR, ctbop06ti },
 	{ SU_ANY | T_ANY, SU_EASY | T_CHAR | T_INDR, ctbop06si },
+	{ SU_ANY | T_ANY, SU_EASY | T_INT, ctbop06sm },
 	{ SU_ANY | T_CHAR, SU_ZERO | T_ANY, ctbop00 },
 	{ SU_ANY | T_INT, SU_ZERO | T_ANY, ctbop01 },
 	{ SU_ANY | T_LONG, SU_ZERO | T_ANY, ctbop01 },

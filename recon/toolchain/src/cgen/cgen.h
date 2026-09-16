@@ -537,6 +537,7 @@ extern const char *const ct_bopidx; /* the -@bopidx indexed fold */
 extern const char *const ct_bopscri; /* -@scridx: ct_bopscrl's indexed twin */
 extern const char *const ct_bopscrx; /* -@scrbidx: ct_bopscr's indexed twin */
 extern const char *const ct_bopscrn; /* -@scrind: ct_bopscr's indirect twin */
+extern const char *const ct_bopscrm; /* -@scrmask: ct_bopscr for a -Y byte mask */
 extern const char *const ct_eqopidx; /* -@eqopidx: an op= off an indexed element */
 extern const char *const ct_bopregl; /* -@bopvhl: ct_bopreg's long twin */
 extern const char *const ct_bopregc;
@@ -609,6 +610,9 @@ extern short rightflag; /* -@right: a hard right operand is evaluated first */
 extern short bopidxflag; /* -@bopidx: an indexed element folds into a binop */
 extern short scridxflag; /* -@scridx: a promoted indexed word goes to the scratch */
 extern short scrindflag; /* -@scrind: a promoted member byte goes to the scratch */
+extern short bfzeroflag; /* -@bfzero */
+#define BFZMARK 0x5a5a /* t_ssp of the zero shift -@bfzero keeps */
+extern short scrmaskflag; /* -@scrmask */
 extern short eqopidxflag; /* -@eqopidx: an op= off an indexed element */
 extern short bopvhlflag; /* -@bopvhl: ct_bopreg's long twin */
 extern short eqopnrflag; /* -@eqopnr */

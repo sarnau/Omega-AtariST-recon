@@ -108,6 +108,8 @@ short rightscflag; /* -@rightsc: but not for a pointer's scaled word index */
 short bopidxflag; /* -@bopidx: an indexed element folds into a binop */
 short scridxflag; /* -@scridx: a promoted indexed word goes to the scratch */
 short scrindflag; /* -@scrind: a promoted member byte goes to the scratch */
+short bfzeroflag; /* -@bfzero: a whole-word bit field keeps its zero shift */
+short scrmaskflag; /* -@scrmask: a -Y byte mask added under -P goes to the scratch */
 short eqopidxflag; /* -@eqopidx: an op= off an indexed element */
 short bopvhlflag; /* -@bopvhl: ct_bopreg's long twin */
 short rightnrflag; /* -@rightnr: CR is the reordered operand's scratch */
@@ -266,6 +268,8 @@ static struct namedflag {
 	{ "bopidx", &bopidxflag },
 	{ "scridx", &scridxflag },
 	{ "scrind", &scrindflag },
+	{ "bfzero", &bfzeroflag },
+	{ "scrmask", &scrmaskflag },
 	{ "eqopidx", &eqopidxflag },
 	{ "bopvhl", &bopvhlflag },
 	{ "rightnr", &rightnrflag },
