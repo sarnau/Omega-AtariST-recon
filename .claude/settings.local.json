@@ -323,7 +323,11 @@
       "mcp__ghidra__get_function_metrics",
       "Bash(grep -n \"0x[0-9a-fA-F]\\\\{4,6\\\\}\" '/Users/sarnau/GitHub/Omega-Origin-Systems/Omega_Python/Omega-Origin-Systems/keen-feistel/Omega Game Code/ARCHITECTURE.md')",
       "mcp__ghidra__build_function_hash_index",
-      "Bash(python3)"
+      "Bash(python3)",
+      "Bash(grep -aiE '[a-z]{4,}')",
+      "Bash(grep -aviE '^\\\\s*$')",
+      "Bash(awk '{ printf \"%s\\\\n\", $0 }')",
+      "Bash(grep -aiE 'error|stack|memory|float|divide|nan|inf|malloc|heap|fault|bus|address|trace|line|priv|chk|trap|overflow|assert|\\\\.c$|\\\\.C$|copyright|\\\\\\(c\\\\\\)|inc\\\\.|corp|version|lattice|alcyon|mark williams|megamax|laser|manx|aztec|sozobon|gnu|gcc|turbo|prospero|absoft')"
     ]
   }
 }
