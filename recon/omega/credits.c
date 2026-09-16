@@ -4,6 +4,7 @@
 #include "omega.h"
 #include "scrdiss.h"
 #include "tdraw.h"
+#include "tile.h"
 #include "tlib.h"
 #include "tload.h"
 #include "tmouse.h"
@@ -12,9 +13,9 @@
 VOID credits()
 {
 	Tsetmap(credmap);
-	TLoad(0, "credits", 0);
+	TLoad(0, "credits", TG_ALWAYS);
 	setshow(0);
 	Tdraw(AT(0), AT(0), 0, 1);
 	TPallette(0, 0, (BYTE)-1, 0);
-	Tfree(0);
+	Tfree(TG_ALWAYS);
 }

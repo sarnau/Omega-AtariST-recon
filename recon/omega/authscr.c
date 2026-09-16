@@ -112,8 +112,8 @@ BYTE save;
 	BYTE	name[80];
 	BYTE	first;
 
-	TLoad(1, "mainscr", 2);
-	TLoad(1, "edit", 1);
+	TLoad(1, "mainscr", TG_PANEL);
+	TLoad(1, "edit", TG_SCREEN);
 	btx_load(1, "errors", 8);
 	if (save)
 		save = 1;
@@ -206,8 +206,8 @@ BYTE save;
 	} while (nxtscr < 0);
 	txtclos();
 	btx_release(8);
-	Tfree(1);
-	Tfree(2);
+	Tfree(TG_SCREEN);
+	Tfree(TG_PANEL);
 	return (nxtscr);
 }
 

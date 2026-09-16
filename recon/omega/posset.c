@@ -119,11 +119,11 @@ WORD n;
 	BYTE	first;
 
 	first = (BYTE) -1;
-	TLoad(1, "DEBUG", 1);
+	TLoad(1, "DEBUG", TG_SCREEN);
 	Tsetmap(tmapb);
-	TLoad(1, "TERRAIN", 3);
+	TLoad(1, "TERRAIN", TG_TERRAIN);
 	Tsetmap(tmapa);
-	TLoad(1, "POSIT", POSIT_SET);
+	TLoad(1, "POSIT", TG_PANEL);
 	optword = 0;
 	optset(32, (BYTE) -1);
 	fldpath(simcpu.fldname, fname);
@@ -175,9 +175,9 @@ WORD n;
 			}
 		}
 	}
-	Tfree(3);
-	Tfree(1);
-	Tfree(2);
+	Tfree(TG_TERRAIN);
+	Tfree(TG_SCREEN);
+	Tfree(TG_PANEL);
 	return (nxtscr);
 }
 

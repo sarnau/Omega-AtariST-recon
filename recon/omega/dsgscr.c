@@ -132,7 +132,7 @@ WORD n;
 				prtkind = 0;
 		}
 	}
-	TLoad(1, "mainscr", 2);
+	TLoad(1, "mainscr", TG_PANEL);
 	do {
 		setshow(0);
 		Tdraw(AT(0), AT(0), 0, 41);
@@ -169,7 +169,7 @@ WORD n;
 			dlgend();
 		} while (nxtscr < -1);
 	} while (nxtscr < 0);
-	Tfree(2);
+	Tfree(TG_PANEL);
 	return (nxtscr);
 }
 

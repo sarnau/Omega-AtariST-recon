@@ -43,7 +43,7 @@ WORD n;
 {
 	WORD	i;
 
-	TLoad(1, "team", 1);
+	TLoad(1, "team", TG_SCREEN);
 	setshow(0);
 	Tdraw(AT(0), AT(0), 0, 41);
 	Tdraw(AT(0), AT(0), 1, 0);
@@ -88,6 +88,6 @@ WORD n;
 		dlgrun(0L, 0L);
 		simevnt();
 	}
-	Tfree(1);
+	Tfree(TG_SCREEN);
 	return (nxtscr);
 }

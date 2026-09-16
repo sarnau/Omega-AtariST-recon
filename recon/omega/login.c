@@ -66,7 +66,7 @@ WORD prev;
 	WORD	item;
 	WORD	res;
 
-	TLoad(1, "start", 1);
+	TLoad(1, "start", TG_SCREEN);
 	logdraw();
 	dsgpath[0] = 0;
 	nbattle = 1;
@@ -91,7 +91,7 @@ WORD prev;
 			break;
 		}
 	} while (!res);
-	Tfree(1);
+	Tfree(TG_SCREEN);
 	return (res == 2 ? 20 : 2);
 }
 

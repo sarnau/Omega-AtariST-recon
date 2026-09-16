@@ -123,7 +123,7 @@ WORD n;
 	WORD	i;
 	BYTE	first;
 
-	TLoad(1, "mainscr", 2);
+	TLoad(1, "mainscr", TG_PANEL);
 	btx_load(1, "messages", 8);
 	first = (BYTE) -1;
 	do {
@@ -173,7 +173,7 @@ WORD n;
 		dlgend();
 	} while (nxtscr < 0);
 	btx_release(8);
-	Tfree(2);
+	Tfree(TG_PANEL);
 	return (nxtscr);
 }
 

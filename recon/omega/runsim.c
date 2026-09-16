@@ -79,15 +79,15 @@ WORD scr, mode;
 {
 	simmode = mode;
 	fileproc(1, "scantbl.dat", 0, rdscan);
-	TLoad(1, "DEBUG", 1);
+	TLoad(1, "DEBUG", TG_SCREEN);
 	if (mode == 3)
-		TLoad(1, "mainscr", 2);
+		TLoad(1, "mainscr", TG_PANEL);
 	else
-		TLoad(1, "combat", 2);
+		TLoad(1, "combat", TG_PANEL);
 	Tsetmap(tmapb);
-	TLoad(1, "TERRAIN", 3);
+	TLoad(1, "TERRAIN", TG_TERRAIN);
 	Tsetmap(tmapa);
-	TLoad(1, "TANKS", 4);
+	TLoad(1, "TANKS", TG_TANKS);
 	if (scr == 2) {
 		if (prtkind != 6 && prtkind != 7) {
 			posclr();
@@ -176,12 +176,12 @@ WORD scr, mode;
 	simstop();
 done:
 	prtkind = 0;
-	Tfree(4);
-	Tfree(3);
+	Tfree(TG_TANKS);
+	Tfree(TG_TERRAIN);
 	if (mode == 3)
-		Tfree(2);
+		Tfree(TG_PANEL);
 	else
-		Tfree(2);
-	Tfree(1);
+		Tfree(TG_PANEL);
+	Tfree(TG_SCREEN);
 	return (nxtscr);
 }

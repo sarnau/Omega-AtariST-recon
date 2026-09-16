@@ -39,6 +39,7 @@
 #include "splash.h"
 #include "splchar.h"
 #include "tdraw.h"
+#include "tile.h"
 #include "timrd.h"
 #include "tlib.h"
 #include "tload.h"
@@ -59,15 +60,15 @@ WORD quit;
 		return;
 	}
 	Tsetmap(splmap);
-	TLoad(0, "SPLASH", 1);
+	TLoad(0, "SPLASH", TG_SCREEN);
 	if (kbchk()) {
-		Tfree(1);
+		Tfree(TG_SCREEN);
 		return;
 	}
-	TLoad(0, "OMEGA", 0);
+	TLoad(0, "OMEGA", TG_ALWAYS);
 	if (kbchk()) {
-		Tfree(0);
-		Tfree(1);
+		Tfree(TG_ALWAYS);
+		Tfree(TG_SCREEN);
 		return;
 	}
 	while (quit > timrd() && !kbchk())
@@ -119,6 +120,6 @@ WORD quit;
 		Trect(AT_MID(-3), AT_MID(0), 0, 8, &y1, &x1, &y2, &x2);
 		fillrec(y1, x1, y2, x2, 0);
 	}
-	Tfree(1);
-	Tfree(0);
+	Tfree(TG_SCREEN);
+	Tfree(TG_ALWAYS);
 }

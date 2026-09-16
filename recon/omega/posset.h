@@ -14,10 +14,10 @@
 /*
  * The compass buttons' tiles, gridflg[].  The four straight ones are set
  * 0's scroll bar arrows (IMG_UP, ...); the diagonals and the centre are
- * POSIT.TLB's, which the screens load as set POSIT_SET, and posgrid() adds
- * the set to them.
+ * POSIT.TLB's, which the screens load as group POSIT_SET (TG_PANEL), and
+ * posgrid() adds the group to them.
  */
-#define POSIT_SET	2
+#define POSIT_SET	TG_PANEL
 #define PT_NE		2	/* north-east */
 #define PT_NW		4
 #define PT_SE		6

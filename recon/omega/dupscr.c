@@ -57,7 +57,7 @@
 WORD dupscr(n)
 WORD n;
 {
-	TLoad(1, "dup", 1);
+	TLoad(1, "dup", TG_SCREEN);
 	dupdest = -1;
 	dupnams = fldmap;
 	do {
@@ -107,7 +107,7 @@ WORD n;
 		}
 		dlgend();
 	} while (nxtscr < 0);
-	Tfree(1);
+	Tfree(TG_SCREEN);
 	return (nxtscr);
 }
 

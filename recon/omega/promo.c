@@ -101,7 +101,7 @@ WORD promo()
 	doprn = prnask("Evaluation");
 	abtwait();
 	wins = INVGet(0, R_WINS);
-	TLoad(1, "promo", 1);
+	TLoad(1, "promo", TG_SCREEN);
 	setshow(0);
 	Tdraw(AT(0), AT(0), 1, 0);
 	prntat(AT(26), AT_MID(-30), -2, "ORGANIZATION OF");
@@ -211,6 +211,6 @@ WORD promo()
 	while (!kbchk())
 		;
 	abtwait();
-	Tfree(1);
+	Tfree(TG_SCREEN);
 	return (2);
 }

@@ -89,7 +89,7 @@ WORD n;
 
 	if (n == 2)
 		memset(&simcpu.numtank, 272, 0);
-	TLoad(1, "simulat", 1);
+	TLoad(1, "simulat", TG_SCREEN);
 	setshow(0);
 	Tdraw(AT(0), AT(0), 0, 41);
 	Tdraw(AT(0), AT(0), 1, 0);
@@ -139,6 +139,6 @@ WORD n;
 		dlgrun(0L, 0L);
 		simmenu();
 	}
-	Tfree(1);
+	Tfree(TG_SCREEN);
 	return (nxtscr);
 }

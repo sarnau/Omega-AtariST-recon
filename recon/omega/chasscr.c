@@ -61,7 +61,7 @@ WORD n;
 {
 	WORD	i;
 
-	TLoad(1, "chassis", 1);
+	TLoad(1, "chassis", TG_SCREEN);
 	do {
 		if (usrrec.ur_clr >= 10)
 			crdleft = 15000;
@@ -143,6 +143,6 @@ WORD n;
 			menucmd(8);
 		}
 	} while (nxtscr < 0);
-	Tfree(1);
+	Tfree(TG_SCREEN);
 	return (nxtscr);
 }

@@ -142,8 +142,8 @@ WORD prev;
 	BYTE	name[80];
 
 	edspcl = 0;
-	TLoad(1, "mainscr", 2);
-	TLoad(1, "edit", 1);
+	TLoad(1, "mainscr", TG_PANEL);
+	TLoad(1, "edit", TG_SCREEN);
 	ButInit();
 	edshpnt = (BYTE) -1;
 	abtwait();
@@ -169,8 +169,8 @@ WORD prev;
 		edfmt(0, prtkind == 2 ? 4096 : 5120);
 		edtloop();
 	} while (nxtscr < 0);
-	Tfree(1);
-	Tfree(2);
+	Tfree(TG_SCREEN);
+	Tfree(TG_PANEL);
 	return nxtscr;
 }
 

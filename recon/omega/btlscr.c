@@ -129,12 +129,12 @@ VOID btlopts()
 WORD btlscr(n)
 WORD n;
 {
-	TLoad(1, "DEBUG", 1);
+	TLoad(1, "DEBUG", TG_SCREEN);
 	Tsetmap(tmapb);
-	TLoad(1, "TERRAIN", 3);
+	TLoad(1, "TERRAIN", TG_TERRAIN);
 	Tsetmap(tmapa);
-	TLoad(1, "POSIT", POSIT_SET);
-	TLoad(1, "TANKS", 4);
+	TLoad(1, "POSIT", TG_PANEL);
+	TLoad(1, "TANKS", TG_TANKS);
 	setshow(0);
 	Tdraw(AT(0), AT(0), 0, 41);
 	Tdraw(AT(0), AT(0), 1, 0);
@@ -173,10 +173,10 @@ WORD n;
 		btlmenu();
 	}
 	dlgend();
-	Tfree(4);
-	Tfree(3);
-	Tfree(1);
-	Tfree(2);
+	Tfree(TG_TANKS);
+	Tfree(TG_TERRAIN);
+	Tfree(TG_SCREEN);
+	Tfree(TG_PANEL);
 	mnuitem(2, 2, MA_ENABLE);
 	mnuitem(2, 3, MA_ENABLE);
 	mnuitem(2, 8, MA_ENABLE);
