@@ -16,8 +16,8 @@
  * panes[] = {2, 1, 0} at 0x34914 onto a list -- 0 the tank pool, 1 and 2
  * the two teams.  If that list is the one shown (curlist), the highlight is
  * moved a slot (four units) up or down; stepping off either end of the pool
- * scrolls it with tkscrol(4, -+1) and stops if the scroll could not move,
- * while the team lists do not scroll at all.  A pool move winds l_top back
+ * scrolls it with tkscrol(TS_POOL, SL_BACK or SL_FWD) and stops if the
+ * scroll could not move, while the team lists do not scroll at all.  A pool move winds l_top back
  * and tells the scroll bar (item 3, message 32) the new top instead, which
  * is what simmenu.c's dlgkey does with othtop.  If another list is shown the
  * highlight goes to the first slot.  Either way the move is replayed as a
@@ -63,6 +63,7 @@
 #include "roster.h"
 #include "savesim.h"
 #include "simset.h"
+#include "slider.h"
 #include "stdlib.h"
 #include "teamkey.h"
 #include "teamsel.h"
@@ -91,7 +92,7 @@ WORD key;
 			pos -= 4;
 			if (pos < 0) {
 				if (n == 0) {
-					if (!tkscrol(4, -1))
+					if (!tkscrol(TS_POOL, SL_BACK))
 						return (0);
 				} else
 					return (0);
@@ -101,7 +102,7 @@ WORD key;
 			pos += 4;
 			if (pos > (lists[n].l_rows - 1) << 2) {
 				if (n == 0) {
-					if (!tkscrol(4, 1))
+					if (!tkscrol(TS_POOL, SL_FWD))
 						return (0);
 				} else
 					return (0);

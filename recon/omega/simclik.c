@@ -51,6 +51,7 @@
 #include "simclik.h"
 #include "simscrl.h"
 #include "simset.h"
+#include "slider.h"
 #include "stdlib.h"
 #include "tnkpane.h"
 #include "unscale.h"
@@ -101,10 +102,10 @@ WORD x;
 				sel = (dy >> 2) + othtop;
 				top = othtop;
 				if (dy < 0) {
-					simscrl(SS_TANKS, -1);
+					simscrl(SS_TANKS, SL_BACK);
 					sel = othtop;
 				} else if (dy > 16) {
-					simscrl(SS_TANKS, 1);
+					simscrl(SS_TANKS, SL_FWD);
 					sel = othtop + SS_NROWS - 1;
 				}
 				ntop = othtop;

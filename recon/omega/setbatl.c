@@ -45,6 +45,7 @@
 #include "scrdiss.h"
 #include "scrflip.h"
 #include "setbatl.h"
+#include "slider.h"
 #include "stdlib.h"
 #include "tdraw.h"
 #include "tmlist.h"
@@ -60,7 +61,7 @@ WORD item, key;
 		DLItem(SB_SCROLL, DA_VALUE, batlsel + 1);
 	else
 		return (0);
-	batladj(0, 0);
+	batladj(0, SL_NOSTEP);
 	return ((BYTE) -1);
 }
 
@@ -75,7 +76,7 @@ VOID setbatl()
 	pnltitl(AT_MID(-14), AT_MID(-48), 96, "Set number of battles.");
 	Tdraw(AT_MID(-5), AT_MID(-4), 2, 2);
 	batlsel = batltot - 1;
-	batladj(0, 0);
+	batladj(0, SL_NOSTEP);
 	dlgnew();
 	dlgadd(DI_PROC, tnkinfo,
 	       DI_KEY, nbatkey,

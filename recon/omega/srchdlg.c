@@ -52,6 +52,7 @@
 #include "edtloop.h"
 #include "pnltitl.h"
 #include "selmark.h"
+#include "slider.h"
 #include "srchdlg.h"
 #include "string.h"
 #include "synkind.h"
@@ -91,9 +92,9 @@ VOID edvscrl(item, n)
 WORD item;
 WORD n;
 {
-	if (n == 2)
+	if (n == SL_PAGEFWD)
 		n = 13;
-	else if (n == -2)
+	else if (n == SL_PAGEBACK)
 		n = -13;
 	if (edscrl + n > edlines())
 		n = edlines() - edscrl;

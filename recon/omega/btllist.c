@@ -45,6 +45,7 @@
 #include "mouplot.h"
 #include "optset.h"
 #include "seltank.h"
+#include "slider.h"
 #include "stdlib.h"
 #include "tnkrec.h"
 #include "unscale.h"
@@ -85,10 +86,10 @@ WORD c;
 		row += AT(0);
 		oldtop = lsttop;
 		if (row < AT(69)) {
-			lstscrl(12, -1);
+			lstscrl(BS_SCROLL, SL_BACK);
 			row = AT(70);
 		} else if (row > AT(94)) {
-			lstscrl(12, 1);
+			lstscrl(BS_SCROLL, SL_FWD);
 			row = AT(93);
 		}
 		top = lsttop;
@@ -107,11 +108,11 @@ WORD delta;
 	WORD	top;
 
 	top = lsttop;
-	if (abs(delta) == 1)
+	if (abs(delta) == SL_FWD)
 		top += delta;
-	else if (abs(delta) == 2)
-		top += 5 * (delta / abs(delta));
-	top = min(top, simcpu.numtank - 5);
+	else if (abs(delta) == SL_PAGEFWD)
+		top += BS_NROWS * (delta / abs(delta));
+	top = min(top, simcpu.numtank - BS_NROWS);
 	top = max(top, 0);
 	lsttop = top;
 	if (lsttop != prevtop)

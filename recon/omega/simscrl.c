@@ -26,6 +26,7 @@
 #include "simdraw.h"
 #include "simscrl.h"
 #include "simset.h"
+#include "slider.h"
 
 BYTE simscrl(id, step)
 WORD id;
@@ -34,10 +35,10 @@ WORD step;
 	BYTE ok;
 
 	ok = -1;
-	if (step == 2)
-		step = 5;
-	else if (step == -2)
-		step = -5;
+	if (step == SL_PAGEFWD)
+		step = SS_NROWS;
+	else if (step == SL_PAGEBACK)
+		step = -SS_NROWS;
 	if (othtop + step > numtnk() - SS_NROWS) {
 		step = numtnk() - SS_NROWS - othtop;
 		ok = 0;

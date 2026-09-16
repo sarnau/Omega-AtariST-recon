@@ -8,6 +8,18 @@
 #ifndef SLIDER_H
 #define SLIDER_H
 
+/*
+ * The step a bar hands its callback, sl_func(item, step): an arrow moves a
+ * line, a click in the trough a page, back (up or left) or forward.  A drag
+ * has already stored the value and passes SL_NOSTEP.
+ */
+#define SL_NOSTEP	0
+#define SL_BACK		-1
+#define SL_FWD		1
+#define SL_PAGEBACK	-2
+#define SL_PAGEFWD	2
+#define SL_NOTILE	-1		/* sldhit(): a trough half, no tile */
+
 typedef struct {
 	WORD	sl_pad0;
 	WORD	sl_pad2;

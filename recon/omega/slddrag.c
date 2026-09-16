@@ -107,7 +107,8 @@ WORD off;						/* thumb pixel less pointer pixel, at the grab */
 		n = n / (LONG) (hi - lo);
 		*sb->sl_val = n;
 		if (sb->sl_func)
-			(*sb->sl_func)((WORD) (sb - (SLIDE *) dlgbase), 0);
+			(*sb->sl_func)((WORD) (sb - (SLIDE *) dlgbase),
+			    SL_NOSTEP);
 		if ((cur = sldpos(sb, *sb->sl_val)) != pos)
 			slddraw(sb, pos, cur);
 		return ((BYTE) -1);

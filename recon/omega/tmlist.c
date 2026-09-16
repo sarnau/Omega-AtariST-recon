@@ -12,8 +12,9 @@
  *   1   paint the two arrows (IMG_LEFT/IMG_RIGHT or IMG_UP/IMG_DOWN), set the
  *       redraw bit, and let sldset() draw the thumb
  *   2   hit test on the bar's strip, arrows included
- *   3   press: an arrow or a trough half goes to sldhit() with step -1/+1
- *       or -2/+2, the thumb to slddrag() with the grab offset
+ *   3   press: an arrow or a trough half goes to sldhit() with step
+ *       SL_BACK/SL_FWD or SL_PAGEBACK/SL_PAGEFWD, the thumb to slddrag()
+ *       with the grab offset
  *   4,5 nothing
  *   32  set the value; 35 point the item at another value; 36 set the range
  *   everything else goes to dlgproc()
@@ -53,6 +54,7 @@ EXTERN WORD slddrag();			/* 0x27aa8 */
 #include "sldhit.h"
 #include "sldpos.h"
 #include "sldset.h"
+#include "slider.h"
 #include "tdraw.h"
 #include "tmlist.h"
 #include "unscale.h"
@@ -103,11 +105,11 @@ union {
 		if (across) {
 			if (c < 0)
 				return ((BYTE) sldhit(item, item->di_y,
-				    item->di_x - 6, IMG_LEFT, -1));
+				    item->di_x - 6, IMG_LEFT, SL_BACK));
 			else if (c > item->di_h + 4)
 				return ((BYTE) sldhit(item, item->di_y,
 				    item->di_x + item->di_h + 2,
-				    IMG_RIGHT, 1));
+				    IMG_RIGHT, SL_FWD));
 			else {
 				pos = sldpos(item, *item->di_var);
 				scalrel(0, pos, 0, HALVES(4), &r, &end);
@@ -117,10 +119,10 @@ union {
 		} else {
 			if (r < 0)
 				return ((BYTE) sldhit(item, item->di_y - 5,
-				    item->di_x, IMG_UP, -1));
+				    item->di_x, IMG_UP, SL_BACK));
 			else if (r > item->di_h + 4)
 				return ((BYTE) sldhit(item, item->di_y + item->di_h + 6,
-				    item->di_x, IMG_DOWN, 1));
+				    item->di_x, IMG_DOWN, SL_FWD));
 			else {
 				pos = sldpos(item, *item->di_var);
 				scalrel(pos, 0, HALVES(4), 0, &end, &c);
@@ -128,9 +130,11 @@ union {
 			}
 		}
 		if (v.w.y < pos)
-			return ((BYTE) sldhit(item, r, pos, -1, -2));
+			return ((BYTE) sldhit(item, r, pos, SL_NOTILE,
+			    SL_PAGEBACK));
 		else if (v.w.y >= end)
-			return ((BYTE) sldhit(item, end, r + item->di_h + 4, -1, 2));
+			return ((BYTE) sldhit(item, end, r + item->di_h + 4,
+			    SL_NOTILE, SL_PAGEFWD));
 		return ((BYTE) slddrag(item, pos - v.w.y));
 	case DM_RUN:
 	case DM_KEY:

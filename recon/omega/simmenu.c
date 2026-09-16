@@ -42,6 +42,7 @@
 #include "simmenu.h"
 #include "simscrl.h"
 #include "simset.h"
+#include "slider.h"
 #include "stdlib.h"
 
 VOID simmenu()
@@ -100,13 +101,13 @@ WORD key;
 			case 264:
 				dy -= 4;
 				if (dy < 0)
-					if (!simscrl(SS_TANKS, -1))
+					if (!simscrl(SS_TANKS, SL_BACK))
 						return (0);
 				break;
 			case 260:
 				dy += 4;
 				if (dy > 16)
-					if (!simscrl(SS_TANKS, 1))
+					if (!simscrl(SS_TANKS, SL_FWD))
 						return (0);
 				break;
 			case 13:

@@ -61,6 +61,7 @@
 #include "optset.h"
 #include "osbind.h"
 #include "savechg.h"
+#include "slider.h"
 #include "stdlib.h"
 #include "teblock.h"
 #include "tedctl.h"
@@ -116,9 +117,9 @@ WORD	delta;
 	if (which == TE_PALSCR && temode == 1)
 		idx++;
 	val = *tectvar[idx];
-	if (abs(delta) == 1)
+	if (abs(delta) == SL_FWD)
 		val += delta;
-	else if (abs(delta) == 2)
+	else if (abs(delta) == SL_PAGEFWD)
 		val += tectstp[idx] * (delta / abs(delta));
 	val = min(val, tectmax[idx]);
 	val = max(val, 0);

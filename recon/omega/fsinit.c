@@ -57,6 +57,7 @@
 #include "logdlg.h"
 #include "menu.h"
 #include "retscan.h"
+#include "slider.h"
 #include "string.h"
 #include "tload.h"
 #include "tsave.h"
@@ -128,9 +129,9 @@ VOID fsscrl(item, n)
 WORD item;
 WORD n;
 {
-	if (n == 2)
+	if (n == SL_PAGEFWD)
 		n = fsrows - 1;
-	else if (n == -2)
+	else if (n == SL_PAGEBACK)
 		n = 1 - fsrows;
 	if (fstop + n > edlines() - fsrows)
 		n = edlines() - fsrows - fstop;

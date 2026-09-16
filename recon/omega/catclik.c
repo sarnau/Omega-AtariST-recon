@@ -40,6 +40,7 @@
 #include "fsinit.h"
 #include "fspane.h"
 #include "mouclik.h"
+#include "slider.h"
 #include "timrd.h"
 #include "tnkpane.h"
 #include "unscale.h"
@@ -76,7 +77,7 @@ WORD x;
 							;
 						time += 9;
 						otop = fstop;
-						fsscrl(item, -1);
+						fsscrl(item, SL_BACK);
 						ntop = fstop;
 						fstop = otop;
 						DLItem(fsitem + FP_SCROLL,
@@ -92,7 +93,7 @@ WORD x;
 								;
 							time += 12;
 							otop = fstop;
-							fsscrl(item, 1);
+							fsscrl(item, SL_FWD);
 							ntop = fstop;
 							fstop = otop;
 							DLItem(fsitem

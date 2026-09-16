@@ -44,6 +44,7 @@
 #include "selmark.h"
 #include "selupd.h"
 #include "simset.h"
+#include "slider.h"
 #include "stdlib.h"
 #include "teamsel.h"
 #include "tnkbutn.h"
@@ -138,11 +139,11 @@ WORD y;
 				o = lists[t].l_top;
 				if (lx < 0) {
 					if (b == TS_POOL)
-						tkscrol(4, -1);
+						tkscrol(TS_POOL, SL_BACK);
 					s = lists[t].l_top;
 				} else if (lx > (lists[t].l_rows - 1) * 4) {
 					if (b == TS_POOL)
-						tkscrol(4, 1);
+						tkscrol(TS_POOL, SL_FWD);
 					s = lists[t].l_top + lists[t].l_rows - 1;
 				}
 				if (b == TS_POOL) {
@@ -174,9 +175,9 @@ WORD d;
 	WORD r;
 
 	r = -1;
-	if (d == 2)
+	if (d == SL_PAGEFWD)
 		d = TS_POOLROWS;
-	else if (d == -2)
+	else if (d == SL_PAGEBACK)
 		d = -TS_POOLROWS;
 	if (lists[0].l_top + d > cntteam(0) - TS_POOLROWS) {
 		d = cntteam(0) - TS_POOLROWS - lists[0].l_top;
