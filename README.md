@@ -73,3 +73,20 @@ Other targets in `recon/Makefile`:
 - **Names.** `OMEGA.PRG` has no symbol table, so almost every name in the source is reconstructed. The exceptions come from `COMMAND.PRG`'s symbol table (the startup's `_trap`, `_trap13`, `_trap14` and `__main`), the Alcyon library, and the game's own strings. The name check guarantees that every module refers to each address by a single name.
 
 `COMMAND.PRG` itself rebuilds with identical code, data and relocations, but not identical symbol-table bytes: the surviving compiler emits a different set of local symbols. See `recon/MISMATCHES.md` and `recon/toolchain/README`.
+
+### Headers and named constants
+
+The source replaces bare numbers with names wherever the meaning is established. None of these changes alters an object's code, data or relocations.
+
+- **Per-module headers.** Each module has `M.h`, which declares what `M.c` exports, with the address and a short description. Consumers include the header instead of repeating `EXTERN` declarations. Where a caller was compiled against a different return type than the definition (a `BYTE` function called as `WORD`), a `NAME_WORD` macro keeps the header's declaration out of that one file.
+- **Shared types.** Records that several modules use have one definition each: `tnkrec.h` (a tank), `menu.h`, `dialog.h`, `design.h`, `editor.h`, `user.h`, `status.h` and others.
+- **Atari Developer's Kit.** `osbind.h` provides the GEMDOS, BIOS and XBIOS bindings under the kit's names (`gemdos`, `bios`, `xbios`, `Fsfirst`, `Setcolor`, …), and `tosdefs.h` provides its file modes, attributes and error codes. `menu.h` names the menu attributes and flags (`MA_…`, `MN_…`, `MI_…`).
+- **Tank registers (`tnkrec.h`).** A tank's register file `tr_reg[]` has 98 entries:
+  - 0–58 are the system variables of the tank language. The parser encodes one by its position in `txtres.c`'s `varword[]`, so the names follow the language: `R_SCANDIR`, `R_TANKX`, `R_ENEMYDIST`, … . The slots the language does not name are named from their use (`R_SCANRANGE`, `R_ENEMYTYPE`, `R_TANKDESTX`, `R_WINS`, …).
+  - 59–65 are the simulator's own state: `R_SCANLOCK`, `R_SHIELDUP`, `R_ISDEAD`, `R_DRAWDIR`, `R_SCANMODE`, `R_COMMLINK`.
+  - 66–97 are a program's 32 user variables, `R_USER + n`. The parser refuses a 33rd.
+  - A p-code operand with bit 7 set names a variable: below `VAR_SYS` (48) a user variable, from 48 up system register `n - 48`. The 112 entries of `varofs[]` belong to the parser's table of label and variable names, not to the tank.
+
+  Every constant register index uses these names, including the register arguments of `INVGet`, `INVSet`, `doscan`, `repair` and `tnkhurt`, and the register tables.
+- **Editor commands (`edcmds.h`).** `edcmd`, `undocmd` and `redocmd` hold the Undo menu's command codes, `EC_NONE`, `EC_CUT`, `EC_PASTE`, `EC_TYPING`, `EC_CLEAR`, `EC_SELECT`, `EC_REDO`, `EC_INSERT` and `EC_REPLACE`. They are byte variables, so the codes are `#define`s rather than an enum.
+- **System variables and hardware.** `sysvars.h` names the TOS variables the C code reads or writes directly (`NVBLS`, `VBLQUEUE`, `CONTERM`, `NFLOPS`, `HZ_200`). The assembly names its hardware with `equ` symbols under Atari's names: the floppy controller's DMA registers (`diskctl`, `dmamode`, `dmahigh`, `dmamid`, `dmalow`), the YM2149 (`giselect`, `giwrite`), the MFP (`gpip`) and `flock`.
