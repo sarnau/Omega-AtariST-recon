@@ -13,7 +13,7 @@
  * What it does.  A remote scanner is one of the tank's special items, and
  * register 38 counts the ones it still carries: the two opcodes that ask
  * about it read exactly that byte and nothing else -- 0x1a5be (IF REMOTE
- * SCANNER IS AVAILABLE) pushes curtnk->tr_reg[38] to simthen and 0x1a106
+ * SCANNER IS AVAILABLE) pushes curtnk->tr_reg[R_REMOTESLEFT] to simthen and 0x1a106
  * (IF REMOTE SCANNER IS UNAVAILABLE) pushes seq of it.  So this opcode
  * spends one: it costs a unit of fuel whatever happens, does nothing unless
  * the tank owns special item 6 and has a remote left, and then decrements
@@ -47,7 +47,7 @@
  * somebody else.  I have kept it exactly as written.
  *
  * Every source form below is pinned by a byte difference, not chosen:
- *   curtnk->tr_reg[38] = curtnk->tr_reg[38] - 1    206 bytes differ as either
+ *   curtnk->tr_reg[R_REMOTESLEFT] = curtnk->tr_reg[R_REMOTESLEFT] - 1    206 bytes differ as either
  *                                                  --x or x -= 1 (both take
  *                                                  the byte in place)
  *   tkteams[i] == 0            177 differ as !tkteams[i]
@@ -96,32 +96,32 @@ VOID launscn()
 	WORD	tank;			/* the tank the remote settles on */
 
 	usefuel();
-	if (curtnk->tr_spcl[6] && curtnk->tr_reg[38]) {
-		curtnk->tr_reg[38] = curtnk->tr_reg[38] - 1;
+	if (curtnk->tr_spcl[6] && curtnk->tr_reg[R_REMOTESLEFT]) {
+		curtnk->tr_reg[R_REMOTESLEFT] = curtnk->tr_reg[R_REMOTESLEFT] - 1;
 		tank = best = x = y = 0;
 		for (i = 0; i < simcpu.numtank; i++)
-			if (!INVGet(i, 61) && i != simcur
+			if (!INVGet(i, R_ISDEAD) && i != simcur
 			    && (simcpu.tkteams[i] == 0
 				|| (simcpu.tkteams[i] & 15) != (simcpu.tkteams[simcur] & 15))) {
-				dx = abs(INVGet(tank, 22) - curtnk->tr_reg[22]);
-				dy = abs(INVGet(tank, 23) - curtnk->tr_reg[23]);
+				dx = abs(INVGet(tank, R_TANKX) - curtnk->tr_reg[R_TANKX]);
+				dy = abs(INVGet(tank, R_TANKY) - curtnk->tr_reg[R_TANKY]);
 				dist = max(dx, dy);
 				if (dist < best || best == 0) {
 					tank = i;
 					best = dist;
-					x = INVGet(tank, 22);
-					y = INVGet(tank, 23);
+					x = INVGet(tank, R_TANKX);
+					y = INVGet(tank, R_TANKY);
 				}
 			}
-		curtnk->tr_reg[63] = 2;
+		curtnk->tr_reg[R_SCANMODE] = 2;
 		curtnk->tr_wait = 15;
-		curtnk->tr_reg[9] = x;
-		curtnk->tr_reg[10] = y;
+		curtnk->tr_reg[R_ENEMYX] = x;
+		curtnk->tr_reg[R_ENEMYY] = y;
 		if (simcur == curtank) {
-			simstat.delrow = y - curtnk->tr_reg[23];
-			simstat.delcol = x - curtnk->tr_reg[22];
+			simstat.delrow = y - curtnk->tr_reg[R_TANKY];
+			simstat.delcol = x - curtnk->tr_reg[R_TANKX];
 		}
-		curtnk->tr_reg[11] = best;
-		curtnk->tr_reg[12] = best ? (tank | 0x80) : 0;
+		curtnk->tr_reg[R_ENEMYDIST] = best;
+		curtnk->tr_reg[R_ENEMYTYPE] = best ? (tank | 0x80) : 0;
 	}
 }

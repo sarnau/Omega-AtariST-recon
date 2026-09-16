@@ -61,6 +61,7 @@
 #include "invget.h"
 #include "sndfx.h"
 #include "tnkcur.h"
+#include "tnkrec.h"
 #include "tnkrot.h"
 
 VOID tnkrot(tank, dir)
@@ -83,5 +84,5 @@ WORD	dir;
 			ndir = dirstep(ndir, dir);
 		}
 	}
-	INVSet(tank, 62, dir);
+	INVSet(tank, R_DRAWDIR, dir);
 }

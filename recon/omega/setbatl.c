@@ -46,6 +46,7 @@
 #include "stdlib.h"
 #include "tdraw.h"
 #include "tmlist.h"
+#include "tnkrec.h"
 
 WORD nbatkey(item, key)
 WORD item, key;
@@ -84,7 +85,7 @@ VOID setbatl()
 		nbattle = batltot = batlsel + 1;
 		rstbatl();
 		for (i = 0; i < simcpu.numtank; i++)
-			INVSet(i, 40, 0);
+			INVSet(i, R_WINS, 0);
 	}
 	scrflip();
 }

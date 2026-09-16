@@ -37,6 +37,7 @@
 #include "prntat.h"
 #include "shwcode.h"
 #include "tnkmov.h"
+#include "tnkrec.h"
 #include "tnkturn.h"
 #include "unscale.h"
 #include "varproc.h"
@@ -74,36 +75,36 @@ WORD msg, y, x;
 		varrange(reg, &row, &col);
 		if (numedit(y, 9980, &val, row, col)) {
 			switch (reg) {
-			case 19:
+			case R_TANKDIR:
 				tnkturn(curtank, val, (BYTE) -1);
 				INVSet(curtank, reg, val);
 				break;
-			case 22:
-			case 23:
-				row = INVGet(curtank, 23);
-				col = INVGet(curtank, 22);
-				if (reg == 23)
+			case R_TANKX:
+			case R_TANKY:
+				row = INVGet(curtank, R_TANKY);
+				col = INVGet(curtank, R_TANKX);
+				if (reg == R_TANKY)
 					row = val;
 				else
 					col = val;
 				if (fldok(row, col, curtank)) {
 					tnkmov(curtank, row, col);
-					INVSet(curtank, 23, row);
-					INVSet(curtank, 21, row);
-					INVSet(curtank, 22, col);
-					INVSet(curtank, 20, col);
+					INVSet(curtank, R_TANKY, row);
+					INVSet(curtank, R_TANKDESTY, row);
+					INVSet(curtank, R_TANKX, col);
+					INVSet(curtank, R_TANKDESTX, col);
 				} else {
-					if (reg == 23)
-						val = INVGet(curtank, 23);
+					if (reg == R_TANKY)
+						val = INVGet(curtank, R_TANKY);
 					else
-						val = INVGet(curtank, 22);
+						val = INVGet(curtank, R_TANKX);
 					beep();
 				}
 				break;
-			case 17:
-			case 25:
-				if (val >= 100 && !INVGet(curtank, 61))
-					INVSet(curtank, 61, 1);
+			case R_INTDAMAGE:
+			case R_ARMORDAMAGE:
+				if (val >= 100 && !INVGet(curtank, R_ISDEAD))
+					INVSet(curtank, R_ISDEAD, 1);
 			default:
 				INVSet(curtank, reg, val);
 				break;

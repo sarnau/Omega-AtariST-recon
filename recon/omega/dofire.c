@@ -81,8 +81,8 @@ WORD	col;
 
 	usefuel();
 	usefuel();
-	if (curtnk->tr_reg[28] >= 100 || !curtnk->tr_part[3] ||
-	    !curtnk->tr_reg[18] || curtnk->tr_reg[60]) {
+	if (curtnk->tr_reg[R_WEAPDAMAGE] >= 100 || !curtnk->tr_part[3] ||
+	    !curtnk->tr_reg[R_FUELLEVEL] || curtnk->tr_reg[R_SHIELDUP]) {
 		return;
 	}
 	simstat.stalltm = 0;
@@ -105,8 +105,8 @@ WORD	col;
 		kind = curtnk->tr_part[3] - 5;
 		break;
 	}
-	sr = r = curtnk->tr_reg[23];
-	sc = c = curtnk->tr_reg[22];
+	sr = r = curtnk->tr_reg[R_TANKY];
+	sc = c = curtnk->tr_reg[R_TANKX];
 	fldclip(&row, &col);
 	for (i = 0; i < 4; i++) {
 		stpline(sr, sc, &r, &c, row, col);

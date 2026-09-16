@@ -58,6 +58,7 @@
 #include "optchk.h"
 #include "prntat.h"
 #include "tdraw.h"
+#include "tnkrec.h"
 
 VOID drwtank(row, col, face, turn, t, erase)
 WORD	row;
@@ -73,7 +74,7 @@ BYTE	erase;
 	fldxy(row, col, &y, &x);
 	if (erase)
 		Tdraw(y, x, 3, fldmap[row][col] & 0x7f);
-	if (INVGet(t, 61) < 0)
+	if (INVGet(t, R_ISDEAD) < 0)
 		return;
 	if (optchk(128))
 		prntat(y + -6, x + 0, -1, "%02d", t + 1);

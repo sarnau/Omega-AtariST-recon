@@ -60,13 +60,13 @@
  *      `curtnk->tr_part[4] == 0' for the second term is byte-identical to
  *      `!curtnk->tr_part[4]'; the `!' is ifscan.c's spelling, so the
  *      choice is a reading, not a measurement.
- *   nenmfnd is `tr_reg[12] == 0' and NOT `!curtnk->tr_reg[12]': the
+ *   nenmfnd is `tr_reg[R_ENEMYTYPE] == 0' and NOT `!curtnk->tr_reg[R_ENEMYTYPE]': the
  *      original materialises the condition with seq and folds it into
  *      `and.w #1,d0', which is the `if (x==0) tests in place' rule; the
  *      `!' form loads, ext.w's and tests and gives 198 bytes.  Same
  *      distinction shlddwn.c draws between its shlddwn and shldup.
  *   ntrdfnc is ifrange.c's trdfunc with the relational flipped, `>= 100';
- *      `!(tr_reg[24] < 100)' is byte-identical, so `>=' is the reading.
+ *      `!(tr_reg[R_TREADDAMAGE] < 100)' is byte-identical, so `>=' is the reading.
  *   nwpnok IS BROKEN IN THE SHIPPED GAME, exactly as its positive twin is.
  *      Committed ifops.c establishes the reading for the pair: neither
  *      slot 31 nor slot 32 calls simthen at all, so simpc is never
@@ -140,7 +140,7 @@
  */
 VOID nscnfnc()
 {
-	simthen(curtnk->tr_reg[4] >= 100 || !curtnk->tr_part[4]);
+	simthen(curtnk->tr_reg[R_SCANDAMAGE] >= 100 || !curtnk->tr_part[4]);
 }
 
 /*
@@ -148,7 +148,7 @@ VOID nscnfnc()
  */
 VOID nenmfnd()
 {
-	simthen(curtnk->tr_reg[12] == 0);
+	simthen(curtnk->tr_reg[R_ENEMYTYPE] == 0);
 }
 
 /*
@@ -156,7 +156,7 @@ VOID nenmfnd()
  */
 VOID ntrdfnc()
 {
-	simthen(curtnk->tr_reg[24] >= 100);
+	simthen(curtnk->tr_reg[R_TREADDAMAGE] >= 100);
 }
 
 /*
@@ -165,6 +165,6 @@ VOID ntrdfnc()
  */
 BYTE nwpnok()
 {
-	if (curtnk->tr_reg[28] < 100)
+	if (curtnk->tr_reg[R_WEAPDAMAGE] < 100)
 		return (curtnk->tr_part[3]);
 }

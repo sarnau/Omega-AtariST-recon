@@ -64,6 +64,7 @@
 #include "commons.h"
 #include "invget.h"
 #include "tnkat.h"
+#include "tnkrec.h"
 
 WORD tnkat(y, x)
 WORD	y;
@@ -72,11 +73,11 @@ WORD	x;
 	WORD	i;
 
 	for (i = 0; i < simcpu.numtank; i++) {
-		if (INVGet(i, 23) != y)
+		if (INVGet(i, R_TANKY) != y)
 			continue;
-		if (INVGet(i, 22) != x)
+		if (INVGet(i, R_TANKX) != x)
 			continue;
-		if (INVGet(i, 61) < 0)
+		if (INVGet(i, R_ISDEAD) < 0)
 			continue;
 		return (++i);
 	}

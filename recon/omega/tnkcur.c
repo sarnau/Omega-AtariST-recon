@@ -36,6 +36,7 @@
 #include "portab.h"
 #include "invget.h"
 #include "tnkcur.h"
+#include "tnkrec.h"
 
 /*
  * This file's own bss (c068 -G), in the image's order: 0x36f36..0x36f44.
@@ -52,8 +53,8 @@ WORD tnkdir;			/* 0x36f42 -- register 62, the facing 0..7 */
 VOID tnkcur(tank)
 WORD	tank;
 {
-	tnkrow = INVGet(tank, 23);
-	tnkcol = INVGet(tank, 22);
-	tnkhul = INVGet(tank, 19);
-	tnkdir = INVGet(tank, 62);
+	tnkrow = INVGet(tank, R_TANKY);
+	tnkcol = INVGet(tank, R_TANKX);
+	tnkhul = INVGet(tank, R_TANKDIR);
+	tnkdir = INVGet(tank, R_DRAWDIR);
 }

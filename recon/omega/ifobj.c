@@ -73,7 +73,7 @@
  * ("a relational with two hard operands computes the right one first, into
  * NR") had rows only at T_ANY/T_LONG, and the char pair above them --
  * ctrelcx and ctrelc -- matches first, so a byte compare could never reach
- * it.  `curtnk->tr_reg[6] == strty[n]' is exactly that: pointer dereference
+ * it.  `curtnk->tr_reg[R_OBJY] == strty[n]' is exactly that: pointer dereference
  * against indexed table element, both hard, both bytes.  Stock c168 gets it
  * wrong two different ways -- with -v it builds the subscript with an
  * illegal ext.l on an address register, which as68 rejects outright, and
@@ -124,8 +124,8 @@ VOID objehq()
 
 	if (simcpu.tkteams[simcur]) {
 		n = 2 - (simcpu.tkteams[simcur] & 15);
-		simthen(curtnk->tr_reg[6] == simcpu.strty[n]
-			&& curtnk->tr_reg[5] == simcpu.strtx[n]);
+		simthen(curtnk->tr_reg[R_OBJY] == simcpu.strty[n]
+			&& curtnk->tr_reg[R_OBJX] == simcpu.strtx[n]);
 	} else
 		simthen(0);
 }
@@ -135,7 +135,7 @@ VOID objehq()
  */
 VOID objfnd()
 {
-	simthen(curtnk->tr_reg[8]);
+	simthen(curtnk->tr_reg[R_OBJTYPE]);
 }
 /*
  * IF * CLOSEST OBJECT * IS ALLY HQ THEN -- opcode 96.
@@ -146,8 +146,8 @@ VOID objally()
 
 	if (simcpu.tkteams[simcur]) {
 		n = (simcpu.tkteams[simcur] & 15) - 1;
-		simthen(curtnk->tr_reg[6] == simcpu.strty[n]
-			&& curtnk->tr_reg[5] == simcpu.strtx[n]);
+		simthen(curtnk->tr_reg[R_OBJY] == simcpu.strty[n]
+			&& curtnk->tr_reg[R_OBJX] == simcpu.strtx[n]);
 	} else
 		simthen(0);
 }
@@ -157,7 +157,7 @@ VOID objally()
  */
 VOID objnear()
 {
-	simthen(curtnk->tr_reg[7] && curtnk->tr_reg[7] <= 4);
+	simthen(curtnk->tr_reg[R_OBJDIST] && curtnk->tr_reg[R_OBJDIST] <= 4);
 }
 
 /*
@@ -165,14 +165,14 @@ VOID objnear()
  */
 VOID objnfnd()
 {
-	simthen(curtnk->tr_reg[8] == 0);
+	simthen(curtnk->tr_reg[R_OBJTYPE] == 0);
 }
 /*
  * IF * CLOSEST OBJECT * IS BEYOND * WEAPON RANGE THEN -- opcode 74.
  */
 VOID objbeyd()
 {
-	simthen(curtnk->tr_reg[7] == 0 || curtnk->tr_reg[7] > 4);
+	simthen(curtnk->tr_reg[R_OBJDIST] == 0 || curtnk->tr_reg[R_OBJDIST] > 4);
 }
 
 /*
@@ -184,8 +184,8 @@ VOID obsenhq()
 
 	if (simcpu.tkteams[simcur]) {
 		e = 2 - (simcpu.tkteams[simcur] & 15);
-		simthen(curtnk->tr_reg[14] == simcpu.strty[e]
-		    && curtnk->tr_reg[13] == simcpu.strtx[e]);
+		simthen(curtnk->tr_reg[R_OBSTACLEY] == simcpu.strty[e]
+		    && curtnk->tr_reg[R_OBSTACLEX] == simcpu.strtx[e]);
 	} else
 		simthen(0);
 }
@@ -200,8 +200,8 @@ VOID obsally()
 
 	if (simcpu.tkteams[simcur]) {
 		n = (simcpu.tkteams[simcur] & 15) - 1;
-		simthen(curtnk->tr_reg[14] == simcpu.strty[n]
-			&& curtnk->tr_reg[13] == simcpu.strtx[n]);
+		simthen(curtnk->tr_reg[R_OBSTACLEY] == simcpu.strty[n]
+			&& curtnk->tr_reg[R_OBSTACLEX] == simcpu.strtx[n]);
 	} else
 		simthen(0);
 }

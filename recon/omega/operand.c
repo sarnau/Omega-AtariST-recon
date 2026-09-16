@@ -124,7 +124,10 @@ BYTE clsred[] = {			/* 0x32d0a -- damage shift by chassis class */
 BYTE amphib[] = {			/* 0x32d14 -- may this body cross water */
 	0, 0, 1, 0, 0, 1, 0, 0, 1, 1, 1
 };
-BYTE distreg[] = { 7, 11, 15, 31, 35, 50, 54, 44, 0 };	/* 0x32d20 */
+BYTE distreg[] = {			/* 0x32d20 */
+	R_OBJDIST, R_ENEMYDIST, R_OBSTACLEDIST, R_ALLYDIST, R_ALLYENEMYDIST,
+	R_COPYDIST, R_COPYENEMYDIST, R_ENEMYHQDIST, 0
+};
 
 WORD (*optab[])() = {			/* 0x32d2a -- the 108 opcode handlers */
 	opresum, movfwd, movback, firobj, selfdst,
@@ -154,7 +157,9 @@ WORD (*optab[])() = {			/* 0x32d2a -- the 108 opcode handlers */
 WORD cpuspd[] = {			/* 0x32eda -- what each CPU part is worth */
 	0, 159, 116, 95, 116, 159, 95, 116, 159, 116, 159
 };
-BYTE hitreg[] = { 17, 25, 24, 28, 4 };	/* 0x32ef0 -- the five registers a hit damages */
+BYTE hitreg[] = {			/* 0x32ef0 -- the five registers a hit damages */
+	R_INTDAMAGE, R_ARMORDAMAGE, R_TREADDAMAGE, R_WEAPDAMAGE, R_SCANDAMAGE
+};
 WORD simdcol[] = { 0, 1, 1, 1, 0, -1, -1, -1 };	/* 0x32ef6 -- column step per compass point */
 WORD simdrow[] = { -1, -1, 0, 1, 1, 1, 0, -1 };	/* 0x32f06 -- row step per compass point */
 BYTE shldsft[] = { 3, 3, 3, 2, 2, 1, 1, 1 };	/* 0x32f16 -- shield shift by weapon */
@@ -184,10 +189,10 @@ WORD opval()
 	v = *simpc++;
 	if (v & 0x80) {
 		v &= 0x7f;
-		if (v >= 48)
-			v = curtnk->tr_reg[v - 48];
+		if (v >= VAR_SYS)
+			v = curtnk->tr_reg[v - VAR_SYS];
 		else
-			v = curtnk->tr_reg[66 + v];
+			v = curtnk->tr_reg[R_USER + v];
 	}
 	return v;
 }
@@ -202,7 +207,7 @@ WORD reg, val;
 		val = 0;
 	else if (val > 100)
 		val = 100;
-	curtnk->tr_reg[66 + (reg & 31)] = val;
+	curtnk->tr_reg[R_USER + (reg & 31)] = val;
 }
 
 /*

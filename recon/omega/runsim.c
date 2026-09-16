@@ -53,6 +53,7 @@
 #include "tlib.h"
 #include "tload.h"
 #include "tnkdist.h"
+#include "tnkrec.h"
 #include "tsave.h"
 #include "txtpane.h"
 #include "varproc.h"
@@ -64,7 +65,10 @@
  * this one, and the bytes sit between grpwcb.c's literals and runsim's,
  * so this file -- which runs on past 0x5132 -- defines them.
  */
-BYTE gaugreg[] = { 0x12, 0x11, 0x19, 0x18, 0x04, 0x1c };	/* 0x3104c */
+BYTE gaugreg[] = {			/* 0x3104c */
+	R_FUELLEVEL, R_INTDAMAGE, R_ARMORDAMAGE, R_TREADDAMAGE, R_SCANDAMAGE,
+	R_WEAPDAMAGE
+};
 WORD lampx[] = { 0, 3, 3, 3, 0, -3, -3, -3, 0 };		/* 0x31052 */
 WORD lampy[] = { 0, -3, 0, 3, 3, 3, 0, -3, -3 };		/* 0x31064 */
 

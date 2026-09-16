@@ -63,6 +63,7 @@
 #include "invget.h"
 #include "sndfx.h"
 #include "tnkcur.h"
+#include "tnkrec.h"
 #include "tnkrot.h"
 #include "tnkturn.h"
 
@@ -91,8 +92,8 @@ BYTE	turret;
 			}
 		}
 	}
-	INVSet(tank, 19, dir);
+	INVSet(tank, R_TANKDIR, dir);
 	if (turret)
-		INVSet(tank, 62, dir);
+		INVSet(tank, R_DRAWDIR, dir);
 	return;
 }

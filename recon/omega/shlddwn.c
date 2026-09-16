@@ -33,7 +33,7 @@
  * THE REGISTERS.  Register 60 is the shield state: committed movshld.c
  * fixes it, raishld setting it to 1 and lowshld clearing it, both under
  * tr_spcl[7], the shield item; simexec.c's per-pass `if (curtnk->
- * tr_reg[60]) usefuel()' is the drain a raised shield costs.  So these
+ * tr_reg[R_SHIELDUP]) usefuel()' is the drain a raised shield costs.  So these
  * two opcodes are its only readers, and IS DOWN is IS UP negated -- the
  * object says so directly, the pair differing in nothing but seq against
  * ext.w on the same byte at the same offset.
@@ -124,7 +124,7 @@
  */
 VOID shlddwn()
 {
-	simthen(curtnk->tr_reg[60] == 0);
+	simthen(curtnk->tr_reg[R_SHIELDUP] == 0);
 }
 
 /*
@@ -132,7 +132,7 @@ VOID shlddwn()
  */
 VOID shldup()
 {
-	simthen(curtnk->tr_reg[60]);
+	simthen(curtnk->tr_reg[R_SHIELDUP]);
 }
 
 /*
@@ -140,7 +140,7 @@ VOID shldup()
  */
 VOID enmfnd()
 {
-	simthen(curtnk->tr_reg[12]);
+	simthen(curtnk->tr_reg[R_ENEMYTYPE]);
 }
 
 /*
@@ -148,5 +148,5 @@ VOID enmfnd()
  */
 VOID enmnear()
 {
-	simthen(curtnk->tr_reg[11] && curtnk->tr_reg[11] <= 4);
+	simthen(curtnk->tr_reg[R_ENEMYDIST] && curtnk->tr_reg[R_ENEMYDIST] <= 4);
 }

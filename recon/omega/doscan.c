@@ -7,13 +7,13 @@
  *
  * doscan(what, lastreg): what 1 closest object, 2 enemy tank, 3 enemy HQ,
  * 4/5/6 obstruction at an operand heading / the hull heading / the scanner
- * heading.  It records what in tr_reg[63], charges 4 cycles for a detect or
- * clears the lock (tr_reg[59]) and charges 8 for a scan, clears the four
+ * heading.  It records what in tr_reg[R_SCANMODE], charges 4 cycles for a detect or
+ * clears the lock (tr_reg[R_SCANLOCK]) and charges 8 for a scan, clears the four
  * answer registers lastreg..lastreg-3 (lastreg itself survives an HQ scan),
  * burns fuel, and for a scan refuses when the scanner is wrecked
- * (tr_reg[4] >= 100), unbought (tr_part[4]) or out of fuel.  Range comes
- * from tr_reg[3] and the ray count from tr_reg[2], halved by the shield
- * (tr_reg[60]) and doubled on a diagonal heading.  Rays come from
+ * (tr_reg[R_SCANDAMAGE] >= 100), unbought (tr_part[4]) or out of fuel.  Range comes
+ * from tr_reg[R_SCANANGLE] and the ray count from tr_reg[R_SCANRANGE], halved by the shield
+ * (tr_reg[R_SHIELDUP]) and doubled on a diagonal heading.  Rays come from
  * scantbl.dat (the 1024 bytes 0x5a5a reads into the pointer at 0x390ca):
  * 40 WORD offsets, range x heading, then 4-byte deltas from 80 on -- a
  * first byte 0x8n restarts the stream n bytes in.  Each ray is clipped and
@@ -64,11 +64,11 @@ WORD	lastreg;
 	BYTE	*base;
 	BYTE	*p;
 
-	curtnk->tr_reg[63] = what;
+	curtnk->tr_reg[R_SCANMODE] = what;
 	if (what >= 4)
 		curtnk->tr_wait = 4;
 	else {
-		curtnk->tr_reg[59] = 0;
+		curtnk->tr_reg[R_SCANLOCK] = 0;
 		curtnk->tr_wait = 8;
 	}
 	if (what != 3)
@@ -79,22 +79,22 @@ WORD	lastreg;
 	if (simcur == curtank && what < 4)
 		simstat.delrow = simstat.delcol = 0;
 	usefuel();
-	dir = curtnk->tr_reg[1];
+	dir = curtnk->tr_reg[R_SCANDIR];
 	if (what >= 4) {
 		if (what == 4)
 			dir = opval() & 7;
 		else if (what == 5)
-			dir = curtnk->tr_reg[19];
+			dir = curtnk->tr_reg[R_TANKDIR];
 		range = 0;
 		n = 3;
 	} else {
-		if (curtnk->tr_reg[4] >= 100 || !curtnk->tr_part[4]
-		    || !curtnk->tr_reg[18]) {
+		if (curtnk->tr_reg[R_SCANDAMAGE] >= 100 || !curtnk->tr_part[4]
+		    || !curtnk->tr_reg[R_FUELLEVEL]) {
 			return;
 		}
-		range = curtnk->tr_reg[3];
-		n = curtnk->tr_reg[2];
-		if (curtnk->tr_reg[60])
+		range = curtnk->tr_reg[R_SCANANGLE];
+		n = curtnk->tr_reg[R_SCANRANGE];
+		if (curtnk->tr_reg[R_SHIELDUP])
 			n = n >> 1;
 		if (dir & 1)
 			n = n << 1;
@@ -102,8 +102,8 @@ WORD	lastreg;
 	tnkrot(simcur, dir);
 	drwstep(simcur);
 	base = p = scantbl + 80 + *(WORD *)((range << 4) + scantbl + (dir << 1));
-	sr = r1 = (BYTE) (r2 = curtnk->tr_reg[23]);
-	sc = c1 = (BYTE) (c2 = curtnk->tr_reg[22]);
+	sr = r1 = (BYTE) (r2 = curtnk->tr_reg[R_TANKY]);
+	sc = c1 = (BYTE) (c2 = curtnk->tr_reg[R_TANKX]);
 	while (--n >= 0) {
 		t = *p++;
 		if ((t & 240) == 128) {

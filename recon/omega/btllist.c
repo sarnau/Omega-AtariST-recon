@@ -44,6 +44,7 @@
 #include "optset.h"
 #include "seltank.h"
 #include "stdlib.h"
+#include "tnkrec.h"
 #include "unscale.h"
 
 VOID drwlist()
@@ -165,8 +166,8 @@ VOID btlmenu()
 		case 1:
 			if (saveqry()) {
 				for (i = 0; i < simcpu.numtank; i++) {
-					simstat.posrow[i] = INVGet(i, 23);
-					simstat.poscol[i] = INVGet(i, 22);
+					simstat.posrow[i] = INVGet(i, R_TANKY);
+					simstat.poscol[i] = INVGet(i, R_TANKX);
 				}
 			} else {
 				for (i = 0; i < 15; i++)

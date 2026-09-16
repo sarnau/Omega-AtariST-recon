@@ -59,6 +59,7 @@
 #include "operand.h"
 #include "shwtank.h"
 #include "tdraw.h"
+#include "tnkrec.h"
 
 VOID explode(tank, crater)
 WORD	tank;
@@ -70,8 +71,8 @@ BYTE	crater;
 	WORD	sy;
 	WORD	sx;
 
-	y = INVGet(tank, 23);
-	x = INVGet(tank, 22);
+	y = INVGet(tank, R_TANKY);
+	x = INVGet(tank, R_TANKX);
 	if (crater && terrtyp[fldmap[y][x] & 0x7f] != 2)
 		i = 81;
 	else

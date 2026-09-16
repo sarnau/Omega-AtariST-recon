@@ -70,7 +70,7 @@
  *                    so it is called only from here -- though it is ALSO optab slot 25, UNLOCK
  *                    SCANNER, which trnface.c reconstructs under that name; it belongs to
  *                    whichever file owns 0x1b7dc.  It is `if (tr_spcl[3])
- *                    { tr_reg[59] = 0; tr_wait = 5; }', the same special-item
+ *                    { tr_reg[R_SCANLOCK] = 0; tr_wait = 5; }', the same special-item
  *                    gate the lock opcode opens with.  clrdest.c's clr-prefix.
  *   cansee  0x18b90  clear line of sight between two squares: it steps from
  *                    the first square toward the second through 0x18a36,
@@ -131,27 +131,27 @@ BOOLEAN scnlock()
 	WORD	x;			/* and its square */
 	WORD	y;
 
-	lock = curtnk->tr_reg[59];
+	lock = curtnk->tr_reg[R_SCANLOCK];
 	if (lock) {
 		if (!(lock & 0x80)) {
 			tank = lock & 15;
 			switch (lock >> 4) {
 			case 2:
-				slot = 12;
+				slot = R_ENEMYTYPE;
 				break;
 			default:
-				slot = 8;
+				slot = R_OBJTYPE;
 				break;
 			}
-			if (curtnk->tr_reg[slot] && !INVGet(tank, 61)) {
-				x = INVGet(tank, 22);
-				y = INVGet(tank, 23);
-				if (cansee(curtnk->tr_reg[23], curtnk->tr_reg[22], y, x)) {
+			if (curtnk->tr_reg[slot] && !INVGet(tank, R_ISDEAD)) {
+				x = INVGet(tank, R_TANKX);
+				y = INVGet(tank, R_TANKY);
+				if (cansee(curtnk->tr_reg[R_TANKY], curtnk->tr_reg[R_TANKX], y, x)) {
 					curtnk->tr_reg[slot - 3] = x;
 					curtnk->tr_reg[slot - 2] = y;
 					if (simcur == curtank) {
-						simstat.delrow = y - curtnk->tr_reg[23];
-						simstat.delcol = x - curtnk->tr_reg[22];
+						simstat.delrow = y - curtnk->tr_reg[R_TANKY];
+						simstat.delcol = x - curtnk->tr_reg[R_TANKX];
 					}
 				} else {
 					unlscn();
@@ -165,7 +165,7 @@ BOOLEAN scnlock()
 			unlscn();
 			return (0);
 		}
-		curtnk->tr_reg[1] = calcdir(curtnk->tr_reg[23], curtnk->tr_reg[22],
+		curtnk->tr_reg[R_SCANDIR] = calcdir(curtnk->tr_reg[R_TANKY], curtnk->tr_reg[R_TANKX],
 					    y, x);
 		return ((BYTE) -1);
 	}

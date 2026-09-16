@@ -82,7 +82,7 @@
  * with simexec.c's split of the two bytes at 68 into tr_wait and the call
  * depth.
  *
- * SHAPES THAT CARRY BYTES.  `curtnk->tr_reg[1] - opval()' and not the
+ * SHAPES THAT CARRY BYTES.  `curtnk->tr_reg[R_SCANDIR] - opval()' and not the
  * subtraction the other way: the original calls, moves the result aside
  * with move.l d0,d1 and only then loads the register, which is the
  * right-operand-is-a-call register form; written the other way round it
@@ -120,7 +120,7 @@
 #include "rotscn.h"
 #include "tnkrec.h"
 
-/* struct tnkrec (tnkrec.h): only tr_depth, tr_mem and tr_reg[1] -- the scanner heading -- are touched here. */
+/* struct tnkrec (tnkrec.h): only tr_depth, tr_mem and tr_reg[R_SCANDIR] -- are touched here. */
 
 /*
  * RESUME -- opcode 0.  Inside a DO body it returns; at the end of the main
@@ -139,7 +139,7 @@ VOID opresum()
  */
 VOID rotlft()
 {
-	oprot(curtnk->tr_reg[1] - opval());
+	oprot(curtnk->tr_reg[R_SCANDIR] - opval());
 }
 
 /*
@@ -147,7 +147,7 @@ VOID rotlft()
  */
 VOID rotrgt()
 {
-	oprot(curtnk->tr_reg[1] + opval());
+	oprot(curtnk->tr_reg[R_SCANDIR] + opval());
 }
 
 /*

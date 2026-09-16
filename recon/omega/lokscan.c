@@ -100,11 +100,11 @@ VOID lokscan()
 	WORD	lock;			/* register 59's new value */
 
 	usefuel();
-	if (curtnk->tr_spcl[3] && curtnk->tr_reg[4] != 100
-	    && curtnk->tr_reg[28] != 100) {
-		switch (curtnk->tr_reg[63]) {
+	if (curtnk->tr_spcl[3] && curtnk->tr_reg[R_SCANDAMAGE] != 100
+	    && curtnk->tr_reg[R_WEAPDAMAGE] != 100) {
+		switch (curtnk->tr_reg[R_SCANMODE]) {
 		case 1:
-			lock = curtnk->tr_reg[8];
+			lock = curtnk->tr_reg[R_OBJTYPE];
 			if (lock == 0) {
 				return;
 			} else if (lock & 0x80)
@@ -113,7 +113,7 @@ VOID lokscan()
 				lock = lock | 0x80;
 			break;
 		case 2:
-			lock = curtnk->tr_reg[12];
+			lock = curtnk->tr_reg[R_ENEMYTYPE];
 			if (lock == 0) {
 				return;
 			} else if (lock & 0x80)
@@ -124,7 +124,7 @@ VOID lokscan()
 		default:
 			return;
 		}
-		curtnk->tr_reg[59] = lock;
+		curtnk->tr_reg[R_SCANLOCK] = lock;
 		curtnk->tr_wait = 5;
 	}
 }

@@ -66,6 +66,7 @@
 #include "optchk.h"
 #include "shwtank.h"
 #include "tnkmov.h"
+#include "tnkrec.h"
 
 VOID tnkmov(t, row, col)
 WORD	t;
@@ -75,12 +76,12 @@ WORD	col;
 	WORD	orow;
 	WORD	ocol;
 
-	orow = INVGet(t, 23);
-	ocol = INVGet(t, 22);
+	orow = INVGet(t, R_TANKY);
+	ocol = INVGet(t, R_TANKX);
 	if (row == orow && col == ocol)
 		return;
-	INVSet(t, 23, row);
-	INVSet(t, 22, col);
+	INVSet(t, R_TANKY, row);
+	INVSet(t, R_TANKX, col);
 	fldmap[row][col] |= 0x80;
 	fldmap[orow][ocol] &= 0x7f;
 	if (optchk(2)) {

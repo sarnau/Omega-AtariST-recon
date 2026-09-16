@@ -61,6 +61,7 @@
 #include "invget.h"
 #include "shwtank.h"
 #include "tedctl.h"
+#include "tnkrec.h"
 #include "tnkstep.h"
 
 VOID tnkstep(dir)
@@ -74,11 +75,11 @@ WORD	dir;
 	BYTE	ok;
 
 	ok = 0;
-	odir = INVGet(curtank, 19);
-	INVSet(curtank, 19, dir);
-	INVSet(curtank, 62, dir);
-	row = INVGet(curtank, 23);
-	col = INVGet(curtank, 22);
+	odir = INVGet(curtank, R_TANKDIR);
+	INVSet(curtank, R_TANKDIR, dir);
+	INVSet(curtank, R_DRAWDIR, dir);
+	row = INVGet(curtank, R_TANKY);
+	col = INVGet(curtank, R_TANKX);
 	if (fldstep(currow, curcol, dir, &ny, &nx, 2)) {
 		if (fldok(ny, nx, curtank)) {
 			ok = -1;
@@ -87,8 +88,8 @@ WORD	dir;
 				ctlbump(3, ny - row);
 			if (nx - col)
 				ctlbump(2, nx - col);
-			INVSet(curtank, 23, currow);
-			INVSet(curtank, 22, curcol);
+			INVSet(curtank, R_TANKY, currow);
+			INVSet(curtank, R_TANKX, curcol);
 			*(curcol + fldmap[currow]) |= 0x80;
 			if (dspmode() == 0) {
 				drwshow();

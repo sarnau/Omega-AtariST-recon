@@ -95,6 +95,7 @@
 #include "tdraw.h"
 #include "timrd.h"
 #include "tnkfire.h"
+#include "tnkrec.h"
 #include "tnkrot.h"
 
 VOID tnkfire(tank, row, col, kind)
@@ -123,8 +124,8 @@ WORD	kind;
 		return;
 	}
 	setclip(8013, 8008, 8085, 8080);
-	frow = INVGet(tank, 23);
-	fcol = INVGet(tank, 22);
+	frow = INVGet(tank, R_TANKY);
+	fcol = INVGet(tank, R_TANKX);
 	if ((dir = flddir(frow, fcol, row, col)) >= 0)
 		tnkrot(tank, dir);
 	else {

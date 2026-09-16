@@ -85,7 +85,7 @@ VOID lowshld()
 {
 	usefuel();
 	if (curtnk->tr_spcl[7]) {
-		curtnk->tr_reg[60] = 0;
+		curtnk->tr_reg[R_SHIELDUP] = 0;
 		curtnk->tr_wait = 5;
 	}
 }
@@ -100,18 +100,18 @@ WORD	dir;
 	WORD	t;
 
 	curtnk->tr_wait = 40;
-	t = simdrow[dir] * dist + curtnk->tr_reg[23];
+	t = simdrow[dir] * dist + curtnk->tr_reg[R_TANKY];
 	if (t < 0)
 		t = 0;
 	else if (t > 63)
 		t = 63;
-	curtnk->tr_reg[21] = t;
-	t = simdcol[dir] * dist + curtnk->tr_reg[22];
+	curtnk->tr_reg[R_TANKDESTY] = t;
+	t = simdcol[dir] * dist + curtnk->tr_reg[R_TANKX];
 	if (t < 0)
 		t = 0;
 	else if (t > 63)
 		t = 63;
-	curtnk->tr_reg[20] = t;
+	curtnk->tr_reg[R_TANKDESTX] = t;
 }
 
 /*
@@ -157,7 +157,7 @@ WORD	dir;
  * argument: the heading is computed and pushed before opval() is called,
  * which is the right-to-left push order for setdest(opval(), heading).
  * Writing setdest(heading, opval()) would call opval() first and cannot
- * produce these bytes.  `curtnk->tr_reg[19] + 4' and not `4 + ...' -- the
+ * produce these bytes.  `curtnk->tr_reg[R_TANKDIR] + 4' and not `4 + ...' -- the
  * hard operand goes first and the addq lands on the loaded register.
  *
  * RAISE SHIELD burns a unit of fuel through usefuel() (0x185b4, simexec.c
@@ -165,7 +165,7 @@ WORD	dir;
  * only if the tank carries one and is still alive.  tr_spcl[7] is the
  * shield item -- the same flag the twin at 0x1ae46, LOWER SHIELD (opcode
  * 78), tests before it clears the state.  Register 60 is the shield state:
- * simexec.c's `if (curtnk->tr_reg[60]) usefuel()' is the per-pass drain a
+ * simexec.c's `if (curtnk->tr_reg[R_SHIELDUP]) usefuel()' is the per-pass drain a
  * raised shield costs, and opcodes 18 and 19 (IF SHIELD IS UP/DOWN, at
  * 0x1a766 and 0x1a740) read it.  Register 18 is the armour batlset.c sets
  * to tr_part[1] * 10 and simkill.c tests before it counts a tank out, so
@@ -178,7 +178,7 @@ WORD	dir;
  *
  * The && and not two nested ifs: the original loads tr_spcl[7] into d0 and
  * branches on the move's own flags straight to the common exit, then does
- * the same for tr_reg[18] -- one exit label for both tests.
+ * the same for tr_reg[R_FUELLEVEL] -- one exit label for both tests.
  *
  * curtnk, struct tnkrec, tr_spcl, tr_reg, tr_wait, opval and usefuel are
  * spelled as trnface.c, simexec.c and comlink.c define them.  setdest is
@@ -210,7 +210,7 @@ WORD	dir;
  */
 VOID movback()
 {
-	setdest(opval(), (curtnk->tr_reg[19] + 4) & 7);
+	setdest(opval(), (curtnk->tr_reg[R_TANKDIR] + 4) & 7);
 }
 
 /*
@@ -218,7 +218,7 @@ VOID movback()
  */
 VOID movfwd()
 {
-	setdest(opval(), curtnk->tr_reg[19]);
+	setdest(opval(), curtnk->tr_reg[R_TANKDIR]);
 }
 
 /*
@@ -227,8 +227,8 @@ VOID movfwd()
 VOID raishld()
 {
 	usefuel();
-	if (curtnk->tr_spcl[7] && curtnk->tr_reg[18]) {
-		curtnk->tr_reg[60] = 1;
+	if (curtnk->tr_spcl[7] && curtnk->tr_reg[R_FUELLEVEL]) {
+		curtnk->tr_reg[R_SHIELDUP] = 1;
 		curtnk->tr_wait = 10;
 	}
 }

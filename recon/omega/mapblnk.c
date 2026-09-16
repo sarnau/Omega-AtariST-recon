@@ -8,6 +8,7 @@
 #include "mapblnk.h"
 #include "timrd.h"
 #include "tnkcur.h"
+#include "tnkrec.h"
 
 VOID mapblnk()
 {
@@ -18,10 +19,10 @@ VOID mapblnk()
 	blinktm = timrd() + 30;
 	blink = 1 - blink;
 	for (i = 0; i < simcpu.numtank; i++)
-		if (INVGet(i, 61))
+		if (INVGet(i, R_ISDEAD))
 			drwblip(i);
 	for (i = 0; i < simcpu.numtank; i++)
-		if (!INVGet(i, 61))
+		if (!INVGet(i, R_ISDEAD))
 			drwblip(i);
 	drwblip(curtank);
 }

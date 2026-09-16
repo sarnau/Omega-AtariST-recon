@@ -36,7 +36,7 @@
  *     lines 56-57 rather than one expression, because the image computes the
  *     sum, stores it, reads it back, rounds it and stores it again;
  *   - refuses again if that end runs past the same limit;
- *   - clears tr_reg[40], reads the program in behind the header, and sums
+ *   - clears tr_reg[R_WINS], reads the program in behind the header, and sums
  *     every byte of the file header (with the two checksum bytes hdr[0] and
  *     hdr[1] taken out) and of the program modulo 256.  A non-zero total is
  *     "Bad checksum on" <tank name>, and the routine returns whether the
@@ -55,7 +55,7 @@
  * Fread and memmove_src2dest come from rdtnk.c, rdbatl.c and ctrline.c.  The
  * struct is tnkrec.h's -- this module only needs tr_part,
  * tr_spcl, tr_reg and tr_mem, and the offsets 9, 14, 70 and 168 the image
- * uses are exactly where rdbatl put them.  tr_reg[40] is the one member
+ * uses are exactly where rdbatl put them.  tr_reg[R_WINS] is the one member
  * reference whose meaning is inherited rather than shown: the image clears
  * the byte at tk + 110 and tnkrec.h's layout makes that register 40.
  *
@@ -156,7 +156,7 @@ WORD fh;
 			"Any stroke to cancel.");
 		return (FALSE);
 	}
-	tk->tr_reg[40] = 0;
+	tk->tr_reg[R_WINS] = 0;
 	if (Fread(fh, tk->tr_mem, len) != len)
 		return (FALSE);
 	hdr[0] = hdr[1] = (BYTE) 0 & 255;

@@ -41,6 +41,7 @@
 #include "fldrnd.h"
 #include "invget.h"
 #include "rand.h"
+#include "tnkrec.h"
 
 BYTE fldrnd(n)
 WORD n;
@@ -72,8 +73,8 @@ WORD n;
 			simcpu.strty[-1 - n] = row;
 			simcpu.strtx[-1 - n] = col;
 		} else {
-			INVSet(n, 23, row);
-			INVSet(n, 22, col);
+			INVSet(n, R_TANKY, row);
+			INVSet(n, R_TANKX, col);
 			*(col + fldmap[row]) |= 0x80;
 		}
 	}

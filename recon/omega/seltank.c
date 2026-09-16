@@ -27,14 +27,15 @@
 #include "invget.h"
 #include "mapset.h"
 #include "seltank.h"
+#include "tnkrec.h"
 
 VOID seltank(tank, redraw)
 WORD tank;
 BYTE redraw;
 {
 	curtank = tank;
-	currow = INVGet(curtank, 23);
-	curcol = INVGet(curtank, 22);
+	currow = INVGet(curtank, R_TANKY);
+	curcol = INVGet(curtank, R_TANKX);
 	mapset(curcol - 1, currow - 1);
 	if (redraw && dspmode() == 0)
 		drwdisp();

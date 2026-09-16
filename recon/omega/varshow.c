@@ -57,8 +57,8 @@ BYTE full;
 
 	if (full)
 		for (i = 0; i < 16; i++) {
-			lblreg1[i] = i < numlbl ? 66 + i : -1;
-			lblreg2[i] = i + 16 < numlbl ? 82 + i : -1;
+			lblreg1[i] = i < numlbl ? R_USER + i : -1;
+			lblreg2[i] = i + 16 < numlbl ? R_USER + 16 + i : -1;
 		}
 	p = varlist[varpage];
 	for (y = 8014, n = 0; (BYTE) -1; y += 4) {
@@ -70,7 +70,7 @@ BYTE full;
 				break;
 			case -3:
 				if (tnkptr[curtank]->tr_spcl[7])
-					c = INVGet(curtank, 60) ? 2 : 1;
+					c = INVGet(curtank, R_SHIELDUP) ? 2 : 1;
 				else
 					c = 0;
 				if (lastval[n] != c) {
@@ -82,7 +82,7 @@ BYTE full;
 				break;
 			case -4:
 				if (tnkptr[curtank]->tr_spcl[3])
-					c = INVGet(curtank, 59) ? 2 : 1;
+					c = INVGet(curtank, R_SCANLOCK) ? 2 : 1;
 				else
 					c = 0;
 				if (lastval[n] != c) {
@@ -96,7 +96,7 @@ BYTE full;
 				if (tnkptr[curtank]->tr_spcl[4]) {
 					c = 1;
 					for (i = 0; i < simcpu.numtank; i++)
-						if ((v = INVGet(i, 59)) && (v & 15) == curtank) {
+						if ((v = INVGet(i, R_SCANLOCK)) && (v & 15) == curtank) {
 							c = 2;
 							break;
 						}
@@ -157,23 +157,38 @@ WORD *lo;
 WORD *hi;
 {
 	switch (reg) {
-	case 37:
-	case 38:
+	case R_KITSLEFT:
+	case R_REMOTESLEFT:
 		*lo = 0;
 		*hi = 4;
 		break;
-	case 1:
-	case 8:
-	case 16:
-	case 19:
-	case 36:
-	case 55:
+	case R_SCANDIR:
+	case R_OBJTYPE:
+	case R_OBSTACLETYPE:
+	case R_TANKDIR:
+	case R_ALLYENEMYDIR:
+	case R_COPYENEMYDIR:
 		*lo = 0;
 		*hi = 7;
 		break;
-	case 5: case 6: case 9: case 10: case 13: case 14: case 22: case 23:
-	case 29: case 30: case 33: case 34: case 42: case 43: case 52: case 53:
-	case 57: case 58:
+	case R_OBJX:
+	case R_OBJY:
+	case R_ENEMYX:
+	case R_ENEMYY:
+	case R_OBSTACLEX:
+	case R_OBSTACLEY:
+	case R_TANKX:
+	case R_TANKY:
+	case R_ALLYX:
+	case R_ALLYY:
+	case R_ALLYENEMYX:
+	case R_ALLYENEMYY:
+	case R_ENEMYHQX:
+	case R_ENEMYHQY:
+	case R_COPYENEMYX:
+	case R_COPYENEMYY:
+	case R_ALLYHQX:
+	case R_ALLYHQY:
 		*lo = 1;
 		*hi = 62;
 		break;

@@ -71,8 +71,8 @@
 
 VOID clrdest()
 {
-	curtnk->tr_reg[21] = curtnk->tr_reg[23];
-	curtnk->tr_reg[20] = curtnk->tr_reg[22];
+	curtnk->tr_reg[R_TANKDESTY] = curtnk->tr_reg[R_TANKY];
+	curtnk->tr_reg[R_TANKDESTX] = curtnk->tr_reg[R_TANKX];
 }
 
 VOID simsfx(fx)

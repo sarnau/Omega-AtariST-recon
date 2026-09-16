@@ -78,6 +78,7 @@
 #include "shwcode.h"
 #include "string.h"
 #include "syntax.h"
+#include "tnkrec.h"
 #include "txtpane.h"
 #include "txtres.h"
 #include "varshow.h"
@@ -103,13 +104,13 @@ WORD v;
 {
 	if (v & 128) {
 		v = v & 127;
-		if (v < 48) {
+		if (v < VAR_SYS) {
 			if (!curtank)
 				txtprt("%s", (LONG) v * 14 + symtab);
 			else
 				txtprt("UserVar%d", v);
 		} else
-			txtprt("%s", cmdtab[varword[v - 48] & 255]);
+			txtprt("%s", cmdtab[varword[v - VAR_SYS] & 255]);
 	} else
 		txtprt("%d", v);
 }
@@ -231,28 +232,43 @@ BYTE *lblpg5[] = {			/* 0x31c1e -- pages 6 and 7 */
 
 BYTE varpg0[] = { -6, -7, -1 };		/* 0x31c2a */
 BYTE varpg1[] = {			/* 0x31c2e */
-	-2, 18, 19, 22, 23, -3, -2, -2, 16, 13, 14, 15, -2, -2, 17, 25, 24, 4, 28,
+	-2, R_FUELLEVEL, R_TANKDIR, R_TANKX, R_TANKY, -3, -2, -2,
+	R_OBSTACLETYPE, R_OBSTACLEX, R_OBSTACLEY, R_OBSTACLEDIST, -2, -2,
+	R_INTDAMAGE, R_ARMORDAMAGE, R_TREADDAMAGE, R_SCANDAMAGE, R_WEAPDAMAGE,
 	-1
 };
 BYTE varpg2[] = {			/* 0x31c42 */
-	-2, -4, 1, -2, -2, 9, 10, 11, -2, -2, 8, 5, 6, 7, -2, -2, 42, 43, 44, -1
+	-2, -4, R_SCANDIR, -2, -2, R_ENEMYX, R_ENEMYY, R_ENEMYDIST, -2, -2,
+	R_OBJTYPE, R_OBJX, R_OBJY, R_OBJDIST, -2, -2, R_ENEMYHQX, R_ENEMYHQY,
+	R_ENEMYHQDIST, -1
 };
 BYTE varpg3[] = {			/* 0x31c56 */
-	-2, -2, 47, 39, -2, -2, -2, -2, 29, 30, 31, -2, -2, 33, 34, 35, 36, -1
+	-2, -2, R_ALLYNUM, R_ALLYCODE, -2, -2, -2, -2, R_ALLYX, R_ALLYY,
+	R_ALLYDIST, -2, -2, R_ALLYENEMYX, R_ALLYENEMYY, R_ALLYENEMYDIST,
+	R_ALLYENEMYDIR, -1
 };
 BYTE varpg4[] = {			/* 0x31c68 */
-	-2, -2, 46, 56, -2, -2, -2, -2, 48, 49, 50, -2, -2, 52, 53, 54, 55, -1
+	-2, -2, R_COPYNUM, R_COPYCODE, -2, -2, -2, -2, R_COPYX, R_COPYY,
+	R_COPYDIST, -2, -2, R_COPYENEMYX, R_COPYENEMYY, R_COPYENEMYDIST,
+	R_COPYENEMYDIR, -1
 };
 BYTE varpg5[] = {			/* 0x31c7a */
-	-2, -2, -5, -2, 37, 38, -2, 41, -2, 45, -2, -2, -2, -2, 57, 58, -1
+	-2, -2, -5, -2, R_KITSLEFT, R_REMOTESLEFT, -2, R_XYDIST, -2,
+	R_RANDOMNUM, -2, -2, -2, -2, R_ALLYHQX, R_ALLYHQY, -1
 };
 BYTE varpg6[] = { -2, -2 };		/* 0x31c8c -- runs on into lblreg1 */
 BYTE lblreg1[] = {			/* 0x31c8e -- varshow fills 66.. */
-	66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, -1
+	R_USER + 0, R_USER + 1, R_USER + 2, R_USER + 3, R_USER + 4,
+	R_USER + 5, R_USER + 6, R_USER + 7, R_USER + 8, R_USER + 9,
+	R_USER + 10, R_USER + 11, R_USER + 12, R_USER + 13, R_USER + 14,
+	R_USER + 15, -1
 };
 BYTE varpg7[] = { -2, -2 };		/* 0x31ca0 -- runs on into lblreg2 */
 BYTE lblreg2[] = {			/* 0x31ca2 -- varshow fills 82.. */
-	82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, -1
+	R_USER + 16, R_USER + 17, R_USER + 18, R_USER + 19, R_USER + 20,
+	R_USER + 21, R_USER + 22, R_USER + 23, R_USER + 24, R_USER + 25,
+	R_USER + 26, R_USER + 27, R_USER + 28, R_USER + 29, R_USER + 30,
+	R_USER + 31, -1
 };
 
 VOID

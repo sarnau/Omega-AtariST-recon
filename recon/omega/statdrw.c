@@ -75,7 +75,7 @@ VOID statdrw()
 		prntat(9974, 9976, -2, "%2d", v);
 	}
 	i++;
-	if (lastval[i] != (v = INVGet(curtank, 40))) {
+	if (lastval[i] != (v = INVGet(curtank, R_WINS))) {
 		lastval[i] = v;
 		prntat(9981, 9976, -2, v >= 100 ? "--" : "%2d", v);
 	}
@@ -85,10 +85,10 @@ VOID statdrw()
 		lastval[i] = v;
 		prntat(9988, 9976, -2, "%2d", v);
 	}
-	v = INVGet(curtank, 19);
+	v = INVGet(curtank, R_TANKDIR);
 	if (!v)
 		v = 8;
-	w = INVGet(curtank, 1);
+	w = INVGet(curtank, R_SCANDIR);
 	if (!w)
 		w = 8;
 	i++;
@@ -106,19 +106,19 @@ VOID statdrw()
 	}
 	i++;
 	i++;
-	if (lastval[i] != (v = INVGet(curtank, 59))) {
+	if (lastval[i] != (v = INVGet(curtank, R_SCANLOCK))) {
 		lastval[i] = v;
 		drwlamp(-1, v ? 5 : 0);
 	}
 	i++;
-	if (lastval[i] != (v = INVGet(curtank, 60))) {
+	if (lastval[i] != (v = INVGet(curtank, R_SHIELDUP))) {
 		lastval[i] = v;
 		drwlamp(-2, v ? 5 : 0);
 	}
 	v = 0;
 	if (tnkptr[curtank]->tr_spcl[4])
 		for (t = 0; t < simcpu.numtank; t++)
-			if ((w = INVGet(t, 59)) && (w & 15) == curtank) {
+			if ((w = INVGet(t, R_SCANLOCK)) && (w & 15) == curtank) {
 				v = 1;
 				break;
 			}

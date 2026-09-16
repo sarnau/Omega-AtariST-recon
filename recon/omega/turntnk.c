@@ -65,7 +65,7 @@
  * registers 23 and 22 go in in that order here.  Ghidra has no name for any
  * of the four.
  *
- * SHAPES THAT CARRY BYTES.  `curtnk->tr_reg[19] - opval()' and not
+ * SHAPES THAT CARRY BYTES.  `curtnk->tr_reg[R_TANKDIR] - opval()' and not
  * `opval()' first: the original calls, moves the result aside and then loads
  * the register, which is the right-operand-is-a-call register form.  Writing
  * the subtraction the other way round cannot produce sub.w d1,d0 at all, and
@@ -82,7 +82,7 @@
  * rows whose right operand is a call (ct_bopcall under -X and ct_bopregw
  * under -@bopvh) bound their left operand at SU_ADDR, because the body
  * leaves the left in CR with nothing telling the allocator NR is taken, and
- * curtnk->tr_reg[19] is one ADD deeper than an addressable operand and so
+ * curtnk->tr_reg[R_TANKDIR] is one ADD deeper than an addressable operand and so
  * scores SU_EASY.  Without it the two arithmetic opcodes fall to ctbop09 and
  * subtract the call's result off the stack -- sub.w (sp)+,d0, an instruction
  * that appears nowhere in OMEGA.PRG.  The flag is gated on the left operand
@@ -105,7 +105,7 @@
  */
 VOID turnlft()
 {
-	opturn(curtnk->tr_reg[19] - opval());
+	opturn(curtnk->tr_reg[R_TANKDIR] - opval());
 }
 
 /*
@@ -113,7 +113,7 @@ VOID turnlft()
  */
 VOID turnrgt()
 {
-	opturn(curtnk->tr_reg[19] + opval());
+	opturn(curtnk->tr_reg[R_TANKDIR] + opval());
 }
 
 /*
@@ -132,5 +132,5 @@ VOID turnxy(row, col)
 WORD row;
 WORD col;
 {
-	opturn(dirto(curtnk->tr_reg[23], curtnk->tr_reg[22], row, col));
+	opturn(dirto(curtnk->tr_reg[R_TANKY], curtnk->tr_reg[R_TANKX], row, col));
 }

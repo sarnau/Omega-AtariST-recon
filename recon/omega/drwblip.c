@@ -41,6 +41,7 @@
 #include "fillrec.h"
 #include "invget.h"
 #include "tnkcur.h"
+#include "tnkrec.h"
 
 VOID drwblip(n)
 WORD	n;
@@ -49,9 +50,9 @@ WORD	n;
 	WORD	x;
 	WORD	c;
 
-	y = 8021 + INVGet(n, 23);
-	x = 8012 + INVGet(n, 22);
-	if (INVGet(n, 61)) {
+	y = 8021 + INVGet(n, R_TANKY);
+	x = 8012 + INVGet(n, R_TANKX);
+	if (INVGet(n, R_ISDEAD)) {
 		c = 2;
 		if (n == curtank && blink)
 			c = 3;

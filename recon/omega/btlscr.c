@@ -79,6 +79,7 @@
 #include "tlib.h"
 #include "tload.h"
 #include "tmlist.h"
+#include "tnkrec.h"
 #include "tnkstep.h"
 #include "tsave.h"
 
@@ -151,8 +152,8 @@ WORD n;
 	optmenu();
 	curtank = 0;
 	lsttop = prevtop = 0;
-	currow = INVGet(curtank, 23);
-	curcol = INVGet(curtank, 22);
+	currow = INVGet(curtank, R_TANKY);
+	curcol = INVGet(curtank, R_TANKX);
 	mapset(curcol - 1, currow - 1);
 	posmode = 1;
 	posmtgl();
@@ -227,8 +228,8 @@ VOID posinfo()
 {
 	fillrec(8013, 8086, 8029, 8154, 1);
 	ctrtext(8014, 8086, 68, 16, simcpu.tanknam[curtank]);
-	prntat(8020, 8088, 16, "X,Y: %2d,%2d", INVGet(curtank, 22), INVGet(curtank, 23));
-	prntat(8024, 8088, 16, "Dir: %d\036", INVGet(curtank, 19) * 45 % 360);
+	prntat(8020, 8088, 16, "X,Y: %2d,%2d", INVGet(curtank, R_TANKX), INVGet(curtank, R_TANKY));
+	prntat(8024, 8088, 16, "Dir: %d\036", INVGet(curtank, R_TANKDIR) * 45 % 360);
 }
 
 BYTE *posmnam[] = { "Location", "Direction" };	/* 0x31246 */
@@ -258,15 +259,15 @@ WORD key;
 		return;
 	}
 	if (posmode == 1) {
-		if (INVGet(curtank, 19) != dir || INVGet(curtank, 62) != dir) {
-			INVSet(curtank, 19, dir);
-			INVSet(curtank, 62, dir);
+		if (INVGet(curtank, R_TANKDIR) != dir || INVGet(curtank, R_DRAWDIR) != dir) {
+			INVSet(curtank, R_TANKDIR, dir);
+			INVSet(curtank, R_DRAWDIR, dir);
 			posshow();
 		}
-	} else if (!INVGet(curtank, 61)) {
+	} else if (!INVGet(curtank, R_ISDEAD)) {
 		tnkstep(dir);
-		INVSet(curtank, 21, INVGet(curtank, 23));
-		INVSet(curtank, 20, INVGet(curtank, 22));
+		INVSet(curtank, R_TANKDESTY, INVGet(curtank, R_TANKY));
+		INVSet(curtank, R_TANKDESTX, INVGet(curtank, R_TANKX));
 	}
 	posinfo();
 }

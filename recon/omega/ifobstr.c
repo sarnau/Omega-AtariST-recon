@@ -48,27 +48,27 @@
  * modules have already checked it -- 4 SCANDAMAGE (ifscan.c, repops.c),
  * 38 REMOTESLEFT (launscn.c), 59 the lock word (scnlock.c) -- and the two
  * new ones are read off the same table:
- *   tr_reg[15] is OBSTACLEDIST, the third member of the OBSTACLE triple
+ *   tr_reg[R_OBSTACLEDIST] is OBSTACLEDIST, the third member of the OBSTACLE triple
  *      13/14/15 that sits where tnkdist.c's (X, Y, DIST) layout puts it,
  *      one triple above the ENEMY triple 9/10/11 that shlddwn.c's enmnear
  *      uses.  Movement is obstructed when that range is exactly 1, i.e.
  *      the obstacle is in the very next square -- distance 0 is "nothing
  *      sensed", the same convention tnkdist.c stores.
- *   tr_reg[4] is SCANDAMAGE and 100 the dead-system threshold, exactly as
+ *   tr_reg[R_SCANDAMAGE] is SCANDAMAGE and 100 the dead-system threshold, exactly as
  *      committed ifscan.c's scnfunc uses them; tr_part[4] is the scanner
  *      part choice, 0 when the tank was built without a scanner
  *      (batlset.c, crdok.c).
- *   tr_reg[38] is the remote-scanner count: committed launscn.c spends one
+ *   tr_reg[R_REMOTESLEFT] is the remote-scanner count: committed launscn.c spends one
  *      of them and records that the only two opcodes that ask about it are
  *      this one and its twin at 0x1a106, both reading nothing but that
  *      byte.
- *   tr_reg[59] is OCPL's scanner lock word, scnlock.c's: the scan mode in
+ *   tr_reg[R_SCANLOCK] is OCPL's scanner lock word, scnlock.c's: the scan mode in
  *      its high nibble and the locked tank's number in its low one, zero
  *      when nothing is locked.
  *
  * scnlckd is ifscan.c's scnunlk negated, and the object agrees term for
- * term: IS UNLOCKED is `>= 100 || !tr_part[4] || !tr_reg[59]' with sge,
- * seq, seq and bne, IS LOCKED is `< 100 && tr_part[4] && tr_reg[59]' with
+ * term: IS UNLOCKED is `>= 100 || !tr_part[4] || !tr_reg[R_SCANLOCK]' with sge,
+ * seq, seq and bne, IS LOCKED is `< 100 && tr_part[4] && tr_reg[R_SCANLOCK]' with
  * slt, sne, sne and beq over the same three bytes at the same offsets.
  * Writing it as De Morgan's `!(a || b || c)' gives 170 bytes and 21 words
  * differ, so the && really is written out.
@@ -92,18 +92,18 @@
  *
  * SHAPES THAT CARRY BYTES -- every one pinned by a measured difference,
  * not chosen:
- *   tr_reg[15] == 1        1 word differs as `!= 1' (57c0 seq for 56c0
+ *   tr_reg[R_OBSTACLEDIST] == 1        1 word differs as `!= 1' (57c0 seq for 56c0
  *                          sne) -- which is exactly the negative twin at
  *                          0x1a0da, whose 44 bytes differ from these in
  *                          that one word and nothing else
- *   tr_reg[4] < 100        2 words differ as `<= 99' (cmpi #99/sle)
- *   bare tr_reg[38]        4 bytes longer and 42 words differ as `!= 0':
+ *   tr_reg[R_SCANDAMAGE] < 100        2 words differ as `<= 99' (cmpi #99/sle)
+ *   bare tr_reg[R_REMOTESLEFT]        4 bytes longer and 42 words differ as `!= 0':
  *                          the value form pushes ext.w of the byte with no
  *                          scc at all, which is shlddwn.c's shldup shape,
  *                          and the negative twin 0x1a106 is the same byte
  *                          with the seq the `== 0' form needs
  *   bare tr_part[4]        2 bytes longer, 16 words differ as `!= 0'
- *   bare tr_reg[59]        2 bytes longer, 9 words differ as `!= 0'
+ *   bare tr_reg[R_SCANLOCK]        2 bytes longer, 9 words differ as `!= 0'
  *   a && b && c flat       2 bytes shorter and 16 words differ if the
  *                          second && is parenthesised as a && (b && c);
  *                          8 bytes longer and 21 differ as !(!a||!b||!c)
@@ -142,7 +142,7 @@
  */
 VOID obstrct()
 {
-	simthen(curtnk->tr_reg[15] == 1);
+	simthen(curtnk->tr_reg[R_OBSTACLEDIST] == 1);
 }
 
 /*
@@ -151,7 +151,7 @@ VOID obstrct()
  */
 VOID remavl()
 {
-	simthen(curtnk->tr_reg[38]);
+	simthen(curtnk->tr_reg[R_REMOTESLEFT]);
 }
 
 /*
@@ -160,6 +160,6 @@ VOID remavl()
  */
 VOID scnlckd()
 {
-	simthen(curtnk->tr_reg[4] < 100 && curtnk->tr_part[4]
-		&& curtnk->tr_reg[59]);
+	simthen(curtnk->tr_reg[R_SCANDAMAGE] < 100 && curtnk->tr_part[4]
+		&& curtnk->tr_reg[R_SCANLOCK]);
 }

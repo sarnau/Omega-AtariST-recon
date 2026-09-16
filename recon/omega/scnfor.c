@@ -28,7 +28,7 @@
  * (1 closest object, 2 enemy tank, 3 enemy HQ, 4 obstruction in a given
  * direction, 5 obstruction ahead, 6 obstruction along the scanner) and
  * argument two names the four-register answer block: the engine stores it
- * into tr_reg[63] and then clears tr_reg[n], [n-1], [n-2] and [n-3] at
+ * into tr_reg[R_SCANMODE] and then clears tr_reg[n], [n-1], [n-2] and [n-3] at
  * 0x18e34..0x18ebe.  45 therefore clears 45/44/43/42 and 12 clears
  * 12/11/10/9, which are exactly the ENEMYHQ and ENEMY (X, Y, DIST)
  * triples committed tnkdist.c fixes plus a found/not-found word above
@@ -38,7 +38,7 @@
  * one block ending at 16 because they all answer the same question.
  *
  * The engine is also what tells the two kinds apart: for argument one
- * below 4 it clears the scanner lock tr_reg[59] and charges 8 cycles
+ * below 4 it clears the scanner lock tr_reg[R_SCANLOCK] and charges 8 cycles
  * (0x18e4e), and at 4 and above it charges 4 and leaves the lock alone.
  * A scan costs twice a detect.
  *
@@ -86,7 +86,7 @@
  * is needed for the module or for any function in it.
  *
  * Flags: the baseline plus -@leaidx and -@memarra, the load and store
- * halves of curtnk->tr_reg[61] -- simkill.c, clrdest.c and trnface.c need
+ * halves of curtnk->tr_reg[R_ISDEAD] -- simkill.c, clrdest.c and trnface.c need
  * the same pair for the same shape.  c068 -s, c168 -v, -C, -@leaidx and
  * -@memarra and OPT -x are load-bearing; every other flag in CGFLAGS,
  * every ASFLAGS flag and the other OPTFLAGS flags are inert here.
@@ -99,21 +99,21 @@
 
 VOID scnehq()
 {
-	doscan(3, 45);
+	doscan(3, R_RANDOMNUM);
 }
 
 VOID scnobj()
 {
-	doscan(1, 8);
+	doscan(1, R_OBJTYPE);
 }
 
 VOID scnenm()
 {
-	doscan(2, 12);
+	doscan(2, R_ENEMYTYPE);
 }
 
 VOID selfdst()
 {
-	if (!curtnk->tr_reg[61])
-		curtnk->tr_reg[61] = 1;
+	if (!curtnk->tr_reg[R_ISDEAD])
+		curtnk->tr_reg[R_ISDEAD] = 1;
 }

@@ -38,7 +38,7 @@
  * front -- the decrement happens before the second test, so calling
  * REPAIR on an undamaged part burns a kit for nothing.  That is the
  * original's own order, not a reconstruction artefact: the store to
- * tr_reg[37] at 0x1b096 is ahead of the load of tr_reg[reg] at 0x1b0a8.
+ * tr_reg[R_KITSLEFT] at 0x1b096 is ahead of the load of tr_reg[reg] at 0x1b0a8.
  * A damaged part then loses rand(16) + rand(16) + 5 points of damage,
  * floored at 0 by max() -- so 5 to 35, averaging 20 -- and the tank is
  * charged 60 cycles in tr_wait plus two usefuel() calls, the same pair
@@ -49,7 +49,7 @@
  * rand 0x15972 is fldrnd.c's, usefuel 0x185b4 is simexec.c's and max
  * 0x30824 is vwleft.c's.  Nothing here is coined but the function name.
  *
- * `if (n = curtnk->tr_reg[37])' and not `n = ...; if (n)': the object
+ * `if (n = curtnk->tr_reg[R_KITSLEFT])' and not `n = ...; if (n)': the object
  * branches on the flags the move into -2(a6) leaves, with no reload, at
  * 0x1b07e/0x1b082 and again at 0x1b0ae/0x1b0b2.  The two tests nest into
  * one exit, which is why both beq go to the same 0x1b114 -- the outer one
@@ -96,8 +96,8 @@ WORD reg;
 {
 	WORD	n;
 
-	if (n = curtnk->tr_reg[37]) {
-		curtnk->tr_reg[37] = n - 1;
+	if (n = curtnk->tr_reg[R_KITSLEFT]) {
+		curtnk->tr_reg[R_KITSLEFT] = n - 1;
 		if (n = curtnk->tr_reg[reg]) {
 			curtnk->tr_reg[reg] = max(0, n - rand(16) - rand(16) - 5);
 			curtnk->tr_wait = 60;

@@ -66,8 +66,8 @@
  * simexec.c's (BYTE *, spelled as that file defines it); struct tnkrec is
  * tnkrec.h's.
  *   repair 0x1b06a is PROVISIONAL and names something outside this
- *          module: 50 bytes of the REPAIR body, `if (tr_reg[37] &&
- *          tr_reg[k]) { tr_reg[37]--; tr_reg[k] = max(tr_reg[k] -
+ *          module: 50 bytes of the REPAIR body, `if (tr_reg[R_KITSLEFT] &&
+ *          tr_reg[k]) { tr_reg[R_KITSLEFT]--; tr_reg[k] = max(tr_reg[k] -
  *          rand(16) - rand(16) - 5, 0); tr_wait = 60; usefuel();
  *          usefuel(); }'.  Its five call sites in the whole 0x30b90 text
  *          are 0x1b120, 0x1b134, 0x1b148, 0x1b15c and 0x1b170 -- the five
@@ -79,7 +79,7 @@
  *
  * SHAPES THAT CARRY BYTES.  `if (curtnk->tr_depth)' and not `if
  * (curtnk->tr_depth != 0)' or a copy into a local: the original tests the
- * move.b in place with no ext.w, where scnlock.c's `lock = tr_reg[59]; if
+ * move.b in place with no ext.w, where scnlock.c's `lock = tr_reg[R_SCANLOCK]; if
  * (lock)' widens first.  `curtnk->tr_depth--' is its own statement and
  * not folded into the subscript: the original does subq.b #1,69(a0) into
  * memory and then re-loads curtnk and re-reads the byte for the index,
@@ -118,7 +118,7 @@
  */
 VOID reparmr()
 {
-	repair(25);
+	repair(R_ARMORDAMAGE);
 }
 
 /*
@@ -126,7 +126,7 @@ VOID reparmr()
  */
 VOID repintl()
 {
-	repair(17);
+	repair(R_INTDAMAGE);
 }
 
 /*
@@ -134,7 +134,7 @@ VOID repintl()
  */
 VOID repscan()
 {
-	repair(4);
+	repair(R_SCANDAMAGE);
 }
 
 /*
@@ -142,7 +142,7 @@ VOID repscan()
  */
 VOID reptred()
 {
-	repair(24);
+	repair(R_TREADDAMAGE);
 }
 
 /*
@@ -150,7 +150,7 @@ VOID reptred()
  */
 VOID repweap()
 {
-	repair(28);
+	repair(R_WEAPDAMAGE);
 }
 
 /*

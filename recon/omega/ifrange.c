@@ -50,8 +50,8 @@
  * flags with no ext.w where the second widens before `cmp.w #4' -- the
  * `if (x==0) tests in place' rule, one operand of the `||' at a time.
  * `> 4' and not `>= 5': `>= 5' assembles sge against the original's sgt
- * and 5 against 4, two words wrong.  `curtnk->tr_reg[11] == 0' and
- * `!curtnk->tr_reg[11]' are byte-identical here, both 184 with nothing
+ * and 5 against 4, two words wrong.  `curtnk->tr_reg[R_ENEMYDIST] == 0' and
+ * `!curtnk->tr_reg[R_ENEMYDIST]' are byte-identical here, both 184 with nothing
  * unmasked, so the `==' is the reading and not a measurement.
  *
  * The complement of this function sits immediately above it at 0x1a7aa
@@ -165,7 +165,7 @@
  */
 VOID enmbeyd()
 {
-	simthen(curtnk->tr_reg[11] == 0 || curtnk->tr_reg[11] > 4);
+	simthen(curtnk->tr_reg[R_ENEMYDIST] == 0 || curtnk->tr_reg[R_ENEMYDIST] > 4);
 }
 
 /*
@@ -173,7 +173,7 @@ VOID enmbeyd()
  */
 VOID trdfunc()
 {
-	simthen(curtnk->tr_reg[24] < 100);
+	simthen(curtnk->tr_reg[R_TREADDAMAGE] < 100);
 }
 
 /*

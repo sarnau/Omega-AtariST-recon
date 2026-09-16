@@ -81,36 +81,36 @@ BYTE batlset()
 		curtnk->tr_pc = curtnk->tr_mem;
 		curtnk->tr_wait = 0;
 		curtnk->tr_depth = 0;
-		n = curtnk->tr_reg[40];
-		memset(curtnk->tr_reg, 98, 0);
-		curtnk->tr_reg[40] = n;
+		n = curtnk->tr_reg[R_WINS];
+		memset(curtnk->tr_reg, NREG, 0);
+		curtnk->tr_reg[R_WINS] = n;
 		if (simstat.posrow[i] < 64) {
-			INVSet(i, 23, simstat.posrow[i]);
-			INVSet(i, 22, simstat.poscol[i]);
+			INVSet(i, R_TANKY, simstat.posrow[i]);
+			INVSet(i, R_TANKX, simstat.poscol[i]);
 			fldocc(simstat.posrow[i], simstat.poscol[i]);
 		} else if (!fldrnd(i))
 			return (FALSE);
 		n = curtnk->tr_part[4];
 		if (n == 10)
-			curtnk->tr_reg[3] = 4;
+			curtnk->tr_reg[R_SCANANGLE] = 4;
 		else
-			curtnk->tr_reg[3] = (n - 1) % 3 + 1;
-		curtnk->tr_reg[2] = n < 4 ? 20 : n < 7 ? 35 : 50;
-		curtnk->tr_reg[18] = curtnk->tr_part[1] * 10;
+			curtnk->tr_reg[R_SCANANGLE] = (n - 1) % 3 + 1;
+		curtnk->tr_reg[R_SCANRANGE] = n < 4 ? 20 : n < 7 ? 35 : 50;
+		curtnk->tr_reg[R_FUELLEVEL] = curtnk->tr_part[1] * 10;
 		tkclock[i] = cpuspd[curtnk->tr_part[2]];
 		clrdest();
-		curtnk->tr_reg[26] = (simcpu.tkteams[i] >> 4) & 15;
-		curtnk->tr_reg[27] = curtnk->tr_part[3];
+		curtnk->tr_reg[R_TANKNUM] = (simcpu.tkteams[i] >> 4) & 15;
+		curtnk->tr_reg[R_TANKWEAPON] = curtnk->tr_part[3];
 		if (curtnk->tr_spcl[2])
-			curtnk->tr_reg[37] = 4;
+			curtnk->tr_reg[R_KITSLEFT] = 4;
 		if (curtnk->tr_spcl[6])
-			curtnk->tr_reg[38] = 4;
+			curtnk->tr_reg[R_REMOTESLEFT] = 4;
 		if (simcpu.tkteams[i]) {
 			n = (simcpu.tkteams[i] & 15) - 1;
-			curtnk->tr_reg[58] = simcpu.strty[n];
-			curtnk->tr_reg[57] = simcpu.strtx[n];
+			curtnk->tr_reg[R_ALLYHQY] = simcpu.strty[n];
+			curtnk->tr_reg[R_ALLYHQX] = simcpu.strtx[n];
 			(&simstat.tmlive[1])[n]++;
-			curtnk->tr_reg[64] = 1;
+			curtnk->tr_reg[R_COMMLINK] = 1;
 		} else
 			simstat.tmlive[0]++;
 		i++;

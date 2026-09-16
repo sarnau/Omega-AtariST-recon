@@ -90,8 +90,8 @@
  *
  * ANOTHER BUG IN THE SHIPPED GAME.  CLEAR COMMLINK DATA clears TEN
  * registers, 29..38, where COPY copies eight.  37 and 38 are KITSLEFT
- * and REMOTESLEFT -- committed repair.c spends tr_reg[37] and launscn.c
- * spends tr_reg[38] -- so clearing the mailbox also wipes the tank's
+ * and REMOTESLEFT -- committed repair.c spends tr_reg[R_KITSLEFT] and launscn.c
+ * spends tr_reg[R_REMOTESLEFT] -- so clearing the mailbox also wipes the tank's
  * repair kits and its remote scanners.  Not inferred: cmpi.w #10 at
  * 0x19760 against cmpi.w #8 at 0x197b6.
  *
@@ -103,7 +103,7 @@
  * lands on its counterpart in the IBM port's register table, eleven for
  * eleven.
  *
- * GET RANDOM stores rand(99) + 1 into tr_reg[45], RANDOMNUM.
+ * GET RANDOM stores rand(99) + 1 into tr_reg[R_RANDOMNUM], RANDOMNUM.
  *
  * THE TWO ALIGN FORMS cross the two movers over: ALIGN TANK WITH SCANNER
  * reads the scanner heading and calls opturn, the chassis mover, and ALIGN
@@ -188,7 +188,7 @@
  */
 VOID algntnk()
 {
-	opturn(curtnk->tr_reg[1]);
+	opturn(curtnk->tr_reg[R_SCANDIR]);
 }
 
 /*
@@ -196,7 +196,7 @@ VOID algntnk()
  */
 VOID algnscn()
 {
-	oprot(curtnk->tr_reg[19]);
+	oprot(curtnk->tr_reg[R_TANKDIR]);
 }
 
 /*
@@ -229,7 +229,7 @@ VOID comclr()
 
 	if (curtnk->tr_spcl[1])
 		for (i = 0; i < 10; i++)
-			curtnk->tr_reg[29 + i] = 0;
+			curtnk->tr_reg[R_ALLYX + i] = 0;
 }
 
 VOID comcpy()
@@ -238,9 +238,9 @@ VOID comcpy()
 
 	if (curtnk->tr_spcl[1]) {
 		for (i = 0; i < 8; i++)
-			curtnk->tr_reg[48 + i] = curtnk->tr_reg[29 + i];
-		curtnk->tr_reg[56] = curtnk->tr_reg[39];
-		curtnk->tr_reg[46] = curtnk->tr_reg[47];
+			curtnk->tr_reg[R_COPYX + i] = curtnk->tr_reg[R_ALLYX + i];
+		curtnk->tr_reg[R_COPYCODE] = curtnk->tr_reg[R_ALLYCODE];
+		curtnk->tr_reg[R_COPYNUM] = curtnk->tr_reg[R_ALLYNUM];
 	}
 }
 
@@ -249,7 +249,7 @@ VOID comcpy()
  */
 VOID detobs()
 {
-	doscan(4, 16);
+	doscan(4, R_OBSTACLETYPE);
 }
 
 /*
@@ -257,7 +257,7 @@ VOID detobs()
  */
 VOID detscn()
 {
-	doscan(6, 16);
+	doscan(6, R_OBSTACLETYPE);
 }
 
 /*
@@ -265,7 +265,7 @@ VOID detscn()
  */
 VOID dettnk()
 {
-	doscan(5, 16);
+	doscan(5, R_OBSTACLETYPE);
 }
 
 /*
@@ -273,7 +273,7 @@ VOID dettnk()
  */
 VOID firehq()
 {
-	dofire(curtnk->tr_reg[43], curtnk->tr_reg[42]);
+	dofire(curtnk->tr_reg[R_ENEMYHQY], curtnk->tr_reg[R_ENEMYHQX]);
 }
 
 /*
@@ -281,7 +281,7 @@ VOID firehq()
  */
 VOID firobj()
 {
-	dofire(curtnk->tr_reg[6], curtnk->tr_reg[5]);
+	dofire(curtnk->tr_reg[R_OBJY], curtnk->tr_reg[R_OBJX]);
 }
 
 /*
@@ -289,7 +289,7 @@ VOID firobj()
  */
 VOID firobs()
 {
-	dofire(curtnk->tr_reg[14], curtnk->tr_reg[13]);
+	dofire(curtnk->tr_reg[R_OBSTACLEY], curtnk->tr_reg[R_OBSTACLEX]);
 }
 
 /*
@@ -297,8 +297,8 @@ VOID firobs()
  */
 VOID firscn()
 {
-	dofire(simdrow[curtnk->tr_reg[1]] * 4 + curtnk->tr_reg[23],
-	       simdcol[curtnk->tr_reg[1]] * 4 + curtnk->tr_reg[22]);
+	dofire(simdrow[curtnk->tr_reg[R_SCANDIR]] * 4 + curtnk->tr_reg[R_TANKY],
+	       simdcol[curtnk->tr_reg[R_SCANDIR]] * 4 + curtnk->tr_reg[R_TANKX]);
 }
 
 /*
@@ -306,7 +306,7 @@ VOID firscn()
  */
 VOID firetnk()
 {
-	dofire(curtnk->tr_reg[10], curtnk->tr_reg[9]);
+	dofire(curtnk->tr_reg[R_ENEMYY], curtnk->tr_reg[R_ENEMYX]);
 }
 
 /*
@@ -314,8 +314,8 @@ VOID firetnk()
  */
 VOID firetdr()
 {
-	dofire(simdrow[curtnk->tr_reg[19]] * 4 + curtnk->tr_reg[23],
-		simdcol[curtnk->tr_reg[19]] * 4 + curtnk->tr_reg[22]);
+	dofire(simdrow[curtnk->tr_reg[R_TANKDIR]] * 4 + curtnk->tr_reg[R_TANKY],
+		simdcol[curtnk->tr_reg[R_TANKDIR]] * 4 + curtnk->tr_reg[R_TANKX]);
 }
 
 /*
@@ -337,8 +337,8 @@ VOID getdist()
 	WORD	d;
 
 	d = opval();
-	d = max(abs(curtnk->tr_reg[23] - opval()), abs(curtnk->tr_reg[22] - d));
-	curtnk->tr_reg[41] = d;
+	d = max(abs(curtnk->tr_reg[R_TANKY] - opval()), abs(curtnk->tr_reg[R_TANKX] - d));
+	curtnk->tr_reg[R_XYDIST] = d;
 }
 
 /*
@@ -346,7 +346,7 @@ VOID getdist()
  */
 VOID getrand()
 {
-	curtnk->tr_reg[45] = rand(99) + 1;
+	curtnk->tr_reg[R_RANDOMNUM] = rand(99) + 1;
 }
 
 /*
@@ -354,6 +354,6 @@ VOID getrand()
  */
 VOID getrndt()
 {
-	curtnk->tr_reg[45] = rand(opval()) + 1;
+	curtnk->tr_reg[R_RANDOMNUM] = rand(opval()) + 1;
 }
 

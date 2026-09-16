@@ -113,13 +113,13 @@ BYTE tnkmove()
 	WORD	t;
 	WORD	tank;
 
-	row = curtnk->tr_reg[23];
-	col = curtnk->tr_reg[22];
-	drow = curtnk->tr_reg[21];
-	t = curtnk->tr_reg[20];
+	row = curtnk->tr_reg[R_TANKY];
+	col = curtnk->tr_reg[R_TANKX];
+	drow = curtnk->tr_reg[R_TANKDESTY];
+	t = curtnk->tr_reg[R_TANKDESTX];
 	if (row == drow && col == t)
 		return (0);
-	if (curtnk->tr_reg[24] >= 100 || !curtnk->tr_part[2]) {
+	if (curtnk->tr_reg[R_TREADDAMAGE] >= 100 || !curtnk->tr_part[2]) {
 		clrdest();
 		return (0);
 	}
@@ -193,7 +193,7 @@ BYTE tnkmove()
 		return (0);
 	}
 	tnkmov(simcur, row, col);
-	curtnk->tr_reg[23] = row;
-	curtnk->tr_reg[22] = col;
+	curtnk->tr_reg[R_TANKY] = row;
+	curtnk->tr_reg[R_TANKX] = col;
 	return ((BYTE) -1);
 }

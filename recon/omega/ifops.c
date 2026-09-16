@@ -77,7 +77,7 @@
  * never calls simthen at all, so simpc is never stepped past the THEN branch
  * and the statement always falls into its body.  What is there instead is a
  * char-returning function: it hands back curtnk->tr_part[3], the weapon part
- * index, when curtnk->tr_reg[28] -- the weapon condition, which the FUNCTIONAL
+ * index, when curtnk->tr_reg[R_WEAPDAMAGE] -- the weapon condition, which the FUNCTIONAL
  * family everywhere compares against 100 -- is below 100, and returns nothing
  * otherwise.  Its twin at 0x1a23a, optab slot 32, IF WEAPON IS NOT FUNCTIONAL,
  * is the identical test with the identical polarity and differs only by the
@@ -153,7 +153,7 @@ VOID ifsub()
  */
 BYTE wpnok()
 {
-	if (curtnk->tr_reg[28] >= 100)
+	if (curtnk->tr_reg[R_WEAPDAMAGE] >= 100)
 		return;
 	return (curtnk->tr_part[3]);
 }

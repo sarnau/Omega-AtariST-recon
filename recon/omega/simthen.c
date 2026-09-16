@@ -43,9 +43,9 @@
  * this project before.
  *
  * facing 0x19be8 and nfacing 0x19c4a are the same function with seq
- * against sne: each works out dirto(tr_reg[23], tr_reg[22], row, col) & 7
+ * against sne: each works out dirto(tr_reg[R_TANKY], tr_reg[R_TANKX], row, col) & 7
  * -- turntnk.c's and rotface.c's argument order for the tank's own row
- * and column -- and asks whether it equals tr_reg[19], the hull heading.
+ * and column -- and asks whether it equals tr_reg[R_TANKDIR], the hull heading.
  * committed ifnface.c named nfacing and left it provisional; this file
  * confirms it and coins facing on the same model.  Between them their
  * only six references in the image are the six facing opcodes here.
@@ -132,7 +132,7 @@
  *
  * SHAPES THAT CARRY BYTES.
  *   The relational's operand ORDER is the expensive half: written
- *   `tr_reg[19] == (dirto(...) & 7)' the file comes out 90 words wrong,
+ *   `tr_reg[R_TANKDIR] == (dirto(...) & 7)' the file comes out 90 words wrong,
  *   because c168 then has to park the register load across the call.
  *   Computed side first.
  *   On a BYTE in value context `x == 0' is not `!x': the ! operator
@@ -193,8 +193,8 @@ VOID facing(row, col)
 WORD row;
 WORD col;
 {
-	simthen((dirto(curtnk->tr_reg[23], curtnk->tr_reg[22], row, col) & 7)
-		== curtnk->tr_reg[19]);
+	simthen((dirto(curtnk->tr_reg[R_TANKY], curtnk->tr_reg[R_TANKX], row, col) & 7)
+		== curtnk->tr_reg[R_TANKDIR]);
 }
 
 /*
@@ -206,8 +206,8 @@ VOID nfacing(row, col)
 WORD row;
 WORD col;
 {
-	simthen((dirto(curtnk->tr_reg[23], curtnk->tr_reg[22], row, col) & 7)
-		!= curtnk->tr_reg[19]);
+	simthen((dirto(curtnk->tr_reg[R_TANKY], curtnk->tr_reg[R_TANKX], row, col) & 7)
+		!= curtnk->tr_reg[R_TANKDIR]);
 }
 
 /*
@@ -215,7 +215,7 @@ WORD col;
  */
 VOID alignsc()
 {
-	simthen(curtnk->tr_reg[1] == curtnk->tr_reg[19]);
+	simthen(curtnk->tr_reg[R_SCANDIR] == curtnk->tr_reg[R_TANKDIR]);
 }
 
 /*
@@ -235,7 +235,7 @@ VOID alyact()
 		for (i = 0; i < simcpu.numtank; i++)
 			if ((simcpu.tkteams[i] & 15) == (team & 15)
 			    && (simcpu.tkteams[i] >> 4) == n
-			    && !INVGet(i, 61))
+			    && !INVGet(i, R_ISDEAD))
 				branch();
 	simpc += 2;
 }
@@ -256,7 +256,7 @@ VOID alyinac()
 		for (i = 0; i < simcpu.numtank; i++)
 			if ((simcpu.tkteams[i] & 15) == (team & 15)
 			    && (simcpu.tkteams[i] >> 4) == n
-			    && INVGet(i, 61))
+			    && INVGet(i, R_ISDEAD))
 				branch();
 	simpc += 2;
 }
@@ -267,7 +267,7 @@ VOID alyinac()
  */
 VOID ehqfnd()
 {
-	simthen(curtnk->tr_reg[42]);
+	simthen(curtnk->tr_reg[R_ENEMYHQX]);
 }
 
 /*
@@ -275,7 +275,7 @@ VOID ehqfnd()
  */
 VOID ehqnear()
 {
-	simthen(curtnk->tr_reg[44] && curtnk->tr_reg[44] <= 4);
+	simthen(curtnk->tr_reg[R_ENEMYHQDIST] && curtnk->tr_reg[R_ENEMYHQDIST] <= 4);
 }
 
 /*
@@ -283,7 +283,7 @@ VOID ehqnear()
  */
 VOID ehqnfnd()
 {
-	simthen(curtnk->tr_reg[42] == 0);
+	simthen(curtnk->tr_reg[R_ENEMYHQX] == 0);
 }
 
 /*
@@ -292,7 +292,7 @@ VOID ehqnfnd()
  */
 VOID ehqbeyd()
 {
-	simthen(curtnk->tr_reg[44] == 0 || curtnk->tr_reg[44] > 4);
+	simthen(curtnk->tr_reg[R_ENEMYHQDIST] == 0 || curtnk->tr_reg[R_ENEMYHQDIST] > 4);
 }
 
 /*
@@ -300,7 +300,7 @@ VOID ehqbeyd()
  */
 VOID facehq()
 {
-	facing(curtnk->tr_reg[43], curtnk->tr_reg[42]);
+	facing(curtnk->tr_reg[R_ENEMYHQY], curtnk->tr_reg[R_ENEMYHQX]);
 }
 
 /*
@@ -308,7 +308,7 @@ VOID facehq()
  */
 VOID facenm()
 {
-	facing(curtnk->tr_reg[10], curtnk->tr_reg[9]);
+	facing(curtnk->tr_reg[R_ENEMYY], curtnk->tr_reg[R_ENEMYX]);
 }
 
 /*
@@ -329,7 +329,7 @@ VOID facexy()
  */
 VOID hasfuel()
 {
-	if (curtnk->tr_reg[18] != 0)
+	if (curtnk->tr_reg[R_FUELLEVEL] != 0)
 		;
 }
 
@@ -338,7 +338,7 @@ VOID hasfuel()
  */
 VOID haskit()
 {
-	simthen(curtnk->tr_reg[37]);
+	simthen(curtnk->tr_reg[R_KITSLEFT]);
 }
 
 /*
@@ -347,7 +347,7 @@ VOID haskit()
  */
 VOID nalign()
 {
-	simthen(curtnk->tr_reg[1] != curtnk->tr_reg[19]);
+	simthen(curtnk->tr_reg[R_SCANDIR] != curtnk->tr_reg[R_TANKDIR]);
 }
 
 /*
@@ -355,7 +355,7 @@ VOID nalign()
  */
 VOID nfacehq()
 {
-	nfacing(curtnk->tr_reg[43], curtnk->tr_reg[42]);
+	nfacing(curtnk->tr_reg[R_ENEMYHQY], curtnk->tr_reg[R_ENEMYHQX]);
 }
 
 /*
@@ -363,7 +363,7 @@ VOID nfacehq()
  */
 VOID nfacenm()
 {
-	nfacing(curtnk->tr_reg[10], curtnk->tr_reg[9]);
+	nfacing(curtnk->tr_reg[R_ENEMYY], curtnk->tr_reg[R_ENEMYX]);
 }
 
 /*
@@ -384,7 +384,7 @@ VOID nfacexy()
  */
 VOID nofuel()
 {
-	if (curtnk->tr_reg[18] == 0)
+	if (curtnk->tr_reg[R_FUELLEVEL] == 0)
 		;
 }
 
@@ -393,7 +393,7 @@ VOID nofuel()
  */
 VOID nokit()
 {
-	simthen(curtnk->tr_reg[37] == 0);
+	simthen(curtnk->tr_reg[R_KITSLEFT] == 0);
 }
 
 /*
@@ -402,7 +402,7 @@ VOID nokit()
  */
 VOID notobst()
 {
-	simthen(curtnk->tr_reg[15] != 1);
+	simthen(curtnk->tr_reg[R_OBSTACLEDIST] != 1);
 }
 
 /*
@@ -411,7 +411,7 @@ VOID notobst()
  */
 VOID remunav()
 {
-	simthen(curtnk->tr_reg[38] == 0);
+	simthen(curtnk->tr_reg[R_REMOTESLEFT] == 0);
 }
 
 /*
@@ -431,7 +431,7 @@ VOID notscan()
 	else {
 		found = -1;
 		for (i = 0; i < simcpu.numtank; i++)
-			if ((lock = INVGet(i, 59)) && (lock & 15) == simcur) {
+			if ((lock = INVGet(i, R_SCANLOCK)) && (lock & 15) == simcur) {
 				found = 0;
 				break;
 			}

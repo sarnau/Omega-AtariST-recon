@@ -133,15 +133,15 @@ BYTE trace;
 		simstat.stalltm++;
 		for (simcur = 0; simcur < simcpu.numtank; simcur++) {
 			curtnk = tnkptr[simcur];
-			if (curtnk->tr_reg[61] || (simstat.simflip
+			if (curtnk->tr_reg[R_ISDEAD] || (simstat.simflip
 				&& (!curtnk->tr_spcl[8] || curtnk->tr_wait > 10)))
 				;
 			else if (curtnk->tr_wait > 0)
 				curtnk->tr_wait--;
 			else {
 				flag = -1;
-				if (curtnk->tr_reg[23] == curtnk->tr_reg[21]
-					&& curtnk->tr_reg[22] == curtnk->tr_reg[20]) {
+				if (curtnk->tr_reg[R_TANKY] == curtnk->tr_reg[R_TANKDESTY]
+					&& curtnk->tr_reg[R_TANKX] == curtnk->tr_reg[R_TANKDESTX]) {
 					simpc = (BYTE *) curtnk->tr_pc;
 					if (trace && simcur == curtank)
 						shwcode(simpc);
@@ -154,15 +154,15 @@ BYTE trace;
 						(*optab[op])();
 					curtnk->tr_pc = (LONG) simpc;
 				}
-				if (curtnk->tr_reg[60])
+				if (curtnk->tr_reg[R_SHIELDUP])
 					usefuel();
-				if (curtnk->tr_reg[18]) {
-					if (curtnk->tr_reg[4] < 100
-						&& curtnk->tr_reg[3])
+				if (curtnk->tr_reg[R_FUELLEVEL]) {
+					if (curtnk->tr_reg[R_SCANDAMAGE] < 100
+						&& curtnk->tr_reg[R_SCANANGLE])
 						chg = scnlock();
 					chg |= tnkmove();
-					if (chg && curtnk->tr_reg[4] < 100
-						&& curtnk->tr_reg[3])
+					if (chg && curtnk->tr_reg[R_SCANDAMAGE] < 100
+						&& curtnk->tr_reg[R_SCANANGLE])
 						tnkdist(simcur);
 				}
 			}

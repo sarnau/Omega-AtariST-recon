@@ -42,18 +42,18 @@
  * fuel, wraps the heading into 0..7, animates the move through tnkrot() /
  * tnkturn(), and writes the heading back into the live tank's own register
  * file.  The three gate bytes are read straight off committed sources:
- *   tr_reg[24] / tr_part[2]  the treads and the chassis part -- tnkmove.c's
- *          own refusal test, `curtnk->tr_reg[24] >= 100 || !curtnk->
+ *   tr_reg[R_TREADDAMAGE] / tr_part[2]  the treads and the chassis part -- tnkmove.c's
+ *          own refusal test, `curtnk->tr_reg[R_TREADDAMAGE] >= 100 || !curtnk->
  *          tr_part[2]', and ifscan.c quotes the same pair.  opturn's.
- *   tr_reg[28] / tr_part[3]  the weapon condition and the weapon part --
+ *   tr_reg[R_WEAPDAMAGE] / tr_part[3]  the weapon condition and the weapon part --
  *          fireops.c's ("damaged (register 28 >= 100), absent (tr_part[3]
  *          == 0)"), ifops.c's and lokscan.c's.  oprot's.
- *   tr_reg[18]  FUELLEVEL, batlset.c's (`tr_reg[18] = tr_part[1] * 10') and
+ *   tr_reg[R_FUELLEVEL]  FUELLEVEL, batlset.c's (`tr_reg[R_FUELLEVEL] = tr_part[1] * 10') and
  *          movshld.c's and simexec.c's.
- * That oprot gates on the WEAPON and not on the scanner (tr_reg[4] /
+ * That oprot gates on the WEAPON and not on the scanner (tr_reg[R_SCANDAMAGE] /
  * tr_part[4], ifscan.c's pair) is a real reading of the bytes and worth
  * recording: what 0x18d26 swings is the turret, which carries the gun, and
- * fireops.c fires along tr_reg[1] -- the same register oprot writes -- so
+ * fireops.c fires along tr_reg[R_SCANDIR] -- the same register oprot writes -- so
  * the scanner heading and the gun heading are one thing and the turret is
  * dead when the weapon is.  tnkrot() INVSets 62 on top of that, the turret
  * facing tnkturn.c caches in tnkdir.
@@ -69,7 +69,7 @@
  *                           `dir = dir & 7' (move/and/move through d0
  *                           instead of andi.w #7,8(a6) in place)
  *   the mask BEFORE usefuel()   8 differ if the two statements are swapped
- *   tr_reg[28] < 100        4 differ as `<= 99' (cmpi #99 / ble)
+ *   tr_reg[R_WEAPDAMAGE] < 100        4 differ as `<= 99' (cmpi #99 / ble)
  *   (BYTE) -1               19 differ as TRUE and 18 as a plain -1 -- the
  *                           original builds it move.b #-1,d0 / ext.w / push,
  *                           which is tnkturn.c's third argument exactly and
@@ -120,12 +120,12 @@ VOID oprot(dir)
 WORD dir;
 {
 	curtnk->tr_wait = 16;
-	if (curtnk->tr_reg[28] < 100 && curtnk->tr_part[3]
-	    && curtnk->tr_reg[18]) {
+	if (curtnk->tr_reg[R_WEAPDAMAGE] < 100 && curtnk->tr_part[3]
+	    && curtnk->tr_reg[R_FUELLEVEL]) {
 		dir &= 7;
 		usefuel();
 		tnkrot(simcur, dir);
-		curtnk->tr_reg[1] = dir;
+		curtnk->tr_reg[R_SCANDIR] = dir;
 	}
 }
 
@@ -138,11 +138,11 @@ VOID opturn(dir)
 WORD dir;
 {
 	curtnk->tr_wait = 16;
-	if (curtnk->tr_reg[24] < 100 && curtnk->tr_part[2]
-	    && curtnk->tr_reg[18]) {
+	if (curtnk->tr_reg[R_TREADDAMAGE] < 100 && curtnk->tr_part[2]
+	    && curtnk->tr_reg[R_FUELLEVEL]) {
 		dir &= 7;
 		usefuel();
 		tnkturn(simcur, dir, (BYTE) -1);
-		curtnk->tr_reg[19] = dir;
+		curtnk->tr_reg[R_TANKDIR] = dir;
 	}
 }

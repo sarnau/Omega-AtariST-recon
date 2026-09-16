@@ -72,15 +72,15 @@ VOID usefuel()
 		tkclock[simcur] = cpuspd[curtnk->tr_part[2]];
 		if (curtnk->tr_spcl[0])
 			tkclock[simcur] = tkclock[simcur] << 1;
-		fuel = curtnk->tr_reg[18] - 1;
-		if (fuel <= 0 && curtnk->tr_reg[18]) {
-			curtnk->tr_reg[60] = 0;
+		fuel = curtnk->tr_reg[R_FUELLEVEL] - 1;
+		if (fuel <= 0 && curtnk->tr_reg[R_FUELLEVEL]) {
+			curtnk->tr_reg[R_SHIELDUP] = 0;
 			simstat.tmlive[simcpu.tkteams[simcur] & 15]--;
 			killist[simcpu.numtank - simstat.numlive] = simcur;
 			simstat.numlive--;
 			fuel = 0;
 		}
-		INVSet(simcur, 18, fuel);
+		INVSet(simcur, R_FUELLEVEL, fuel);
 	}
 }
 
@@ -93,8 +93,8 @@ WORD	amt;
 	amt = rand(amt) + 1;
 	amt = min(100, amt + INVGet(tank, reg));
 	INVSet(tank, reg, amt);
-	if (amt >= 100 && (reg == 17 || reg == 25) && !INVGet(tank, 61))
-		INVSet(tank, 61, 1);
+	if (amt >= 100 && (reg == R_INTDAMAGE || reg == R_ARMORDAMAGE) && !INVGet(tank, R_ISDEAD))
+		INVSet(tank, R_ISDEAD, 1);
 }
 
 VOID hittnk(row, col)
@@ -114,7 +114,7 @@ WORD	col;
 	wpn = curtnk->tr_part[3] - 1;
 	for (i = 0; i < 5; i++) {
 		dmg = hitdmg[i][wpn];
-		if (INVGet(tank, 60))
+		if (INVGet(tank, R_SHIELDUP))
 			dmg >>= shldsft[wpn];
 		tnkhurt(tank, hitreg[i], dmg);
 	}

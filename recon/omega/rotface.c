@@ -88,7 +88,7 @@ VOID rotxy(row, col)
 WORD row;
 WORD col;
 {
-	oprot(dirto(curtnk->tr_reg[23], curtnk->tr_reg[22], row, col));
+	oprot(dirto(curtnk->tr_reg[R_TANKY], curtnk->tr_reg[R_TANKX], row, col));
 }
 
 /*
@@ -96,7 +96,7 @@ WORD col;
  */
 VOID rotenm()
 {
-	rotxy(curtnk->tr_reg[10], curtnk->tr_reg[9]);
+	rotxy(curtnk->tr_reg[R_ENEMYY], curtnk->tr_reg[R_ENEMYX]);
 }
 
 /*

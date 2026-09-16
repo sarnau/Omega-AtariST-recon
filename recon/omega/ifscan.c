@@ -29,10 +29,10 @@
  * the helper 46 sites in the image share.
  *
  * THE STATE THEY READ.
- *   tr_reg[59] is OCPL's scanner lock word, scnlock.c's: the scan mode in
+ *   tr_reg[R_SCANLOCK] is OCPL's scanner lock word, scnlock.c's: the scan mode in
  *      its high nibble and the locked tank's number in its low one, zero
- *      when nothing is locked.  UNLOCKED is therefore `!tr_reg[59]'.
- *   tr_reg[4] is SCANDAMAGE, repops.c's -- REPAIR SCANNER is `repair(4)'
+ *      when nothing is locked.  UNLOCKED is therefore `!tr_reg[R_SCANLOCK]'.
+ *   tr_reg[R_SCANDAMAGE] is SCANDAMAGE, repops.c's -- REPAIR SCANNER is `repair(4)'
  *      -- and 100 is the dead threshold tnkmove.c uses on register 24.
  *   tr_part[4] is the scanner part choice, batlset.c's: it is the byte
  *      batlset() turns into the scan arc (register 3) and range
@@ -82,7 +82,7 @@
  *   the original has sge at 0x1a700 and seq at 0x1a714, the operators
  *   spelled out, and it nests as (a||b)||c -- the first bne lands on the
  *   second test, not on the common tail.  tnkmove.c writes the identical
- *   pair as `curtnk->tr_reg[24] >= 100 || !curtnk->tr_part[2]'.
+ *   pair as `curtnk->tr_reg[R_TREADDAMAGE] >= 100 || !curtnk->tr_part[2]'.
  *   scanned's `found' is a BYTE and needs c068 -c: with -c it is packed at
  *   -5 in a six-byte frame beside the two words, without it the compiler
  *   puts it at -6 and three displacements go wrong.  ifkey.c is the other
@@ -137,7 +137,7 @@ VOID scanned()
 	found = 0;
 	if (curtnk->tr_spcl[4])
 		for (i = 0; i < simcpu.numtank; i++)
-			if ((lock = INVGet(i, 59)) && (lock & 15) == simcur) {
+			if ((lock = INVGet(i, R_SCANLOCK)) && (lock & 15) == simcur) {
 				found = -1;
 				break;
 			}
@@ -150,7 +150,7 @@ VOID scanned()
  */
 VOID scnfunc()
 {
-	simthen(curtnk->tr_reg[4] < 100 && curtnk->tr_part[4]);
+	simthen(curtnk->tr_reg[R_SCANDAMAGE] < 100 && curtnk->tr_part[4]);
 }
 
 /*
@@ -159,6 +159,6 @@ VOID scnfunc()
  */
 VOID scnunlk()
 {
-	simthen(curtnk->tr_reg[4] >= 100 || !curtnk->tr_part[4]
-		|| !curtnk->tr_reg[59]);
+	simthen(curtnk->tr_reg[R_SCANDAMAGE] >= 100 || !curtnk->tr_part[4]
+		|| !curtnk->tr_reg[R_SCANLOCK]);
 }

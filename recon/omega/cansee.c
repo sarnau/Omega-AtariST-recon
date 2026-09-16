@@ -70,6 +70,7 @@
 #include "invget.h"
 #include "operand.h"
 #include "stdlib.h"
+#include "tnkrec.h"
 
 VOID fldclip(row, col)
 WORD *row;
@@ -187,11 +188,11 @@ WORD	x;
 	WORD	i;
 
 	for (i = 0; i < simcpu.numtank; i++) {
-		if (INVGet(i, 23) != y)
+		if (INVGet(i, R_TANKY) != y)
 			continue;
-		if (INVGet(i, 22) != x)
+		if (INVGet(i, R_TANKX) != x)
 			continue;
-		if (INVGet(i, 61) < 0)
+		if (INVGet(i, R_ISDEAD) < 0)
 			continue;
 		return (i);
 	}

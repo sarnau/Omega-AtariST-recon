@@ -68,10 +68,10 @@
  *       this expression on the load side (endbatl.c) and does nothing here;
  *       -@idxstore assembles but folds the subscript into the instruction,
  *       which is not the shape the image has at 0x1b898 or at 0x18694.
- *   -@leaidx  curtnk->tr_reg[61] and [18]: the member offset is a lea of its
+ *   -@leaidx  curtnk->tr_reg[R_ISDEAD] and [18]: the member offset is a lea of its
  *       own and the subscript the displacement on top of it, which is what
  *       INVGet does at 0x2ce3c and this function at 0x1b838.
- *   -@memarra  the store side of the same member array, curtnk->tr_reg[61] =
+ *   -@memarra  the store side of the same member array, curtnk->tr_reg[R_ISDEAD] =
  *       -1 at 0x1b850.  -U alone works the address out in a data register
  *       there too; the original leas it, and -@memarr does not reach it
  *       because -U has already asked for a data register.
@@ -92,10 +92,10 @@ VOID simkill()
 {
 	for (simcur = 0; simcur < simcpu.numtank; simcur++) {
 		curtnk = tnkptr[simcur];
-		if (curtnk->tr_reg[61] > 0) {
-			curtnk->tr_reg[61] = -1;
+		if (curtnk->tr_reg[R_ISDEAD] > 0) {
+			curtnk->tr_reg[R_ISDEAD] = -1;
 			explode(simcur, (BYTE) -1);
-			if (curtnk->tr_reg[18]) {
+			if (curtnk->tr_reg[R_FUELLEVEL]) {
 				simstat.tmlive[simcpu.tkteams[simcur] & 15]--;
 				killist[simcpu.numtank - simstat.numlive] = simcur;
 				simstat.numlive--;

@@ -87,12 +87,12 @@
 
 VOID trnehq()
 {
-	turnxy(curtnk->tr_reg[43], curtnk->tr_reg[42]);
+	turnxy(curtnk->tr_reg[R_ENEMYHQY], curtnk->tr_reg[R_ENEMYHQX]);
 }
 
 VOID trnenm()
 {
-	turnxy(curtnk->tr_reg[10], curtnk->tr_reg[9]);
+	turnxy(curtnk->tr_reg[R_ENEMYY], curtnk->tr_reg[R_ENEMYX]);
 }
 
 VOID trntoxy()
@@ -106,7 +106,7 @@ VOID trntoxy()
 VOID unlscn()
 {
 	if (curtnk->tr_spcl[3]) {
-		curtnk->tr_reg[59] = 0;
+		curtnk->tr_reg[R_SCANLOCK] = 0;
 		curtnk->tr_wait = 5;
 	}
 }

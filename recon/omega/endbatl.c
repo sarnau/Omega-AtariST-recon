@@ -68,6 +68,7 @@
 #include "operand.h"
 #include "stdlib.h"
 #include "string.h"
+#include "tnkrec.h"
 
 VOID endbatl()
 {
@@ -76,9 +77,9 @@ VOID endbatl()
 
 	if (simstat.stalltm < 5120)
 		for (i = 0; i < simcpu.numtank; i++)
-			if (!INVGet(i, 61) && INVGet(i, 18)
+			if (!INVGet(i, R_ISDEAD) && INVGet(i, R_FUELLEVEL)
 			    && simstat.tmlive[simcpu.tkteams[i] & 15])
-				INVSet(i, 40, INVGet(i, 40) + 1);
+				INVSet(i, R_WINS, INVGet(i, R_WINS) + 1);
 	for (i = 0; i < simcpu.numtank; i++) {
 		n = memchr(killist, simcpu.numtank - simstat.numlive, i);
 		if (n >= simcpu.numtank - simstat.numlive)

@@ -87,6 +87,7 @@
 #include "sndplay.h"
 #include "tdraw.h"
 #include "tload.h"
+#include "tnkrec.h"
 #include "tsave.h"
 #include "user.h"
 
@@ -98,7 +99,7 @@ WORD promo()
 
 	doprn = prnask("Evaluation");
 	abtwait();
-	wins = INVGet(0, 40);
+	wins = INVGet(0, R_WINS);
 	TLoad(1, "promo", 1);
 	setshow(0);
 	Tdraw(8000, 8000, 1, 0);

@@ -36,6 +36,7 @@
 #include "operand.h"
 #include "stdlib.h"
 #include "tnkdist.h"
+#include "tnkrec.h"
 
 VOID tnkdist(t)
 WORD t;
@@ -45,8 +46,8 @@ WORD t;
 
 	for (i = 0; distreg[i]; i++) {
 		if (INVGet(t, distreg[i] - 2) != 0)
-			d = max(abs(INVGet(t, 22) - INVGet(t, distreg[i] - 2)),
-				abs(INVGet(t, 23) - INVGet(t, distreg[i] - 1)));
+			d = max(abs(INVGet(t, R_TANKX) - INVGet(t, distreg[i] - 2)),
+				abs(INVGet(t, R_TANKY) - INVGet(t, distreg[i] - 1)));
 		else
 			d = 0;
 		INVSet(t, distreg[i], d);
