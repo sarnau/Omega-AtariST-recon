@@ -74,7 +74,16 @@ EXTERN BYTE msclick();			/* mouse position; TRUE when the click ends */
 EXTERN WORD min();
 EXTERN WORD max();
 
-EXTERN SLIDE *sliders;			/* the bar table, so a bar knows its index */
+/*
+ * A slider is a dialog item: SLIDE is its view of the 32-byte struct dlgitem
+ * (dlgradio.c), and the bar's index is its distance from the item array.
+ * Only the size matters here.
+ */
+struct dlgitem {
+	BYTE	di_bytes[32];
+};
+
+EXTERN struct dlgitem *dlgbase;		/* 0x390d6 -- the dialog item array */
 
 BYTE slddrag(sb, off)
 SLIDE *sb;
@@ -129,7 +138,7 @@ WORD off;						/* thumb pixel less pointer pixel, at the grab */
 		n = n / (LONG) (hi - lo);
 		*sb->sl_val = n;
 		if (sb->sl_func)
-			(*sb->sl_func)((WORD) (sb - sliders), 0);
+			(*sb->sl_func)((WORD) (sb - (SLIDE *) dlgbase), 0);
 		if ((cur = sldpos(sb, *sb->sl_val)) != pos)
 			slddraw(sb, pos, cur);
 		return ((BYTE) -1);

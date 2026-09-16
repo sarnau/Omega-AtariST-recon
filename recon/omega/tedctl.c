@@ -69,7 +69,7 @@ EXTERN VOID tebsave();			/* 0x01ca0 -- tefile.c */
 EXTERN VOID teblkpl();			/* 0x025d8 -- teblock.c: Block Plop */
 EXTERN VOID tepaint();			/* 0x02704 -- teblock.c/tepalpk.c: paint a tile at (r, c) */
 EXTERN VOID temapsc();			/* 0x028f8 -- teblock.c/tepalpk.c: scroll the map */
-EXTERN BYTE tepalpk();			/* 0x02a70 -- tepalpk.c (a WORD there; BYTE gives the same bytes here) */
+EXTERN WORD tepalpk();			/* 0x02a70 -- tepalpk.c */
 EXTERN VOID tetilsl();			/* 0x02b4a -- teblock.c/tepalpk.c: select a tile (old, new) */
 EXTERN VOID tepalsc();			/* 0x02d22 -- tepalet.c: scroll the palette */
 EXTERN VOID tecpblk();			/* 0x02f38 -- tepalet.c: copy the marked squares into the block */

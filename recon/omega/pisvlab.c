@@ -18,9 +18,9 @@
 
 #define	LABELSIZE	14
 
-EXTERN WORD	gNumberOfDefinedLabels;
-EXTERN BYTE	*gLabelBuffer;
-EXTERN WORD	stricmp();
+EXTERN WORD	nlabels;		/* 0x373ec -- cyberr.c's */
+EXTERN BYTE	*symtab;		/* 0x390a4 -- the symbol table */
+EXTERN WORD	stricmp();		/* 0x2f526 */
 
 WORD pisvlab(p)
 BYTE *p;
@@ -28,10 +28,10 @@ BYTE *p;
 	WORD index;
 
 	index = 0;
-	while (index < gNumberOfDefinedLabels
-		   && !stricmp(p, (LONG)index * LABELSIZE + gLabelBuffer))
+	while (index < nlabels
+		   && !stricmp(p, (LONG)index * LABELSIZE + symtab))
 		index++;
-	if (index >= gNumberOfDefinedLabels)
+	if (index >= nlabels)
 		index = -1;
 	return index;
 }

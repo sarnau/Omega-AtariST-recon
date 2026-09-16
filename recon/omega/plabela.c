@@ -3,7 +3,7 @@
  *
  * Ghidra calls this parser_create_label; it is the other half of the pair
  * whose search side is pisvlab.c, and both walk the same fourteen-byte
- * records based at gLabelBuffer.  Every parser_* name truncates to the same
+ * records based at symtab.  Every parser_* name truncates to the same
  * _parser_, which is all Alcyon keeps, so the identifier here is shorter.
  *
  * The record's address is the scaled index plus the base, in that order: the
@@ -17,21 +17,21 @@
 #define	MAXLABELS	112
 #define	LABELSIZE	14
 
-EXTERN WORD	gNumberOfDefinedLabels;
-EXTERN BYTE	*gLabelBuffer;
+EXTERN WORD	nlabels;		/* 0x373ec -- cyberr.c's */
+EXTERN BYTE	*symtab;		/* 0x390a4 -- the symbol table */
 
-EXTERN WORD	min();
-EXTERN VOID	memmove_src2dest();
+EXTERN WORD	min();			/* 0x30840 */
+EXTERN VOID	memmove_src2dest();	/* 0x30894 */
 
 WORD plabeladd(str, len)
 BYTE *str;
 WORD len;
 {
-	if (gNumberOfDefinedLabels >= MAXLABELS)
+	if (nlabels >= MAXLABELS)
 		return -1;
 	len = min(LABELSIZE - 1, len);
-	memmove_src2dest(str, (LONG)gNumberOfDefinedLabels * LABELSIZE + gLabelBuffer, len);
-	((LONG)gNumberOfDefinedLabels * LABELSIZE + gLabelBuffer)[len] = '\0';
-	gNumberOfDefinedLabels++;
-	return gNumberOfDefinedLabels - 1;
+	memmove_src2dest(str, (LONG)nlabels * LABELSIZE + symtab, len);
+	((LONG)nlabels * LABELSIZE + symtab)[len] = '\0';
+	nlabels++;
+	return nlabels - 1;
 }

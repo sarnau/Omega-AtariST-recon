@@ -69,7 +69,16 @@ EXTERN WORD sldpos();			/* thumb pixel for a value */
 EXTERN VOID sldset();			/* clamp the value and redraw the thumb */
 EXTERN BYTE msclick();			/* mouse position; TRUE when the click ends */
 
-EXTERN SLIDE *sliders;			/* the bar table, so a bar knows its index */
+/*
+ * A slider is a dialog item: SLIDE is its view of the 32-byte struct dlgitem
+ * (dlgradio.c), and the bar's index is its distance from the item array.
+ * Only the size matters here.
+ */
+struct dlgitem {
+	BYTE	di_bytes[32];
+};
+
+EXTERN struct dlgitem *dlgbase;		/* 0x390d6 -- the dialog item array */
 
 BYTE sldhit(sb, y, x, img, step)
 SLIDE *sb;
@@ -114,7 +123,7 @@ WORD step;
 			t = timrd() + 7;
 			v = *sb->sl_val;
 			if (sb->sl_func)
-				(*sb->sl_func)((WORD) (sb - sliders), step);
+				(*sb->sl_func)((WORD) (sb - (SLIDE *) dlgbase), step);
 			sldset(sb, v);
 			if (img < 0) {
 				v = sldpos(sb, *sb->sl_val);

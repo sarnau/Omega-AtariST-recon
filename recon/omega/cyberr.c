@@ -22,7 +22,7 @@ EXTERN VOID msgbox();
 EXTERN VOID dtone();
 EXTERN VOID scrflip();
 
-EXTERN WORD nlabels;
+EXTERN WORD nlabels;			/* 0x373ec -- the parser's label count */
 
 VOID error_illegal_cybertank()
 {

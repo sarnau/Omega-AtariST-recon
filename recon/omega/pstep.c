@@ -25,8 +25,7 @@
  * NAMES.  Adopted from committed sources: preserr 0x722 (ptokinp.c),
  * ptoktxt 0x6ba4, pxypair 0x6e06, plabref 0x6fc0, pifthen 0x765c, perrcod
  * 0x36760 (plabref.c), pisarg 0x7236, parg 0x7264, pmatch 0x7336 (pargs.c),
- * gCurLbl 0x39efe (ptokinp.c; pvarset.c spells the same address
- * gCurLineLabelStr), cmdtab 0x35a3c, symtab 0x390a4, memmove_src2dest
+ * gCurLbl 0x39efe (ptokinp.c), cmdtab 0x35a3c, symtab 0x390a4, memmove_src2dest
  * 0x30894, fs_replace_filename 0x2e5c4.  COINED, provisional: psynfnd,
  * pseq, pstep, ptokfn; psyndat 0x3674a (the syntax bytes), ptokcnt 0x3674e
  * (tokens already taken on this line), psynofs 0x3675c (the per-entry
