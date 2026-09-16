@@ -40,8 +40,7 @@
 #include "kclick.h"
 #include "osbind.h"
 #include "sndmute.h"
-
-#define CONTERM	(*(BYTE *)0x484L)	/* $484 bit 0 is the keyboard click */
+#include "sysvars.h"
 
 /*
  * This file's own bss (c068 -G), in the image's order: 0x37012..0x3736c.

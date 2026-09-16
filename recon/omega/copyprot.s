@@ -18,6 +18,21 @@
 * authority for reproducing this file, so that region is carried verbatim.  The
 * four longs the loader relocates inside it are emitted as symbols, so the
 * object still relocates correctly.
+*
+* The TOS system variables and the hardware registers this file touches,
+* under Atari's names.
+*
+flock		equ	$43e		* nonzero: the floppy VBL leaves the FDC alone
+_nflops		equ	$4a6		* how many floppies TOS found
+diskctl		equ	$ff8604		* DMA: FDC register data
+dmamode		equ	$ff8606		* DMA: mode on write, status on read
+dmahigh		equ	$ff8609		* DMA: transfer address, high byte
+dmamid		equ	$ff860b		*   middle byte
+dmalow		equ	$ff860d		*   low byte
+giselect	equ	$ff8800		* YM2149: register select (read: data)
+giwrite		equ	$ff8802		* YM2149: register data
+gpip		equ	$fffa01		* MFP: general purpose I/O, bit 5 FDC INT
+
 	.globl	Lg3629c
 	.globl	Lg3629e
 	.globl	Lg362a0
@@ -55,7 +70,7 @@ _COPYPROT_ENTRY:
 L2df30:
 	clr.l   Lg37404
 L2df36:
-	move.b  #$ff,$43e
+	move.b  #$ff,flock
 	move.w  SR,-(SP)
 	ori.w   #$700,SR
 	clr.l   D0
@@ -66,7 +81,7 @@ L2df36:
 	addq.w  #$2,SP
 	cmpi.b  #$1,D0
 	bne.s   L2df66
-	move.w  $4a6,D5
+	move.w  _nflops,D5
 	cmpi.w  #$2,D5
 	beq.s   L2df66
 	clr.l   D0
@@ -79,7 +94,7 @@ L2df66:
 	and.b   #$7,D0
 	moveq   #$2,D4
 	bsr.w   L2e38a
-	move.w  #$82,$ff8606
+	move.w  #$82,dmamode
 	bsr.w   L2e3b0
 	move.w  D0,Lg373f6
 L2df94:
@@ -202,33 +217,33 @@ L2e180:
 	move.l  D7,Lg3740c
 	lea     Lg37460,A0
 	move.l  A0,Lg37414
-	move.b  Lg37417,$ff860d
-	move.b  Lg37416,$ff860b
-	move.b  Lg37415,$ff8609
+	move.b  Lg37417,dmalow
+	move.b  Lg37416,dmamid
+	move.b  Lg37415,dmahigh
 	move.l  #$680,D7
 L2e1b6:
 	clr.l   (A0)+
 	dbf     D7,L2e1b6
-	move.w  #$90,$ff8606
-	move.w  #$190,$ff8606
-	move.w  #$90,$ff8606
+	move.w  #$90,dmamode
+	move.w  #$190,dmamode
+	move.w  #$90,dmamode
 	move.w  #$1f,D7
 	bsr.w   L2e2d8
-	move.w  #$80,$ff8606
+	move.w  #$80,dmamode
 	move.w  #$e4,D7
 	bsr.w   L2e2d8
 	move.l  #$40000,D7
 	move.b  #$ff,D6
 L2e1f6:
-	btst    #$5,$fffa01
+	btst    #$5,gpip
 	beq.s   L2e20a
 	subq.l  #$1,D7
 	bne.s   L2e1f6
 	bsr.w   L2e3ea
 	rts     
 L2e20a:
-	move.w  #$90,$ff8606
-	move.w  $ff8606,D0
+	move.w  #$90,dmamode
+	move.w  dmamode,D0
 	btst    #0,D0
 	beq.s   L2e220
 	clr.b   D6
@@ -268,12 +283,12 @@ L2e276:
 	move.w  Lg373f6,D7
 	bsr.w   L2e404
 L2e286:
-	move.w  #$80,$ff8606
+	move.w  #$80,dmamode
 	bsr.w   L2e3b0
 	btst    #$7,D0
 	bne.s   L2e286
 	move.b  D2,D0
-	move.b  #0,$43e
+	move.b  #0,flock
 	bsr.w   L2e38a
 	move.l  Lg373f0,-(SP)
 	lea     Lg36302,A0
@@ -296,7 +311,7 @@ L2e2d6:
 	rts     
 L2e2d8:
 	bsr.s   L2e2e0
-	move.w  D7,$ff8604
+	move.w  D7,diskctl
 L2e2e0:
 	move.w  SR,-(SP)
 	move.w  D7,-(SP)
@@ -358,17 +373,17 @@ L2e37c:
 L2e38a:
 	move.w  SR,-(SP)
 	ori.w   #$700,SR
-	move.b  #$e,$ff8800
-	move.b  $ff8800,D1
+	move.b  #$e,giselect
+	move.b  giselect,D1
 	move.b  D1,D2
 	and.b   #$f8,D1
 	or.b    D0,D1
-	move.b  D1,$ff8802
+	move.b  D1,giwrite
 	move.w  (SP)+,SR
 	rts     
 L2e3b0:
 	bsr.w   L2e2e0
-	move.w  $ff8604,D0
+	move.w  diskctl,D0
 	bra.w   L2e2e0
 L2e3be:
 	move.w  #$3,D7
@@ -376,10 +391,10 @@ L2e3be:
 L2e3c4:
 	subq.l  #$1,D6
 	beq.s   L2e3e4
-	btst    #$5,$fffa01
+	btst    #$5,gpip
 	bne.s   L2e3c4
 	clr.l   D6
-	move.w  #$80,$ff8606
+	move.w  #$80,dmamode
 	bsr.s   L2e3b0
 	btst    #$2,D0
 	bne.s   L2e3e8
@@ -389,7 +404,7 @@ L2e3e4:
 L2e3e8:
 	rts     
 L2e3ea:
-	move.w  #$80,$ff8606
+	move.w  #$80,dmamode
 	move.w  #$d0,D7
 	bsr.w   L2e2d8
 	bsr.w   L2e2e0
@@ -397,20 +412,20 @@ L2e3ea:
 L2e400:
 	move.w  #$4f,D7
 L2e404:
-	move.w  #$86,$ff8606
+	move.w  #$86,dmamode
 	bsr.w   L2e2d8
 	move.w  #$13,D7
 	bsr.s   L2e428
 L2e416:
 	subq.l  #$1,D6
 	beq.s   L2e3e4
-	btst    #$5,$fffa01
+	btst    #$5,gpip
 	bne.s   L2e416
 	clr.l   D6
 	rts     
 L2e428:
 	move.l  #$40000,D6
-	move.w  #$80,$ff8606
+	move.w  #$80,dmamode
 	bsr.w   L2e3b0
 	btst    #$7,D0
 	bne.s   L2e446

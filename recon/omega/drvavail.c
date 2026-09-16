@@ -13,8 +13,7 @@
 #include "drvavail.h"
 #include "osbind.h"
 #include "snddo.h"
-
-#define NFLOPS	(*(WORD *)0x4a6)	/* how many floppies TOS found */
+#include "sysvars.h"
 
 VOID get_nflops()
 {

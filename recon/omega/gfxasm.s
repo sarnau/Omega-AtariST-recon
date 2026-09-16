@@ -33,6 +33,9 @@
 * no C to reconstruct.  Assembled with ASFLAGS := -n, as68's no-branch-
 * optimisation switch, the same rule crunts1.o and initar.o already use.
 *
+giselect	equ	$ffff8800	* YM2149 register select, $ff8800 sign-extended
+*				  so it fits an abs.short; giselect+2 writes
+
 	.globl	_blthit
 	.globl	_bltcopy
 	.globl	_bltmask
@@ -385,8 +388,8 @@ L2aae4:
 * sndwreg(reg, val) -- $2ab5c
 *
 * The supervisor half of the YM2149 register write at $2ade4: masks to IPL 7,
-* selects the register through $ffff8800 and writes the value through
-* $ffff8802.  Its arguments sit at 7(SP) and 9(SP) because the pushed SR has
+* selects the register through giselect ($ff8800) and writes the value
+* through $ff8802.  Its arguments sit at 7(SP) and 9(SP) because the pushed SR has
 * already moved SP by two.  $2ade4 calls it directly when already supervisor
 * and goes through Giaccess (XBIOS 28) otherwise.  The lea needs its explicit
 * .w: as68 defaults an address that large to abs.long and the tail shifts.
@@ -431,7 +434,7 @@ L2ab40:
 _sndwreg:
 	move.w  SR,-(SP)
 	ori.w   #$700,SR
-	lea     $ffff8800.w,A0
+	lea     giselect.w,A0
 	move.b  $7(SP),(A0)
 	move.b  $9(SP),$2(A0)
 	move.w  (SP)+,SR

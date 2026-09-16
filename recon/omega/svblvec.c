@@ -15,6 +15,7 @@
 #include "portab.h"
 #include "kclick.h"
 #include "svblvec.h"
+#include "sysvars.h"
 
 WORD svblvec()
 {
@@ -24,8 +25,8 @@ WORD svblvec()
 
 	if (mvslot == -1)
 		return (0);
-	n = *(WORD *)0x454L;			/* _nvbls */
-	vbl = *(LONG **)0x456L;			/* _vblqueue */
+	n = NVBLS;
+	vbl = VBLQUEUE;
 	if (mvslot >= 0) {
 		vbl[mvslot] = 0L;
 	} else {

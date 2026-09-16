@@ -20,6 +20,7 @@
 #include "sndfrq.h"
 #include "sndnote.h"
 #include "stdlib.h"
+#include "sysvars.h"
 
 VOID sndnote(chan, note, vol)
 BYTE chan;
@@ -39,5 +40,5 @@ BYTE vol;
 
 LONG shz200()
 {
-	return (*(LONG *)0x4baL);
+	return (HZ_200);
 }
