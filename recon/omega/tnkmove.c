@@ -56,9 +56,9 @@
  * bug, not a reconstruction artefact: the object has cmpi.w #83,-8(a6) at
  * 0x1be9c against the same slot the switch dispatches on at 0x1bd38.
  *
- * ss->ss_team[0] / [1] (0x392ae, 0x392b0) are batlset.c's names for the
- * two side-strength words of the 48-byte record at 0x392aa; ss->ss_turn is
- * the word simexec.c calls stalltm.  strty[0] / strtx[0] are the first
+ * simstat.tmlive[1] / [2] (0x392ae, 0x392b0) are the two side-strength
+ * words of the 48-byte record at 0x392aa, and simstat.stalltm its pass
+ * counter.  strty[0] / strtx[0] are the first
  * team's start square, spelled as batlset.c, drwstrt.c and fldok.c spell
  * them.
  *
@@ -105,8 +105,6 @@
 #include "tnkrec.h"
 #include "usefuel.h"
 
-#define ss	((struct sstat *) simstat)
-
 BYTE tnkmove()
 {
 	WORD	row;
@@ -129,7 +127,7 @@ BYTE tnkmove()
 	simsfx(2);
 	usefuel();
 	usefuel();
-	ss->ss_turn = 0;
+	simstat.stalltm = 0;
 	curtnk->tr_wait = 40 + mvcost[curtnk->tr_part[0]] + cpuadj[curtnk->tr_part[2]];
 	t = fldmap[row][col];
 	if (t & 0x80) {
@@ -177,10 +175,10 @@ BYTE tnkmove()
 		}
 		if (t == 83) {
 			fldset(row, col, 84);
-			if (strty[0] == row && strtx[0] == col)
-				ss->ss_team[0] = 0;
+			if (simcpu.strty[0] == row && simcpu.strtx[0] == col)
+				simstat.tmlive[1] = 0;
 			else
-				ss->ss_team[1] = 0;
+				simstat.tmlive[2] = 0;
 		} else
 			fldset(row, col, 79);
 		break;

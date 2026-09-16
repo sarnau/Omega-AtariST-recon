@@ -26,8 +26,8 @@ WORD INVGet(t, r)
 WORD t;
 WORD r;
 {
-	if (t < 0 || t >= numtank || r < 0 || r >= 98)
-		Error("INVGet %d/%d %d/%d", t, numtank, r, 98);
+	if (t < 0 || t >= simcpu.numtank || r < 0 || r >= 98)
+		Error("INVGet %d/%d %d/%d", t, simcpu.numtank, r, 98);
 	return (tnkptr[t]->tr_reg[r]);
 }
 
@@ -36,7 +36,7 @@ WORD t;
 WORD r;
 WORD v;
 {
-	if (t < 0 || t >= numtank || r < 0 || r >= 98)
-		Error("INVGet %d/%d %d/%d", t, numtank, r, 98);
+	if (t < 0 || t >= simcpu.numtank || r < 0 || r >= 98)
+		Error("INVGet %d/%d %d/%d", t, simcpu.numtank, r, 98);
 	tnkptr[t]->tr_reg[r] = max(0, min(v, 100));
 }

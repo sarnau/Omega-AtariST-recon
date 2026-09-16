@@ -25,10 +25,10 @@ VOID transmit()
 	WORD	i;
 
 	code = opval();
-	if (curtnk->tr_spcl[1] && curtnk->tr_reg[64] && tkteams[simcur])
-		for (i = 0; i < numtank; i++)
-			if (i != simcur && tkteams[simcur]
-			    && (tkteams[i] & 15) == (tkteams[simcur] & 15)
+	if (curtnk->tr_spcl[1] && curtnk->tr_reg[64] && simcpu.tkteams[simcur])
+		for (i = 0; i < simcpu.numtank; i++)
+			if (i != simcur && simcpu.tkteams[simcur]
+			    && (simcpu.tkteams[i] & 15) == (simcpu.tkteams[simcur] & 15)
 			    && INVGet(i, 64) && !INVGet(i, 61)
 			    && tnkptr[i]->tr_spcl[1]) {
 				INVSet(i, 29, curtnk->tr_reg[22]);
@@ -46,7 +46,7 @@ VOID transmit()
 					INVSet(i, 43, curtnk->tr_reg[43]);
 				}
 				INVSet(i, 39, code);
-				INVSet(i, 47, tkteams[simcur] >> 4);
+				INVSet(i, 47, simcpu.tkteams[simcur] >> 4);
 				tnkdist(i);
 			}
 }

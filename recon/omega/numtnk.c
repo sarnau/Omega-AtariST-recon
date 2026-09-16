@@ -37,6 +37,6 @@ WORD numtnk()
 	WORD i;
 
 	for (i = 0; i < 15; i++)
-		if ((&tanknam[1])[i][0] == 0)
+		if ((&simcpu.tanknam[1])[i][0] == 0)
 			return (i);
 }

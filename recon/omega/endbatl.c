@@ -74,18 +74,18 @@ VOID endbatl()
 	WORD	i;
 	WORD	n;
 
-	if (stalltm < 5120)
-		for (i = 0; i < numtank; i++)
+	if (simstat.stalltm < 5120)
+		for (i = 0; i < simcpu.numtank; i++)
 			if (!INVGet(i, 61) && INVGet(i, 18)
-			    && tmlive[tkteams[i] & 15])
+			    && simstat.tmlive[simcpu.tkteams[i] & 15])
 				INVSet(i, 40, INVGet(i, 40) + 1);
-	for (i = 0; i < numtank; i++) {
-		n = memchr(killist, numtank - numlive, i);
-		if (n >= numtank - numlive)
+	for (i = 0; i < simcpu.numtank; i++) {
+		n = memchr(killist, simcpu.numtank - simstat.numlive, i);
+		if (n >= simcpu.numtank - simstat.numlive)
 			n = 0;
 		else
-			n = min(6, numtank - n - 1);
-		tkranks[i][n]++;
+			n = min(6, simcpu.numtank - n - 1);
+		simcpu.tkranks[i][n]++;
 	}
-	numbatl++;
+	simcpu.numbatl++;
 }

@@ -71,14 +71,14 @@ WORD key;
 		if (curtank > 0)
 			n = curtank - 1;
 		else
-			n = numtank - 1;
+			n = simcpu.numtank - 1;
 		picktnk(n);
 		statdrw();
 		if (!varpage)
 			txtwipe();
 		return ((BYTE) -1);
 	} else if (key == '=' || key == '+' || key == 258) {
-		if (curtank < numtank - 1)
+		if (curtank < simcpu.numtank - 1)
 			n = curtank + 1;
 		else
 			n = 0;

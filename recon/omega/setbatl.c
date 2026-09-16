@@ -83,7 +83,7 @@ VOID setbatl()
 		batlcur = 0;
 		nbattle = batltot = batlsel + 1;
 		rstbatl();
-		for (i = 0; i < numtank; i++)
+		for (i = 0; i < simcpu.numtank; i++)
 			INVSet(i, 40, 0);
 	}
 	scrflip();

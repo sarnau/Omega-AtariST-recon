@@ -56,13 +56,13 @@ BYTE *s;
 	BYTE	id[18];
 
 	for (i = 0; i < 16; i++) {
-		if (i < numtank && isalpha(tanknam[i][0]))
-			id[i] = toupper(tanknam[i][0]);
+		if (i < simcpu.numtank && isalpha(simcpu.tanknam[i][0]))
+			id[i] = toupper(simcpu.tanknam[i][0]);
 		else
 			id[i] = '0';
 	}
 	memmove_src2dest(&id[8], &id[9], 8);
 	id[8] = '-';
 	id[17] = '\0';
-	sprintf(s, "OSI-%02d-%s-%04d", numtank, id, numbatl & 255);
+	sprintf(s, "OSI-%02d-%s-%04d", simcpu.numtank, id, simcpu.numbatl & 255);
 }

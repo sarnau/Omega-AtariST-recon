@@ -130,10 +130,10 @@ BYTE trace;
 
 	flag = 0;
 	while (!flag) {
-		stalltm++;
-		for (simcur = 0; simcur < numtank; simcur++) {
+		simstat.stalltm++;
+		for (simcur = 0; simcur < simcpu.numtank; simcur++) {
 			curtnk = tnkptr[simcur];
-			if (curtnk->tr_reg[61] || (simflip
+			if (curtnk->tr_reg[61] || (simstat.simflip
 				&& (!curtnk->tr_spcl[8] || curtnk->tr_wait > 10)))
 				;
 			else if (curtnk->tr_wait > 0)
@@ -169,6 +169,6 @@ BYTE trace;
 		}
 		if (flag)
 			simkill();
-		simflip = (simflip == 0);
+		simstat.simflip = (simstat.simflip == 0);
 	}
 }

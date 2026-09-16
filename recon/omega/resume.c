@@ -112,15 +112,15 @@ BYTE sim;
 		error_illegal_cybertank();
 		return (FALSE);
 	}
-	for (tnkfnd = 0; tnkfnd < numtank; tnkfnd++) {
+	for (tnkfnd = 0; tnkfnd < simcpu.numtank; tnkfnd++) {
 		if (sim || !tnkfnd) {
 			getdir(simname, fname);
-			fs_replace_filename(fname, tanknam[tnkfnd]);
+			fs_replace_filename(fname, simcpu.tanknam[tnkfnd]);
 			addext(fname, "TNK", (BYTE) -1);
 			if (!fileact(2, fname, 0, rdtnk, (BYTE) -1))
 				return (FALSE);
 		} else {
-			strcpy(fname, tanknam[tnkfnd]);
+			strcpy(fname, simcpu.tanknam[tnkfnd]);
 			addext(fname, "TN", (BYTE) -1);
 			fileproc(1, fname, 0, rdtnk);
 		}

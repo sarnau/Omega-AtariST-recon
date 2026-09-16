@@ -53,8 +53,8 @@ WORD t;
 	WORD n;
 	WORD k;
 
-	for (i = k = n = 0; i < numtank; i++)
-		if (tkteams[i] == t) {
+	for (i = k = n = 0; i < simcpu.numtank; i++)
+		if (simcpu.tkteams[i] == t) {
 			n++;
 			if (n > lists[t].l_top &&
 			    n <= lists[t].l_top + lists[t].l_rows) {
@@ -62,7 +62,7 @@ WORD t;
 					lists[t].l_x + k * 4 + 4,
 					lists[t].l_y + lists[t].l_h, 1);
 				prntat(lists[t].l_x + k * 4, lists[t].l_y, 16,
-				       tanknam[i]);
+				       simcpu.tanknam[i]);
 				k++;
 			}
 		}

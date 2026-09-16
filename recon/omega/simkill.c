@@ -90,15 +90,15 @@
 
 VOID simkill()
 {
-	for (simcur = 0; simcur < numtank; simcur++) {
+	for (simcur = 0; simcur < simcpu.numtank; simcur++) {
 		curtnk = tnkptr[simcur];
 		if (curtnk->tr_reg[61] > 0) {
 			curtnk->tr_reg[61] = -1;
 			explode(simcur, (BYTE) -1);
 			if (curtnk->tr_reg[18]) {
-				tmlive[tkteams[simcur] & 15]--;
-				killist[numtank - numlive] = simcur;
-				numlive--;
+				simstat.tmlive[simcpu.tkteams[simcur] & 15]--;
+				killist[simcpu.numtank - simstat.numlive] = simcur;
+				simstat.numlive--;
 			}
 		}
 	}

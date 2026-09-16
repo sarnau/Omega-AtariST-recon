@@ -63,8 +63,6 @@
 #include "tnkrec.h"
 #include "usefuel.h"
 
-#define ss	((struct sstat *) simstat)
-
 VOID usefuel()
 {
 	WORD	fuel;
@@ -77,9 +75,9 @@ VOID usefuel()
 		fuel = curtnk->tr_reg[18] - 1;
 		if (fuel <= 0 && curtnk->tr_reg[18]) {
 			curtnk->tr_reg[60] = 0;
-			tmlive[tkteams[simcur] & 15]--;
-			killist[numtank - numlive] = simcur;
-			numlive--;
+			simstat.tmlive[simcpu.tkteams[simcur] & 15]--;
+			killist[simcpu.numtank - simstat.numlive] = simcur;
+			simstat.numlive--;
 			fuel = 0;
 		}
 		INVSet(simcur, 18, fuel);
@@ -134,10 +132,10 @@ WORD	col;
 		return;
 	switch (t) {
 	case 83:
-		if (strty[0] == row && strtx[0] == col)
-			ss->ss_team[0] = 0;
+		if (simcpu.strty[0] == row && simcpu.strtx[0] == col)
+			simstat.tmlive[1] = 0;
 		else
-			ss->ss_team[1] = 0;
+			simstat.tmlive[2] = 0;
 		sq = 84;
 		break;
 	case 90:

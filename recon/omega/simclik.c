@@ -74,7 +74,7 @@ WORD x;
 	switch (code) {
 	case 12:
 		unscale(8057, 8008, y, x, &dy, &dx);
-		if ((&tanknam[1])[dy / 4 + othtop][0] != 0) {
+		if ((&simcpu.tanknam[1])[dy / 4 + othtop][0] != 0) {
 			old = curlist;
 			if (curlist == 12 && cursel >= othtop && cursel < othtop + 5)
 				hilite(8057 + (cursel - othtop) * 4, 8010, 52);

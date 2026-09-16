@@ -122,10 +122,10 @@ VOID objehq()
 {
 	WORD	n;
 
-	if (tkteams[simcur]) {
-		n = 2 - (tkteams[simcur] & 15);
-		simthen(curtnk->tr_reg[6] == strty[n]
-			&& curtnk->tr_reg[5] == strtx[n]);
+	if (simcpu.tkteams[simcur]) {
+		n = 2 - (simcpu.tkteams[simcur] & 15);
+		simthen(curtnk->tr_reg[6] == simcpu.strty[n]
+			&& curtnk->tr_reg[5] == simcpu.strtx[n]);
 	} else
 		simthen(0);
 }
@@ -144,10 +144,10 @@ VOID objally()
 {
 	WORD	n;
 
-	if (tkteams[simcur]) {
-		n = (tkteams[simcur] & 15) - 1;
-		simthen(curtnk->tr_reg[6] == strty[n]
-			&& curtnk->tr_reg[5] == strtx[n]);
+	if (simcpu.tkteams[simcur]) {
+		n = (simcpu.tkteams[simcur] & 15) - 1;
+		simthen(curtnk->tr_reg[6] == simcpu.strty[n]
+			&& curtnk->tr_reg[5] == simcpu.strtx[n]);
 	} else
 		simthen(0);
 }
@@ -182,10 +182,10 @@ VOID obsenhq()
 {
 	WORD	e;
 
-	if (tkteams[simcur]) {
-		e = 2 - (tkteams[simcur] & 15);
-		simthen(curtnk->tr_reg[14] == strty[e]
-		    && curtnk->tr_reg[13] == strtx[e]);
+	if (simcpu.tkteams[simcur]) {
+		e = 2 - (simcpu.tkteams[simcur] & 15);
+		simthen(curtnk->tr_reg[14] == simcpu.strty[e]
+		    && curtnk->tr_reg[13] == simcpu.strtx[e]);
 	} else
 		simthen(0);
 }
@@ -198,10 +198,10 @@ VOID obsally()
 {
 	WORD	n;
 
-	if (tkteams[simcur]) {
-		n = (tkteams[simcur] & 15) - 1;
-		simthen(curtnk->tr_reg[14] == strty[n]
-			&& curtnk->tr_reg[13] == strtx[n]);
+	if (simcpu.tkteams[simcur]) {
+		n = (simcpu.tkteams[simcur] & 15) - 1;
+		simthen(curtnk->tr_reg[14] == simcpu.strty[n]
+			&& curtnk->tr_reg[13] == simcpu.strtx[n]);
 	} else
 		simthen(0);
 }

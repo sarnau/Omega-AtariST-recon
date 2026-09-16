@@ -1,19 +1,35 @@
 /*
  * COMMONS.H - what commons.c defines for the other modules.
  *
- * Two of the commons carry a second name, which C cannot define: simcpu is
- * the 272-byte simulation image that starts at numtank, and simstat the
- * 48-byte status record that starts at stalltm.  And simkey and simflip, one
- * byte each at 0x392b8, are the two bytes of simkeyfl, since commons.c rounds
- * a lone BYTE to a word.  All four are macros below.
+ * Two of the commons are records: simcpu, the simulation image, and simstat,
+ * the simulation status (status.h).
  */
 #ifndef COMMONS_H
 #define COMMONS_H
 
 #include "dialog.h"
 #include "sound.h"
+#include "status.h"
 #include "tile.h"
 #include "tnkrec.h"
+
+/*
+ * The simulation image, 272 bytes at 0x38f90: rdsim.c reads it and wrtsim.c
+ * writes it whole, and a battle file carries it.  The roster, the teams and
+ * the battle field are its fields.
+ */
+struct simcpu {
+	BYTE	numtank;		/* +0   entries in tkteams */
+	BYTE	sc_pad1;
+	BYTE	numbatl;		/* +2   battles fought so far */
+	BYTE	sc_pad3;
+	BYTE	tanknam[15][9];		/* +4   the roster; [0] is the primary */
+	BYTE	tkteams[15];		/* +139 team and place, a nibble each */
+	BYTE	fldname[9];		/* +154 "SMALL"/"HOUSTON"/"AUSTIN" */
+	BYTE	strty[2];		/* +163 the two teams' start rows */
+	BYTE	strtx[2];		/* +165 their start columns */
+	BYTE	tkranks[15][7];		/* +167 times finished in each place */
+};
 
 EXTERN BYTE simname[];			/* 0x38eb2 -- the name the selector filled in */
 EXTERN BYTE lastval[];			/* 0x38f04 -- the value last drawn per item */
@@ -32,14 +48,7 @@ EXTERN BYTE butthen;			/* 0x38f88 -- a THEN operand is waiting */
 EXTERN BYTE ismono;			/* 0x38f8a -- high-resolution monochrome screen */
 EXTERN BYTE edcmd;			/* 0x38f8c -- the edit command code */
 EXTERN WORD prtkind;			/* 0x38f8e -- which report is being printed */
-EXTERN BYTE numtank;			/* 0x38f90 -- entries in tkteams -- simcpu[0] */
-EXTERN BYTE numbatl;			/* 0x38f92 -- battles fought so far */
-EXTERN BYTE tanknam[][9];		/* 0x38f94 -- the roster; [0] is the primary */
-EXTERN BYTE tkteams[];			/* 0x3901b -- team and place, a nibble each */
-EXTERN BYTE fldname[];			/* 0x3902a -- "SMALL"/"HOUSTON"/"AUSTIN" */
-EXTERN BYTE strty[];			/* 0x39033 -- the two teams' start rows */
-EXTERN BYTE strtx[];			/* 0x39035 -- the teams' start columns */
-EXTERN BYTE tkranks[][7];		/* 0x39037 -- times finished in each place */
+EXTERN struct simcpu simcpu;		/* 0x38f90 -- the simulation image */
 EXTERN LONG idleptr;			/* 0x390a0 */
 EXTERN BYTE *symtab;			/* 0x390a4 -- the tested tank's symbol table */
 EXTERN BYTE *butdata;			/* 0x390aa -- the BUTTONS.DAT image */
@@ -84,14 +93,7 @@ EXTERN BYTE titlbuf[];			/* 0x39282 -- the title the editor draws */
 EXTERN BYTE *synptr;			/* 0x392a2 -- current run of syntax bytes */
 EXTERN BYTE iscolor;			/* 0x392a6 -- low-resolution 4-plane colour screen */
 EXTERN WORD cliprgt;			/* 0x392a8 */
-EXTERN WORD stalltm;			/* 0x392aa -- passes since anything happened */
-EXTERN WORD tmlive[];			/* 0x392ac -- live tanks per side */
-EXTERN WORD numlive;			/* 0x392b2 -- live tanks in all */
-EXTERN WORD delrow;			/* 0x392b4 -- how far the view has to scroll */
-EXTERN WORD delcol;			/* 0x392b6 */
-EXTERN BYTE simkeyfl[];		/* 0x392b8 -- simkey, simflip */
-EXTERN BYTE posrow[];			/* 0x392ba -- chosen starting row */
-EXTERN BYTE poscol[];			/* 0x392ca */
+EXTERN struct sstat simstat;		/* 0x392aa -- the simulation status */
 EXTERN BYTE numlbl;			/* 0x392da -- labels in the table */
 EXTERN LONG toffset[][97];		/* 0x392dc -- tlib.c's */
 EXTERN WORD omapy;			/* 0x39efc -- write-only shadow of mapy */
@@ -104,12 +106,5 @@ EXTERN BYTE uidfile[];			/* 0x3af84 -- the .UID path */
 EXTERN LONG scralt;			/* 0x3afd4 -- the other page */
 EXTERN BYTE butbuf[];			/* 0x3afd8 -- the label ButGetWd returns */
 EXTERN BYTE *pcbase;			/* 0x3afec */
-
-#define simcpu	((BYTE *) &numtank)	/* 0x38f90 -- the simulation image */
-#define SIMCPUSZ 272			/* its size; (UWORD) SIMCPUSZ is what sizeof gave */
-#define simstat	((BYTE *) &stalltm)	/* 0x392aa -- the status record, */
-#define SIMSTSZ	48			/* struct sstat in status.h */
-#define simkey	simkeyfl[0]		/* 0x392b8 */
-#define simflip	simkeyfl[1]		/* 0x392b9 -- odd pass, only the quick run */
 
 #endif

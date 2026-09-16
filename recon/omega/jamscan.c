@@ -75,7 +75,7 @@ VOID jamscan()
 
 	usefuel();
 	if (curtnk->tr_spcl[5]) {
-		for (i = 0; i < numtank; i++)
+		for (i = 0; i < simcpu.numtank; i++)
 			if ((INVGet(i, 59) & 15) == simcur)
 				INVSet(i, 59, 0);
 		curtnk->tr_reg[59] = 0;

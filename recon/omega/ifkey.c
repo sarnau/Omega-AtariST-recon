@@ -7,7 +7,7 @@
 
 VOID keypres()
 {
-	simthen(simkey);
+	simthen(simstat.simkey);
 }
 
 VOID keyeq()
@@ -15,8 +15,8 @@ VOID keyeq()
 	BYTE	c;
 
 	c = *simpc++ & 127;
-	if (toupper(simkey) == toupper(c)) {
-		simkey = 0;
+	if (toupper(simstat.simkey) == toupper(c)) {
+		simstat.simkey = 0;
 		simthen((BYTE) -1);
 	} else
 		simthen(0);

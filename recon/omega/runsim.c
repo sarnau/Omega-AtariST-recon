@@ -98,7 +98,7 @@ WORD scr, mode;
 		simrun = (BYTE) -1;
 		simstep = 0;
 		varpage = 1;
-	} else if (scr == 14 && posrow[0] < 64)
+	} else if (scr == 14 && simstat.posrow[0] < 64)
 		rstbatl();
 	do {
 		memset(lastval, 18, 127);

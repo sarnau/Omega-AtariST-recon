@@ -85,7 +85,7 @@ WORD	col;
 	    !curtnk->tr_reg[18] || curtnk->tr_reg[60]) {
 		return;
 	}
-	stalltm = 0;
+	simstat.stalltm = 0;
 	switch (curtnk->tr_part[3]) {
 	case 1:
 	case 2:

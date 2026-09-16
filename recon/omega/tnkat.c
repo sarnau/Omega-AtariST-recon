@@ -71,7 +71,7 @@ WORD	x;
 {
 	WORD	i;
 
-	for (i = 0; i < numtank; i++) {
+	for (i = 0; i < simcpu.numtank; i++) {
 		if (INVGet(i, 23) != y)
 			continue;
 		if (INVGet(i, 22) != x)

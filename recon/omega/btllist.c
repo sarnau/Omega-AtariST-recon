@@ -51,8 +51,8 @@ VOID drwlist()
 	WORD	i;
 
 	fillrec(8069, 8086, 8094, 8150, 1);
-	for (i = lsttop; i < min(lsttop + 5, numtank); i++)
-		ctrtext(8069 + (i - lsttop) * 5, 8086, 68, 16, tanknam[i]);
+	for (i = lsttop; i < min(lsttop + 5, simcpu.numtank); i++)
+		ctrtext(8069 + (i - lsttop) * 5, 8086, 68, 16, simcpu.tanknam[i]);
 	if (curtank >= lsttop && curtank < lsttop + 5)
 		hilite(8069 + (curtank - lsttop) * 5, 8090, 56);
 }
@@ -91,7 +91,7 @@ WORD c;
 		lsttop = oldtop;
 		DLItem(12, 32, top);
 		t = lsttop + (row - 8069 - 1) / 5;
-		if (t != curtank && t < numtank)
+		if (t != curtank && t < simcpu.numtank)
 			picktank(t);
 	} while (!mouclik(&r, &c));
 }
@@ -107,7 +107,7 @@ WORD delta;
 		top += delta;
 	else if (abs(delta) == 2)
 		top += 5 * (delta / abs(delta));
-	top = min(top, numtank - 5);
+	top = min(top, simcpu.numtank - 5);
 	top = max(top, 0);
 	lsttop = top;
 	if (lsttop != prevtop)
@@ -164,13 +164,13 @@ VOID btlmenu()
 		switch (key) {
 		case 1:
 			if (saveqry()) {
-				for (i = 0; i < numtank; i++) {
-					posrow[i] = INVGet(i, 23);
-					poscol[i] = INVGet(i, 22);
+				for (i = 0; i < simcpu.numtank; i++) {
+					simstat.posrow[i] = INVGet(i, 23);
+					simstat.poscol[i] = INVGet(i, 22);
 				}
 			} else {
 				for (i = 0; i < 15; i++)
-					posrow[i] = 127;
+					simstat.posrow[i] = 127;
 			}
 			nxtscr = 13;
 			break;

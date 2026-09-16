@@ -143,7 +143,7 @@ WORD n;
 	dlgadd(8, dlgnul, 20, 8, tnkinfo, 0);
 	dlgadd(7, pedkey, 0);
 	posgrid((BYTE) -1, posdir);
-	dlgadd(8, tmlist, 40, 8074, 8153, 42, 11, 36, max(numtank - 5 + 1, 0),
+	dlgadd(8, tmlist, 40, 8074, 8153, 42, 11, 36, max(simcpu.numtank - 5 + 1, 0),
 	       35, &lsttop, 34, lstscrl,
 	       5, 8069, 8086, 25, 68, 34, tnkclik, 0);
 	btlopts();
@@ -205,8 +205,8 @@ WORD key;
 			t = idx;
 		if (t < 0)
 			t = 0;
-		else if (t >= numtank)
-			t = numtank - 1;
+		else if (t >= simcpu.numtank)
+			t = simcpu.numtank - 1;
 		done = -1;
 		if (t != curtank) {
 			oldtop = lsttop;
@@ -226,7 +226,7 @@ WORD key;
 VOID posinfo()
 {
 	fillrec(8013, 8086, 8029, 8154, 1);
-	ctrtext(8014, 8086, 68, 16, tanknam[curtank]);
+	ctrtext(8014, 8086, 68, 16, simcpu.tanknam[curtank]);
 	prntat(8020, 8088, 16, "X,Y: %2d,%2d", INVGet(curtank, 22), INVGet(curtank, 23));
 	prntat(8024, 8088, 16, "Dir: %d\036", INVGet(curtank, 19) * 45 % 360);
 }

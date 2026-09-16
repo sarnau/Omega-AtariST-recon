@@ -36,20 +36,20 @@
 VOID setkey(c)
 WORD c;
 {
-	simkey = c;
+	simstat.simkey = c;
 }
 
 VOID picktnk(n)
 WORD n;
 {
-	if (n >= 0 && n < numtank) {
+	if (n >= 0 && n < simcpu.numtank) {
 		seltank(n, (BYTE) -1);
-		delrow = delcol = 0;
+		simstat.delrow = simstat.delcol = 0;
 	}
 }
 
 BOOLEAN simover()
 {
-	return (numlive <= 1 || stalltm >= 5120
-		|| (tmlive[0] <= 0 && (tmlive[1] <= 0 || tmlive[2] <= 0)));
+	return (simstat.numlive <= 1 || simstat.stalltm >= 5120
+		|| (simstat.tmlive[0] <= 0 && (simstat.tmlive[1] <= 0 || simstat.tmlive[2] <= 0)));
 }

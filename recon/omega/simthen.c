@@ -230,11 +230,11 @@ VOID alyact()
 	WORD	i;
 
 	n = opval();
-	team = tkteams[simcur] & 15;
+	team = simcpu.tkteams[simcur] & 15;
 	if (n != 0 || n < 8 || team)
-		for (i = 0; i < numtank; i++)
-			if ((tkteams[i] & 15) == (team & 15)
-			    && (tkteams[i] >> 4) == n
+		for (i = 0; i < simcpu.numtank; i++)
+			if ((simcpu.tkteams[i] & 15) == (team & 15)
+			    && (simcpu.tkteams[i] >> 4) == n
 			    && !INVGet(i, 61))
 				branch();
 	simpc += 2;
@@ -251,11 +251,11 @@ VOID alyinac()
 	WORD	i;
 
 	n = opval();
-	team = tkteams[simcur] & 15;
+	team = simcpu.tkteams[simcur] & 15;
 	if (n != 0 || n < 8 || team)
-		for (i = 0; i < numtank; i++)
-			if ((tkteams[i] & 15) == (team & 15)
-			    && (tkteams[i] >> 4) == n
+		for (i = 0; i < simcpu.numtank; i++)
+			if ((simcpu.tkteams[i] & 15) == (team & 15)
+			    && (simcpu.tkteams[i] >> 4) == n
 			    && INVGet(i, 61))
 				branch();
 	simpc += 2;
@@ -430,7 +430,7 @@ VOID notscan()
 		found = 0;
 	else {
 		found = -1;
-		for (i = 0; i < numtank; i++)
+		for (i = 0; i < simcpu.numtank; i++)
 			if ((lock = INVGet(i, 59)) && (lock & 15) == simcur) {
 				found = 0;
 				break;

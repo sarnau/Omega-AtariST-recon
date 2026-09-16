@@ -25,11 +25,11 @@ VOID loadsim()
 	WORD i;
 
 	if (!fileact(2, simname, 0, rdsim, (BYTE)-1))
-		memset(simcpu, SIMCPUSZ, 0);
+		memset(&simcpu, sizeof(simcpu), 0);
 	else {
 		i = 0;
-		while (i < numtank) {
-			tkteams[i] &= 15;
+		while (i < simcpu.numtank) {
+			simcpu.tkteams[i] &= 15;
 			i++;
 		}
 	}

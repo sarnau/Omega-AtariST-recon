@@ -489,7 +489,7 @@ $(GRP1): ASFLAGS := -j -k -q -r $(AS_M)
 $(BUILD)/wrtsim.o $(BUILD)/gtclear.o $(BUILD)/cpyswap.o $(BUILD)/savesim.o: S := -s
 $(BUILD)/wrtsim.o $(BUILD)/gtclear.o $(BUILD)/cpyswap.o $(BUILD)/savesim.o: \
 	CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
-$(BUILD)/savesim.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -U
+$(BUILD)/savesim.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -U -@memofs
 $(BUILD)/wrtsim.o $(BUILD)/gtclear.o $(BUILD)/cpyswap.o $(BUILD)/savesim.o: OPTR := -r
 $(BUILD)/wrtsim.o $(BUILD)/gtclear.o $(BUILD)/cpyswap.o $(BUILD)/savesim.o: OPTX := -x -a
 $(BUILD)/wrtsim.o $(BUILD)/gtclear.o $(BUILD)/cpyswap.o $(BUILD)/savesim.o: \
@@ -908,7 +908,7 @@ $(BUILD)/splanim.o: OPTX := -x -a
 $(BUILD)/splanim.o: ASFLAGS := -j -k -q -r $(AS_M)
 
 $(BUILD)/cntteam.o: S := -s
-$(BUILD)/cntteam.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+$(BUILD)/cntteam.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@memofs
 $(BUILD)/cntteam.o: OPTR := -r
 $(BUILD)/cntteam.o: OPTX := -x -a
 $(BUILD)/cntteam.o: ASFLAGS := -j -k -q -r $(AS_M)
@@ -923,7 +923,7 @@ $(BUILD)/selupd.o: ASFLAGS := -j -k -q -r $(AS_M)
 # break at 0x26bc4 only stays word if the shortening pass runs once.
 $(BUILD)/tnkbutn.o: S := -s
 $(BUILD)/tnkbutn.o: CP := -Z
-$(BUILD)/tnkbutn.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -J -Q -@cmpidx
+$(BUILD)/tnkbutn.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -J -Q -@cmpidx -@memofs
 $(BUILD)/tnkbutn.o: OPTR := -r
 $(BUILD)/tnkbutn.o: OPTX := -x -a
 $(BUILD)/tnkbutn.o: ASFLAGS := -j -k -q
@@ -970,7 +970,7 @@ $(BUILD)/simset.o: ASFLAGS := -j -k -q -r $(AS_M)
 # -@idxstore reaches the compound assignment tkteams[i] &= 15.  Without it
 # stock c168 emits a move.w into an address register, which as68 rejects.
 $(BUILD)/loadsim.o: S := -s
-$(BUILD)/loadsim.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -@idxstore
+$(BUILD)/loadsim.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -@idxstore -@memofs
 $(BUILD)/loadsim.o: OPTR := -r
 $(BUILD)/loadsim.o: OPTX := -x -a
 $(BUILD)/loadsim.o: ASFLAGS := -j -k -q -r $(AS_M)
@@ -980,7 +980,7 @@ $(BUILD)/loadsim.o: ASFLAGS := -j -k -q -r $(AS_M)
 # showed ct_bopaddr's -q requirement was wrong -- the two rules are
 # mutually exclusive inside one file.
 $(BUILD)/simdraw.o: S := -s
-$(BUILD)/simdraw.o: CG := -p -v -i -b -k -y -z -h -C -B -E -F -G -H -S -O -R -I -9
+$(BUILD)/simdraw.o: CG := -p -v -i -b -k -y -z -h -C -B -E -F -G -H -S -O -R -I -9 -@memofs
 $(BUILD)/simdraw.o: OPTR := -r
 $(BUILD)/simdraw.o: OPTX := -x -a
 $(BUILD)/simdraw.o: ASFLAGS := -j -k -q -r $(AS_M)
@@ -1031,7 +1031,7 @@ $(BUILD)/lsttitl.o: ASFLAGS := -j -k -q -r $(AS_M)
 # The module the EXLR in ctrelzc exists for: btlname[0] != 0L widens the
 # left operand to the comparison's width.
 $(BUILD)/fixmenu.o: S := -s
-$(BUILD)/fixmenu.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -K
+$(BUILD)/fixmenu.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -K -@memofs
 $(BUILD)/fixmenu.o: OPTR := -r
 $(BUILD)/fixmenu.o: OPTX := -x -a
 $(BUILD)/fixmenu.o: ASFLAGS := -j -k -q -r $(AS_M)
@@ -1332,6 +1332,7 @@ $(BUILD)/ctrtext.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R 
 # folding it into -@right regressed fldocc from 0 to 8 mismatches.
 $(GRP14): S := -s
 $(GRP14): CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+$(BUILD)/drwstrt.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@memofs
 $(GRP14): OPTR := -r
 $(GRP14): OPTX := -x -a
 $(GRP14): ASFLAGS := -j -k -q -r $(AS_M) -g
@@ -1374,14 +1375,14 @@ $(BUILD)/explode.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R 
 # pattern occurs exactly once in the image, at this site; both rival shapes
 # occur zero times.
 $(BUILD)/fldrnd.o:  CP := -c
-$(BUILD)/fldrnd.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -U -@right -@bconst -@asgext -1 -@asgcc
+$(BUILD)/fldrnd.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -U -@right -@bconst -@asgext -1 -@asgcc -@memofs
 
 # -@relcidx: a byte-against-byte compare whose right operand is an indexed
 # element folds the subscript into the address.  -@usizeof with c068 -S types
 # sizeof unsigned, which is what makes `i < sizeof(t)' branch bcc where
 # `i < 2' compares in place -- three sites in the image, two of them here.
 $(BUILD)/fldok.o:   CP := -c -S
-$(BUILD)/fldok.o:   CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@idx2d -@idx2dld -@right -@idxreg -@relcidx -@usizeof -1
+$(BUILD)/fldok.o:   CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@idx2d -@idx2dld -@right -@idxreg -@relcidx -@usizeof -1 -@memofs
 
 # -@addk: an add of a constant is emitted as written.  add.w #0,Dn stands at
 # four sites and add.w #-1..-8,Dn at one; the rows this drops render x + 0 as
@@ -1528,7 +1529,7 @@ $(BUILD)/ifobstr.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 # inert: with -@relnr passed only by fldstep.o, all 232 committed modules build
 # unchanged, and a forced -@relnr over everything moves five modules that do not
 # pass it.
-$(BUILD)/ifobj.o:   CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@leaidx -@notcc -@idxreg -@relnr
+$(BUILD)/ifobj.o:   CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@leaidx -@notcc -@idxreg -@relnr -@memofs
 
 # Opcode slots 65, 100, 68, 101, 47, 43, 69, 16, 75, 42.  Two agents built the two
 # halves of this range independently and the concatenation is byte-identical at
@@ -1561,7 +1562,7 @@ $(BUILD)/ifobj.o:   CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 # the load across the call.  Computed side first.
 $(BUILD)/simthen.o: CP := -c
 $(BUILD)/simthen.o: ASFLAGS := -j -q -r $(AS_M) -g
-$(BUILD)/simthen.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@idxreg -@leaidx -@memarra -@notcc
+$(BUILD)/simthen.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@idxreg -@leaidx -@memarra -@notcc -@memofs
 
 # Opcode slots 30, 90, 53, 89 -- three of the seven FIRE forms and GET DISTANCE
 # TO <x> <y>.  All seven FIRE opcodes are leaves over one shared routine at
@@ -1744,7 +1745,7 @@ $(BUILD)/mnuproc.o: ASFLAGS := -j -k -q -r $(AS_M) -g -x
 # lstdraw.c 0x26164: the roster screen's three tank lists.  New c168
 # -@rightsa: `(lx >> 2) + lists[t].l_top' loads the static array's element
 # before the shift.  Concatenates cleanly with teamsel.c (weak evidence).
-$(BUILD)/lstdraw.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@idxreg -@right -@bopidx -@rightnr -@fold1 -@relvh -@eqopadr -@idxstore -Q -M -@rightsa
+$(BUILD)/lstdraw.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@idxreg -@right -@bopidx -@rightnr -@fold1 -@relvh -@eqopadr -@idxstore -Q -M -@rightsa -9
 $(BUILD)/lstdraw.o: ASFLAGS := -j -k -q -r $(AS_M) -g -c
 
 # pfindtok.c 0x2d37e, wrtsym.c 0x2d88a, btxtext.c 0x2dd10: the parser's
@@ -1761,7 +1762,7 @@ $(BUILD)/btxtext.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S 
 $(BUILD)/seltank.o $(BUILD)/fldbar.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
 $(BUILD)/fldbar.o:  ASFLAGS := -j -k -q -r $(AS_M) -g -c
 $(BUILD)/fldbutn.o: ASFLAGS := -j -k -q -r $(AS_M) -g -c
-$(BUILD)/fldbutn.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -M -K -Q
+$(BUILD)/fldbutn.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -M -K -Q -@memofs
 $(BUILD)/simmenu.o: CP := -j -Z
 $(BUILD)/simmenu.o: ASFLAGS := -j -k -q -r $(AS_M) -g -c -x
 $(BUILD)/simmenu.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W
@@ -1843,7 +1844,7 @@ $(BUILD)/statdrw.o: CG := $(S) -p -v -i -b -k -y -z -h -C -B -E -F -G -H -S -O -
 # Three new flags: -@asgltoi, -@memvadd (a codegen wrong-code fix, gated) and
 # -@bopidxl.
 $(BUILD)/rstbatl.o: CP := -c -S
-$(BUILD)/rstbatl.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -K -U -@idx2d -@usizeof -@idxfree -@memval -@bopindl -@submem -@asgltoi -@memvadd -@bopidxl -W -Q -9
+$(BUILD)/rstbatl.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -K -U -@idx2d -@usizeof -@idxfree -@memval -@bopindl -@submem -@asgltoi -@memvadd -@bopidxl -W -Q -9 -@memofs
 
 # ptokstr.c 0x6a68: the AI parser's operand helpers.  Concatenates byte-identically
 # with plabref.c, literals in order: most likely one file with it.  Four new
@@ -1883,7 +1884,7 @@ $(BUILD)/pline.o:   CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -F -G -H -S -O -
 # (poskeys, posmnam) sits before btlscr's strings and its strings after them,
 # which only one file can produce.  -c -S are posedit's.
 $(BUILD)/btlscr.o:  CP := -G -c -S
-$(BUILD)/btlscr.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -@bconst
+$(BUILD)/btlscr.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -@bconst -@memofs
 
 
 # btllist.c 0x8786: the battle setup screen's tank list, option menu and menu
@@ -1891,7 +1892,7 @@ $(BUILD)/btlscr.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 # operand widens after the computed right side) and -@muldivr (k * (x / f())).
 $(BUILD)/btllist.o: CP := -j
 $(BUILD)/btllist.o: ASFLAGS := -j -k -q -r $(AS_M) -g -x -c
-$(BUILD)/btllist.o: CG := $(S) -p -v -i -b -k -y -z -h -C -B -E -F -G -H -S -O -R -I -@idxstore -@idxchar -Q -K -W -X -@reldefer -@muldivr
+$(BUILD)/btllist.o: CG := $(S) -p -v -i -b -k -y -z -h -C -B -E -F -G -H -S -O -R -I -@idxstore -@idxchar -Q -K -W -X -@reldefer -@muldivr -@memofs
 
 # dsgscr.c 0x8c82: the Design Control Module screen and the Undo menu label.
 $(BUILD)/dsgscr.o:  CP := -Z -G
@@ -2264,7 +2265,7 @@ $(BUILD)/tblit.o:   CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 # NEW FLAGS -@cvtcc and -@scrword (0 committed objects change with either forced on).
 $(BUILD)/posset.o:  CP := -c -S -j -G
 $(BUILD)/posset.o:  ASFLAGS := -j -k -q -r $(AS_M) -g -x
-$(BUILD)/posset.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -P -@idxreg -@relcidx -@right -@idxstore -@usizeof -@idx2d -@cvtcc -@scrword
+$(BUILD)/posset.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -P -@idxreg -@relcidx -@right -@idxstore -@usizeof -@idx2d -@cvtcc -@scrword -@memofs
 
 # The interpreter's operand core: opval fetches a value operand (bit 7 means a
 # register), opset stores clamped to 0..100, oplab fetches a two-byte label and
@@ -2314,7 +2315,7 @@ $(BUILD)/usefuel.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 # before the member-array lea; a wider first gate broke branch.c, so it is
 # narrowed to a plain load on the right.  Forced on: 0 of 302 objects change.
 $(BUILD)/doscan.o:  ASFLAGS := -j -k -q -r $(AS_M) -g -c
-$(BUILD)/doscan.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@leaidx -@memarra -@idx2d -@idxchar -K -M -@idxreg -@adrmem -@rightma
+$(BUILD)/doscan.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@leaidx -@memarra -@idx2d -@idxchar -K -M -@idxreg -@adrmem -@rightma -@memofs
 
 $(BUILD)/dofire.o:  ASFLAGS := -j -k -q -r $(AS_M) -g -c
 $(BUILD)/dofire.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@leaidx -@idx2d -K -@relext
@@ -2371,7 +2372,7 @@ $(BUILD)/ifscan.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 # the original really did index the wrong variable -- which means dist < best can
 # never fire after the first pass and the opcode locks the first live enemy in
 # roster order while reporting a range belonging to somebody else.
-$(BUILD)/launscn.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@leaidx -@memarra -@idxreg -P -@scrind
+$(BUILD)/launscn.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@leaidx -@memarra -@idxreg -P -@scrind -@memofs
 
 # Opcode slot 24.  It corrects scnlock.c's account of this opcode from the other
 # end: usefuel() runs FIRST, before any gate, and there are three gates not one --
@@ -2499,7 +2500,7 @@ $(BUILD)/clrdest.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R 
 # indexed LOAD compiles correctly with no flag; only the store needs it.
 # -@bopvh is abs(f() - g()): the original evaluates the LEFT call first and
 # parks it as a long, where the kit evaluates the right one and pushes a word.
-$(BUILD)/tnkdist.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@bopvh -@idxstore
+$(BUILD)/tnkdist.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@bopvh -@idxstore -@memofs
 
 # Three CommLink opcodes as one file: SWITCH OFF (0x3D, 0x1b366), SWITCH ON
 # (0x57, 0x1b38c) and TRANSMIT CODE (0x56, 0x1b3b4).  All three are optab leaves
@@ -2513,7 +2514,7 @@ $(BUILD)/tnkdist.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R 
 # -@idxreg is not optional: the second tkteams[simcur] targets d1, the indexed
 # form is costed two data registers, and c168 emits an address register as both
 # base and index -- which as68 rejects.
-$(BUILD)/comlink.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@idxreg -@leaidx -@memarra
+$(BUILD)/comlink.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@idxreg -@leaidx -@memarra -@memofs
 
 # -U, not a new flag: tmlive[tkteams[simcur] & 15]-- does not assemble under the
 # base set at all -- the address goes to an address register and the scaled index
@@ -2522,7 +2523,7 @@ $(BUILD)/comlink.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R 
 # side; -@idxstore assembles but folds the subscript in, which is not the shape
 # at 0x1b898 or 0x18694.  -U gives it exactly, and -@memarra then restores the
 # lea for curtnk->tr_reg[61] = -1 that -U alone turns into add-and-move.
-$(BUILD)/simkill.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -U -@leaidx -@memarra -W
+$(BUILD)/simkill.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -U -@leaidx -@memarra -W -@memofs
 
 # The opcode handlers' names come out of BUTTONS.DAT, not from coinage.  That
 # file spells each editor statement as a run of cmdtab indices followed by 0xFC
@@ -2602,7 +2603,7 @@ $(BUILD)/msinput.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R 
 # battle dispatcher around 0x5000..0x5a30 -- none of the neighbours calls them,
 # so they are not anyone's private helper.  simturn 0x392aa is simstat[0] under
 # a second name, which the word read at 0x1c766 forces; see namecheck's ALIAS.
-$(BUILD)/simctl.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W
+$(BUILD)/simctl.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -@memofs
 
 # -@idxadd is extended here to the scaled-index case.  As shipped it only
 # declined the indexed form and left the whole INDR to the ordinary path,
@@ -2610,7 +2611,7 @@ $(BUILD)/simctl.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -
 # leas over and emits ext.l on an address register -- as68 rejects that, so the
 # module could not be assembled at all.  Keeping the add gives the shape the
 # image has at 0x1c7f4 and 0x18694.
-$(BUILD)/endbatl.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@idx2d -@idxadd
+$(BUILD)/endbatl.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@idx2d -@idxadd -@memofs
 
 # as68 -c, the THIRD member of the branch-freeze family after -D (a label a .dc
 # expression measured) and -x (a label a jmp names): a forward branch spanning a
@@ -2629,7 +2630,7 @@ $(BUILD)/simval.o:  ASFLAGS := -j -k -q -r $(AS_M) -g -c
 # default.  -c explains all five: each spans a case label, and the two the
 # original DOES shorten span none.  -@argofs: strcpy(tanknam[1], ...) pushes
 # pea _tanknam+9, the +9 folded although -p keeps it apart elsewhere.
-$(BUILD)/neweval.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@bconst -@argofs
+$(BUILD)/neweval.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@bconst -@argofs -@memofs
 $(BUILD)/neweval.o: ASFLAGS := -j -k -q -r $(AS_M) -g -c
 
 # -@idxthru: t[i] = u[j] with a static t is SU_EASY on both sides, so ctasg20v
@@ -2824,10 +2825,10 @@ $(BUILD)/rdtnk.o:   CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R 
 # subscript the same address register it built the base in and emits ext.l on
 # it.  as68 rejects that outright, so no committed module can have hidden the
 # shape.  The two -@idxstore rows are the ones fe_eqop already carried.
-$(BUILD)/simid.o:   CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -V -Y -@idxstore -@idxchar
+$(BUILD)/simid.o:   CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -V -Y -@idxstore -@idxchar -@memofs
 
 $(BUILD)/simstrt.o: CP := -c
-$(BUILD)/simstrt.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -1 -Q -M -P
+$(BUILD)/simstrt.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -1 -Q -M -P -@memofs
 
 $(BUILD)/opensim.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -Q
 
@@ -2852,7 +2853,7 @@ $(BUILD)/rdbatl.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R 
 # displacement is 126 until four branches ahead of it shrink, and 124 after.
 # Origin's as68 made one pass, so the branch stayed word.  This is the same
 # mechanism that leaves tnkbutn's bra at 0x26bc4 word at displacement 120.
-$(BUILD)/resume.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -1 -Q
+$(BUILD)/resume.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -1 -Q -@memofs
 $(BUILD)/resume.o:  ASFLAGS := -j -k -q $(AS_M) -g
 
 $(GRP19): S := -s
@@ -2868,7 +2869,7 @@ $(BUILD)/promo.o:  ASFLAGS := -j -k -q -r $(AS_M) -g -D
 # enables the both-hard row, which displaces -@bopvh's rows and miscompiles.
 # -@adrnr is ct_bopaddr's body with a hard right operand; the shape occurs at
 # three sites in the image and only one follows a call.
-$(BUILD)/prnsim.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -V -K -Y -X -@relvh -@bopvh -@idx2d -@bopnrv -@adrnr
+$(BUILD)/prnsim.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -V -K -Y -X -@relvh -@bopvh -@idx2d -@bopnrv -@adrnr -@memofs
 
 
 
@@ -2906,6 +2907,10 @@ $(BUILD)/lrem.o: $(OSRC)/lrem.s | toolchain
 	@mkdir -p $(BUILD)
 	@$(CC) $< $(BUILD)
 
+# The simulation image and status are records, simcpu and simstat (commons.h,
+# status.h).  Their users fold a member offset into the address, as the image
+# has it: c168 -@memofs, added for that to every such module that did not
+# match without it (lstdraw takes -9 instead).
 # commons.c: OMEGA.PRG's commons, 0x38eb2..0x3aff0, laid out explicitly with
 # c068 -G, -N for the names at odd addresses, and linked after every other
 # module.  bss only, no text.

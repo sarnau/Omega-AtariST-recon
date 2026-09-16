@@ -28,5 +28,5 @@
 BOOLEAN rdsim2(fh)
 WORD fh;
 {
-	return (Fread(fh, simcpu, SIMCPUSZ) == SIMCPUSZ);
+	return (Fread(fh, &simcpu, sizeof(simcpu)) == sizeof(simcpu));
 }

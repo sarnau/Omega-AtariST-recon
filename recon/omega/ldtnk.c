@@ -146,7 +146,7 @@ WORD fh;
 	len = (hdr[16] & 255) + ((hdr[17] & 255) << 8) - 128;
 	if ((hdr[19] & 255) != 1) {
 		msgwait("Wrong version of", "tank file. On file",
-			tanknam[tnkfnd], "Any stroke to cancel.");
+			simcpu.tanknam[tnkfnd], "Any stroke to cancel.");
 		return (FALSE);
 	}
 	(&tnkptr[1])[tnkfnd] = (struct tnkrec *) ((BYTE *) tk + 170L - 2L + len);
@@ -166,7 +166,7 @@ WORD fh;
 		cksum += *p++ & 255;
 	cksum &= 255;
 	if (cksum)
-		msgwait("Bad checksum on", tanknam[tnkfnd], 0L,
+		msgwait("Bad checksum on", simcpu.tanknam[tnkfnd], 0L,
 			"Any stroke to cancel.");
 	return (cksum == 0);
 }

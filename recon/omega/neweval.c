@@ -20,55 +20,55 @@ BYTE neweval()
 		return (FALSE);
 	strcpy(simname, name);
 	prtkind = 5;
-	numtank = 2;
+	simcpu.numtank = 2;
 	getname(simname, name);
-	strcpy(tanknam[0], name);
+	strcpy(simcpu.tanknam[0], name);
 	switch (usrrec.ur_clr) {
 	case 1:
 	case 2:
-		strcpy(tanknam[1], "DINKY");
+		strcpy(simcpu.tanknam[1], "DINKY");
 		break;
 	case 3:
-		strcpy(tanknam[1], "BUSTER");
+		strcpy(simcpu.tanknam[1], "BUSTER");
 		break;
 	case 4:
-		strcpy(tanknam[1], "DUCKY");
+		strcpy(simcpu.tanknam[1], "DUCKY");
 		break;
 	case 5:
-		strcpy(tanknam[1], "INTREPID");
+		strcpy(simcpu.tanknam[1], "INTREPID");
 		break;
 	case 6:
-		strcpy(tanknam[1], "EIDOLON");
+		strcpy(simcpu.tanknam[1], "EIDOLON");
 		break;
 	case 7:
-		strcpy(tanknam[1], "PANDA");
+		strcpy(simcpu.tanknam[1], "PANDA");
 		break;
 	case 8:
-		strcpy(tanknam[1], "MIRAGE");
+		strcpy(simcpu.tanknam[1], "MIRAGE");
 		break;
 	case 9:
-		strcpy(tanknam[1], "OGRE");
+		strcpy(simcpu.tanknam[1], "OGRE");
 		break;
 	}
-	tkteams[0] = tkteams[1] = 0;
+	simcpu.tkteams[0] = simcpu.tkteams[1] = 0;
 	switch (usrrec.ur_clr) {
 	case 1:
-		strcpy(fldname, "SMALL");
+		strcpy(simcpu.fldname, "SMALL");
 		break;
 	case 2:
 	case 3:
 	case 4:
 	case 5:
 	case 7:
-		strcpy(fldname, "HOUSTON");
+		strcpy(simcpu.fldname, "HOUSTON");
 		break;
 	case 6:
 	case 8:
 	case 9:
-		strcpy(fldname, "AUSTIN");
+		strcpy(simcpu.fldname, "AUSTIN");
 		break;
 	}
-	strty[0] = strty[1] = strtx[0] = strtx[1] = 0;
+	simcpu.strty[0] = simcpu.strty[1] = simcpu.strtx[0] = simcpu.strtx[1] = 0;
 	if (!simstrt(0))
 		return (FALSE);
 	if (!crdok()) {

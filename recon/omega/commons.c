@@ -15,13 +15,15 @@
  * `comm _ldivr,4' among them.  No other module may define these names.
  *
  * c068 rounds a definition to a word, as it rounded every common, so a lone
- * BYTE takes two bytes here.  Eight names sit at odd addresses (cybpart,
- * cybpass, tkteams, strty, strtx, tkranks, simflip), which is what
- * -N is for: it leaves a char array its own size.  A name can only sit on
- * such an address as a symbol of its own -- a field of a record costs every
- * indexed use an adda.
- * simcpu and simstat, the second names of numtank and stalltm, and simkey
- * and simflip, the two bytes of simkeyfl, are commons.h's macros.
+ * BYTE takes two bytes here.  Two of the commons are records (commons.h):
+ * simcpu, the 272-byte simulation image, and simstat, the 48-byte status
+ * record (status.h).  Their users take the member offsets folded into the
+ * address, c168 -@memofs.
+ *
+ * The prototype design is four arrays, not a record: cybpart and cybpass sit
+ * at odd addresses, which is what -N is for -- it leaves a char array its own
+ * size.  As fields of a record, four modules' indexed uses (authscr, chasscr,
+ * dsnpick, dsnprnt) compile differently under the flags they already need.
  *
  * Bytes no module names: 0x390a8, 0x390b6, 0x390d2, 0x390de, 0x3922e and
  * 0x39274, two bytes each.  No object in the tree, C or assembly, refers to
@@ -55,15 +57,7 @@ BYTE ismono;				/* 0x38f8a */
 BYTE edcmd;				/* 0x38f8c */
 WORD prtkind;				/* 0x38f8e */
 
-/* the simulation image, simcpu: 272 bytes that rdsim.c reads whole */
-BYTE numtank;				/* 0x38f90 */
-BYTE numbatl;				/* 0x38f92 */
-BYTE tanknam[15][9];			/* 0x38f94 -- [0] the primary, [1..14] the others */
-BYTE tkteams[15];			/* 0x3901b */
-BYTE fldname[9];			/* 0x3902a */
-BYTE strty[2];				/* 0x39033 */
-BYTE strtx[2];				/* 0x39035 */
-BYTE tkranks[15][7];			/* 0x39037 */
+struct simcpu simcpu;			/* 0x38f90 -- the simulation image */
 
 LONG idleptr;				/* 0x390a0 */
 BYTE *symtab;				/* 0x390a4 */
@@ -117,15 +111,7 @@ BYTE *synptr;				/* 0x392a2 */
 BYTE iscolor;				/* 0x392a6 */
 WORD cliprgt;				/* 0x392a8 */
 
-/* the simulation status, simstat: struct sstat's 48 bytes */
-WORD stalltm;				/* 0x392aa */
-WORD tmlive[3];				/* 0x392ac */
-WORD numlive;				/* 0x392b2 */
-WORD delrow;				/* 0x392b4 */
-WORD delcol;				/* 0x392b6 */
-BYTE simkeyfl[2];			/* 0x392b8 -- simkey, simflip */
-BYTE posrow[16];			/* 0x392ba */
-BYTE poscol[16];			/* 0x392ca */
+struct sstat simstat;			/* 0x392aa -- the simulation status */
 
 BYTE numlbl;				/* 0x392da */
 LONG toffset[8][97];			/* 0x392dc */

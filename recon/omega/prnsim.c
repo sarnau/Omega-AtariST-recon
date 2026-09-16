@@ -114,20 +114,20 @@ VOID prnsim()
 	prnopen((BYTE) -1, fname);
 	prncovr();
 	prhead("S T A T U S");
-	prnt("%26 NUMBER OF TANKS:%6 %2d", numtank);
+	prnt("%26 NUMBER OF TANKS:%6 %2d", simcpu.numtank);
 	skip(1);
-	prnt("%24 NUMBER OF BATTLES:%4 %4d", numbatl & 255);
+	prnt("%24 NUMBER OF BATTLES:%4 %4d", simcpu.numbatl & 255);
 	skip(4);
 	ctrline("[ CUMULATIVE RANKINGS ]");
 	skip(2);
 	prnt("%10 TANK NAME%14 1%6 2%6 3%6 4%6 5%6 6%6 7");
 	skip(1);
-	for (i = 0; i < numtank; i++) {
+	for (i = 0; i < simcpu.numtank; i++) {
 		memset(line, 77, ' ');
-		sprintf(line + 10, "%s", tanknam[i]);
-		for (n = 0; n < min(7, numtank); n++) {
+		sprintf(line + 10, "%s", simcpu.tanknam[i]);
+		for (n = 0; n < min(7, simcpu.numtank); n++) {
 			line[strlen(line)] = ' ';
-			sprintf(line + 31 + n * 7, "%3d", tkranks[i][n] & 255);
+			sprintf(line + 31 + n * 7, "%3d", simcpu.tkranks[i][n] & 255);
 		}
 		prnt(line);
 	}
@@ -139,20 +139,20 @@ VOID prnsim()
 	do {
 		t1 = t2 = -1;
 		n++;
-		for (i = 0; i < numtank; i++) {
-			if ((tkteams[i] & 15) == 1 && (tkteams[i] >> 4) == n)
+		for (i = 0; i < simcpu.numtank; i++) {
+			if ((simcpu.tkteams[i] & 15) == 1 && (simcpu.tkteams[i] >> 4) == n)
 				t1 = i;
-			if ((tkteams[i] & 15) == 2 && (tkteams[i] >> 4) == n)
+			if ((simcpu.tkteams[i] & 15) == 2 && (simcpu.tkteams[i] >> 4) == n)
 				t2 = i;
 		}
 		if (t1 < 0)
 			p1 = n == 1 ? "<NONE>" : "";
 		else
-			p1 = tanknam[t1];
+			p1 = simcpu.tanknam[t1];
 		if (t2 < 0)
 			p2 = n == 1 ? "<NONE>" : "";
 		else
-			p2 = tanknam[t2];
+			p2 = simcpu.tanknam[t2];
 		prnt("%( %)%s%( %)%s", 30 - (strlen(p1) >> 1), p1,
 		     32 - (strlen(p2) >> 1) + (strlen(p1) >> 1) - strlen(p1),
 		     p2);

@@ -82,15 +82,15 @@ BYTE *name;
 
 	switch (fld) {
 	case 9:
-		if (tanknam[0][0] == 0)
-			numtank++;
-		strcpy(tanknam[0], name);
+		if (simcpu.tanknam[0][0] == 0)
+			simcpu.numtank++;
+		strcpy(simcpu.tanknam[0], name);
 		break;
 	case 10:
 		for (i = 1; i < 15; i++)
-			if (tanknam[i][0] == 0) {
-				strcpy(tanknam[i], name);
-				numtank++;
+			if (simcpu.tanknam[i][0] == 0) {
+				strcpy(simcpu.tanknam[i], name);
+				simcpu.numtank++;
 				DLItem(13, 36, i - 5 > 0 ? i - 5 + 1 : 1);
 				if (i > othtop + 5)
 					DLItem(13, 32, i - 5);
@@ -98,7 +98,7 @@ BYTE *name;
 			}
 		break;
 	case 11:
-		strcpy(fldname, name);
+		strcpy(simcpu.fldname, name);
 		break;
 	}
 }

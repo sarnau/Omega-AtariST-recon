@@ -74,7 +74,7 @@ WORD	t;
 		if (tnkat(y, x) - 1 != t)
 			ok = 0;
 	for (i = 0; i < 2 && ok; i++)
-		if (y == strty[i] && x == strtx[i])
+		if (y == simcpu.strty[i] && x == simcpu.strtx[i])
 			ok = 0;
 	for (i = 0; i < sizeof(noenter) && ok; i++)
 		if (fldmap[y][x] == noenter[i])

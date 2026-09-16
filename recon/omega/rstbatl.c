@@ -63,21 +63,21 @@ VOID rstbatl()
 	BYTE	opt;
 
 	if (simmode == 2) {
-		strcpy(fname, fldname);
+		strcpy(fname, simcpu.fldname);
 		addext(fname, "FL", (BYTE) -1);
 	} else {
 		strcpy(fname, simname);
 		getdir(fname, fname);
-		fs_replace_filename(fname, fldname);
+		fs_replace_filename(fname, simcpu.fldname);
 		addext(fname, "FLD", (BYTE) -1);
 	}
 	if (ldfld(simmode == 2 ? 1 : 2, fname)) {
 		opt = optchk(1);
 		optset(1, (BYTE) -1);
-		if (strty[0])
-			fldset(strty[0], strtx[0], 83);
-		if (strty[1])
-			fldset(strty[1], strtx[1], 83);
+		if (simcpu.strty[0])
+			fldset(simcpu.strty[0], simcpu.strtx[0], 83);
+		if (simcpu.strty[1])
+			fldset(simcpu.strty[1], simcpu.strtx[1], 83);
 		optset(1, opt);
 		batlset();
 		simrun = (BYTE) -1;
@@ -96,14 +96,14 @@ WORD fh;
 	BYTE t;
 	BYTE tail[4];
 
-	if (Fwrite(fh, simcpu, (UWORD) SIMCPUSZ) != (UWORD) SIMCPUSZ)
+	if (Fwrite(fh, &simcpu, sizeof(simcpu)) != sizeof(simcpu))
 		return (FALSE);
 	if (Fwrite(fh, fldmap, 4096) != 4096)
 		return (FALSE);
 	if (!wrtstat(fh))
 		return (FALSE);
 	t = 0;
-	while (t < numtank) {
+	while (t < simcpu.numtank) {
 		size = (LONG) (&tnkptr[1])[t] - (LONG) tnkptr[t];
 		if (Fwrite(fh, &size, 2) != 2)
 			return (FALSE);

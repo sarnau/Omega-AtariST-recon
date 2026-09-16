@@ -22,8 +22,8 @@ WORD t;
 
 	i = 0;
 	n = 0;
-	while (i < numtank) {
-		if (tkteams[i] == t)
+	while (i < simcpu.numtank) {
+		if (simcpu.tkteams[i] == t)
 			n++;
 		i++;
 	}

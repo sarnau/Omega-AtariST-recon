@@ -142,24 +142,24 @@ BYTE kind;
 		simid(id);
 		txtprt("         BATTLE SIMULATION\n");
 		txtprt("   %s\n\n", id);
-		txtprt("Loading %s..", fldname);
+		txtprt("Loading %s..", simcpu.fldname);
 		getdir(simname, fname);
-		fs_replace_filename(fname, fldname);
+		fs_replace_filename(fname, simcpu.fldname);
 		addext(fname, "FLD", (BYTE) -1);
 	} else {
 		txtprt("       CLEARANCE EVALUATION\n\n");
-		txtprt("Battlefield  : %s", fldname);
-		strcpy(fname, fldname);
+		txtprt("Battlefield  : %s", simcpu.fldname);
+		strcpy(fname, simcpu.fldname);
 		addext(fname, "FL", (BYTE) -1);
 	}
 	optinit();
 	if (!ldfld(kind ? 2 : 1, fname))
 		return (FALSE);
 	optset(1, (BYTE) -1);
-	if (strty[0])
-		fldset(strty[0], strtx[0], 83);
-	if (strty[1])
-		fldset(strty[1], strtx[1], 83);
+	if (simcpu.strty[0])
+		fldset(simcpu.strty[0], simcpu.strtx[0], 83);
+	if (simcpu.strty[1])
+		fldset(simcpu.strty[1], simcpu.strtx[1], 83);
 	optset(1, 0);
 	txtprt("\n");
 	tnkptr[0] = (struct tnkrec *) (mempool + 1024L);
@@ -168,7 +168,7 @@ BYTE kind;
 		fileproc(1, "NEW_SYN.DAT", 0, rdnsyn);
 		symtab = nsyndat + 1024L;
 		getdir(simname, fname);
-		fs_replace_filename(fname, tanknam[0]);
+		fs_replace_filename(fname, simcpu.tanknam[0]);
 		addext(fname, "SYM", (BYTE) -1);
 		if (!fileact(2, fname, 0, rdsym, 0)) {
 			txtprt("\nThe cybertank to be tested is not one authorized by the current employee.  ");
@@ -179,18 +179,18 @@ BYTE kind;
 		}
 		tnkptr[0] = (struct tnkrec *) ((numlbl + numvar) * 14L + symtab);
 	}
-	for (tnkfnd = 0; tnkfnd < numtank; tnkfnd++) {
+	for (tnkfnd = 0; tnkfnd < simcpu.numtank; tnkfnd++) {
 		getdir(simname, fname);
-		fs_replace_filename(fname, tanknam[tnkfnd]);
+		fs_replace_filename(fname, simcpu.tanknam[tnkfnd]);
 		addext(fname, "TNK", (BYTE) -1);
 		fixed = 0;
 		if (kind) {
-			txtprt("Loading %s..", tanknam[tnkfnd]);
+			txtprt("Loading %s..", simcpu.tanknam[tnkfnd]);
 		} else {
 			txtprt("%s: %s", tnkfnd ? "O.S.I. Tank  " : "Employee Tank",
-			       tanknam[tnkfnd]);
+			       simcpu.tanknam[tnkfnd]);
 			if (tnkfnd) {
-				strcpy(fname, tanknam[tnkfnd]);
+				strcpy(fname, simcpu.tanknam[tnkfnd]);
 				addext(fname, "TN", (BYTE) -1);
 				fixed = (BYTE) -1;
 			}
@@ -210,7 +210,7 @@ BYTE kind;
 		}
 		txtprt("\n");
 	}
-	if (tnkfnd >= numtank)
+	if (tnkfnd >= simcpu.numtank)
 		return ((BYTE) -1);
 	txtprt("\nOne or more tanks were not located on the ID Disc.  ");
 	txtprt("The battlefield map and all tanks must be on the same disc ");

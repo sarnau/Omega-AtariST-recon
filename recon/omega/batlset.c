@@ -5,7 +5,7 @@
  * 0x1c48e.  Two references, 0x04b44 and 0x06770, both in the screen
  * dispatcher far below, so this is an entry point and not a neighbour's
  * helper; 0x04b3c calls the loop at 0x1c0f6 (which writes 127 into all
- * fifteen entries of ss->ss_row, "no fixed square") immediately
+ * fifteen entries of simstat.posrow, "no fixed square") immediately
  * before calling here, and 0x04b48 tests the result and puts up
  * "Invalid Battlefield" (0x310a6) when it is zero.  That failure can
  * only come from fldrnd(), which is why the name is batl*, the family
@@ -34,13 +34,13 @@
  * three off it per step and 0x185dc refills it from cpuspd[] when it
  * runs out, so this is the initial fill.
  *
- * The start square comes from ss->ss_row/ss_col, the 48-byte record
+ * The start square comes from simstat.posrow/poscol, the 48-byte record
  * at 0x392aa that rdstat.c reads and wrtstat (0x1c944) writes; a row of
  * 64 or more means "no fixed square" and that tank goes to the random
  * placer at 0x21540 instead, which is the reading fldrnd.c already
  * records for this call site.  The team strengths and the turn counter
  * in the same record are reset here, and 0x1c46a copying numtank into
- * ss_live is the line rdstat.c names.
+ * simstat.numlive is the line rdstat.c names.
  *
  * clrdest() at 0x1bac6 copies registers 23 and 22 into 21 and 20 -- the
  * DESTINATION row and column, not a previous position: 0x1af3c writes that
@@ -69,16 +69,14 @@
 #include "string.h"
 #include "tnkrec.h"
 
-#define ss	((struct sstat *) simstat)
-
 BYTE batlset()
 {
 	WORD	i;
 	WORD	n;
 
-	ss->ss_free = ss->ss_team[0] = ss->ss_team[1] = 0;
+	simstat.tmlive[0] = simstat.tmlive[1] = simstat.tmlive[2] = 0;
 	i = 0;
-	while (i < numtank) {
+	while (i < simcpu.numtank) {
 		curtnk = tnkptr[i];
 		curtnk->tr_pc = curtnk->tr_mem;
 		curtnk->tr_wait = 0;
@@ -86,10 +84,10 @@ BYTE batlset()
 		n = curtnk->tr_reg[40];
 		memset(curtnk->tr_reg, 98, 0);
 		curtnk->tr_reg[40] = n;
-		if (ss->ss_row[i] < 64) {
-			INVSet(i, 23, ss->ss_row[i]);
-			INVSet(i, 22, ss->ss_col[i]);
-			fldocc(ss->ss_row[i], ss->ss_col[i]);
+		if (simstat.posrow[i] < 64) {
+			INVSet(i, 23, simstat.posrow[i]);
+			INVSet(i, 22, simstat.poscol[i]);
+			fldocc(simstat.posrow[i], simstat.poscol[i]);
 		} else if (!fldrnd(i))
 			return (FALSE);
 		n = curtnk->tr_part[4];
@@ -101,27 +99,27 @@ BYTE batlset()
 		curtnk->tr_reg[18] = curtnk->tr_part[1] * 10;
 		tkclock[i] = cpuspd[curtnk->tr_part[2]];
 		clrdest();
-		curtnk->tr_reg[26] = (tkteams[i] >> 4) & 15;
+		curtnk->tr_reg[26] = (simcpu.tkteams[i] >> 4) & 15;
 		curtnk->tr_reg[27] = curtnk->tr_part[3];
 		if (curtnk->tr_spcl[2])
 			curtnk->tr_reg[37] = 4;
 		if (curtnk->tr_spcl[6])
 			curtnk->tr_reg[38] = 4;
-		if (tkteams[i]) {
-			n = (tkteams[i] & 15) - 1;
-			curtnk->tr_reg[58] = strty[n];
-			curtnk->tr_reg[57] = strtx[n];
-			ss->ss_team[n]++;
+		if (simcpu.tkteams[i]) {
+			n = (simcpu.tkteams[i] & 15) - 1;
+			curtnk->tr_reg[58] = simcpu.strty[n];
+			curtnk->tr_reg[57] = simcpu.strtx[n];
+			(&simstat.tmlive[1])[n]++;
 			curtnk->tr_reg[64] = 1;
 		} else
-			ss->ss_free++;
+			simstat.tmlive[0]++;
 		i++;
 	}
-	ss->ss_stop = 0;
+	simstat.simkey = 0;
 	seltank(0, 0);
-	ss->ss_live = numtank;
-	ss->ss_turn = 0;
-	ss->ss_st1 = ss->ss_st2 = 0;
-	ss->ss_tick = 0;
+	simstat.numlive = simcpu.numtank;
+	simstat.stalltm = 0;
+	simstat.delrow = simstat.delcol = 0;
+	simstat.simflip = 0;
 	return ((BYTE) -1);
 }

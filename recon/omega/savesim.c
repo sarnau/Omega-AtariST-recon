@@ -28,18 +28,18 @@ BOOLEAN savesim()
 
 	i = 0;
 	b = c = 1;
-	while (i < numtank) {
-		if (tkteams[i] == 1) {
-			tkteams[i] |= b << 4;
+	while (i < simcpu.numtank) {
+		if (simcpu.tkteams[i] == 1) {
+			simcpu.tkteams[i] |= b << 4;
 			b++;
 		}
-		if (tkteams[i] == 2) {
-			tkteams[i] |= c << 4;
+		if (simcpu.tkteams[i] == 2) {
+			simcpu.tkteams[i] |= c << 4;
 			c++;
 		}
 		i++;
 	}
-	memset(tkranks, 105, 0);
-	numbatl = 0;
+	memset(simcpu.tkranks, 105, 0);
+	simcpu.numbatl = 0;
 	return (fileact(2, simname, 4, wrtsim, (BYTE)-1));
 }

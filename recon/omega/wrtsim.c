@@ -14,5 +14,5 @@
 BOOLEAN wrtsim(fh)
 WORD fh;
 {
-	return (Fwrite(fh, simcpu, SIMCPUSZ) == SIMCPUSZ);
+	return (Fwrite(fh, &simcpu, sizeof(simcpu)) == sizeof(simcpu));
 }

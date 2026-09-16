@@ -136,7 +136,7 @@ VOID scanned()
 
 	found = 0;
 	if (curtnk->tr_spcl[4])
-		for (i = 0; i < numtank; i++)
+		for (i = 0; i < simcpu.numtank; i++)
 			if ((lock = INVGet(i, 59)) && (lock & 15) == simcur) {
 				found = -1;
 				break;

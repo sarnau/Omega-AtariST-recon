@@ -117,10 +117,10 @@ WORD n;
 	TLoad(1, "POSIT", 2);
 	optword = 0;
 	optset(32, (BYTE) -1);
-	fldpath(fldname, fname);
+	fldpath(simcpu.fldname, fname);
 	addext(fname, "FLD", (BYTE) -1);
-	if (!ldfld(2, fname) || (!strty[0] && !fldrnd(-1))
-	    || (!strty[1] && !fldrnd(-2))) {
+	if (!ldfld(2, fname) || (!simcpu.strty[0] && !fldrnd(-1))
+	    || (!simcpu.strty[1] && !fldrnd(-2))) {
 		beep();
 		msgwait("Invalid Battlefield", 0L, 0L, "Any stroke to exit.");
 		nxtscr = 4;
@@ -142,8 +142,8 @@ WORD n;
 			       0);
 			if (first) {
 				posteam = 0;
-				currow = strty[posteam];
-				curcol = strtx[posteam];
+				currow = simcpu.strty[posteam];
+				curcol = simcpu.strtx[posteam];
 				mapset(curcol - 1, currow - 1);
 				first = 0;
 			}
@@ -206,7 +206,7 @@ WORD	item;
 		return;
 	row = currow + posdy[dir];
 	col = curcol + posdx[dir];
-	if (row == strty[1 - posteam] && col == strtx[1 - posteam])
+	if (row == simcpu.strty[1 - posteam] && col == simcpu.strtx[1 - posteam])
 		ok = 0;
 	else
 		for (i = 0; i < sizeof(nopos) && ok; i++)
@@ -221,8 +221,8 @@ WORD	item;
 	if (posdx[dir])
 		ctlbump(2, posdx[dir]);
 	drwshow();
-	strty[posteam] = currow;
-	strtx[posteam] = curcol;
+	simcpu.strty[posteam] = currow;
+	simcpu.strtx[posteam] = curcol;
 	drwstrt();
 	teamtxt();
 }
@@ -237,8 +237,8 @@ WORD item;
 		posteam = team;
 		DLItem(11 + posteam, 16);
 		teamtxt();
-		currow = strty[posteam];
-		curcol = strtx[posteam];
+		currow = simcpu.strty[posteam];
+		curcol = simcpu.strtx[posteam];
 		drwfld(0, (BYTE) -1);
 		drwstrt();
 		mapset(curcol - 1, currow - 1);
@@ -250,7 +250,7 @@ VOID teamtxt()
 {
 	fillrec(8013, 8088, 8029, 8154, 1);
 	ctrtext(8016, 8088, 66, 16, "Team %d", posteam + 1);
-	ctrtext(8023, 8088, 66, 16, "X,Y: %2d, %2d", strtx[posteam], strty[posteam]);
+	ctrtext(8023, 8088, 66, 16, "X,Y: %2d, %2d", simcpu.strtx[posteam], simcpu.strty[posteam]);
 }
 
 VOID posmenu()

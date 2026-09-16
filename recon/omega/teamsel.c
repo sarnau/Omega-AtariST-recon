@@ -53,7 +53,7 @@ WORD n;
 	setshow((BYTE) -1);
 	mnuitem(2, 2, MA_DISABLE);
 	mnuitem(2, 4, MA_DISABLE);
-	if (fldname[0] == 0) {
+	if (simcpu.fldname[0] == 0) {
 		mnuitem(2, 3, MA_DISABLE);
 		mnuitem(2, 5, MA_DISABLE);
 	}

@@ -37,12 +37,12 @@ WORD n;
 	WORD i;
 
 	for (i = n; i < 14; i++)
-		strcpy(tanknam[i], (&tanknam[1])[i]);
-	tanknam[14][0] = 0;
-	numtank--;
-	if (tanknam[1][0] == 0)
+		strcpy(simcpu.tanknam[i], (&simcpu.tanknam[1])[i]);
+	simcpu.tanknam[14][0] = 0;
+	simcpu.numtank--;
+	if (simcpu.tanknam[1][0] == 0)
 		simclik(6, -1);
-	if ((&tanknam[1])[cursel][0] == 0)
+	if ((&simcpu.tanknam[1])[cursel][0] == 0)
 		cursel--;
 	DLItem(13, 36, tkslmax());
 }

@@ -46,13 +46,13 @@ WORD which;
 {
 	switch (which) {
 	case 0:
-		return (numlive);
+		return (simstat.numlive);
 	case 1:
-		return (delrow);
+		return (simstat.delrow);
 	case 2:
-		return (delcol);
+		return (simstat.delcol);
 	case 3:
-		delrow = delcol = 0;
+		simstat.delrow = simstat.delcol = 0;
 		break;
 	}
 	return (0);

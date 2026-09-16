@@ -150,8 +150,8 @@ BOOLEAN scnlock()
 					curtnk->tr_reg[slot - 3] = x;
 					curtnk->tr_reg[slot - 2] = y;
 					if (simcur == curtank) {
-						delrow = y - curtnk->tr_reg[23];
-						delcol = x - curtnk->tr_reg[22];
+						simstat.delrow = y - curtnk->tr_reg[23];
+						simstat.delcol = x - curtnk->tr_reg[22];
 					}
 				} else {
 					unlscn();

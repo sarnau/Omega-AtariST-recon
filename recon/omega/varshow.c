@@ -95,7 +95,7 @@ BYTE full;
 			case -5:
 				if (tnkptr[curtank]->tr_spcl[4]) {
 					c = 1;
-					for (i = 0; i < numtank; i++)
+					for (i = 0; i < simcpu.numtank; i++)
 						if ((v = INVGet(i, 59)) && (v & 15) == curtank) {
 							c = 2;
 							break;
@@ -112,7 +112,7 @@ BYTE full;
 			case -6:
 				if (lastval[n] != curtank) {
 					lastval[n] = curtank;
-					prntat(y, 12032, -2, "%8s", tanknam[curtank]);
+					prntat(y, 12032, -2, "%8s", simcpu.tanknam[curtank]);
 				}
 				n++;
 				break;

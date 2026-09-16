@@ -69,8 +69,8 @@ WORD n;
 	}
 	if (ok) {
 		if (n < 0) {
-			strty[-1 - n] = row;
-			strtx[-1 - n] = col;
+			simcpu.strty[-1 - n] = row;
+			simcpu.strtx[-1 - n] = col;
 		} else {
 			INVSet(n, 23, row);
 			INVSet(n, 22, col);

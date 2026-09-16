@@ -17,10 +17,10 @@ VOID mapblnk()
 		return;
 	blinktm = timrd() + 30;
 	blink = 1 - blink;
-	for (i = 0; i < numtank; i++)
+	for (i = 0; i < simcpu.numtank; i++)
 		if (INVGet(i, 61))
 			drwblip(i);
-	for (i = 0; i < numtank; i++)
+	for (i = 0; i < simcpu.numtank; i++)
 		if (!INVGet(i, 61))
 			drwblip(i);
 	drwblip(curtank);

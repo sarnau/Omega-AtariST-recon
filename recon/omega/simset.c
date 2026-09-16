@@ -84,7 +84,7 @@ WORD n;
 	WORD	i;
 
 	if (n == 2)
-		memset(&numtank, 272, 0);
+		memset(&simcpu.numtank, 272, 0);
 	TLoad(1, "simulat", 1);
 	setshow(0);
 	Tdraw(8000, 8000, 0, 41);

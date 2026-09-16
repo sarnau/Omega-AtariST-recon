@@ -18,14 +18,14 @@ WORD fh;
 
 	tnkptr[0] = (struct tnkrec *) (mempool + 1024);
 	optinit();
-	if (Fread(fh, simcpu, (UWORD) SIMCPUSZ) != (UWORD) SIMCPUSZ)
+	if (Fread(fh, &simcpu, sizeof(simcpu)) != sizeof(simcpu))
 		return (FALSE);
 	if (Fread(fh, fldmap, 4096) != 4096)
 		return (FALSE);
 	if (!rdstat(fh))
 		return (FALSE);
 	t = 0;
-	while (t < numtank) {
+	while (t < simcpu.numtank) {
 		if (Fread(fh, &size, 2) != 2)
 			return (FALSE);
 		(&tnkptr[1])[t] = (struct tnkrec *) ((BYTE *) tnkptr[t] + size);

@@ -99,10 +99,10 @@ VOID launscn()
 	if (curtnk->tr_spcl[6] && curtnk->tr_reg[38]) {
 		curtnk->tr_reg[38] = curtnk->tr_reg[38] - 1;
 		tank = best = x = y = 0;
-		for (i = 0; i < numtank; i++)
+		for (i = 0; i < simcpu.numtank; i++)
 			if (!INVGet(i, 61) && i != simcur
-			    && (tkteams[i] == 0
-				|| (tkteams[i] & 15) != (tkteams[simcur] & 15))) {
+			    && (simcpu.tkteams[i] == 0
+				|| (simcpu.tkteams[i] & 15) != (simcpu.tkteams[simcur] & 15))) {
 				dx = abs(INVGet(tank, 22) - curtnk->tr_reg[22]);
 				dy = abs(INVGet(tank, 23) - curtnk->tr_reg[23]);
 				dist = max(dx, dy);
@@ -118,8 +118,8 @@ VOID launscn()
 		curtnk->tr_reg[9] = x;
 		curtnk->tr_reg[10] = y;
 		if (simcur == curtank) {
-			delrow = y - curtnk->tr_reg[23];
-			delcol = x - curtnk->tr_reg[22];
+			simstat.delrow = y - curtnk->tr_reg[23];
+			simstat.delcol = x - curtnk->tr_reg[22];
 		}
 		curtnk->tr_reg[11] = best;
 		curtnk->tr_reg[12] = best ? (tank | 0x80) : 0;

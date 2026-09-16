@@ -52,7 +52,7 @@ VOID statdrw()
 
 	if (lastval[6] != curtank) {
 		lastval[6] = curtank;
-		pnltitl(9989, 8008, 72, "%s-%d", tanknam[curtank], curtank + 1);
+		pnltitl(9989, 8008, 72, "%s-%d", simcpu.tanknam[curtank], curtank + 1);
 	}
 	if (simmode == 3) {
 		varshow(0);
@@ -117,7 +117,7 @@ VOID statdrw()
 	}
 	v = 0;
 	if (tnkptr[curtank]->tr_spcl[4])
-		for (t = 0; t < numtank; t++)
+		for (t = 0; t < simcpu.numtank; t++)
 			if ((w = INVGet(t, 59)) && (w & 15) == curtank) {
 				v = 1;
 				break;

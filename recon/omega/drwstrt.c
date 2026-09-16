@@ -17,8 +17,8 @@ VOID drwstrt()
 	WORD i;
 
 	for (i = 0; i < 2; i++) {
-		y = strty[i];
-		x = strtx[i];
+		y = simcpu.strty[i];
+		x = simcpu.strtx[i];
 		if (y && x && inview(y, x)) {
 			fldxy(y, x, &sy, &sx);
 			Tdraw(sy, sx, 3, 83);

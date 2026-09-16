@@ -13,7 +13,7 @@ VOID drwtnks()
 {
 	WORD	i;
 
-	for (i = 0; i < numtank; i++) {
+	for (i = 0; i < simcpu.numtank; i++) {
 		tnkcur(i);
 		if (inview(tnkrow, tnkcol))
 			drwtank(tnkrow, tnkcol, tnkhul, tnkdir, i, 0);

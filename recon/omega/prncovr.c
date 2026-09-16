@@ -90,7 +90,7 @@ VOID prncovr()
 		ctrline("> BATTLE CODE%6 %s <", prttitl);
 		ctrline("> SIMULATION NAME%( %)%s <", 31 - strlen(name), name);
 		ctrline("> SIMULATION DESIGNER%( %)%s <", 27 - strlen(usrrec.ur_name), usrrec.ur_name);
-		ctrline("> SIMULATION BATTLEFIELD%( %)%s <", 24 - strlen(fldname), fldname);
+		ctrline("> SIMULATION BATTLEFIELD%( %)%s <", 24 - strlen(simcpu.fldname), simcpu.fldname);
 		break;
 	}
 	ctrline("> SECURITY CLEARANCE%( %)%s <", 28 - strlen(gtclear()), gtclear());

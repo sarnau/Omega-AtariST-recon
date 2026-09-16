@@ -77,7 +77,7 @@ WORD	lastreg;
 	curtnk->tr_reg[lastreg - 2] = 0;
 	curtnk->tr_reg[lastreg - 3] = 0;
 	if (simcur == curtank && what < 4)
-		delrow = delcol = 0;
+		simstat.delrow = simstat.delcol = 0;
 	usefuel();
 	dir = curtnk->tr_reg[1];
 	if (what >= 4) {
@@ -123,8 +123,8 @@ WORD	lastreg;
 				if (what != 3) {
 					t = tnkhere(r, c);
 					if (t >= 0 && t != simcur) {
-						if (what >= 4 || !tkteams[simcur]
-						    || (tkteams[t] & 15) != (tkteams[simcur] & 15)) {
+						if (what >= 4 || !simcpu.tkteams[simcur]
+						    || (simcpu.tkteams[t] & 15) != (simcpu.tkteams[simcur] & 15)) {
 							if (what != 2 || cansee(sr, sc, r, c)) {
 								curtnk->tr_reg[lastreg] = what >= 4 ? 7 : t + 128;
 								goto found;
@@ -143,8 +143,8 @@ WORD	lastreg;
 					break;
 				case 3:
 					if (t == 83) {
-						t = tkteams[simcur] & 15;
-						if (!t || (strty[2 - t] == r && strtx[2 - t] == c)) {
+						t = simcpu.tkteams[simcur] & 15;
+						if (!t || (simcpu.strty[2 - t] == r && simcpu.strtx[2 - t] == c)) {
 							if (cansee(sr, sc, r, c)) {
 								goto found;
 							}
@@ -185,7 +185,7 @@ found:
 	curtnk->tr_reg[lastreg - 2] = r;
 	curtnk->tr_reg[lastreg - 3] = c;
 	if (simcur == curtank && what < 4) {
-		delrow = r - sr;
-		delcol = c - sc;
+		simstat.delrow = r - sr;
+		simstat.delcol = c - sc;
 	}
 }

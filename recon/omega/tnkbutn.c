@@ -17,9 +17,9 @@ WORD b;
 	case 0:
 		if (cntteam(dstteam) < lists[dstteam].l_max) {
 			for (i = n = 0; n <= cursel; i++)
-				if (tkteams[i] == curlist)
+				if (simcpu.tkteams[i] == curlist)
 					n++;
-			tkteams[i - 1] = dstteam;
+			simcpu.tkteams[i - 1] = dstteam;
 		}
 		selupd();
 		lstdraw(curteam);
@@ -31,8 +31,8 @@ WORD b;
 		break;
 	case 2:
 		for (i = 0; i < 15; i++)
-			if (tkteams[i] == curteam)
-				tkteams[i] = 0;
+			if (simcpu.tkteams[i] == curteam)
+				simcpu.tkteams[i] = 0;
 		cursel = 0;
 		selupd();
 		lstdraw(curteam);
