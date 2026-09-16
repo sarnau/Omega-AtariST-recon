@@ -9,15 +9,17 @@
  * Erasing is the awkward half.  The thumb sits at an arbitrary position
  * along the bar, but the trough behind it is a tile, so the patch painted
  * over the old thumb has to be snapped back to the tile grid, and the grid
- * depends on the screen mode.  Across the bar that is 8 wide, or 16 once
- * the display is 600 or more across, the position first being forced even;
- * the snap is (p & -8) + 4 while the thumb is still short of the bar's own
- * origin, and ((p - 5) & -8) + 4 past it, the whole thing doubled in the
- * wide mode.  Down the bar the cell is 4 rows on a 400-line display, 3 on
- * one of 300 or more -- hence the % 3 rather than a mask -- and 2 below
- * that.  A vertical bar also has an end to respect: past the row scalexy()
- * reports for sl_y + sl_len the patch is pulled back by very nearly a whole
- * logical unit, scalrel()'s 3999, so it cannot spill out of the trough.
+ * depends on the screen mode.  Across the bar a tile is TROUGHW (8) pixels
+ * wide, or twice that once the display is 600 or more across, the position
+ * first being forced even (WIDE); SNAPX(p, w) is the tile column p falls
+ * in, (p & -w) + w / 2, taken at p while the thumb is still short of the
+ * bar's own origin and at p - PASTX (5) past it, the whole thing doubled in
+ * the wide mode.  Down the bar the cell is ROWS_400 (4) rows on a 400-line
+ * display, ROWS_300 (3) on one of 300 or more -- hence the % rather than a
+ * mask -- and ROWS_LOW (2) below that.  A vertical bar also has an end to
+ * respect: past the row scalexy() reports for sl_y + sl_len the patch is
+ * pulled back by very nearly a whole logical unit, scalrel()'s HALVES(-1),
+ * so it cannot spill out of the trough.
  * The trough tile is IMG_HTROUGH across, IMG_VTROUGH down.
  *
  * Drawing the new thumb is the easy half.  A vertical bar has one image,
@@ -42,6 +44,19 @@
 #include "slider.h"
 #include "tdraw.h"
 
+/*
+ * The trough's tile grid: across, TROUGHW pixels a tile (WIDE times that on
+ * a wide display) and the snap past the origin taken PASTX back; down, the
+ * rows a tile covers on a 400-line, 300-line and lower screen.
+ */
+#define WIDE		2
+#define TROUGHW		8
+#define PASTX		(TROUGHW / 2 + 1)
+#define SNAPX(p, w)	(((p) & -(w)) + (w) / 2)
+#define ROWS_400	4
+#define ROWS_300	3
+#define ROWS_LOW	2
+
 VOID slddraw(sb, from, to)
 SLIDE *sb;
 WORD from;						/* where the thumb is, or -1 for nowhere */
@@ -62,26 +77,27 @@ WORD to;						/* where it belongs */
 			scalexy(0, sb->sl_x, &y1, &x1);
 			if (scrwide() < 600) {
 				if (x <= x1)
-					x = (x & -8) + 4;
+					x = SNAPX(x, TROUGHW);
 				else
-					x = ((x - 5) & -8) + 4;
+					x = SNAPX(x - PASTX, TROUGHW);
 			} else {
-				x &= -2;
+				x &= -WIDE;
 				if (x <= x1)
-					x = (x & -16) + 8;
+					x = SNAPX(x, WIDE * TROUGHW);
 				else
-					x = ((x - 10) & -16) + 8;
+					x = SNAPX(x - WIDE * PASTX,
+					    WIDE * TROUGHW);
 			}
 			Tdraw(y, x, 0, IMG_HTROUGH);
 		} else {
 			y = from;
 			x = sb->sl_x;
 			if (scrhigh() >= 400)
-				y &= -4;
+				y &= -ROWS_400;
 			else if (scrhigh() >= 300)
-				y -= y % 3;
+				y -= y % ROWS_300;
 			else
-				y &= -2;
+				y &= -ROWS_LOW;
 			scalexy(sb->sl_y + sb->sl_len, 0, &y1, &x1);
 			if (y >= y1)
 				scalrel(y, x, HALVES(-1), 0, &y, &x);
@@ -92,7 +108,7 @@ WORD to;						/* where it belongs */
 		if (scrwide() < 600)
 			Tdraw(sb->sl_y, to, 0, IMG_HTHUMB + IMG_PHASE(to));
 		else
-			Tdraw(sb->sl_y, to & -2, 0,
+			Tdraw(sb->sl_y, to & -WIDE, 0,
 			    IMG_HTHUMB + IMG_PHASE(to >> 1));
 	} else {
 		Tdraw(to, sb->sl_x, 0, IMG_VTHUMB);
