@@ -38,6 +38,12 @@
  */
 #include "portab.h"
 
+typedef struct {
+	BYTE	cnt;			/* menus on the bar */
+	BYTE	flag;			/* 0x10: the bar is five units high */
+} MNUSTAT;
+EXTERN MNUSTAT mnustat;		/* 0x36f44 -- mnunew.c */
+
 EXTERN VOID Error();			/* 0x15be4 */
 EXTERN WORD mnuget();			/* 0x23348 -- one attribute of a menu */
 
@@ -52,7 +58,6 @@ typedef struct {
 	WORD	mb_wide;			/* 6  attribute 45 */
 } MBAR;
 
-EXTERN BYTE mnucnt;			/* 0x36f44 -- menus on the bar */
 EXTERN MBAR mnubtab[];			/* 0x36f46 -- twelve slots */
 
 WORD mnuqry(num, item, attr)
@@ -61,10 +66,10 @@ WORD item;
 WORD attr;
 {
 	num--;
-	if (num < -1 || num >= mnucnt)
+	if (num < -1 || num >= mnustat.cnt)
 		Error("Invalid menu num (%d)", num);
 	if (num < 0)
-		return (mnucnt);
+		return (mnustat.cnt);
 	if (item >= 0)
 		return (mnuget(mnubtab[num].mb_menu, item, attr));
 	switch (attr) {

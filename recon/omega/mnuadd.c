@@ -51,6 +51,12 @@
  */
 #include "portab.h"
 
+typedef struct {
+	BYTE	cnt;			/* menus on the bar */
+	BYTE	flag;			/* 0x10: the bar is five units high */
+} MNUSTAT;
+EXTERN MNUSTAT mnustat;		/* 0x36f44 -- mnunew.c */
+
 /* An item, eight bytes; see mnuget.c.  Only the array type is needed here. */
 typedef struct {
 	LONG	mi_text;			/* 0  the label */
@@ -82,8 +88,6 @@ typedef struct {
 EXTERN VOID Error();			/* 0x15be4, the developer alert */
 EXTERN WORD strlen();			/* 0x2fd64 */
 
-EXTERN BYTE mnucnt;				/* 0x36f44, menus on the bar; mnunew clears it */
-EXTERN BYTE mnuflag;			/* 0x36f45, the bar's flags; mnunew clears it */
 EXTERN MBAR mnubtab[];			/* 0x36f46, twelve slots */
 
 VOID mnuadd(mn)
@@ -91,23 +95,23 @@ MENU *mn;
 {
 	WORD	x;
 
-	if (mnucnt >= 12) {
+	if (mnustat.cnt >= 12) {
 		Error("Too many menus");
 		return;
 	}
 	if (mn->mn_flag & 16)
-		mnuflag |= 16;
+		mnustat.flag |= 16;
 	mn->mn_flag |= 4;
-	mnubtab[mnucnt].mb_menu = mn;
-	if (mnucnt)
-		x = mnubtab[mnucnt - 1].mb_xpos + mnubtab[mnucnt - 1].mb_wide + 4;
+	mnubtab[mnustat.cnt].mb_menu = mn;
+	if (mnustat.cnt)
+		x = mnubtab[mnustat.cnt - 1].mb_xpos + mnubtab[mnustat.cnt - 1].mb_wide + 4;
 	else
 		x = 8008;
-	mnubtab[mnucnt].mb_xpos = x;
+	mnubtab[mnustat.cnt].mb_xpos = x;
 	mn->mn_ypos = 8004;
-	if (mnuflag & 16)
+	if (mnustat.flag & 16)
 		mn->mn_ypos++;
 	mn->mn_xpos = x;
-	mnubtab[mnucnt].mb_wide = strlen(mn->mn_text) * 4 + 8;
-	mnucnt++;
+	mnubtab[mnustat.cnt].mb_wide = strlen(mn->mn_text) * 4 + 8;
+	mnustat.cnt++;
 }

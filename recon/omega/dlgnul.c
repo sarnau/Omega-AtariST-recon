@@ -30,12 +30,17 @@
  */
 #include "portab.h"
 
+typedef struct {
+	BYTE	cnt;			/* menus on the bar */
+	BYTE	flag;			/* 0x10: the bar is five units high */
+} MNUSTAT;
+EXTERN MNUSTAT mnustat;		/* 0x36f44 -- mnunew.c */
+
 EXTERN WORD dlgproc();			/* 0xc124 */
 EXTERN WORD mnubkey();			/* 0x223c0 */
 EXTERN WORD mnubtrk();			/* 0x22418 */
 EXTERN VOID unscale();			/* 0x2c002 */
 
-EXTERN BYTE mnuflag;			/* 0x36f45 -- the bar's flags */
 EXTERN WORD mnupend;			/* 0x36fa6 -- (menu << 8) + item */
 
 WORD dlgnul(item, msg, y, x)
@@ -50,7 +55,7 @@ WORD x;
 	switch (msg) {
 	case 2:
 		unscale(8000, 8000, y, x, &py, &px);
-		return (py < ((mnuflag & 16) ? 5 : 4));
+		return (py < ((mnustat.flag & 16) ? 5 : 4));
 	case 3:
 		mnupend = mnubtrk(y, x);
 		return (mnupend > 0);

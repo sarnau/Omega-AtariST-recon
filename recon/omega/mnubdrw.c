@@ -44,6 +44,12 @@
  */
 #include "portab.h"
 
+typedef struct {
+	BYTE	cnt;			/* menus on the bar */
+	BYTE	flag;			/* 0x10: the bar is five units high */
+} MNUSTAT;
+EXTERN MNUSTAT mnustat;		/* 0x36f44 -- mnunew.c */
+
 EXTERN VOID mnuline();			/* 0x23474 -- draw one menu or panel line */
 
 /*
@@ -74,7 +80,6 @@ typedef struct {
 	WORD	mb_wide;			/* 6  width, quarter characters */
 } MBAR;
 
-EXTERN BYTE	mnucnt;		/* 0x36f44 -- menus on the bar, max twelve */
 EXTERN MBAR	mnubtab[];		/* 0x36f46 -- the live bar */
 
 VOID mnubdrw()
@@ -82,7 +87,7 @@ VOID mnubdrw()
 	MENU	*mn;
 	WORD	i;
 
-	for (i = 0; i < mnucnt; i++) {
+	for (i = 0; i < mnustat.cnt; i++) {
 		mn = mnubtab[i].mb_menu;
 		mnuline(8000, mnubtab[i].mb_x, mnubtab[i].mb_wide >> 2,
 			mn->mn_text, 0, mn->mn_flag & 1, mn->mn_img,

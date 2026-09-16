@@ -48,6 +48,12 @@
  */
 #include "portab.h"
 
+typedef struct {
+	BYTE	cnt;			/* menus on the bar */
+	BYTE	flag;			/* 0x10: the bar is five units high */
+} MNUSTAT;
+EXTERN MNUSTAT mnustat;		/* 0x36f44 -- mnunew.c */
+
 /* One slot of the assembled menu bar, eight bytes; mnuadd fills all three. */
 typedef struct {
 	BYTE	*mb_menu;			/* the menu descriptor */
@@ -58,7 +64,6 @@ typedef struct {
 EXTERN VOID Error();			/* 0x15be4 -- report and carry on */
 EXTERN VOID mnuset();			/* 0x23210 -- the pointer-taking setter */
 
-EXTERN BYTE mnucnt;				/* 0x36f44 -- menus on the bar */
 EXTERN MBAR mnubtab[];			/* 0x36f46 -- the bar, twelve slots */
 
 VOID mnuitem(num, item, tag, vhi, vlo)
@@ -69,7 +74,7 @@ WORD vhi;
 WORD vlo;
 {
 	num--;
-	if (num < 0 || num >= mnucnt)
+	if (num < 0 || num >= mnustat.cnt)
 		Error("Invalid menu num (%d)", num);
 	mnuset(mnubtab[num].mb_menu, item, tag, vhi, vlo);
 }

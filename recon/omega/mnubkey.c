@@ -40,6 +40,12 @@
  */
 #include "portab.h"
 
+typedef struct {
+	BYTE	cnt;			/* menus on the bar */
+	BYTE	flag;			/* 0x10: the bar is five units high */
+} MNUSTAT;
+EXTERN MNUSTAT mnustat;		/* 0x36f44 -- mnunew.c */
+
 EXTERN WORD mnukey();			/* 0x23064 -- offer the stroke to one menu */
 
 /*
@@ -51,7 +57,6 @@ typedef struct {
 	WORD	mb_wid;				/* and its width */
 } MBAR;
 
-EXTERN BYTE mnucnt;				/* 0x36f44 -- menus on the bar */
 EXTERN MBAR mnubtab[];			/* 0x36f46 -- the bar itself */
 
 WORD mnubkey(key)
@@ -60,7 +65,7 @@ WORD key;
 	WORD	i;
 	WORD	item;
 
-	i = mnucnt;
+	i = mnustat.cnt;
 	while (--i >= 0) {
 		if ((item = mnukey(mnubtab[i].mb_menu, key)) > 0)
 			return (((i + 1) << 8) + item);

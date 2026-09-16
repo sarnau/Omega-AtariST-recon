@@ -67,6 +67,12 @@
  */
 #include "portab.h"
 
+typedef struct {
+	BYTE	cnt;			/* menus on the bar */
+	BYTE	flag;			/* 0x10: the bar is five units high */
+} MNUSTAT;
+EXTERN MNUSTAT mnustat;		/* 0x36f44 -- mnunew.c */
+
 EXTERN VOID setshow();			/* 0x29eca -- pick the drawn page */
 EXTERN VOID scrcopy();			/* 0x29e16 -- shown page to the other */
 EXTERN VOID scrflip();			/* 0x29d6c */
@@ -106,8 +112,6 @@ typedef struct {
 	WORD	mb_wide;			/* strlen(title) * 4 + 8 */
 } MBAR;
 
-EXTERN BYTE mnucnt;			/* 0x36f44 -- menus on the bar */
-EXTERN BYTE mnuflag;			/* 0x36f45 -- 0x10: the bar is five units high */
 EXTERN MBAR mnubtab[];			/* 0x36f46 */
 
 WORD mnubtrk(y, x)
@@ -125,14 +129,14 @@ WORD x;
 	scrcopy();
 	while ((BYTE) -1) {
 		unscale(8000, 8000, y, x, &y, &x);
-		if (y < ((mnuflag & 0x10) ? 5 : 4)) {
-			for (i = 0; i < mnucnt; i++) {
+		if (y < ((mnustat.flag & 0x10) ? 5 : 4)) {
+			for (i = 0; i < mnustat.cnt; i++) {
 				mx = mnubtab[i].mb_x - 8000;
 				if (x >= mx && x <= mx + mnubtab[i].mb_wide) {
 					break;
 				}
 			}
-			if (i >= mnucnt)
+			if (i >= mnustat.cnt)
 				i = -1;
 			if (cur != i) {
 				if (cur >= 0) {
@@ -145,7 +149,7 @@ WORD x;
 					sel = 0;
 					fillrec(0 + (scrhigh() >= 300 ? 2 : 1),
 						mnubtab[i].mb_x + sel,
-						8000 + ((mnuflag & 0x10) ? 5 : 4),
+						8000 + ((mnustat.flag & 0x10) ? 5 : 4),
 						mnubtab[i].mb_x + mnubtab[i].mb_wide - sel,
 						129);
 					mnudraw(mp);
