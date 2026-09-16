@@ -20,9 +20,12 @@
  * Callers: 0x608e varshow(0) and 0xb336 varshow((BYTE) -1).
  *
  * VARRANGE is a dense c068 -T switch (clamp to 1..58, word table in .data);
- * its callers are 0xb966's own table and varproc (0xbca0).
+ * its callers are 0xb966's own table and varproc (0xbca0).  c068 -L puts
+ * that table into the string file, so it follows the eight strings in .data
+ * as it does in the image; without -L it comes first and the module cannot
+ * be placed.
  *
- * FLAGS: c068 -s -T -c; c168 -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H
+ * FLAGS: c068 -s -T -L -c; c168 -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H
  * -S -O -R -I -@idxreg -@idxstore -K -P -@leaidx -Q -@right -@relext
  * -@idxfree -@submem -@vextcc -@relzasg -@asgext -@lmulidx -@ptrbase;
  * as68 -j -k -q -r -m -g -D; optimize -r -x -a.  Every non-base flag is

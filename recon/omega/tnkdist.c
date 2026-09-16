@@ -39,7 +39,7 @@ EXTERN WORD max();			/* 0x30824 */
 
 EXTERN BYTE posrow[];			/* 0x392ba -- chosen starting row */
 
-BYTE distreg[] = { 7, 11, 15, 31, 35, 50, 54, 44, 0 };	/* 0x32d20 */
+EXTERN BYTE distreg[];			/* 0x32d20 -- operand.c, which links before this file */
 
 VOID tnkdist(t)
 WORD t;

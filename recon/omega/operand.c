@@ -8,6 +8,16 @@
  *   0x1844a  oplab   186  one two-byte label operand, range-checked
  *   0x18504  oprel   176  apply a relational operator code 0..5
  *
+ * DATA.  722 bytes at 0x32cf2..0x32fc4: the interpreter's tables, then the
+ * one literal.  Nothing lies between posset.c's literals and these, so the
+ * tables are this file's: mvcost, cpuadj, amphib and terrtyp (tnkmove.c's
+ * names), clsred, hitreg, shldsft and hitdmg (usefuel.c's), distreg
+ * (tnkdist.c's, which defined it itself and so could not be placed),
+ * optab (simexec.c's; each slot names the handler the tree already calls
+ * by that address), cpuspd (batlset.c's) and simdcol/simdrow (branch.c's).
+ * mvcost, cpuadj and amphib have one entry per chassis or CPU choice, 11,
+ * and a pad byte; clsred has one per chassis class, 10.
+ *
  * None of the four names is coined here.  opval is spelled by eleven
  * committed files, opset by asgops.c, oprel by ifrange.c and ifops.c, and
  * oplab by branch.c -- whose own choice is attested by the binary's string
@@ -60,6 +70,116 @@
 
 EXTERN VOID Error();			/* 0x15be4 -- report and carry on */
 
+/* the opcode handlers optab names, in address order */
+EXTERN VOID algntnk();			/* 0x19682 -- fireops.c */
+EXTERN VOID algnscn();			/* 0x196a4 -- fireops.c */
+EXTERN VOID opbeep();			/* 0x196c6 -- fireops.c */
+EXTERN VOID opbreak();			/* 0x196e6 -- fireops.c */
+EXTERN VOID comclr();			/* 0x1972c -- fireops.c */
+EXTERN VOID comcpy();			/* 0x1976c -- fireops.c */
+EXTERN VOID detobs();			/* 0x197fa -- fireops.c */
+EXTERN VOID detscn();			/* 0x19812 -- fireops.c */
+EXTERN VOID dettnk();			/* 0x1982a -- fireops.c */
+EXTERN VOID firehq();			/* 0x19842 -- fireops.c */
+EXTERN VOID firobj();			/* 0x19876 -- fireops.c */
+EXTERN VOID firobs();			/* 0x198aa -- fireops.c */
+EXTERN VOID firscn();			/* 0x198de -- fireops.c */
+EXTERN VOID firetnk();			/* 0x19952 -- fireops.c */
+EXTERN VOID firetdr();			/* 0x19986 -- fireops.c */
+EXTERN VOID firexy();			/* 0x199fa -- fireops.c */
+EXTERN VOID getdist();			/* 0x19a20 -- fireops.c */
+EXTERN VOID getrand();			/* 0x19a96 -- fireops.c */
+EXTERN VOID getrndt();			/* 0x19aba -- fireops.c */
+EXTERN VOID opdo();			/* 0x19b70 -- branch.c */
+EXTERN VOID branch();			/* 0x19b88 -- branch.c */
+EXTERN VOID alignsc();			/* 0x19cac -- simthen.c */
+EXTERN VOID alyact();			/* 0x19ce0 -- simthen.c */
+EXTERN VOID alyinac();			/* 0x19d90 -- simthen.c */
+EXTERN VOID ehqfnd();			/* 0x19e40 -- simthen.c */
+EXTERN VOID ehqnear();			/* 0x19e62 -- simthen.c */
+EXTERN VOID ehqnfnd();			/* 0x19ea2 -- simthen.c */
+EXTERN VOID ehqbeyd();			/* 0x19ec8 -- simthen.c */
+EXTERN VOID facehq();			/* 0x19f0a -- simthen.c */
+EXTERN VOID facenm();			/* 0x19f3e -- simthen.c */
+EXTERN VOID facexy();			/* 0x19f72 -- simthen.c */
+EXTERN VOID hasfuel();			/* 0x19f98 -- simthen.c */
+EXTERN VOID haskit();			/* 0x19fb4 -- simthen.c */
+EXTERN VOID nalign();			/* 0x19fd6 -- simthen.c */
+EXTERN VOID nfacehq();			/* 0x1a00a -- simthen.c */
+EXTERN VOID nfacenm();			/* 0x1a03e -- simthen.c */
+EXTERN VOID nfacexy();			/* 0x1a072 -- simthen.c */
+EXTERN VOID nofuel();			/* 0x1a098 -- simthen.c */
+EXTERN VOID nokit();			/* 0x1a0b4 -- simthen.c */
+EXTERN VOID notobst();			/* 0x1a0da -- simthen.c */
+EXTERN VOID remunav();			/* 0x1a106 -- simthen.c */
+EXTERN VOID notscan();			/* 0x1a12c -- simthen.c */
+EXTERN VOID nscnfnc();			/* 0x1a1a6 -- ifnot.c */
+EXTERN VOID nenmfnd();			/* 0x1a1e8 -- ifnot.c */
+EXTERN VOID ntrdfnc();			/* 0x1a20e -- ifnot.c */
+EXTERN VOID nwpnok();			/* 0x1a23a -- ifnot.c */
+EXTERN VOID objehq();			/* 0x1a268 -- ifobj.c */
+EXTERN VOID objfnd();			/* 0x1a302 -- ifobj.c */
+EXTERN VOID objally();			/* 0x1a324 -- ifobj.c */
+EXTERN VOID objnear();			/* 0x1a3ba -- ifobj.c */
+EXTERN VOID objnfnd();			/* 0x1a3fa -- ifobj.c */
+EXTERN VOID objbeyd();			/* 0x1a420 -- ifobj.c */
+EXTERN VOID obsenhq();			/* 0x1a462 -- ifobj.c */
+EXTERN VOID obsally();			/* 0x1a4fc -- ifobj.c */
+EXTERN VOID obstrct();			/* 0x1a592 -- ifobstr.c */
+EXTERN VOID remavl();			/* 0x1a5be -- ifobstr.c */
+EXTERN VOID scnlckd();			/* 0x1a5e0 -- ifobstr.c */
+EXTERN VOID scanned();			/* 0x1a634 -- ifscan.c */
+EXTERN VOID scnfunc();			/* 0x1a6a8 -- ifscan.c */
+EXTERN VOID scnunlk();			/* 0x1a6e8 -- ifscan.c */
+EXTERN VOID shlddwn();			/* 0x1a740 -- shlddwn.c */
+EXTERN VOID shldup();			/* 0x1a766 -- shlddwn.c */
+EXTERN VOID enmfnd();			/* 0x1a788 -- shlddwn.c */
+EXTERN VOID enmnear();			/* 0x1a7aa -- shlddwn.c */
+EXTERN VOID enmbeyd();			/* 0x1a7ea -- ifrange.c */
+EXTERN VOID trdfunc();			/* 0x1a82c -- ifrange.c */
+EXTERN VOID ifrel();			/* 0x1a858 -- ifrange.c */
+EXTERN VOID ifadd();			/* 0x1a8a2 -- ifops.c */
+EXTERN VOID ifsub();			/* 0x1a8fa -- ifops.c */
+EXTERN VOID wpnok();			/* 0x1a956 -- ifops.c */
+EXTERN VOID jamscan();			/* 0x1a982 -- jamscan.c */
+EXTERN VOID launscn();			/* 0x1aa02 -- launscn.c */
+EXTERN VOID opasgn();			/* 0x1ac64 -- asgops.c */
+EXTERN VOID opadd();			/* 0x1ac94 -- asgops.c */
+EXTERN VOID opsub();			/* 0x1acd2 -- asgops.c */
+EXTERN VOID lokscan();			/* 0x1ad14 -- lokscan.c */
+EXTERN VOID lowshld();			/* 0x1ae46 -- movshld.c */
+EXTERN VOID movback();			/* 0x1af3e -- movshld.c */
+EXTERN VOID movfwd();			/* 0x1af6e -- movshld.c */
+EXTERN VOID raishld();			/* 0x1af98 -- movshld.c */
+EXTERN VOID keypres();			/* 0x1afe2 -- ifkey.c */
+EXTERN VOID keyeq();			/* 0x1affc -- ifkey.c */
+EXTERN VOID reparmr();			/* 0x1b118 -- repops.c */
+EXTERN VOID repintl();			/* 0x1b12c -- repops.c */
+EXTERN VOID repscan();			/* 0x1b140 -- repops.c */
+EXTERN VOID reptred();			/* 0x1b154 -- repops.c */
+EXTERN VOID repweap();			/* 0x1b168 -- repops.c */
+EXTERN VOID opret();			/* 0x1b17c -- repops.c */
+EXTERN VOID opresum();			/* 0x1b1ba -- rotscn.c */
+EXTERN VOID rotlft();			/* 0x1b1e6 -- rotscn.c */
+EXTERN VOID rotrgt();			/* 0x1b212 -- rotscn.c */
+EXTERN VOID rotdir();			/* 0x1b23e -- rotscn.c */
+EXTERN VOID rotenm();			/* 0x1b29c -- rotface.c */
+EXTERN VOID rottoxy();			/* 0x1b2d0 -- rotface.c */
+EXTERN VOID scnehq();			/* 0x1b2f6 -- scnfor.c */
+EXTERN VOID scnobj();			/* 0x1b30e -- scnfor.c */
+EXTERN VOID scnenm();			/* 0x1b326 -- scnfor.c */
+EXTERN VOID selfdst();			/* 0x1b33e -- scnfor.c */
+EXTERN VOID comoff();			/* 0x1b366 -- comlink.c */
+EXTERN VOID comon();			/* 0x1b38c -- comlink.c */
+EXTERN VOID transmit();		/* 0x1b3b4 -- comlink.c */
+EXTERN VOID turnlft();			/* 0x1b698 -- turntnk.c */
+EXTERN VOID turnrgt();			/* 0x1b6c4 -- turntnk.c */
+EXTERN VOID turndir();			/* 0x1b6f0 -- turntnk.c */
+EXTERN VOID trnehq();			/* 0x1b74e -- trnface.c */
+EXTERN VOID trnenm();			/* 0x1b782 -- trnface.c */
+EXTERN VOID trntoxy();			/* 0x1b7b6 -- trnface.c */
+EXTERN VOID unlscn();			/* 0x1b7dc -- trnface.c */
+
 /*
  * The cybertank record, 170 bytes -- movtank.c's, unchanged.
  */
@@ -88,6 +208,73 @@ BYTE killist[16];			/* 0x36eee -- the dead in the order they died */
 BYTE *simpc;				/* 0x36efe -- its program counter */
 WORD simcur;				/* 0x36f02 -- its number */
 WORD tkclock[15];			/* 0x36f04 -- each tank's interpreter clock */
+
+/*
+ * The interpreter's tables, 0x32cf2..0x32fa6, in front of this file's one
+ * literal.  Indexed by a tank's part choices (tr_part[0] the chassis,
+ * tr_part[2] the CPU), a compass point, a terrain code or a weapon.
+ */
+BYTE mvcost[] = {			/* 0x32cf2 -- cycles the body costs a move */
+	0, 5, 10, 0, 5, 5, 0, 10, 5, 5, 0
+};
+BYTE cpuadj[] = {			/* 0x32cfe -- what the CPU part takes off */
+	0, 8, 4, 0, -3, -6, -7, -10, -13, -17, -20
+};
+BYTE clsred[] = {			/* 0x32d0a -- damage shift by chassis class */
+	0, 0, 0, 2, 0, 2, 1, 2, 1, 1
+};
+BYTE amphib[] = {			/* 0x32d14 -- may this body cross water */
+	0, 0, 1, 0, 0, 1, 0, 0, 1, 1, 1
+};
+BYTE distreg[] = { 7, 11, 15, 31, 35, 50, 54, 44, 0 };	/* 0x32d20 */
+
+WORD (*optab[])() = {			/* 0x32d2a -- the 108 opcode handlers */
+	opresum, movfwd, movback, firobj, selfdst,
+	turnlft, turnrgt, turndir, trntoxy, notscan,
+	detobs, trnehq, trnenm, scnehq, trdfunc,
+	ntrdfnc, hasfuel, nofuel, shldup, shlddwn,
+	scnobj, rotlft, rotrgt, rotdir, lokscan,
+	unlscn, scnlckd, scnunlk, scnfunc, nscnfnc,
+	firetnk, wpnok, nwpnok, jamscan, scanned,
+	launscn, dettnk, detscn, algntnk, obstrct,
+	notobst, alignsc, nalign, facenm, nfacenm,
+	remavl, remunav, facehq, nfacehq, branch,
+	opdo, opret, opasgn, firexy, opadd,
+	opsub, rottoxy, rotenm, scnenm, enmfnd,
+	nenmfnd, comoff, comcpy, objfnd, ifrel,
+	ehqfnd, ifadd, ifsub, ehqnfnd, facexy,
+	objnfnd, enmnear, enmbeyd, objnear, objbeyd,
+	haskit, nokit, raishld, lowshld, nfacexy,
+	algnscn, repintl, reparmr, reptred, repscan,
+	repweap, transmit, comon, comclr, getdist,
+	firetdr, firscn, firobs, keypres, keyeq,
+	objehq, objally, obsenhq, obsally, firehq,
+	ehqnear, ehqbeyd, alyact, alyinac, getrand,
+	getrndt, opbeep, opbreak
+};
+
+WORD cpuspd[] = {			/* 0x32eda -- what each CPU part is worth */
+	0, 159, 116, 95, 116, 159, 95, 116, 159, 116, 159
+};
+BYTE hitreg[] = { 17, 25, 24, 28, 4 };	/* 0x32ef0 -- the five registers a hit damages */
+WORD simdcol[] = { 0, 1, 1, 1, 0, -1, -1, -1 };	/* 0x32ef6 -- column step per compass point */
+WORD simdrow[] = { -1, -1, 0, 1, 1, 1, 0, -1 };	/* 0x32f06 -- row step per compass point */
+BYTE shldsft[] = { 3, 3, 3, 2, 2, 1, 1, 1 };	/* 0x32f16 -- shield shift by weapon */
+BYTE terrtyp[] = {			/* 0x32f1e -- terrain code to class */
+	0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1,
+	1, 0, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+	1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2,
+	2, 2, 2, 2, 2, 0, 4, 0, 0, 1, 1, 1, 1, 6, 6, 6,
+	6, 5, 5, 5, 5, 0, 2, 2, 5, 5, 5, 5, 4, 1, 0, 0,
+	3, 3, 6, 5, 3, 6, 6, 6, 4, 1, 1, 1, 6, 4, 6, 0
+};
+BYTE hitdmg[][8] = {			/* 0x32f7e -- damage by row and weapon */
+	{ 10, 15, 18, 23, 28, 15, 40, 61 },
+	{ 8, 10, 23, 28, 40, 56, 23, 61 },
+	{ 4, 10, 15, 18, 35, 15, 45, 45 },
+	{ 4, 10, 15, 10, 15, 15, 61, 45 },
+	{ 4, 10, 15, 10, 15, 61, 61, 45 }
+};
 
 /*
  * One value operand: a literal, or a register when bit 7 is set.
