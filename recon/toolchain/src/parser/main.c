@@ -80,6 +80,7 @@ short tflag2;					/* -T: Origin's word-offset jump table */
 short swstrflag;				/* -L: that table goes in the string file */
 short usortflag;				/* -U: case values sort as unsigned words */
 short bsearchflag;				/* -B: Origin's searched word table */
+short packflag;					/* -P: string literals are not word-aligned */
 short gbssflag;					/* -G: a global without an initialiser goes in this file's bss */
 short rflag;					/* -R: a fourth register pointer reaches a2 */
 char swfunc[SSIZE];				/* the function outswitch is inside */
@@ -312,6 +313,13 @@ PP(char **argv;)							/* argument pointers */
 			case 'B':					/* a sparse switch searches a word */
 				bsearchflag++;			/* table through the library helper */
 				continue;				/* at 0x30a52 */
+
+			case 'P':					/* the library cluster packs its string
+										   literals: fileio.c's "A:", "\\etc" and
+										   "\\bin" follow one another with no
+										   padding at 0x36387 */
+				packflag++;
+				continue;
 
 			case 'G':					/* OMEGA.PRG's bss is each file's own, in
 										   link order, ahead of the commons: a

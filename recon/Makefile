@@ -198,6 +198,8 @@ $(OMEGA_CObj): OPTR :=
 $(OMEGA_CObj): OPTX := -x
 # parse.c lays out its own bss, _ungotc and _sbufp (0x38eac..0x38eb2), with -G.
 $(BUILD)/parse.o: CP := -G
+# fileio.c's string literals are packed, with no .even between them (c068 -P).
+$(BUILD)/fileio.o: CP := -P
 
 # The ctype objects need three of their own: -s (no argument slot), c168 -v
 # (a relational used as a value goes through Scc) and as68 -k (the nop that

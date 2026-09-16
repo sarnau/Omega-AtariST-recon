@@ -244,6 +244,7 @@ extern short swstrflag;
 extern short usortflag;				/* -U: unsigned case sort */
 extern short bsearchflag;				/* -B: Origin's searched word table */
 extern short tflag2;					/* -T: Origin's word-offset jump table */
+extern short packflag;				/* -P: string literals are not word-aligned */
 extern short gbssflag;				/* -G: a global without an initialiser goes in this file's bss */
 extern short rflag;					/* -R: a fourth register pointer reaches a2 */
 extern char swfunc[SSIZE];			/* the function outswitch is inside */
