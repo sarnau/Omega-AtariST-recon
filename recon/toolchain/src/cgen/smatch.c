@@ -604,7 +604,14 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 				if (p->t_op != INDR)
 					error("code skeleton error: %d\n", op);
 				p = p->t_left;			/* skip INDR */
-				if ((xcp = coffset(p)) != 0)
+				/*
+				 * -G reaches a skeleton's own address operand too: a
+				 * negative constant stays in the ADD, so the address is
+				 * computed and dereferenced with no displacement.
+				 * txtword's str[-1] = 0 at 0x3f48 is move.l 8(a6),d0 /
+				 * subq.l #1,d0 / movea.l d0,a0 / clr.b (a0).
+				 */
+				if ((xcp = coffset(p)) != 0 && !GNEGOFF(xcp))
 				{
 					xcoff = xcp->t_value;
 					p = p->t_left;
@@ -1336,7 +1343,8 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 		case LOFFSET:
 		case ROFFSET:
 			p = (c == LOFFSET) ? ltp->t_left : rtp->t_left;
-			if ((p = coffset(p)) != 0 && (p->t_op != CINT || p->t_value != 0))
+			if ((p = coffset(p)) != 0 && (p->t_op != CINT || p->t_value != 0)
+				&& !GNEGOFF(p))
 				outaexpr(p, A_NOIMMED);
 			break;
 
@@ -2155,6 +2163,15 @@ PP(int reg;)								/* register to use */
 		if ((skp->sk_def == ct_xorreg || skp->sk_def == ct_xorscr
 			 || skp->sk_def == ct_xoreqscr) && !xoropflag)
 			continue;			/* -@xorop: eor's register-only right operand */
+		/*
+		 * -@xorop: a constant is not a register either.  It scores below
+		 * SU_REG, so ct_xorreg took it and wrote eori -- which stands
+		 * nowhere below 0x2f3e0.  It goes through the scratch register
+		 * like memory does: txtrule's colour ^ 1 at 0x3ca6 is move.w
+		 * #1,d3 / eor.w d3,d0, the only constant eor in the game code.
+		 */
+		if (skp->sk_def == ct_xorreg && rtp->t_op == CINT)
+			continue;
 		if (skp->sk_def == ct_bopscr
 			&& !(Pflag && bop && BASETYPE(rtp->t_type) == CHAR
 				 && !LONGORPTR(ltp->t_type)))

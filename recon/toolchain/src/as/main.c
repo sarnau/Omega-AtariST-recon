@@ -120,6 +120,9 @@ short didorg;
 short nojsropt;					/* -j: keep jsr, do not make it bsr */
 struct symtab *beqptr;				/* -C: the switch chain's own branch */
 static short prevcmp;				/* -C: the last statement was a compare */
+static short inchain;
+static short haslab, prevbeq;				/* -C: that compare is part of a chain */
+static struct symtab *tstptr;		/* -C: a chain may open with tst R0 */
 short brloop;					/* -r: iterate the branch-shortening pass */
 short keepnextbr;				/* -k: nop a branch to the next instruction */
 /*
@@ -646,6 +649,7 @@ static VOID cisit(NOTHING)
 			return;
 		}
 	}
+	haslab = lbt[0] != 0;				/* -C: a chain opens at its label */
 	dlabl();							/* define label */
 	opitb();							/* beginning of statement */
 	if (format)
@@ -673,7 +677,19 @@ static VOID cisit(NOTHING)
 		 * conditional and pins nothing, which is what keeps a do/while
 		 * loop and a `cmp.l -4(a6),d0' out of this.
 		 */
-		if (format == 6 && opcpt == beqptr && prevcmp)
+		/*
+		 * Only a compare that belongs to the chain.  outswitch emits the
+		 * chain at its own label, so the first `cmp #k,R0' (or tst R0)
+		 * carries a label and every later one directly follows a beq of
+		 * the chain.  A loop's bottom test is neither -- txtputs' `while
+		 * (brk == 2 && *s == ' ')' at 0x3a7a is ext.w / cmp.w #32,d0 /
+		 * beq backward -- and pins nothing.
+		 */
+		if ((opcpt == cmpptr || opcpt == cmpiptr || opcpt == tstptr))
+			inchain = haslab || (prevbeq && inchain);
+		else if (opcpt != beqptr)
+			inchain = 0;
+		if (format == 6 && opcpt == beqptr && prevcmp && inchain)
 		{
 			register struct it *tw;
 			register struct symtab *sy;
@@ -685,6 +701,7 @@ static VOID cisit(NOTHING)
 		}
 	}
 	prevcmp = ((opcpt == cmpptr || opcpt == cmpiptr) && immed[0]);
+	prevbeq = (opcpt == beqptr);
 	if (absfreeze && format != 6 && opcpt != jsrptr && opcpt != bsrptr)
 	{
 		/*
@@ -1522,7 +1539,7 @@ PP(char **argv;)
 	mkopd("tas",    25, 0045300);
 	mkopd("trap",   18, 0047100);
 	mkopd("trapv",   0, 0047166);
-	mkopd("tst",    24, 0045000);
+	tstptr = mkopd("tst",    24, 0045000);
 	mkopd("unlk",   13, 0047130);
 	
 	rlflg = TEXT;						/* code initially TEXT based */

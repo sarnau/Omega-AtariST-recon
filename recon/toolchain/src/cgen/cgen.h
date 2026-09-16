@@ -570,6 +570,7 @@ extern short nflag; /* bool: -n, a widened product keeps its ext.l */
 extern short jflag; /* bool: -j, a char register variable promotes in place */
 extern short xflag; /* bool: -x, op= has no register-operand short form */
 extern short oneflag; /* bool: -1, a char return keeps its byte width */
+extern short cfortype;
 extern short twoflag; /* bool: -2, ~ on a char complements the byte */
 extern short threeflag; /* bool: -3, an unsigned operand under a conversion is offered too */
 extern short fourflag; /* bool: -4, the left promotion waits for the right sub-tree */
@@ -611,6 +612,8 @@ extern short adoptldflag; /* -@adoptld: -8's adopt covers an indexed load */
 extern short ldzmovflag; /* -@ldzmov: a zero load is move #0, not clr */
 extern short asgccflag; /* -@asgcc: an assignment as a condition keeps FORCC */
 extern short xoropflag;
+/* -G: a negative constant offset is not a d(An) displacement */
+#define GNEGOFF(c)	(Gflag && (c)->t_op == CINT && (c)->t_value < 0)
 extern short asgnarflag;
 extern short callsplflag; /* -@asgcc: an assignment as a condition keeps FORCC */
 extern const char *const ct_ldzmov; /* the -@ldzmov zero load */

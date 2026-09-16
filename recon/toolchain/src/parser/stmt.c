@@ -420,8 +420,20 @@ PP(struct tnode *rtp;)						/* right expression tree */
 	pushopd(ltp);
 	pushopd(rtp);
 	maketree(op);
+	/*
+	 * A switch value is loaded as the int it is compared as: the CFORREG
+	 * node carries the assignment's type rather than the operand's, so
+	 * c168 -1, which keeps a char return value at its byte width, can tell
+	 * `switch (*p++)' -- move.b / ext.w at 0x3f40 -- from `return (c)'.
+	 * c168 reads nothing else from this node's type.
+	 */
 	if ((tp = (struct tnode *) popopd()) != NULL)
-		outcforreg(tp->t_right);
+	{
+		if (op == ASSIGN)
+			outcforsw(tp->t_right, tp->t_type);
+		else
+			outcforreg(tp->t_right);
+	}
 	opp = NULL;
 	opdp = NULL;
 }

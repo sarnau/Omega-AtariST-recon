@@ -24,6 +24,14 @@ PP(struct tnode *tp;)
 }
 
 
+VOID outcforsw(P(struct tnode *) tp, P(int) type)
+PP(struct tnode *tp;)
+PP(int type;)
+{
+	outexpr(tnalloc(CFORREG, type, 0, 0, tp, NULL));
+}
+
+
 VOID outifgoto(P(struct tnode *) tp, P(int) dir, P(int) lab)
 PP(struct tnode *tp;)
 PP(int dir;)

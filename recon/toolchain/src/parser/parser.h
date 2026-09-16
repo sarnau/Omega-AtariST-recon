@@ -495,6 +495,7 @@ int32_t initlist PROTO((struct symbol *sp, int type, int dp, int ssp));
  */
 VOID outinit PROTO((struct tnode *tp, int type));
 VOID outcforreg PROTO((struct tnode *tp));
+VOID outcforsw PROTO((struct tnode *tp, int type));
 VOID outifgoto PROTO((struct tnode *tp, int dir, int lab));
 VOID outasm PROTO((NOTHING));
 VOID outexpr PROTO((struct tnode *tp));

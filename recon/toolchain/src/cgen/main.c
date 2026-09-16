@@ -85,6 +85,7 @@ short nflag; /* bool: a widened product keeps its ext.l */
 short jflag; /* bool: a char register variable promotes in place */
 short xflag; /* bool: op= has no register-operand short form */
 short oneflag; /* bool: -1, a char return keeps its byte width */
+short cfortype; /* the CFORREG node's own type: int for a switch value */
 short twoflag; /* bool: -2, ~ on a char complements the byte */
 short threeflag; /* bool: -3, an unsigned operand under a conversion is offered too */
 short fourflag; /* bool: -4, the left promotion waits for the right sub-tree */
@@ -649,6 +650,7 @@ static VOID readicode(NOTHING)
 					break;
 
 				case CFORREG:
+					cfortype = tp->t_type;	/* a switch's is int: see -1 */
 					outcforreg(tp->t_left);
 					break;
 

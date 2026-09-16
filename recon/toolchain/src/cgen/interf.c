@@ -80,7 +80,14 @@ PP(struct tnode *tp;)
 		 * chkopd's return ((BYTE) (perrcod = err)) at 0x6df4 is move.b /
 		 * ext.w / move.w d0,_perrcod / ext.w.
 		 */
+		/*
+		 * Not for a switch value: c068 types that CFORREG int, and the
+		 * original widens it -- txtword's switch (*str++) is move.b /
+		 * ext.w at 0x3f40 in a module whose (BYTE) -1 return at 0x3f62
+		 * is a bare move.b.
+		 */
 		if (oneflag && BASETYPE(tp->t_type) == CHAR
+			&& BASETYPE(cfortype) == CHAR
 			&& !(retcastflag && tp->t_op == TOCHAR
 				 && tp->t_left->t_op != CINT
 				 && BASETYPE(tp->t_left->t_type) != CHAR))
