@@ -368,6 +368,17 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 		case TEITHER:
 			if (LONGORPTR(rtp->t_type) || LONGORPTR(ltp->t_type))
 				outtype(LONG);
+			/*
+			 * -@relvh at char width: neither operand was widened, so a
+			 * char against a char is a byte compare -- terundo.c's teuprep
+			 * at 0x35cc, `teuop != (BYTE) teumark(0)': jsr / move.l d0,d1 /
+			 * move.b / cmp.b d1,d0, the only such site in the image.  TEITHER
+			 * left it a bare word cmp over two unwidened bytes.
+			 */
+			else if (skp->sk_def == ct_relvh
+					 && BASETYPE(ltp->t_type) == CHAR
+					 && BASETYPE(rtp->t_type) == CHAR)
+				outtype(CHAR);
 			break;
 
 		case TRIGHT:

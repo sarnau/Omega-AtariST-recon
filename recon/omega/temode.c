@@ -31,9 +31,9 @@
  * NAMES.  Defined here, adopted from terscr.c's PROVISIONAL list: tesavck,
  * temenu, teblkin.  COINED: temodst, temapmd, teblkmd, teplot, tepenon,
  * tepenof, notedge; data teptile 0x30c7e (tile the pen last laid), tetile
- * 0x3649a (current tile; the "TILE#" field), tepmode 0x364b6 (set by 0xfc0,
- * which also sets option bit 16), tefdirt 0x364a8, tebdirt 0x364a4, teuact
- * 0x364aa (the undo record's action code).  temode/tefsel/tebsel/teshblk
+ * 0x3649a (current tile; the "TILE#" field), teplop 0x364b6 is terundo.c's (set by 0xfc0,
+ * which also sets option bit 16); tefdirt 0x364a8, tebdirt 0x364a4.  teuop
+ * 0x364aa and the undo calls are terundo.c's.  temode/tefsel/tebsel/teshblk
  * are terscr.c's.  Every other function extern is PROVISIONAL.
  *
  * FLAGS: c068 -s -c; c168 base WITHOUT -q, plus -W -Q -@idx2d -@asgpnr;
@@ -63,7 +63,7 @@
  */
 #define BLKCELL(base, r, c)	(*((LONG) (c) + ((LONG) (r) * 5 + (base))))
 
-EXTERN VOID tepen();			/* 0x00fc0 -- PROVISIONAL, set tepmode and option 16 */
+EXTERN VOID tepen();			/* 0x00fc0 -- PROVISIONAL, set teplop and option 16 */
 EXTERN VOID tesetmd();			/* 0x0100e -- PROVISIONAL, set temode */
 EXTERN VOID temnuf();			/* 0x01534 -- PROVISIONAL (terscr.c) */
 EXTERN VOID temnub();			/* 0x015c4 -- PROVISIONAL (terscr.c) */
@@ -86,8 +86,8 @@ EXTERN VOID telabls();			/* 0x02816 -- PROVISIONAL (terscr.c) */
 EXTERN VOID tecell();			/* 0x02862 -- PROVISIONAL (terscr.c) */
 EXTERN VOID tepalet();			/* 0x02c32 -- PROVISIONAL (terscr.c) */
 EXTERN VOID tereset();			/* 0x034d4 -- PROVISIONAL (terscr.c) */
-EXTERN VOID teundo();			/* 0x035a0 -- PROVISIONAL, take an undo copy */
-EXTERN VOID m4i1();			/* 0x0360c -- PROVISIONAL, menu 4 item 1 */
+EXTERN VOID teuprep();			/* 0x035a0 -- terundo.c: record the mode, snapshot the map */
+EXTERN BYTE teundo();			/* 0x0360c -- terundo.c: Edit > Undo/Redo */
 EXTERN VOID DLItem();			/* 0x0d890 */
 EXTERN VOID Tdraw();			/* 0x17208 */
 EXTERN VOID fldclr();			/* 0x2041a -- clear bit 7 of all 4096 cells */
@@ -106,9 +106,9 @@ EXTERN WORD tefsel;			/* 0x364a2 -- terscr.c */
 EXTERN BYTE tebdirt;			/* 0x364a4 -- COINED */
 EXTERN BYTE teshblk;			/* 0x364a6 -- terscr.c */
 EXTERN BYTE tefdirt;			/* 0x364a8 -- COINED */
-EXTERN BYTE teuact;			/* 0x364aa -- COINED */
+EXTERN BYTE teuop;			/* 0x364aa -- terundo.c */
 EXTERN BYTE *blkbuf;			/* 0x364ac -- forty 25-byte terrain blocks */
-EXTERN BYTE tepmode;			/* 0x364b6 -- COINED */
+EXTERN BYTE teplop;			/* 0x364b6 -- terundo.c */
 EXTERN WORD nxtscr;			/* 0x390bc */
 EXTERN BYTE currow;			/* 0x390e2 -- viewport centre row */
 EXTERN BYTE curcol;			/* 0x39142 -- viewport centre column */
@@ -136,7 +136,7 @@ WORD	*valp;
 VOID temapmd()
 {
 	if (temode == 1) {
-		if (teuact == 9 || teuact == 10 || teuact == 29 || teuact == 30)
+		if (teuop == 9 || teuop == 10 || teuop == 29 || teuop == 30)
 			tereset();
 		tesetmd(0);
 		temodst(24, &tefsel);
@@ -159,10 +159,10 @@ VOID teblkmd()
 
 VOID teplot()
 {
-	if (tepmode == 1) {
-		if (tetile != teptile || teuact == 26) {
-			teuact = 6;
-			teundo();
+	if (teplop == 1) {
+		if (tetile != teptile || teuop == 26) {
+			teuop = 6;
+			teuprep();
 			teptile = tetile;
 		}
 		tepen(0);
@@ -175,7 +175,7 @@ VOID teplot()
 
 VOID tepenon()
 {
-	if (tepmode == 0) {
+	if (teplop == 0) {
 		tepen(1);
 		fldclr();
 		drwfld(teshblk, (BYTE) -1);
@@ -192,7 +192,7 @@ VOID tepenon()
 
 VOID tepenof()
 {
-	if (tepmode == 1) {
+	if (teplop == 1) {
 		tepen(0);
 		mnuitem(4, 7, 26);
 		mnuitem(4, 8, 18);
@@ -275,7 +275,7 @@ VOID temenu()
 	case 4:
 		switch (item) {
 		case 1:
-			m4i1();
+			teundo();
 			break;
 		case 3:
 			temapmd();
