@@ -14,6 +14,7 @@
  * is the same flag savesim.c needs for its fileact(..., (BYTE) -1).
  */
 #include "portab.h"
+#include "menu.h"
 
 EXTERN VOID TLoad();			/* 0x164e2 */
 EXTERN VOID Tfree();			/* 0x167f4 */
@@ -76,11 +77,11 @@ WORD n;
 	mnubar(2, 0, 5);
 	scrflip();
 	setshow((BYTE) -1);
-	mnuitem(2, 2, 16);
-	mnuitem(2, 4, 16);
+	mnuitem(2, 2, MA_DISABLE);
+	mnuitem(2, 4, MA_DISABLE);
 	if (fldname == 0) {
-		mnuitem(2, 3, 16);
-		mnuitem(2, 5, 16);
+		mnuitem(2, 3, MA_DISABLE);
+		mnuitem(2, 5, MA_DISABLE);
 	}
 	dlgnew();
 	dlgadd(1, 8067, 8088, "Select Tank", 34, tnkbutn, 22, 38, 209,

@@ -57,6 +57,7 @@
  *   -D  word-sized breaks across the table's labels
  */
 #include "portab.h"
+#include "menu.h"
 
 EXTERN VOID undocpy();			/* 0x03704 -- txtpane.c, undo copy of fldmap/blkbuf */
 EXTERN VOID DLItem();			/* 0x0d890 */
@@ -88,62 +89,62 @@ VOID teundmn()
 {
 	WORD op;
 
-	mnuitem(4, 1, 24);
+	mnuitem(4, 1, MA_ENABLE);
 	op = teuop;
 	if (teredo)
 		op -= 20;
 	switch (op) {
 	case 0:
-		mnuitem(4, 1, 16);
-		mnuitem(4, 1, 39, "Can't Undo");
+		mnuitem(4, 1, MA_DISABLE);
+		mnuitem(4, 1, MA_TEXT, "Can't Undo");
 		break;
 	case 2:
-		mnuitem(4, 1, 39, "Undo Fill Map");
+		mnuitem(4, 1, MA_TEXT, "Undo Fill Map");
 		break;
 	case 4:
-		mnuitem(4, 1, 39, "Undo Fill Screen");
+		mnuitem(4, 1, MA_TEXT, "Undo Fill Screen");
 		break;
 	case 3:
-		mnuitem(4, 1, 39, "Undo Clear Map");
+		mnuitem(4, 1, MA_TEXT, "Undo Clear Map");
 		break;
 	case 9:
-		mnuitem(4, 1, 39, "Undo Clear Block");
+		mnuitem(4, 1, MA_TEXT, "Undo Clear Block");
 		break;
 	case 5:
-		mnuitem(4, 1, 39, "Undo Tile Plop");
+		mnuitem(4, 1, MA_TEXT, "Undo Tile Plop");
 		break;
 	case 7:
-		mnuitem(4, 1, 39, "Undo Block Plop");
+		mnuitem(4, 1, MA_TEXT, "Undo Block Plop");
 		break;
 	case 6:
-		mnuitem(4, 1, 39, "Undo Pen Down");
+		mnuitem(4, 1, MA_TEXT, "Undo Pen Down");
 		break;
 	case 10:
-		mnuitem(4, 1, 39, "Undo Copy Block");
+		mnuitem(4, 1, MA_TEXT, "Undo Copy Block");
 		break;
 	case 22:
-		mnuitem(4, 1, 39, "Redo Fill Map");
+		mnuitem(4, 1, MA_TEXT, "Redo Fill Map");
 		break;
 	case 24:
-		mnuitem(4, 1, 39, "Redo Fill Screen");
+		mnuitem(4, 1, MA_TEXT, "Redo Fill Screen");
 		break;
 	case 23:
-		mnuitem(4, 1, 39, "Redo Clear Map");
+		mnuitem(4, 1, MA_TEXT, "Redo Clear Map");
 		break;
 	case 29:
-		mnuitem(4, 1, 39, "Redo Clear Block");
+		mnuitem(4, 1, MA_TEXT, "Redo Clear Block");
 		break;
 	case 25:
-		mnuitem(4, 1, 39, "Redo Tile Plop");
+		mnuitem(4, 1, MA_TEXT, "Redo Tile Plop");
 		break;
 	case 27:
-		mnuitem(4, 1, 39, "Redo Block Plop");
+		mnuitem(4, 1, MA_TEXT, "Redo Block Plop");
 		break;
 	case 26:
-		mnuitem(4, 1, 39, "Redo Pen Down");
+		mnuitem(4, 1, MA_TEXT, "Redo Pen Down");
 		break;
 	case 30:
-		mnuitem(4, 1, 39, "Redo Copy Block");
+		mnuitem(4, 1, MA_TEXT, "Redo Copy Block");
 		break;
 	default:
 		;

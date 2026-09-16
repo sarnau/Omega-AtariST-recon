@@ -66,13 +66,13 @@ union {
 
 	if (!item) {
 		switch (tag) {
-		case 39:
+		case MA_TEXT:
 			mn->mn_text = (BYTE *) v.l;
 			break;
-		case 36:
+		case MA_COUNT:
 			mn->mn_nitem = v.w.hi;
 			break;
-		case 45:
+		case MA_WIDTH:
 			mn->mn_wide = v.w.hi;
 			break;
 		}
@@ -82,25 +82,25 @@ union {
 			Error("Invalid menu item num (%d)", item);
 		ip = mn->mn_item + item;
 		switch (tag) {
-		case 16:
-		case 17:
-		case 18:
-		case 23:
-			ip->mi_flag |= 1 << (tag - 16);
+		case MA_DISABLE:
+		case MA_HIDE:
+		case MA_CHECK:
+		case MA_RULE:
+			ip->mi_flag |= 1 << (tag - MA_FLAG);
 			break;
-		case 24:
-		case 25:
-		case 26:
-		case 31:
-			ip->mi_flag &= ~(1 << (tag - 24));
+		case MA_ENABLE:
+		case MA_SHOW:
+		case MA_UNCHECK:
+		case MA_UNRULE:
+			ip->mi_flag &= ~(1 << (tag - MA_UNFLAG));
 			break;
-		case 32:
+		case MA_KEY:
 			ip->mi_key = v.w.hi;
 			break;
-		case 42:
+		case MA_VALUE:
 			ip->mi_val = v.w.hi;
 			break;
-		case 39:
+		case MA_TEXT:
 			ip->mi_text = (BYTE *) v.l;
 			break;
 		default:
@@ -118,29 +118,29 @@ WORD attr;
 
 	if (item < 1) {
 		switch (attr) {
-		case 16:
-		case 17:
-		case 19:
-		case 20:
-			return ((mn->mn_flags & (1 << (attr - 16))) ? (BYTE) -1 : 0);
-		case 40:
+		case MA_FLAG + 0:		/* MN_DISABLED */
+		case MA_FLAG + 1:		/* MN_CENTRED */
+		case MA_FLAG + 3:		/* MN_SHIFT */
+		case MA_FLAG + 4:		/* MN_TALL */
+			return ((mn->mn_flags & (1 << (attr - MA_FLAG))) ? (BYTE) -1 : 0);
+		case MA_X:
 			return (mn->mn_x);
-		case 45:
+		case MA_WIDTH:
 			return (mn->mn_wide << 2);
-		case 36:
+		case MA_COUNT:
 			return (mn->mn_nitem);
 		}
 	} else {
 		ip = mn->mn_item + item - 1;
 		switch (attr) {
-		case 16:
-		case 17:
-		case 18:
-		case 23:
-			return ((ip->mi_flag & (1 << (attr - 16))) ? (BYTE) -1 : 0);
-		case 32:
+		case MA_DISABLE:
+		case MA_HIDE:
+		case MA_CHECK:
+		case MA_RULE:
+			return ((ip->mi_flag & (1 << (attr - MA_FLAG))) ? (BYTE) -1 : 0);
+		case MA_KEY:
 			return (ip->mi_key);
-		case 42:
+		case MA_VALUE:
 			return (ip->mi_val);
 		}
 	}

@@ -35,6 +35,7 @@
  * -@bopidxl (sub.l 0(a0,d1.w),d0 for tnkend[t] - tnkptr[t]).
  */
 #include "portab.h"
+#include "menu.h"
 #include "osbind.h"
 #include "string.h"
 #include "tnkrec.h"
@@ -100,7 +101,7 @@ VOID rstbatl()
 		optset(1, opt);
 		batlset();
 		simrun = (BYTE) -1;
-		simstep = mnuqry(2, 6, 18);
+		simstep = mnuqry(2, 6, MA_CHECK);
 		simval(3);
 	}
 	if (!varpage)

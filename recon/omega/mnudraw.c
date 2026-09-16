@@ -77,23 +77,23 @@ MENU *md;
 	y = md->mn_y;
 	x = md->mn_x;
 	wid = md->mn_wide;
-	hgt = (md->mn_flags & 16) ? 5 : 4;
-	if (md->mn_flags & 8) {
+	hgt = (md->mn_flags & MN_TALL) ? 5 : 4;
+	if (md->mn_flags & MN_SHIFT) {
 		n = 0;
 		for (i = 0, mi = md->mn_item; i < md->mn_nitem; i++, mi++)
-			if (mi->mi_flag & 2)
+			if (mi->mi_flag & MI_HIDDEN)
 				n++;
 		y += n * 4;
-		if (md->mn_flags & 16)
+		if (md->mn_flags & MN_TALL)
 			y += n;
 	}
 	md->mn_top = y;
 	mourest();
-	if (!(md->mn_flags & 4))
+	if (!(md->mn_flags & MN_ATTACHED))
 		mnuline(y - hgt, x, wid, md->mn_text, 0, 0, md->mn_img,
-			md->mn_flags | 2);
+			md->mn_flags | MN_CENTRED);
 	for (i = 0, mi = md->mn_item; i < md->mn_nitem; i++, mi++) {
-		if (mi->mi_flag & 2)
+		if (mi->mi_flag & MI_HIDDEN)
 			continue;
 		if (mi->mi_text)
 			sprintf(buf, mi->mi_text, mi->mi_val);

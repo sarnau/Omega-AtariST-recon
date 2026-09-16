@@ -18,11 +18,7 @@ typedef struct {
 	WORD	mi_val;			/* 4 -- its one argument */
 	BYTE	mi_key;			/* 6 -- keyboard equivalent, 0 for none
 					   (mnukey.c) */
-	BYTE	mi_flag;		/* 7 -- 0x02: not an entry at all, the
-					   pointer passes over it; 0x81: an entry
-					   that cannot be picked (mnuhit.c);
-					   mnuset.c sets and clears the bits by
-					   attribute number */
+	BYTE	mi_flag;		/* 7 -- MI_ bits below */
 } MITEM;
 
 /*
@@ -35,10 +31,7 @@ typedef struct {
 	WORD	mn_x;			/* 10 -- and column; mnubtrk.c sets it just
 					   before the drop */
 	BYTE	mn_nitem;		/* 12 -- how many lines */
-	BYTE	mn_flags;		/* 13 -- 0x01 enabled, 0x02 centred, 0x08
-					   shift, 0x10 raised (five units high);
-					   0x04 is set by mnuadd.c on every bar
-					   menu and by mnuproc.c on a pop-up */
+	BYTE	mn_flags;		/* 13 -- MN_ bits below */
 	WORD	mn_img;			/* 14 -- an image pair mnuline draws at both
 					   ends of each line, (img >> 7, img & 127),
 					   or 0 */
@@ -47,6 +40,44 @@ typedef struct {
 	WORD	mn_wide;		/* 18 -- the width in characters, cached by
 					   mnuwid */
 } MENU;
+
+/* mi_flag: one menu line */
+#define MI_DISABLED	0x01		/* grey, and the pointer cannot pick it */
+#define MI_HIDDEN	0x02		/* not drawn and not counted at all */
+#define MI_CHECKED	0x04		/* a tick at the left */
+#define MI_RULE		0x80		/* a separator line ("(-"): drawn, never picked */
+
+/* mn_flags: a whole menu; mnuline() gets them as its line flags */
+#define MN_DISABLED	0x01		/* the title is grey */
+#define MN_CENTRED	0x02		/* the text is centred on its line */
+#define MN_ATTACHED	0x04		/* hangs from the bar (mnuadd.c) or a dialog
+					   item (mnuproc.c): no title line of its own
+					   when dropped down, and ESC is the owner's */
+#define MN_SHIFT	0x08		/* dropped down past its hidden lines */
+#define MN_TALL		0x10		/* five-unit rows instead of four; the bar
+					   becomes tall too (mnustat.flag) */
+
+/*
+ * The attribute tags mnuitem() and mnuset() write and mnuqry() and mnuget()
+ * read.  MA_FLAG + n sets (or tests) flag bit n, MA_UNFLAG + n clears it;
+ * item 0 means the menu itself, whose flag bits are the MN_ ones.
+ */
+#define MA_FLAG		16
+#define MA_UNFLAG	24
+#define MA_DISABLE	(MA_FLAG + 0)	/* MI_DISABLED */
+#define MA_HIDE		(MA_FLAG + 1)	/* MI_HIDDEN */
+#define MA_CHECK	(MA_FLAG + 2)	/* MI_CHECKED */
+#define MA_RULE		(MA_FLAG + 7)	/* MI_RULE */
+#define MA_ENABLE	(MA_UNFLAG + 0)
+#define MA_SHOW		(MA_UNFLAG + 1)
+#define MA_UNCHECK	(MA_UNFLAG + 2)
+#define MA_UNRULE	(MA_UNFLAG + 7)
+#define MA_KEY		32		/* an item's keyboard equivalent */
+#define MA_COUNT	36		/* a menu's number of lines */
+#define MA_TEXT		39		/* a line's text, or a menu's title */
+#define MA_X		40		/* a menu's column */
+#define MA_VALUE	42		/* an item's value */
+#define MA_WIDTH	45		/* a menu's width */
 
 /*
  * One slot of the menu bar, eight bytes: mnubtab (0x36f46, twelve slots,

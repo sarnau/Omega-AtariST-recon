@@ -106,6 +106,7 @@
  * and the literal above and the literal below both belong to other files.
  */
 #include "portab.h"
+#include "menu.h"
 #include "osbind.h"
 #include "string.h"
 
@@ -195,9 +196,9 @@ WORD prev;
 			getname(simname, name);
 		pnltitl(8006, 11968, 64, "%s", name);
 		mnubar(4, 0, 6, 7, 8);
-		mnuitem(2, 6, 16);
+		mnuitem(2, 6, MA_DISABLE);
 		if (prtkind != 1)
-			mnuitms(2, 3, 8, 16);
+			mnuitms(2, 3, 8, MA_DISABLE);
 		butnext((BYTE) -1);
 		butpanl(0);
 		scrflip();

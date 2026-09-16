@@ -29,6 +29,7 @@
  * Flags: c168 base plus -@memarra -@eqopidx -@idx2dld (crdok.c's set).
  */
 #include "portab.h"
+#include "menu.h"
 
 typedef struct {
 	BYTE	ur_clr;			/* the clearance level, 1..10 */
@@ -99,10 +100,10 @@ WORD n;
 		Tdraw(8086, 12012, 0, 15);
 		mnubar(4, 0, 6, 7, 8);
 		edreset();
-		mnuitem(2, 5, 16);
-		mnuitms(3, 1, 10, 16);
-		mnuitem(4, 7, 16);
-		mnuitms(4, 3, 5, 16);
+		mnuitem(2, 5, MA_DISABLE);
+		mnuitms(3, 1, 10, MA_DISABLE);
+		mnuitem(4, 7, MA_DISABLE);
+		mnuitms(4, 3, 5, MA_DISABLE);
 		dlgnew();
 		dlgadd(1, 8023, 12012, parts[0].pt_title, 34, dsnpage, 22, 38, 209, 42, 210,
 		       1, 8032, 12012, parts[1].pt_title, 34, dsnpage, 22, 38, 209, 42, 210,

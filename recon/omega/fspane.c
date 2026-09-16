@@ -24,6 +24,7 @@
  * Flags: baseline plus c168 -@addk -W -Q.  -@addk keeps `fsitem + 0'.
  */
 #include "portab.h"
+#include "menu.h"
 #include "stdlib.h"
 
 EXTERN VOID DLItem();			/* 0xd890 */
@@ -59,7 +60,7 @@ EXTERN WORD fsrows;			/* 0x36cd2 */
 VOID fsreset()
 {
 	Tmouse(0, 3);
-	mnuset(dskmenu, 0, 36, dsknum(selblk));
+	mnuset(dskmenu, 0, MA_COUNT, dsknum(selblk));
 	DLItem(fsitem + 0, 36, 1);
 	edcursw(0);
 	fscur = 0;

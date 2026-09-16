@@ -53,6 +53,7 @@
  * two, before each compare chain).
  */
 #include "portab.h"
+#include "menu.h"
 #include "string.h"
 
 /*
@@ -178,12 +179,12 @@ VOID tepenon()
 		tepen(1);
 		fldclr();
 		drwfld(teshblk, (BYTE) -1);
-		mnuitem(4, 7, 18);
+		mnuitem(4, 7, MA_CHECK);
 		if (temode == 0)
 			teplmnu(0);
 		else {
-			mnuitem(4, 8, 26);
-			mnuitem(3, 6, 16);
+			mnuitem(4, 8, MA_UNCHECK);
+			mnuitem(3, 6, MA_DISABLE);
 		}
 	}
 	return;
@@ -193,9 +194,9 @@ VOID tepenof()
 {
 	if (teplop == 1) {
 		tepen(0);
-		mnuitem(4, 7, 26);
-		mnuitem(4, 8, 18);
-		mnuitem(3, 6, 24);
+		mnuitem(4, 7, MA_UNCHECK);
+		mnuitem(4, 8, MA_CHECK);
+		mnuitem(3, 6, MA_ENABLE);
 		drwfld(teshblk, (BYTE) -1);
 	}
 	return;

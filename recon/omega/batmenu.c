@@ -21,6 +21,7 @@
  * `default: ;' and the braced `{ break; }' are what the bytes need.
  */
 #include "portab.h"
+#include "menu.h"
 #include "string.h"
 
 EXTERN WORD runsim();			/* 0x4a62 */
@@ -104,24 +105,24 @@ VOID batmenu()
 			if (optchk(2)) {
 				optset(2, 0);
 				optset(1, 0);
-				mnuitem(2, key & 15, 26);
+				mnuitem(2, key & 15, MA_UNCHECK);
 				seltank(curtank, (BYTE) -1);
 			} else {
 				optset(2, (BYTE) -1);
 				optset(1, (BYTE) -1);
-				mnuitem(2, key & 15, 18);
+				mnuitem(2, key & 15, MA_CHECK);
 				drwdisp();
 			}
 			if (simmode != 3)
-				mnuitem(2, simmode == 1 ? 6 : 2, 18);
+				mnuitem(2, simmode == 1 ? 6 : 2, MA_CHECK);
 			break;
 		case 21:
 			if (optchk(128)) {
 				optset(128, 0);
-				mnuitem(2, 5, 26);
+				mnuitem(2, 5, MA_UNCHECK);
 			} else {
 				optset(128, (BYTE) -1);
-				mnuitem(2, 5, 18);
+				mnuitem(2, 5, MA_CHECK);
 			}
 			drwdisp();
 			break;
@@ -130,23 +131,23 @@ VOID batmenu()
 			if (optchk(2) || !optchk(1)) {
 				optset(2, 0);
 				optset(1, (BYTE) -1);
-				mnuitem(2, key & 15, 26);
-				mnuitem(2, simmode == 1 ? 4 : 1, 26);
+				mnuitem(2, key & 15, MA_UNCHECK);
+				mnuitem(2, simmode == 1 ? 4 : 1, MA_UNCHECK);
 				drwdisp();
 			} else {
 				optset(1, 0);
-				mnuitem(2, key & 15, 18);
+				mnuitem(2, key & 15, MA_CHECK);
 				seltank(curtank, (BYTE) -1);
 			}
 			break;
 		case 23:
 		case 35:
 		case 51:
-			mnuitem(2, key & 15, mnuqry(2, key & 15, 18) ? 26 : 18);
+			mnuitem(2, key & 15, mnuqry(2, key & 15, MA_CHECK) ? MA_UNCHECK : MA_CHECK);
 			break;
 		case 53:
-			mnuitem(2, 5, mnuqry(2, 5, 18) ? 26 : 18);
-			if (mnuqry(2, 5, 18)) {
+			mnuitem(2, 5, mnuqry(2, 5, MA_CHECK) ? MA_UNCHECK : MA_CHECK);
+			if (mnuqry(2, 5, MA_CHECK)) {
 				savpage = varpage;
 				varpage = 0;
 			} else if (!varpage)
@@ -155,8 +156,8 @@ VOID batmenu()
 			varlbls();
 			break;
 		case 54:
-			mnuitem(2, 6, mnuqry(2, 6, 18) ? 26 : 18);
-			if (mnuqry(2, 6, 18)) {
+			mnuitem(2, 6, mnuqry(2, 6, MA_CHECK) ? MA_UNCHECK : MA_CHECK);
+			if (mnuqry(2, 6, MA_CHECK)) {
 				if (simrun)
 					simstep = (BYTE) -1;
 			} else if (simstep) {

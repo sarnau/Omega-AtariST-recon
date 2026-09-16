@@ -82,6 +82,7 @@
  *   -@mulvh  NEW, and the only new one: fr_mult's twin of -@bopvh.  See below.
  */
 #include "portab.h"
+#include "menu.h"
 
 typedef struct {
 	BYTE	ur_clr;			/* the clearance level, 1..10 */
@@ -143,7 +144,7 @@ WORD n;
 		Tdraw(8000, 8000, 2, 0);
 		mnubar(4, 0, 1, 2, 3);
 		if (usrrec.ur_clr >= 10)
-			mnuitms(2, 2, 3, 16);
+			mnuitms(2, 2, 3, MA_DISABLE);
 		scrflip();
 		dlgnew();
 		dlgadd(8, dlgnul, 20, 8, tnkinfo, 0);

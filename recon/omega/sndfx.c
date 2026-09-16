@@ -103,6 +103,7 @@
  * Flags: the battlefield-engine baseline plus c168 -Q and c068 -j -Z.
  */
 #include "portab.h"
+#include "menu.h"
 
 EXTERN WORD mnuqry();			/* 0x227ae -- read one menu item's property */
 EXTERN VOID play_sound_effect();	/* 0x2f15e -- sndplay.c */
@@ -154,7 +155,7 @@ WORD n;
 {
 	LONG t;
 
-	if (!mnuqry(2, simmode == 1 ? 7 : 3, 18))
+	if (!mnuqry(2, simmode == 1 ? 7 : 3, MA_CHECK))
 		return(0);
 	switch (n) {
 	case 1:

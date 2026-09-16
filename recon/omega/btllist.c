@@ -22,6 +22,7 @@
  * the NEW -@reldefer and -@muldivr; c068 -j; as68 -x -c.
  */
 #include "portab.h"
+#include "menu.h"
 #include "stdlib.h"
 
 EXTERN BOOLEAN saveqry();		/* 0x7e88 */
@@ -129,9 +130,9 @@ WORD delta;
 
 VOID optmenu()
 {
-	mnuitem(2, 5, tnkicon ? 26 : 18);
-	mnuitem(2, 6, mnuopt6 ? 18 : 26);
-	mnuitem(2, 7, mnuopt7 ? 18 : 26);
+	mnuitem(2, 5, tnkicon ? MA_UNCHECK : MA_CHECK);
+	mnuitem(2, 6, mnuopt6 ? MA_CHECK : MA_UNCHECK);
+	mnuitem(2, 7, mnuopt7 ? MA_CHECK : MA_UNCHECK);
 }
 
 VOID tglopt7()

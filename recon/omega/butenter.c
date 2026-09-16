@@ -102,6 +102,7 @@
  * no committed module passes it.
  */
 #include "portab.h"
+#include "menu.h"
 #include "string.h"
 
 EXTERN WORD mnuqry();			/* 0x227ae -- read one menu item back */
@@ -124,7 +125,7 @@ WORD cmd;
 	for (i = *(WORD *) (nsyndat + cmd * 2);
 	     i < *(WORD *) (nsyndat + cmd * 2 + 2); i++) {
 		if ((*(nsyndat + 218 + i) & 255) == 0xAB) {
-			if (mnuqry(3, 10, 18)) {
+			if (mnuqry(3, 10, MA_CHECK)) {
 				i++;
 				ButCatWord(line, 160, *(nsyndat + 218 + i) & 255);
 				strcat(line, " ");

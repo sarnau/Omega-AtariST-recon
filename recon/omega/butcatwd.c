@@ -132,6 +132,7 @@
  * for the larger-file bracket, not a merge.
  */
 #include "portab.h"
+#include "menu.h"
 #include "string.h"
 
 EXTERN VOID Error();			/* 0x15be4 -- fatal alert */
@@ -172,7 +173,7 @@ BYTE tok;
 			if ((tok & 255) == 152 && butthen) {
 				if (!butbrch)
 					strcat(buf, " DO");
-				else if (mnuqry(3, 10, 18))
+				else if (mnuqry(3, 10, MA_CHECK))
 					strcat(buf, " BRANCH TO");
 				strcat(buf, " ");
 				strcat(buf, butnum);

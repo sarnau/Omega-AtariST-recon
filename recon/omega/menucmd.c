@@ -25,6 +25,7 @@
  * mnuitem through d0; as68 -c keeps the case bodies' word branches.
  */
 #include "portab.h"
+#include "menu.h"
 #include "string.h"
 
 EXTERN WORD mnusel();			/* 0x2293a */
@@ -169,7 +170,7 @@ WORD scr;
 			edselal();
 			break;
 		case 10:
-			mnuitem(3, 10, mnuqry(3, 10, 18) ? 26 : 18);
+			mnuitem(3, 10, mnuqry(3, 10, MA_CHECK) ? MA_UNCHECK : MA_CHECK);
 			break;
 		}
 		break;

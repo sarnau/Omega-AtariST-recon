@@ -87,11 +87,11 @@ WORD x;
 	md = item->di_menu;
 	switch (action) {
 	case 0:
-		md->mn_flags |= 4;
-		if (item->di_w < 1 || item->di_w > mnuget(md, 0, 36))
+		md->mn_flags |= MN_ATTACHED;
+		if (item->di_w < 1 || item->di_w > mnuget(md, 0, MA_COUNT))
 			item->di_w = 1;
 		md->mn_y = item->di_y - (item->di_w - 1) *
-		    ((md->mn_flags & 16) ? 5 : 4);
+		    ((md->mn_flags & MN_TALL) ? 5 : 4);
 		md->mn_x = item->di_x;
 		break;
 	case 1:
@@ -108,7 +108,7 @@ WORD x;
 		break;
 	case 2:
 		unscale(item->di_y, item->di_x, y, x, &r, &c);
-		return (r >= 0 && r < ((md->mn_flags & 16) ? 5 : 4) && c >= 0 &&
+		return (r >= 0 && r < ((md->mn_flags & MN_TALL) ? 5 : 4) && c >= 0 &&
 			c < md->mn_wide << 2);
 	case 3:
 		scrcopy();
@@ -123,7 +123,7 @@ WORD x;
 		break;
 	case 4:
 		md->mn_y = item->di_y - (item->di_w - 1) *
-		    ((md->mn_flags & 16) ? 5 : 4);
+		    ((md->mn_flags & MN_TALL) ? 5 : 4);
 		if (item->di_call)
 			(*item->di_call)((WORD) (item - dlgbase), item->di_w);
 		item->di_flag &= ~128;
@@ -136,7 +136,7 @@ WORD x;
 	case 36:
 		item->di_w = y;
 		md->mn_y = item->di_y - (item->di_w - 1) *
-		    ((md->mn_flags & 16) ? 5 : 4);
+		    ((md->mn_flags & MN_TALL) ? 5 : 4);
 		item->di_flag &= ~128;
 		break;
 	default:

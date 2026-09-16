@@ -56,6 +56,7 @@
  * forced onto every committed module: 0 objects change.
  */
 #include "portab.h"
+#include "menu.h"
 WORD poskey();
 VOID posgrid();
 VOID posclik();
@@ -140,8 +141,8 @@ WORD n;
 			Tdraw(8000, 8000, 1, 0);
 			Tdraw(8000, 8000, 2, 1);
 			mnubar(2, 0, 5);
-			mnuitem(2, 3, 16);
-			mnuitem(2, 4, 16);
+			mnuitem(2, 3, MA_DISABLE);
+			mnuitem(2, 4, MA_DISABLE);
 			dlgnew();
 			dlgadd(8, dlgnul, 20, 8, tnkinfo, 0);
 			dlgadd(7, poskey, 0);

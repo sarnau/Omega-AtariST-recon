@@ -77,22 +77,22 @@ MENU *mn;
 		if (cur != last) {
 			if (cur >= 0) {
 				scalexy(y0 + cur, mn->mn_x + ind, &my, &mx);
-				if (mn->mn_flags & 0x10) {
+				if (mn->mn_flags & MN_TALL) {
 					if (scrhigh() >= 300)
 						my++;
 					my++;
 				}
-				fillrec(my, mx, y0 + cur + ((mn->mn_flags & 0x10) ? 5 : 4),
+				fillrec(my, mx, y0 + cur + ((mn->mn_flags & MN_TALL) ? 5 : 4),
 					mn->mn_x + wide - ind, 129);
 			}
 			if (last >= 0) {
 				scalexy(y0 + last, mn->mn_x + ind, &my, &mx);
-				if (mn->mn_flags & 0x10) {
+				if (mn->mn_flags & MN_TALL) {
 					if (scrhigh() >= 300)
 						my++;
 					my++;
 				}
-				fillrec(my, mx, y0 + last + ((mn->mn_flags & 0x10) ? 5 : 4),
+				fillrec(my, mx, y0 + last + ((mn->mn_flags & MN_TALL) ? 5 : 4),
 					mn->mn_x + wide - ind, 129);
 			}
 			last = cur;

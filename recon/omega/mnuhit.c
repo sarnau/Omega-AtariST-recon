@@ -75,20 +75,20 @@ WORD *row;						/* out: the row's own offset, -1 for none */
 	unscale(mn->mn_top, mn->mn_x, y, x, &y, &x);
 	in = y >= 0 && x >= 0 && x < wide;
 	if (in) {
-		if (mn->mn_flags & 0x10)
+		if (mn->mn_flags & MN_TALL)
 			y = y / 5;
 		else
 			y = y >> 2;
 		for (i = n = 0; n <= y && i < mn->mn_nitem; i++) {
-			if (!(mn->mn_item[i].mi_flag & 2))
+			if (!(mn->mn_item[i].mi_flag & MI_HIDDEN))
 				n++;
 		}
-		if (n <= y || (mn->mn_item[i - 1].mi_flag & 0x81)) {
+		if (n <= y || (mn->mn_item[i - 1].mi_flag & (MI_DISABLED | MI_RULE))) {
 			in = 0;
 			n = -1;
 		} else {
 			n--;
-			if (mn->mn_flags & 0x10)
+			if (mn->mn_flags & MN_TALL)
 				n = n * 5;
 			else
 				n = n * 4;

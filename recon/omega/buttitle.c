@@ -50,6 +50,7 @@
  * shortening pass outright, does not: 424 bytes.)
  */
 #include "portab.h"
+#include "menu.h"
 #include "string.h"
 
 EXTERN WORD mnuqry();			/* 0x227ae -- read one menu item back */
@@ -80,7 +81,7 @@ BYTE *cmd;
 		i++;
 		for (; cmd + i < synend; i++) {
 			if ((cmd[i] & 255) == 0xAB) {
-				if (mnuqry(3, 10, 18) && !toolong) {
+				if (mnuqry(3, 10, MA_CHECK) && !toolong) {
 					i++;
 					ButCatWord(buf, 60, cmd[i] & 255);
 					if (cmd + i + 1L < synend)

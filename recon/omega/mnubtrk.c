@@ -101,7 +101,7 @@ WORD x;
 	scrcopy();
 	while ((BYTE) -1) {
 		unscale(8000, 8000, y, x, &y, &x);
-		if (y < ((mnustat.flag & 0x10) ? 5 : 4)) {
+		if (y < ((mnustat.flag & MN_TALL) ? 5 : 4)) {
 			for (i = 0; i < mnustat.cnt; i++) {
 				mx = mnubtab[i].mb_x - 8000;
 				if (x >= mx && x <= mx + mnubtab[i].mb_wide) {
@@ -121,7 +121,7 @@ WORD x;
 					sel = 0;
 					fillrec(0 + (scrhigh() >= 300 ? 2 : 1),
 						mnubtab[i].mb_x + sel,
-						8000 + ((mnustat.flag & 0x10) ? 5 : 4),
+						8000 + ((mnustat.flag & MN_TALL) ? 5 : 4),
 						mnubtab[i].mb_x + mnubtab[i].mb_wide - sel,
 						129);
 					mnudraw(mp);

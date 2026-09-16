@@ -50,13 +50,13 @@ MENU *md;
 	WORD n;
 	BYTE buf[80];
 
-	if (md->mn_flags & 4)
+	if (md->mn_flags & MN_ATTACHED)
 		wid = 0;
 	else
 		wid = strlen(md->mn_text);
 	mi = md->mn_item;
 	for (i = 0; i < md->mn_nitem; i++, mi++) {
-		if (mi->mi_flag & 2)
+		if (mi->mi_flag & MI_HIDDEN)
 			continue;
 		sprintf(buf, mi->mi_text, mi->mi_val);
 		n = strlen(buf);

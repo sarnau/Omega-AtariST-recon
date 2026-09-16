@@ -67,9 +67,9 @@ MENU *mn;
 		Error("Too many menus");
 		return;
 	}
-	if (mn->mn_flags & 16)
-		mnustat.flag |= 16;
-	mn->mn_flags |= 4;
+	if (mn->mn_flags & MN_TALL)
+		mnustat.flag |= MN_TALL;
+	mn->mn_flags |= MN_ATTACHED;
 	mnubtab[mnustat.cnt].mb_menu = mn;
 	if (mnustat.cnt)
 		x = mnubtab[mnustat.cnt - 1].mb_x + mnubtab[mnustat.cnt - 1].mb_wide + 4;
@@ -77,7 +77,7 @@ MENU *mn;
 		x = 8008;
 	mnubtab[mnustat.cnt].mb_x = x;
 	mn->mn_y = 8004;
-	if (mnustat.flag & 16)
+	if (mnustat.flag & MN_TALL)
 		mn->mn_y++;
 	mn->mn_x = x;
 	mnubtab[mnustat.cnt].mb_wide = strlen(mn->mn_text) * 4 + 8;

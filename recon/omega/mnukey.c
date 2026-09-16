@@ -41,7 +41,6 @@
 #include "ctype.h"
 #include "menu.h"
 
-#define MN_PLACED	0x04			/* the menu is parked under a dialog item */
 
 EXTERN VOID bonk();				/* 0x1584a -- the refusal tone */
 
@@ -52,7 +51,7 @@ WORD key;
 	WORD	i;
 	WORD	c;
 
-	if (!(mn->mn_flags & MN_PLACED) && (key == 27 || key == '`'))
+	if (!(mn->mn_flags & MN_ATTACHED) && (key == 27 || key == '`'))
 		return (0);
 	for (i = 0; i < mn->mn_nitem; i++) {
 		c = mn->mn_item[i].mi_key;
@@ -61,7 +60,7 @@ WORD key;
 		if (c && tolower(key) == c)
 			return (i + 1);
 	}
-	if (!(mn->mn_flags & MN_PLACED))
+	if (!(mn->mn_flags & MN_ATTACHED))
 		bonk();
 	return (-1);
 }

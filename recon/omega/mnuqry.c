@@ -59,9 +59,9 @@ WORD attr;
 	if (item >= 0)
 		return (mnuget(mnubtab[num].mb_menu, item, attr));
 	switch (attr) {
-	case 40:
+	case MA_X:
 		return (mnubtab[num].mb_x);
-	case 45:
+	case MA_WIDTH:
 		return (mnubtab[num].mb_wide);
 	}
 	return (0);

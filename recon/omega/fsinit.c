@@ -93,7 +93,7 @@ EXTERN BYTE drvtxt[][10];		/* 0x32a64, defined below */
 EXTERN MITEM drvnams[];			/* 0x329d8, defined below */
 EXTERN MITEM dskitms[];			/* 0x32988, defined below */
 
-MENU drvmenu = { 0L, drvnams, 8000, 8000, 6, 0x12, 36 };	/* 0x32974 */
+MENU drvmenu = { 0L, drvnams, 8000, 8000, 6, MN_CENTRED | MN_TALL, 36 };	/* 0x32974 */
 
 MITEM dskitms[] = {			/* 0x32988 */
 	{ selblk + 81 }, { selblk + 94 }, { selblk + 107 }, { selblk + 120 },
@@ -106,7 +106,7 @@ MITEM drvnams[] = {			/* 0x329d8 */
 	{ drvtxt[3] }, { drvtxt[4] }, { drvtxt[5] }
 };
 
-MENU dskmenu = { 0L, dskitms, 8000, 8000, 10, 0x12, 36 };	/* 0x32a08 */
+MENU dskmenu = { 0L, dskitms, 8000, 8000, 10, MN_CENTRED | MN_TALL, 36 };	/* 0x32a08 */
 
 MITEM fsdrvs[] = {			/* 0x32a1c */
 	{ drvltr[0] }, { drvltr[1] }, { drvltr[2] },

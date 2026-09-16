@@ -28,6 +28,7 @@
  * set) -Q -W -P -1; optimize -r -x -a; as68 -j -k -q -r -m -g -c.
  */
 #include "portab.h"
+#include "menu.h"
 #include "string.h"
 
 typedef struct {
@@ -154,9 +155,9 @@ BYTE save;
 		Tdraw(8000, 8000, 2, 0);
 		Tdraw(8000, 8000, 1, 0);
 		mnubar(4, 0, 6, 7, 8);
-		mnuitms(2, 1, 10, 16);
-		mnuitms(3, 1, 10, 16);
-		mnuitms(4, 1, 7, 16);
+		mnuitms(2, 1, 10, MA_DISABLE);
+		mnuitms(3, 1, 10, MA_DISABLE);
+		mnuitms(4, 1, 7, MA_DISABLE);
 		getname(simname, name);
 		pnltitl(9976, 11956, 88, "%s %s",
 			save ? "Authorizing" : "Verifying", name);
@@ -208,8 +209,8 @@ BYTE save;
 		first = 0;
 		DLItem(3, 24);
 		DLItem(4, 24);
-		mnuitms(2, 5, 6, 24);
-		mnuitem(2, 10, 24);
+		mnuitms(2, 5, 6, MA_ENABLE);
+		mnuitem(2, 10, MA_ENABLE);
 		nxtscr = 0;
 		while (!nxtscr) {
 			switch (dlgrun(0L, 0L)) {

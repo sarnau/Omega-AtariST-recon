@@ -167,6 +167,7 @@
  * none of the forward-branch-width machinery applies to it.
  */
 #include "portab.h"
+#include "menu.h"
 #include "stdlib.h"
 #include "string.h"
 #include "tnkrec.h"
@@ -230,7 +231,7 @@ VOID opbreak()
 	if (simcur == curtank && simmode == 3) {
 		simstep = -1;
 		simrun = 0;
-		mnuitem(2, 6, 18);
+		mnuitem(2, 6, MA_CHECK);
 	}
 }
 /* 0x32f06 -- row step per compass point */

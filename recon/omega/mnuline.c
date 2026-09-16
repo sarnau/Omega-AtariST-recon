@@ -30,8 +30,8 @@
  * the image has it twice, at 0x339e2 and 0x339ec.  Otherwise mflag bit 2
  * centres the text -- x + (wid - strlen) * 2 is half the slack -- and the
  * plain case indents past the frame, and past the icon as well when there is
- * one.  iflag bit 0 picks the colour, 25 for enabled and -2 for grey; bit 2
- * draws the 0x7f tick at the left.
+ * one.  iflag bit 0 (MI_DISABLED) picks the colour, 25 (grey) instead of
+ * -2, prntat's normal one; bit 2 (MI_CHECKED) draws the 0x7f tick at the left.
  *
  * Flags: -Q for the ?: terms, which are all arguments or addends, and -K for
  * cmpi.w against the height scrhigh() returned.  Two more this module is the
@@ -39,6 +39,7 @@
  */
 #include "portab.h"
 #include "ctype.h"
+#include "menu.h"
 #include "string.h"
 
 EXTERN VOID prntat();			/* 0x15ba8 -- printf at a logical position */
@@ -63,12 +64,12 @@ WORD mflag;
 	WORD top;
 	WORD pwid;
 
-	colour = (iflag & 1) ? 25 : -2;
+	colour = (iflag & MI_DISABLED) ? 25 : -2;
 	ty = y;
 	if (!wid)
 		wid = strlen(str) + (img ? 2 : 0) + 2 + ((key && !islower(key)) ? 2 : 0);
 	pwid = wid * 4;
-	if (mflag & 16)
+	if (mflag & MN_TALL)
 	{
 		ty++;
 		scalexy(y, x, &top, &bot);
@@ -98,7 +99,7 @@ WORD mflag;
 		else
 			prntat(ty, x, colour, "%(%c%1g%)", wid, str[1]);
 	}
-	else if (mflag & 2)
+	else if (mflag & MN_CENTRED)
 	{
 		prntat(ty, x + (wid - strlen(str)) * 2, colour, str);
 	}
@@ -108,6 +109,6 @@ WORD mflag;
 	}
 	if (key && !islower(key))
 		prntat(ty, x + pwid - 8 - (img ? 4 : 0), colour, "^%c", key | 64);
-	if (iflag & 4)
+	if (iflag & MI_CHECKED)
 		prntat(ty, x + (img ? 4 : 0), colour, "\177");
 }

@@ -191,57 +191,57 @@ EXTERN MENU	slnm;			/* 0x33c6c */
 EXTERN MENU	dplm;			/* 0x33ce4 */
 
 MITEM dgni[] = {			/* 0x339fc -- Design */
-	dgn0, 0, 0, 0x00,	/* "Design Cybertank" */
-	dgn1, 0, 0, 0x00,	/* "Test Cybertank" */
-	dgn2, 0, 0, 0x00,	/* "Design Battlefield" */
-	dgn3, 0, 0, 0x00,	/* "Duplication Module" */
-	dgn4, 0, 0, 0x00,	/* "Delete Cybertank" */
+	dgn0, 0, 0, 0,	/* "Design Cybertank" */
+	dgn1, 0, 0, 0,	/* "Test Cybertank" */
+	dgn2, 0, 0, 0,	/* "Design Battlefield" */
+	dgn3, 0, 0, 0,	/* "Duplication Module" */
+	dgn4, 0, 0, 0,	/* "Delete Cybertank" */
 };
-MENU blkm = {blkt, blki, 0, 0, 6, 0x10, 0x24, 0, 0};	/* 0x33a24 "Block" */
+MENU blkm = {blkt, blki, 0, 0, 6, MN_TALL, 0x24, 0, 0};	/* 0x33a24 "Block" */
 MITEM stpi[] = {			/* 0x33a38 -- Design (setup) */
-	stp0, 0, 0, 0x00,	/* "Select Cybertank" */
-	stp1, 0, 0, 0x00,	/* "Select Teams" */
-	stp2, 0, 0, 0x00,	/* "Position Headquarters" */
-	stp3, 0, 0, 0x00,	/* "Load Simulation Design" */
-	stp4, 0, 0, 0x00,	/* "Save Simulation Design" */
-	stp5, 0, 'Q', 0x00,	/* "Exit Setup" */
+	stp0, 0, 0, 0,	/* "Select Cybertank" */
+	stp1, 0, 0, 0,	/* "Select Teams" */
+	stp2, 0, 0, 0,	/* "Position Headquarters" */
+	stp3, 0, 0, 0,	/* "Load Simulation Design" */
+	stp4, 0, 0, 0,	/* "Save Simulation Design" */
+	stp5, 0, 'Q', 0,	/* "Exit Setup" */
 };
-MENU dskm = {dskt, dski, 0, 0, 1, 0x10, 0x24, 0, 0};	/* 0x33a68 "\034\035" */
+MENU dskm = {dskt, dski, 0, 0, 1, MN_TALL, 0x24, 0, 0};	/* 0x33a68 "\034\035" */
 MITEM evli[] = {			/* 0x33a7c -- Evaluation */
-	evl0, 0, 'V', 0x00,	/* "Satellite View" */
-	evl1, 0, 0, 0x00,	/* "Display Graphics" */
-	evl2, 0, 'S', 0x00,	/* "Sound On" */
-	evl3, 0, 0, 0x00,	/* "Save Evaluation" */
-	evl4, 0, 'Q', 0x00,	/* "Exit Evaluation" */
+	evl0, 0, 'V', 0,	/* "Satellite View" */
+	evl1, 0, 0, 0,	/* "Display Graphics" */
+	evl2, 0, 'S', 0,	/* "Sound On" */
+	evl3, 0, 0, 0,	/* "Save Evaluation" */
+	evl4, 0, 'Q', 0,	/* "Exit Evaluation" */
 };
 MITEM slni[] = {			/* 0x33aa4 -- Simulation */
-	sln0, 0, 0, 0x00,	/* "Restart" */
-	sln1, 0, 0, 0x00,	/* "Set Number of Battles" */
-	sln2, 0, 0, 0x00,	/* "Position CyberTanks" */
-	sln3, 0, 'V', 0x00,	/* "Satellite View" */
-	sln4, 0, 0, 0x00,	/* "Display Numbers" */
-	sln5, 0, 0, 0x00,	/* "Display Graphics" */
-	sln6, 0, 'S', 0x00,	/* "Sound On" */
-	sln7, 0, 0, 0x00,	/* "Save Simulation" */
-	sln8, 0, 'Q', 0x00,	/* "Exit Simulation" */
+	sln0, 0, 0, 0,	/* "Restart" */
+	sln1, 0, 0, 0,	/* "Set Number of Battles" */
+	sln2, 0, 0, 0,	/* "Position CyberTanks" */
+	sln3, 0, 'V', 0,	/* "Satellite View" */
+	sln4, 0, 0, 0,	/* "Display Numbers" */
+	sln5, 0, 0, 0,	/* "Display Graphics" */
+	sln6, 0, 'S', 0,	/* "Sound On" */
+	sln7, 0, 0, 0,	/* "Save Simulation" */
+	sln8, 0, 'Q', 0,	/* "Exit Simulation" */
 };
 MITEM dbgi[] = {			/* 0x33aec -- Debugger */
-	dbg0, 0, 0, 0x00,	/* "Restart" */
-	dbg1, 0, 'V', 0x00,	/* "Satellite View" */
-	dbg2, 0, 'S', 0x00,	/* "Sound On" */
-	dbg3, 0, 0, 0x80,	/* "(-" */
-	dbg4, 0, 'T', 0x00,	/* "Trace Mode On" */
-	dbg5, 0, 'P', 0x00,	/* "Single Step On" */
-	dbg6, 0, 0, 0x80,	/* "(-" */
-	dbg7, 0, 'Q', 0x00,	/* "Exit" */
+	dbg0, 0, 0, 0,	/* "Restart" */
+	dbg1, 0, 'V', 0,	/* "Satellite View" */
+	dbg2, 0, 'S', 0,	/* "Sound On" */
+	dbg3, 0, 0, MI_RULE,	/* "(-" */
+	dbg4, 0, 'T', 0,	/* "Trace Mode On" */
+	dbg5, 0, 'P', 0,	/* "Single Step On" */
+	dbg6, 0, 0, MI_RULE,	/* "(-" */
+	dbg7, 0, 'Q', 0,	/* "Exit" */
 };
 MITEM smti[] = {			/* 0x33b2c -- Simulate */
-	smt0, 0, 0, 0x00,	/* "Start a Simulation" */
-	smt1, 0, 0, 0x00,	/* "Continue a Simulation" */
-	smt2, 0, 0, 0x00,	/* "Design a Simulation" */
-	smt3, 0, 0, 0x00,	/* "Print Simulation Stats." */
-	smt4, 0, 0, 0x00,	/* "Delete Simulation Design" */
-	smt5, 0, 0, 0x00,	/* "Delete Saved Simulation" */
+	smt0, 0, 0, 0,	/* "Start a Simulation" */
+	smt1, 0, 0, 0,	/* "Continue a Simulation" */
+	smt2, 0, 0, 0,	/* "Design a Simulation" */
+	smt3, 0, 0, 0,	/* "Print Simulation Stats." */
+	smt4, 0, 0, 0,	/* "Delete Simulation Design" */
+	smt5, 0, 0, 0,	/* "Delete Saved Simulation" */
 };
 MENU *mnutab[] = {			/* 0x33b5c -- menu number to descriptor */
 	&dskm,
@@ -261,99 +261,99 @@ MENU *mnutab[] = {			/* 0x33b5c -- menu number to descriptor */
 	&dplm
 };
 MITEM dpli[] = {			/* 0x33b98 -- Duplication */
-	dpl0, 0, 'Q', 0x00,	/* "Exit Duplicator" */
+	dpl0, 0, 'Q', 0,	/* "Exit Duplicator" */
 };
-MENU dgnm = {dgnt, dgni, 0, 0, 5, 0x10, 0x24, 0, 0};	/* 0x33ba0 "Design" */
-MENU stpm = {stpt, stpi, 0, 0, 6, 0x10, 0x24, 0, 0};	/* 0x33bb4 "Design" */
+MENU dgnm = {dgnt, dgni, 0, 0, 5, MN_TALL, 0x24, 0, 0};	/* 0x33ba0 "Design" */
+MENU stpm = {stpt, stpi, 0, 0, 6, MN_TALL, 0x24, 0, 0};	/* 0x33bb4 "Design" */
 MITEM cedi[] = {			/* 0x33bc8 -- Edit (capsule) */
-	ced0, 0, 'Z', 0x00,	/* "Undo" */
-	ced1, 0, 0, 0x80,	/* "(-" */
-	ced2, 0, 'X', 0x00,	/* "Cut" */
-	ced3, 0, 'C', 0x00,	/* "Copy" */
-	ced4, 0, 'V', 0x00,	/* "Paste" */
-	ced5, 0, 0, 0x00,	/* "Clear" */
-	ced6, 0, 0, 0x80,	/* "(-" */
-	ced7, 0, 0, 0x00,	/* "Select All" */
-	ced8, 0, 0, 0x80,	/* "(-" */
-	ced9, 0, 0, 0x04,	/* "Expanded text" */
+	ced0, 0, 'Z', 0,	/* "Undo" */
+	ced1, 0, 0, MI_RULE,	/* "(-" */
+	ced2, 0, 'X', 0,	/* "Cut" */
+	ced3, 0, 'C', 0,	/* "Copy" */
+	ced4, 0, 'V', 0,	/* "Paste" */
+	ced5, 0, 0, 0,	/* "Clear" */
+	ced6, 0, 0, MI_RULE,	/* "(-" */
+	ced7, 0, 0, 0,	/* "Select All" */
+	ced8, 0, 0, MI_RULE,	/* "(-" */
+	ced9, 0, 0, MI_CHECKED,	/* "Expanded text" */
 };
 MITEM bedi[] = {			/* 0x33c18 -- Edit (battlefield) */
-	bed0, 0, 'Z', 0x00,	/* "Undo" */
-	bed1, 0, 0, 0x80,	/* "(-" */
-	bed2, 0, 0, 0x00,	/* "Display Tiles" */
-	bed3, 0, 0, 0x00,	/* "Display Blocks" */
-	bed4, 0, 0, 0x80,	/* "(-" */
-	bed5, 0, 0, 0x00,	/* "Pen Down" */
-	bed6, 0, 0, 0x00,	/* "Plop mode on" */
-	bed7, 0, 0, 0x00,	/* "Copy mode on" */
+	bed0, 0, 'Z', 0,	/* "Undo" */
+	bed1, 0, 0, MI_RULE,	/* "(-" */
+	bed2, 0, 0, 0,	/* "Display Tiles" */
+	bed3, 0, 0, 0,	/* "Display Blocks" */
+	bed4, 0, 0, MI_RULE,	/* "(-" */
+	bed5, 0, 0, 0,	/* "Pen Down" */
+	bed6, 0, 0, 0,	/* "Plop mode on" */
+	bed7, 0, 0, 0,	/* "Copy mode on" */
 };
-MENU evlm = {evlt, evli, 0, 0, 5, 0x10, 0x24, 0, 0};	/* 0x33c58 "Evaluation" */
-MENU slnm = {slnt, slni, 0, 0, 9, 0x10, 0x24, 0, 0};	/* 0x33c6c "Simulation" */
+MENU evlm = {evlt, evli, 0, 0, 5, MN_TALL, 0x24, 0, 0};	/* 0x33c58 "Evaluation" */
+MENU slnm = {slnt, slni, 0, 0, 9, MN_TALL, 0x24, 0, 0};	/* 0x33c6c "Simulation" */
 MITEM empi[] = {			/* 0x33c80 -- Employee */
-	emp0, 0, 0, 0x00,	/* "New Employee" */
-	emp1, 0, 0, 0x00,	/* "Clearance Evaluation" */
-	emp2, 0, 0, 0x00,	/* "Continue an Evaluation" */
-	emp3, 0, 0, 0x00,	/* "Delete a Saved Evaluation" */
-	emp4, 0, 'Q', 0x00,	/* "Call it a day." */
+	emp0, 0, 0, 0,	/* "New Employee" */
+	emp1, 0, 0, 0,	/* "Clearance Evaluation" */
+	emp2, 0, 0, 0,	/* "Continue an Evaluation" */
+	emp3, 0, 0, 0,	/* "Delete a Saved Evaluation" */
+	emp4, 0, 'Q', 0,	/* "Call it a day." */
 };
-MENU cybm = {cybt, cybi, 0, 0, 10, 0x10, 0x24, 0, 0};	/* 0x33ca8 "Cybertank" */
-MENU dbgm = {dbgt, dbgi, 0, 0, 8, 0x10, 0x24, 0, 0};	/* 0x33cbc "Debugger" */
-MENU smtm = {smtt, smti, 0, 0, 6, 0x10, 0x24, 0, 0};	/* 0x33cd0 "Simulate" */
-MENU dplm = {dplt, dpli, 0, 0, 1, 0x10, 0x24, 0, 0};	/* 0x33ce4 "Duplication" */
+MENU cybm = {cybt, cybi, 0, 0, 10, MN_TALL, 0x24, 0, 0};	/* 0x33ca8 "Cybertank" */
+MENU dbgm = {dbgt, dbgi, 0, 0, 8, MN_TALL, 0x24, 0, 0};	/* 0x33cbc "Debugger" */
+MENU smtm = {smtt, smti, 0, 0, 6, MN_TALL, 0x24, 0, 0};	/* 0x33cd0 "Simulate" */
+MENU dplm = {dplt, dpli, 0, 0, 1, MN_TALL, 0x24, 0, 0};	/* 0x33ce4 "Duplication" */
 MITEM capi[] = {			/* 0x33cf8 -- Capsule */
-	cap0, 0, 0, 0x00,	/* "New" */
-	cap1, 0, 0, 0x00,	/* "Load" */
-	cap2, 0, 0, 0x00,	/* "Include" */
-	cap3, 0, 0, 0x00,	/* "Save" */
-	cap4, 0, 0, 0x00,	/* "Verify" */
-	cap5, 0, 0, 0x00,	/* "Delete" */
-	cap6, 0, 0, 0x00,	/* "Print" */
+	cap0, 0, 0, 0,	/* "New" */
+	cap1, 0, 0, 0,	/* "Load" */
+	cap2, 0, 0, 0,	/* "Include" */
+	cap3, 0, 0, 0,	/* "Save" */
+	cap4, 0, 0, 0,	/* "Verify" */
+	cap5, 0, 0, 0,	/* "Delete" */
+	cap6, 0, 0, 0,	/* "Print" */
 };
 MITEM bfdi[] = {			/* 0x33d30 -- Battlefield */
-	bfd0, 0, 0, 0x00,	/* "Load" */
-	bfd1, 0, 0, 0x00,	/* "Save" */
-	bfd2, 0, 0, 0x00,	/* "Delete" */
-	bfd3, 0, 0, 0x00,	/* "Print" */
-	bfd4, 0, 0, 0x80,	/* "(-" */
-	bfd5, 0, 'V', 0x00,	/* "Satellite View" */
-	bfd6, 0, 0, 0x80,	/* "(-" */
-	bfd7, 0, 0, 0x00,	/* "Fill Map" */
-	bfd8, 0, 0, 0x00,	/* "Fill Screen" */
-	bfd9, 0, 0, 0x00,	/* "Clear Map" */
-	bfd10, 0, 'Q', 0x00,	/* "Exit" */
+	bfd0, 0, 0, 0,	/* "Load" */
+	bfd1, 0, 0, 0,	/* "Save" */
+	bfd2, 0, 0, 0,	/* "Delete" */
+	bfd3, 0, 0, 0,	/* "Print" */
+	bfd4, 0, 0, MI_RULE,	/* "(-" */
+	bfd5, 0, 'V', 0,	/* "Satellite View" */
+	bfd6, 0, 0, MI_RULE,	/* "(-" */
+	bfd7, 0, 0, 0,	/* "Fill Map" */
+	bfd8, 0, 0, 0,	/* "Fill Screen" */
+	bfd9, 0, 0, 0,	/* "Clear Map" */
+	bfd10, 0, 'Q', 0,	/* "Exit" */
 };
-MENU cedm = {cedt, cedi, 0, 0, 10, 0x10, 0x24, 0, 0};	/* 0x33d88 "Edit" */
-MENU bedm = {bedt, bedi, 0, 0, 8, 0x10, 0x24, 0, 0};	/* 0x33d9c "Edit" */
-MENU empm = {empt, empi, 0, 0, 5, 0x10, 0x24, 0, 0};	/* 0x33db0 "Employee" */
+MENU cedm = {cedt, cedi, 0, 0, 10, MN_TALL, 0x24, 0, 0};	/* 0x33d88 "Edit" */
+MENU bedm = {bedt, bedi, 0, 0, 8, MN_TALL, 0x24, 0, 0};	/* 0x33d9c "Edit" */
+MENU empm = {empt, empi, 0, 0, 5, MN_TALL, 0x24, 0, 0};	/* 0x33db0 "Employee" */
 MITEM blki[] = {			/* 0x33dc4 -- Block */
-	blk0, 0, 0, 0x00,	/* "Load" */
-	blk1, 0, 0, 0x00,	/* "Save" */
-	blk2, 0, 0, 0x00,	/* "Delete" */
-	blk3, 0, 0, 0x80,	/* "(-" */
-	blk4, 0, 0, 0x00,	/* "Clear Block" */
-	blk5, 0, 0, 0x00,	/* "Clear Copy" */
+	blk0, 0, 0, 0,	/* "Load" */
+	blk1, 0, 0, 0,	/* "Save" */
+	blk2, 0, 0, 0,	/* "Delete" */
+	blk3, 0, 0, MI_RULE,	/* "(-" */
+	blk4, 0, 0, 0,	/* "Clear Block" */
+	blk5, 0, 0, 0,	/* "Clear Copy" */
 };
-MENU capm = {capt, capi, 0, 0, 7, 0x10, 0x24, 0, 0};	/* 0x33df4 "Capsule" */
+MENU capm = {capt, capi, 0, 0, 7, MN_TALL, 0x24, 0, 0};	/* 0x33df4 "Capsule" */
 MITEM dski[] = {			/* 0x33e08 -- desk */
-	dsk0, 0, 0, 0x00,	/* "About OMEGA" */
-	dsk1, 0, 0, 0x80,	/* "(-" */
-	dsk2, 0, 'K', 0x00,	/* "Keyboard" */
-	dsk3, 0, 0, 0x00,	/* "Mouse" */
-	dsk4, 0, 0, 0x00,	/* "Joystick" */
+	dsk0, 0, 0, 0,	/* "About OMEGA" */
+	dsk1, 0, 0, MI_RULE,	/* "(-" */
+	dsk2, 0, 'K', 0,	/* "Keyboard" */
+	dsk3, 0, 0, 0,	/* "Mouse" */
+	dsk4, 0, 0, 0,	/* "Joystick" */
 };
 MITEM cybi[] = {			/* 0x33e30 -- Cybertank */
-	cyb0, 0, 0, 0x00,	/* "New" */
-	cyb1, 0, 0, 0x00,	/* "Load" */
-	cyb2, 0, 0, 0x00,	/* "Save" */
-	cyb3, 0, 0, 0x00,	/* "Save as..." */
-	cyb4, 0, 0, 0x00,	/* "Chassis" */
-	cyb5, 0, 0, 0x00,	/* "AI" */
-	cyb6, 0, 0, 0x00,	/* "Authorize" */
-	cyb7, 0, 0, 0x00,	/* "Print" */
-	cyb8, 0, 0, 0x00,	/* "Delete" */
-	cyb9, 0, 'Q', 0x00,	/* "Exit" */
+	cyb0, 0, 0, 0,	/* "New" */
+	cyb1, 0, 0, 0,	/* "Load" */
+	cyb2, 0, 0, 0,	/* "Save" */
+	cyb3, 0, 0, 0,	/* "Save as..." */
+	cyb4, 0, 0, 0,	/* "Chassis" */
+	cyb5, 0, 0, 0,	/* "AI" */
+	cyb6, 0, 0, 0,	/* "Authorize" */
+	cyb7, 0, 0, 0,	/* "Print" */
+	cyb8, 0, 0, 0,	/* "Delete" */
+	cyb9, 0, 'Q', 0,	/* "Exit" */
 };
-MENU bfdm = {bfdt, bfdi, 0, 0, 11, 0x10, 0x24, 0, 0};	/* 0x33e80 "Battlefield" */
+MENU bfdm = {bfdt, bfdi, 0, 0, 11, MN_TALL, 0x24, 0, 0};	/* 0x33e80 "Battlefield" */
 
 BYTE dsk0[] = "About OMEGA";	/* 0x33e94 */
 BYTE dsk1[] = "(-";	/* 0x33ea0 */
@@ -484,7 +484,7 @@ WORD n;
 	for (i = 0; i < n; i++) {
 		mnuadd(mnutab[*p]);
 		if (*p != 0)
-			mnuitms(i + 1, 1, mnuqry(i + 1, 0, 36), 24);
+			mnuitms(i + 1, 1, mnuqry(i + 1, 0, MA_COUNT), MA_ENABLE);
 		p++;
 	}
 	mnubdrw();

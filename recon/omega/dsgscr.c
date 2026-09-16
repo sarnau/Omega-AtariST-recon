@@ -39,6 +39,7 @@
  * FLAGS: c068 -s -Z; c168 base plus -M -Q; as68 -j -k -q -r -m -g -c.
  */
 #include "portab.h"
+#include "menu.h"
 #include "osbind.h"
 #include "string.h"
 #include "tosdefs.h"
@@ -159,10 +160,10 @@ WORD n;
 		Tdraw(8000, 8000, 2, 0);
 		mnubar(4, 0, 6, 7, 8);
 		edreset();
-		mnuitms(2, 3, 8, 16);
-		mnuitms(3, 1, 10, 16);
-		mnuitem(4, 7, 16);
-		mnuitms(4, 3, 5, 16);
+		mnuitms(2, 3, 8, MA_DISABLE);
+		mnuitms(3, 1, 10, MA_DISABLE);
+		mnuitem(4, 7, MA_DISABLE);
+		mnuitms(4, 3, 5, MA_DISABLE);
 		ctrtext(8024, 8006, 148, 16, "OSI/CACD SYSTEM 2");
 		ctrtext(8030, 8006, 148, 16, "DESIGN CONTROL MODULE");
 		ctrtext(8036, 8006, 148, 16, "VERSION 24/4279.3");
@@ -201,36 +202,36 @@ VOID undomnu()
 		k = edcmd;
 	switch (k) {
 	case 0:
-		mnuitem(3, 1, 16);
-		mnuitem(3, 1, 39, "Can't Undo");
+		mnuitem(3, 1, MA_DISABLE);
+		mnuitem(3, 1, MA_TEXT, "Can't Undo");
 		break;
 	case 2:
-		mnuitem(3, 1, 24);
-		mnuitem(3, 1, 39, "Undo Cut");
+		mnuitem(3, 1, MA_ENABLE);
+		mnuitem(3, 1, MA_TEXT, "Undo Cut");
 		break;
 	case 3:
-		mnuitem(3, 1, 24);
-		mnuitem(3, 1, 39, "Undo Paste");
+		mnuitem(3, 1, MA_ENABLE);
+		mnuitem(3, 1, MA_TEXT, "Undo Paste");
 		break;
 	case 4:
-		mnuitem(3, 1, 24);
-		mnuitem(3, 1, 39, "Undo Typing");
+		mnuitem(3, 1, MA_ENABLE);
+		mnuitem(3, 1, MA_TEXT, "Undo Typing");
 		break;
 	case 5:
-		mnuitem(3, 1, 24);
-		mnuitem(3, 1, 39, "Undo Clear");
+		mnuitem(3, 1, MA_ENABLE);
+		mnuitem(3, 1, MA_TEXT, "Undo Clear");
 		break;
 	case 6:
-		mnuitem(3, 1, 24);
-		mnuitem(3, 1, 39, "Undo Select");
+		mnuitem(3, 1, MA_ENABLE);
+		mnuitem(3, 1, MA_TEXT, "Undo Select");
 		break;
 	case 7:
-		mnuitem(3, 1, 24);
-		mnuitem(3, 1, 39, "Redo");
+		mnuitem(3, 1, MA_ENABLE);
+		mnuitem(3, 1, MA_TEXT, "Redo");
 		break;
 	case 9:
-		mnuitem(3, 1, 24);
-		mnuitem(3, 1, 39, "Undo Insert");
+		mnuitem(3, 1, MA_ENABLE);
+		mnuitem(3, 1, MA_TEXT, "Undo Insert");
 		break;
 	}
 }

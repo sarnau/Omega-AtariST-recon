@@ -52,7 +52,7 @@ WORD x;
 	switch (msg) {
 	case 2:
 		unscale(8000, 8000, y, x, &py, &px);
-		return (py < ((mnustat.flag & 16) ? 5 : 4));
+		return (py < ((mnustat.flag & MN_TALL) ? 5 : 4));
 	case 3:
 		mnupend = mnubtrk(y, x);
 		return (mnupend > 0);

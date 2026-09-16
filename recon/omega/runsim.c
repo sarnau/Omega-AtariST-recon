@@ -21,6 +21,7 @@
  * before it is pushed).
  */
 #include "portab.h"
+#include "menu.h"
 #include "string.h"
 
 EXTERN VOID txtopen();			/* 0x3750 -- open the scrolling text pane */
@@ -123,7 +124,7 @@ WORD scr, mode;
 		Tdraw(8000, 8000, 1, 0);
 		pnltitl(9989, 8008, 72, 0L);
 		mnubar(2, 0, (mode == 3) ? 9 : (mode == 1) ? 13 : 4);
-		mnuitms(2, 1, (mode == 3) ? 8 : (mode == 1) ? 9 : 5, 26);
+		mnuitms(2, 1, (mode == 3) ? 8 : (mode == 1) ? 9 : 5, MA_UNCHECK);
 		if (mode == 3) {
 			Tdraw(8000, 8000, 1, 1);
 			varlbls();
@@ -148,17 +149,17 @@ WORD scr, mode;
 			Tdraw(9988, 9976, 2, 2);
 		}
 		if (optchk(2))
-			mnuitem(2, (simmode == 1) ? 4 : (simmode == 2) ? 1 : 2, 18);
+			mnuitem(2, (simmode == 1) ? 4 : (simmode == 2) ? 1 : 2, MA_CHECK);
 		else if (!optchk(1) && simmode != 3)
-			mnuitem(2, (simmode == 1) ? 6 : 2, 18);
+			mnuitem(2, (simmode == 1) ? 6 : 2, MA_CHECK);
 		if (simmode == 1 && optchk(128))
-			mnuitem(2, 5, 18);
-		mnuitem(2, (simmode == 1) ? 7 : 3, 18);
+			mnuitem(2, 5, MA_CHECK);
+		mnuitem(2, (simmode == 1) ? 7 : 3, MA_CHECK);
 		if (mode == 3) {
 			if (!varpage)
-				mnuitem(2, 5, 18);
+				mnuitem(2, 5, MA_CHECK);
 			if (simstep)
-				mnuitem(2, 6, 18);
+				mnuitem(2, 6, MA_CHECK);
 		}
 		statdrw();
 		drwdisp();

@@ -48,6 +48,7 @@
  * -@idxown, -@relzaext; as68 -j -k -q -r -m -g.
  */
 #include "portab.h"
+#include "menu.h"
 #include "osbind.h"
 #include "stdlib.h"
 
@@ -221,40 +222,40 @@ WORD	y;
 VOID temodmn(on)
 BYTE	on;
 {
-	mnuitem(4, 3, on ? 18 : 26);
-	mnuitem(4, 4, on ? 26 : 18);
-	mnuitem(4, 6, 26);
-	mnuitem(4, 7, 18);
-	mnuitem(4, 8, 26);
+	mnuitem(4, 3, on ? MA_CHECK : MA_UNCHECK);
+	mnuitem(4, 4, on ? MA_UNCHECK : MA_CHECK);
+	mnuitem(4, 6, MA_UNCHECK);
+	mnuitem(4, 7, MA_CHECK);
+	mnuitem(4, 8, MA_UNCHECK);
 }
 
 VOID temnuf()
 {
-	mnuitem(2, 8, 24);
-	mnuitem(2, 9, 24);
-	mnuitem(3, 5, 16);
-	mnuitem(3, 6, 16);
-	mnuitem(4, 6, 24);
-	mnuitem(4, 8, 16);
+	mnuitem(2, 8, MA_ENABLE);
+	mnuitem(2, 9, MA_ENABLE);
+	mnuitem(3, 5, MA_DISABLE);
+	mnuitem(3, 6, MA_DISABLE);
+	mnuitem(4, 6, MA_ENABLE);
+	mnuitem(4, 8, MA_DISABLE);
 	temodmn((BYTE) -1);
 }
 
 VOID temnub()
 {
-	mnuitem(2, 8, 16);
-	mnuitem(2, 9, 16);
-	mnuitem(3, 5, 24);
-	mnuitem(4, 6, 16);
-	mnuitem(4, 8, 24);
+	mnuitem(2, 8, MA_DISABLE);
+	mnuitem(2, 9, MA_DISABLE);
+	mnuitem(3, 5, MA_ENABLE);
+	mnuitem(4, 6, MA_DISABLE);
+	mnuitem(4, 8, MA_ENABLE);
 	temodmn(0);
 }
 
 VOID teplmnu(on)
 BYTE	on;
 {
-	mnuitem(4, 6, on ? 18 : 26);
+	mnuitem(4, 6, on ? MA_CHECK : MA_UNCHECK);
 	if (on)
-		mnuitem(4, 7, 26);
+		mnuitem(4, 7, MA_UNCHECK);
 	return;
 }
 
