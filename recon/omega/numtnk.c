@@ -25,10 +25,8 @@
  * on the fall-through path either: 0x2531c is unlk, rts with nothing loaded
  * into d0.
  *
- * Flags: the baseline alone.  The list is reached through othname, the
- * second of the two adjacent symbols -- deltank() needs both, since a
- * deletion shifts one row against the other -- so there is no +1 to fold and
- * the -9 an earlier reading of this function wanted is not needed.
+ * Flags: the baseline plus -9.  The list is (&tanknam[1])[i], and the image
+ * has its +9 folded into the lea, which is what -9 does.
  */
 #include "portab.h"
 #include "commons.h"
@@ -39,6 +37,6 @@ WORD numtnk()
 	WORD i;
 
 	for (i = 0; i < 15; i++)
-		if (othname[i][0] == 0)
+		if ((&tanknam[1])[i][0] == 0)
 			return (i);
 }

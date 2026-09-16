@@ -980,7 +980,7 @@ $(BUILD)/loadsim.o: ASFLAGS := -j -k -q -r $(AS_M)
 # showed ct_bopaddr's -q requirement was wrong -- the two rules are
 # mutually exclusive inside one file.
 $(BUILD)/simdraw.o: S := -s
-$(BUILD)/simdraw.o: CG := -p -v -i -b -k -y -z -h -C -B -E -F -G -H -S -O -R -I
+$(BUILD)/simdraw.o: CG := -p -v -i -b -k -y -z -h -C -B -E -F -G -H -S -O -R -I -9
 $(BUILD)/simdraw.o: OPTR := -r
 $(BUILD)/simdraw.o: OPTX := -x -a
 $(BUILD)/simdraw.o: ASFLAGS := -j -k -q -r $(AS_M)
@@ -997,7 +997,7 @@ $(BUILD)/simscrl.o: OPTX := -x -a
 $(BUILD)/simscrl.o: ASFLAGS := -j -k -q -r $(AS_M)
 
 $(BUILD)/numtnk.o: S := -s
-$(BUILD)/numtnk.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+$(BUILD)/numtnk.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -9
 $(BUILD)/numtnk.o: OPTR := -r
 $(BUILD)/numtnk.o: OPTX := -x -a
 $(BUILD)/numtnk.o: ASFLAGS := -j -k -q -r $(AS_M)
@@ -1005,13 +1005,13 @@ $(BUILD)/numtnk.o: ASFLAGS := -j -k -q -r $(AS_M)
 # No -q, and -W for the ext.w after move.b #-1,d0.  854 bytes, the second
 # largest single function reconstructed so far.
 $(BUILD)/simclik.o: S := -s
-$(BUILD)/simclik.o: CG := -p -v -i -b -k -y -z -h -C -B -E -F -G -H -S -O -R -I -W
+$(BUILD)/simclik.o: CG := -p -v -i -b -k -y -z -h -C -B -E -F -G -H -S -O -R -I -W -9
 $(BUILD)/simclik.o: OPTR := -r
 $(BUILD)/simclik.o: OPTX := -x -a
 $(BUILD)/simclik.o: ASFLAGS := -j -k -q -r $(AS_M)
 
 $(BUILD)/deltank.o: S := -s
-$(BUILD)/deltank.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+$(BUILD)/deltank.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -9
 $(BUILD)/deltank.o: OPTR := -r
 $(BUILD)/deltank.o: OPTX := -x -a
 $(BUILD)/deltank.o: ASFLAGS := -j -k -q -r $(AS_M)
@@ -2627,8 +2627,9 @@ $(BUILD)/simval.o:  ASFLAGS := -j -k -q -r $(AS_M) -g -c
 # leaves word, which refused a displacement bound (two branches at the same final
 # displacement 68, one shortened and one not), -r, -x, -D, -T and a source
 # default.  -c explains all five: each spans a case label, and the two the
-# original DOES shorten span none.
-$(BUILD)/neweval.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@bconst
+# original DOES shorten span none.  -@argofs: strcpy(tanknam[1], ...) pushes
+# pea _tanknam+9, the +9 folded although -p keeps it apart elsewhere.
+$(BUILD)/neweval.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@bconst -@argofs
 $(BUILD)/neweval.o: ASFLAGS := -j -k -q -r $(AS_M) -g -c
 
 # -@idxthru: t[i] = u[j] with a static t is SU_EASY on both sides, so ctasg20v

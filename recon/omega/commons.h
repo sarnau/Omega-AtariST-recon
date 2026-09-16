@@ -35,7 +35,6 @@ EXTERN WORD prtkind;			/* 0x38f8e -- which report is being printed */
 EXTERN BYTE numtank;			/* 0x38f90 -- entries in tkteams -- simcpu[0] */
 EXTERN BYTE numbatl;			/* 0x38f92 -- battles fought so far */
 EXTERN BYTE tanknam[][9];		/* 0x38f94 -- the roster; [0] is the primary */
-EXTERN BYTE othname[][9];		/* 0x38f9d -- the O.S.I. tanks this screen lists */
 EXTERN BYTE tkteams[];			/* 0x3901b -- team and place, a nibble each */
 EXTERN BYTE fldname[];			/* 0x3902a -- "SMALL"/"HOUSTON"/"AUSTIN" */
 EXTERN BYTE strty[];			/* 0x39033 -- the two teams' start rows */

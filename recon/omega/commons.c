@@ -16,11 +16,10 @@
  *
  * c068 rounds a definition to a word, as it rounded every common, so a lone
  * BYTE takes two bytes here.  Eight names sit at odd addresses (cybpart,
- * cybpass, othname, tkteams, strty, strtx, tkranks, simflip), which is what
+ * cybpass, tkteams, strty, strtx, tkranks, simflip), which is what
  * -N is for: it leaves a char array its own size.  A name can only sit on
  * such an address as a symbol of its own -- a field of a record costs every
- * indexed use an adda -- so the arrays are split where the program names
- * them: tanknam is its first row and othname the other fourteen.
+ * indexed use an adda.
  * simcpu and simstat, the second names of numtank and stalltm, and simkey
  * and simflip, the two bytes of simkeyfl, are commons.h's macros.
  *
@@ -59,8 +58,7 @@ WORD prtkind;				/* 0x38f8e */
 /* the simulation image, simcpu: 272 bytes that rdsim.c reads whole */
 BYTE numtank;				/* 0x38f90 */
 BYTE numbatl;				/* 0x38f92 */
-BYTE tanknam[1][9];			/* 0x38f94 -- the primary */
-BYTE othname[14][9];			/* 0x38f9d -- tanknam[1..14] */
+BYTE tanknam[15][9];			/* 0x38f94 -- [0] the primary, [1..14] the others */
 BYTE tkteams[15];			/* 0x3901b */
 BYTE fldname[9];			/* 0x3902a */
 BYTE strty[2];				/* 0x39033 */

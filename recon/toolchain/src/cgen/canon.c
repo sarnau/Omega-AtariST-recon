@@ -439,6 +439,10 @@ PP(struct tnode **tpp;)
 					}
 				}
 				/*
+				 * -@argofs: and where it is passed as an argument.
+				 * neweval's strcpy(tanknam[1], "DINKY") at 0x1b5d4 is
+				 * pea _tanknam+9, one instruction.
+				 *
 				 * -@leaofs: the fold is kept where the sum is stored whole.
 				 * mouplot's img = (WORD *) &gmouse[260] at 0x2b1e4 is lea
 				 * _gmouse+260,a0 / move.l a0,-4(a6): one lea of the
@@ -448,6 +452,7 @@ PP(struct tnode **tpp;)
 					&& !(pflag && !(nineflag && ((myparent == INDR && !(fold1flag && (ltp->t_left->t_offset || ltp->t_left->t_ssp)))
 												 || (myparent == ADD && !(fold1flag && (ltp->t_left->t_offset || ltp->t_left->t_ssp)))))
 						 && !(leaofsflag && myparent == ASSIGN)
+						 && !(argofsflag && (myparent == CALL || myparent == NACALL || myparent == COMMA))
 						 && !(memofsflag && p->t_ssp == MEMOFS)
 						 && (ltp->t_left->t_sc == EXTERNAL
 							 || ltp->t_left->t_sc == STATIC))

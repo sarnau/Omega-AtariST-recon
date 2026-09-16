@@ -23,7 +23,8 @@
  * branch to the rts.
  *
  * Flags: the baseline without -q.  -q would evaluate 8057 + i * 4 right
- * operand first, and the original loads the constant into d0 first.
+ * operand first, and the original loads the constant into d0 first.  -9
+ * folds the list's +9, (&tanknam[1])[i + othtop], into the lea.
  */
 #include "portab.h"
 #include "commons.h"
@@ -49,13 +50,13 @@ WORD n;
 		}
 		break;
 	case 10:
-		if (othname[0][0] == 0) {
+		if (tanknam[1][0] == 0) {
 			fillrec(8057, 8006, 8077, 8070, 1);
 			ctrtext(8057, 8008, 60, 16, "<None>");
 		} else {
 			for (i = 0; i < 5; i++) {
 				fillrec(8057 + i * 4, 8006, 8057 + i * 4 + 4, 8070, 1);
-				prntat(8057 + i * 4, 8016, 16, othname[i + othtop]);
+				prntat(8057 + i * 4, 8016, 16, (&tanknam[1])[i + othtop]);
 			}
 			if (curlist == 12 && cursel >= othtop && cursel < othtop + 5)
 				hilite(8057 + (cursel - othtop) * 4, 8010, 52);

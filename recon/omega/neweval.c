@@ -26,28 +26,28 @@ BYTE neweval()
 	switch (usrrec.ur_clr) {
 	case 1:
 	case 2:
-		strcpy(othname[0], "DINKY");
+		strcpy(tanknam[1], "DINKY");
 		break;
 	case 3:
-		strcpy(othname[0], "BUSTER");
+		strcpy(tanknam[1], "BUSTER");
 		break;
 	case 4:
-		strcpy(othname[0], "DUCKY");
+		strcpy(tanknam[1], "DUCKY");
 		break;
 	case 5:
-		strcpy(othname[0], "INTREPID");
+		strcpy(tanknam[1], "INTREPID");
 		break;
 	case 6:
-		strcpy(othname[0], "EIDOLON");
+		strcpy(tanknam[1], "EIDOLON");
 		break;
 	case 7:
-		strcpy(othname[0], "PANDA");
+		strcpy(tanknam[1], "PANDA");
 		break;
 	case 8:
-		strcpy(othname[0], "MIRAGE");
+		strcpy(tanknam[1], "MIRAGE");
 		break;
 	case 9:
-		strcpy(othname[0], "OGRE");
+		strcpy(tanknam[1], "OGRE");
 		break;
 	}
 	tkteams[0] = tkteams[1] = 0;

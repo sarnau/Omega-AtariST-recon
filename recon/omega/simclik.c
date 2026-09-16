@@ -7,7 +7,8 @@
  * handler of the item-12 region (8057, 8008, 20, 62) in the dlgadd at
  * 0x24dce.  Item 6 is the tank catalog's list pane, built by 0x14cc4 from
  * base item 3; item 12 is the "Other Tanks" pane, five lines of nine-byte
- * names from othname[othtop..] drawn four scan lines apart from y 8057.
+ * names from list row othtop on (tanknam[othtop + 1..]) drawn four scan
+ * lines apart from y 8057.
  *
  * A code of 128 or more says the click was synthesised from the keyboard.
  * The only thing the flag does is keep the drag loop from running: there is
@@ -28,6 +29,7 @@
  * Flags: not -q -- every `8057 + (cursel - othtop) * 4' loads the constant
  * first and works the subtraction out afterwards.  -W for the ext.w that
  * widens edcurs((BYTE) -1), the same flag teamsel.c and credits.c need.
+ * -9 folds the list's +9, (&tanknam[1])[...], into the lea.
  *
  * The empty-slot test is an if around the whole arm rather than an early
  * break: the original branches to the while loop's exit label, which is where
@@ -72,7 +74,7 @@ WORD x;
 	switch (code) {
 	case 12:
 		unscale(8057, 8008, y, x, &dy, &dx);
-		if (othname[dy / 4 + othtop][0] != 0) {
+		if ((&tanknam[1])[dy / 4 + othtop][0] != 0) {
 			old = curlist;
 			if (curlist == 12 && cursel >= othtop && cursel < othtop + 5)
 				hilite(8057 + (cursel - othtop) * 4, 8010, 52);

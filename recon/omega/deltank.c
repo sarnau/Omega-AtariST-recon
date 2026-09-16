@@ -3,17 +3,16 @@
  *
  * The sim setup screen holds a fifteen slot roster: slot 0 is the "Primary
  * Tank" field and slots 1..14 are the "Other Tanks" list, five lines of it
- * visible at a time.  The two names the roster is reached by are adjacent in
- * BSS -- tanknam at 0x38f94 is the whole table, othname at 0x38f9d is the
- * same storage from slot 1 on -- so othname[i] and tanknam[i] are one row
- * apart, which is exactly the shift a deletion needs.  Everything that walks
- * the roster alongside tkteams[] (lstdraw at 0x2626a, the name allocator at
- * 0x25798) indexes tanknam; everything that only means the list on this
- * screen (0x25134's five drawn rows, 0x252f8's count, 0x2537c's hit test)
- * indexes othname.
+ * visible at a time.  The roster is tanknam at 0x38f94, and the list is the
+ * same table from slot 1 on, (&tanknam[1])[i], based at 0x38f9d -- one row
+ * apart from tanknam[i], which is exactly the shift a deletion needs.
+ * Everything that walks the roster alongside tkteams[] (lstdraw at 0x2626a,
+ * the name allocator at 0x25798) indexes tanknam; everything that only means
+ * the list on this screen (0x25134's five drawn rows, 0x252f8's count,
+ * 0x2537c's hit test) indexes from slot 1.
  *
  * n is a tanknam index.  0x256da, the list's delete button, passes
- * cursel + 1, so the row that goes is othname[cursel]: each name above it
+ * cursel + 1, so the row that goes is list row cursel: each name above it
  * moves down one slot, the vacated last slot is emptied, and numtank drops.
  * If that leaves the list with nothing in it the screen is sent back to item
  * 6, the Primary Tank field, with no mouse position; a highlight that has
@@ -21,8 +20,8 @@
  * list's scroll bar, is given the number of positions the shortened list
  * needs.  Nothing here touches tkteams[] -- this screen does not have teams.
  *
- * Flags: the baseline alone.  as68's -m is inert here, the one backward
- * branch being short either way.
+ * Flags: the baseline plus -9, which folds the list's +9 into the lea.
+ * as68's -m is inert here, the one backward branch being short either way.
  */
 #include "portab.h"
 #include "commons.h"
@@ -38,12 +37,12 @@ WORD n;
 	WORD i;
 
 	for (i = n; i < 14; i++)
-		strcpy(tanknam[i], othname[i]);
-	othname[13][0] = 0;
+		strcpy(tanknam[i], (&tanknam[1])[i]);
+	tanknam[14][0] = 0;
 	numtank--;
-	if (othname[0][0] == 0)
+	if (tanknam[1][0] == 0)
 		simclik(6, -1);
-	if (othname[cursel][0] == 0)
+	if ((&tanknam[1])[cursel][0] == 0)
 		cursel--;
 	DLItem(13, 36, tkslmax());
 }

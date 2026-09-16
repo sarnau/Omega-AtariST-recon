@@ -1,7 +1,7 @@
 /*
  * TKSLMAX.C - how far the tank list's scroll bar reaches, at 0x24b84.
  *
- * The tank panel shows five names at a time out of othname[] -- the draw
+ * The tank panel shows five names at a time out of tanknam[1..14] -- the draw
  * loop just below counts i to 5 -- so the top of the window can sit
  * anywhere from 0 to numtnk() - 5, which is numtnk() - 5 + 1 distinct
  * positions.  The two constants stay apart: writing numtnk() - 4 folds
