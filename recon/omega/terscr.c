@@ -169,7 +169,7 @@ WORD n;
 		       DA_VAR, temode == 0 ? &tefsel : &tebsel,
 		       DA_CALL, ctlbump,
 		       DI_AREA, 8013, 8008, 72, 72, DA_CALL, teclik,
-		       DA_KEY, 32,
+		       DA_KEY, ' ',
 		       DI_AREA, 8050, 8100, 44, 44, DA_CALL, teclik, DA_END);
 		drwfld(teshblk, 0);
 		telabls();

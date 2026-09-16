@@ -158,10 +158,12 @@ WORD scr, mode;
 		       DI_PROC, tnkinfo,
 		       DI_KEY, simchar, DA_END);
 		if (mode == 3)
-			dlgadd(DI_BUTTON, 9994, 9928, "Next", DA_IMG, 42,
-			       DA_COLOR, 209, DA_CALL, pgstep, DA_KEY, 91,
-			       DI_BUTTON, 9994, 9968, "Prev", DA_IMG, 42,
-			       DA_COLOR, 209, DA_CALL, pgstep, DA_KEY, 93,
+			dlgadd(DI_BUTTON, 9994, 9928, "Next",
+			       DA_IMG, IMG_SHORT, DA_COLOR, INK_LABEL,
+			       DA_CALL, pgstep, DA_KEY, '[',
+			       DI_BUTTON, 9994, 9968, "Prev",
+			       DA_IMG, IMG_SHORT, DA_COLOR, INK_LABEL,
+			       DA_CALL, pgstep, DA_KEY, ']',
 			       DI_AREA, 8014, 12008, 76, 65, DS_ALT,
 			       DA_CALL, varproc, DA_END);
 		nxtscr = 0;

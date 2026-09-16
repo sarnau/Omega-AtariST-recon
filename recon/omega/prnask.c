@@ -56,10 +56,11 @@ BYTE *what;
 	pnltitl(12006, 11956, 56, "%s?", what);
 	dlgnew();
 	dlgadd(DI_PROC, tnkinfo,
-	       DI_BUTTON, 12003, 12020, "Cancel", DA_IMG, 42, DA_COLOR, 209,
-	       DS_CLOSE, DA_KEY, 35,
-	       DI_BUTTON, 11993, 12020, "Print", DA_IMG, 42, DA_COLOR, 209,
-	       DS_CLOSE, DA_KEY, 112, DA_KEY2, 64, DA_END);
+	       DI_BUTTON, 12003, 12020, "Cancel", DA_IMG, IMG_SHORT,
+	       DA_COLOR, INK_LABEL, DS_CLOSE, DA_KEY, DK_ESC,
+	       DI_BUTTON, 11993, 12020, "Print", DA_IMG, IMG_SHORT,
+	       DA_COLOR, INK_LABEL, DS_CLOSE, DA_KEY, 'p', DA_KEY2, DK_RETURN,
+	       DA_END);
 	abtwait();
 	item = dlgrun(0L, 0L);
 	scrflip();

@@ -188,16 +188,16 @@ VOID srchdlg()
 	dlgadd(DI_PROC, dlgnul, DS_EXIT,
 	       DI_PROC, tnkinfo,
 	       DI_PROC, edarea, DA_POS, 9982, 12000, DA_H, 5, DA_W, 50,
-	       DI_BUTTON, 9990, 8116, "Done", DS_EXIT, DA_IMG, 42,
-	       DA_COLOR, 209,
-	       DI_BUTTON, 9990, 8084, "Search", DS_EXIT, DA_IMG, 42,
-	       DA_COLOR, 209, DA_KEY, 64, DA_END);
-	dlgadd(DI_BUTTON, 9990, 8020, "Replace With", DS_EXIT, DA_COLOR, 209,
-	       DS_DISABLED,
-	       DI_BUTTON, 9990, 8052, "Do One", DS_EXIT, DA_IMG, 42,
-	       DA_COLOR, 209, DS_HIDDEN,
-	       DI_BUTTON, 9990, 8020, "Do All", DS_EXIT, DA_IMG, 42,
-	       DA_COLOR, 209, DS_HIDDEN, DA_END);
+	       DI_BUTTON, 9990, 8116, "Done", DS_EXIT, DA_IMG, IMG_SHORT,
+	       DA_COLOR, INK_LABEL,
+	       DI_BUTTON, 9990, 8084, "Search", DS_EXIT, DA_IMG, IMG_SHORT,
+	       DA_COLOR, INK_LABEL, DA_KEY, DK_RETURN, DA_END);
+	dlgadd(DI_BUTTON, 9990, 8020, "Replace With", DS_EXIT,
+	       DA_COLOR, INK_LABEL, DS_DISABLED,
+	       DI_BUTTON, 9990, 8052, "Do One", DS_EXIT, DA_IMG, IMG_SHORT,
+	       DA_COLOR, INK_LABEL, DS_HIDDEN,
+	       DI_BUTTON, 9990, 8020, "Do All", DS_EXIT, DA_IMG, IMG_SHORT,
+	       DA_COLOR, INK_LABEL, DS_HIDDEN, DA_END);
 	dlgadd(DI_AREA, 9973, align4(12000 - (strlen(titlbuf) * 4 + 8) / 2), 6,
 	       strlen(titlbuf) * 4 + 8, DA_CALL, ttlclik, DS_ALT, DS_EXIT,
 	       DI_AREA, 8013, 8006, 57, 138, DS_EXIT, DA_END);

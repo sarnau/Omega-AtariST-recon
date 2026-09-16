@@ -140,11 +140,12 @@ WORD n;
 			       DI_PROC, tnkinfo, DA_END);
 			dlgadd(DI_KEY, poskey, DA_END);
 			posgrid(0, posclik);
-			dlgadd(DI_BUTTON, 8068, 8092, "Team 1", DA_COLOR, 209,
-			       DA_H, 210, DA_KEY, 49, DA_CALL, setteam,
-			       DI_BUTTON, 8081, 8092, "Team 2", DA_COLOR, 209,
-			       DA_H, 210, DA_KEY, 50, DA_CALL, setteam,
-			       DA_END);
+			dlgadd(DI_BUTTON, 8068, 8092, "Team 1",
+			       DA_COLOR, INK_LABEL, DA_H, INK_LABELOFF,
+			       DA_KEY, '1', DA_CALL, setteam,
+			       DI_BUTTON, 8081, 8092, "Team 2",
+			       DA_COLOR, INK_LABEL, DA_H, INK_LABELOFF,
+			       DA_KEY, '2', DA_CALL, setteam, DA_END);
 			if (first) {
 				posteam = 0;
 				currow = simcpu.strty[posteam];
@@ -192,10 +193,10 @@ LONG	proc;
 
 	for (i = 1; i <= (all ? 9 : 8); i++)
 		dlgadd(DI_BUTTON, 8000 + gridy[i - 1], 8000 + gridx[i - 1], 0L,
-		       DA_IMG,
-		       gridflg[i - 1] + ((i / 2 == (i + 1) / 2 || i == 9) ? 256 : 0),
-		       DA_COLOR, 209, DA_KEY, gridval[i - 1], DA_CALL, proc,
-		       DS_ON, DA_END);
+		       DA_IMG, gridflg[i - 1]
+		       + ((i / 2 == (i + 1) / 2 || i == 9) ? IMG(2, 0) : 0),
+		       DA_COLOR, INK_LABEL, DA_KEY, gridval[i - 1],
+		       DA_CALL, proc, DS_ON, DA_END);
 }
 
 VOID posclik(item)

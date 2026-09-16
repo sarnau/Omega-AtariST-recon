@@ -60,11 +60,11 @@ WORD n;
 	}
 	dlgnew();
 	dlgadd(DI_BUTTON, 8067, 8088, "Select Tank", DA_CALL, tnkbutn, DS_ALT,
-	       DA_COLOR, 209,
+	       DA_COLOR, INK_LABEL,
 	       DI_BUTTON, 8076, 8088, "Switch Team", DA_CALL, tnkbutn, DS_ALT,
-	       DA_COLOR, 209,
+	       DA_COLOR, INK_LABEL,
 	       DI_BUTTON, 8085, 8088, "Init Team", DA_CALL, tnkbutn, DS_ALT,
-	       DA_COLOR, 209,
+	       DA_COLOR, INK_LABEL,
 	       DI_PROC, tmlist, DA_POS, 8025, 8148, DA_H, 23, DA_W, 1,
 	       DA_VAR, &lists[0].l_top, DA_CALL, tkscrol, DA_END);
 	dlgadd(DI_AREA, 8020, 8084, 36, 62, DA_CALL, lstclik,

@@ -58,10 +58,11 @@ BYTE mode;
 	drvmenu.mn_item = fsdrvs;
 	DLItem(FL_PANE + FP_DRIVE, DA_H, 8);
 	dlgadd(DI_BUTTON, 12006, 12028,
-	       mode ? (mode == 2 ? "Delete" : "Open") : "Save", DA_IMG, 42,
-	       DA_COLOR, 209, DA_KEY, 64, DA_CALL, fsbutn,
-	       DI_BUTTON, 11996, 12028, "Cancel", DA_IMG, 42, DA_COLOR, 209,
-	       DS_CLOSE, DA_KEY, 35, DA_END);
+	       mode ? (mode == 2 ? "Delete" : "Open") : "Save",
+	       DA_IMG, IMG_SHORT, DA_COLOR, INK_LABEL, DA_KEY, DK_RETURN,
+	       DA_CALL, fsbutn,
+	       DI_BUTTON, 11996, 12028, "Cancel", DA_IMG, IMG_SHORT,
+	       DA_COLOR, INK_LABEL, DS_CLOSE, DA_KEY, DK_ESC, DA_END);
 	if (!mode) {
 		edfmt((BYTE) -1, 8);
 		dlgadd(DI_PROC, fsedit, DA_POS, 12013, 11952, DA_H, 4,

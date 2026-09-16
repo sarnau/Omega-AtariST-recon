@@ -46,15 +46,15 @@ VOID txtcolr(c)
 WORD c;
 {
 	switch (c) {
-	case -1:
+	case TX_NORMAL:
 		txtclr = 1;
 		txtgray = 0;
 		break;
-	case -2:
+	case TX_INVERSE:
 		txtclr = 16;
 		txtgray = 0;
 		break;
-	case -3:
+	case TX_GREY:
 		txtclr = 1;
 		txtgray = -1;
 		break;

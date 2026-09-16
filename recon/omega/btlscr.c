@@ -106,10 +106,10 @@ BOOLEAN saveqry()
 	pnltitl(11988, 11952, 96, "the current battle.");
 	dlgnew();
 	dlgadd(DI_PROC, tnkinfo,
-	       DI_BUTTON, 11998, 12020, "Resume", DA_IMG, 42, DA_COLOR, 209,
-	       DS_CLOSE, DA_KEY, 114,
-	       DI_BUTTON, 11998, 11956, "Save", DA_IMG, 42, DA_COLOR, 209,
-	       DS_CLOSE, DA_KEY, 115, DA_END);
+	       DI_BUTTON, 11998, 12020, "Resume", DA_IMG, IMG_SHORT,
+	       DA_COLOR, INK_LABEL, DS_CLOSE, DA_KEY, 'r',
+	       DI_BUTTON, 11998, 11956, "Save", DA_IMG, IMG_SHORT,
+	       DA_COLOR, INK_LABEL, DS_CLOSE, DA_KEY, 's', DA_END);
 	item = dlgrun(0L, 0L);
 	scrflip();
 	return (item - SQ_RESUME);

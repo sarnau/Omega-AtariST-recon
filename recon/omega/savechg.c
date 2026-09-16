@@ -80,12 +80,12 @@ BYTE *path;
 	pnltitl(12003, 11956, 56, "%s?", name);
 	dlgnew();
 	dlgadd(DI_PROC, tnkinfo,
-	       DI_BUTTON, 12008, 12020, "Cancel", DA_IMG, 42, DA_COLOR, 209,
-	       DS_CLOSE, DA_KEY, 35,
-	       DI_BUTTON, 11988, 12020, "Yes", DA_IMG, 42, DA_COLOR, 209,
-	       DS_CLOSE, DA_KEY, 121, DA_KEY2, 64,
-	       DI_BUTTON, 11998, 12020, "No", DA_IMG, 42, DA_COLOR, 209,
-	       DS_CLOSE, DA_KEY, 110, DA_END);
+	       DI_BUTTON, 12008, 12020, "Cancel", DA_IMG, IMG_SHORT,
+	       DA_COLOR, INK_LABEL, DS_CLOSE, DA_KEY, DK_ESC,
+	       DI_BUTTON, 11988, 12020, "Yes", DA_IMG, IMG_SHORT,
+	       DA_COLOR, INK_LABEL, DS_CLOSE, DA_KEY, 'y', DA_KEY2, DK_RETURN,
+	       DI_BUTTON, 11998, 12020, "No", DA_IMG, IMG_SHORT,
+	       DA_COLOR, INK_LABEL, DS_CLOSE, DA_KEY, 'n', DA_END);
 	item = dlgrun(0L, 0L);
 	scrflip();
 	return (item - SC_CANCEL);

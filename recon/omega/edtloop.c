@@ -68,8 +68,8 @@ VOID oprdlg()
 	dlgadd(DI_PROC, dlgnul, DS_EXIT,
 	       DI_PROC, tnkinfo,
 	       DI_PROC, edarea, DA_POS, 9982, 12000, DA_H, 5, DA_W, 50,
-	       DI_BUTTON, 9990, 9955, "OK", DS_EXIT, DA_IMG, 42, DA_KEY, 64,
-	       DA_COLOR, 209, DA_END);
+	       DI_BUTTON, 9990, 9955, "OK", DS_EXIT, DA_IMG, IMG_SHORT,
+	       DA_KEY, DK_RETURN, DA_COLOR, INK_LABEL, DA_END);
 	if (synkind() == 2)
 		dlgadd(DI_AREA, 9979, 8024, 6, 44, DA_CALL, brchsel,
 		       DI_AREA, 9985, 8028, 6, 44, DA_CALL, brchsel, DA_END);

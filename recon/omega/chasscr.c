@@ -85,21 +85,26 @@ WORD n;
 		mnuitms(4, 3, 5, MA_DISABLE);
 		dlgnew();
 		dlgadd(DI_BUTTON, 8023, 12012, parts[0].pt_title,
-		       DA_CALL, dsnpage, DS_ALT, DA_COLOR, 209, DA_H, 210,
+		       DA_CALL, dsnpage, DS_ALT, DA_COLOR, INK_LABEL,
+		       DA_H, INK_LABELOFF,
 		       DI_BUTTON, 8032, 12012, parts[1].pt_title,
-		       DA_CALL, dsnpage, DS_ALT, DA_COLOR, 209, DA_H, 210,
+		       DA_CALL, dsnpage, DS_ALT, DA_COLOR, INK_LABEL,
+		       DA_H, INK_LABELOFF,
 		       DI_BUTTON, 8041, 12012, parts[2].pt_title,
-		       DA_CALL, dsnpage, DS_ALT, DA_COLOR, 209, DA_H, 210,
+		       DA_CALL, dsnpage, DS_ALT, DA_COLOR, INK_LABEL,
+		       DA_H, INK_LABELOFF,
 		       DI_BUTTON, 8050, 12012, parts[3].pt_title,
-		       DA_CALL, dsnpage, DS_ALT, DA_COLOR, 209, DA_H, 210,
-		       DA_END);
+		       DA_CALL, dsnpage, DS_ALT, DA_COLOR, INK_LABEL,
+		       DA_H, INK_LABELOFF, DA_END);
 		dlgadd(DI_BUTTON, 8059, 12012, parts[4].pt_title,
-		       DA_CALL, dsnpage, DS_ALT, DA_COLOR, 209, DA_H, 210,
+		       DA_CALL, dsnpage, DS_ALT, DA_COLOR, INK_LABEL,
+		       DA_H, INK_LABELOFF,
 		       DI_BUTTON, 8068, 12012, parts[5].pt_title,
-		       DA_CALL, dsnpage, DS_ALT, DA_COLOR, 209, DA_H, 210,
+		       DA_CALL, dsnpage, DS_ALT, DA_COLOR, INK_LABEL,
+		       DA_H, INK_LABELOFF,
 		       DI_BUTTON, 8014, 12012, "Specifications",
-		       DA_CALL, dsnpage, DS_ALT, DA_COLOR, 209, DA_H, 210,
-		       DA_END);
+		       DA_CALL, dsnpage, DS_ALT, DA_COLOR, INK_LABEL,
+		       DA_H, INK_LABELOFF, DA_END);
 		dlgadd(DI_RADIOGRP, 11,
 		       DI_RADIO, 8031, 8010, 0L, DA_CALL, dsnpick, DS_HIDDEN,
 		       DI_RADIO, 8035, 8010, 0L, DA_CALL, dsnpick, DS_HIDDEN,

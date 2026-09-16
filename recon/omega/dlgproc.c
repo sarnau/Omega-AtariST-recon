@@ -45,6 +45,7 @@
 #include "prntat.h"
 #include "scalrel.h"
 #include "tdraw.h"
+#include "txtprnt.h"
 #include "varproc.h"
 
 WORD (*dlgtype[])() = {
@@ -65,26 +66,27 @@ WORD shape;
 		return;
 	}
 	if (item->di_flag & DF_DISABLED)
-		base = 2;
+		base = IMG_DIM;
 	else {
-		base = (item->di_flag & DF_HILITE) ? 3 : 0;
+		base = (item->di_flag & DF_HILITE) ? IMG_LIT : 0;
 		if (item->di_flag & DF_ON)
-			base++;
+			base += IMG_ON;
 	}
 	if (item->di_img >= 0)
-		Tdraw(item->di_y, item->di_x, item->di_img ? item->di_img >> 7 : 0,
-		    (item->di_img ? item->di_img & 127 : shape) + base);
+		Tdraw(item->di_y, item->di_x,
+		    item->di_img ? IMG_SET(item->di_img) : 0,
+		    (item->di_img ? IMG_NUM(item->di_img) : shape) + base);
 	if (item->di_text) {
 		if (item->di_flag & DF_DISABLED) {
 			if (item->di_color)
-				ink = 9 | (item->di_color & 240);
+				ink = INK(9, 0) | (item->di_color & INK_BG);
 			else
-				ink = 25;
+				ink = INK_DIMMED;
 		} else {
 			if (item->di_color)
 				ink = item->di_color;
 			else
-				ink = -2;
+				ink = TX_INVERSE;
 		}
 		scalrel(item->di_y, item->di_x, 0, 4006, &py, &px);
 		prntat(py, px, ink, item->di_text);

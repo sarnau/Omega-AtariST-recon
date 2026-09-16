@@ -29,6 +29,7 @@
 #include "portab.h"
 #include "commons.h"
 #include "ctype.h"
+#include "dialog.h"
 #include "dlgtone.h"
 #include "fillrec.h"
 #include "fldok.h"
@@ -122,14 +123,14 @@ WORD k, c;
 {
 	if (!k)
 		return (0);
-	if (k < 32)
+	if (k < ' ')
 		return (c == k + 256);
 	switch (k) {
-	case '*':
+	case DK_ANY:
 		return ((BYTE) -1);
-	case '#':
+	case DK_ESC:
 		return (c == '`' || c == 27);
-	case '@':
+	case DK_RETURN:
 		return (c == 13 || c == 10);
 	}
 	return (tolower(k) == tolower(c));

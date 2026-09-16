@@ -54,14 +54,14 @@ WORD x;
 
 	switch (action) {
 	case DM_DRAW:
-		dlgbox(item, 16);
+		dlgbox(item, IMG_RADIO);
 		break;
 	case DM_HIT:
 		if (item->di_flag & (DF_DISABLED | DF_HIDDEN))
 			return (0);
 		if (item->di_img) {
-			Trect(item->di_y, item->di_x, item->di_img >> 7,
-			      item->di_img & 127, &r, &c, &r2, &c2);
+			Trect(item->di_y, item->di_x, IMG_SET(item->di_img),
+			      IMG_NUM(item->di_img), &r, &c, &r2, &c2);
 			if (r <= y && y < r2 && c <= x && x < c2)
 				return ((BYTE) -1);
 		}
@@ -100,7 +100,7 @@ WORD x;
 			dlgchk(item, *item->di_var ? DS_ON : DC_ON);
 		break;
 	case DM_DRAW:
-		dlgbox(item, 21);
+		dlgbox(item, IMG_CHECK);
 		break;
 	case DM_HIT:
 		return (dlgradio(item, DM_HIT, y, x));

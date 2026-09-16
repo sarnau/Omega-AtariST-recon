@@ -73,23 +73,27 @@ WORD n;
 		       DI_KEY, duplist, DA_END);
 		tnkpane(8022, 8008, 9964, 12016, 8036, 11996, 8031, 8016, 6,
 		    DU_PANE);
-		dlgadd(DI_BUTTON, 9973, 12012, "Select", DS_ALT, DA_COLOR, 209,
-		       DA_CALL, dupsel,
+		dlgadd(DI_BUTTON, 9973, 12012, "Select", DS_ALT,
+		       DA_COLOR, INK_LABEL, DA_CALL, dupsel,
 		       DI_BUTTON, 9981, 12012, "Destination", DS_ALT,
-		       DA_COLOR, 209, DA_CALL, dupgo,
-		       DI_BUTTON, 9989, 12012, "Clear", DS_ALT, DA_COLOR, 209,
-		       DA_CALL, dupclr,
-		       DI_BUTTON, 8021, 12012, "Tank Designs", DA_KEY, 100,
-		       DS_ALT, DA_COLOR, 209, DA_H, 210, DS_DISABLED,
+		       DA_COLOR, INK_LABEL, DA_CALL, dupgo,
+		       DI_BUTTON, 9989, 12012, "Clear", DS_ALT,
+		       DA_COLOR, INK_LABEL, DA_CALL, dupclr,
+		       DI_BUTTON, 8021, 12012, "Tank Designs", DA_KEY, 'd',
+		       DS_ALT, DA_COLOR, INK_LABEL, DA_H, INK_LABELOFF,
+		       DS_DISABLED, DA_CALL, catbtn, DA_END);
+		dlgadd(DI_BUTTON, 8029, 12012, "Battlefields", DA_KEY, 'b',
+		       DS_ALT, DA_COLOR, INK_LABEL, DA_H, INK_LABELOFF,
+		       DA_CALL, catbtn,
+		       DI_BUTTON, 8037, 12012, "Capsules", DA_KEY, 'c', DS_ALT,
+		       DA_COLOR, INK_LABEL, DA_H, INK_LABELOFF,
+		       DA_CALL, catbtn,
+		       DI_BUTTON, 8045, 12012, "Sim. Designs", DA_KEY, 's',
+		       DS_ALT, DA_COLOR, INK_LABEL, DA_H, INK_LABELOFF,
+		       DA_CALL, catbtn,
+		       DI_BUTTON, 8053, 12012, "Tanks", DA_KEY, 't', DS_ALT,
+		       DA_COLOR, INK_LABEL, DA_H, INK_LABELOFF,
 		       DA_CALL, catbtn, DA_END);
-		dlgadd(DI_BUTTON, 8029, 12012, "Battlefields", DA_KEY, 98,
-		       DS_ALT, DA_COLOR, 209, DA_H, 210, DA_CALL, catbtn,
-		       DI_BUTTON, 8037, 12012, "Capsules", DA_KEY, 99, DS_ALT,
-		       DA_COLOR, 209, DA_H, 210, DA_CALL, catbtn,
-		       DI_BUTTON, 8045, 12012, "Sim. Designs", DA_KEY, 115,
-		       DS_ALT, DA_COLOR, 209, DA_H, 210, DA_CALL, catbtn,
-		       DI_BUTTON, 8053, 12012, "Tanks", DA_KEY, 116, DS_ALT,
-		       DA_COLOR, 209, DA_H, 210, DA_CALL, catbtn, DA_END);
 		dupmark = 0;
 		dupmode(0);
 		dlgdraw(0);

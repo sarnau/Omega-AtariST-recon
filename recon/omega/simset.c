@@ -106,9 +106,9 @@ WORD n;
 	tnkpane(8020, 8084, 8065, 8096, 8034, 8148, 8029, 8088, 6, SS_PANE);
 	DLItem(SS_FILES, DA_CALL, simclik);
 	dlgadd(DI_BUTTON, 8075, 8092, 0L, DA_CALL, fldbutn, DS_ALT,
-	       DA_COLOR, 209,
+	       DA_COLOR, INK_LABEL,
 	       DI_BUTTON, 8084, 8092, 0L, DA_CALL, fldbutn, DS_ALT,
-	       DA_COLOR, 209,
+	       DA_COLOR, INK_LABEL,
 	       DI_AREA, 8031, 8008, 6, 60, DA_CALL, setcat, DA_END);
 	dlgadd(DI_AREA, 8048, 8008, 6, 60, DA_CALL, setcat,
 	       DI_AREA, 8081, 8008, 6, 60, DA_CALL, setcat,

@@ -92,6 +92,41 @@
 #define DA_TYPE		43		/* the procedure dlgtype[v - 1] */
 #define DA_PROC		44		/* the procedure itself */
 
+/*
+ * di_img, an item's tile: (set << 7) | n, or 0 for the type's own.
+ * dlgbox() adds a state to the tile: IMG_ON, IMG_DIM or IMG_LIT (+ IMG_ON).
+ */
+#define IMG(set, n)	((set) << 7 | (n))
+#define IMG_SET(i)	((i) >> 7)
+#define IMG_NUM(i)	((i) & 127)
+#define IMG_BUTTON	14		/* ALWAYS.TLB's wide button, 128 px */
+#define IMG_RADIO	16		/* a radio button */
+#define IMG_CHECK	21		/* a check box */
+#define IMG_SHORT	42		/* the short button, 64 px */
+#define IMG_ON		1		/* on, or a button pressed */
+#define IMG_DIM		2		/* disabled */
+#define IMG_LIT		3		/* highlighted */
+
+/*
+ * di_color, a label's colour: foreground and background, as txtcolr()
+ * takes them.  A button keeps its disabled colour in di_h.
+ */
+#define INK(fg, bg)	((bg) << 4 | (fg))
+#define INK_BG		0xf0		/* the background half */
+#define INK_LABEL	INK(1, 13)	/* the buttons' label, 209 */
+#define INK_LABELOFF	INK(2, 13)	/* the same, disabled (DA_H) */
+#define INK_DIMMED	INK(9, 1)	/* a disabled label with no colour */
+
+/*
+ * The key codes of DA_KEY and DA_KEY2, as keymatch() reads them; any other
+ * code is that character, in either case.
+ */
+#define DK_NONE		0
+#define DK_F(n)		(15 + (n))	/* F1..F10: keyget()'s 272.. */
+#define DK_ANY		'*'		/* any key */
+#define DK_ESC		'#'		/* Esc or ` */
+#define DK_RETURN	'@'		/* Return or Enter */
+
 struct dlgitem {
 	WORD	(*di_proc)();		/* +0 the item's procedure, one of dlgtype[] */
 	WORD	(*di_call)();		/* +4 called when the item's value changes */

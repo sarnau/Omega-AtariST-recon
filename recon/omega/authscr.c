@@ -137,9 +137,9 @@ BYTE save;
 		       DI_PROC, tnkinfo,
 		       DI_PROC, tmlist, DA_POS, 8018, 9988, DA_H, 43, DA_W, 0,
 		       DA_VAR, &x,
-		       DI_BUTTON, 9987, 11936, "ECM", DA_COLOR, 209, DS_EXIT,
-		       DS_DISABLED,
-		       DI_BUTTON, 9987, 12008, "Design", DA_COLOR, 209,
+		       DI_BUTTON, 9987, 11936, "ECM", DA_COLOR, INK_LABEL,
+		       DS_EXIT, DS_DISABLED,
+		       DI_BUTTON, 9987, 12008, "Design", DA_COLOR, INK_LABEL,
 		       DS_EXIT, DS_DISABLED, DA_END);
 		dlgdraw(0);
 		txtopen(8013, 8008, 14, 34, 1);

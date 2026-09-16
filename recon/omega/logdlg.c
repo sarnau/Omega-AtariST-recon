@@ -162,8 +162,8 @@ WORD n;
 	if (!btntab[n][2])
 		DLItem(LG_BUTTON3, DS_DISABLED);
 	dlgeach(LG_BUTTON1, LG_BUTTON3, DC_HIDDEN);
-	DLItem(LG_BUTTON3, DA_KEY, n ? 0 : 81);
-	DLItem(LG_BUTTON3, DA_KEY2, n ? 0 : 17);
+	DLItem(LG_BUTTON3, DA_KEY, n ? DK_NONE : 'Q');
+	DLItem(LG_BUTTON3, DA_KEY2, n ? DK_NONE : DK_F(2));
 }
 
 /* logdraw's dialog key handler: true for key 17 */
@@ -182,12 +182,12 @@ VOID logdraw()
 	ctrtext(8081, 8057, 50, 16, "off");
 	dlgnew();
 	dlgadd(DI_PROC, tnkinfo,
-	       DI_BUTTON, 8031, 8124, 0L, DS_EXIT, DS_ALT, DA_COLOR, 209,
-	       DA_IMG, 42, DA_KEY, 64,
-	       DI_BUTTON, 8040, 8124, 0L, DS_EXIT, DS_ALT, DA_COLOR, 209,
-	       DA_IMG, 42,
-	       DI_BUTTON, 8049, 8124, 0L, DS_EXIT, DS_ALT, DA_COLOR, 209,
-	       DA_IMG, 42,
+	       DI_BUTTON, 8031, 8124, 0L, DS_EXIT, DS_ALT, DA_COLOR, INK_LABEL,
+	       DA_IMG, IMG_SHORT, DA_KEY, DK_RETURN,
+	       DI_BUTTON, 8040, 8124, 0L, DS_EXIT, DS_ALT, DA_COLOR, INK_LABEL,
+	       DA_IMG, IMG_SHORT,
+	       DI_BUTTON, 8049, 8124, 0L, DS_EXIT, DS_ALT, DA_COLOR, INK_LABEL,
+	       DA_IMG, IMG_SHORT,
 	       DI_PROC, edarea, DA_H, 4, DA_W, 38, DS_HIDDEN,
 	       DI_PROC, logedit, DA_H, 4, DA_W, 38, DS_HIDDEN,
 	       DI_KEY, logkey, DS_EXIT, DS_HIDDEN, DA_END);

@@ -49,6 +49,7 @@
 #include "tdraw.h"
 #include "timrd.h"
 #include "trect.h"
+#include "txtprnt.h"
 #include "unscale.h"
 
 /*
@@ -83,15 +84,17 @@ WORD x;
 			hl = 0;
 		if (item->di_img >= 0)
 			Tdraw(item->di_y, item->di_x,
-			    item->di_img ? item->di_img >> 7 : 0,
-			    (item->di_img ? item->di_img & 127 : 14) + hl);
+			    item->di_img ? IMG_SET(item->di_img) : 0,
+			    (item->di_img ? IMG_NUM(item->di_img) : IMG_BUTTON)
+			    + hl);
 		if (item->di_text) {
 			if ((item->di_flag & DF_ALT) || item->di_img < 0)
 				c = item->di_x;
 			else {
 				Trect(item->di_y, item->di_x,
-				    item->di_img ? item->di_img >> 7 : 0,
-				    item->di_img ? item->di_img & 127 : 14,
+				    item->di_img ? IMG_SET(item->di_img) : 0,
+				    item->di_img ? IMG_NUM(item->di_img)
+				    : IMG_BUTTON,
 				    &r, &c, &r2, &c2);
 				unscale(8000, 8000, r, c, &r, &c);
 				unscale(8000 + r, 8000 + c, r2, c2, &r2, &c2);
@@ -105,14 +108,15 @@ WORD x;
 					if (item->di_h)
 						c2 = item->di_h;
 					else
-						c2 = 9 | item->di_color & 0xf0;
+						c2 = INK(9, 0)
+						    | item->di_color & INK_BG;
 				} else
-					c2 = 25;
+					c2 = INK_DIMMED;
 			} else {
 				if (item->di_color)
 					c2 = item->di_color;
 				else
-					c2 = -2;
+					c2 = TX_INVERSE;
 			}
 			if (hl) {
 				if (scrhigh() >= 300)
@@ -125,8 +129,8 @@ WORD x;
 		if (item->di_flag & (DF_DISABLED | DF_HIDDEN))
 			return (0);
 		Trect(item->di_y, item->di_x,
-		    item->di_img ? item->di_img >> 7 : 0,
-		    item->di_img ? item->di_img & 127 : 14,
+		    item->di_img ? IMG_SET(item->di_img) : 0,
+		    item->di_img ? IMG_NUM(item->di_img) : IMG_BUTTON,
 		    &r, &c, &r2, &c2);
 		return (r <= y && y < r2 && c <= x && x < c2);
 	case DM_PRESS:
