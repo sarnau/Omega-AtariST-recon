@@ -4,6 +4,19 @@
 #ifndef TEAMSEL_H
 #define TEAMSEL_H
 
+/*
+ * The team selection's items, counted from 0.
+ */
+#define TS_SELECT	0	/* Select Tank */
+#define TS_SWITCH	1	/* Switch Team */
+#define TS_INIT		2	/* Init Team */
+#define TS_SCROLL	3	/* the pool's scroll bar */
+#define TS_POOL		4	/* the pool; TS_POOL + n is team n */
+#define TS_TEAM1	5
+#define TS_TEAM2	6
+#define TS_TITLE1	7	/* team 1's title */
+#define TS_TITLE2	8	/* team 2's title */
+
 EXTERN WORD teamsel();			/* 0x25e32 */
 
 #endif

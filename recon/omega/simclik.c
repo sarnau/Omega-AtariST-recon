@@ -73,21 +73,22 @@ WORD x;
 	} else
 		kbd = 0;
 	switch (code) {
-	case 12:
+	case SS_TANKS:
 		unscale(8057, 8008, y, x, &dy, &dx);
 		if ((&simcpu.tanknam[1])[dy / 4 + othtop][0] != 0) {
 			old = curlist;
-			if (curlist == 12 && cursel >= othtop && cursel < othtop + 5)
+			if (curlist == SS_TANKS && cursel >= othtop
+			    && cursel < othtop + 5)
 				hilite(8057 + (cursel - othtop) * 4, 8010, 52);
 			else {
-				curlist = 12;
-				DLItem(7, DA_TEXT, "De-Select");
-				setcat(10);
+				curlist = SS_TANKS;
+				DLItem(SS_SELECT, DA_TEXT, "De-Select");
+				setcat(SS_OTHERS);
 				edcurs(0);
 			}
 			sel = (dy >> 2) + othtop;
-			if (cursel == sel && old == 12)
-				fldbutn(7);
+			if (cursel == sel && old == SS_TANKS)
+				fldbutn(SS_SELECT);
 			else {
 				cursel = sel;
 				hilite(8057 + (cursel - othtop) * 4, 8010, 52);
@@ -97,15 +98,15 @@ WORD x;
 				sel = (dy >> 2) + othtop;
 				top = othtop;
 				if (dy < 0) {
-					simscrl(12, -1);
+					simscrl(SS_TANKS, -1);
 					sel = othtop;
 				} else if (dy > 16) {
-					simscrl(12, 1);
+					simscrl(SS_TANKS, 1);
 					sel = othtop + 5 - 1;
 				}
 				ntop = othtop;
 				othtop = top;
-				DLItem(13, DA_VALUE, ntop);
+				DLItem(SS_SCROLL, DA_VALUE, ntop);
 				sel = min(sel, numtnk() - 1);
 				if (sel != cursel) {
 					if (cursel >= othtop && cursel < othtop + 5)
@@ -116,10 +117,10 @@ WORD x;
 			}
 		}
 		break;
-	case 6:
-		if (curlist != 6) {
-			curlist = 6;
-			DLItem(7, DA_TEXT, "Select");
+	case SS_FILES:
+		if (curlist != SS_FILES) {
+			curlist = SS_FILES;
+			DLItem(SS_SELECT, DA_TEXT, "Select");
 			edcurs((BYTE) -1);
 			hilite(8057 + (cursel - othtop) * 4, 8010, 52);
 		}

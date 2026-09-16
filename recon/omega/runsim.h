@@ -4,6 +4,12 @@
 #ifndef RUNSIM_H
 #define RUNSIM_H
 
+/*
+ * The simulation screen's page buttons, counted from 0.
+ */
+#define RS_NEXT		3	/* Next */
+#define RS_PREV		4	/* Prev */
+
 EXTERN WORD runsim();			/* 0x04a62 */
 EXTERN BYTE gaugreg[];			/* 0x3104c -- the six gauges' registers */
 EXTERN WORD lampx[];			/* 0x31052 */

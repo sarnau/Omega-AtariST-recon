@@ -71,7 +71,8 @@ WORD n;
 		dlgadd(DI_PROC, dlgnul, DS_EXIT,
 		       DI_PROC, tnkinfo,
 		       DI_KEY, duplist, DA_END);
-		tnkpane(8022, 8008, 9964, 12016, 8036, 11996, 8031, 8016, 6, 3);
+		tnkpane(8022, 8008, 9964, 12016, 8036, 11996, 8031, 8016, 6,
+		    DU_PANE);
 		dlgadd(DI_BUTTON, 9973, 12012, "Select", DS_ALT, DA_COLOR, 209,
 		       DA_CALL, dupsel,
 		       DI_BUTTON, 9981, 12012, "Destination", DS_ALT,

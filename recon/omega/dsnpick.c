@@ -36,6 +36,7 @@
  * committed module with each flag forced on, they change none.
  */
 #include "portab.h"
+#include "chasscr.h"
 #include "commons.h"
 #include "design.h"
 #include "dialog.h"
@@ -52,7 +53,7 @@ WORD idx;
 	WORD i;
 	WORD sel;
 
-	idx = idx - 8;
+	idx = idx - CH_ROW;
 	for (i = 0; i < 6; i++)
 		if (DLGet(i, DS_DISABLED))
 			sel = i;
@@ -66,18 +67,18 @@ WORD idx;
 		cybdsgn.cybpart[sel] = idx;
 		edchg = -1;
 	} else {
-		if (DLGet(idx + 7 + 1, DS_ON))
+		if (DLGet(idx + CH_GROUP + 1, DS_ON))
 			crdleft = crdleft - parts[5].pt_cost[idx];
 		else
 			crdleft = crdleft + parts[5].pt_cost[idx];
-		cybdsgn.cybspcl[idx] = DLGet(idx + 7 + 1, DS_ON);
+		cybdsgn.cybspcl[idx] = DLGet(idx + CH_GROUP + 1, DS_ON);
 		edchg = -1;
-		DLItem(7, DS_HIDDEN);
-		DLItem(7, DC_DISABLED);
+		DLItem(CH_GROUP, DS_HIDDEN);
+		DLItem(CH_GROUP, DC_DISABLED);
 		for (i = 0; i < parts[sel].pt_cnt; i++)
 			costshw(sel, i, crdleft - parts[sel].pt_cost[i] < 0
-			    && !DLGet(7 + i + 1, DS_ON));
-		dlgeach(8, 7 + parts[sel].pt_cnt, DC_HIDDEN);
+			    && !DLGet(CH_GROUP + i + 1, DS_ON));
+		dlgeach(CH_ROW, CH_GROUP + parts[sel].pt_cnt, DC_HIDDEN);
 	}
 	crdline();
 }
@@ -88,6 +89,6 @@ WORD sel;
 WORD row;
 BYTE over;
 {
-	DLItem(8 + row, over ? DS_DISABLED : DC_DISABLED);
+	DLItem(CH_ROW + row, over ? DS_DISABLED : DC_DISABLED);
 	prntat(8031 + 4 * row, 8064, over ? 25 : 16, "%4d", parts[sel].pt_cost[row]);
 }

@@ -48,6 +48,7 @@
 #include "edmarks.h"
 #include "edsel.h"
 #include "edshow.h"
+#include "edtloop.h"
 #include "pnltitl.h"
 #include "selmark.h"
 #include "srchdlg.h"
@@ -74,7 +75,7 @@ WORD n;
 {
 	BYTE	mode;
 
-	if (n == 4)
+	if (n == OD_BRANCH)
 		mode = TRUE;
 	else
 		mode = FALSE;
@@ -104,8 +105,8 @@ WORD n;
 WORD srcidle()
 {
 	EdDisplay(0);
-	DLItem(2, DA_W, edlines() + 1);
-	DLItem(2, DA_VALUE, edtopln());
+	DLItem(ED_LIST, DA_W, edlines() + 1);
+	DLItem(ED_LIST, DA_VALUE, edtopln());
 	return (-1);
 }
 
@@ -150,12 +151,12 @@ VOID srchdo()
 	edsel(0);
 	edcursw(0);
 	if (edspcl = edfind(srchstr)) {
-		DLItem(4, DA_TEXT, "Next");
-		DLItem(5, DC_DISABLED);
+		DLItem(SR_SEARCH, DA_TEXT, "Next");
+		DLItem(SR_REPLACE, DC_DISABLED);
 		dlgdraw(0);
 	} else {
-		DLItem(4, DA_TEXT, "Search");
-		DLItem(5, DS_DISABLED);
+		DLItem(SR_SEARCH, DA_TEXT, "Search");
+		DLItem(SR_REPLACE, DS_DISABLED);
 		dlgdraw(0);
 	}
 	EdShowPnt();

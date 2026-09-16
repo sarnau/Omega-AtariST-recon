@@ -180,21 +180,21 @@ BYTE save;
 			}
 		}
 		first = 0;
-		DLItem(3, DC_DISABLED);
-		DLItem(4, DC_DISABLED);
+		DLItem(AU_ECM, DC_DISABLED);
+		DLItem(AU_DESIGN, DC_DISABLED);
 		mnuitms(2, 5, 6, MA_ENABLE);
 		mnuitem(2, 10, MA_ENABLE);
 		nxtscr = 0;
 		while (!nxtscr) {
 			switch (dlgrun(0L, 0L)) {
-			case 3:
+			case AU_ECM:
 				if (chksave()) {
 					nxtscr = 2;
 					prtkind = 0;
 				} else
 					nxtscr = -2;
 				break;
-			case 4:
+			case AU_DESIGN:
 				nxtscr = 9;
 				break;
 			}

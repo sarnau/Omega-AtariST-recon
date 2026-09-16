@@ -62,6 +62,7 @@
 #include "edmarks.h"
 #include "edsel.h"
 #include "edshow.h"
+#include "logdlg.h"
 #include "prntat.h"
 
 WORD
@@ -109,8 +110,8 @@ paneswp()
 {
 	edblink(0);
 	edpane = 5 - edpane;
-	DLItem(edpane == 2 ? 4 : 5, DA_POS, 8046, 8012);
-	DLItem(edpane == 2 ? 5 : 4, DA_POS, 8046, 8064);
+	DLItem(edpane == 2 ? LG_EDIT : LG_PASS, DA_POS, 8046, 8012);
+	DLItem(edpane == 2 ? LG_PASS : LG_EDIT, DA_POS, 8046, 8064);
 	edsel(edpane);
 	edblink((BYTE) -1);
 }

@@ -92,20 +92,20 @@ WORD key;
 	pane = curpane();
 	switch (pane) {
 	case 0:
-		if (curlist == 12) {
+		if (curlist == SS_TANKS) {
 			dy = (cursel - othtop) * 4;
 			top = othtop;
 			switch (key) {
 			case 264:
 				dy -= 4;
 				if (dy < 0)
-					if (!simscrl(12, -1))
+					if (!simscrl(SS_TANKS, -1))
 						return (0);
 				break;
 			case 260:
 				dy += 4;
 				if (dy > 16)
-					if (!simscrl(12, 1))
+					if (!simscrl(SS_TANKS, 1))
 						return (0);
 				break;
 			case 13:
@@ -115,7 +115,7 @@ WORD key;
 			}
 			ntop = othtop;
 			othtop = top;
-			DLItem(13, DA_VALUE, ntop);
+			DLItem(SS_SCROLL, DA_VALUE, ntop);
 		} else
 			dy = 2;
 		dy = max(dy, 0);
@@ -124,13 +124,13 @@ WORD key;
 		simclik(140, y, x);
 		return ((BYTE) -1);
 	case 2:
-		if (curlist == 6) {
+		if (curlist == SS_FILES) {
 			if (key == 264 && fsstep(item, -1) || key == 260 && fsstep(item, 1)
 			    || key == 13 && fsstep(item, 0))
 				return ((BYTE) -1);
 			return (0);
 		} else
-			simclik(6, -1);
+			simclik(SS_FILES, -1);
 		return ((BYTE) -1);
 	default:
 		return (0);

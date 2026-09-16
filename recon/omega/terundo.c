@@ -171,8 +171,8 @@ BYTE swap;
 	if (swap) {
 		currow = row;
 		curcol = col;
-		DLItem(2, DA_VALUE, x);
-		DLItem(3, DA_VALUE, y);
+		DLItem(TE_MAPX, DA_VALUE, x);
+		DLItem(TE_MAPY, DA_VALUE, y);
 	}
 }
 

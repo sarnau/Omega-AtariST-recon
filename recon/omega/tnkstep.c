@@ -61,6 +61,7 @@
 #include "invget.h"
 #include "shwtank.h"
 #include "tedctl.h"
+#include "terscr.h"
 #include "tnkrec.h"
 #include "tnkstep.h"
 
@@ -85,9 +86,9 @@ WORD	dir;
 			ok = -1;
 			*(col + fldmap[row]) &= 0x7f;
 			if (ny - row)
-				ctlbump(3, ny - row);
+				ctlbump(TE_MAPY, ny - row);
 			if (nx - col)
-				ctlbump(2, nx - col);
+				ctlbump(TE_MAPX, nx - col);
 			INVSet(curtank, R_TANKY, currow);
 			INVSet(curtank, R_TANKX, curcol);
 			*(curcol + fldmap[currow]) |= 0x80;

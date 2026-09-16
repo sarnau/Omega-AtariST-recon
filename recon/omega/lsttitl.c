@@ -2,6 +2,7 @@
 #include "ctrtext.h"
 #include "fillrec.h"
 #include "lsttitl.h"
+#include "simset.h"
 #include "string.h"
 #include "tnkpane.h"
 
@@ -10,7 +11,7 @@ WORD kind;
 {
 	BYTE	name[14];
 
-	if (kind == 11) {
+	if (kind == SS_FIELD) {
 		fsext("FLD");
 		strcpy(name, "Battlefields");
 	} else {

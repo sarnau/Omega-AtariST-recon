@@ -41,6 +41,7 @@
 #include "fspane.h"
 #include "mouclik.h"
 #include "timrd.h"
+#include "tnkpane.h"
 #include "unscale.h"
 
 VOID catclik(item, y, x)
@@ -78,8 +79,8 @@ WORD x;
 						fsscrl(item, -1);
 						ntop = fstop;
 						fstop = otop;
-						DLItem(fsitem + 2, DA_VALUE,
-						    ntop);
+						DLItem(fsitem + FP_SCROLL,
+						    DA_VALUE, ntop);
 					}
 					y = 0;
 				} else {
@@ -94,7 +95,8 @@ WORD x;
 							fsscrl(item, 1);
 							ntop = fstop;
 							fstop = otop;
-							DLItem(fsitem + 2,
+							DLItem(fsitem
+							    + FP_SCROLL,
 							    DA_VALUE, ntop);
 						}
 						y = fsrows - 1;

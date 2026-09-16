@@ -29,6 +29,7 @@
 #include "dialog.h"
 #include "dlgpoll.h"
 #include "simclik.h"
+#include "simset.h"
 #include "string.h"
 #include "tkslmax.h"
 
@@ -42,8 +43,8 @@ WORD n;
 	simcpu.tanknam[14][0] = 0;
 	simcpu.numtank--;
 	if (simcpu.tanknam[1][0] == 0)
-		simclik(6, -1);
+		simclik(SS_FILES, -1);
 	if ((&simcpu.tanknam[1])[cursel][0] == 0)
 		cursel--;
-	DLItem(13, DA_W, tkslmax());
+	DLItem(SS_SCROLL, DA_W, tkslmax());
 }

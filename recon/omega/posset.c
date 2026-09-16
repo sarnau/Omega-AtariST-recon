@@ -87,6 +87,7 @@
 #include "scrdiss.h"
 #include "tdraw.h"
 #include "tedctl.h"
+#include "terscr.h"
 #include "tlib.h"
 #include "tload.h"
 #include "tsave.h"
@@ -151,7 +152,7 @@ WORD n;
 				mapset(curcol - 1, currow - 1);
 				first = 0;
 			}
-			DLItem(11 + posteam, DS_DISABLED);
+			DLItem(PS_TEAM + posteam, DS_DISABLED);
 			teamtxt();
 			drwfld(0, (BYTE) -1);
 			drwstrt();
@@ -177,7 +178,7 @@ WORD	item;
 WORD	key;
 {
 	if (key == '-' || key == '_' || key == '=' || key == '+') {
-		setteam(12 - posteam);
+		setteam(PS_TEAM + 1 - posteam);
 		return ((BYTE) -1);
 	}
 	return (0);
@@ -206,9 +207,9 @@ WORD	item;
 	WORD	col;
 	BYTE	ok;
 
-	dir = item - 3;
+	dir = item - PS_GRID;
 	ok = -1;
-	if (item < 3 || item > 10)
+	if (item < PS_GRID || item > PS_GRIDLAST)
 		return;
 	row = currow + posdy[dir];
 	col = curcol + posdx[dir];
@@ -223,9 +224,9 @@ WORD	item;
 		return;
 	}
 	if (posdy[dir])
-		ctlbump(3, posdy[dir]);
+		ctlbump(TE_MAPY, posdy[dir]);
 	if (posdx[dir])
-		ctlbump(2, posdx[dir]);
+		ctlbump(TE_MAPX, posdx[dir]);
 	drwshow();
 	simcpu.strty[posteam] = currow;
 	simcpu.strtx[posteam] = curcol;
@@ -238,10 +239,10 @@ WORD item;
 {
 	WORD	team;
 
-	if ((team = item - 11) != posteam) {
-		DLItem(11 + posteam, DC_DISABLED);
+	if ((team = item - PS_TEAM) != posteam) {
+		DLItem(PS_TEAM + posteam, DC_DISABLED);
 		posteam = team;
-		DLItem(11 + posteam, DS_DISABLED);
+		DLItem(PS_TEAM + posteam, DS_DISABLED);
 		teamtxt();
 		currow = simcpu.strty[posteam];
 		curcol = simcpu.strtx[posteam];

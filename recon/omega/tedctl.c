@@ -111,8 +111,8 @@ WORD	delta;
 	opt = optchk(4);
 	if (!opt)
 		tectlup = 0;
-	idx = which - 2;
-	if (which == 4 && temode == 1)
+	idx = which - TE_MAPX;
+	if (which == TE_PALSCR && temode == 1)
 		idx++;
 	val = *tectvar[idx];
 	if (abs(delta) == 1)
@@ -126,8 +126,9 @@ WORD	delta;
 	else
 		*tectvar[idx] = val;
 	delta = val - *tectold[idx];
-	if (which == 2 || which == 3) {
-		dir = which == 3 ? (delta > 0 ? 4 : 8) : (delta > 0 ? 6 : 2);
+	if (which == TE_MAPX || which == TE_MAPY) {
+		dir = which == TE_MAPY ? (delta > 0 ? 4 : 8)
+		    : (delta > 0 ? 6 : 2);
 		temapsc(dir, abs(delta), opt, opt ? tectlup == 0 : 0);
 	} else
 		tepalsc(val);
@@ -154,7 +155,7 @@ WORD	y;
 		unscale(8000, 8000, x, y, &r, &c);
 		r += 8000;
 		c += 8000;
-		if (which == 5) {
+		if (which == TE_MAP) {
 			if (temode == 0) {
 				if (teplop == 1) {
 					while ((BYTE) -1) {
@@ -176,10 +177,10 @@ WORD	y;
 				teblkpl();
 			else
 				temark(r, c);
-		} else if (which == 6) {
+		} else if (which == TE_PALETTE) {
 			if (temode == 0) {
 				if ((t = tepalpk(r, c)) >= 0) {
-					DLItem(4, DA_VALUE,
+					DLItem(TE_PALSCR, DA_VALUE,
 					    tefsel + (t / 4 - tetile / 4));
 					tetilsl(tetile, t);
 					otefsel = tefsel;

@@ -64,10 +64,10 @@ WORD mode;
 		dlgmsg("cInsert an ID disk\ncinto any access slot\ncfor %s\n\ncPress Enter to start.",
 		    mode == 2 ? "personnel imprinting." : "verifying.");
 		dlgres = dlgrun(0L, 0L);
-		if (dlgres == 2)
+		if (dlgres == LG_BUTTON2)
 			return 0;
-		if (dlgres == 3 || hdmode) {
-			if (hdmode && dlgres != 3) {
+		if (dlgres == LG_BUTTON3 || hdmode) {
+			if (hdmode && dlgres != LG_BUTTON3) {
 				seldrv(0);
 				setdirs(0);
 			}
@@ -77,7 +77,7 @@ WORD mode;
 				else
 					ok = 0;
 			}
-			if (hdmode && dlgres != 3)
+			if (hdmode && dlgres != LG_BUTTON3)
 				setdirs((BYTE) -1);
 			logdraw();
 		} else {
@@ -102,7 +102,7 @@ WORD mode;
 			dlgmsg("\ncAre you sure you want\ncto erase '%s'?", usrrec.ur_name);
 			btnbar(2);
 			dlgres = dlgrun(0L, 0L);
-			if (dlgres == 2)
+			if (dlgres == LG_BUTTON2)
 				ok = 0;
 		}
 		if (mode == 1 && ok && usrrec.ur_name[0] == 0L) {

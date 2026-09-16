@@ -41,7 +41,7 @@ WORD n;
 	WORD	i;
 
 	switch (n) {
-	case 9:
+	case SS_PRIMARY:
 		if (simcpu.tanknam[0][0] == 0)
 			ctrtext(8040, 8008, 60, 16, "<None>");
 		else {
@@ -49,7 +49,7 @@ WORD n;
 			prntat(8040, 8016, 16, simcpu.tanknam[0]);
 		}
 		break;
-	case 10:
+	case SS_OTHERS:
 		if (simcpu.tanknam[1][0] == 0) {
 			fillrec(8057, 8006, 8077, 8070, 1);
 			ctrtext(8057, 8008, 60, 16, "<None>");
@@ -58,11 +58,12 @@ WORD n;
 				fillrec(8057 + i * 4, 8006, 8057 + i * 4 + 4, 8070, 1);
 				prntat(8057 + i * 4, 8016, 16, (&simcpu.tanknam[1])[i + othtop]);
 			}
-			if (curlist == 12 && cursel >= othtop && cursel < othtop + 5)
+			if (curlist == SS_TANKS && cursel >= othtop
+			    && cursel < othtop + 5)
 				hilite(8057 + (cursel - othtop) * 4, 8010, 52);
 		}
 		break;
-	case 11:
+	case SS_FIELD:
 		if (simcpu.fldname[0] == 0L)
 			ctrtext(8090, 8008, 60, 16, "<None>");
 		else {

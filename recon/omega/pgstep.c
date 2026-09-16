@@ -23,6 +23,7 @@
 #include "portab.h"
 #include "commons.h"
 #include "pgstep.h"
+#include "runsim.h"
 #include "shwcode.h"
 
 BYTE pgstep(item)
@@ -30,7 +31,7 @@ WORD item;
 {
 	if (simmode != 3)
 		return (0);
-	if (item != 3) {
+	if (item != RS_NEXT) {
 		if (varpage > 1)
 			varpage--;
 		else if (varpage == 1)

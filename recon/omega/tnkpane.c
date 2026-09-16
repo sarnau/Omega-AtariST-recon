@@ -37,6 +37,7 @@
 #include "portab.h"
 
 #include "dialog.h"
+#include "filesel.h"
 /*
  * edchar() returns a BYTE, but the calls here were compiled against
  * a WORD declaration; EDCHAR_WORD keeps edinsdel.h from declaring it BYTE.
@@ -91,7 +92,7 @@ WORD item;
 	edsel(2);
 	winset(0, 2, ly, lx, fsrows, 14);
 	edblink(0);
-	DLItem(fsitem + 1, DA_W, dskdrv(selblk) + 1);
+	DLItem(fsitem + FP_DRIVE, DA_W, dskdrv(selblk) + 1);
 	fsfilt = 0L;
 }
 
@@ -100,7 +101,8 @@ WORD item;
 {
 	BYTE	buf[82];
 
-	if ((fsrows == 6 || item == 5 || item == 1) && (BYTE) edchar() == 26) {
+	if ((fsrows == 6 || item == FL_FILES || item == FL_KEYS)
+	    && (BYTE) edchar() == 26) {
 		edcopy(buf, 79);
 		dskadd(selblk, buf + 2);
 		fsreset();

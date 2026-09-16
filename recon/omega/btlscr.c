@@ -112,7 +112,7 @@ BOOLEAN saveqry()
 	       DS_CLOSE, DA_KEY, 115, DA_END);
 	item = dlgrun(0L, 0L);
 	scrflip();
-	return (item - 1);
+	return (item - SQ_RESUME);
 }
 
 VOID btlopts()
@@ -220,7 +220,7 @@ WORD key;
 			picktank(t);
 			newtop = lsttop;
 			lsttop = oldtop;
-			DLItem(12, DA_VALUE, newtop);
+			DLItem(BS_SCROLL, DA_VALUE, newtop);
 		}
 	}
 	if (!done)

@@ -4,6 +4,16 @@
 #ifndef TERSCR_H
 #define TERSCR_H
 
+/*
+ * The terrain editor's items, counted from 0.  ctlbump() takes the scroll
+ * bars' numbers, and TE_MAPX / TE_MAPY double as its column and row axes.
+ */
+#define TE_MAPX		2	/* the map's column scroll bar */
+#define TE_MAPY		3	/* its row scroll bar */
+#define TE_PALSCR	4	/* the palette's scroll bar */
+#define TE_MAP		5	/* the map (teclik) */
+#define TE_PALETTE	6	/* the palette (teclik) */
+
 EXTERN WORD terscr();			/* 0x00ba6 */
 EXTERN BYTE teprchr[96];		/* 0x30c1c -- COINED, terscr.c: print character per terrain code */
 EXTERN BYTE tefirst;			/* 0x30c7c */

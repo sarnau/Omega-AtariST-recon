@@ -46,12 +46,12 @@ VOID edrpset()
 {
 	BYTE	title[32];
 
-	DLItem(4, DA_TEXT, "Skip");
-	DLItem(3, DS_HIDDEN);
-	DLItem(3, DC_HIDDEN);
-	DLItem(6, DC_HIDDEN);
-	DLItem(7, DC_HIDDEN);
-	DLItem(5, DS_HIDDEN);
+	DLItem(SR_SEARCH, DA_TEXT, "Skip");
+	DLItem(SR_DONE, DS_HIDDEN);
+	DLItem(SR_DONE, DC_HIDDEN);
+	DLItem(SR_DOONE, DC_HIDDEN);
+	DLItem(SR_DOALL, DC_HIDDEN);
+	DLItem(SR_REPLACE, DS_HIDDEN);
 	Tdraw(8000, 8000, 1, 4);
 	dlgdraw((BYTE) -1);
 	Tdraw(9982, 12000, 0, 47);
@@ -82,13 +82,13 @@ WORD *item;
 	edcopy(edrepl, 15);
 	edsel(0);
 	switch (*item) {
-	case 4:
+	case SR_SEARCH:
 		edcursw(0);
 		if (!(edfound = edfind(srchstr)))
 			edfound = edfind(srchstr);
 		break;
-	case 6:
-	case 7:
+	case SR_DOONE:
+	case SR_DOALL:
 		do {
 			edcmd = EC_REPLACE;
 			EdSaveUndo();
@@ -97,8 +97,8 @@ WORD *item;
 			delrgn(4);
 			edcursw(0);
 			(BYTE) EdInsStr(edrepl);
-		} while ((edfound = edfind(srchstr)) && *item == 7);
-		if (*item == 7 || !edfound)
+		} while ((edfound = edfind(srchstr)) && *item == SR_DOALL);
+		if (*item == SR_DOALL || !edfound)
 			*item = 20;
 		edchg = (BYTE) -1;
 		break;
@@ -117,22 +117,24 @@ VOID edsrdlg()
 			nxtscr = 0;
 			while (!nxtscr && !(item = dlgrun(0L, edaidle)))
 				menucmd(9);
-			if (item == 8 && !edfound)
-				item = 3;
-			if (edspcl && item == 5) {
+			if (item == SR_TITLE && !edfound)
+				item = SR_DONE;
+			if (edspcl && item == SR_REPLACE) {
 				edfound = (BYTE) -1;
 				edrpset();
 			}
-			if (edfound && (item == 7 || item == 6 || item == 4)) {
+			if (edfound && (item == SR_DOALL || item == SR_DOONE
+			    || item == SR_SEARCH)) {
 				edsel(0);
 				edrpdo(&item);
 				EdShowPnt();
 				EdDisplay(0);
 				edsel(3);
 			}
-			if (item == 4 && !edfound)
+			if (item == SR_SEARCH && !edfound)
 				srchdo();
-		} while ((item == 4 || item == 5 || item == 6 || item == 7) && !nxtscr);
+		} while ((item == SR_SEARCH || item == SR_REPLACE
+		    || item == SR_DOONE || item == SR_DOALL) && !nxtscr);
 		winset(1, -1);
 		edsel(0);
 		if (item == 8 || item == 20)

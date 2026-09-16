@@ -65,6 +65,7 @@
 #include "simset.h"
 #include "stdlib.h"
 #include "teamkey.h"
+#include "teamsel.h"
 
 WORD listkey(item, key)
 WORD item;
@@ -114,14 +115,14 @@ WORD key;
 		if (n == 0) {
 			ntop = lists[n].l_top;
 			lists[n].l_top = top;
-			DLItem(3, DA_VALUE, ntop);
+			DLItem(TS_SCROLL, DA_VALUE, ntop);
 		}
 	} else
 		pos = 2;
 	pos = max(pos, 0);
 	pos = min(pos, (lists[n].l_rows - 1) << 2);
 	scalexy(pos + lists[n].l_x, lists[n].l_y, &r, &c);
-	lstclik((n + 4) | 128, r, c);
+	lstclik((n + TS_POOL) | 128, r, c);
 	return ((BYTE) -1);
 }
 

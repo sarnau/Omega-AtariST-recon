@@ -4,6 +4,21 @@
 #ifndef EDTLOOP_H
 #define EDTLOOP_H
 
+/*
+ * The dialogs' item numbers, counted from 0 in the order dlgadd() creates
+ * them.  The editor's: dlgnul, the tank-info pane, the program list, the
+ * edit area and the button panel.  The operand dialog's: dlgnul, the
+ * tank-info pane, the operand field, OK, for a branching statement
+ * (synkind() 2) the two Branch-To areas, then the title and the panel.
+ * dlgrun() returns the item that ended the dialog.
+ */
+#define ED_LIST		2	/* the editor's program list */
+#define ED_PANEL	4	/* its button panel (butproc) */
+#define OD_OK		3	/* OK: take the operand */
+#define OD_BRANCH	4	/* the first Branch-To area */
+#define OD_PANEL	5	/* the button panel: start again */
+#define OD_BRPANEL	7	/* after the Branch-To areas */
+
 EXTERN VOID oprdlg();			/* 0x0f6e6 */
 EXTERN VOID edtloop();			/* 0x0fa16 -- the editor's dialog loop */
 

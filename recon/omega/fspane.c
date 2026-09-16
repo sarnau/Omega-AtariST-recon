@@ -53,7 +53,7 @@ VOID fsreset()
 {
 	Tmouse(0, 3);
 	mnuset(&dskmenu, 0, MA_COUNT, dsknum(selblk));
-	DLItem(fsitem + 0, DA_W, 1);
+	DLItem(fsitem + FP_PATH, DA_W, 1);
 	edcursw(0);
 	fscur = 0;
 	fsscan(fsfilt);
@@ -67,9 +67,10 @@ VOID fsreset()
 		edcursw((BYTE) -1);
 	}
 	if (fsrows == 6)
-		DLItem(fsitem + 4, edlines() > 0 ? DC_DISABLED : DS_DISABLED);
-	DLItem(fsitem + 2, DA_VALUE, 0);
-	DLItem(fsitem + 2, DA_W, max(1, edlines() - fsrows + 1));
+		DLItem(fsitem + FP_ACTION,
+		    edlines() > 0 ? DC_DISABLED : DS_DISABLED);
+	DLItem(fsitem + FP_SCROLL, DA_VALUE, 0);
+	DLItem(fsitem + FP_SCROLL, DA_W, max(1, edlines() - fsrows + 1));
 	EdScroll(0, 0);
 	EdDisplay(0);
 }
@@ -101,10 +102,10 @@ WORD item;
 	if ((BYTE) edchar() == 26)
 		fsbutn(item);
 	else if (fsrows == 6) {
-		DLItem(fsitem + 4, DM_RUN);
-		if (DLGet(fsitem + 4, DS_CLOSE))
+		DLItem(fsitem + FP_ACTION, DM_RUN);
+		if (DLGet(fsitem + FP_ACTION, DS_CLOSE))
 			DLItem(item, DS_CLOSE);
-		if (DLGet(fsitem + 4, DS_EXIT))
+		if (DLGet(fsitem + FP_ACTION, DS_EXIT))
 			DLItem(item, DS_EXIT);
 	} else {
 		edsel(3);

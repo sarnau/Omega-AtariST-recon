@@ -88,7 +88,7 @@ BYTE *path;
 	       DS_CLOSE, DA_KEY, 110, DA_END);
 	item = dlgrun(0L, 0L);
 	scrflip();
-	return (item - 1);
+	return (item - SC_CANCEL);
 }
 
 VOID seldrv(drive)

@@ -43,6 +43,7 @@
 #include "dlgpoll.h"
 #include "dupmode.h"
 #include "dupscr.h"
+#include "edtloop.h"
 #include "fillrec.h"
 #include "keyget.h"
 #include "pnltitl.h"
@@ -142,7 +143,7 @@ WORD x;
 			edspcl = (BYTE) -1;
 		butnext((BYTE) -1);
 		if (synkind() || y == BN_SEARCH)
-			DLItem(4, DS_EXIT);
+			DLItem(ED_PANEL, DS_EXIT);
 		butpanl((BYTE) -1);
 	}
 	return (0);

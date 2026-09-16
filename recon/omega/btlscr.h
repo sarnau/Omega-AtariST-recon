@@ -4,6 +4,19 @@
 #ifndef BTLSCR_H
 #define BTLSCR_H
 
+/*
+ * The battle screen's items, counted from 0.
+ */
+#define BS_GRID		3	/* the nine direction buttons (posgrid) */
+#define BS_SCROLL	12	/* the tank list's scroll bar */
+#define BS_TANKS	13	/* the tank list */
+
+/*
+ * saveqry()'s buttons.
+ */
+#define SQ_RESUME	1
+#define SQ_SAVE		2
+
 EXTERN BOOLEAN saveqry();		/* 0x07e88 */
 EXTERN VOID btlopts();			/* 0x07fa4 */
 EXTERN WORD btlscr();			/* 0x08000 */

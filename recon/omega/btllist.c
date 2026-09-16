@@ -91,7 +91,7 @@ WORD c;
 		}
 		top = lsttop;
 		lsttop = oldtop;
-		DLItem(12, DA_VALUE, top);
+		DLItem(BS_SCROLL, DA_VALUE, top);
 		t = lsttop + (row - 8069 - 1) / 5;
 		if (t != curtank && t < simcpu.numtank)
 			picktank(t);

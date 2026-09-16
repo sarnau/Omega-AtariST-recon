@@ -193,8 +193,8 @@ BYTE	clear;
 			fldmap[y][x] = tetile;
 	if (clear) {
 		currow = curcol = 1;
-		DLItem(2, DA_VALUE, 0);
-		DLItem(3, DA_VALUE, 0);
+		DLItem(TE_MAPX, DA_VALUE, 0);
+		DLItem(TE_MAPY, DA_VALUE, 0);
 		omapx = omapy = 0;
 	}
 	if (nxtscr >= 0)

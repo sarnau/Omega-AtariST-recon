@@ -38,6 +38,7 @@
 #include "setdrv.h"
 #include "string.h"
 #include "tmouse.h"
+#include "tnkpane.h"
 
 VOID fsdisk(item, drive)
 WORD item;
@@ -72,7 +73,7 @@ WORD fskey()
 {
 	edsel(3);
 	EdDisplay(0);
-	DLItem(fsitem + 4, edempty() ? DC_DISABLED : DS_DISABLED);
+	DLItem(fsitem + FP_ACTION, edempty() ? DC_DISABLED : DS_DISABLED);
 	edsel(2);
 	return (-1);
 }

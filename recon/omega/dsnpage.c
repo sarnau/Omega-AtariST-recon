@@ -33,6 +33,7 @@
  * && widened and compared) and -@bopvhk (8048 - strlen(s) * 2).
  */
 #include "portab.h"
+#include "chasscr.h"
 #include "commons.h"
 #include "design.h"
 #include "dialog.h"
@@ -52,10 +53,10 @@ WORD	page;
 {
 	WORD	i;
 
-	DLItem(7, DS_HIDDEN);
-	DLItem(7, DC_DISABLED);
-	dlgeach(8, 18, DA_TYPE, 3);
-	dlgeach(8, 18, DC_ON);
+	DLItem(CH_GROUP, DS_HIDDEN);
+	DLItem(CH_GROUP, DC_DISABLED);
+	dlgeach(CH_ROW, CH_ROWLAST, DA_TYPE, DI_RADIO);
+	dlgeach(CH_ROW, CH_ROWLAST, DC_ON);
 	DLItem(dsnlast, DC_DISABLED);
 	DLItem(page, DS_DISABLED);
 	fillrec(8020, 8008, 8076, 8080, 1);
@@ -69,27 +70,29 @@ WORD	page;
 		prntat(8025, 8016, 22, parts[page].pt_abbr);
 		prntat(8025, 8064, 22, "Cost");
 		if (page != 5) {
-			DLItem(7, DM_RUN, cybdsgn.cybpart[page] + 1);
+			DLItem(CH_GROUP, DM_RUN, cybdsgn.cybpart[page] + 1);
 			for (i = 0; i < parts[page].pt_cnt; i++) {
-				DLItem(7 + i + 1, DA_TEXT,
+				DLItem(CH_GROUP + i + 1, DA_TEXT,
 				    parts[page].pt_name[i]);
-				DLItem(7 + i + 1, DA_H,
+				DLItem(CH_GROUP + i + 1, DA_H,
 				    16 - strlen(parts[page].pt_name[i]));
 				costshw(page, i, crdleft + parts[page].pt_cost[cybdsgn.cybpart[page]] - parts[page].pt_cost[i] < 0 && i && cybdsgn.cybpart[page] != i);
 			}
-			dlgeach(8, 7 + parts[page].pt_cnt, DC_HIDDEN);
+			dlgeach(CH_ROW, CH_GROUP + parts[page].pt_cnt,
+			    DC_HIDDEN);
 		} else {
-			dlgeach(8, 18, DA_TYPE, 4);
+			dlgeach(CH_ROW, CH_ROWLAST, DA_TYPE, DI_CHECK);
 			for (i = 0; i < parts[page].pt_cnt; i++) {
-				DLItem(7 + i + 1, DA_TEXT,
+				DLItem(CH_GROUP + i + 1, DA_TEXT,
 				    parts[page].pt_name[i]);
-				DLItem(7 + i + 1, DA_H,
+				DLItem(CH_GROUP + i + 1, DA_H,
 				    16 - strlen(parts[page].pt_name[i]));
 				if (cybdsgn.cybspcl[i])
-					DLItem(7 + i + 1, DS_ON);
+					DLItem(CH_GROUP + i + 1, DS_ON);
 				costshw(page, i, crdleft - parts[page].pt_cost[i] < 0 && cybdsgn.cybspcl[i] == 0);
 			}
-			dlgeach(8, 7 + parts[page].pt_cnt, DC_HIDDEN);
+			dlgeach(CH_ROW, CH_GROUP + parts[page].pt_cnt,
+			    DC_HIDDEN);
 		}
 	}
 	dsnlast = page;

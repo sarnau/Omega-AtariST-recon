@@ -63,5 +63,5 @@ BYTE *what;
 	abtwait();
 	item = dlgrun(0L, 0L);
 	scrflip();
-	return (item == 2);
+	return (item == PA_PRINT);
 }

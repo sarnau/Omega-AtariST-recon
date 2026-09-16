@@ -4,6 +4,12 @@
 #ifndef AUTHSCR_H
 #define AUTHSCR_H
 
+/*
+ * The authorization screen's two buttons, counted from 0.
+ */
+#define AU_ECM		3	/* ECM, or Continue after an error */
+#define AU_DESIGN	4	/* Design, or Cancel */
+
 EXTERN VOID authmnu();			/* 0x00074 */
 EXTERN WORD authvfy();			/* 0x0010c */
 EXTERN WORD authscr();			/* 0x005fe */

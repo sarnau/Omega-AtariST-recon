@@ -48,6 +48,6 @@ WORD step;
 	}
 	othtop += step;
 	if (ok)
-		simdraw(10);
+		simdraw(SS_OTHERS);
 	return (ok);
 }

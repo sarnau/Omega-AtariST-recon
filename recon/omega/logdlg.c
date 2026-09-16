@@ -95,11 +95,11 @@ WORD edidle()
 	edsel(5 - edpane);
 	EdDisplay(0);
 	if (edpane == 3)
-		DLItem(1, edempty() ? DC_DISABLED : DS_DISABLED);
+		DLItem(LG_BUTTON1, edempty() ? DC_DISABLED : DS_DISABLED);
 	edsel(edpane);
 	EdDisplay(0);
 	if (edpane == 2)
-		DLItem(1, edempty() ? DC_DISABLED : DS_DISABLED);
+		DLItem(LG_BUTTON1, edempty() ? DC_DISABLED : DS_DISABLED);
 	return (-1);
 }
 
@@ -152,18 +152,18 @@ BYTE *btntab[][3] = {
 VOID btnbar(n)
 WORD n;
 {
-	dlgeach(1, 3, DS_HIDDEN);
-	dlgeach(1, 3, DC_DISABLED);
-	DLItem(1, DA_TEXT, btntab[n][0]);
-	DLItem(2, DA_TEXT, btntab[n][1]);
+	dlgeach(LG_BUTTON1, LG_BUTTON3, DS_HIDDEN);
+	dlgeach(LG_BUTTON1, LG_BUTTON3, DC_DISABLED);
+	DLItem(LG_BUTTON1, DA_TEXT, btntab[n][0]);
+	DLItem(LG_BUTTON2, DA_TEXT, btntab[n][1]);
 	if (!btntab[n][1])
-		DLItem(2, DS_DISABLED);
-	DLItem(3, DA_TEXT, btntab[n][2]);
+		DLItem(LG_BUTTON2, DS_DISABLED);
+	DLItem(LG_BUTTON3, DA_TEXT, btntab[n][2]);
 	if (!btntab[n][2])
-		DLItem(3, DS_DISABLED);
-	dlgeach(1, 3, DC_HIDDEN);
-	DLItem(3, DA_KEY, n ? 0 : 81);
-	DLItem(3, DA_KEY2, n ? 0 : 17);
+		DLItem(LG_BUTTON3, DS_DISABLED);
+	dlgeach(LG_BUTTON1, LG_BUTTON3, DC_HIDDEN);
+	DLItem(LG_BUTTON3, DA_KEY, n ? 0 : 81);
+	DLItem(LG_BUTTON3, DA_KEY2, n ? 0 : 17);
 }
 
 /* logdraw's dialog key handler: true for key 17 */

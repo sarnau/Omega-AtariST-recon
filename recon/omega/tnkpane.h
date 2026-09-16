@@ -4,6 +4,16 @@
 #ifndef TNKPANE_H
 #define TNKPANE_H
 
+/*
+ * The file pane's items, counted from fsitem in the order tnkpane() adds
+ * them.
+ */
+#define FP_PATH		0	/* the path pop-up (fsclimb) */
+#define FP_DRIVE	1	/* the drive pop-up (fsdisk) */
+#define FP_SCROLL	2	/* the list's scroll bar (fsscrl) */
+#define FP_FILES	3	/* the file list (catclik) */
+#define FP_ACTION	4	/* the button a screen adds after the pane */
+
 EXTERN VOID tnkpane();			/* 0x14cc4 -- the scrolling list pane */
 EXTERN WORD fsenter();			/* 0x14e22 */
 EXTERN VOID fsgetnm();			/* 0x14e8a */

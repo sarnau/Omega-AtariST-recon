@@ -54,9 +54,9 @@ BYTE mode;
 	dlgadd(DI_PROC, tnkinfo,
 	       DI_KEY, fslist, DA_END);
 	tnkpane(11982, 11948, 11982, 12024, 11996, 12012, mode ? 11991 : 11990,
-		11952, mode ? 6 : 3, 2);
+		11952, mode ? 6 : 3, FL_PANE);
 	drvmenu.mn_item = fsdrvs;
-	DLItem(3, DA_H, 8);
+	DLItem(FL_PANE + FP_DRIVE, DA_H, 8);
 	dlgadd(DI_BUTTON, 12006, 12028,
 	       mode ? (mode == 2 ? "Delete" : "Open") : "Save", DA_IMG, 42,
 	       DA_COLOR, 209, DA_KEY, 64, DA_CALL, fsbutn,
@@ -80,7 +80,7 @@ BYTE mode;
 		edsel(2);
 		abtwait();
 	}
-	if ((item = dlgrun(0L, mode ? 0L : fskey)) != 7) {
+	if ((item = dlgrun(0L, mode ? 0L : fskey)) != FL_CANCEL) {
 		if (!mode) {
 			edsel(3);
 			edmark(0);
@@ -92,7 +92,7 @@ BYTE mode;
 		winset(1, -1);
 	fsdone();
 	Tmouse(0, 3);
-	return (item != 7);
+	return (item != FL_CANCEL);
 }
 
 BOOLEAN selopen(ext, name)

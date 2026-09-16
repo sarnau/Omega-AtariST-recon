@@ -44,6 +44,7 @@
 #include "selupd.h"
 #include "simset.h"
 #include "stdlib.h"
+#include "teamsel.h"
 #include "tnkbutn.h"
 #include "unscale.h"
 
@@ -96,9 +97,9 @@ WORD y;
 	} else
 		f = 0;
 	switch (b) {
-	case 7:
-	case 8:
-		t = b - 7 + 1;
+	case TS_TITLE1:
+	case TS_TITLE2:
+		t = b - TS_TITLE1 + 1;
 		if (curlist != 0 && curlist != t) {
 			curlist = 0;
 			cursel = 0;
@@ -109,10 +110,10 @@ WORD y;
 		curteam = t;
 		selbar(curteam);
 		break;
-	case 4:
-	case 5:
-	case 6:
-		t = b - 4;
+	case TS_POOL:
+	case TS_TEAM1:
+	case TS_TEAM2:
+		t = b - TS_POOL;
 		unscale(lists[t].l_x, lists[t].l_y, x, y, &lx, &ly);
 		if (cntteam(t) > lx >> 2) {
 			if (cursel >= lists[curlist].l_top &&
@@ -121,7 +122,7 @@ WORD y;
 				       lists[curlist].l_y + 2, lists[curlist].l_h - 8);
 			curlist = t;
 			if (t != 0 && t != curteam)
-				lstclik(t - 1 ? 8 : 7);
+				lstclik(t - 1 ? TS_TITLE2 : TS_TITLE1);
 			s = (lx >> 2) + lists[t].l_top;
 			if (cursel == s)
 				tnkbutn(0);
@@ -135,18 +136,18 @@ WORD y;
 				s = (lx >> 2) + lists[t].l_top;
 				o = lists[t].l_top;
 				if (lx < 0) {
-					if (b == 4)
+					if (b == TS_POOL)
 						tkscrol(4, -1);
 					s = lists[t].l_top;
 				} else if (lx > (lists[t].l_rows - 1) * 4) {
-					if (b == 4)
+					if (b == TS_POOL)
 						tkscrol(4, 1);
 					s = lists[t].l_top + lists[t].l_rows - 1;
 				}
-				if (b == 4) {
+				if (b == TS_POOL) {
 					k = lists[t].l_top;
 					lists[t].l_top = o;
-					DLItem(3, DA_VALUE, k);
+					DLItem(TS_SCROLL, DA_VALUE, k);
 				}
 				s = min(s, cntteam(t) - 1);
 				if (s != cursel) {

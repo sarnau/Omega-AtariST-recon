@@ -89,11 +89,11 @@ WORD	*valp;
 	fldclr();
 	drwbeg();
 	Tdraw(8000, 8000, 2, temode == 0 ? 0 : 1);
-	DLItem(4, DA_W, n);
-	DLItem(4, DA_VAR, valp);
-	DLItem(2, DM_DRAW);
-	DLItem(3, DM_DRAW);
-	DLItem(4, DM_DRAW);
+	DLItem(TE_PALSCR, DA_W, n);
+	DLItem(TE_PALSCR, DA_VAR, valp);
+	DLItem(TE_MAPX, DM_DRAW);
+	DLItem(TE_MAPY, DM_DRAW);
+	DLItem(TE_PALSCR, DM_DRAW);
 	telabls();
 	tecell();
 	tepalet(0);
@@ -107,7 +107,7 @@ VOID temapmd()
 			tereset();
 		tesetmd(0);
 		temodst(24, &tefsel);
-		DLItem(6, DA_W, 44);
+		DLItem(TE_PALETTE, DA_W, 44);
 		temnuf();
 	}
 	return;
@@ -118,7 +118,7 @@ VOID teblkmd()
 	if (temode == 0) {
 		tesetmd(1);
 		temodst(40, &tebsel);
-		DLItem(6, DA_W, 48);
+		DLItem(TE_PALETTE, DA_W, 48);
 		temnub();
 	}
 	return;

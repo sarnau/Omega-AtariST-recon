@@ -53,9 +53,9 @@ WORD nbatkey(item, key)
 WORD item, key;
 {
 	if ((key == 260 || key == '-' || key == '_') && batlsel > 0)
-		DLItem(4, DA_VALUE, batlsel - 1);
+		DLItem(SB_SCROLL, DA_VALUE, batlsel - 1);
 	else if ((key == 264 || key == '+' || key == '=') && batlsel < 99)
-		DLItem(4, DA_VALUE, batlsel + 1);
+		DLItem(SB_SCROLL, DA_VALUE, batlsel + 1);
 	else
 		return (0);
 	batladj(0, 0);
@@ -83,7 +83,7 @@ VOID setbatl()
 	       DS_CLOSE, DA_KEY, 111, DA_KEY2, 64,
 	       DI_PROC, tmlist, DA_POS, 12002, 11970, DA_H, 56, DA_W, 100,
 	       DA_VAR, &batlsel, DA_CALL, batladj, DS_ALT, DA_END);
-	if (dlgrun(0L, 0L) == 3) {
+	if (dlgrun(0L, 0L) == SB_OK) {
 		batlcur = 0;
 		nbattle = batltot = batlsel + 1;
 		rstbatl();

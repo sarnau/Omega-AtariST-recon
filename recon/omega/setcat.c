@@ -9,10 +9,10 @@
 VOID setcat(cat)
 WORD cat;
 {
-	if (cat == 11 || curfld == 11)
+	if (cat == SS_FIELD || curfld == SS_FIELD)
 		lsttitl(cat);
-	if (cat != 10)
-		simclik(6, -1);
+	if (cat != SS_OTHERS)
+		simclik(SS_FILES, -1);
 	fldbar(curfld);
 	curfld = cat;
 	fldbar(curfld);

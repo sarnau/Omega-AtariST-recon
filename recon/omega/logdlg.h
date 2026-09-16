@@ -4,8 +4,18 @@
 #ifndef LOGDLG_H
 #define LOGDLG_H
 
+/*
+ * The login dialog's items, counted from 0.
+ */
+#define LG_BUTTON1	1	/* the button bar, btnbar() */
+#define LG_BUTTON2	2
+#define LG_BUTTON3	3
+#define LG_EDIT		4	/* the name field (edarea) */
+#define LG_PASS		5	/* the password field (logedit) */
+#define LG_KEYS		6	/* logkey */
+
 EXTERN WORD logedit();			/* 0x12d0e */
-EXTERN WORD edidle();			/* 0x12de2 -- dlgrun idle callback: item 1 enabled iff text */
+EXTERN WORD edidle();			/* 0x12de2 -- LG_BUTTON1 on with text */
 EXTERN WORD pwmask();			/* 0x12e78 */
 EXTERN VOID dlgmsg();			/* 0x12ee6 */
 EXTERN VOID btnbar();			/* 0x12fec -- load a button-bar preset into items 1..3 */

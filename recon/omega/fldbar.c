@@ -18,6 +18,7 @@
 #include "portab.h"
 #include "fldbar.h"
 #include "selmark.h"
+#include "simset.h"
 
 VOID fldbar(fld)
 WORD fld;
@@ -25,13 +26,13 @@ WORD fld;
 	WORD	y;
 
 	switch (fld) {
-	case 9:
+	case SS_PRIMARY:
 		y = 8031;
 		break;
-	case 10:
+	case SS_OTHERS:
 		y = 8048;
 		break;
-	case 11:
+	case SS_FIELD:
 		y = 8081;
 		break;
 	}

@@ -49,9 +49,9 @@ WORD code;
 	WORD	fld;
 
 	switch (code) {
-	case 7:
+	case SS_SELECT:
 		switch (curlist) {
-		case 6:
+		case SS_FILES:
 			if (fsenter(code)) {
 				fsgetnm(path);
 				getname(path, name);
@@ -59,16 +59,16 @@ WORD code;
 				simdraw(curfld);
 			}
 			break;
-		case 12:
+		case SS_TANKS:
 			deltank(cursel + 1);
-			simdraw(10);
+			simdraw(SS_OTHERS);
 			break;
 		}
 		break;
-	case 8:
+	case SS_CATEGORY:
 		fld = curfld;
-		if (++fld > 11)
-			fld = 9;
+		if (++fld > SS_FIELD)
+			fld = SS_PRIMARY;
 		setcat(fld);
 		break;
 	}
@@ -82,23 +82,24 @@ BYTE *name;
 	WORD	i;
 
 	switch (fld) {
-	case 9:
+	case SS_PRIMARY:
 		if (simcpu.tanknam[0][0] == 0)
 			simcpu.numtank++;
 		strcpy(simcpu.tanknam[0], name);
 		break;
-	case 10:
+	case SS_OTHERS:
 		for (i = 1; i < 15; i++)
 			if (simcpu.tanknam[i][0] == 0) {
 				strcpy(simcpu.tanknam[i], name);
 				simcpu.numtank++;
-				DLItem(13, DA_W, i - 5 > 0 ? i - 5 + 1 : 1);
+				DLItem(SS_SCROLL, DA_W,
+				    i - 5 > 0 ? i - 5 + 1 : 1);
 				if (i > othtop + 5)
-					DLItem(13, DA_VALUE, i - 5);
+					DLItem(SS_SCROLL, DA_VALUE, i - 5);
 				i = 15;
 			}
 		break;
-	case 11:
+	case SS_FIELD:
 		strcpy(simcpu.fldname, name);
 		break;
 	}

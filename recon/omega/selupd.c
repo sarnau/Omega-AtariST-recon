@@ -29,6 +29,7 @@
 #include "dlgpoll.h"
 #include "selupd.h"
 #include "simset.h"
+#include "teamsel.h"
 
 VOID selupd()
 {
@@ -39,22 +40,22 @@ VOID selupd()
 		cursel = 0;
 	}
 	if (curlist == 0) {
-		DLItem(0, DA_TEXT, "Select Tank");
+		DLItem(TS_SELECT, DA_TEXT, "Select Tank");
 		dstteam = curteam;
 	} else {
-		DLItem(0, DA_TEXT, "De-Select Tank");
+		DLItem(TS_SELECT, DA_TEXT, "De-Select Tank");
 		dstteam = 0;
 	}
 	if (curlist == 0 && (cntteam(0) == 0 || cntteam(dstteam) == 7))
-		DLItem(0, DS_DISABLED);
+		DLItem(TS_SELECT, DS_DISABLED);
 	else
-		DLItem(0, DC_DISABLED);
+		DLItem(TS_SELECT, DC_DISABLED);
 	if (cntteam(curteam) == 0)
-		DLItem(2, DS_DISABLED);
+		DLItem(TS_INIT, DS_DISABLED);
 	else
-		DLItem(2, DC_DISABLED);
+		DLItem(TS_INIT, DC_DISABLED);
 	n = cntteam(curlist);
 	if (cursel > n - 1)
 		cursel = n - 1;
-	DLItem(3, DA_W, cntteam(0) - 9 > 0 ? cntteam(0) - 9 + 1 : 1);
+	DLItem(TS_SCROLL, DA_W, cntteam(0) - 9 > 0 ? cntteam(0) - 9 + 1 : 1);
 }

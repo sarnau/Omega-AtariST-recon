@@ -4,6 +4,13 @@
 #ifndef POSSET_H
 #define POSSET_H
 
+/*
+ * The start position screen's items, counted from 0.
+ */
+#define PS_GRID		3	/* the eight direction buttons (posgrid) */
+#define PS_GRIDLAST	10
+#define PS_TEAM		11	/* Team 1; PS_TEAM + 1 is Team 2 */
+
 EXTERN WORD posset();			/* 0x17b0c */
 EXTERN WORD poskey();			/* 0x17e72 */
 EXTERN VOID posgrid();			/* 0x17ebe */

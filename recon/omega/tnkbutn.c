@@ -5,6 +5,7 @@
 #include "roster.h"
 #include "selupd.h"
 #include "simset.h"
+#include "teamsel.h"
 #include "tnkbutn.h"
 
 VOID tnkbutn(b)
@@ -14,7 +15,7 @@ WORD b;
 	WORD n;
 
 	switch (b) {
-	case 0:
+	case TS_SELECT:
 		if (cntteam(dstteam) < lists[dstteam].l_max) {
 			for (i = n = 0; n <= cursel; i++)
 				if (simcpu.tkteams[i] == curlist)
@@ -25,11 +26,11 @@ WORD b;
 		lstdraw(curteam);
 		lstdraw(0);
 		break;
-	case 1:
-		lstclik(curteam - 1 ? 7 : 8);
+	case TS_SWITCH:
+		lstclik(curteam - 1 ? TS_TITLE1 : TS_TITLE2);
 		selupd();
 		break;
-	case 2:
+	case TS_INIT:
 		for (i = 0; i < 15; i++)
 			if (simcpu.tkteams[i] == curteam)
 				simcpu.tkteams[i] = 0;

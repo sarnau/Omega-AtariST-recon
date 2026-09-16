@@ -143,7 +143,8 @@ VOID batmenu()
 				varpage = 0;
 			} else if (!varpage)
 				varpage = savpage;
-			dlgeach(3, 4, varpage ? DC_DISABLED : DS_DISABLED);
+			dlgeach(RS_NEXT, RS_PREV,
+			    varpage ? DC_DISABLED : DS_DISABLED);
 			varlbls();
 			break;
 		case 54:

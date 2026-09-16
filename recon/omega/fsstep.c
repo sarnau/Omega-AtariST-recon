@@ -57,6 +57,7 @@
 #include "fsinit.h"
 #include "fspane.h"
 #include "fsstep.h"
+#include "tnkpane.h"
 
 WORD fsstep(item, dir)
 WORD item;
@@ -64,13 +65,13 @@ WORD dir;
 {
 	if (dir < 0 && fscur > 0) {
 		if (fscur <= fstop) {
-			DLItem(fsitem + 2, DA_VALUE, fstop - 1);
+			DLItem(fsitem + FP_SCROLL, DA_VALUE, fstop - 1);
 			EdScroll(-1);
 		}
 		fspick(fscur - 1);
 	} else if (dir > 0 && fscur < edlines() - 1) {
 		if (fscur >= fstop + fsrows - 1) {
-			DLItem(fsitem + 2, DA_VALUE, fstop + 1);
+			DLItem(fsitem + FP_SCROLL, DA_VALUE, fstop + 1);
 			EdScroll(1);
 		}
 		fspick(fscur + 1);

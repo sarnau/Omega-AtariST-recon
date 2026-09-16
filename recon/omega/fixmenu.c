@@ -20,8 +20,8 @@ VOID fixmenu()
 			mnuitem(2, 5, MA_ENABLE);
 		}
 	}
-	if (curlist == 6 && curfld == 10 && numtnk() == 14)
-		DLItem(7, DS_DISABLED);
+	if (curlist == SS_FILES && curfld == SS_OTHERS && numtnk() == 14)
+		DLItem(SS_SELECT, DS_DISABLED);
 	else
-		DLItem(7, DC_DISABLED);
+		DLItem(SS_SELECT, DC_DISABLED);
 }

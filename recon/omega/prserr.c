@@ -73,10 +73,10 @@ BYTE *str;
 		prsok = 0;
 		return;
 	}
-	DLItem(3, DC_DISABLED);
-	DLItem(4, DC_DISABLED);
-	DLItem(3, DA_TEXT, "Continue");
-	DLItem(4, DA_TEXT, "Cancel");
+	DLItem(AU_ECM, DC_DISABLED);
+	DLItem(AU_DESIGN, DC_DISABLED);
+	DLItem(AU_ECM, DA_TEXT, "Continue");
+	DLItem(AU_DESIGN, DA_TEXT, "Cancel");
 	while (!(k = dlgrun(0L, 0L)))
 		authmnu();
 	txtnopg();
@@ -84,10 +84,10 @@ BYTE *str;
 		pcontfl = prsok = 0;
 	else
 		prswarn = -1;
-	DLItem(3, DS_DISABLED);
-	DLItem(4, DS_DISABLED);
-	DLItem(3, DA_TEXT, "ECM");
-	DLItem(4, DA_TEXT, "Design");
+	DLItem(AU_ECM, DS_DISABLED);
+	DLItem(AU_DESIGN, DS_DISABLED);
+	DLItem(AU_ECM, DA_TEXT, "ECM");
+	DLItem(AU_DESIGN, DA_TEXT, "Design");
 	dlgdraw(0);
 }
 

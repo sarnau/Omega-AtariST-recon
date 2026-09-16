@@ -103,8 +103,8 @@ WORD n;
 	dlgadd(DI_PROC, dlgnul, DS_EXIT,
 	       DI_PROC, tnkinfo,
 	       DI_KEY, dlgkey, DA_END);
-	tnkpane(8020, 8084, 8065, 8096, 8034, 8148, 8029, 8088, 6, 3);
-	DLItem(6, DA_CALL, simclik);
+	tnkpane(8020, 8084, 8065, 8096, 8034, 8148, 8029, 8088, 6, SS_PANE);
+	DLItem(SS_FILES, DA_CALL, simclik);
 	dlgadd(DI_BUTTON, 8075, 8092, 0L, DA_CALL, fldbutn, DS_ALT,
 	       DA_COLOR, 209,
 	       DI_BUTTON, 8084, 8092, 0L, DA_CALL, fldbutn, DS_ALT,
@@ -117,15 +117,15 @@ WORD n;
 	       DA_VAR, &othtop, DA_CALL, simscrl, DA_END);
 	ctrtext(8019, 8008, 60, 16, usrrec.ur_name);
 	ctrtext(8023, 8008, 60, 16, "%s", gtclear());
-	for (i = 9; i <= 11; i++)
+	for (i = SS_PRIMARY; i <= SS_FIELD; i++)
 		simdraw(i);
-	curfld = 9;
-	fldbar(9);
-	lsttitl(9);
-	curlist = 6;
+	curfld = SS_PRIMARY;
+	fldbar(SS_PRIMARY);
+	lsttitl(SS_PRIMARY);
+	curlist = SS_FILES;
 	cursel = 0;
-	DLItem(7, DA_TEXT, "Select");
-	DLItem(8, DA_TEXT, "Category");
+	DLItem(SS_SELECT, DA_TEXT, "Select");
+	DLItem(SS_CATEGORY, DA_TEXT, "Category");
 	dlgdraw(0);
 	scrflip();
 	setshow((BYTE) -1);

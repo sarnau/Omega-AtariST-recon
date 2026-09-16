@@ -77,25 +77,25 @@ BYTE idinfo()
 	winset(0, 2, 8046, 8012, 1, 9);
 	edmark(0);
 	delrgn(1);
-	DLItem(4, DA_POS, 8046, 8012);
-	DLItem(4, DC_HIDDEN);
-	DLItem(5, DA_POS, 8046, 8064);
-	DLItem(5, DC_HIDDEN);
+	DLItem(LG_EDIT, DA_POS, 8046, 8012);
+	DLItem(LG_EDIT, DC_HIDDEN);
+	DLItem(LG_PASS, DA_POS, 8046, 8064);
+	DLItem(LG_PASS, DC_HIDDEN);
 	edpane = 2;
-	DLItem(1, DS_DISABLED);
+	DLItem(LG_BUTTON1, DS_DISABLED);
 	done = 0;
 	while (!done) {
 		dlgres = dlgrun(0L, edidle);
-		if (dlgres == 1 && edpane == 2)
+		if (dlgres == LG_BUTTON1 && edpane == 2)
 			paneswp();
 		else
 			done = -1;
 	}
-	if (dlgres == 2)
+	if (dlgres == LG_BUTTON2)
 		return (0);
-	DLItem(1, DC_DISABLED);
-	DLItem(4, DS_HIDDEN);
-	DLItem(5, DS_HIDDEN);
+	DLItem(LG_BUTTON1, DC_DISABLED);
+	DLItem(LG_EDIT, DS_HIDDEN);
+	DLItem(LG_PASS, DS_HIDDEN);
 	winset(0, -1);
 	winset(1, -1);
 	edsel(2);

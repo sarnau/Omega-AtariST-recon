@@ -75,18 +75,18 @@ WORD prev;
 		    "  disk into any access\n", "  slot and press Verify.\n",
 		    " Recruits: Either press\n", "  New or Orient.");
 		btnbar(0);
-		DLItem(6, DC_HIDDEN);
+		DLItem(LG_KEYS, DC_HIDDEN);
 		item = dlgrun(0L, 0L);
-		DLItem(6, DS_HIDDEN);
+		DLItem(LG_KEYS, DS_HIDDEN);
 		switch (item) {
-		case 1:
+		case LG_BUTTON1:
 			res = (BYTE) chkpass();
 			break;
-		case 2:
-		case 3:
+		case LG_BUTTON2:
+		case LG_BUTTON3:
 			res = (BYTE) idinfo();
 			break;
-		case 6:
+		case LG_KEYS:
 			res = 2;
 			break;
 		}
