@@ -21,14 +21,15 @@
  * The trough tile is IMG_HTROUGH across, IMG_VTROUGH down.
  *
  * Drawing the new thumb is the easy half.  A vertical bar has one image,
- * IMG_VTHUMB.  A horizontal one is drawn in eight phases, IMG_HTHUMB + 0..7,
- * so that it can land on any column: the phase is the position's low three
- * bits, or, on the wide display, bits 1..3 of the position with bit 0 masked
- * out of the coordinate.
+ * IMG_VTHUMB.  A horizontal one is drawn in IMG_NPHASE phases, so that it
+ * can land on any column: IMG_PHASE() takes the position's low three bits,
+ * or, on the wide display, bits 1..3 of the position with bit 0 masked out
+ * of the coordinate.
  *
- * Flags: the baseline without -q, since IMG_HTHUMB + (to & 7) evaluates the
- * constant before the mask, plus -6 for sl_y + sl_len folding the member
- * into the add, and -K for the three cmpi against the mode enquiries.
+ * Flags: the baseline without -q, since IMG_HTHUMB + IMG_PHASE(to)
+ * evaluates the constant before the mask, plus -6 for sl_y + sl_len folding
+ * the member into the add, and -K for the three cmpi against the mode
+ * enquiries.
  */
 #include "portab.h"
 #include "coords.h"
@@ -89,10 +90,10 @@ WORD to;						/* where it belongs */
 	}
 	if (sb->sl_flags & 0x40) {
 		if (scrwide() < 600)
-			Tdraw(sb->sl_y, to, 0, IMG_HTHUMB + (to & 7));
+			Tdraw(sb->sl_y, to, 0, IMG_HTHUMB + IMG_PHASE(to));
 		else
 			Tdraw(sb->sl_y, to & -2, 0,
-			    IMG_HTHUMB + ((to >> 1) & 7));
+			    IMG_HTHUMB + IMG_PHASE(to >> 1));
 	} else {
 		Tdraw(to, sb->sl_x, 0, IMG_VTHUMB);
 	}

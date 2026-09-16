@@ -113,7 +113,8 @@
 /*
  * A scroll bar's tiles (tmlist, sldhit, slddraw), also in set 0.  An arrow
  * is drawn pressed as its tile + IMG_ON.  The thumb that runs across has
- * eight phases, IMG_HTHUMB + 0..7, so that it can sit on any column.
+ * IMG_NPHASE phases, IMG_HTHUMB + IMG_PHASE(column), so that it can sit on
+ * any column: the phase is the column's low bits.
  */
 #define IMG_UP		26		/* the arrows */
 #define IMG_DOWN	28
@@ -123,6 +124,8 @@
 #define IMG_VTROUGH	38		/* and its trough */
 #define IMG_HTHUMB	54		/* a bar that runs across */
 #define IMG_HTROUGH	62
+#define IMG_NPHASE	8
+#define IMG_PHASE(c)	((c) & (IMG_NPHASE - 1))
 
 /*
  * di_color, a label's colour: the glyph's colour in the low nibble and the
