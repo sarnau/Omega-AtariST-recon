@@ -17,6 +17,8 @@
 #define TS_TITLE1	7	/* team 1's title */
 #define TS_TITLE2	8	/* team 2's title */
 #define TS_BARLEN	23	/* the pool's scroll bar length */
+#define TS_POOLROWS	9	/* the pool's rows shown */
+#define TS_TEAMROWS	7	/* a team's rows, and its most tanks */
 #define TS_POOLH	36	/* the pool's height */
 #define TS_TEAMH	28	/* a team's */
 #define TS_LISTW	62	/* their width */

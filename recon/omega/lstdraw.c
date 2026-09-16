@@ -175,11 +175,11 @@ WORD d;
 
 	r = -1;
 	if (d == 2)
-		d = 9;
+		d = TS_POOLROWS;
 	else if (d == -2)
-		d = -9;
-	if (lists[0].l_top + d > cntteam(0) - 9) {
-		d = cntteam(0) - 9 - lists[0].l_top;
+		d = -TS_POOLROWS;
+	if (lists[0].l_top + d > cntteam(0) - TS_POOLROWS) {
+		d = cntteam(0) - TS_POOLROWS - lists[0].l_top;
 		r = 0;
 	}
 	if (lists[0].l_top + d < 0) {

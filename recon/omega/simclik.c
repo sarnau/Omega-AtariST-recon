@@ -79,7 +79,7 @@ WORD x;
 		if ((&simcpu.tanknam[1])[dy / 4 + othtop][0] != 0) {
 			old = curlist;
 			if (curlist == SS_TANKS && cursel >= othtop
-			    && cursel < othtop + 5)
+			    && cursel < othtop + SS_NROWS)
 				hilite(AT(57) + (cursel - othtop) * 4, AT(10),
 				    52);
 			else {
@@ -105,14 +105,15 @@ WORD x;
 					sel = othtop;
 				} else if (dy > 16) {
 					simscrl(SS_TANKS, 1);
-					sel = othtop + 5 - 1;
+					sel = othtop + SS_NROWS - 1;
 				}
 				ntop = othtop;
 				othtop = top;
 				DLItem(SS_SCROLL, DA_VALUE, ntop);
 				sel = min(sel, numtnk() - 1);
 				if (sel != cursel) {
-					if (cursel >= othtop && cursel < othtop + 5)
+					if (cursel >= othtop &&
+					    cursel < othtop + SS_NROWS)
 						hilite(AT(57) +
 						    (cursel - othtop) * 4,
 						    AT(10), 52);

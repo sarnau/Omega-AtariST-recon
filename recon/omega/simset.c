@@ -56,6 +56,7 @@
 #include "simset.h"
 #include "string.h"
 #include "tdraw.h"
+#include "teamsel.h"
 #include "tkslmax.h"
 #include "tload.h"
 #include "tmlist.h"
@@ -73,9 +74,10 @@ WORD othtop;			/* 0x36fb8 -- first Other Tanks row shown */
 WORD dstteam;			/* 0x36fba -- where the action button moves a tank to */
 
 LIST lists[3] = {			/* 0x348ea */
-	{ 9, 15, AT(20), AT(84), 36, 60, 0 },	/* the tank pool */
-	{ 7, 7, AT(20), AT(12), 28, 60, 0 },	/* team 1 */
-	{ 7, 7, AT(65), AT(12), 28, 60, 0 }		/* team 2 */
+	/* the tank pool, then teams 1 and 2 */
+	{ TS_POOLROWS, NTANK, AT(20), AT(84), TS_POOLH, 60, 0 },
+	{ TS_TEAMROWS, TS_TEAMROWS, AT(20), AT(12), TS_TEAMH, 60, 0 },
+	{ TS_TEAMROWS, TS_TEAMROWS, AT(65), AT(12), TS_TEAMH, 60, 0 }
 };
 
 BYTE panes[] = { 2, 1, 0 };		/* 0x34914 -- pane -> list */

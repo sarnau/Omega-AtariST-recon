@@ -57,5 +57,6 @@ VOID selupd()
 	n = cntteam(curlist);
 	if (cursel > n - 1)
 		cursel = n - 1;
-	DLItem(TS_SCROLL, DA_W, cntteam(0) - 9 > 0 ? cntteam(0) - 9 + 1 : 1);
+	DLItem(TS_SCROLL, DA_W, cntteam(0) - TS_POOLROWS > 0 ?
+	    cntteam(0) - TS_POOLROWS + 1 : 1);
 }

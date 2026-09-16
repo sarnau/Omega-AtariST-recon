@@ -27,19 +27,22 @@ struct cybdsgn {
 /*
  * The simulation image, 272 bytes at 0x38f90: rdsim.c reads it and wrtsim.c
  * writes it whole, and a battle file carries it.  The roster, the teams and
- * the battle field are its fields.
+ * the battle field are its fields.  The roster holds NTANK tanks: the primary
+ * and up to fourteen others.
  */
+#define NTANK		15
+
 struct simcpu {
 	BYTE	numtank;		/* +0   entries in tkteams */
 	BYTE	sc_pad1;
 	BYTE	numbatl;		/* +2   battles fought so far */
 	BYTE	sc_pad3;
-	BYTE	tanknam[15][9];		/* +4   the roster; [0] is the primary */
-	BYTE	tkteams[15];		/* +139 team and place, a nibble each */
+	BYTE	tanknam[NTANK][9];	/* +4   the roster; [0] the primary */
+	BYTE	tkteams[NTANK];		/* +139 each one's team and place */
 	BYTE	fldname[9];		/* +154 "SMALL"/"HOUSTON"/"AUSTIN" */
 	BYTE	strty[2];		/* +163 the two teams' start rows */
 	BYTE	strtx[2];		/* +165 their start columns */
-	BYTE	tkranks[15][7];		/* +167 times finished in each place */
+	BYTE	tkranks[NTANK][7];	/* +167 times finished in each place */
 };
 
 EXTERN BYTE simname[];			/* 0x38eb2 -- the name the selector filled in */

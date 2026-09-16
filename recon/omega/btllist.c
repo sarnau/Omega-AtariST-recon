@@ -54,10 +54,11 @@ VOID drwlist()
 	WORD	i;
 
 	fillrec(AT(69), AT(86), AT(94), AT(150), 1);
-	for (i = lsttop; i < min(lsttop + 5, simcpu.numtank); i++)
-		ctrtext(AT(69) + (i - lsttop) * 5, AT(86), 68, 16, simcpu.tanknam[i]);
-	if (curtank >= lsttop && curtank < lsttop + 5)
-		hilite(AT(69) + (curtank - lsttop) * 5, AT(90), 56);
+	for (i = lsttop; i < min(lsttop + BS_NROWS, simcpu.numtank); i++)
+		ctrtext(AT(69) + (i - lsttop) * BS_ROWH, AT(86), 68, 16,
+		    simcpu.tanknam[i]);
+	if (curtank >= lsttop && curtank < lsttop + BS_NROWS)
+		hilite(AT(69) + (curtank - lsttop) * BS_ROWH, AT(90), 56);
 }
 
 VOID picktank(t)
@@ -93,7 +94,7 @@ WORD c;
 		top = lsttop;
 		lsttop = oldtop;
 		DLItem(BS_SCROLL, DA_VALUE, top);
-		t = lsttop + (row - AT(69) - 1) / 5;
+		t = lsttop + (row - AT(69) - 1) / BS_ROWH;
 		if (t != curtank && t < simcpu.numtank)
 			picktank(t);
 	} while (!mouclik(&r, &c));
@@ -172,7 +173,7 @@ VOID btlmenu()
 					simstat.poscol[i] = INVGet(i, R_TANKX);
 				}
 			} else {
-				for (i = 0; i < 15; i++)
+				for (i = 0; i < NTANK; i++)
 					simstat.posrow[i] = 127;
 			}
 			nxtscr = 13;

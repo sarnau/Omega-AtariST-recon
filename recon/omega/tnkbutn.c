@@ -31,7 +31,7 @@ WORD b;
 		selupd();
 		break;
 	case TS_INIT:
-		for (i = 0; i < 15; i++)
+		for (i = 0; i < NTANK; i++)
 			if (simcpu.tkteams[i] == curteam)
 				simcpu.tkteams[i] = 0;
 		cursel = 0;

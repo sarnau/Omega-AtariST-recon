@@ -55,12 +55,12 @@ WORD n;
 			fillrec(AT(57), AT(6), AT(77), AT(70), 1);
 			ctrtext(AT(57), AT(8), 60, 16, "<None>");
 		} else {
-			for (i = 0; i < 5; i++) {
+			for (i = 0; i < SS_NROWS; i++) {
 				fillrec(AT(57) + i * 4, AT(6), AT(57) + i * 4 + 4, AT(70), 1);
 				prntat(AT(57) + i * 4, AT(16), 16, (&simcpu.tanknam[1])[i + othtop]);
 			}
 			if (curlist == SS_TANKS && cursel >= othtop
-			    && cursel < othtop + 5)
+			    && cursel < othtop + SS_NROWS)
 				hilite(AT(57) + (cursel - othtop) * 4, AT(10),
 				    52);
 		}

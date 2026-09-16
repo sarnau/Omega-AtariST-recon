@@ -149,7 +149,7 @@ WORD n;
 	dlgadd(DI_KEY, pedkey, DA_END);
 	posgrid((BYTE) -1, posdir);
 	dlgadd(DI_PROC, tmlist, DA_POS, AT(74), AT(153), DA_H, BS_BARLEN,
-	       DA_W, max(simcpu.numtank - 5 + 1, 0), DA_VAR, &lsttop,
+	       DA_W, max(simcpu.numtank - BS_NROWS + 1, 0), DA_VAR, &lsttop,
 	       DA_CALL, lstscrl,
 	       DI_AREA, AT(69), AT(86), BS_TANKSH, BS_TANKSW, DA_CALL, tnkclik,
 	       DA_END);
@@ -218,7 +218,7 @@ WORD key;
 		if (t != curtank) {
 			oldtop = lsttop;
 			lsttop = min(lsttop, t);
-			lsttop = max(lsttop, t - 5 + 1);
+			lsttop = max(lsttop, t - BS_NROWS + 1);
 			picktank(t);
 			newtop = lsttop;
 			lsttop = oldtop;

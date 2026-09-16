@@ -88,15 +88,16 @@ BYTE *name;
 		strcpy(simcpu.tanknam[0], name);
 		break;
 	case SS_OTHERS:
-		for (i = 1; i < 15; i++)
+		for (i = 1; i < NTANK; i++)
 			if (simcpu.tanknam[i][0] == 0) {
 				strcpy(simcpu.tanknam[i], name);
 				simcpu.numtank++;
 				DLItem(SS_SCROLL, DA_W,
-				    i - 5 > 0 ? i - 5 + 1 : 1);
-				if (i > othtop + 5)
-					DLItem(SS_SCROLL, DA_VALUE, i - 5);
-				i = 15;
+				    i - SS_NROWS > 0 ? i - SS_NROWS + 1 : 1);
+				if (i > othtop + SS_NROWS)
+					DLItem(SS_SCROLL, DA_VALUE,
+					    i - SS_NROWS);
+				i = NTANK;
 			}
 		break;
 	case SS_FIELD:

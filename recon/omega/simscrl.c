@@ -38,8 +38,8 @@ WORD step;
 		step = 5;
 	else if (step == -2)
 		step = -5;
-	if (othtop + step > numtnk() - 5) {
-		step = numtnk() - 5 - othtop;
+	if (othtop + step > numtnk() - SS_NROWS) {
+		step = numtnk() - SS_NROWS - othtop;
 		ok = 0;
 	}
 	if (othtop + step < 0) {

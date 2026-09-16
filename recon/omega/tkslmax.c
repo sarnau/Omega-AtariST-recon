@@ -24,9 +24,10 @@
  */
 #include "portab.h"
 #include "numtnk.h"
+#include "simset.h"
 #include "tkslmax.h"
 
 WORD tkslmax()
 {
-	return (numtnk() - 5 > 0 ? numtnk() - 5 + 1 : 1);
+	return (numtnk() - SS_NROWS > 0 ? numtnk() - SS_NROWS + 1 : 1);
 }

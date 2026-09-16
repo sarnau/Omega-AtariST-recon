@@ -38,9 +38,9 @@ WORD n;
 {
 	WORD i;
 
-	for (i = n; i < 14; i++)
+	for (i = n; i < NTANK - 1; i++)
 		strcpy(simcpu.tanknam[i], (&simcpu.tanknam[1])[i]);
-	simcpu.tanknam[14][0] = 0;
+	simcpu.tanknam[NTANK - 1][0] = 0;
 	simcpu.numtank--;
 	if (simcpu.tanknam[1][0] == 0)
 		simclik(SS_FILES, -1);

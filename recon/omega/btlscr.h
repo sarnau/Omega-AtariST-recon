@@ -11,6 +11,8 @@
 #define BS_SCROLL	12	/* the tank list's scroll bar */
 #define BS_TANKS	13	/* the tank list */
 #define BS_BARLEN	11	/* its scroll bar's length */
+#define BS_NROWS	5	/* the tank list's rows shown */
+#define BS_ROWH		5	/* a row's height */
 #define BS_TANKSH	25	/* the tank list's size */
 #define BS_TANKSW	68
 
