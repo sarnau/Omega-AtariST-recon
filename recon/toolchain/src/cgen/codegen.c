@@ -438,6 +438,18 @@ PP(int reg;)								/* register to load */
 			if (memvaddflag && rtp->t_op != CINT && ISMEMVAL(ltp)
 				&& !(rtp->t_op == ADDR || ADDRESSABLE(rtp)))
 				keepadd = 1;
+			/*
+			 * -@memvidx: the same, where the subscript is a plain word the
+			 * frame holds.  INVGet's tnkptr[t]->tr_reg[r] at 0x2ce3c is
+			 * lea 70(a0),a0 / move.l a0,d1 / move.w r,d0 / ext.l d0 /
+			 * add.l d1,d0 / movea.l d0,a0 / move.b (a0),d0 -- the unscaled
+			 * word is addressable, so -@memvadd's test passes it over and
+			 * the fold renders d(An,Dn.w) over a base that clobbers the
+			 * index register.
+			 */
+			if (memvidxflag && rtp->t_op != CINT && ISMEMVAL(ltp)
+				&& ISINTIDX(rtp))
+				keepadd = 1;
 			if (idxnestflag && rtp->t_op != CINT && ISARRBASE(ltp)
 				&& nestidx(rtp))
 				keepadd = 1;

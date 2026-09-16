@@ -742,7 +742,7 @@ GRP26 = $(BUILD)/ifnot.o $(BUILD)/ifops.o $(BUILD)/shlddwn.o $(BUILD)/ifrange.o 
         $(BUILD)/repops.o \
         $(BUILD)/ifobstr.o \
         $(BUILD)/ifobj.o $(BUILD)/simthen.o $(BUILD)/fireops.o $(BUILD)/branch.o \
-        $(BUILD)/authscr.o $(BUILD)/prserr.o $(BUILD)/terscr.o $(BUILD)/tedctl.o $(BUILD)/tefile.o $(BUILD)/temode.o $(BUILD)/teblock.o $(BUILD)/tepalpk.o $(BUILD)/tmlist.o $(BUILD)/splash.o $(BUILD)/seltank.o $(BUILD)/fldbar.o $(BUILD)/fldbutn.o $(BUILD)/simmenu.o $(BUILD)/pfindtok.o $(BUILD)/wrtsym.o $(BUILD)/btxtext.o $(BUILD)/lstdraw.o $(BUILD)/teamkey.o $(BUILD)/mnuproc.o $(BUILD)/tepalet.o $(BUILD)/terundo.o $(BUILD)/txtpane.o $(BUILD)/txtrule.o $(BUILD)/grpmem.o $(BUILD)/grpwcb.o $(BUILD)/grpkill.o $(BUILD)/runsim.o $(BUILD)/batmenu.o $(BUILD)/pgstep.o $(BUILD)/simchar.o $(BUILD)/rdscan.o $(BUILD)/setbatl.o $(BUILD)/statdrw.o $(BUILD)/rstbatl.o $(BUILD)/ptokstr.o $(BUILD)/plabref.o $(BUILD)/pargs.o $(BUILD)/pstep.o $(BUILD)/plabfix.o $(BUILD)/pline.o $(BUILD)/btlscr.o $(BUILD)/posedit.o $(BUILD)/btllist.o $(BUILD)/dsgscr.o $(BUILD)/edcmds.o $(BUILD)/dsnprnt.o $(BUILD)/menucmd.o $(BUILD)/chasscr.o $(BUILD)/dsnpage.o $(BUILD)/dsnpick.o $(BUILD)/pcvar.o $(BUILD)/shwcode.o $(BUILD)/varshow.o $(BUILD)/numedit.o $(BUILD)/varproc.o $(BUILD)/dlgproc.o $(BUILD)/dlgbtn.o $(BUILD)/dlgradio.o $(BUILD)/dlglist.o $(BUILD)/dlgpoll.o $(BUILD)/dupmode.o $(BUILD)/dupgo.o $(BUILD)/dupscr.o $(BUILD)/butpanl.o $(BUILD)/srchdlg.o $(BUILD)/edsrdlg.o $(BUILD)/edtloop.o $(BUILD)/editscr.o $(BUILD)/edinsdel.o $(BUILD)/edsel.o $(BUILD)/eddisp.o $(BUILD)/edmarks.o $(BUILD)/edshow.o $(BUILD)/edarea.o $(BUILD)/eddrwln.o $(BUILD)/edwin.o $(BUILD)/edcursor.o $(BUILD)/edbswap.o $(BUILD)/logdlg.o $(BUILD)/iddisk.o $(BUILD)/imprint.o $(BUILD)/scanner.o $(BUILD)/retscan.o $(BUILD)/idinfo.o $(BUILD)/login.o $(BUILD)/fsinit.o $(BUILD)/fspane.o $(BUILD)/catclik.o $(BUILD)/fsdisk.o $(BUILD)/tnkpane.o $(BUILD)/fsstep.o $(BUILD)/filesel.o $(BUILD)/savechg.o $(BUILD)/kbwait.o $(BUILD)/rand.o $(BUILD)/txtprnt.o $(BUILD)/prntat.o $(BUILD)/sndidle.o $(BUILD)/tlib.o $(BUILD)/thuffrd.o $(BUILD)/tlbread.o $(BUILD)/tload.o $(BUILD)/tsave.o $(BUILD)/trender.o $(BUILD)/tplane.o $(BUILD)/tdraw.o $(BUILD)/tblit.o $(BUILD)/trect.o $(BUILD)/tfill.o $(BUILD)/tmouse.o $(BUILD)/posset.o $(BUILD)/operand.o $(BUILD)/usefuel.o $(BUILD)/cansee.o $(BUILD)/oprot.o $(BUILD)/doscan.o $(BUILD)/dofire.o
+        $(BUILD)/authscr.o $(BUILD)/prserr.o $(BUILD)/terscr.o $(BUILD)/tedctl.o $(BUILD)/tefile.o $(BUILD)/temode.o $(BUILD)/teblock.o $(BUILD)/tepalpk.o $(BUILD)/tmlist.o $(BUILD)/splash.o $(BUILD)/seltank.o $(BUILD)/fldbar.o $(BUILD)/fldbutn.o $(BUILD)/simmenu.o $(BUILD)/pfindtok.o $(BUILD)/wrtsym.o $(BUILD)/btxtext.o $(BUILD)/lstdraw.o $(BUILD)/teamkey.o $(BUILD)/mnuproc.o $(BUILD)/omega.o $(BUILD)/fileact.o $(BUILD)/invget.o $(BUILD)/chksave.o $(BUILD)/tepalet.o $(BUILD)/terundo.o $(BUILD)/txtpane.o $(BUILD)/txtrule.o $(BUILD)/grpmem.o $(BUILD)/grpwcb.o $(BUILD)/grpkill.o $(BUILD)/runsim.o $(BUILD)/batmenu.o $(BUILD)/pgstep.o $(BUILD)/simchar.o $(BUILD)/rdscan.o $(BUILD)/setbatl.o $(BUILD)/statdrw.o $(BUILD)/rstbatl.o $(BUILD)/ptokstr.o $(BUILD)/plabref.o $(BUILD)/pargs.o $(BUILD)/pstep.o $(BUILD)/plabfix.o $(BUILD)/pline.o $(BUILD)/btlscr.o $(BUILD)/posedit.o $(BUILD)/btllist.o $(BUILD)/dsgscr.o $(BUILD)/edcmds.o $(BUILD)/dsnprnt.o $(BUILD)/menucmd.o $(BUILD)/chasscr.o $(BUILD)/dsnpage.o $(BUILD)/dsnpick.o $(BUILD)/pcvar.o $(BUILD)/shwcode.o $(BUILD)/varshow.o $(BUILD)/numedit.o $(BUILD)/varproc.o $(BUILD)/dlgproc.o $(BUILD)/dlgbtn.o $(BUILD)/dlgradio.o $(BUILD)/dlglist.o $(BUILD)/dlgpoll.o $(BUILD)/dupmode.o $(BUILD)/dupgo.o $(BUILD)/dupscr.o $(BUILD)/butpanl.o $(BUILD)/srchdlg.o $(BUILD)/edsrdlg.o $(BUILD)/edtloop.o $(BUILD)/editscr.o $(BUILD)/edinsdel.o $(BUILD)/edsel.o $(BUILD)/eddisp.o $(BUILD)/edmarks.o $(BUILD)/edshow.o $(BUILD)/edarea.o $(BUILD)/eddrwln.o $(BUILD)/edwin.o $(BUILD)/edcursor.o $(BUILD)/edbswap.o $(BUILD)/logdlg.o $(BUILD)/iddisk.o $(BUILD)/imprint.o $(BUILD)/scanner.o $(BUILD)/retscan.o $(BUILD)/idinfo.o $(BUILD)/login.o $(BUILD)/fsinit.o $(BUILD)/fspane.o $(BUILD)/catclik.o $(BUILD)/fsdisk.o $(BUILD)/tnkpane.o $(BUILD)/fsstep.o $(BUILD)/filesel.o $(BUILD)/savechg.o $(BUILD)/kbwait.o $(BUILD)/rand.o $(BUILD)/txtprnt.o $(BUILD)/prntat.o $(BUILD)/sndidle.o $(BUILD)/tlib.o $(BUILD)/thuffrd.o $(BUILD)/tlbread.o $(BUILD)/tload.o $(BUILD)/tsave.o $(BUILD)/trender.o $(BUILD)/tplane.o $(BUILD)/tdraw.o $(BUILD)/tblit.o $(BUILD)/trect.o $(BUILD)/tfill.o $(BUILD)/tmouse.o $(BUILD)/posset.o $(BUILD)/operand.o $(BUILD)/usefuel.o $(BUILD)/cansee.o $(BUILD)/oprot.o $(BUILD)/doscan.o $(BUILD)/dofire.o
 
 GRP25 = $(BUILD)/mnuqry.o $(BUILD)/mainmnu.o $(BUILD)/sndfx.o \
         $(BUILD)/prncovr.o
@@ -1658,6 +1658,24 @@ $(BUILD)/tefile.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 $(BUILD)/temode.o:  CP := -c
 $(BUILD)/temode.o:  ASFLAGS := -j -k -q -r $(AS_M) -g -c
 $(BUILD)/temode.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -B -E -F -G -H -S -O -R -I -W -Q -@idx2d -@asgpnr
+
+# omega.c 0x2c536 (main), fileact.c 0x2caec (fileact, fileproc), invget.c
+# 0x2cdde (INVGet, INVSet), chksave.c 0x2c910.  fileact/invget conflict on
+# -1 and -P (proven boundary at 0x2cdde).  New c168 -@memvidx: -@memvadd's
+# kept add for a plain word subscript.  omega.c's data (clrtab, the user
+# record, the tile maps, drvnum) is defined after main in the original;
+# wip/omegad.c has that form.
+$(BUILD)/omega.o: CP := -T -L
+$(BUILD)/omega.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+$(BUILD)/omega.o: ASFLAGS := -j -k -q -r $(AS_M) -d
+$(BUILD)/fileact.o: CP := -c -Z
+$(BUILD)/fileact.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -K -Q -V -1 -M -@ccbconst -P
+$(BUILD)/fileact.o: ASFLAGS := -j -k -q -r $(AS_M) -c
+$(BUILD)/invget.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@memval -@memvidx -@idx2d -@asgpnr -@idxfree
+$(BUILD)/invget.o: ASFLAGS := -j -k -q -r $(AS_M)
+$(BUILD)/chksave.o: CP := -Z
+$(BUILD)/chksave.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+$(BUILD)/chksave.o: ASFLAGS := -j -k -q -r $(AS_M) -c
 
 # teamkey.c 0x26dd2 (listkey, simevnt) and mnuproc.c 0x270ac, the pop-up menu
 # item.  They conflict on -@right (proven boundary at 0x270ac).  New c168

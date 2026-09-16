@@ -691,6 +691,7 @@ extern short subautoflag; /* -@subauto */
 extern short keepltoiflag; /* -@keepltoi */
 extern short asgltoiflag; /* -@asgltoi */
 extern short memvaddflag; /* -@memvadd */
+extern short memvidxflag; /* -@memvidx */
 extern short bopidxlflag; /* -@bopidxl */
 extern const char *const ct_bopidxl;
 extern short rightsuflag; /* -@rightsu */

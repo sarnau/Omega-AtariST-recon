@@ -177,6 +177,7 @@ short subautoflag; /* -@subauto: -@subsym for a frame object's address */
 short asgltoiflag; /* -@asgltoi: an assignment keeps a word cast of a long, then widens it */
 short bopidxlflag; /* -@bopidxl: a long indexed element folds into a binop */
 short memvaddflag; /* -@memvadd: p->m[i] read for its value is added up in a data register */
+short memvidxflag; /* -@memvidx: -@memvadd for a plain word subscript */
 short keepltoiflag; /* -@keepltoi: a long->int stays on a relational's left and a subtract's right */
 short rightsaflag; /* -@rightsa: -@rightsu for a static array's element under a word-computed left */
 short rightsuflag; /* -@rightsu: -@rightvh only for a hard right operand that is an indirect load */
@@ -335,6 +336,7 @@ static struct namedflag {
 	{ "keepltoi", &keepltoiflag },
 	{ "asgltoi", &asgltoiflag },
 	{ "memvadd", &memvaddflag },
+	{ "memvidx", &memvidxflag },
 	{ "bopidxl", &bopidxlflag },
 	{ "rightsu", &rightsuflag },
 	{ "rightsa", &rightsaflag },
