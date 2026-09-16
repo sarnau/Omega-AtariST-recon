@@ -45,24 +45,9 @@
 #include "portab.h"
 #include "menu.h"
 
-typedef struct {
-	BYTE	cnt;			/* menus on the bar */
-	BYTE	flag;			/* 0x10: the bar is five units high */
-} MNUSTAT;
 EXTERN MNUSTAT mnustat;		/* 0x36f44 -- mnunew.c */
 
 EXTERN VOID mnuline();			/* 0x23474 -- draw one menu or panel line */
-
-/*
- * One slot of the live bar, eight bytes: the stride is asl.w #3 at 0x22690,
- * 0x226d2 and 0x226e6, and mnuadd builds it.  x and width are in quarter
- * characters.
- */
-typedef struct {
-	MENU	*mb_menu;			/* 0  the descriptor mnuadd installed */
-	WORD	mb_x;				/* 4  left edge, quarter characters */
-	WORD	mb_wide;			/* 6  width, quarter characters */
-} MBAR;
 
 EXTERN MBAR	mnubtab[];		/* 0x36f46 -- the live bar */
 

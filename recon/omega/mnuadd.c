@@ -51,18 +51,7 @@
 #include "portab.h"
 #include "menu.h"
 
-typedef struct {
-	BYTE	cnt;			/* menus on the bar */
-	BYTE	flag;			/* 0x10: the bar is five units high */
-} MNUSTAT;
 EXTERN MNUSTAT mnustat;		/* 0x36f44 -- mnunew.c */
-
-/* One slot of the bar, eight bytes: asl.w #3 on the menu count indexes it. */
-typedef struct {
-	MENU	*mb_menu;			/* 0  the descriptor as handed in */
-	WORD	mb_xpos;			/* 4  quarter-characters from the left */
-	WORD	mb_wide;			/* 6  quarter-characters wide */
-} MBAR;
 
 EXTERN VOID Error();			/* 0x15be4, the developer alert */
 EXTERN WORD strlen();			/* 0x2fd64 */
@@ -83,10 +72,10 @@ MENU *mn;
 	mn->mn_flags |= 4;
 	mnubtab[mnustat.cnt].mb_menu = mn;
 	if (mnustat.cnt)
-		x = mnubtab[mnustat.cnt - 1].mb_xpos + mnubtab[mnustat.cnt - 1].mb_wide + 4;
+		x = mnubtab[mnustat.cnt - 1].mb_x + mnubtab[mnustat.cnt - 1].mb_wide + 4;
 	else
 		x = 8008;
-	mnubtab[mnustat.cnt].mb_xpos = x;
+	mnubtab[mnustat.cnt].mb_x = x;
 	mn->mn_y = 8004;
 	if (mnustat.flag & 16)
 		mn->mn_y++;

@@ -30,33 +30,19 @@
  * Names coined here: mnucnt for the byte at 0x36f44 (mnunew clears it,
  * mnuadd refuses a thirteenth menu on it, and mnuitem and mnubdrw both
  * bound their loops with it) and mnubtab for the eight-byte-a-slot bar table
- * at 0x36f46, with mb_menu/mb_xpos/mb_wide for its three fields; the offsets
+ * at 0x36f46, with mb_menu/mb_x/mb_wide for its three fields; the offsets
  * are the binary's.  mnuqry itself is settled by mnubar.c, and mnuget by
  * the reconstruction at 0x23348.
  *
  * Flags: the menu group's baseline exactly, nothing added.
  */
 #include "portab.h"
+#include "menu.h"
 
-typedef struct {
-	BYTE	cnt;			/* menus on the bar */
-	BYTE	flag;			/* 0x10: the bar is five units high */
-} MNUSTAT;
 EXTERN MNUSTAT mnustat;		/* 0x36f44 -- mnunew.c */
 
 EXTERN VOID Error();			/* 0x15be4 */
 EXTERN WORD mnuget();			/* 0x23348 -- one attribute of a menu */
-
-/*
- * One slot of the menu bar: the descriptor, and where the title sits.  x and
- * width are in quarter-character units -- 0x226da shifts the width down by
- * two before drawing with it.
- */
-typedef struct {
-	BYTE	*mb_menu;			/* 0  the menu descriptor */
-	WORD	mb_xpos;			/* 4  attribute 40 */
-	WORD	mb_wide;			/* 6  attribute 45 */
-} MBAR;
 
 EXTERN MBAR mnubtab[];			/* 0x36f46 -- twelve slots */
 
@@ -74,7 +60,7 @@ WORD attr;
 		return (mnuget(mnubtab[num].mb_menu, item, attr));
 	switch (attr) {
 	case 40:
-		return (mnubtab[num].mb_xpos);
+		return (mnubtab[num].mb_x);
 	case 45:
 		return (mnubtab[num].mb_wide);
 	}

@@ -68,10 +68,6 @@
 #include "portab.h"
 #include "menu.h"
 
-typedef struct {
-	BYTE	cnt;			/* menus on the bar */
-	BYTE	flag;			/* 0x10: the bar is five units high */
-} MNUSTAT;
 EXTERN MNUSTAT mnustat;		/* 0x36f44 -- mnunew.c */
 
 EXTERN VOID setshow();			/* 0x29eca -- pick the drawn page */
@@ -87,15 +83,6 @@ EXTERN WORD mnutrak();			/* 0x22d6a -- track the press, -1 while busy */
 EXTERN VOID moupos();			/* 0x2bb2e -- where the pointer is now */
 EXTERN BYTE mouclik();			/* 0x2ba7e -- position, TRUE on a click */
 EXTERN VOID dohook();			/* 0x22d52 -- the menu system's poll hook */
-
-/*
- * One slot of the live menu bar, eight bytes, as mnuadd fills it.
- */
-typedef struct {
-	MENU	*mb_menu;			/* the descriptor mnutab handed over */
-	WORD	mb_x;				/* left edge, quarter characters from 8000 */
-	WORD	mb_wide;			/* strlen(title) * 4 + 8 */
-} MBAR;
 
 EXTERN MBAR mnubtab[];			/* 0x36f46 */
 

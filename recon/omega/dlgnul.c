@@ -29,11 +29,8 @@
  * -j -k -q -r -m -g -x (the jmp's label is not shortened across).
  */
 #include "portab.h"
+#include "menu.h"
 
-typedef struct {
-	BYTE	cnt;			/* menus on the bar */
-	BYTE	flag;			/* 0x10: the bar is five units high */
-} MNUSTAT;
 EXTERN MNUSTAT mnustat;		/* 0x36f44 -- mnunew.c */
 
 EXTERN WORD dlgproc();			/* 0xc124 */

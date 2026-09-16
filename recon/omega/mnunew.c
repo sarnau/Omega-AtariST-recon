@@ -1,16 +1,5 @@
 #include "portab.h"
-
-typedef struct {
-	BYTE	cnt;			/* menus on the bar */
-	BYTE	flag;			/* 0x10: the bar is five units high */
-} MNUSTAT;
-
-/* One slot of the bar, eight bytes; see mnuadd.c, where mb_menu is a MENU *. */
-typedef struct {
-	LONG	mb_menu;			/* 0  the descriptor */
-	WORD	mb_xpos;			/* 4  quarter-characters from the left */
-	WORD	mb_wide;			/* 6  quarter-characters wide */
-} MBAR;
+#include "menu.h"
 
 /*
  * The menu bar's bss, 0x36f44..0x36fa8, laid out here in the image's order

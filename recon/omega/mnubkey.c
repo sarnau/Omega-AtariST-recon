@@ -39,23 +39,11 @@
  * dropping any of the other eighteen one at a time changes nothing.
  */
 #include "portab.h"
+#include "menu.h"
 
-typedef struct {
-	BYTE	cnt;			/* menus on the bar */
-	BYTE	flag;			/* 0x10: the bar is five units high */
-} MNUSTAT;
 EXTERN MNUSTAT mnustat;		/* 0x36f44 -- mnunew.c */
 
 EXTERN WORD mnukey();			/* 0x23064 -- offer the stroke to one menu */
-
-/*
- * One slot of the menu bar, eight bytes.
- */
-typedef struct {
-	BYTE	*mb_menu;			/* the menu descriptor */
-	WORD	mb_x;				/* its left edge on the bar */
-	WORD	mb_wid;				/* and its width */
-} MBAR;
 
 EXTERN MBAR mnubtab[];			/* 0x36f46 -- the bar itself */
 

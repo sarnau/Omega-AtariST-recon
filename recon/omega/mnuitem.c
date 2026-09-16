@@ -47,19 +47,9 @@
  * Flags: the module baseline, nothing added.
  */
 #include "portab.h"
+#include "menu.h"
 
-typedef struct {
-	BYTE	cnt;			/* menus on the bar */
-	BYTE	flag;			/* 0x10: the bar is five units high */
-} MNUSTAT;
 EXTERN MNUSTAT mnustat;		/* 0x36f44 -- mnunew.c */
-
-/* One slot of the assembled menu bar, eight bytes; mnuadd fills all three. */
-typedef struct {
-	BYTE	*mb_menu;			/* the menu descriptor */
-	WORD	mb_x;				/* where its title sits on the bar */
-	WORD	mb_wid;				/* strlen(title) * 4 + 8 */
-} MBAR;
 
 EXTERN VOID Error();			/* 0x15be4 -- report and carry on */
 EXTERN VOID mnuset();			/* 0x23210 -- the pointer-taking setter */

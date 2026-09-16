@@ -47,3 +47,24 @@ typedef struct {
 	WORD	mn_wide;		/* 18 -- the width in characters, cached by
 					   mnuwid */
 } MENU;
+
+/*
+ * One slot of the menu bar, eight bytes: mnubtab (0x36f46, twelve slots,
+ * mnunew.c) is indexed with asl.w #3 on the menu count.  mnuadd.c fills a
+ * slot; x and width are in quarter-characters, x counted from 8000.
+ */
+typedef struct {
+	MENU	*mb_menu;		/* 0 -- the menu on this slot */
+	WORD	mb_x;			/* 4 -- its left edge on the bar */
+	WORD	mb_wide;		/* 6 -- its width: strlen(title) * 4 + 8 */
+} MBAR;
+
+/*
+ * The bar's count and flags, mnustat (0x36f44, mnunew.c): one two-byte
+ * record, since the flags sit at an odd address, which c068 never gives a
+ * definition of its own.
+ */
+typedef struct {
+	BYTE	cnt;			/* menus on the bar */
+	BYTE	flag;			/* 0x10: the bar is five units high */
+} MNUSTAT;
