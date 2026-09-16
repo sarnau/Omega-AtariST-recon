@@ -1,5 +1,11 @@
 #include "portab.h"
 
+typedef struct {
+	BYTE	ur_clr;			/* the clearance level, 1..10 */
+	BYTE	ur_name[9];		/* the employee name, "Fred" */
+	BYTE	ur_pass[10];		/* the password */
+} USRREC;			/* the 20 bytes on the user ID disk */
+
 EXTERN BOOLEAN selopen();		/* 0x15428 -- the Open file selector */
 EXTERN VOID msgwait();			/* 0x23b68 */
 EXTERN VOID getname();			/* 0x2ef2e, base name of a path */
@@ -7,7 +13,7 @@ EXTERN VOID strcpy();			/* 0x2fd3e */
 EXTERN BOOLEAN simstrt();		/* 0x1e692 */
 EXTERN BOOLEAN crdok();		/* 0x1ecb8 */
 
-EXTERN BYTE tnkclr;			/* 0x357ce, the clearance level */
+EXTERN USRREC usrrec;			/* 0x357ce -- omega.c */
 EXTERN BYTE simname[];			/* 0x38eb2, the name the selector filled in */
 EXTERN WORD prtkind;			/* 0x38f8e, which report is being printed */
 EXTERN BYTE numtank;			/* 0x38f90, entries in the roster */
@@ -22,7 +28,7 @@ BYTE neweval()
 {
 	BYTE	name[80];
 
-	if (tnkclr >= 10)
+	if (usrrec.ur_clr >= 10)
 		return (FALSE);
 	if (!selopen("TNK", name))
 		return (FALSE);
@@ -31,7 +37,7 @@ BYTE neweval()
 	numtank = 2;
 	getname(simname, name);
 	strcpy(tanknam[0], name);
-	switch (tnkclr) {
+	switch (usrrec.ur_clr) {
 	case 1:
 	case 2:
 		strcpy(othname[0], "DINKY");
@@ -59,7 +65,7 @@ BYTE neweval()
 		break;
 	}
 	tkteams[0] = tkteams[1] = 0;
-	switch (tnkclr) {
+	switch (usrrec.ur_clr) {
 	case 1:
 		strcpy(&fldname, "SMALL");
 		break;

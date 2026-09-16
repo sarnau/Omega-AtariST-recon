@@ -13,7 +13,7 @@
  * 8064 -- and runs the dialog; button 1 while the name window is active
  * moves to the password window, anything else leaves the loop.  Cancel (2)
  * returns 0.  Otherwise it copies both fields into the 20-byte user record
- * wrtuid() writes (tnkclr, empname[9], emppass[10]), resets the clearance to
+ * wrtuid() writes (usrrec.ur_clr, usrrec.ur_name[9], usrrec.ur_pass[10]), resets the clearance to
  * 1 and returns what the retinal scan in "record" mode returns.
  *
  * NAMES.  This file's agent called the function imprint, but committed
@@ -30,6 +30,12 @@
  * frame) and c168 -W -1.
  */
 #include "portab.h"
+
+typedef struct {
+	BYTE	ur_clr;			/* the clearance level, 1..10 */
+	BYTE	ur_name[9];		/* the employee name, "Fred" */
+	BYTE	ur_pass[10];		/* the password */
+} USRREC;			/* the 20 bytes on the user ID disk */
 
 EXTERN WORD dlgrun();			/* 0xd530 */
 EXTERN VOID DLItem();			/* 0xd890 */
@@ -50,9 +56,7 @@ EXTERN VOID ctrtext();			/* 0x23a5e */
 EXTERN VOID drawbox();			/* 0x23e18 */
 EXTERN VOID fillrec();			/* 0x29626 */
 
-EXTERN BYTE tnkclr;			/* 0x357ce -- record byte 0, the clearance level */
-EXTERN BYTE empname[];			/* 0x357cf -- record bytes 1..9, "Fred" */
-EXTERN BYTE emppass[];			/* 0x357d8 -- record bytes 10..19, the password */
+EXTERN USRREC usrrec;			/* 0x357ce -- omega.c */
 EXTERN WORD edpane;			/* 0x36bea -- the text window in use, 2 or 3 */
 EXTERN WORD dlgres;			/* 0x36bec -- the last dlgrun() result */
 EXTERN BYTE hdmode;			/* 0x390d0 -- hard-drive mode: no ID disk to insert */
@@ -104,11 +108,11 @@ BYTE idinfo()
 	winset(1, -1);
 	edsel(2);
 	edmark(0);
-	edcopy(empname, 8);
+	edcopy(usrrec.ur_name, 8);
 	edsel(3);
 	edmark(0);
-	edcopy(emppass, 8);
-	tnkclr = 1;
+	edcopy(usrrec.ur_pass, 8);
+	usrrec.ur_clr = 1;
 	ok = retscan(2);
 	return (ok);
 }

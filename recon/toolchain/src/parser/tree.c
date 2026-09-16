@@ -438,6 +438,8 @@ PP(int op;)									/* new root operator */
 	type = ltype;
 	if (rtype == TYPELESS)
 	{
+		if (rtp->t_op == CINT)
+			rtp->t_ssp = MEMOFS;	/* a member offset: see parser.h */
 		rtp->t_type = rtype = INT;
 		lconv = conv = 0;
 	} else

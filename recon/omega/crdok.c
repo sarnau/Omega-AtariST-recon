@@ -8,7 +8,7 @@
  * evaluation entry point at 0x1ed90 -- and no other reference anywhere: the
  * address does not appear as a longword in either section.
  *
- * The budget comes from the clearance level.  tnkclr (0x357ce, promo.c's byte)
+ * The budget comes from the clearance level.  usrrec.ur_clr (0x357ce, promo.c's byte)
  * is worth a thousand credits a level up to nine; from ten it stops at 15000.
  * The designer's own credit line, at 0xaa9c, tests the same byte the same way
  * and prints "NO LIMIT" (0x31a46) at ten and above where it otherwise prints
@@ -55,6 +55,12 @@
  */
 #include "portab.h"
 
+typedef struct {
+	BYTE	ur_clr;			/* the clearance level, 1..10 */
+	BYTE	ur_name[9];		/* the employee name, "Fred" */
+	BYTE	ur_pass[10];		/* the password */
+} USRREC;			/* the 20 bytes on the user ID disk */
+
 /*
  * One choice a designer makes, seventy-six bytes.  pt_title and pt_abbr are
  * the long and short captions the designer draws at 0xa650 and 0xa734; pt_cnt
@@ -89,7 +95,7 @@ struct tnkrec {
 EXTERN PART parts[];			/* 0x31340 -- the five required choices */
 EXTERN PART spitem;				/* 0x314bc -- "Special Items", the nine flags */
 EXTERN struct tnkrec *tnkptr[];			/* 0x39230 -- the tank state blocks */
-EXTERN BYTE tnkclr;				/* 0x357ce -- the clearance level */
+EXTERN USRREC usrrec;			/* 0x357ce -- omega.c */
 
 WORD
 crdok()
@@ -97,10 +103,10 @@ crdok()
 	WORD	credits;			/* what is left of the budget */
 	WORD	i;
 
-	if (tnkclr >= 10)
+	if (usrrec.ur_clr >= 10)
 		credits = 15000;
 	else
-		credits = tnkclr * 1000;
+		credits = usrrec.ur_clr * 1000;
 	for (i = 0; i < 5; i++) {
 		if (!tnkptr[0]->tr_part[i])
 			return (0);

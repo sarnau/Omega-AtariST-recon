@@ -26,6 +26,12 @@
  */
 #include "portab.h"
 
+typedef struct {
+	BYTE	ur_clr;			/* the clearance level, 1..10 */
+	BYTE	ur_name[9];		/* the employee name, "Fred" */
+	BYTE	ur_pass[10];		/* the password */
+} USRREC;			/* the 20 bytes on the user ID disk */
+
 EXTERN VOID edreset();			/* 0x914e */
 EXTERN WORD edopen();			/* 0x9522 */
 EXTERN VOID menucmd();			/* 0x9ad0 */
@@ -52,7 +58,7 @@ EXTERN WORD Fclose();			/* 0x2f80a */
 EXTERN VOID strcpy();			/* 0x2fd3e */
 
 EXTERN BYTE dsgpath[];			/* 0x312f0 */
-EXTERN BYTE empname[];			/* 0x357cf */
+EXTERN USRREC usrrec;			/* 0x357ce -- omega.c */
 EXTERN BYTE redoflg;			/* 0x3677c */
 EXTERN BYTE redocmd;			/* 0x36780 */
 EXTERN BYTE simname[];			/* 0x38eb2 */
@@ -90,7 +96,7 @@ WORD n;
 		ctrtext(8024, 8006, 148, 16, "OSI/CACD SYSTEM 2");
 		ctrtext(8030, 8006, 148, 16, "DESIGN CONTROL MODULE");
 		ctrtext(8036, 8006, 148, 16, "VERSION 24/4279.3");
-		prntat(8054, 8012, 16, "Cybertank Designer: %s", empname);
+		prntat(8054, 8012, 16, "Cybertank Designer: %s", usrrec.ur_name);
 		prntat(8066, 8012, 16, "Security Clearance: %s", gtclear());
 		prntat(8078, 8012, 16, "Cybertank Name    : %s",
 			prtkind == 1 ? cybname : "<None>");

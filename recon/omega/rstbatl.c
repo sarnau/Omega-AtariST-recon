@@ -36,6 +36,12 @@
  */
 #include "portab.h"
 
+typedef struct {
+	BYTE	ur_clr;			/* the clearance level, 1..10 */
+	BYTE	ur_name[9];		/* the employee name, "Fred" */
+	BYTE	ur_pass[10];		/* the password */
+} USRREC;			/* the 20 bytes on the user ID disk */
+
 EXTERN VOID strcpy();			/* 0x2fd3e */
 EXTERN VOID addext();			/* 0x2fb44 */
 EXTERN VOID getdir();			/* 0x2eee0 -- the directory part of a path */
@@ -79,7 +85,7 @@ EXTERN BYTE fldmap[][64];		/* 0x39f0e -- the 64x64 battlefield */
 EXTERN WORD batltot;			/* 0x39140 -- battles in the run */
 EXTERN WORD batlcur;			/* 0x39134 -- the battle now under way */
 EXTERN BYTE curtank;			/* 0x390da -- the tank the display follows */
-EXTERN BYTE tnkclr;			/* 0x357ce -- the clearance level */
+EXTERN USRREC usrrec;			/* 0x357ce -- omega.c */
 
 VOID rstbatl()
 {
@@ -151,6 +157,6 @@ WORD fh;
 	tail[0] = curtank;
 	tail[1] = batltot;
 	tail[2] = batlcur;
-	tail[3] = tnkclr;
+	tail[3] = usrrec.ur_clr;
 	return (Fwrite(fh, tail, 4) == 4);
 }

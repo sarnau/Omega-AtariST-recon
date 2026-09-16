@@ -83,6 +83,12 @@
  */
 #include "portab.h"
 
+typedef struct {
+	BYTE	ur_clr;			/* the clearance level, 1..10 */
+	BYTE	ur_name[9];		/* the employee name, "Fred" */
+	BYTE	ur_pass[10];		/* the password */
+} USRREC;			/* the 20 bytes on the user ID disk */
+
 EXTERN VOID TLoad();			/* 0x164e2 */
 EXTERN VOID Tfree();			/* 0x167f4 */
 EXTERN VOID Tdraw();			/* 0x17208 */
@@ -109,8 +115,7 @@ WORD prtnews();			/* below, the idle handler dlgrun calls */
 EXTERN WORD rand();			/* 0x15972 */
 EXTERN LONG timrd();			/* 0x2b094 -- the 200 Hz tick count */
 
-EXTERN BYTE tnkclr;			/* 0x357ce -- the clearance level */
-EXTERN BYTE empname[];			/* 0x357cf, "Fred" */
+EXTERN USRREC usrrec;			/* 0x357ce -- omega.c */
 EXTERN LONG newstim;			/* 0x36f2c -- when the last one was printed */
 EXTERN LONG newsdly;			/* 0x36f30 -- how long until the next */
 EXTERN WORD nxtscr;			/* 0x390bc -- why the loop ended */
@@ -129,7 +134,7 @@ WORD n;
 		Tdraw(8000, 8000, 0, 41);
 		Tdraw(8000, 8000, 2, 0);
 		mnubar(4, 0, 1, 2, 3);
-		if (tnkclr >= 10)
+		if (usrrec.ur_clr >= 10)
 			mnuitms(2, 2, 3, 16);
 		scrflip();
 		dlgnew();
@@ -148,7 +153,7 @@ WORD n;
 				}
 				txtprt("\n\n");
 				txtmsg(8, 3);
-				txtprt(" %s,\n\n\n", empname);
+				txtprt(" %s,\n\n\n", usrrec.ur_name);
 				txtmsg(8, 5 + rand(3));
 				txtprt("  ");
 				txtmsg(8, 4);

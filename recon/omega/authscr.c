@@ -30,6 +30,12 @@
 #include "portab.h"
 
 typedef struct {
+	BYTE	ur_clr;			/* the clearance level, 1..10 */
+	BYTE	ur_name[9];		/* the employee name, "Fred" */
+	BYTE	ur_pass[10];		/* the password */
+} USRREC;			/* the 20 bytes on the user ID disk */
+
+typedef struct {
 	LONG	pt_title;			/* 0  "Tank Class", "Special Items" */
 	LONG	pt_abbr;			/* 4  the one-line caption */
 	BYTE	pt_cnt;				/* 8  live entries in pt_name and pt_cost */
@@ -80,7 +86,7 @@ EXTERN BYTE wrtsym();			/* 0x2d88a -- PROVISIONAL */
 
 EXTERN PART parts[];			/* 0x31340 */
 EXTERN PART spitem;			/* 0x314bc */
-EXTERN BYTE tnkclr;			/* 0x357ce */
+EXTERN USRREC usrrec;			/* 0x357ce -- omega.c */
 EXTERN BYTE pcontfl;			/* 0x3648a -- PROVISIONAL */
 EXTERN BYTE simname[];			/* 0x38eb2 */
 EXTERN BYTE cybpart[];			/* 0x38f6f */
@@ -239,10 +245,10 @@ BYTE crdchk()
 	WORD	credits;
 	WORD	i;
 
-	if (tnkclr >= 10)
+	if (usrrec.ur_clr >= 10)
 		credits = 15000;
 	else
-		credits = tnkclr * 1000;
+		credits = usrrec.ur_clr * 1000;
 	for (i = 0; i < 5; i++) {
 		if (!cybpart[i]) {
 			txtmsg(8, 17);

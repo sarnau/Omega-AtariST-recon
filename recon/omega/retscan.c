@@ -16,12 +16,12 @@
  * returns 0.  retscan runs the scanner animation and, when recording,
  * writes the user record back to the disk.
  *
- * THE USER RECORD is the 20 bytes committed wrtuid writes: tnkclr 0x357ce
- * (the clearance level, one byte), empname 0x357cf (nine bytes) and emppass
+ * THE USER RECORD is the 20 bytes committed wrtuid writes: usrrec.ur_clr 0x357ce
+ * (the clearance level, one byte), usrrec.ur_name 0x357cf (nine bytes) and usrrec.ur_pass
  * 0x357d8 (the remaining ten).  The first two addresses are committed
  * crdok.c's and mainscr.c's, which bracket the name at nine bytes.
  *
- * NAMES.  retscan, chkpass and emppass are COINED; so are the callee names
+ * NAMES.  retscan, chkpass and usrrec.ur_pass are COINED; so are the callee names
  * dlgmsg, btnbar, iddisk, imprint, edcopy, pwmask and dlgres, from Ghidra
  * leads, and all are provisional.  scanner and idclear are committed
  * scanner.c's; this file first called them scanseq and scanclr.
@@ -34,6 +34,12 @@
  * the same three.
  */
 #include "portab.h"
+
+typedef struct {
+	BYTE	ur_clr;			/* the clearance level, 1..10 */
+	BYTE	ur_name[9];		/* the employee name, "Fred" */
+	BYTE	ur_pass[10];		/* the password */
+} USRREC;			/* the 20 bytes on the user ID disk */
 
 EXTERN VOID fillrec();			/* 0x29626 */
 EXTERN VOID prntat();			/* 0x15ba8 */
@@ -57,8 +63,7 @@ EXTERN WORD pwmask();			/* 0x12e78 */
 EXTERN VOID dtone();			/* 0x2cff2 */
 EXTERN BOOLEAN stricmp();		/* 0x2f526 */
 
-EXTERN BYTE empname[];			/* 0x357cf */
-EXTERN BYTE emppass[];			/* 0x357d8 */
+EXTERN USRREC usrrec;			/* 0x357ce -- omega.c */
 EXTERN WORD dlgres;			/* 0x36bec */
 
 BOOLEAN retscan(mode)
@@ -73,7 +78,7 @@ WORD	mode;
 		mode == 2 ? "record" : "verify");
 	fillrec(8038, 8014, 8039, 8100, 2);
 	fillrec(8045, 8014, 8046, 8100, 2);
-	ctrtext(8040, 8014, 86, 16, "%s Recognized", empname);
+	ctrtext(8040, 8014, 86, 16, "%s Recognized", usrrec.ur_name);
 	ctrtext(8081, 8057, 50, 16, "Standing By");
 	res = dlgrun(0L, 0L);
 	if (res == 2) {
@@ -102,7 +107,7 @@ BOOLEAN chkpass()
 		return 0;
 	btnbar(4);
 	fillrec(8038, 8008, 8062, 8110, 1);
-	ctrtext(8038, 8008, 100, 16, "Employee name: %s", empname);
+	ctrtext(8038, 8008, 100, 16, "Employee name: %s", usrrec.ur_name);
 	ctrtext(8042, 8008, 100, 16, "Enter Personal Password");
 	drawbox(8047, 8037, 8055, 8079, 2);
 	ctrtext(8057, 8008, 100, 16, "Press Enter to authorize!");
@@ -120,7 +125,7 @@ BOOLEAN chkpass()
 	winset(0, -1);
 	edmark(0);
 	edcopy(pass, 8);
-	if (stricmp(pass, emppass)) {
+	if (stricmp(pass, usrrec.ur_pass)) {
 		return retscan(1);
 	} else {
 		dlgmsg("%s%s%s", "\nc<< SECURITY BREACH >>\n\n", "cInvalid Password!\n",

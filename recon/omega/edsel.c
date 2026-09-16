@@ -25,7 +25,7 @@
  * and every soft-wrap marker (1) in the copy is turned into a run of spaces
  * out to the next 4-column stop, memmove_src2dest() opening each one by
  * duplicating the space it just wrote.  It returns whether the whole line
- * fitted.  Its callers -- idinfo.c's edcopy(empname, 8), imprint.c's
+ * fitted.  Its callers -- idinfo.c's edcopy(usrrec.ur_name, 8), imprint.c's
  * edcopy(line, 19), retscan.c's edcopy(pass, 8), tnkpane.c's edcopy(buf, 79)
  * -- all discard that flag.
  *

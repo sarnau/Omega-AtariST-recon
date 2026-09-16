@@ -448,6 +448,7 @@ PP(struct tnode **tpp;)
 					&& !(pflag && !(nineflag && ((myparent == INDR && !(fold1flag && (ltp->t_left->t_offset || ltp->t_left->t_ssp)))
 												 || (myparent == ADD && !(fold1flag && (ltp->t_left->t_offset || ltp->t_left->t_ssp)))))
 						 && !(leaofsflag && myparent == ASSIGN)
+						 && !(memofsflag && p->t_ssp == MEMOFS)
 						 && (ltp->t_left->t_sc == EXTERNAL
 							 || ltp->t_left->t_sc == STATIC))
 					&& !(Vflag && myparent != INDR

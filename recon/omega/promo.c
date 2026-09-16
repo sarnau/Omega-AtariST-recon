@@ -11,7 +11,7 @@
  * INTELLIGENCE" letterhead over resource "promo", fills in the name, the
  * title, the clearance level and "%d out of 10 victories", picks a one-word
  * performance rating out of a switch on the count, and at seven wins or more
- * bumps tnkclr by one, prints the new clearance, draws the second resource
+ * bumps usrrec.ur_clr by one, prints the new clearance, draws the second resource
  * frame -- the stamp -- plays a sixteen-entry fanfare and writes the .UID
  * file back.  Then, if prnask() said yes on the way in, the whole thing goes
  * out to the printer as FORM 112634-A, with the P R O M O T I O N / A P P R
@@ -33,7 +33,7 @@
  *                     reads no 8(a6).  prhead (0x2466e) is the *section*
  *                     heading and is already taken, so this is the title.
  *   wrtuid   0x1356a  the fileact() callback: one Fwrite of the 20 bytes at
- *                     tnkclr, true on a full-length write -- wrtsim's twin
+ *                     usrrec.ur_clr, true on a full-length write -- wrtsim's twin
  *                     for the user-identity record.  Also used at 0x1360c
  *                     and 0x1376c.
  *   uidfile  0x3af84  the path it writes: 0x135da builds it with strcpy()
@@ -66,6 +66,12 @@
  */
 #include "portab.h"
 
+typedef struct {
+	BYTE	ur_clr;			/* the clearance level, 1..10 */
+	BYTE	ur_name[9];		/* the employee name, "Fred" */
+	BYTE	ur_pass[10];		/* the password */
+} USRREC;			/* the 20 bytes on the user ID disk */
+
 EXTERN WORD prnask();			/* 0x23ce4 -- "OK to Print Evaluation?" */
 EXTERN VOID abtwait();			/* 0x1575a -- swallow a pending stroke */
 EXTERN WORD INVGet();			/* 0x2cdde -- read a tank's register */
@@ -75,7 +81,7 @@ EXTERN VOID Tdraw();			/* 0x17208 */
 EXTERN VOID setshow();			/* 0x29eca -- pick the drawn page */
 EXTERN VOID scrflip();			/* 0x29d6c */
 EXTERN VOID prntat();			/* 0x15ba8 -- printf at a logical position */
-EXTERN BYTE *gtclear();			/* 0x2cad0 -- clrtab[tnkclr] */
+EXTERN BYTE *gtclear();			/* 0x2cad0 -- clrtab[usrrec.ur_clr] */
 EXTERN VOID play_sound_effect();	/* 0x2f15e -- sndplay.c */
 EXTERN BOOLEAN fileact();		/* 0x2caec */
 EXTERN BOOLEAN wrtuid();		/* 0x1356a -- Fwrite the 20-byte record */
@@ -88,8 +94,7 @@ EXTERN VOID ctrline();			/* 0x241c2 -- printf one centred line */
 EXTERN VOID skip();			/* 0x24252 -- n + 1 blank lines */
 EXTERN WORD kbchk();			/* 0x15732 -- key or button waiting */
 
-EXTERN BYTE tnkclr;			/* 0x357ce, the clearance level */
-EXTERN BYTE empname[];			/* 0x357cf, "Fred" */
+EXTERN USRREC usrrec;			/* 0x357ce -- omega.c */
 EXTERN BYTE uidfile[];			/* 0x3af84, the .UID path */
 
 WORD promo()
@@ -106,7 +111,7 @@ WORD promo()
 	Tdraw(8000, 8000, 1, 0);
 	prntat(8026, 11970, -2, "ORGANIZATION OF");
 	prntat(8030, 11956, -2, "STRATEGIC INTELLIGENCE");
-	prntat(11999, 8012, -2, "Employee Name  : %s", empname);
+	prntat(11999, 8012, -2, "Employee Name  : %s", usrrec.ur_name);
 	prntat(12004, 8012, -2, "Employee Title : Cybertank Engineer");
 	prntat(12009, 8012, -2, "Clearance Level: %s", gtclear());
 	prntat(12015, 8012, -2, "Evaluation : %d out of 10 victories", wins);
@@ -136,7 +141,7 @@ WORD promo()
 	prntat(12020, 8012, -2, "Performance: %s", rating);
 	prntat(8085, 8100, -2, "-DIRECTOR-");
 	if (wins >= 7) {
-		tnkclr++;
+		usrrec.ur_clr++;
 		prntat(12026, 8012, -2, "New Clearance Level: %s", gtclear());
 		Tdraw(8000, 8000, 1, 1);
 	}
@@ -174,15 +179,15 @@ WORD promo()
 		skip(1);
 		prtline("%(_%)", 70);
 		skip(4);
-		prnt("%28 Employee Name:%6 %s", empname);
+		prnt("%28 Employee Name:%6 %s", usrrec.ur_name);
 		skip(1);
 		prnt("%27 Employee Title:%6 Cybertank Engineer");
 		skip(1);
 		if (wins >= 7)
-			tnkclr--;
+			usrrec.ur_clr--;
 		prnt("%26 Clearance Level:%6 %s", gtclear());
 		if (wins >= 7)
-			tnkclr++;
+			usrrec.ur_clr++;
 		skip(3);
 		prnt("%27 Evaluation : %d out of 10 victories", wins);
 		skip(1);

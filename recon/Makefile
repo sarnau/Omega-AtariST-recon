@@ -951,7 +951,7 @@ $(BUILD)/tkslmax.o: OPTX := -x -a
 $(BUILD)/tkslmax.o: ASFLAGS := -j -k -q -r $(AS_M)
 
 $(BUILD)/simset.o: S := -s
-$(BUILD)/simset.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W
+$(BUILD)/simset.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -@memofs
 $(BUILD)/simset.o: OPTR := -r
 $(BUILD)/simset.o: OPTX := -x -a
 $(BUILD)/simset.o: ASFLAGS := -j -k -q -r $(AS_M)
@@ -1693,9 +1693,16 @@ $(BUILD)/tdrawn.o: ASFLAGS := -j -k -q -r $(AS_M) -g
 # omega.c 0x2c536 (main), fileact.c 0x2caec (fileact, fileproc), invget.c
 # 0x2cdde (INVGet, INVSet), chksave.c 0x2c910.  fileact/invget conflict on
 # -1 and -P (proven boundary at 0x2cdde).  New c168 -@memvidx: -@memvadd's
-# kept add for a plain word subscript.  omega.c's data (clrtab, the user
-# record, the tile maps, drvnum) is defined after main in the original;
-# wip/omegad.c has that form.
+# kept add for a plain word subscript.  omega.c also defines the data after
+# main (clrtab, the user record usrrec, the tile maps, drvnum): its .data
+# matches 0x357a2..0x35900.
+#
+# -@memofs (c168, with a c068 mark on member offsets and an optimize -a fix
+# for `1+_sym'): -p still folds a static struct's member offset into its
+# address, so usrrec.ur_name is pea _usrrec+1.  Forced on everywhere it
+# breaks other modules' member accesses, so it is set per module, on the
+# eleven that push a member's address: simset promo mainscr prncovr dsgscr
+# edcmds dupgo iddisk imprint retscan idinfo.
 $(BUILD)/omega.o: CP := -T -L
 $(BUILD)/omega.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
 $(BUILD)/omega.o: ASFLAGS := -j -k -q -r $(AS_M) -d
@@ -1871,11 +1878,11 @@ $(BUILD)/btllist.o: CG := $(S) -p -v -i -b -k -y -z -h -C -B -E -F -G -H -S -O -
 # dsgscr.c 0x8c82: the Design Control Module screen and the Undo menu label.
 $(BUILD)/dsgscr.o:  CP := -Z
 $(BUILD)/dsgscr.o:  ASFLAGS := -j -k -q -r $(AS_M) -g -c
-$(BUILD)/dsgscr.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -M -Q
+$(BUILD)/dsgscr.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -M -Q -@memofs
 
 # edcmds.c 0x914e: the program editor's Edit and File commands.
 $(BUILD)/edcmds.o:  CP := -c
-$(BUILD)/edcmds.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -1 -K
+$(BUILD)/edcmds.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -1 -K -@memofs
 
 # dsnprnt.c 0x960e: the design's serial number, its printout, and the capsule
 # file's Open/Save/New/Print.  -@fold1 fixed (cenalloc left t_ssp as garbage,
@@ -1965,7 +1972,7 @@ $(BUILD)/dupmode.o: ASFLAGS := -j -k -q -r $(AS_M) -g -c
 $(BUILD)/dupmode.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -M -Q
 $(BUILD)/dupgo.o:   CP := -c -Z
 $(BUILD)/dupgo.o:   ASFLAGS := -j -q -r $(AS_M) -g
-$(BUILD)/dupgo.o:   CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -Q
+$(BUILD)/dupgo.o:   CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -Q -@memofs
 
 # dupscr.c 0xe21c: the Duplicator screen and the syntax editor's title helpers.
 # The same c168 set as mnudraw.o; no toolchain change.
@@ -2054,23 +2061,23 @@ $(BUILD)/logdlg.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -B -E -F -G -H -S -O -
 # iddisk.c 0x1329e: read the ID disk -- a UID file via the selector, or USER.UID
 # from drives A, B, C -- straight into the 20-byte user record.  Cancel returns 0.
 $(BUILD)/iddisk.o:  CP := -c
-$(BUILD)/iddisk.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -Q -M -W -1
+$(BUILD)/iddisk.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -Q -M -W -1 -@memofs
 
 # imprint.c 0x1356a: wrtuid and imprint.  From an ID disk it rewrites USER.UID; in
 # hard-drive mode the record goes to <name>.UID and PROTO.USR, the prototype user
 # directory, is copied into the new user's own directory.
-$(BUILD)/imprint.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -V
+$(BUILD)/imprint.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -V -@memofs
 
 # scanner.c 0x1378e and retscan.c 0x13cc2: the identification disk's retinal scanner
 # and password login.  The scan is theatre -- nothing is measured.  Their .data
 # runs contiguously in the image, scanner's then retscan's.
 $(BUILD)/scanner.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W
-$(BUILD)/retscan.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -1 -Q
+$(BUILD)/retscan.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -1 -Q -@memofs
 
 # idinfo.c 0x14092: the ID disk's "Enter Personal Info" screen -- name and password
 # into the 20-byte user record, then the retinal scan in record mode.
 $(BUILD)/idinfo.o:  CP := -c
-$(BUILD)/idinfo.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -1
+$(BUILD)/idinfo.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -1 -@memofs
 
 # login.c 0x14396 and fsinit.c 0x144a2: the login screen, and the list pane's
 # start-up, scrolling and line adding.  Verified as one range, registered as two:
@@ -2452,7 +2459,7 @@ $(BUILD)/sndfx.o:   CP := -j -Z
 $(BUILD)/sndfx.o:   CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -Q
 $(BUILD)/sndfx.o:   ASFLAGS := -j -k -q -r $(AS_M) -g -c -x
 
-$(BUILD)/prncovr.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -X
+$(BUILD)/prncovr.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -X -@memofs
 
 $(GRP24): S := -s
 $(GRP24): OPTR := -r
@@ -2764,7 +2771,7 @@ $(BUILD)/drwline.o: ASFLAGS := -j -k -q -r $(AS_M)
 # muls that canon.c's INT2L(X*Y) collapse otherwise drops; drwmove.c takes it
 # for the same reason.
 $(BUILD)/mainscr.o: CP := -c
-$(BUILD)/mainscr.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -X -n -@mulvh
+$(BUILD)/mainscr.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -X -n -@mulvh -@memofs
 
 $(BUILD)/rdsim2.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
 $(BUILD)/rdsim2.o:  ASFLAGS := -j -k -q -r $(AS_M)
@@ -2833,7 +2840,7 @@ $(GRP19): OPTX := -x -a
 $(GRP19): ASFLAGS := -j -k -q -r $(AS_M) -g
 
 $(BUILD)/promo.o:  CP := -c -T -L
-$(BUILD)/promo.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
+$(BUILD)/promo.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@memofs
 $(BUILD)/promo.o:  ASFLAGS := -j -k -q -r $(AS_M) -g -D
 
 # -@bopnrv is -@bopnr's addressable-left half alone: the full flag also

@@ -1223,6 +1223,26 @@ static VOID nextbra(NOTHING)
 }
 
 
+/* -a: does the operand in_buff[from..to) name a symbol or a label? */
+static int isreloc(P(long) from, P(long) to)
+PP(long from;)
+PP(long to;)
+{
+	register long j;
+	register int c;
+
+	c = (unsigned char) in_buff[from];
+	if (isalpha(c) || c == '_')
+		return 1;
+	for (j = from; j + 1 < to; j++)
+	{
+		c = (unsigned char) in_buff[j + 1];
+		if (in_buff[j] == '+' && (isalpha(c) || c == '_'))
+			return 1;
+	}
+	return 0;
+}
+
 static VOID mvi2pea(NOTHING)
 {
 	register long in_ind;
@@ -1262,10 +1282,12 @@ static VOID mvi2pea(NOTHING)
 				 * operand the loader relocates are pea and all 14 that
 				 * it does not are move.l #, with no crossover either
 				 * way.  A symbol starts with a letter or an underscore;
-				 * a constant starts with $, a digit or a minus.
+				 * a constant starts with $, a digit or a minus.  c168
+				 * writes a symbol with an offset as `1+_usrrec', so a
+				 * `+' before a symbol makes the operand relocatable too
+				 * (the -@memofs member addresses).
 				 */
-				(!aflag || isalpha((int)(unsigned char)in_buff[in_ind + 8])
-				 || in_buff[in_ind + 8] == '_'))
+				(!aflag || isreloc(in_ind + 8, i)))
 			{
 				ADDC('p');
 				ADDC('e');

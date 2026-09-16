@@ -22,6 +22,12 @@
  */
 #include "portab.h"
 
+typedef struct {
+	BYTE	ur_clr;			/* the clearance level, 1..10 */
+	BYTE	ur_name[9];		/* the employee name, "Fred" */
+	BYTE	ur_pass[10];		/* the password */
+} USRREC;			/* the 20 bytes on the user ID disk */
+
 EXTERN VOID DLItem();			/* 0xd890 */
 EXTERN BOOLEAN rdcopy();		/* 0xd9f6 */
 EXTERN BOOLEAN wrcopy();		/* 0xda22 */
@@ -50,7 +56,7 @@ EXTERN VOID strcpy();			/* 0x2fd3e */
 EXTERN VOID memset();			/* 0x308d4 */
 
 EXTERN BYTE *dupexts[];			/* 0x320e6 */
-EXTERN BYTE emppass[];			/* 0x357d8 */
+EXTERN USRREC usrrec;			/* 0x357ce -- omega.c */
 EXTERN WORD dupdest;			/* 0x36a8c */
 EXTERN BYTE duppath[];			/* 0x36a8e */
 EXTERN LONG dupnams;			/* 0x36ade */
@@ -116,7 +122,7 @@ VOID dupgo()
 				}
 				dupwait();
 				if (!dupcat) {
-					if (((BYTE *) mempool)[23] && !stricmp(mempool + 9 + 5 + 9, emppass)) {
+					if (((BYTE *) mempool)[23] && !stricmp(mempool + 9 + 5 + 9, usrrec.ur_pass)) {
 						error_illegal_cybertank();
 						continue;
 					}

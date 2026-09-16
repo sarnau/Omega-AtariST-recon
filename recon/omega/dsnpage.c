@@ -35,6 +35,12 @@
 #include "portab.h"
 
 typedef struct {
+	BYTE	ur_clr;			/* the clearance level, 1..10 */
+	BYTE	ur_name[9];		/* the employee name, "Fred" */
+	BYTE	ur_pass[10];		/* the password */
+} USRREC;			/* the 20 bytes on the user ID disk */
+
+typedef struct {
 	LONG	pt_title;			/* 0  "Tank Class", "Special Items" */
 	LONG	pt_abbr;			/* 4  the one-line caption */
 	BYTE	pt_cnt;				/* 8  live entries in pt_name and pt_cost */
@@ -45,7 +51,7 @@ typedef struct {
 
 EXTERN PART parts[];			/* 0x31340 */
 EXTERN WORD dsnlast;			/* 0x31530 */
-EXTERN BYTE tnkclr;			/* 0x357ce */
+EXTERN USRREC usrrec;			/* 0x357ce -- omega.c */
 EXTERN WORD crdleft;			/* 0x3677e */
 EXTERN BYTE cybpart[];			/* 0x38f6f */
 EXTERN BYTE cybspcl[];			/* 0x38f74 */
@@ -104,5 +110,5 @@ WORD	page;
 VOID
 crdline()
 {
-	prntat(8090, 8029, 16, tnkclr >= 10 ? "NO LIMIT" : "  %d    ", crdleft);
+	prntat(8090, 8029, 16, usrrec.ur_clr >= 10 ? "NO LIMIT" : "  %d    ", crdleft);
 }

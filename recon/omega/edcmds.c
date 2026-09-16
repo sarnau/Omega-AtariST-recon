@@ -29,6 +29,12 @@
  */
 #include "portab.h"
 
+typedef struct {
+	BYTE	ur_clr;			/* the clearance level, 1..10 */
+	BYTE	ur_name[9];		/* the employee name, "Fred" */
+	BYTE	ur_pass[10];		/* the password */
+} USRREC;			/* the 20 bytes on the user ID disk */
+
 EXTERN VOID undomnu();			/* 0x8f30 */
 EXTERN BOOLEAN rdsrc();		/* 0xff9e */
 EXTERN VOID delrgn();			/* 0x104fe */
@@ -60,7 +66,7 @@ EXTERN BYTE dsgpath[];			/* 0x312f0 */
 EXTERN BYTE undocmd;			/* 0x31508 */
 EXTERN BYTE redoflg;			/* 0x3677c */
 EXTERN BYTE redocmd;			/* 0x36780 */
-EXTERN BYTE emppass[];			/* 0x357d8 */
+EXTERN USRREC usrrec;			/* 0x357ce -- omega.c */
 EXTERN BYTE simname[];			/* 0x38eb2 */
 EXTERN BYTE cybname[];			/* 0x38f66 */
 EXTERN BYTE cybpart[];			/* 0x38f6f */
@@ -186,7 +192,7 @@ VOID ednew()
 	memset(cybname, 32, 0);
 	getname(simname, name);
 	strcpy(cybname, name);
-	strcpy(cybpass, emppass);
+	strcpy(cybpass, usrrec.ur_pass);
 	edsel(0);
 	edcursw(0);
 	edmark(0);
@@ -200,7 +206,7 @@ BOOLEAN edopen()
 	edsel(0);
 	if (fileact(2, simname, 0, rdcyb, (BYTE) -1))
 		edchg = 0;
-	if (cybpass[0] && !stricmp(cybpass, emppass)) {
+	if (cybpass[0] && !stricmp(cybpass, usrrec.ur_pass)) {
 		error_illegal_cybertank();
 		dsgpath[0] = 0;
 		simname[0] = 0;

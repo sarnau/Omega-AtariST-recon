@@ -4,13 +4,13 @@
  * directly before scanner.c's.
  *
  *   wrtuid  (0x1356a)  the fileproc/fileact write callback: one Fwrite of the
- *                      20-byte record at tnkclr, true on a full-length write.
+ *                      20-byte record at usrrec.ur_clr, true on a full-length write.
  *   imprint (0x13592)  "Imprinting in Progress!".  From an ID disk it rewrites
  *                      uidfile.  In hard-drive mode there is no ID disk: the
- *                      record goes to <empname>.UID in the selector's
+ *                      record goes to <usrrec.ur_name>.UID in the selector's
  *                      current directory, and every file of the prototype
  *                      user directory PROTO.USR is copied into the user's
- *                      own directory <empname> (a failed read reports both
+ *                      own directory <usrrec.ur_name> (a failed read reports both
  *                      paths through Error).
  *
  * COINED: edmkpos (0x1102c, a mark's position in the edit buffer),
@@ -36,6 +36,12 @@
  */
 #include "portab.h"
 
+typedef struct {
+	BYTE	ur_clr;			/* the clearance level, 1..10 */
+	BYTE	ur_name[9];		/* the employee name, "Fred" */
+	BYTE	ur_pass[10];		/* the password */
+} USRREC;			/* the 20 bytes on the user ID disk */
+
 EXTERN VOID edcopy();			/* 0x10852 */
 EXTERN BOOLEAN ednextl();		/* 0x10d1e */
 EXTERN WORD edmkpos();			/* 0x1102c */
@@ -57,8 +63,7 @@ EXTERN BYTE *strcpy();			/* 0x2fd3e */
 EXTERN BOOLEAN rdcopy();		/* 0xd9f6 */
 EXTERN BOOLEAN wrcopy();		/* 0xda22 */
 
-EXTERN BYTE tnkclr;			/* 0x357ce */
-EXTERN BYTE empname[];			/* 0x357cf */
+EXTERN USRREC usrrec;			/* 0x357ce -- omega.c */
 EXTERN BYTE simname[];			/* 0x38eb2 */
 EXTERN BYTE hdmode;			/* 0x390d0 */
 EXTERN BYTE uidfile[];			/* 0x3af84 */
@@ -66,7 +71,7 @@ EXTERN BYTE uidfile[];			/* 0x3af84 */
 BOOLEAN wrtuid(fh)
 WORD fh;
 {
-	return (Fwrite(fh, &tnkclr, 20) == 20);
+	return (Fwrite(fh, &usrrec, 20) == 20);
 }
 
 VOID imprint()
@@ -78,7 +83,7 @@ VOID imprint()
 	dlgmsg("%s%s", "\n\ncImprinting in Progress!\n", "cPlease Wait\n");
 	if (hdmode) {
 		seldrv(0);
-		fldpath(empname, simname);
+		fldpath(usrrec.ur_name, simname);
 		strcpy(uidfile, simname);
 		addext(uidfile, "UID", (BYTE) -1);
 		fileproc(2, uidfile, 4, wrtuid);
@@ -89,7 +94,7 @@ VOID imprint()
 		setdirs((BYTE) -1);
 		fldpath("a", from);
 		seldrv(0);
-		seldir(empname);
+		seldir(usrrec.ur_name);
 		while (edmkpos(1) > 0) {
 			getdir(from, from);
 			edcopy(line, 19);

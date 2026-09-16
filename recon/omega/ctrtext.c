@@ -13,7 +13,7 @@
  * The centring is in logical units, four per character: the text starts at
  * x + w / 2 - 2 * strlen(), the midpoint of the field less half the string's
  * width, and prntat() at 0x15ba8 draws it.  Its callers pass w = 60 for the
- * panel body, so simset.c's ctrtext(8019, 8008, 60, 16, empname) centres the
+ * panel body, so simset.c's ctrtext(8019, 8008, 60, 16, usrrec.ur_name) centres the
  * employee name over the 15 character columns from 8008 to 8068.
  *
  * -@bopvh: the subtraction has a call under its right operand, and the

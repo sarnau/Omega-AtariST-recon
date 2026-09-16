@@ -22,6 +22,12 @@
  */
 #include "portab.h"
 
+typedef struct {
+	BYTE	ur_clr;			/* the clearance level, 1..10 */
+	BYTE	ur_name[9];		/* the employee name, "Fred" */
+	BYTE	ur_pass[10];		/* the password */
+} USRREC;			/* the 20 bytes on the user ID disk */
+
 EXTERN VOID TLoad();			/* 0x164e2 */
 EXTERN VOID Tfree();			/* 0x167f4 */
 EXTERN VOID Tdraw();			/* 0x17208 */
@@ -54,7 +60,7 @@ EXTERN VOID dlgnul();			/* 0x22860 */
 EXTERN VOID dlgkey();			/* 0x25b5c */
 
 EXTERN BYTE numtank;			/* 0x38f90, entries in tkteams */
-EXTERN BYTE empname[];			/* 0x357cf, "Fred" */
+EXTERN USRREC usrrec;			/* 0x357ce -- omega.c */
 EXTERN WORD curfld;			/* 0x36fb6, 9..11 */
 EXTERN WORD othtop;			/* 0x36fb8, first Other Tanks row shown */
 EXTERN WORD curlist;			/* 0x390c6 */
@@ -93,7 +99,7 @@ WORD n;
 	       5, 8057, 8008, 20, 62, 34, simclik,
 	       8, tmlist, 40, 8062, 8072, 42, 7, 36, tkslmax(), 35, &othtop,
 	       34, simscrl, 0);
-	ctrtext(8019, 8008, 60, 16, empname);
+	ctrtext(8019, 8008, 60, 16, usrrec.ur_name);
 	ctrtext(8023, 8008, 60, 16, "%s", gtclear());
 	for (i = 9; i <= 11; i++)
 		simdraw(i);

@@ -28,7 +28,7 @@
  * THE CLEARANCE CHECK.  An evaluation is the employee's own graded test, so
  * the clearance byte the reader stowed at 0x36f34 (0x1f258, the fourth byte
  * of the file's trailer record) has to match the clearance the player is
- * sitting at, tnkclr.  If it does not, the copy protection's box at 0x2d05c
+ * sitting at, usrrec.ur_clr.  If it does not, the copy protection's box at 0x2d05c
  * comes up -- "Security Breach" / "Illegal Cybertank" / "Access Code" -- and
  * the load is abandoned.  A simulation is not graded and skips the test.
  *
@@ -83,6 +83,12 @@
  */
 #include "portab.h"
 
+typedef struct {
+	BYTE	ur_clr;			/* the clearance level, 1..10 */
+	BYTE	ur_name[9];		/* the employee name, "Fred" */
+	BYTE	ur_pass[10];		/* the password */
+} USRREC;			/* the 20 bytes on the user ID disk */
+
 EXTERN BOOLEAN selopen();		/* 0x15428 -- the Open file selector */
 EXTERN BOOLEAN fileact();		/* 0x2caec -- open, run, close, report */
 EXTERN BOOLEAN rdbatl();		/* 0x1f016 -- the saved-game reader */
@@ -98,7 +104,7 @@ EXTERN WORD prtkind;			/* 0x38f8e, which report is being printed */
 EXTERN BYTE numtank;			/* 0x38f90, entries in the roster */
 EXTERN BYTE tanknam[][9];		/* 0x38f94, the roster */
 EXTERN BYTE simname[];			/* 0x38eb2, the name the selector filled in */
-EXTERN BYTE tnkclr;			/* 0x357ce, the clearance level */
+EXTERN USRREC usrrec;			/* 0x357ce -- omega.c */
 EXTERN BYTE savclr;			/* 0x36f34, the clearance the file was saved at */
 EXTERN WORD tnkfnd;			/* 0x36f2a, the roster slot being loaded */
 
@@ -113,7 +119,7 @@ BYTE sim;
 	prtkind = sim ? 6 : 7;
 	if (!fileact(2, simname, 0, rdbatl, (BYTE) -1))
 		return (FALSE);
-	if (!sim && savclr != tnkclr) {
+	if (!sim && savclr != usrrec.ur_clr) {
 		error_illegal_cybertank();
 		return (FALSE);
 	}

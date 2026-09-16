@@ -74,7 +74,10 @@ PP(struct tnode *tp;)
 	if (!tp)
 		return;
 
-	oprintf("%X.%X", (unsigned short)tp->t_op, (unsigned short)tp->t_type);
+	if (tp->t_op == CINT && ((struct conode *) tp)->t_ssp == MEMOFS)
+		oprintf("%X.%X", (unsigned short)tp->t_op, (unsigned short)TYPELESS);
+	else
+		oprintf("%X.%X", (unsigned short)tp->t_op, (unsigned short)tp->t_type);
 
 	switch (tp->t_op)
 	{

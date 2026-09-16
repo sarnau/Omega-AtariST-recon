@@ -8,17 +8,19 @@
  * mainscr), and -L writes it after this file's five literals, as the image
  * has it: .data 0x35834..0x35890 matches byte for byte.
  *
- * Data order says clrtab (0x357a2), the 20-byte user record (tnkclr 0x357ce,
- * empname 0x357cf, emppass 0x357d8), the five tile maps (0x357e2..0x35832)
- * and drvnum (0x35832) are defined in THIS file, after main: their in-place
- * data precedes main's literals, and clrtab's eleven strings (0x35890..)
- * follow main's jump table.  omegad.c, the same file with those definitions,
- * reproduces .data 0x357a2..0x35900 exactly (350 bytes) -- but only with the
- * user record as one struct, since c068 pads every initialised object to
- * even.  They are left EXTERN here because the tree uses three names for it.
+ * DATA.  This file also defines, after main, clrtab (0x357a2), the 20-byte
+ * user record usrrec (0x357ce), the five tile maps (0x357e2..0x35832) and
+ * drvnum (0x35832).  Data order proves it: their in-place data precedes
+ * main's literals, and clrtab's eleven strings (0x35890..) follow main's
+ * jump table.  The file reproduces .data 0x357a2..0x35900 exactly (350
+ * bytes).  The user record must be one struct: c068 pads every initialised
+ * object to an even size, so three separate names (the tree's old tnkclr,
+ * empname and emppass) would not fit the 20 bytes.
  *
- * NAMES.  main is startup.c's.  COINED: alwmap 0x357e2 (the map main sets
- * for TLoad(0, "always", 0)).  fileio_read_disk_config 0x2cf84 is
+ * NAMES.  main is startup.c's; clrtab is gtclear.c's; tmapa and tmapb are
+ * btlscr.c's; credmap is credits.c's; splmap is splash.c's; drvnum is
+ * fileact.c's.  COINED: alwmap 0x357e2 (the map main sets for TLoad(0,
+ * "always", 0)), usrrec and USRREC.  fileio_read_disk_config 0x2cf84 is
  * dlgtone.c's; every other callee is its defining module's.
  *
  * FLAGS: c068 -s -T -L; c168 the group baseline; as68 -j -k -q -r -m -d.
@@ -71,8 +73,14 @@ EXTERN VOID systerm();			/* 0x15706 */
 EXTERN VOID Pterm();			/* 0x2f72c */
 
 EXTERN LONG mempool;			/* 0x390b2 */
-EXTERN BYTE alwmap[];			/* 0x357e2 */
-EXTERN BYTE tmapa[];			/* 0x357f2 */
+EXTERN BYTE alwmap[];			/* 0x357e2 -- defined below */
+EXTERN BYTE tmapa[];			/* 0x357f2 -- defined below */
+
+typedef struct {
+	BYTE	ur_clr;			/* the clearance level, 1..10 */
+	BYTE	ur_name[9];		/* the employee name, "Fred" */
+	BYTE	ur_pass[10];		/* the password */
+} USRREC;			/* the 20 bytes on the user ID disk */
 
 WORD main(argc, argv)
 WORD argc;
@@ -169,3 +177,24 @@ BYTE *argv[];
 	systerm();
 	Pterm(0);
 }
+
+BYTE *clrtab[] = {			/* 0x357a2 -- the clearance names */
+	"None",
+	"STANDARD",
+	"CONFIDENTIAL",
+	"SENSITIVE",
+	"RESTRICTED",
+	"CLASSIFIED",
+	"PRIVILEGED",
+	"SECRET",
+	"TOP SECRET",
+	"EYES ONLY",
+	"OMEGA"
+};
+USRREC usrrec = {10, "Fred"};		/* 0x357ce */
+BYTE alwmap[] = {0x00, 0x01, 0x11, 0x11, 0x01, 0x10, 0x11, 0x00, 0x00, 0x10, 0x11, 0x00, 0x10, 0x10, 0x11, 0x01};
+BYTE tmapa[] = {0x00, 0x01, 0x11, 0x11, 0x01, 0x10, 0x10, 0x10, 0x00, 0x10, 0x11, 0x00, 0x10, 0x10, 0x1e, 0x01};
+BYTE tmapb[] = {0x00, 0x01, 0x13, 0x15, 0x01, 0x12, 0x14, 0x16, 0x1b, 0x1c, 0x17, 0x1d, 0x18, 0x1a, 0x19, 0x01};
+BYTE credmap[] = {0x00, 0x01, 0x11, 0x00, 0x00, 0x01, 0x00, 0x11, 0x00, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x10};
+BYTE splmap[] = {0x00, 0x01, 0x11, 0x11, 0x01, 0x10, 0x10, 0x00, 0x11, 0x01, 0x01, 0x11, 0x10, 0x10, 0x11, 0x10};
+BYTE drvnum = 0;			/* 0x35832 -- the drive being tried */

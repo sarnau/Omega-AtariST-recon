@@ -442,6 +442,13 @@ short addtdtype PROTO((struct symbol *tddp, int type, int dp, short *ssp));
  */
 VOIDPTR talloc PROTO((int size));
 struct extnode *enalloc PROTO((struct symbol *sp));
+/*
+ * A struct member's offset constant.  tree.c turns its TYPELESS into INT for
+ * the arithmetic, but the node remembers where it came from, and outtree
+ * writes it with the type TYPELESS so c168 can tell a member offset from a
+ * written constant (-@memofs).  c168 reads it back as an INT.
+ */
+#define MEMOFS 0x4d4f
 struct conode *cnalloc PROTO((int type, int value));
 struct lconode *lcnalloc PROTO((int type, int32_t value));
 struct lconode *fpcnalloc PROTO((int type, int32_t value));

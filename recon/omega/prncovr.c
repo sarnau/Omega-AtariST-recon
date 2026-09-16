@@ -22,6 +22,12 @@
  */
 #include "portab.h"
 
+typedef struct {
+	BYTE	ur_clr;			/* the clearance level, 1..10 */
+	BYTE	ur_name[9];		/* the employee name, "Fred" */
+	BYTE	ur_pass[10];		/* the password */
+} USRREC;			/* the 20 bytes on the user ID disk */
+
 EXTERN VOID ctrline();			/* 0x241c2 */
 EXTERN VOID skip();			/* 0x24252 */
 EXTERN VOID endpage();			/* 0x23ef0 */
@@ -32,7 +38,7 @@ EXTERN BYTE *gtclear();			/* 0x2cad0 */
 EXTERN WORD prtkind;			/* 0x38f8e */
 EXTERN BYTE *prttitl;			/* 0x36fa8 */
 EXTERN BYTE simname[];			/* 0x38eb2 */
-EXTERN BYTE empname[];			/* 0x357cf */
+EXTERN USRREC usrrec;			/* 0x357ce -- omega.c */
 EXTERN BYTE fldname[];			/* 0x3902a */
 
 VOID prncovr()
@@ -74,24 +80,24 @@ VOID prncovr()
 		ctrline("> DEPARTMENT%15 CYBERTANK ENGINEERING <");
 		ctrline("> PROJECT CODE%( %)%s <", 34 - strlen(prttitl), prttitl);
 		ctrline("> CYBERTANK NAME%( %)%s <", 32 - strlen(name), name);
-		ctrline("> CYBERTANK DESIGNER%( %)%s <", 28 - strlen(empname), empname);
+		ctrline("> CYBERTANK DESIGNER%( %)%s <", 28 - strlen(usrrec.ur_name), usrrec.ur_name);
 		break;
 	case 2:
 		ctrline("> DEPARTMENT%15 CYBERTANK ENGINEERING <");
 		ctrline("> PROJECT CODE%( %)%s <", 34 - strlen(prttitl), prttitl);
 		ctrline("> CAPSULE NAME%( %)%s <", 34 - strlen(name), name);
-		ctrline("> CAPSULE DESIGNER%( %)%s <", 30 - strlen(empname), empname);
+		ctrline("> CAPSULE DESIGNER%( %)%s <", 30 - strlen(usrrec.ur_name), usrrec.ur_name);
 		break;
 	case 3:
 		ctrline("> DEPARTMENT%12 CARTOGRAPHIC ENGINEERING <");
 		ctrline("> BATTLEFIELD NAME%( %)%s <", 30 - strlen(name), name);
-		ctrline("> CARTOGRAPHER%( %)%s <", 34 - strlen(empname), empname);
+		ctrline("> CARTOGRAPHER%( %)%s <", 34 - strlen(usrrec.ur_name), usrrec.ur_name);
 		break;
 	case 4:
 		ctrline("> DEPARTMENT%19 CYBERTANK WARFARE <");
 		ctrline("> BATTLE CODE%6 %s <", prttitl);
 		ctrline("> SIMULATION NAME%( %)%s <", 31 - strlen(name), name);
-		ctrline("> SIMULATION DESIGNER%( %)%s <", 27 - strlen(empname), empname);
+		ctrline("> SIMULATION DESIGNER%( %)%s <", 27 - strlen(usrrec.ur_name), usrrec.ur_name);
 		ctrline("> SIMULATION BATTLEFIELD%( %)%s <", 24 - strlen(fldname), fldname);
 		break;
 	}

@@ -214,6 +214,7 @@ short suhardflag; /* -@suhard: a binop whose two operands each need a register i
 short asgvindflag; /* -@asgvind: a valued load through a pointer into a data register stays whole */
 short leaaregflag; /* -@leaareg: a static's address stored into an address register goes through a0 */
 short leaofsflag; /* -@leaofs: a static's address plus a constant, stored whole, is one lea */
+short memofsflag; /* -@memofs: -p still folds a static struct's member offset into its address */
 short leaindflag; /* -@leaind: a static's address stored through a pointer is built in d0 first */
 short asgxadrflag; /* -@asgxadr: -@asgext builds a computed address before the byte load */
 short asgbyteflag; /* -@asgbyte: a char stored into a char element is not widened at its load */
@@ -381,6 +382,7 @@ static struct namedflag {
 	{ "asgvind", &asgvindflag },
 	{ "leaareg", &leaaregflag },
 	{ "leaofs", &leaofsflag },
+	{ "memofs", &memofsflag },
 	{ "leaind", &leaindflag },
 	{ "idxcall", &idxcallflag },
 	{ "globptr", &globptrflag },
@@ -612,7 +614,17 @@ static struct tnode *readtree(NOTHING)						/* returns ptr to expression tree */
 		break;
 
 	case CINT:
-		tp = cnalloc(type, readshort());
+		/*
+		 * c068 writes a struct member's offset with the type TYPELESS
+		 * (parser.h, MEMOFS).  It is an INT like any other; the mark is
+		 * kept for -@memofs.
+		 */
+		if (type == TYPELESS)
+		{
+			tp = cnalloc(INT, readshort());
+			tp->t_ssp = MEMOFS;
+		} else
+			tp = cnalloc(type, readshort());
 		break;
 
 	case CLONG:

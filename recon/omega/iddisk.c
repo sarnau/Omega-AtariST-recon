@@ -9,7 +9,7 @@
  * either lets the player pick a UID file with the file selector -- always,
  * in hard-drive mode -- or tries drives A, B and C in turn for USER.UID,
  * skipping C when no second floppy exists.  It reads the 20-byte record
- * straight into tnkclr/empname/emppass.
+ * straight into usrrec.ur_clr/usrrec.ur_name/usrrec.ur_pass.
  *
  *   mode 2, a name already on the disk:  "Are you sure you want to erase
  *                                         '<name>'?"
@@ -25,7 +25,7 @@
  *
  * SOURCE FORMS PINNED BY A BYTE.  Fread is compared unsigned (bcc), hence
  * UWORD Fread().  The drive-C skip is a braced `{ continue; }'.  The name
- * tests are `empname[0] != 0L', for the ext.l / cmp.l.
+ * tests are `usrrec.ur_name[0] != 0L', for the ext.l / cmp.l.
  *
  * BYTE-IDENTICAL: 716 bytes of text, 0 masked and 0 strong mismatches, and
  * 256 bytes of data identical to the image.
@@ -34,6 +34,12 @@
  * one-byte locals.
  */
 #include "portab.h"
+
+typedef struct {
+	BYTE	ur_clr;			/* the clearance level, 1..10 */
+	BYTE	ur_name[9];		/* the employee name, "Fred" */
+	BYTE	ur_pass[10];		/* the password */
+} USRREC;			/* the 20 bytes on the user ID disk */
 
 EXTERN WORD dlgrun();			/* 0xd530 */
 EXTERN VOID dlgmsg();			/* 0x12ee6 */
@@ -52,8 +58,7 @@ EXTERN UWORD Fread();			/* 0x2f7c6 */
 EXTERN WORD Fclose();			/* 0x2f80a */
 EXTERN VOID strcpy();			/* 0x2fd3e */
 
-EXTERN BYTE tnkclr;			/* 0x357ce */
-EXTERN BYTE empname[];			/* 0x357cf */
+EXTERN USRREC usrrec;			/* 0x357ce -- omega.c */
 EXTERN WORD dlgres;			/* 0x36bec */
 EXTERN BYTE simname[];			/* 0x38eb2 */
 EXTERN BYTE hdmode;			/* 0x390d0 */
@@ -101,18 +106,18 @@ WORD mode;
 				seldrv(0);
 		}
 		if (ok) {
-			if (Fread(fd, &tnkclr, 20) < 20)
+			if (Fread(fd, &usrrec, 20) < 20)
 				ok = 0;
 			Fclose(fd);
 		}
-		if (mode == 2 && ok && empname[0] != 0L) {
-			dlgmsg("\ncAre you sure you want\ncto erase '%s'?", empname);
+		if (mode == 2 && ok && usrrec.ur_name[0] != 0L) {
+			dlgmsg("\ncAre you sure you want\ncto erase '%s'?", usrrec.ur_name);
 			btnbar(2);
 			dlgres = dlgrun(0L, 0L);
 			if (dlgres == 2)
 				ok = 0;
 		}
-		if (mode == 1 && ok && empname[0] == 0L) {
+		if (mode == 1 && ok && usrrec.ur_name[0] == 0L) {
 			btnbar(3);
 			dlgmsg(" Identification disk has\n  not been imprinted.\n Press New to imprint.\n\ncPress OK to continue.");
 			dlgres = dlgrun(0L, 0L);

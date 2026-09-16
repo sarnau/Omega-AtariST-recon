@@ -293,6 +293,8 @@ extern short suhardflag; /* -@suhard */
 extern short asgvindflag; /* -@asgvind */
 extern short leaaregflag; /* -@leaareg */
 extern short leaofsflag; /* -@leaofs */
+extern short memofsflag; /* -@memofs */
+#define MEMOFS 0x4d4f /* t_ssp of a member offset constant, from c068 */
 extern short leaindflag; /* -@leaind */
 extern short asgbyteflag; /* -@asgbyte */
 extern short idxcallflag; /* -@idxcall */

@@ -11,10 +11,16 @@
  */
 #include "portab.h"
 
-EXTERN BYTE tnkclr;
+typedef struct {
+	BYTE	ur_clr;			/* the clearance level, 1..10 */
+	BYTE	ur_name[9];		/* the employee name, "Fred" */
+	BYTE	ur_pass[10];		/* the password */
+} USRREC;			/* the 20 bytes on the user ID disk */
+
+EXTERN USRREC usrrec;			/* 0x357ce -- omega.c */
 EXTERN BYTE *clrtab[];
 
 BYTE *gtclear()
 {
-	return (clrtab[tnkclr]);
+	return (clrtab[usrrec.ur_clr]);
 }
