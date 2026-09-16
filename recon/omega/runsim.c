@@ -6,8 +6,8 @@
  * buttons) and returns nxtscr.  Its callers are the three forwarders at
  * 0x5132 (mode 3), 0x514a (mode 2) and 0x5162 (mode 1).
  *
- * NAMES.  COINED: runsim, txtindt, pgstep, simchar, simidle, rdscan.
- * batmenu 0x517a is batmenu.c's.  0xbb34 is varproc.c's varproc.  simmenu was avoided: simset.c already uses it for
+ * NAMES.  COINED: runsim, pgstep, simchar, simidle, rdscan.
+ * batmenu 0x517a is batmenu.c's, txtwrap 0x3806 txtpane.c's.  0xbb34 is varproc.c's varproc.  simmenu was avoided: simset.c already uses it for
  * 0x25a64.  Ghidra leads: Run_Simulation, Log_set_wrap_indent,
  * CSM_menu_handler, CTM_select_var_page, SIM_keyboard_handler,
  * SIM_dialog_idle, CTM_varpage_edit_callback, fileio_read_scantbl_dat.
@@ -22,7 +22,7 @@
 #include "portab.h"
 
 EXTERN VOID txtopen();			/* 0x3750 -- open the scrolling text pane */
-EXTERN VOID txtindt();			/* 0x3806 -- indent after a wrapped line */
+EXTERN VOID txtwrap();			/* 0x3806 -- indent after a wrapped line */
 EXTERN VOID batmenu();			/* 0x517a -- the screen's menu handler */
 EXTERN WORD pgstep();			/* 0x5636 -- Next/Prev variable page */
 EXTERN WORD simchar();			/* 0x56f0 -- the screen's key handler */
@@ -116,7 +116,7 @@ WORD scr, mode;
 			Tdraw(8000, 8000, 1, 1);
 			varlbls();
 			txtopen(8026, 12008, 16, 16, 1);
-			txtindt(2);
+			txtwrap(2);
 		} else {
 			Tdraw(8000, 8000, 2, 0);
 			pnltitl(8014, 12016, 12, "F");
