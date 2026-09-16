@@ -88,7 +88,7 @@ WORD item;
 	       DA_CALL, fsdisk, DA_MINW, FP_DRIVEW,
 	       DI_PROC, tmlist, DA_POS, sy, sx, DA_H, FP_BARLEN,
 	       DA_VAR, &fstop, DA_CALL, fsscrl,
-	       DI_AREA, ly, lx, rows * 4, 60, DA_CALL, catclik, DA_END);
+	       DI_AREA, ly, lx, rows * 4, FP_FILESW, DA_CALL, catclik, DA_END);
 	edsel(2);
 	winset(0, 2, ly, lx, fsrows, 14);
 	edblink(0);

@@ -17,6 +17,7 @@
 #define SR_PANEL	9	/* the button panel */
 #define SR_FIELDH	5	/* the search text's size */
 #define SR_FIELDW	50
+#define SR_TITLEH	6	/* the title's height */
 
 EXTERN VOID bartitl();			/* 0x0ec30 */
 EXTERN VOID brchsel();			/* 0x0ecfe */

@@ -165,8 +165,8 @@ WORD scr, mode;
 			       DI_BUTTON, AT_FAR(-6), AT_FAR(-32), "Prev",
 			       DA_IMG, IMG_SHORT, DA_COLOR, INK_LABEL,
 			       DA_CALL, pgstep, DA_KEY, ']',
-			       DI_AREA, AT(14), AT_MID(8), 76, 65, DS_ALT,
-			       DA_CALL, varproc, DA_END);
+			       DI_AREA, AT(14), AT_MID(8), RS_VARSH, RS_VARSW,
+			       DS_ALT, DA_CALL, varproc, DA_END);
 		nxtscr = 0;
 		while (!nxtscr) {
 			dlgrun(0L, simidle);

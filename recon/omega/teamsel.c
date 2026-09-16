@@ -68,11 +68,11 @@ WORD n;
 	       DS_ALT, DA_COLOR, INK_LABEL,
 	       DI_PROC, tmlist, DA_POS, AT(25), AT(148), DA_H, TS_BARLEN,
 	       DA_W, 1, DA_VAR, &lists[0].l_top, DA_CALL, tkscrol, DA_END);
-	dlgadd(DI_AREA, AT(20), AT(84), 36, 62, DA_CALL, lstclik,
-	       DI_AREA, AT(20), AT(12), 28, 62, DA_CALL, lstclik,
-	       DI_AREA, AT(65), AT(12), 28, 62, DA_CALL, lstclik,
-	       DI_AREA, AT(11), AT(12), 8, 60, DA_CALL, lstclik,
-	       DI_AREA, AT(56), AT(12), 8, 60, DA_CALL, lstclik,
+	dlgadd(DI_AREA, AT(20), AT(84), TS_POOLH, TS_LISTW, DA_CALL, lstclik,
+	       DI_AREA, AT(20), AT(12), TS_TEAMH, TS_LISTW, DA_CALL, lstclik,
+	       DI_AREA, AT(65), AT(12), TS_TEAMH, TS_LISTW, DA_CALL, lstclik,
+	       DI_AREA, AT(11), AT(12), TS_TITLEH, TS_TITLEW, DA_CALL, lstclik,
+	       DI_AREA, AT(56), AT(12), TS_TITLEH, TS_TITLEW, DA_CALL, lstclik,
 	       DI_PROC, dlgnul, DS_EXIT,
 	       DI_PROC, tnkinfo,
 	       DI_KEY, listkey, DA_END);

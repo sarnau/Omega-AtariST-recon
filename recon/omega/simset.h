@@ -19,6 +19,10 @@
 #define SS_TANKS	12	/* the other tanks' rows */
 #define SS_SCROLL	13	/* their scroll bar */
 #define SS_BARLEN	7	/* its length */
+#define SS_FIELDH	6	/* a field's size */
+#define SS_FIELDW	60
+#define SS_TANKSH	20	/* the other tanks' rows */
+#define SS_TANKSW	62
 
 #include "roster.h"
 

@@ -202,7 +202,7 @@ VOID srchdlg()
 	       DI_BUTTON, AT_FAR(-10), AT(20), "Do All", DS_EXIT,
 	       DA_IMG, IMG_SHORT, DA_COLOR, INK_LABEL, DS_HIDDEN, DA_END);
 	dlgadd(DI_AREA, AT_FAR(-27),
-	       align4(AT_MID(0) - (strlen(titlbuf) * 4 + 8) / 2), 6,
+	       align4(AT_MID(0) - (strlen(titlbuf) * 4 + 8) / 2), SR_TITLEH,
 	       strlen(titlbuf) * 4 + 8, DA_CALL, ttlclik, DS_ALT, DS_EXIT,
 	       DI_AREA, AT(13), AT(6), ED_TEXTH, ED_TEXTW, DS_EXIT, DA_END);
 }

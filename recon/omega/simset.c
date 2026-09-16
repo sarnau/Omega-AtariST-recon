@@ -111,10 +111,11 @@ WORD n;
 	       DA_COLOR, INK_LABEL,
 	       DI_BUTTON, AT(84), AT(92), 0L, DA_CALL, fldbutn, DS_ALT,
 	       DA_COLOR, INK_LABEL,
-	       DI_AREA, AT(31), AT(8), 6, 60, DA_CALL, setcat, DA_END);
-	dlgadd(DI_AREA, AT(48), AT(8), 6, 60, DA_CALL, setcat,
-	       DI_AREA, AT(81), AT(8), 6, 60, DA_CALL, setcat,
-	       DI_AREA, AT(57), AT(8), 20, 62, DA_CALL, simclik,
+	       DI_AREA, AT(31), AT(8), SS_FIELDH, SS_FIELDW, DA_CALL, setcat,
+	       DA_END);
+	dlgadd(DI_AREA, AT(48), AT(8), SS_FIELDH, SS_FIELDW, DA_CALL, setcat,
+	       DI_AREA, AT(81), AT(8), SS_FIELDH, SS_FIELDW, DA_CALL, setcat,
+	       DI_AREA, AT(57), AT(8), SS_TANKSH, SS_TANKSW, DA_CALL, simclik,
 	       DI_PROC, tmlist, DA_POS, AT(62), AT(72), DA_H, SS_BARLEN,
 	       DA_W, tkslmax(), DA_VAR, &othtop, DA_CALL, simscrl, DA_END);
 	ctrtext(AT(19), AT(8), 60, 16, usrrec.ur_name);

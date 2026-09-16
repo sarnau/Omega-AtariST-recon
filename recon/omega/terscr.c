@@ -172,8 +172,8 @@ WORD n;
 		       DA_W, temode == 0 ? TE_NTILEROW : TE_NBLOCK,
 		       DA_VAR, temode == 0 ? &tefsel : &tebsel,
 		       DA_CALL, ctlbump,
-		       DI_AREA, AT(13), AT(8), 72, 72, DA_CALL, teclik,
-		       DA_KEY, ' ',
+		       DI_AREA, AT(13), AT(8), TE_MAPH, TE_MAPW,
+		       DA_CALL, teclik, DA_KEY, ' ',
 		       DI_AREA, AT(50), AT(100), TE_PALTILESW, TE_PALTILESW,
 		       DA_CALL, teclik, DA_END);
 		drwfld(teshblk, 0);

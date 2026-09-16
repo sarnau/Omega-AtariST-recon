@@ -9,6 +9,8 @@
  */
 #define RS_NEXT		3	/* Next */
 #define RS_PREV		4	/* Prev */
+#define RS_VARSH	76	/* the variable page (varproc) */
+#define RS_VARSW	65
 
 EXTERN WORD runsim();			/* 0x04a62 */
 EXTERN BYTE gaugreg[];			/* 0x3104c -- the six gauges' registers */

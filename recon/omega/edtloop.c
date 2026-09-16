@@ -74,11 +74,12 @@ VOID oprdlg()
 	       DA_IMG, IMG_SHORT, DA_KEY, DK_RETURN, DA_COLOR, INK_LABEL,
 	       DA_END);
 	if (synkind() == 2)
-		dlgadd(DI_AREA, AT_FAR(-21), AT(24), 6, 44, DA_CALL, brchsel,
-		       DI_AREA, AT_FAR(-15), AT(28), 6, 44, DA_CALL, brchsel,
-		       DA_END);
+		dlgadd(DI_AREA, AT_FAR(-21), AT(24), OD_BRANCHH, OD_BRANCHW,
+		       DA_CALL, brchsel,
+		       DI_AREA, AT_FAR(-15), AT(28), OD_BRANCHH, OD_BRANCHW,
+		       DA_CALL, brchsel, DA_END);
 	dlgadd(DI_AREA, AT_FAR(-27),
-	       align4(AT_MID(0) - (strlen(titlbuf) * 4 + 8) / 2), 6,
+	       align4(AT_MID(0) - (strlen(titlbuf) * 4 + 8) / 2), OD_TITLEH,
 	       strlen(titlbuf) * 4 + 8, DA_CALL, butproc, DS_ALT, DS_EXIT,
 	       DI_AREA, AT(13), AT(6), ED_TEXTH, ED_TEXTW, DS_EXIT, DA_END);
 	nxtscr = 0;
@@ -128,8 +129,8 @@ VOID edtloop()
 		       DA_CALL, edvscrl,
 		       DI_PROC, edarea, DA_POS, AT(13), AT(8), DA_H, ED_TEXTH,
 		       DA_W, ED_TEXTW,
-		       DI_AREA, AT_FAR(-27), AT(0), 27, 160, DA_CALL, butproc,
-		       DS_ALT, DA_END);
+		       DI_AREA, AT_FAR(-27), AT(0), ED_PANELH, ED_PANELW,
+		       DA_CALL, butproc, DS_ALT, DA_END);
 		nxtscr = 0;
 		while (!nxtscr) {
 			if (dlgrun(0L, srcidle)) {

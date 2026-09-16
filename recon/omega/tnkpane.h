@@ -20,6 +20,7 @@
 #define FP_PATHW	16
 #define FP_DRIVEW	10
 #define FP_BARLEN	11
+#define FP_FILESW	60
 
 EXTERN VOID tnkpane();			/* 0x14cc4 -- the scrolling list pane */
 EXTERN WORD fsenter();			/* 0x14e22 */

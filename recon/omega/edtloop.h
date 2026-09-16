@@ -21,13 +21,19 @@
 
 /*
  * Their sizes: the program list's scroll bar, the editor's text area (the
- * operand dialog's panel covers the same) and the operand field.
+ * operand dialog's panel covers the same), the button panel, the operand
+ * field, a Branch-To area and the operand dialog's title.
  */
 #define ED_LISTLEN	43
 #define ED_TEXTH	57
 #define ED_TEXTW	138
 #define OD_FIELDH	5
+#define ED_PANELH	27
+#define ED_PANELW	160
 #define OD_FIELDW	50
+#define OD_BRANCHH	6
+#define OD_BRANCHW	44
+#define OD_TITLEH	6
 
 EXTERN VOID oprdlg();			/* 0x0f6e6 */
 EXTERN VOID edtloop();			/* 0x0fa16 -- the editor's dialog loop */

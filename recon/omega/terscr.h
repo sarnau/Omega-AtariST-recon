@@ -15,9 +15,9 @@
 #define TE_PALETTE	6	/* the palette (teclik) */
 
 /*
- * The scroll bars' lengths and ranges, and the palette's width: sixteen
- * terrain tiles in 24 rows, or one of 40 blocks.  tectmax[] is each range
- * less one.
+ * The scroll bars' lengths and ranges, the map's size, and the palette's
+ * width: sixteen terrain tiles in 24 rows, or one of 40 blocks.  tectmax[]
+ * is each range less one.
  */
 #define TE_MAPXLEN	56
 #define TE_MAPYLEN	58
@@ -25,6 +25,8 @@
 #define TE_NMAPPOS	62		/* map positions on either axis */
 #define TE_NTILEROW	24		/* terrain palette rows */
 #define TE_NBLOCK	40		/* blocks */
+#define TE_MAPH		72		/* the map */
+#define TE_MAPW		72
 #define TE_PALTILESW	44		/* the palette with terrain tiles */
 #define TE_PALBLOCKW	48		/* the palette with a block */
 
