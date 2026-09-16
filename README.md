@@ -96,8 +96,22 @@ The source replaces bare numbers with names wherever the meaning is established.
   - **Messages** to an item procedure: `DM_INIT`, `DM_DRAW`, `DM_HIT`, `DM_PRESS`, `DM_RUN` (call the item's callback), `DM_KEY`, `DM_END` and `DM_HOLD` (a held button repeats).
   - **Flags** in `di_flag`: `DF_DISABLED`, `DF_HIDDEN`, `DF_ON` (ticked, chosen or repeating), `DF_HILITE`, `DF_EXIT` (choosing it returns from `dlgrun()`), `DF_CLOSE` (and ends the dialog), `DF_ALT` (a per-type variant) and `DF_DRAWN`. The `DS_…` tags set a flag and the `DC_…` tags clear it.
   - **Fields**: `DA_POS`, `DA_H`, `DA_W`, `DA_TEXT`, `DA_IMG`, `DA_COLOR`, `DA_CALL`, `DA_VAR`, `DA_KEY`/`DA_KEY2`, `DA_CURSOR`, `DA_TYPE` and `DA_PROC`, and `DA_END` ends the list. An item type may read a field its own way. Tag 32 is a button's key (`DA_KEY`) but a list's position (`DA_VALUE`), and `DA_W` is an area's width, a list's range or a pop-up's choice.
+  - **Values** of those fields have names wherever the number is a code rather than a size or a position:
+    - **Tiles** (`DA_IMG`). A tile is `IMG(set, n)`, tile `n` of the tile library loaded as `set`; `IMG_SET()` and `IMG_NUM()` take it apart, and 0 means the item type's own tile. In `ALWAYS.TLB`, set 0: `IMG_BUTTON` (14) is the 128-pixel button, `IMG_SHORT` (42) the 64-pixel one every dialog asks for, and `IMG_RADIO` (16) and `IMG_CHECK` (21) the radio button and the check box. `dlgbox()` draws the tile plus a state: `IMG_ON` (on, or pressed), `IMG_DIM` (disabled) or `IMG_LIT` (highlighted, plus `IMG_ON` when on).
+    - **Colours** (`DA_COLOR`). A label colour is `INK(fg, bg)`, the foreground plus the background shifted by four, as `txtcolr()` takes it. `INK_LABEL` (colour 1 on 13) is every button's label, and `INK_LABELOFF` (2 on 13) its disabled colour, which a button keeps in `DA_H`. A label without a colour falls back to `TX_INVERSE`, or `INK_DIMMED` when disabled (`txtprnt.h` names `txtcolr()`'s codes `TX_NORMAL`, `TX_INVERSE`, `TX_GREY`).
+    - **Keys** (`DA_KEY`, `DA_KEY2`), as `keymatch()` reads them: a character matches that key in either case (`'y'`, `'['`, `' '`), `DK_RETURN` matches Return or Enter, `DK_ESC` Esc or the backquote, `DK_ANY` any key, `DK_F(n)` the function key Fn, and `DK_NONE` nothing.
 
-  - **Values** of those fields: a tile is `IMG(set, n)` (`IMG_SHORT`, the 64-pixel button of `ALWAYS.TLB`, `IMG_BUTTON`, `IMG_RADIO`, `IMG_CHECK`, with the state offsets `IMG_ON`, `IMG_DIM`, `IMG_LIT`), a colour is `INK(fg, bg)` (`INK_LABEL`, and `INK_LABELOFF` for a disabled button, which keeps it in `DA_H`), and a key is a character or `DK_RETURN`, `DK_ESC`, `DK_ANY` or `DK_F(n)`. Sizes and positions stay numbers.
+    Sizes (`DA_H`, `DA_W`) and positions (`DA_POS`) stay numbers. The Save-changes question (`savechg.c`):
+
+    ```c
+    dlgadd(DI_PROC, tnkinfo,
+           DI_BUTTON, 12008, 12020, "Cancel", DA_IMG, IMG_SHORT,
+           DA_COLOR, INK_LABEL, DS_CLOSE, DA_KEY, DK_ESC,
+           DI_BUTTON, 11988, 12020, "Yes", DA_IMG, IMG_SHORT,
+           DA_COLOR, INK_LABEL, DS_CLOSE, DA_KEY, 'y', DA_KEY2, DK_RETURN,
+           DI_BUTTON, 11998, 12020, "No", DA_IMG, IMG_SHORT,
+           DA_COLOR, INK_LABEL, DS_CLOSE, DA_KEY, 'n', DA_END);
+    ```
 
   Item numbers have names too, in the header of the module that builds the dialog, because other modules address its items: `tnkpane.h` (the file pane's items, `fsitem + FP_SCROLL`, …), `filesel.h`, `dupscr.h`, `simset.h`, `teamsel.h`, `chasscr.h`, `authscr.h`, `btlscr.h`, `posset.h`, `logdlg.h`, `edtloop.h`, `srchdlg.h`, `runsim.h`, `terscr.h`, `savechg.h`, `prnask.h` and `setbatl.h`. They cover `DLItem()`, `DLGet()` and `dlgeach()`, `dlgrun()`'s result and the callbacks that switch on their own item number. The simulation setup's `curlist` and `curfld` hold item numbers as well (`SS_FILES`, `SS_TANKS`, `SS_PRIMARY` … `SS_FIELD`).
 
