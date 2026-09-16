@@ -63,8 +63,6 @@ EXTERN BYTE dsgpath[];			/* 0x312f0 */
 EXTERN WORD nbattle;			/* 0x390dc */
 EXTERN BYTE selblk[];			/* 0x36bf8 */
 EXTERN BYTE fsdirs;			/* 0x36cd0 */
-EXTERN BYTE fsdrvs[];			/* 0x32a1c */
-EXTERN BYTE *drvnams[];			/* 0x329d8 */
 EXTERN WORD fstop;			/* 0x36bf0 */
 EXTERN BYTE *fsfilt;			/* 0x36ccc */
 EXTERN WORD fsrows;			/* 0x36cd2 */

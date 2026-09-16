@@ -36,6 +36,25 @@
  */
 #include "portab.h"
 
+typedef struct {
+	LONG	mi_text;
+	WORD	mi_val;
+	BYTE	mi_key;
+	BYTE	mi_flag;
+} MITEM;			/* a menu item, eight bytes (fsinit.c) */
+
+typedef struct {
+	LONG	mn_text;		/* 0  the title */
+	MITEM	*mn_item;		/* 4 */
+	WORD	mn_ypos;		/* 8 */
+	WORD	mn_xpos;		/* 10 */
+	BYTE	mn_nitem;		/* 12 */
+	BYTE	mn_flag;		/* 13 */
+	WORD	mn_ncol;		/* 14 */
+	WORD	mn_high;		/* 16 */
+	WORD	mn_pad;			/* 18 */
+} MENU;				/* a menu descriptor, twenty bytes (fsinit.c) */
+
 EXTERN VOID dlgadd();			/* 0xd1ea */
 EXTERN VOID DLItem();			/* 0xd890 */
 EXTERN VOID winset();			/* 0xfef6 */
@@ -58,9 +77,8 @@ EXTERN BOOLEAN stricmp();		/* 0x2f526 */
 EXTERN VOID addext();			/* 0x2fb44 */
 EXTERN VOID memmove_src2dest();		/* 0x30894 */
 
-EXTERN BYTE drvmenu[];			/* 0x32974 */
-EXTERN BYTE *fsmenu;			/* 0x32978 */
-EXTERN BYTE *drvnams[];			/* 0x329d8 */
+EXTERN MENU drvmenu;			/* 0x32974 -- fsinit.c */
+EXTERN MITEM drvnams[];			/* 0x329d8 -- fsinit.c */
 EXTERN BYTE dskmenu[];			/* 0x32a08 */
 EXTERN WORD fstop;			/* 0x36bf0 */
 EXTERN WORD fsitem;			/* 0x36bf2 */
@@ -87,9 +105,9 @@ WORD item;
 	fsy = ly;
 	fsx = lx;
 	fsitem = item;
-	fsmenu = drvnams;
+	drvmenu.mn_item = drvnams;
 	dlgadd(8, mnuproc, 35, dskmenu, 40, py, px, 34, fsclimb, 42, 16,
-	       8, mnuproc, 35, drvmenu, 40, dy, dx, 34, fsdisk, 42, 10,
+	       8, mnuproc, 35, &drvmenu, 40, dy, dx, 34, fsdisk, 42, 10,
 	       8, tmlist, 40, sy, sx, 42, 11, 35, &fstop, 34, fsscrl,
 	       5, ly, lx, rows * 4, 60, 34, catclik, 0);
 	edsel(2);

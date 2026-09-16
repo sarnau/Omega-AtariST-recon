@@ -107,8 +107,19 @@ PP(struct tnode *tp;)
 	outline();
 	if (exprok(tp))
 	{
+		short savep;
+
 		typeout = tp->t_type;
+		/*
+		 * An initialiser is one relocatable constant, so -p's refusal to
+		 * fold a static's address with a constant -- a code-shape rule --
+		 * does not apply: fsinit.c's dskitms is { selblk + 81, ... } and
+		 * its drive menu { drvtxt[1], ... }, single longs in the image.
+		 */
+		savep = pflag;
+		pflag = 0;
 		tp = canon(tp);
+		pflag = savep;
 		if (tp->t_op == ADDR)
 			tp = tp->t_left;
 		if (tp->t_op == CINT || tp->t_op == CLONG || tp->t_op == SYMBOL)

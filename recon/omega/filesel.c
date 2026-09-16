@@ -15,6 +15,25 @@
  */
 #include "portab.h"
 
+typedef struct {
+	LONG	mi_text;
+	WORD	mi_val;
+	BYTE	mi_key;
+	BYTE	mi_flag;
+} MITEM;			/* a menu item, eight bytes (fsinit.c) */
+
+typedef struct {
+	LONG	mn_text;		/* 0  the title */
+	MITEM	*mn_item;		/* 4 */
+	WORD	mn_ypos;		/* 8 */
+	WORD	mn_xpos;		/* 10 */
+	BYTE	mn_nitem;		/* 12 */
+	BYTE	mn_flag;		/* 13 */
+	WORD	mn_ncol;		/* 14 */
+	WORD	mn_high;		/* 16 */
+	WORD	mn_pad;			/* 18 */
+} MENU;				/* a menu descriptor, twenty bytes (fsinit.c) */
+
 EXTERN VOID scrcopy();			/* 0x29e16 -- shown page to the other */
 EXTERN VOID setshow();			/* 0x29eca -- pick the drawn page */
 EXTERN VOID Tdraw();			/* 0x17208 */
@@ -44,8 +63,8 @@ EXTERN VOID edsel();			/* 0x10ac2 */
 EXTERN VOID edmark();			/* 0x10fc6 */
 EXTERN VOID edfmt();			/* 0x11aba */
 
-EXTERN BYTE *fsmenu;			/* 0x32978 */
-EXTERN BYTE fsdrvs[];			/* 0x32a1c */
+EXTERN MENU drvmenu;			/* 0x32974 -- fsinit.c */
+EXTERN MITEM fsdrvs[];			/* 0x32a1c -- fsinit.c */
 
 BOOLEAN filesel(ext, name, mode)
 BYTE *ext;
@@ -61,7 +80,7 @@ BYTE mode;
 	dlgadd(8, tnkinfo, 7, fslist, 0);
 	tnkpane(11982, 11948, 11982, 12024, 11996, 12012, mode ? 11991 : 11990,
 		11952, mode ? 6 : 3, 2);
-	fsmenu = fsdrvs;
+	drvmenu.mn_item = fsdrvs;
 	DLItem(3, 42, 8);
 	dlgadd(1, 12006, 12028, mode ? (mode == 2 ? "Delete" : "Open") : "Save",
 	       37, 42, 38, 209, 32, 64, 34, fsbutn,
