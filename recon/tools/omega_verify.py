@@ -250,6 +250,9 @@ def main(prg, *objs):
             bad.append(f"{name}: not a DRI object")
             continue
         size = len(words) * 2
+        if not words:                   # bss only (commons.s): nothing to find
+            rows.append(f"  {name:<12} {size:>6}  no text (bss only)")
+            continue
         at = locate(hay, words, mask)
         if len(at) > 1 and PINNED.get(name, -1) // 2 in at:
             at = [PINNED[name] // 2]

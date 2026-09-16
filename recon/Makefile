@@ -190,7 +190,7 @@ OMEGA_OBJS = $(BUILD)/crunts1.o $(BUILD)/cmd2.o $(OMEGA_CObj) \
              $(GRP8) $(GRP9) $(GRP10) $(GRP11) $(GRP12) $(GRP13) $(GRP14) $(GRP15) $(GRP16) $(GRP17) $(GRP18) $(GRP19) $(GRP20) $(GRP21) $(GRP22) $(GRP23) $(GRP24) $(GRP25) $(GRP26) \
              $(BUILD)/ldiv.o $(BUILD)/lrem.o $(BUILD)/switch.o $(BUILD)/sldiv.o \
              $(BUILD)/lmul.o $(BUILD)/ulmul.o $(BUILD)/copyprot.o \
-             $(BUILD)/sndplay2.o
+             $(BUILD)/sndplay2.o $(BUILD)/commons.o
 
 $(OMEGA_CObj): CG :=
 $(OMEGA_CObj): ASFLAGS :=
@@ -2900,6 +2900,13 @@ $(BUILD)/ldiv.o: $(OSRC)/ldiv.s | toolchain
 	@mkdir -p $(BUILD)
 	@$(CC) $< $(BUILD)
 $(BUILD)/lrem.o: $(OSRC)/lrem.s | toolchain
+	@mkdir -p $(BUILD)
+	@$(CC) $< $(BUILD)
+
+# commons.s: OMEGA.PRG's commons, 0x38eb2..0x3aff0, laid out explicitly and
+# linked after every other module.  bss only, no text.
+$(BUILD)/commons.o: ASFLAGS :=
+$(BUILD)/commons.o: $(OSRC)/commons.s | toolchain
 	@mkdir -p $(BUILD)
 	@$(CC) $< $(BUILD)
 

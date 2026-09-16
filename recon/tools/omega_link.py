@@ -50,6 +50,9 @@ def main(argv):
     rows = [l.split() for l in open(build / "ranges.txt") if l.strip()]
     rng = {r[0]: r[2] for r in rows}
     objs = [r[0] + ".o" for r in sorted(rows, key=lambda r: int(r[2], 16))]
+    # bss-only modules have no text to place; commons.s is linked last.
+    if (build / "commons.o").exists():
+        objs.append("commons.o")
 
     work = pathlib.Path(tempfile.mkdtemp(prefix="omlink-"))
     for o in objs:

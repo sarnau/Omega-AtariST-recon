@@ -100,7 +100,7 @@ EXTERN BYTE *synptr;			/* 0x392a2, current run of syntax bytes */
 EXTERN BYTE *synend;			/* 0x36f24, one past the syntax table */
 EXTERN BYTE *cmdtab[];			/* 0x35a3c, the 172 command words */
 
-BYTE butbuf[20];			/* 0x3afd8, the label ButGetWd returns */
+EXTERN BYTE butbuf[];			/* 0x3afd8, the label ButGetWd returns -- commons.s */
 
 BYTE *ButGetWd(off)
 WORD off;

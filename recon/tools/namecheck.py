@@ -98,12 +98,22 @@ def main(root, ranges=None):
     for p in sorted(pathlib.Path(root).glob('*.s')):
         src = p.read_text()
         lab = set(LABL.findall(src))
+        # A label in a data or bss section names a variable, not code.
+        sect, varlab = 'text', set()
+        for line in src.splitlines():
+            m = re.match(r'\s*\.?(text|data|bss)\b', line)
+            if m:
+                sect = m.group(1)
+            m = LABL.match(line)
+            if m and sect != 'text':
+                varlab.add(m.group(1))
         for n in set(GLOB.findall(src)) | lab:
             # A .globl carrying a label in this file defines it; a .globl
             # without one is an outward reference and says nothing about
             # what the symbol is, so it gets no kind and only takes part
             # in the truncation check.
-            seen[("_" + n)[:8]].add((n, 'fun' if n in lab else None, p.name))
+            kind = ('var' if n in varlab else 'fun') if n in lab else None
+            seen[("_" + n)[:8]].add((n, kind, p.name))
 
     # A bare .globl carries no kind, so the entries are not orderable as
     # raw tuples: both reports below compare (name, kind, file) and reach
