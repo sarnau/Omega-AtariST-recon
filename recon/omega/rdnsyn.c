@@ -1,6 +1,6 @@
 #include "portab.h"
+#include "osbind.h"
 
-EXTERN WORD Fread();			/* 0x2f7c6 */
 EXTERN BYTE *nsyndat;			/* 0x39146 */
 
 BOOLEAN rdnsyn(fhandle)

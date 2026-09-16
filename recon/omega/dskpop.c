@@ -32,8 +32,8 @@
  * ctasg19 row below it in fc_rel.
  */
 #include "portab.h"
+#include "string.h"
 
-EXTERN VOID memmove_src2dest();			/* 0x30894 */
 EXTERN VOID getdir();			/* 0x2eee0 */
 
 typedef struct {

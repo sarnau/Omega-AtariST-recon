@@ -50,9 +50,9 @@
  * not pushed, so it never reaches the argument rule.
  */
 #include "portab.h"
+#include "stdio.h"
 #include "menu.h"
 
-EXTERN VOID sprintf();			/* 0x300e4 */
 EXTERN VOID mourest();			/* 0x2b16c -- lift the cursor, as scrdiss does */
 EXTERN VOID moudraw();			/* 0x2b886 -- put it back */
 EXTERN VOID mnuline();			/* 0x23474 -- draw one menu line */

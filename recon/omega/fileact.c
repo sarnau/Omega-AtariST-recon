@@ -25,13 +25,10 @@
  * -@ccbconst -P; as68 -j -k -q -r -m -c.
  */
 #include "portab.h"
+#include "osbind.h"
+#include "string.h"
 
-EXTERN WORD Fcreate();			/* 0x2f786 */
-EXTERN WORD Fopen();			/* 0x2f744 */
-EXTERN WORD Fclose();			/* 0x2f80a */
-EXTERN WORD Fdelete();			/* 0x2f822 */
 EXTERN VOID scrcopy();			/* 0x29e16 */
-EXTERN VOID strcpy();			/* 0x2fd3e */
 EXTERN VOID getfilename();		/* 0x2efa6 */
 EXTERN VOID setshow();			/* 0x29eca */
 EXTERN VOID msgbox();			/* 0x23abc */

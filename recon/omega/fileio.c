@@ -9,12 +9,10 @@
  * the linker kept because they share the module.
  */
 #include "portab.h"
+#include "osbind.h"
+#include "string.h"
 
 EXTERN LONG trap();			/* 0x00044 -- crunts1.s: GEMDOS, trap #1 */
-EXTERN WORD Fopen();			/* 0x2f744 */
-EXTERN VOID strcpy();			/* 0x2fd3e */
-EXTERN VOID strcat();			/* 0x2fcc8 */
-EXTERN WORD strlen();			/* 0x2fd64 */
 
 /*
  * Which separator this TOS answers with, 0x36386.  fsdrive.c and fsvalid.c

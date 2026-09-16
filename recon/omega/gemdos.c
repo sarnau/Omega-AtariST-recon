@@ -8,12 +8,11 @@
  * name COMMAND.PRG's symbol table gives it (crunts1.s).
  */
 #include "portab.h"
+#include "string.h"
 
 EXTERN LONG trap();			/* 0x00044 -- crunts1.s: GEMDOS, trap #1 */
 EXTERN LONG _endgbl;			/* 0x30b98 -- end of BSS, set by crunts1.s */
 EXTERN BYTE *_allocTop;			/* 0x36380 -- startup.c's: bump pointer for alloc() below */
-EXTERN VOID strcpy();			/* 0x2fd3e */
-EXTERN VOID strupper();			/* 0x2f4f0 */
 
 VOID Pterm(retcode)
 UWORD retcode;

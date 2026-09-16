@@ -41,6 +41,8 @@
  * under unchanged.
  */
 #include "portab.h"
+#include "stdio.h"
+#include "string.h"
 
 EXTERN VOID DLItem();			/* 0xd890 */
 EXTERN WORD edempty();			/* 0x1082c */
@@ -53,9 +55,6 @@ EXTERN VOID paneswp();			/* 0x12c7a */
 EXTERN VOID prntat();			/* 0x15ba8 */
 EXTERN VOID ctrtext();			/* 0x23a5e */
 EXTERN VOID fillrec();			/* 0x29626 */
-EXTERN WORD strlen();			/* 0x2fd64 */
-EXTERN BYTE *strchr();			/* 0x2fd8a */
-EXTERN VOID sprintf();			/* 0x300e4 */
 EXTERN WORD edpane;			/* 0x36bea */
 EXTERN VOID dlgeach();			/* 0xd906 -- send a message to items first..last */
 EXTERN VOID setshow();			/* 0x29eca */

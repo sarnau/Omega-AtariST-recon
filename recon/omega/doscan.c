@@ -35,6 +35,7 @@
  * ext.w into this file's `while ((BYTE) -1)'.
  */
 #include "portab.h"
+#include "stdlib.h"
 #include "tnkrec.h"
 
 EXTERN WORD opval();			/* 0x18392 -- one p-code operand */
@@ -44,8 +45,6 @@ EXTERN BOOLEAN cansee();		/* 0x18b90 -- line of sight */
 EXTERN WORD tnkhere();			/* 0x18c3a -- the tank on a square */
 EXTERN VOID tnkrot();			/* 0x20f16 -- animate the turret round */
 EXTERN VOID drwstep();			/* 0x21110 -- the step animation */
-EXTERN WORD abs();			/* 0x3080a */
-EXTERN WORD max();			/* 0x30824 */
 
 EXTERN BYTE terrtyp[];			/* 0x32f1e -- terrain code to class */
 EXTERN struct tnkrec *curtnk;		/* 0x36eea -- the tank being run */

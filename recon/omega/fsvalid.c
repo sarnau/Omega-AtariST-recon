@@ -17,16 +17,12 @@
  * constant condition away.
  */
 #include "portab.h"
+#include "ctype.h"
+#include "string.h"
 
 #define E_FILENOTFOUND	(-18)
 
-EXTERN VOID strcpy();			/* 0x2fd3e */
-EXTERN VOID strcat();			/* 0x2fcc8 */
-EXTERN BYTE *strchr();			/* 0x2fd8a */
-EXTERN WORD toupper();			/* 0x2f494 */
 EXTERN LONG trap();			/* 0x00044 -- crunts1.s: GEMDOS, trap #1 */
-EXTERN WORD strlen();			/* 0x2fd64 */
-EXTERN VOID memmove_src2dest();			/* 0x30894 */
 EXTERN BYTE fs_sep;			/* 0x36386 */
 
 /*

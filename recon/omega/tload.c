@@ -26,6 +26,7 @@
  * destination address in the register holding the value.
  */
 #include "portab.h"
+#include "string.h"
 
 typedef struct {
 	LONG tl_magic;			/* 'TLBR' */
@@ -39,8 +40,6 @@ EXTERN VOID Tconvgrp();			/* 0x1600a */
 EXTERN BYTE Tlbread();			/* 0x1628e -- tlbread.c */
 EXTERN VOID fileproc();			/* 0x2cc86 */
 EXTERN VOID addext();			/* 0x2fb44 */
-EXTERN VOID strcpy();			/* 0x2fd3e */
-EXTERN VOID memmove_src2dest();		/* 0x30894 */
 
 EXTERN WORD tcurgrp;			/* 0x36ee0 */
 EXTERN TLBHDR tlbhdr[];			/* 0x390e4 */

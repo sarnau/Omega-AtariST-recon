@@ -9,8 +9,8 @@
  * pointer selects one of the two built-in shapes by screen resolution.
  */
 #include "portab.h"
+#include "string.h"
 
-EXTERN VOID memmove_src2dest();			/* 0x30894 */
 EXTERN VOID mourest();			/* 0x2b16c */
 EXTERN VOID moudraw();			/* 0x2b886 */
 

@@ -27,11 +27,10 @@
  * identical on the same set, which is what settles the flag.
  */
 #include "portab.h"
+#include "ctype.h"
+#include "string.h"
 
-EXTERN VOID memmove_src2dest();			/* 0x30894 */
-EXTERN VOID strcpy();			/* 0x2fd3e */
 EXTERN VOID fs_internal_replace_filename();			/* 0x2e638 */
-EXTERN WORD toupper();			/* 0x2f494 */
 
 /*
  * The dialog's disk block, as dskdrv.c has it.

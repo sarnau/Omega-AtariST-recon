@@ -41,10 +41,10 @@
  * this file and trender.c do not share a command line.
  */
 #include "portab.h"
+#include "string.h"
 
 EXTERN VOID Tdrawp();			/* 0x17144 -- tdraw.c */
 EXTERN VOID Trender();			/* 0x16b72 */
-EXTERN VOID memmove_src2dest();		/* 0x30894 */
 
 typedef struct {
 	UWORD	th_rows : 16;		/* height, in pixels -- see above */

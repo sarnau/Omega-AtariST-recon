@@ -24,9 +24,8 @@
  *      gating optimize's samebra pass on -x.
  */
 #include "portab.h"
+#include "ctype.h"
 
-EXTERN WORD isdigit();			/* 0x2f408 */
-EXTERN WORD tolower();			/* 0x2f46e */
 
 VOID putnum();
 VOID putlnum();

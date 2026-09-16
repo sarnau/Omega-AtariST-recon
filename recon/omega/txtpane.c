@@ -33,17 +33,15 @@
  *   -K  cmpi.w #320,d0 after strlen
  */
 #include "portab.h"
+#include "osbind.h"
+#include "stdio.h"
+#include "stdlib.h"
+#include "string.h"
 
 EXTERN VOID cpyswap();			/* 0x2cee4 -- copy or exchange two blocks */
 EXTERN BYTE scrback();			/* 0x29f0c */
 EXTERN VOID setshow();			/* 0x29eca -- pick the drawn page */
 EXTERN VOID fillrec();			/* 0x29626 -- fill a rectangle */
-EXTERN WORD Fcreate();			/* 0x2f786 */
-EXTERN WORD Fwrite();			/* 0x2f7e8 */
-EXTERN WORD Fclose();			/* 0x2f80a */
-EXTERN WORD strlen();			/* 0x2fd64 */
-EXTERN VOID sprintf();			/* 0x300e4 */
-EXTERN WORD min();			/* 0x30840 */
 EXTERN VOID Error();			/* 0x15be4 */
 EXTERN VOID kbwait();			/* 0x15792 -- drain, wait for a stroke, drain */
 EXTERN VOID btx_text();			/* 0x2dd10 -- copy BTX text (group, id) out */

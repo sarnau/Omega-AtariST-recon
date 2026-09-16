@@ -41,6 +41,7 @@
  * as68 -x.  NOT -@right: `c < md->mn_wide << 2' keeps c first.
  */
 #include "portab.h"
+#include "stdio.h"
 #include "menu.h"
 
 EXTERN WORD dlgproc();			/* 0xc124 -- the default item procedure */
@@ -53,7 +54,6 @@ EXTERN VOID mnuline();			/* 0x23474 -- draw one menu line */
 EXTERN VOID scrflip();			/* 0x29d6c */
 EXTERN VOID scrcopy();			/* 0x29e16 */
 EXTERN VOID unscale();			/* 0x2c002 -- pixels to logical units */
-EXTERN VOID sprintf();			/* 0x300e4 */
 
 struct dlgitem {
 	LONG	di_proc;		/* +0 */

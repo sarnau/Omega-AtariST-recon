@@ -21,6 +21,7 @@
  * `default: ;' and the braced `{ break; }' are what the bytes need.
  */
 #include "portab.h"
+#include "string.h"
 
 EXTERN WORD runsim();			/* 0x4a62 */
 EXTERN VOID setbatl();			/* 0x5bba */
@@ -39,7 +40,6 @@ EXTERN WORD mnuqry();			/* 0x227ae */
 EXTERN WORD mnusel();			/* 0x2293a */
 EXTERN VOID dokey();			/* 0x23832 */
 EXTERN BOOLEAN fileact();		/* 0x2caec */
-EXTERN VOID strcpy();			/* 0x2fd3e */
 
 EXTERN BYTE simname[];			/* 0x38eb2 */
 EXTERN BYTE simrun;			/* 0x38f18 */

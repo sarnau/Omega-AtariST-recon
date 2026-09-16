@@ -14,8 +14,8 @@
  * a bare move.b, which is what separates this object from cyberr.c below it.
  */
 #include "portab.h"
+#include "osbind.h"
 
-EXTERN WORD Fread();			/* 0x2f7c6 */
 EXTERN LONG timrd();			/* 0x2b094 */
 EXTERN VOID sndfrq();			/* 0x2aece */
 EXTERN VOID abtwait();			/* 0x1575a */

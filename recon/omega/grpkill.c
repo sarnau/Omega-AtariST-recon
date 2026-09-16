@@ -32,11 +32,9 @@
  * Flags: baseline plus c168 -9 -@bopidxl -@asgltoi -@idxstore -K -P.
  */
 #include "portab.h"
+#include "string.h"
 
 EXTERN WORD rand();			/* 0x15972 */
-EXTERN BYTE *strcpy();			/* 0x2fd3e */
-EXTERN VOID memmove_src2dest();		/* 0x30894 */
-EXTERN WORD memchr();			/* 0x308fe -- memchr(s, n, c), an index */
 
 EXTERN BYTE grpname[][14];		/* 0x364e4 */
 EXTERN BYTE grplru[];			/* 0x36688 */

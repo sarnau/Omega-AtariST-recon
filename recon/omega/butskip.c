@@ -34,9 +34,8 @@
  * harmless, since only ' ' is counted.
  */
 #include "portab.h"
+#include "string.h"
 
-EXTERN VOID strcpy();			/* 0x2fd3e */
-EXTERN WORD strlen();			/* 0x2fd64 */
 
 WORD butskip(s)
 BYTE *s;

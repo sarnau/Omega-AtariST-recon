@@ -13,8 +13,8 @@
  * c168's -b turns into a byte immediate.  Plain -1 gives a word move.
  */
 #include "portab.h"
+#include "ctype.h"
 
-EXTERN WORD tolower();			/* 0x2f46e */
 
 BOOLEAN stricmp(s1, s2)
 BYTE *s1;

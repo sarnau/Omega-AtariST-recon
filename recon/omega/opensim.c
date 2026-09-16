@@ -59,12 +59,12 @@
  *       bytes instead of 130.
  */
 #include "portab.h"
+#include "string.h"
 
 EXTERN BOOLEAN selopen();		/* 0x15428 -- the Open file selector */
 EXTERN BOOLEAN fileact();		/* 0x2caec */
 EXTERN BOOLEAN rdsim2();		/* 0x1e130 -- fileact's read callback */
 EXTERN BOOLEAN simstrt();		/* 0x1e692 -- provisional name, see above */
-EXTERN VOID strcpy();			/* 0x2fd3e */
 
 EXTERN WORD prtkind;			/* 0x38f8e, which report is being printed */
 EXTERN BYTE simname[];			/* 0x38eb2, the name the selector filled in */

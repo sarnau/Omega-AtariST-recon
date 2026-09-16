@@ -91,10 +91,9 @@
  * objects build byte-identical with the widened gate.
  */
 #include "portab.h"
+#include "string.h"
 
 EXTERN VOID ButCatWord();		/* 0x1cfc0 -- one token onto the label */
-EXTERN VOID strcat();			/* 0x2fcc8 */
-EXTERN VOID strcpy();			/* 0x2fd3e */
 
 EXTERN BYTE *synptr;			/* 0x392a2, current run of syntax bytes */
 EXTERN BYTE *synend;			/* 0x36f24, one past the syntax table */

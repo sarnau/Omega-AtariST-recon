@@ -8,8 +8,8 @@
  * span routines test against.  Neither is reachable in the shipped game.
  */
 #include "portab.h"
+#include "string.h"
 
-EXTERN WORD memchr();			/* 0x308fe */
 
 BYTE *strchr(s, c)
 BYTE *s;

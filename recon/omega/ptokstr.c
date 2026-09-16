@@ -37,9 +37,9 @@
  * -U landed with pstep.c, whose agent found the same three chains independently.
  */
 #include "portab.h"
+#include "stdio.h"
+#include "string.h"
 
-EXTERN WORD sprintf();			/* 0x300e4 */
-EXTERN WORD memchr();			/* 0x308fe -- (p, n, c): an index */
 EXTERN WORD pisvlab();			/* 0x2d21a */
 EXTERN WORD plabeladd();		/* 0x2d0b2 */
 EXTERN VOID preserr();			/* 0x00722 */

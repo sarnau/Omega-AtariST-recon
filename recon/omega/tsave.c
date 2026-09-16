@@ -53,6 +53,8 @@
  * which is weak evidence either way.
  */
 #include "portab.h"
+#include "osbind.h"
+#include "string.h"
 
 typedef struct {
 	LONG	tl_magic;			/* "TLBR" */
@@ -65,9 +67,7 @@ EXTERN VOID grpfree();			/* 0x04450 */
 EXTERN VOID grpdrop();			/* 0x04468 */
 EXTERN VOID Error();			/* 0x15be4 */
 EXTERN VOID fileproc();			/* 0x2cc86 */
-EXTERN WORD Fwrite();			/* 0x2f7e8 */
 EXTERN VOID addext();			/* 0x2fb44 */
-EXTERN VOID strcpy();			/* 0x2fd3e */
 
 EXTERN WORD tsavgrp;			/* 0x36ee2 -- the group TSave hands to Twrite */
 EXTERN TLBHDR tlbhdr[];			/* 0x390e4 */

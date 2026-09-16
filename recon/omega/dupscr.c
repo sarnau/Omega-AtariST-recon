@@ -30,6 +30,7 @@
  * are inert on dupscr and align4.
  */
 #include "portab.h"
+#include "string.h"
 
 EXTERN VOID TLoad();			/* 0x164e2 */
 EXTERN VOID Tfree();			/* 0x167f4 */
@@ -54,7 +55,6 @@ EXTERN VOID dupclr();			/* 0xdd22 */
 EXTERN VOID dupgo();			/* 0xdde4 */
 EXTERN VOID dupidle();			/* 0xe142 */
 EXTERN VOID duplist();			/* 0xe1b2 */
-EXTERN WORD strlen();			/* 0x2fd64 */
 EXTERN VOID unscale();			/* 0x2c002 */
 EXTERN VOID scalexy();			/* 0x2be24 */
 EXTERN WORD scrhigh();			/* 0x2a01c */

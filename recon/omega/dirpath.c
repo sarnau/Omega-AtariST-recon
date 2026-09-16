@@ -18,8 +18,8 @@
  * Flags: teamsel.c's set, less -W, plus -@peaptr.  See the note there.
  */
 #include "portab.h"
+#include "string.h"
 
-EXTERN VOID strcpy();			/* 0x2fd3e */
 EXTERN VOID fs_replace_filename();			/* 0x2e5c4 */
 
 struct dirlist {

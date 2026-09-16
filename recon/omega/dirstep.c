@@ -26,8 +26,8 @@
  * two bottom-of-loop calls push the running value the previous call returned.
  */
 #include "portab.h"
+#include "stdlib.h"
 
-EXTERN WORD abs();			/* 0x3080a */
 
 WORD dirstep(cur, dir)
 WORD cur;

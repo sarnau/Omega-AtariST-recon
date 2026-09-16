@@ -17,9 +17,9 @@
  * Flags: as txtres.c plus -M, and c068 -c for the one-byte overflow flag.
  */
 #include "portab.h"
+#include "ctype.h"
+#include "string.h"
 
-EXTERN VOID memmove_src2dest();			/* 0x30894 */
-EXTERN WORD toupper();			/* 0x2f494 */
 EXTERN WORD bsrchcm();			/* 0x2d518 */
 EXTERN WORD pcmdval();			/* 0x2d27c */
 EXTERN WORD plabelb();			/* 0x2d330 */

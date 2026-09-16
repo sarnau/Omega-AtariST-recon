@@ -37,16 +37,15 @@
  * differ.
  */
 #include "portab.h"
+#include "string.h"
 
 #define FA_SUBDIR	0x10
 
-EXTERN VOID strcpy();			/* 0x2fd3e */
 EXTERN VOID fs_replace_filename();			/* 0x2e5c4 */
 EXTERN WORD fs_validate_filename();			/* 0x2e6c2 */
 EXTERN BYTE *fs_next_filename();			/* 0x2e8a8 */
 EXTERN WORD fs_attribute();			/* 0x2ea74 */
 EXTERN VOID getext();			/* 0x2ef64 */
-EXTERN BOOLEAN stricmp();			/* 0x2f526 */
 
 /*
  * The dialog's disk block, as dskdrv.c has it.

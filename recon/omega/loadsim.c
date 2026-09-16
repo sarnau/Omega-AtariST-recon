@@ -14,8 +14,8 @@
  * number kept, which is what the rest of the screen reads.
  */
 #include "portab.h"
+#include "string.h"
 
-EXTERN VOID memset();			/* 0x308d4 */
 EXTERN BOOLEAN fileact();			/* 0x2caec */
 EXTERN BOOLEAN rdsim();			/* 0x24f8c */
 

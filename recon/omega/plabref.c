@@ -23,6 +23,8 @@
  * -@relzbop -X; as68 -D -c.
  */
 #include "portab.h"
+#include "stdio.h"
+#include "string.h"
 
 EXTERN VOID preserr();		/* 0x00722 */
 EXTERN BYTE *ptokstr();			/* 0x06a68 */
@@ -38,8 +40,6 @@ EXTERN WORD pifthen();			/* 0x0765c */
 EXTERN WORD plabeladd();		/* 0x2d0b2 */
 EXTERN WORD pchklab();			/* 0x2d14c */
 EXTERN WORD pisvlab();			/* 0x2d21a */
-EXTERN WORD strlen();			/* 0x2fd64 */
-EXTERN WORD sprintf();			/* 0x300e4 */
 
 EXTERN WORD pcount;			/* 0x36750 */
 EXTERN WORD perrcod;			/* 0x36760 */

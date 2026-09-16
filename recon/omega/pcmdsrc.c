@@ -16,8 +16,8 @@
  * was needed for.
  */
 #include "portab.h"
+#include "string.h"
 
-EXTERN WORD strcmp();			/* 0x2fcea */
 
 EXTERN BYTE *cmdtab[];			/* 0x35a3c */
 

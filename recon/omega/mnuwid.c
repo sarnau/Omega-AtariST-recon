@@ -34,12 +34,12 @@
  * islower 0x2f42a, max 0x30824.  Every other byte matches.
  */
 #include "portab.h"
+#include "ctype.h"
+#include "stdio.h"
+#include "stdlib.h"
+#include "string.h"
 #include "menu.h"
 
-EXTERN VOID sprintf();			/* 0x300e4 */
-EXTERN WORD strlen();			/* 0x2fd64 */
-EXTERN WORD islower();			/* 0x2f42a */
-EXTERN WORD max();			/* 0x30824 */
 
 WORD mnuwid(md)
 MENU *md;

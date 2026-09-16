@@ -35,6 +35,7 @@
  * is load-bearing: Error's `while (!kbchk()) ;' keeps its nop.
  */
 #include "portab.h"
+#include "osbind.h"
 
 typedef struct {
 	LONG size;
@@ -54,7 +55,6 @@ EXTERN VOID snd_silence();		/* 0x2ae3e */
 EXTERN WORD kbd_stat();			/* 0x2bc8c */
 EXTERN WORD keyget();			/* 0x2bcb0 */
 EXTERN VOID Bell();			/* 0x2c1b2 */
-EXTERN VOID Pterm();			/* 0x2f72c */
 
 EXTERN SNDSLOT sndslot[];		/* 0x38f20 */
 EXTERN LONG idleptr;			/* 0x390a0 */

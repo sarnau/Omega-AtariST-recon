@@ -40,6 +40,7 @@
  * strchr's push that c168 otherwise drops.
  */
 #include "portab.h"
+#include "string.h"
 
 EXTERN VOID edinvr();			/* 0x12490 -- XOR a block of character cells */
 EXTERN VOID eddelsl();			/* 0x11a7e -- delete the selection, if any */
@@ -52,7 +53,6 @@ EXTERN LONG timrd();			/* 0x2b094 */
 EXTERN VOID scalexy();			/* 0x2be24 */
 EXTERN VOID scalrel();			/* 0x2c0ba */
 EXTERN VOID beep();			/* 0x2cfac */
-EXTERN BYTE *strchr();			/* 0x2fd8a */
 
 struct edwin {
 	WORD ew_0;

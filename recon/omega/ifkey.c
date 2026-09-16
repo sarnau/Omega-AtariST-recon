@@ -1,7 +1,7 @@
 #include "portab.h"
+#include "ctype.h"
 
 EXTERN VOID simthen();			/* 0x19bcc */
-EXTERN WORD toupper();			/* 0x2f494 */
 
 EXTERN BYTE *simpc;			/* 0x36efe */
 EXTERN BYTE simkey;			/* 0x392b8 */

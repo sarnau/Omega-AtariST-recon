@@ -35,6 +35,7 @@
  * new -@addchar).
  */
 #include "portab.h"
+#include "string.h"
 
 typedef struct {
 	LONG	pt_title;			/* 0  "Tank Class", "Special Items" */
@@ -60,8 +61,6 @@ EXTERN VOID skip();			/* 0x24252 */
 EXTERN VOID prncovr();			/* 0x24272 */
 EXTERN VOID prhead();			/* 0x2466e */
 EXTERN BOOLEAN fileact();		/* 0x2caec */
-EXTERN VOID strcpy();			/* 0x2fd3e */
-EXTERN VOID memmove_src2dest();		/* 0x30894 */
 EXTERN BOOLEAN rdsrc();			/* 0xff9e */
 EXTERN BOOLEAN wrtsrc();		/* 0x100a8 */
 

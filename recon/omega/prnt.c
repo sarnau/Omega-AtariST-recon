@@ -38,13 +38,13 @@
  * file.
  */
 #include "portab.h"
+#include "stdio.h"
+#include "string.h"
 
 EXTERN VOID prnout();			/* 0x2fc8a, GEMDOS Cprnout */
 EXTERN VOID skip();			/* 0x24252, n blank lines */
 EXTERN VOID getname();			/* 0x2ef2e, base name of a path */
-EXTERN VOID sprintf();			/* 0x300e4 */
 EXTERN VOID Error();			/* 0x15be4, the developer alert */
-EXTERN WORD strlen();			/* 0x2fd64 */
 EXTERN BOOLEAN prnwait();			/* 0x23f14, printer ready and not cancelled */
 
 EXTERN BYTE simname[];			/* 0x38eb2, the loaded design's file name */

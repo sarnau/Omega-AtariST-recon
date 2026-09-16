@@ -13,9 +13,8 @@
  * flags survive it.
  */
 #include "portab.h"
+#include "ctype.h"
 
-EXTERN WORD isupper();			/* 0x2f44c */
-EXTERN WORD islower();			/* 0x2f42a */
 
 WORD isalpha(c)
 WORD c;

@@ -21,6 +21,7 @@
  * FLAGS: baseline plus c068 -c -Z, c168 -W -Q, as68 without -k.
  */
 #include "portab.h"
+#include "string.h"
 
 typedef struct {
 	BYTE	ur_clr;			/* the clearance level, 1..10 */
@@ -50,10 +51,7 @@ EXTERN VOID error_illegal_cybertank();	/* 0x2d05c */
 EXTERN VOID fs_replace_filename();	/* 0x2e5c4 */
 EXTERN VOID getdir();			/* 0x2eee0 */
 EXTERN VOID getname();			/* 0x2ef2e */
-EXTERN BOOLEAN stricmp();		/* 0x2f526 */
 EXTERN VOID addext();			/* 0x2fb44 */
-EXTERN VOID strcpy();			/* 0x2fd3e */
-EXTERN VOID memset();			/* 0x308d4 */
 
 EXTERN BYTE *dupexts[];			/* 0x320e6 */
 EXTERN USRREC usrrec;			/* 0x357ce -- omega.c */

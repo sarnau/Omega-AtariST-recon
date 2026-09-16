@@ -28,6 +28,7 @@
  * label word-sized.  -q is inert here.
  */
 #include "portab.h"
+#include "string.h"
 
 EXTERN BOOLEAN fsenter();		/* 0x14e22 */
 EXTERN VOID fsgetnm();			/* 0x14e8a */
@@ -37,7 +38,6 @@ EXTERN VOID deltank();			/* 0x2586a */
 EXTERN VOID setcat();			/* 0x2596e */
 EXTERN VOID fixmenu();			/* 0x25d52 */
 EXTERN VOID DLItem();			/* 0xd890 */
-EXTERN VOID strcpy();			/* 0x2fd3e */
 
 EXTERN BYTE numtank;			/* 0x38f90, entries in the roster */
 EXTERN BYTE tanknam[][9];		/* 0x38f94, the roster, [0] the primary */

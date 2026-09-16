@@ -1,4 +1,5 @@
 #include "portab.h"
+#include "string.h"
 
 typedef struct {
 	BYTE	ur_clr;			/* the clearance level, 1..10 */
@@ -9,7 +10,6 @@ typedef struct {
 EXTERN BOOLEAN selopen();		/* 0x15428 -- the Open file selector */
 EXTERN VOID msgwait();			/* 0x23b68 */
 EXTERN VOID getname();			/* 0x2ef2e, base name of a path */
-EXTERN VOID strcpy();			/* 0x2fd3e */
 EXTERN BOOLEAN simstrt();		/* 0x1e692 */
 EXTERN BOOLEAN crdok();		/* 0x1ecb8 */
 

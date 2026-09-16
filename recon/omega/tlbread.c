@@ -40,6 +40,8 @@
  * -@idxtst compares a long immediate in place against an indexed element.
  */
 #include "portab.h"
+#include "osbind.h"
+#include "string.h"
 
 typedef struct {
 	LONG tl_magic;			/* 'TLBR' */
@@ -52,8 +54,6 @@ EXTERN BOOLEAN grpappf();		/* 0x044f2 -- txtres.c's name */
 EXTERN BYTE *group_get_ptr();		/* 0x0458e -- btxres.c's name */
 EXTERN VOID Error();			/* 0x15be4 */
 EXTERN BYTE Thuffrd();			/* 0x16102 */
-EXTERN WORD Fread();			/* 0x2f7c6 */
-EXTERN VOID memmove_src2dest();		/* 0x30894 */
 
 EXTERN WORD tcurgrp;			/* 0x36ee0 */
 EXTERN TLBHDR tlbhdr[];			/* 0x390e4 */

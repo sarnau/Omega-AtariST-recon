@@ -36,6 +36,7 @@
  * -U (c068), -@globz, -@asgind and -@mdefer are NEW.
  */
 #include "portab.h"
+#include "string.h"
 
 EXTERN VOID preserr();			/* 0x00722 -- ptokinp.c's */
 EXTERN BYTE *ptoktxt();			/* 0x06ba4 */
@@ -45,7 +46,6 @@ EXTERN BOOLEAN pisarg();		/* 0x07236 -- pargs.c */
 EXTERN WORD parg();			/* 0x07264 -- pargs.c */
 EXTERN WORD pmatch();			/* 0x07336 -- pargs.c */
 EXTERN VOID fs_replace_filename();	/* 0x2e5c4 */
-EXTERN VOID memmove_src2dest();		/* 0x30894 */
 
 EXTERN BYTE *cmdtab[];			/* 0x35a3c, the 172 command words */
 EXTERN UBYTE *psyndat;			/* 0x3674a -- the syntax bytes */

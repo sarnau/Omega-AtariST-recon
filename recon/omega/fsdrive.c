@@ -11,11 +11,10 @@
  * cannot be the same object however adjacent they look.
  */
 #include "portab.h"
+#include "ctype.h"
+#include "string.h"
 
 EXTERN LONG trap();			/* 0x00044 -- crunts1.s: GEMDOS, trap #1 */
-EXTERN WORD toupper();			/* 0x2f494 */
-EXTERN BYTE *strchr();			/* 0x2fd8a */
-EXTERN VOID strcpy();			/* 0x2fd3e */
 EXTERN BYTE fs_sep;			/* 0x36386 -- fileio.c's: the separator this TOS answers with */
 
 BOOLEAN fs_set_path(path)

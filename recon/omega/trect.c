@@ -40,6 +40,7 @@
  * which has code of its own, goes before x).
  */
 #include "portab.h"
+#include "stdlib.h"
 
 typedef struct {
 	WORD	th_rows;			/* height, in pixels */
@@ -52,8 +53,6 @@ typedef struct {
 EXTERN BYTE *Tlocate();			/* 0x15e76 -- (grp, idx, &hdr) -> tile body, 0 if none */
 EXTERN VOID scalexy();			/* 0x2be24 */
 EXTERN WORD pixshft();			/* 0x2a054 */
-EXTERN WORD max();			/* 0x30824 */
-EXTERN WORD min();			/* 0x30840 */
 
 EXTERN WORD cliptop;			/* 0x39144 */
 EXTERN WORD cliplft;			/* 0x38f86 */

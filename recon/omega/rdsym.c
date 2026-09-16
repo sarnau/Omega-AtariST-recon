@@ -47,8 +47,8 @@
  *        that "rdsym at 0x1e158 renders the same sum the same way".
  */
 #include "portab.h"
+#include "osbind.h"
 
-EXTERN WORD Fread();			/* 0x2f7c6 -- gemdos.c */
 
 EXTERN BYTE *symtab;			/* 0x390a4 -- the symbol table */
 EXTERN WORD varofs[];			/* 0x3914a -- one offset per variable */

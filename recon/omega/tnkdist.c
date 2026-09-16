@@ -31,11 +31,10 @@
  * before that screen runs.
  */
 #include "portab.h"
+#include "stdlib.h"
 
 EXTERN WORD INVGet();			/* 0x2cdde -- read a tank's register */
 EXTERN VOID INVSet();			/* 0x2ce54 -- write a tank's register */
-EXTERN WORD abs();			/* 0x3080a */
-EXTERN WORD max();			/* 0x30824 */
 
 EXTERN BYTE posrow[];			/* 0x392ba -- chosen starting row */
 

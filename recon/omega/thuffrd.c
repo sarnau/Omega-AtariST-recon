@@ -44,6 +44,7 @@
  * -Y -@idxreg -@right -U -@idx2d -3 -P and the new -@asguext.
  */
 #include "portab.h"
+#include "osbind.h"
 
 typedef struct {
 	WORD th_rows;
@@ -63,7 +64,6 @@ EXTERN VOID Error();			/* 0x15be4 */
 EXTERN BYTE *Tlocate();			/* 0x15e76 */
 EXTERN VOID Tconv();			/* 0x15fee -- tlib.c */
 EXTERN VOID unhuff();			/* 0x2ac0a -- gfxasm.s */
-EXTERN WORD Fread();			/* 0x2f7c6 */
 EXTERN BOOLEAN group_add_to_group_memory();	/* 0x0435a */
 
 EXTERN BYTE *dbbase;			/* 0x32b06 -- tlib.c */

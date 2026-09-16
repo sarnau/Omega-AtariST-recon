@@ -38,6 +38,7 @@
  * as68 -c for the two word-length branches around the switch's case labels.
  */
 #include "portab.h"
+#include "stdlib.h"
 
 EXTERN BYTE *Tdim();			/* 0x15eca */
 EXTERN VOID Tplane();			/* 0x1683a */
@@ -50,7 +51,6 @@ EXTERN VOID drwmove();			/* 0x2a0e6 */
 EXTERN VOID rleplot();			/* 0x2a4c8 */
 EXTERN VOID mouhide();			/* 0x2b7e4 */
 EXTERN VOID moudraw();			/* 0x2b886 */
-EXTERN WORD max();			/* 0x30824 */
 
 EXTERN WORD clipbot;			/* 0x38f1e */
 EXTERN WORD cliplft;			/* 0x38f86 */

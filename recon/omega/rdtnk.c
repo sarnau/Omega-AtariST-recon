@@ -96,10 +96,9 @@
  * both with the flag off and with it on.
  */
 #include "portab.h"
+#include "osbind.h"
 
 EXTERN VOID msgwait();			/* 0x23b68 */
-EXTERN LONG Fseek();			/* 0x2f8ca -- gemdos.c */
-EXTERN WORD Fread();			/* 0x2f7c6 -- gemdos.c */
 
 EXTERN WORD tnkfnd;			/* 0x36f2a -- the tank the loaders are on */
 EXTERN struct tnkrec *tnkptr[];			/* 0x39230 -- where each tank's block starts */

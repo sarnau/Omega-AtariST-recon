@@ -99,6 +99,7 @@
  * records the alternatives.
  */
 #include "portab.h"
+#include "string.h"
 
 #define NSND	25
 
@@ -110,7 +111,6 @@ typedef struct {
 } SNDENT;
 
 EXTERN BYTE *group_get_ptr();			/* 0x0458e */
-EXTERN VOID memmove_src2dest();			/* 0x30894 */
 EXTERN VOID snd_mute_all();			/* 0x2ae8c */
 EXTERN VOID snd_keyclick_off();			/* 0x2ae7a */
 EXTERN VOID snd_set_register();			/* 0x2ade4 */

@@ -51,6 +51,7 @@
  * c068 -j (the switch's jmp), as68 -x.
  */
 #include "portab.h"
+#include "stdlib.h"
 #include "tnkrec.h"
 
 EXTERN WORD rand();			/* 0x15972 -- 0..n-1 */
@@ -59,7 +60,6 @@ EXTERN WORD tnkhere();			/* 0x18c3a -- the live tank on a square, or -1 */
 EXTERN VOID fldset();			/* 0x208b6 -- write one battlefield square */
 EXTERN WORD INVGet();			/* 0x2cdde -- read a tank's register */
 EXTERN VOID INVSet();			/* 0x2ce54 -- set a tank's register */
-EXTERN WORD min();			/* 0x30840 */
 
 /* The head of the 48-byte simulation status record, as batlset.c has it. */
 struct sstat {

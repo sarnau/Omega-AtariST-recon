@@ -41,8 +41,8 @@
  * tests here are unaffected; both load and branch either way.
  */
 #include "portab.h"
+#include "string.h"
 
-EXTERN VOID strcpy();			/* 0x2fd3e */
 EXTERN VOID getfilename();			/* 0x2efa6 */
 EXTERN VOID getdir();			/* 0x2eee0 */
 EXTERN VOID dskpop();			/* 0x246ee */

@@ -27,6 +27,7 @@
  * as68 -j -k -q -r -m -g -x; optimize -r -x -a.
  */
 #include "portab.h"
+#include "string.h"
 
 EXTERN VOID dlgbox();			/* 0xbfa6 */
 EXTERN WORD dlgproc();			/* 0xc124 */
@@ -36,7 +37,6 @@ EXTERN BYTE msclick();			/* 0x1c98e */
 EXTERN VOID scalexy();			/* 0x2be24 */
 EXTERN VOID unscale();			/* 0x2c002 */
 EXTERN VOID scalrel();			/* 0x2c0ba */
-EXTERN WORD strlen();			/* 0x2fd64 */
 
 EXTERN LONG dlgtype[];			/* 0x31fa6 */
 

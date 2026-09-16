@@ -48,6 +48,9 @@
  * group_get_ptr()'s result.
  */
 #include "portab.h"
+#include "osbind.h"
+#include "stdlib.h"
+#include "string.h"
 
 typedef struct {
 	WORD th_rows;
@@ -66,10 +69,6 @@ EXTERN VOID scrrect();			/* 0x2c3be */
 EXTERN VOID savrect();			/* 0x2c492 */
 EXTERN VOID resrect();			/* 0x2c4c2 */
 EXTERN VOID fileproc();			/* 0x2cc86 */
-EXTERN WORD Fread();			/* 0x2f7c6 */
-EXTERN BYTE *alloc();			/* 0x2f940 */
-EXTERN LONG Fsize();			/* 0x2faee */
-EXTERN VOID memmove_src2dest();		/* 0x30894 */
 
 EXTERN LONG toffset[][97];		/* 0x392dc */
 

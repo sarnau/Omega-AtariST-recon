@@ -65,7 +65,7 @@
  * -@leaidx and -@memarra are inert here and left off.
  */
 #include "portab.h"
-EXTERN WORD abs();			/* 0x3080a */
+#include "stdlib.h"
 EXTERN WORD INVGet();			/* 0x2cdde -- read a tank's register */
 EXTERN BYTE numtank;			/* 0x38f90 -- entries in the roster */
 EXTERN BYTE terrtyp[];			/* 0x32f1e -- terrain code to class */

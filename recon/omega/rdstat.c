@@ -18,8 +18,8 @@
  * entry for the same reason.
  */
 #include "portab.h"
+#include "osbind.h"
 
-EXTERN WORD Fread();			/* 0x2f7c6 */
 
 EXTERN BYTE simstat[];			/* 0x392aa */
 

@@ -40,6 +40,7 @@
  * tmouse.c's reason for the same flag.
  */
 #include "portab.h"
+#include "stdlib.h"
 
 typedef struct {
 	WORD th_rows;
@@ -53,7 +54,6 @@ EXTERN VOID scalexy();			/* 0x2be24 */
 EXTERN BYTE *Tlocate();			/* 0x15e76 */
 EXTERN BYTE scrback();			/* 0x29f0c */
 EXTERN VOID mouhide();			/* 0x2b7e4 */
-EXTERN WORD min();			/* 0x30840 */
 EXTERN VOID setplan();			/* 0x2a08a */
 EXTERN VOID drwmove();			/* 0x2a0e6 */
 EXTERN WORD pixshft();			/* 0x2a054 */

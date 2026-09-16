@@ -71,6 +71,7 @@
  * butnext.c's.
  */
 #include "portab.h"
+#include "string.h"
 
 EXTERN VOID txtprt();			/* 0x3a9c -- its printf, through "%r" */
 EXTERN VOID txtnopg();			/* 0x3c48 -- reset its page-break counter */
@@ -79,7 +80,6 @@ EXTERN VOID varshow();			/* 0xb342 -- draw the register page's changed values */
 EXTERN VOID prntat();			/* 0x15ba8 */
 EXTERN VOID Error();			/* 0x15be4 */
 EXTERN VOID fillrec();			/* 0x29626 */
-EXTERN VOID memset();			/* 0x308d4 -- memset(p, n, c) */
 EXTERN BYTE sysvar[];			/* 0x31adc, defined below -- system variable -> cmdtab index */
 EXTERN BYTE *cmdtab[];			/* 0x35a3c, the 172 command words */
 EXTERN BYTE varword[];			/* 0x35d54 -- system register -> cmdtab index */

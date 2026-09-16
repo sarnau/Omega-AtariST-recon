@@ -27,6 +27,7 @@
  * Everything else in the baseline set is inert here.
  */
 #include "portab.h"
+#include "stdlib.h"
 
 EXTERN VOID fillrec();			/* 0x29626 -- fill a rectangle */
 
@@ -127,7 +128,6 @@ WORD colour;
 
 EXTERN VOID scalexy();			/* 0x2be24 -- logical corner -> pixel corner */
 
-EXTERN WORD abs();			/* 0x3080a */
 
 VOID drwline(y1, x1, y2, x2, color)
 WORD	y1;

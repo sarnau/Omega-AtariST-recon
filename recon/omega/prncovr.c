@@ -21,6 +21,7 @@
  * Flags: teamsel.c's set, less -W, plus -X.
  */
 #include "portab.h"
+#include "string.h"
 
 typedef struct {
 	BYTE	ur_clr;			/* the clearance level, 1..10 */
@@ -32,7 +33,6 @@ EXTERN VOID ctrline();			/* 0x241c2 */
 EXTERN VOID skip();			/* 0x24252 */
 EXTERN VOID endpage();			/* 0x23ef0 */
 EXTERN VOID getname();			/* 0x2ef2e */
-EXTERN WORD strlen();			/* 0x2fd64 */
 EXTERN BYTE *gtclear();			/* 0x2cad0 */
 
 EXTERN WORD prtkind;			/* 0x38f8e */

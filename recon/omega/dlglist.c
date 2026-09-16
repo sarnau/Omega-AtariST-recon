@@ -39,13 +39,13 @@
  * -Q -@bconst -7 -@ccbconst -U -M and the new -@eqopnr.
  */
 #include "portab.h"
+#include "string.h"
 
 EXTERN WORD dlgproc();			/* 0xc124 */
 EXTERN VOID dlgeach();			/* 0xd906 */
 EXTERN WORD dlgpoll();			/* 0xd5aa */
 EXTERN VOID prntat();			/* 0x15ba8 */
 EXTERN VOID Error();			/* 0x15be4 */
-EXTERN VOID memset();			/* 0x308d4 */
 
 struct dlgitem {
 	WORD	(*di_proc)();		/* +0 */

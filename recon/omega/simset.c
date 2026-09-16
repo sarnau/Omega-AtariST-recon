@@ -29,6 +29,7 @@
  * here; adding it costs 18 words.
  */
 #include "portab.h"
+#include "string.h"
 
 typedef struct {
 	BYTE	ur_clr;			/* the clearance level, 1..10 */
@@ -50,7 +51,6 @@ EXTERN VOID dlgadd();			/* 0xd1ea -- "To many dialog items" */
 EXTERN VOID dlgdraw();			/* 0xd4b4 -- draw every item once */
 EXTERN VOID dlgrun();			/* 0xd530 -- one pass of the dialog loop */
 EXTERN VOID DLItem();			/* 0xd890 -- "DLItem index %d/%d invalid" */
-EXTERN VOID memset();			/* 0x308d4 -- mem.c */
 EXTERN WORD tkslmax();			/* 0x24b84 -- scroll range of the Other Tanks list */
 EXTERN BYTE *gtclear();			/* 0x2cad0 -- gtclear.c */
 EXTERN VOID simdraw();			/* 0x25022 -- repaint one field of this screen */

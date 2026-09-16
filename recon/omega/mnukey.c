@@ -38,12 +38,11 @@
  * through to the increment, which is what an && gives.
  */
 #include "portab.h"
+#include "ctype.h"
 #include "menu.h"
 
 #define MN_PLACED	0x04			/* the menu is parked under a dialog item */
 
-EXTERN WORD isupper();			/* 0x2f44c */
-EXTERN WORD tolower();			/* 0x2f46e */
 EXTERN VOID bonk();				/* 0x1584a -- the refusal tone */
 
 WORD mnukey(mn, key)

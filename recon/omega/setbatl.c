@@ -28,6 +28,7 @@
  * -q unless -@leftmd is added, and -@leftmd breaks drwlamp.
  */
 #include "portab.h"
+#include "stdlib.h"
 
 EXTERN VOID batladj();			/* 0x05a92 */
 EXTERN VOID rstbatl();			/* 0x06632 */
@@ -45,8 +46,6 @@ EXTERN VOID scrcopy();			/* 0x29e16 */
 EXTERN VOID setshow();			/* 0x29eca */
 EXTERN VOID scalexy();			/* 0x2be24 */
 EXTERN VOID INVSet();			/* 0x2ce54 */
-EXTERN WORD max();			/* 0x30824 */
-EXTERN WORD min();			/* 0x30840 */
 
 EXTERN WORD lampx[];			/* 0x31052 */
 EXTERN WORD lampy[];			/* 0x31064 */

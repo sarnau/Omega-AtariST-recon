@@ -1,6 +1,6 @@
 #include "portab.h"
+#include "string.h"
 
-EXTERN VOID memmove_src2dest();			/* 0x30894 */
 EXTERN VOID mouplot();			/* 0x2b1ac */
 EXTERN WORD mouscrx();			/* 0x2b6a8 */
 EXTERN WORD mouscry();			/* 0x2b6c8 */

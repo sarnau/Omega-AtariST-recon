@@ -77,6 +77,8 @@
  * reorders -- the relationals in edbol and edsrchc.
  */
 #include "portab.h"
+#include "ctype.h"
+#include "string.h"
 
 struct edmark {
 	WORD mk_pos;
@@ -94,11 +96,7 @@ EXTERN VOID edlnbeg();			/* 0x10e28 */
 EXTERN WORD ednlcnt();			/* 0x12430 */
 EXTERN VOID Error();			/* 0x15be4 */
 EXTERN WORD strfindchar();		/* 0x2e45e */
-EXTERN WORD tolower();			/* 0x2f46e */
-EXTERN WORD toupper();			/* 0x2f494 */
-EXTERN WORD strlen();			/* 0x2fd64 */
 EXTERN WORD prefixmatch();		/* 0x2feae */
-EXTERN WORD memchr();			/* 0x308fe */
 EXTERN WORD strrchr_offset();		/* 0x30956 */
 
 EXTERN struct edbuf *edbufp;		/* 0x36b24 */

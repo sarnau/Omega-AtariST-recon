@@ -22,6 +22,7 @@
  * Flags: baseline plus c168 -M -Q.
  */
 #include "portab.h"
+#include "string.h"
 
 EXTERN VOID DLItem();			/* 0xd890 -- "DLItem index %d/%d invalid" */
 EXTERN WORD edempty();			/* 0x1082c */
@@ -35,7 +36,6 @@ EXTERN VOID setdrv();			/* 0x2494c */
 EXTERN WORD dskok();			/* 0x24aa6 */
 EXTERN WORD dskdrv();			/* 0x24b6c */
 EXTERN VOID beep();			/* 0x2cfac */
-EXTERN VOID memmove_src2dest();		/* 0x30894 */
 
 EXTERN WORD fsitem;			/* 0x36bf2 */
 EXTERN BYTE selblk[];			/* 0x36bf8 */

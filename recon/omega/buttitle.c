@@ -50,12 +50,10 @@
  * shortening pass outright, does not: 424 bytes.)
  */
 #include "portab.h"
+#include "string.h"
 
 EXTERN WORD mnuqry();			/* 0x227ae -- read one menu item back */
 EXTERN VOID ButCatWord();		/* 0x1cfc0 -- one token onto the line */
-EXTERN VOID strcat();			/* 0x2fcc8 */
-EXTERN VOID strcpy();			/* 0x2fd3e */
-EXTERN WORD strlen();			/* 0x2fd64 */
 
 EXTERN BYTE *synend;			/* 0x36f24 -- past the last token */
 EXTERN WORD syntype;			/* 0x3927e -- the selected item's code */

@@ -1,7 +1,7 @@
 #include "portab.h"
+#include "string.h"
 
 EXTERN VOID mouhide();			/* 0x2b7e4 */
-EXTERN VOID memmove_src2dest();			/* 0x30894 */
 EXTERN VOID mourimg();			/* 0x2b932 */
 EXTERN VOID moudraw();			/* 0x2b886 */
 

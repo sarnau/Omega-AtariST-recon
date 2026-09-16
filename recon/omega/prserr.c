@@ -36,6 +36,8 @@
  * as68 -j -k -q -r -m -g (-q and -r needed).
  */
 #include "portab.h"
+#include "osbind.h"
+#include "string.h"
 
 EXTERN VOID authmnu();			/* 0x00074 -- authscr.c */
 EXTERN VOID txtprt();			/* 0x03a9c */
@@ -53,11 +55,6 @@ EXTERN VOID edmark();			/* 0x10fc6 */
 EXTERN WORD chklbls();			/* 0x2d87c -- parsinit.c */
 EXTERN WORD ptokinp();			/* 0x2db40 -- ptokinp.c */
 EXTERN VOID btx_text();			/* 0x2dd10 */
-EXTERN WORD Fread();			/* 0x2f7c6 */
-EXTERN WORD Fwrite();			/* 0x2f7e8 */
-EXTERN WORD strlen();			/* 0x2fd64 */
-EXTERN VOID memmove_src2dest();		/* 0x30894 */
-EXTERN VOID memset();			/* 0x308d4 -- memset(p, n, c) */
 
 EXTERN BYTE prsok;			/* 0x36488 -- COINED */
 EXTERN BYTE pcontfl;			/* 0x3648a -- authscr.c's name */

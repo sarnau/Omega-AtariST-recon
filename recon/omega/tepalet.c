@@ -64,6 +64,7 @@
  * its branch to the epilogue is the nop before unlk (0x2d1c, 0x2f32).
  */
 #include "portab.h"
+#include "string.h"
 
 EXTERN VOID Tdraw();			/* 0x17208 */
 EXTERN VOID drwbeg();			/* 0x20470 */
@@ -74,7 +75,6 @@ EXTERN VOID fldclr();			/* 0x2041a -- clear bit 7 of all 4096 cells */
 EXTERN VOID fldrc();			/* 0x204d0 -- viewport pixel -> square */
 EXTERN VOID fldmark();			/* 0x20556 -- highlight one square */
 EXTERN VOID beep();			/* 0x2cfac */
-EXTERN VOID memset();			/* 0x308d4 -- memset(p, n, c) */
 EXTERN WORD notedge();			/* 0x02368 -- temode.c: row and col in 1..62 */
 EXTERN VOID drwblk();			/* 0x02454 -- draw the current terrain block */
 EXTERN VOID tecell();			/* 0x02862 -- PROVISIONAL (terscr.c) */

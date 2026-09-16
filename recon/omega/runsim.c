@@ -21,6 +21,7 @@
  * before it is pushed).
  */
 #include "portab.h"
+#include "string.h"
 
 EXTERN VOID txtopen();			/* 0x3750 -- open the scrolling text pane */
 EXTERN VOID txtwrap();			/* 0x3806 -- indent after a wrapped line */
@@ -55,7 +56,6 @@ EXTERN VOID msgwait();			/* 0x23b68 */
 EXTERN VOID setshow();			/* 0x29eca */
 EXTERN VOID fileproc();			/* 0x2cc86 */
 EXTERN VOID beep();			/* 0x2cfac */
-EXTERN VOID memset();			/* 0x308d4 */
 
 EXTERN BYTE tmapa[];			/* 0x357f2 */
 EXTERN BYTE tmapb[];			/* 0x35802 */

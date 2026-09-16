@@ -11,6 +11,7 @@
  * Flags: as txtres.c.
  */
 #include "portab.h"
+#include "string.h"
 
 EXTERN LONG mempool;			/* 0x390b2 -- the 15376-byte Malloc pool */
 EXTERN BYTE *symtab;			/* 0x390a4 -- the symbol table */
@@ -20,8 +21,6 @@ EXTERN WORD varofs[];			/* 0x3914a -- one offset per variable */
 EXTERN BYTE varmap[];			/* 0x3af0e -- label -> user variable */
 EXTERN BYTE numlbl;			/* 0x392da -- labels in the table */
 
-EXTERN VOID memmove_src2dest();		/* 0x30894 -- (src, dest, n) */
-EXTERN VOID memset();			/* 0x308d4 -- (p, n, c) */
 
 VOID pvarsetup()
 {

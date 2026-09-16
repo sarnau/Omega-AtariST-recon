@@ -16,6 +16,7 @@
  * Flags: as txtres.c.
  */
 #include "portab.h"
+#include "string.h"
 
 #define TK_ILLEGAL	0
 #define TK_ALPHA	1
@@ -26,7 +27,6 @@
 
 EXTERN BYTE gParserTokenTable[];			/* 0x3736c */
 EXTERN VOID pvarsetup();			/* 0x2d19a */
-EXTERN VOID memset();			/* 0x308d4 */
 EXTERN WORD pundef();			/* 0x07caa -- plabfix.c */
 
 VOID parsinit()

@@ -30,7 +30,7 @@ def load():
 
 def names_from_sources():
     a2n = {}
-    for p in sorted((R / "omega").glob("*.c")):
+    for p in sorted((R / "omega").glob("*.c")) + sorted((R / "omega").glob("*.h")):
         for m in EXTA.finditer(p.read_text()):
             h = re.search(r"0x([0-9a-f]+)", m.group(3))
             if h:

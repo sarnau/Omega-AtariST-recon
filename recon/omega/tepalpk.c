@@ -21,6 +21,7 @@
  * -@rightnr.
  */
 #include "portab.h"
+#include "stdlib.h"
 
 #define BLKCELL(base, r, c)	(*((LONG) (c) + ((LONG) (r) * 5 + (base))))
 #define BLOCK(n)		((LONG) (n) * 25 + blkbuf)
@@ -32,8 +33,6 @@ EXTERN VOID Tdraw();			/* 0x17208 */
 EXTERN VOID fldrc();			/* 0x204d0 -- viewport pixel -> square */
 EXTERN VOID drwfld();			/* 0x2059e */
 EXTERN VOID fldrdw();			/* 0x207d2 -- repaint one square as it stands */
-EXTERN WORD max();			/* 0x30824 */
-EXTERN WORD min();			/* 0x30840 */
 
 EXTERN BYTE teptile;			/* 0x30c7e -- temode.c: the tile the pen last laid */
 EXTERN BYTE *teinfnm[];			/* 0x30cba -- COINED, "MAP X" .. "BLOCK#" */

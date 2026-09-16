@@ -16,9 +16,9 @@
  * system address, so it assembles as a plain absolute short, not a relocation.
  */
 #include "portab.h"
+#include "stdlib.h"
 
 EXTERN VOID sndfrq();			/* 0x2aece */
-EXTERN WORD max();			/* 0x30824 */
 
 EXTERN WORD notefrq[];			/* 0x3552e */
 

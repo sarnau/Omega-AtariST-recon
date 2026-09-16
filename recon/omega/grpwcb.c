@@ -33,11 +33,11 @@
  * Flags: baseline plus c168 -9 -@bopidxl -@asgltoi.
  */
 #include "portab.h"
+#include "osbind.h"
+#include "string.h"
 
 EXTERN VOID Error();			/* 0x15be4 */
 EXTERN VOID fileproc();			/* 0x2cc86 */
-EXTERN WORD Fwrite();			/* 0x2f7e8 */
-EXTERN VOID memmove_src2dest();		/* 0x30894 */
 
 EXTERN BYTE *grpaddr[];			/* 0x366aa */
 EXTERN WORD wrslot;			/* 0x36726 */

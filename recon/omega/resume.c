@@ -82,6 +82,7 @@
  * differing bytes against the image.
  */
 #include "portab.h"
+#include "string.h"
 
 typedef struct {
 	BYTE	ur_clr;			/* the clearance level, 1..10 */
@@ -98,7 +99,6 @@ EXTERN VOID error_illegal_cybertank();	/* 0x2d05c */
 EXTERN VOID fs_replace_filename();	/* 0x2e5c4 */
 EXTERN VOID getdir();			/* 0x2eee0 -- the directory part */
 EXTERN VOID addext();			/* 0x2fb44 */
-EXTERN VOID strcpy();			/* 0x2fd3e */
 
 EXTERN WORD prtkind;			/* 0x38f8e, which report is being printed */
 EXTERN BYTE numtank;			/* 0x38f90, entries in the roster */

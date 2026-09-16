@@ -21,9 +21,9 @@
  * subscripts at the end are not.  See the report.
  */
 #include "portab.h"
+#include "stdio.h"
+#include "string.h"
 
-EXTERN VOID sprintf();			/* 0x300e4 */
-EXTERN VOID strcpy();			/* 0x2fd3e */
 
 /*
  * The file selector's disk block.  A word count, a path of 79 bytes and ten

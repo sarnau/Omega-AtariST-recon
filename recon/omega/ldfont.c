@@ -20,9 +20,9 @@
  * argument pushed as a word does, and the two sit in one module here.
  */
 #include "portab.h"
+#include "osbind.h"
+#include "string.h"
 
-EXTERN WORD Fread();			/* 0x2f7c6 */
-EXTERN VOID strcpy();			/* 0x2fd3e */
 EXTERN VOID addext();			/* 0x2fb44 */
 EXTERN VOID fileproc();			/* 0x2cc86 */
 

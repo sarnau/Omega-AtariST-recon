@@ -31,6 +31,7 @@
  * FLAGS: c068 -s -c; c168 base plus -W -1 -M -K -@relvh -@bopnr.
  */
 #include "portab.h"
+#include "string.h"
 
 EXTERN VOID dlgnew();			/* 0xd1c2 */
 EXTERN VOID dlgadd();			/* 0xd1ea */
@@ -65,9 +66,6 @@ EXTERN VOID dlgnul();			/* 0x22860 */
 EXTERN VOID pnltitl();			/* 0x2389e */
 EXTERN VOID selmark();			/* 0x239c6 */
 EXTERN VOID beep();			/* 0x2cfac */
-EXTERN BOOLEAN stricmp();		/* 0x2f526 */
-EXTERN VOID strcpy();			/* 0x2fd3e */
-EXTERN WORD strlen();			/* 0x2fd64 */
 
 EXTERN WORD edscrl;			/* 0x36aea */
 EXTERN BYTE edspcl;			/* 0x36aec */

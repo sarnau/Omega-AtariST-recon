@@ -33,6 +33,8 @@
  * alone builds under either neighbour's line (it needs only -@bconst).
  */
 #include "portab.h"
+#include "ctype.h"
+#include "string.h"
 
 EXTERN VOID txtwipe();			/* 0x38e4 */
 EXTERN BYTE pgstep();			/* 0x5636 */
@@ -50,9 +52,6 @@ EXTERN VOID mapblnk();			/* 0x22066 */
 EXTERN VOID msgwait();			/* 0x23b68 */
 EXTERN BOOLEAN wrtsim();		/* 0x2c9c8 */
 EXTERN BOOLEAN fileact();		/* 0x2caec */
-EXTERN WORD isalpha();			/* 0x2f3e0 */
-EXTERN WORD toupper();			/* 0x2f494 */
-EXTERN WORD memchr();			/* 0x308fe */
 
 EXTERN BYTE simname[];			/* 0x38eb2 */
 EXTERN BYTE simrun;			/* 0x38f18 */

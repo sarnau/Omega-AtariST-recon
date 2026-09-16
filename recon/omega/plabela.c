@@ -13,6 +13,8 @@
  * Flags: as txtres.c.
  */
 #include "portab.h"
+#include "stdlib.h"
+#include "string.h"
 
 #define	MAXLABELS	112
 #define	LABELSIZE	14
@@ -20,8 +22,6 @@
 EXTERN WORD	nlabels;		/* 0x373ec -- cyberr.c's */
 EXTERN BYTE	*symtab;		/* 0x390a4 -- the symbol table */
 
-EXTERN WORD	min();			/* 0x30840 */
-EXTERN VOID	memmove_src2dest();	/* 0x30894 */
 
 WORD plabeladd(str, len)
 BYTE *str;

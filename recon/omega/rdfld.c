@@ -8,8 +8,8 @@
  * Battlefield!" complaint right behind it) and both arms of 0x21d66.
  */
 #include "portab.h"
+#include "osbind.h"
 
-EXTERN WORD Fread();			/* 0x2f7c6 */
 
 EXTERN BYTE fldmap[][64];			/* 0x39f0e */
 

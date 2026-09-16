@@ -24,6 +24,7 @@
  * Flags: baseline plus c168 -@addk -W -Q.  -@addk keeps `fsitem + 0'.
  */
 #include "portab.h"
+#include "stdlib.h"
 
 EXTERN VOID DLItem();			/* 0xd890 */
 EXTERN BOOLEAN DLGet();			/* 0xd95e */
@@ -47,7 +48,6 @@ EXTERN VOID fsscan();			/* 0x15072 */
 EXTERN VOID Tmouse();			/* 0x17970 */
 EXTERN VOID mnuset();			/* 0x23210 */
 EXTERN WORD dsknum();			/* 0x24b32 */
-EXTERN WORD max();			/* 0x30824 */
 
 EXTERN BYTE dskmenu[];			/* 0x32a08 */
 EXTERN WORD fscur;			/* 0x36bee */

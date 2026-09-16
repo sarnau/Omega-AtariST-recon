@@ -51,6 +51,7 @@
  * across that jmp's label or a case label stay word-sized).
  */
 #include "portab.h"
+#include "stdlib.h"
 
 EXTERN VOID DLItem();			/* 0xd890 -- send a message to a dialog item */
 EXTERN BOOLEAN selsave();		/* 0x154ae -- the Save file selector */
@@ -61,8 +62,6 @@ EXTERN VOID lstclik();			/* 0x26468 -- click handler of items 4..8 */
 EXTERN WORD tkscrol();			/* 0x26a00 -- scroll the pool, TRUE if it moved */
 EXTERN VOID scalexy();			/* 0x2be24 -- logical corner -> pixel corner */
 EXTERN BOOLEAN savesim();		/* 0x2c9f0 */
-EXTERN WORD max();			/* 0x30824 */
-EXTERN WORD min();			/* 0x30840 */
 
 typedef struct {
 	WORD	l_rows;

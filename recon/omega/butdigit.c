@@ -46,8 +46,8 @@
  * empty ASFLAGS, is inert: no branch here sits near a width boundary.
  */
 #include "portab.h"
+#include "string.h"
 
-EXTERN VOID strcpy();			/* 0x2fd3e */
 
 VOID ButDigit(s, n)
 BYTE *s;

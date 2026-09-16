@@ -45,11 +45,9 @@
  * basename() are as68 -k keeping a branch to the next label.
  */
 #include "portab.h"
+#include "string.h"
 
-EXTERN VOID strcpy();			/* 0x2fd3e */
-EXTERN VOID strcat();			/* 0x2fcc8 */
 EXTERN VOID appendsep();			/* 0x2fbcc */
-EXTERN BYTE *strchr();			/* 0x2fd8a */
 
 BYTE *basename();
 WORD haspath();

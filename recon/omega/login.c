@@ -33,6 +33,7 @@
  * word-sized.
  */
 #include "portab.h"
+#include "string.h"
 #include "menu.h"
 
 EXTERN VOID TLoad();			/* 0x164e2 */
@@ -48,9 +49,6 @@ EXTERN VOID dskcurr();			/* 0x24928 */
 EXTERN WORD drive_is_available();	/* 0x2e660 */
 EXTERN WORD edlines();			/* 0x10816 */
 EXTERN VOID EdScroll();			/* 0x1131a */
-EXTERN VOID strcpy();			/* 0x2fd3e */
-EXTERN VOID strcat();			/* 0x2fcc8 */
-EXTERN BYTE *strchr();			/* 0x2fd8a */
 EXTERN VOID edins();			/* 0x10336 -- insert a line in sorted order */
 
 EXTERN BYTE dsgpath[];			/* 0x312f0 */

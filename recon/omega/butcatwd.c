@@ -132,12 +132,11 @@
  * for the larger-file bracket, not a merge.
  */
 #include "portab.h"
+#include "string.h"
 
 EXTERN VOID Error();			/* 0x15be4 -- fatal alert */
 EXTERN VOID ButDigit();			/* 0x1cdda -- one digit as a string */
 EXTERN WORD mnuqry();			/* 0x227ae -- read one menu item back */
-EXTERN VOID strcat();			/* 0x2fcc8 */
-EXTERN WORD strlen();			/* 0x2fd64 */
 
 EXTERN BYTE *cmdtab[];			/* 0x35a3c, the 172 command words */
 EXTERN BYTE butnum[];			/* 0x32ffa, the pending operand */

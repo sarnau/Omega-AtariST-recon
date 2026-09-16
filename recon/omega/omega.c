@@ -28,10 +28,11 @@
  * labels named in the .dc table).
  */
 #include "portab.h"
+#include "osbind.h"
+#include "stdlib.h"
 
 EXTERN VOID sysinit();			/* 0x156ba */
 EXTERN VOID ldfont();			/* 0x29120 */
-EXTERN BYTE *alloc();			/* 0x2f940 */
 EXTERN VOID Error();			/* 0x15be4 */
 EXTERN VOID grpinit();			/* 0x15e06 */
 EXTERN VOID dlginit();			/* 0x0d168 */
@@ -70,7 +71,6 @@ EXTERN VOID sndfree();			/* 0x20024 */
 EXTERN VOID dlgterm();			/* 0x0d186 */
 EXTERN VOID grpterm();			/* 0x15e20 */
 EXTERN VOID systerm();			/* 0x15706 */
-EXTERN VOID Pterm();			/* 0x2f72c */
 
 EXTERN LONG mempool;			/* 0x390b2 */
 EXTERN BYTE alwmap[];			/* 0x357e2 -- defined below */

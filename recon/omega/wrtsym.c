@@ -31,10 +31,10 @@
  *               (drop: 1 word).
  */
 #include "portab.h"
+#include "osbind.h"
+#include "string.h"
 
 EXTERN VOID Error();			/* 0x15be4 -- fatal alert */
-EXTERN WORD Fwrite();			/* 0x2f7e8 */
-EXTERN WORD memchr();			/* 0x308fe -- (p, n, c): an index */
 EXTERN WORD findshort();		/* 0x3092a -- mem.c */
 
 EXTERN BYTE *symtab;			/* 0x390a4 -- the symbol table */

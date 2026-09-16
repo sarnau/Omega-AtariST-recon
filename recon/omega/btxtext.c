@@ -21,6 +21,7 @@
  *   -@ptrbase  buf goes straight to a0 for buf[len] (drop: 7 words, +2 bytes).
  */
 #include "portab.h"
+#include "string.h"
 
 typedef struct {
 	LONG th_magic;
@@ -31,7 +32,6 @@ typedef struct {
 
 EXTERN BYTE *group_get_ptr();		/* 0x0458e -- btxres.c's name */
 EXTERN VOID Error();			/* 0x15be4 -- fatal alert */
-EXTERN VOID memmove_src2dest();		/* 0x30894 -- (src, dest, n) */
 
 VOID btx_text(group, id, buf)
 WORD group;

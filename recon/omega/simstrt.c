@@ -92,6 +92,8 @@
  * add.l #1024,d0 would become move.w #1024,d3 / ext.l d3 / add.l d3,d0.
  */
 #include "portab.h"
+#include "osbind.h"
+#include "string.h"
 
 EXTERN VOID setshow();			/* 0x29eca -- pick the drawn page */
 EXTERN VOID Tdraw();			/* 0x17208 */
@@ -104,7 +106,6 @@ EXTERN VOID simid();			/* 0x1e5b0 -- the OSI-nn-....-nnnn title */
 EXTERN VOID getdir();			/* 0x2eee0 -- the directory part of a path */
 EXTERN VOID fs_replace_filename();	/* 0x2e5c4 */
 EXTERN VOID addext();			/* 0x2fb44 */
-EXTERN VOID strcpy();			/* 0x2fd3e */
 EXTERN VOID optinit();			/* 0x2026a -- reset the display options */
 EXTERN BYTE ldfld();			/* 0x21d66 -- load the battlefield */
 EXTERN VOID optset();			/* 0x202f4 -- set or clear option bits */
@@ -116,8 +117,6 @@ EXTERN BOOLEAN rdsym();			/* 0x1e158 -- .SYM reader */
 EXTERN BOOLEAN ldtnk();			/* 0x1e1fc -- .TNK reader */
 EXTERN VOID beep();			/* 0x2cfac */
 EXTERN VOID kbwait();			/* 0x15792 -- drain, wait for a stroke, drain */
-EXTERN WORD Fopen();			/* 0x2f744, GEMDOS Fopen */
-EXTERN VOID Fclose();			/* 0x2f80a, GEMDOS Fclose */
 EXTERN VOID msgwait();			/* 0x23b68 -- msgbox plus kbwait */
 EXTERN VOID clrtnks();			/* 0x2029e -- take every tank off the map */
 

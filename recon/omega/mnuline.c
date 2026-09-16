@@ -38,14 +38,14 @@
  * first to need are in the report: -@bopnr and -@callcr.
  */
 #include "portab.h"
+#include "ctype.h"
+#include "string.h"
 
 EXTERN VOID prntat();			/* 0x15ba8 -- printf at a logical position */
 EXTERN VOID fillrec();			/* 0x29626 */
 EXTERN VOID scalexy();			/* 0x2be24 -- logical corner -> pixel corner */
 EXTERN VOID Tdraw();			/* 0x17208 -- resource image (grp, idx) */
 EXTERN WORD scrhigh();			/* 0x2a01c */
-EXTERN WORD strlen();			/* 0x2fd64 */
-EXTERN WORD islower();			/* 0x2f42a */
 
 VOID mnuline(y, x, wid, str, key, iflag, img, mflag)
 WORD y;

@@ -1,10 +1,9 @@
 #include "portab.h"
+#include "stdlib.h"
 
 EXTERN WORD scrhigh();			/* 0x2a01c */
 EXTERN WORD scrwide();			/* 0x2a038 */
 EXTERN VOID scalexy();			/* 0x2be24 */
-EXTERN WORD max();			/* 0x30824 */
-EXTERN WORD min();			/* 0x30840 */
 
 EXTERN WORD cliptop;			/* 0x39144 */
 EXTERN WORD cliplft;			/* 0x38f86 */

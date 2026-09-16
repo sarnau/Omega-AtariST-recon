@@ -20,6 +20,7 @@
  * -Q -W).  -@bopnrv works in place of -@bopnr.
  */
 #include "portab.h"
+#include "string.h"
 
 EXTERN VOID edreset();			/* 0x914e */
 EXTERN VOID menucmd();			/* 0x9ad0 */
@@ -53,7 +54,6 @@ EXTERN VOID butnext();			/* 0x1d7f2 */
 EXTERN VOID tnkinfo();			/* 0x1d93a */
 EXTERN VOID dlgnul();			/* 0x22860 */
 EXTERN VOID tmlist();			/* 0x27e00 */
-EXTERN WORD strlen();			/* 0x2fd64 */
 
 EXTERN BYTE butnum[];			/* 0x32ffa */
 EXTERN WORD edscrl;			/* 0x36aea */

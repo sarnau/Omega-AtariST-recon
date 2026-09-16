@@ -25,9 +25,9 @@
  * branch being short either way.
  */
 #include "portab.h"
+#include "string.h"
 
 EXTERN VOID DLItem();			/* 0x0d890 -- send a message to a dialog item */
-EXTERN VOID strcpy();			/* 0x2fd3e */
 EXTERN VOID simclik();			/* 0x25320, make a dialog item current */
 EXTERN WORD tkslmax();			/* 0x24b84, scroll positions for the list */
 

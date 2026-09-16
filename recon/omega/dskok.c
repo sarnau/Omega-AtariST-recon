@@ -25,13 +25,13 @@
  * pea 2(a0) that fetches dk_path.
  */
 #include "portab.h"
+#include "ctype.h"
+#include "string.h"
 
 #define E_FILENOTFOUND	(-33)
 #define FA_SUBDIR	0x10
 
-EXTERN VOID strcpy();			/* 0x2fd3e */
 EXTERN VOID fs_replace_filename();			/* 0x2e5c4 */
-EXTERN WORD toupper();			/* 0x2f494 */
 EXTERN WORD drive_is_available();			/* 0x2e660 */
 EXTERN WORD fs_validate_filename();			/* 0x2e6c2 */
 

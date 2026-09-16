@@ -13,8 +13,8 @@
  * the answer is true only on a full-length one.
  */
 #include "portab.h"
+#include "osbind.h"
 
-EXTERN WORD Fread();			/* 0x2f7c6 */
 
 EXTERN BYTE simcpu[];			/* 0x38f90 */
 

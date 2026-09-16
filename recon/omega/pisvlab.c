@@ -15,12 +15,12 @@
  * Flags: as txtres.c.
  */
 #include "portab.h"
+#include "string.h"
 
 #define	LABELSIZE	14
 
 EXTERN WORD	nlabels;		/* 0x373ec -- cyberr.c's */
 EXTERN BYTE	*symtab;		/* 0x390a4 -- the symbol table */
-EXTERN WORD	stricmp();		/* 0x2f526 */
 
 WORD pisvlab(p)
 BYTE *p;

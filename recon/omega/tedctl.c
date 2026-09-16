@@ -48,6 +48,8 @@
  * -@idxown, -@relzaext; as68 -j -k -q -r -m -g.
  */
 #include "portab.h"
+#include "osbind.h"
+#include "stdlib.h"
 
 EXTERN VOID DLItem();			/* 0xd890 */
 EXTERN BYTE savechg();			/* 0x154d0 */
@@ -58,11 +60,6 @@ EXTERN VOID mnuitem();			/* 0x2271a */
 EXTERN BYTE mouclik();			/* 0x2ba7e */
 EXTERN VOID unscale();			/* 0x2c002 */
 EXTERN VOID beep();			/* 0x2cfac */
-EXTERN WORD Fread();			/* 0x2f7c6 */
-EXTERN WORD Fwrite();			/* 0x2f7e8 */
-EXTERN WORD abs();			/* 0x3080a */
-EXTERN WORD max();			/* 0x30824 */
-EXTERN WORD min();			/* 0x30840 */
 EXTERN BYTE tefsave();			/* 0x01826 -- tefile.c */
 EXTERN VOID tebsave();			/* 0x01ca0 -- tefile.c */
 EXTERN VOID teblkpl();			/* 0x025d8 -- teblock.c: Block Plop */

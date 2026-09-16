@@ -35,6 +35,8 @@
  * -@bopidxl (sub.l 0(a0,d1.w),d0 for tnkend[t] - tnkptr[t]).
  */
 #include "portab.h"
+#include "osbind.h"
+#include "string.h"
 #include "tnkrec.h"
 
 typedef struct {
@@ -43,7 +45,6 @@ typedef struct {
 	BYTE	ur_pass[10];		/* the password */
 } USRREC;			/* the 20 bytes on the user ID disk */
 
-EXTERN VOID strcpy();			/* 0x2fd3e */
 EXTERN VOID addext();			/* 0x2fb44 */
 EXTERN VOID getdir();			/* 0x2eee0 -- the directory part of a path */
 EXTERN VOID fs_replace_filename();	/* 0x2e5c4 */
@@ -55,7 +56,6 @@ EXTERN VOID batlset();			/* 0x1c120 */
 EXTERN WORD mnuqry();			/* 0x227ae -- read one menu item's property */
 EXTERN VOID simval();			/* 0x1c8e6 */
 EXTERN VOID txtwipe();			/* 0x38e4 -- clear the scrolling text pane */
-EXTERN WORD Fwrite();			/* 0x2f7e8 */
 EXTERN BOOLEAN wrtstat();		/* 0x1c944 -- write the 48-byte status record */
 
 EXTERN WORD simmode;			/* 0x3927a */

@@ -28,6 +28,7 @@
  * set) -Q -W -P -1; optimize -r -x -a; as68 -j -k -q -r -m -g -c.
  */
 #include "portab.h"
+#include "string.h"
 
 typedef struct {
 	BYTE	ur_clr;			/* the clearance level, 1..10 */
@@ -74,7 +75,6 @@ EXTERN VOID txtprt();			/* 0x3a9c */
 EXTERN VOID txtmsg();			/* 0x3b02 */
 EXTERN VOID txtnopg();			/* 0x3c48 */
 EXTERN VOID kbwait();			/* 0x15792 */
-EXTERN VOID strcpy();			/* 0x2fd3e */
 EXTERN VOID addext();			/* 0x2fb44 */
 EXTERN VOID tnkinfo();			/* 0x1d93a */
 EXTERN VOID dlgnul();			/* 0x22860 */

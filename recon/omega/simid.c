@@ -43,11 +43,10 @@
  * both.  -K is inert here.
  */
 #include "portab.h"
+#include "ctype.h"
+#include "stdio.h"
+#include "string.h"
 
-EXTERN WORD isalpha();			/* 0x2f3e0 */
-EXTERN WORD toupper();			/* 0x2f494 */
-EXTERN VOID memmove_src2dest();		/* 0x30894 -- memmove(src, dest, n) */
-EXTERN VOID sprintf();			/* 0x300e4 */
 
 EXTERN BYTE numtank;			/* 0x38f90, entries in the roster */
 EXTERN BYTE numbatl;			/* 0x38f92, battles fought so far */

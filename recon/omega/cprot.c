@@ -1,10 +1,10 @@
 #include "portab.h"
+#include "stdio.h"
 
 EXTERN LONG trap14();			/* 0x00064 -- crunts1.s: XBIOS, trap #14 */
 EXTERN LONG trap();			/* 0x00044 -- crunts1.s: GEMDOS, trap #1 */
 EXTERN LONG COPYPROT_ENTRY();			/* 0x2deca */
 EXTERN VOID conout();			/* 0x30006 */
-EXTERN VOID printf();			/* 0x300a4 */
 EXTERN BYTE gCopyProtCheckDone;			/* 0x3574e */
 
 LONG Random()

@@ -7,8 +7,8 @@
  * dest, then written back over src.
  */
 #include "portab.h"
+#include "string.h"
 
-EXTERN VOID memmove_src2dest();			/* 0x30894 */
 
 VOID cpyswap(src, dest, len, swap)
 BYTE *src;

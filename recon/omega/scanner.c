@@ -38,10 +38,9 @@
  * scanat's empty wait loop keeps its nop.
  */
 #include "portab.h"
+#include "stdlib.h"
 
 EXTERN LONG timrd();			/* 0x2b094 -- the tick count */
-EXTERN WORD min();			/* 0x30840 */
-EXTERN WORD max();			/* 0x30824 */
 EXTERN VOID scalexy();			/* 0x2be24 -- logical corner -> pixel corner */
 EXTERN VOID setshow();			/* 0x29eca -- pick the drawn page */
 EXTERN VOID Tdraw();			/* 0x17208 */

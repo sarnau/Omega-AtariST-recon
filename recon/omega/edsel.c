@@ -86,6 +86,8 @@
  * -P/-@scrcnst shapes solved here.
  */
 #include "portab.h"
+#include "stdlib.h"
+#include "string.h"
 
 struct edmark {
 	WORD mk_pos;
@@ -123,9 +125,6 @@ EXTERN VOID edsetmk();			/* 0x10f62 -- save the point in marker n */
 EXTERN VOID edmark();			/* 0x10fc6 -- restore the point from marker n */
 EXTERN WORD ednlcnt();			/* 0x12430 -- newlines in (s, n) */
 EXTERN VOID Error();			/* 0x15be4 */
-EXTERN WORD min();			/* 0x30840 */
-EXTERN VOID memmove_src2dest();		/* 0x30894 */
-EXTERN WORD memchr();			/* 0x308fe */
 
 EXTERN struct edbuf *edbufp;		/* 0x36b24 -- the current edit buffer */
 EXTERN struct edbuf edbufs[];		/* 0x36b28 -- the edit buffers */

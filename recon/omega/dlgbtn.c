@@ -36,6 +36,7 @@
  * and, 4000 + (c2 >> 1) and 9 | di_color & 0xf0); as68 -j -k -q -r -m -g -x -D.
  */
 #include "portab.h"
+#include "string.h"
 
 EXTERN WORD dlgproc();			/* 0xc124 */
 EXTERN WORD dlgradio();			/* 0xca56 */
@@ -47,7 +48,6 @@ EXTERN LONG timrd();			/* 0x2b094 */
 EXTERN VOID scalexy();			/* 0x2be24 */
 EXTERN VOID unscale();			/* 0x2c002 */
 EXTERN VOID scalrel();			/* 0x2c0ba */
-EXTERN WORD strlen();			/* 0x2fd64 */
 
 struct dlgitem {
 	LONG	di_proc;

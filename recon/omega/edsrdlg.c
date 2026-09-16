@@ -17,6 +17,8 @@
  * FLAGS: c068 -s -c; c168 the base minus -E, plus -W -Q.
  */
 #include "portab.h"
+#include "stdio.h"
+#include "string.h"
 
 EXTERN VOID EdSaveUndo();		/* 0x918e */
 EXTERN VOID menucmd();			/* 0x9ad0 */
@@ -44,9 +46,6 @@ EXTERN VOID Tdraw();			/* 0x17208 */
 EXTERN VOID butclr();			/* 0x1caa2 */
 EXTERN VOID butnext();			/* 0x1d7f2 */
 EXTERN VOID pnltitl();			/* 0x2389e */
-EXTERN BOOLEAN stricmp();		/* 0x2f526 */
-EXTERN VOID strcpy();			/* 0x2fd3e */
-EXTERN VOID sprintf();			/* 0x300e4 */
 
 EXTERN BYTE edspcl;			/* 0x36aec */
 EXTERN BYTE edrepl[];			/* 0x36aee */

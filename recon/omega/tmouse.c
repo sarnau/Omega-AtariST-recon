@@ -43,6 +43,7 @@
  * #16) and -@bconst (cmpi.w #10).  Both early returns are braced.
  */
 #include "portab.h"
+#include "string.h"
 
 typedef struct {
 	WORD th_rows;
@@ -58,8 +59,6 @@ EXTERN VOID setpal();			/* 0x29f42 */
 EXTERN VOID newpal();			/* 0x29ff6 */
 EXTERN WORD numplan();			/* 0x2a060 */
 EXTERN VOID moudef();			/* 0x2bb80 */
-EXTERN VOID memmove_src2dest();		/* 0x30894 */
-EXTERN VOID memset();			/* 0x308d4 */
 
 EXTERN BYTE tmform[];			/* 0x36cdc */
 EXTERN BYTE tmmask[];			/* 0x36ce0 */

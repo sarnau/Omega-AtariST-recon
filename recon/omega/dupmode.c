@@ -30,6 +30,7 @@
  * FLAGS: base plus as68 -c, c068 -c -Z, c168 -M -Q.
  */
 #include "portab.h"
+#include "osbind.h"
 
 EXTERN VOID DLItem();			/* 0xd890 */
 EXTERN VOID dlgeach();			/* 0xd906 */
@@ -49,8 +50,6 @@ EXTERN WORD mnusel();			/* 0x2293a */
 EXTERN VOID dokey();			/* 0x23832 */
 EXTERN VOID fillrec();			/* 0x29626 */
 EXTERN VOID beep();			/* 0x2cfac */
-EXTERN WORD Fread();			/* 0x2f7c6 */
-EXTERN WORD Fwrite();			/* 0x2f7e8 */
 
 EXTERN LONG mempool;			/* 0x390b2 */
 EXTERN WORD nxtscr;			/* 0x390bc */

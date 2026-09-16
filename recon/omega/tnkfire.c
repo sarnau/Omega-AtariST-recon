@@ -72,6 +72,7 @@
  * The three new ones are -@eqopidx, -@bopvhl and -@rightnr; see the report.
  */
 #include "portab.h"
+#include "stdlib.h"
 
 EXTERN WORD optchk();			/* 0x202ac */
 EXTERN VOID setclip();			/* 0x2c2ba */
@@ -86,8 +87,6 @@ EXTERN VOID drwline();			/* 0x1d9c8 */
 EXTERN WORD sndfx();			/* 0x20080 */
 EXTERN VOID delay();			/* 0x2095a */
 EXTERN VOID scrflip();			/* 0x29d6c */
-EXTERN WORD abs();			/* 0x3080a */
-EXTERN WORD max();			/* 0x30824 */
 EXTERN LONG timrd();			/* 0x2b094 */
 EXTERN WORD fldin();			/* 0x20984 */
 EXTERN VOID setshow();			/* 0x29eca */

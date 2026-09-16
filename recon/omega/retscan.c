@@ -34,6 +34,7 @@
  * the same three.
  */
 #include "portab.h"
+#include "string.h"
 
 typedef struct {
 	BYTE	ur_clr;			/* the clearance level, 1..10 */
@@ -61,7 +62,6 @@ EXTERN VOID scanner();			/* 0x13bda */
 EXTERN VOID idclear();			/* 0x13c86 */
 EXTERN WORD pwmask();			/* 0x12e78 */
 EXTERN VOID dtone();			/* 0x2cff2 */
-EXTERN BOOLEAN stricmp();		/* 0x2f526 */
 
 EXTERN USRREC usrrec;			/* 0x357ce -- omega.c */
 EXTERN WORD dlgres;			/* 0x36bec */

@@ -28,6 +28,8 @@
  * FLAGS: c068 -s -c; c168 base plus -W -1 -K.
  */
 #include "portab.h"
+#include "osbind.h"
+#include "string.h"
 
 typedef struct {
 	BYTE	ur_clr;			/* the clearance level, 1..10 */
@@ -57,10 +59,6 @@ EXTERN BOOLEAN fileact();		/* 0x2caec */
 EXTERN VOID beep();			/* 0x2cfac */
 EXTERN VOID error_illegal_cybertank();	/* 0x2d05c */
 EXTERN VOID getname();			/* 0x2ef2e */
-EXTERN BOOLEAN stricmp();		/* 0x2f526 */
-EXTERN WORD Fread();			/* 0x2f7c6 */
-EXTERN VOID strcpy();			/* 0x2fd3e */
-EXTERN VOID memset();			/* 0x308d4 */
 
 EXTERN BYTE dsgpath[];			/* 0x312f0 */
 EXTERN BYTE undocmd;			/* 0x31508 */

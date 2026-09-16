@@ -15,6 +15,7 @@
  * Flags: as fsdrive.c.
  */
 #include "portab.h"
+#include "osbind.h"
 
 #define TEXT_MAGIC	0x54455854L		/* 'TEXT' */
 
@@ -25,7 +26,6 @@ typedef struct {
 	WORD th_count;
 } TEXTHDR;
 
-EXTERN WORD Fread();			/* 0x2f7c6 */
 EXTERN BOOLEAN group_add_to_group_memory();	/* 0x435a -- grpmem.c */
 EXTERN VOID group_decr_slot_count();			/* 0x04442 */
 EXTERN BOOLEAN grpappf();			/* 0x044f2 */

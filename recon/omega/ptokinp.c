@@ -19,10 +19,10 @@
  * move.b, the mask making the sign extension pointless.
  */
 #include "portab.h"
+#include "string.h"
 
 EXTERN WORD pfindtok();			/* 0x2d37e */
 EXTERN VOID ptokniz();			/* 0x2d5ba */
-EXTERN VOID memmove_src2dest();			/* 0x30894 */
 EXTERN VOID preserr();			/* 0x00722 */
 
 EXTERN BYTE gCurLbl[];			/* 0x39efe */

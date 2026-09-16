@@ -24,11 +24,10 @@
  * return (57).
  */
 #include "portab.h"
+#include "osbind.h"
+#include "stdlib.h"
 
 EXTERN VOID prntat();			/* 0x15ba8 */
-EXTERN WORD Fread();			/* 0x2f7c6 */
-EXTERN WORD max();			/* 0x30824 */
-EXTERN WORD min();			/* 0x30840 */
 
 EXTERN LONG mempool;			/* 0x390b2 */
 EXTERN BYTE *scantbl;			/* 0x390ca */

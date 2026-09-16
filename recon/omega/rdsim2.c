@@ -21,8 +21,8 @@
  * a wrecked roster -- opensim() puts up its error and reloads.
  */
 #include "portab.h"
+#include "osbind.h"
 
-EXTERN WORD Fread();			/* 0x2f7c6 */
 
 EXTERN BYTE simcpu[];			/* 0x38f90, the 272-byte simulation image */
 

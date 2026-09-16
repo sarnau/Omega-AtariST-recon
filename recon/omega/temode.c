@@ -53,6 +53,7 @@
  * two, before each compare chain).
  */
 #include "portab.h"
+#include "string.h"
 
 /*
  * One cell of a 5x5 terrain block, given the block's first byte.  The
@@ -95,7 +96,6 @@ EXTERN VOID drwfld();			/* 0x2059e */
 EXTERN VOID mnuitem();			/* 0x2271a */
 EXTERN WORD mnusel();			/* 0x2293a */
 EXTERN VOID dokey();			/* 0x23832 */
-EXTERN VOID memset();			/* 0x308d4 */
 
 EXTERN BYTE teptile;			/* 0x30c7e -- terscr.c, COINED */
 EXTERN BYTE tetile;			/* 0x3649a -- COINED */

@@ -25,6 +25,7 @@
  * mnuitem through d0; as68 -c keeps the case bodies' word branches.
  */
 #include "portab.h"
+#include "string.h"
 
 EXTERN WORD mnusel();			/* 0x2293a */
 EXTERN VOID dokey();			/* 0x23832 */
@@ -32,8 +33,6 @@ EXTERN BOOLEAN chksave();		/* 0x2c910 */
 EXTERN BOOLEAN selsave();		/* 0x154ae */
 EXTERN BOOLEAN selopen();		/* 0x15428 */
 EXTERN VOID delfile();			/* 0x1544a */
-EXTERN VOID strcpy();			/* 0x2fd3e */
-EXTERN WORD stricmp();			/* 0x2f526 */
 EXTERN VOID getname();			/* 0x2ef2e */
 EXTERN VOID newsim();			/* 0x2c8c2 */
 EXTERN BOOLEAN prnask();		/* 0x23ce4 */

@@ -14,6 +14,7 @@
  * Callee names other than the committed ones are COINED.
  */
 #include "portab.h"
+#include "string.h"
 #include "menu.h"
 
 EXTERN VOID scrcopy();			/* 0x29e16 -- shown page to the other */
@@ -31,7 +32,6 @@ EXTERN VOID scrflip();			/* 0x29d6c */
 EXTERN VOID abtwait();			/* 0x1575a -- swallow a pending stroke */
 EXTERN VOID Tmouse();			/* 0x17970 -- set the cursor shape */
 EXTERN BOOLEAN fileact();		/* 0x2caec */
-EXTERN VOID strcpy();			/* 0x2fd3e */
 EXTERN VOID fslist();			/* 0x150c8 */
 EXTERN VOID fsbutn();			/* 0x14760 */
 EXTERN VOID fskey();			/* 0x14c2e */

@@ -35,6 +35,7 @@
  * Flags: baseline plus c168 -V (buf + 2 is a lea, move.l and addq.l).
  */
 #include "portab.h"
+#include "string.h"
 #include "menu.h"
 
 EXTERN VOID dlgadd();			/* 0xd1ea */
@@ -55,9 +56,7 @@ EXTERN VOID dirpath();			/* 0x24b40 */
 EXTERN WORD dskdrv();			/* 0x24b6c */
 EXTERN VOID mnuproc();			/* 0x270ac */
 EXTERN VOID tmlist();			/* 0x27e00 */
-EXTERN BOOLEAN stricmp();		/* 0x2f526 */
 EXTERN VOID addext();			/* 0x2fb44 */
-EXTERN VOID memmove_src2dest();		/* 0x30894 */
 
 EXTERN MENU drvmenu;			/* 0x32974 -- fsinit.c */
 EXTERN MITEM drvnams[];			/* 0x329d8 -- fsinit.c */

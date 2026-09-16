@@ -9,8 +9,8 @@
  * Flags: as txtres.c.
  */
 #include "portab.h"
+#include "string.h"
 
-EXTERN WORD memchr();			/* 0x308fe */
 
 WORD pcmdval(ch, str, len)
 UWORD ch;

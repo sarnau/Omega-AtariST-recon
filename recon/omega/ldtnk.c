@@ -113,11 +113,11 @@
  * too.  The bytes are certain; this spelling of them is the only one found.
  */
 #include "portab.h"
+#include "osbind.h"
+#include "string.h"
 #include "tnkrec.h"
 
 EXTERN VOID msgwait();			/* 0x23b68 */
-EXTERN WORD Fread();			/* 0x2f7c6 */
-EXTERN VOID memmove_src2dest();		/* 0x30894 -- ctrline.c */
 
 EXTERN WORD tnkfnd;			/* 0x36f2a -- the tank the loaders are on */
 EXTERN BYTE tanknam[][9];		/* 0x38f94 -- the roster */

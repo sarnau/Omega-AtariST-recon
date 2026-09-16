@@ -35,6 +35,8 @@
  * as in tnkpane.c.
  */
 #include "portab.h"
+#include "osbind.h"
+#include "string.h"
 
 typedef struct {
 	BYTE	ur_clr;			/* the clearance level, 1..10 */
@@ -57,9 +59,7 @@ EXTERN VOID fileproc();			/* 0x2cc86 */
 EXTERN VOID nullproc();			/* 0x2e49e */
 EXTERN VOID fs_replace_filename();	/* 0x2e5c4 */
 EXTERN VOID getdir();			/* 0x2eee0 */
-EXTERN WORD Fwrite();			/* 0x2f7e8 */
 EXTERN VOID addext();			/* 0x2fb44 */
-EXTERN BYTE *strcpy();			/* 0x2fd3e */
 EXTERN BOOLEAN rdcopy();		/* 0xd9f6 */
 EXTERN BOOLEAN wrcopy();		/* 0xda22 */
 

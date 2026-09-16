@@ -57,9 +57,9 @@
  * The module emits no .data at all, so it owns none of 0x3300c..0x3306f.
  */
 #include "portab.h"
+#include "string.h"
 #include "tnkrec.h"
 
-EXTERN VOID memset();			/* 0x308d4 -- memset(p, n, c) */
 EXTERN VOID INVSet();			/* 0x2ce54 -- set one tank register */
 EXTERN BYTE fldrnd();			/* 0x21540 -- a random free square */
 EXTERN VOID fldocc();			/* 0x221e4 -- mark a square occupied */

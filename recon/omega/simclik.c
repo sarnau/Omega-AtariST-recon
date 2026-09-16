@@ -35,6 +35,7 @@
  * been resolved straight to the end of the switch instead.
  */
 #include "portab.h"
+#include "stdlib.h"
 
 EXTERN VOID unscale();			/* 0x2c002 */
 EXTERN VOID DLItem();			/* 0x0d890 */
@@ -46,7 +47,6 @@ EXTERN VOID simscrl();			/* 0x2524e */
 EXTERN WORD numtnk();			/* 0x252e6 */
 EXTERN VOID catclik();			/* 0x1493e */
 EXTERN VOID fixmenu();			/* 0x25d52 */
-EXTERN WORD min();			/* 0x30840 */
 EXTERN BYTE mouclik();			/* 0x2ba7e */
 
 EXTERN WORD curlist;			/* 0x390c6 */

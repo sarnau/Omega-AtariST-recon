@@ -1,7 +1,7 @@
 #include "portab.h"
+#include "osbind.h"
 #include "tnkrec.h"
 
-EXTERN WORD Fread();			/* 0x2f7c6 */
 EXTERN VOID optinit();			/* 0x2026a -- reset the display options */
 EXTERN BOOLEAN rdstat();		/* 0x1fffc -- read the 48-byte status record */
 EXTERN VOID seltank();			/* 0x211ca -- make this tank the followed one */

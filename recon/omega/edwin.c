@@ -38,6 +38,7 @@
  * files until something stronger turns up.
  */
 #include "portab.h"
+#include "string.h"
 
 struct edmark {
 	WORD mk_pos;
@@ -74,7 +75,6 @@ EXTERN VOID edmark();			/* 0x10fc6 */
 EXTERN WORD edmkpos();			/* 0x1102c */
 EXTERN VOID Error();			/* 0x15be4 */
 EXTERN VOID fillrec();			/* 0x29626 */
-EXTERN WORD memchr();			/* 0x308fe */
 
 EXTERN struct edbuf *edbufp;		/* 0x36b24 -- the current edit buffer */
 EXTERN WORD edline;			/* 0x36ba0 -- the point's line number */

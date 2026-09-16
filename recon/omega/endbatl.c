@@ -62,11 +62,11 @@
  * same array.
  */
 #include "portab.h"
+#include "stdlib.h"
+#include "string.h"
 
 EXTERN WORD INVGet();			/* 0x2cdde -- read a tank register */
 EXTERN VOID INVSet();			/* 0x2ce54 -- write a tank register */
-EXTERN WORD min();			/* 0x30840 */
-EXTERN WORD memchr();			/* 0x308fe -- memchr(s, n, c), an index */
 
 EXTERN WORD stalltm;			/* 0x392aa, passes since anything happened */
 EXTERN WORD tmlive[];			/* 0x392ac, live tanks per side */

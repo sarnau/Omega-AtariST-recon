@@ -79,7 +79,9 @@ def main(root, ranges=None):
     seen = collections.defaultdict(set)
     types = collections.defaultdict(set)
 
-    for p in sorted(pathlib.Path(root).glob('*.c')):
+    # the shared headers (menu.h, string.h, ...) declare names too
+    sources = sorted(pathlib.Path(root).glob('*.c')) + sorted(pathlib.Path(root).glob('*.h'))
+    for p in sources:
         src = p.read_text()
         for m in DEF.finditer(src):
             seen[("_" + m.group(1))[:8]].add((m.group(1), 'fun', p.name))
@@ -139,7 +141,7 @@ def main(root, ranges=None):
     # comment.  Where it does, the name and the address must agree across the
     # whole tree in both directions.
     a2n, n2a, noaddr = collections.defaultdict(set), collections.defaultdict(set), []
-    for p in sorted(pathlib.Path(root).glob('*.c')):
+    for p in sources:
         for m in EXTA.finditer(p.read_text()):
             name, rest = m.group(2), m.group(3)
             hit = ADDR.search(rest)

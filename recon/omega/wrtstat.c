@@ -40,8 +40,8 @@
  * the whole of OPTFLAGS still gives 74 bytes and 0 mismatches.
  */
 #include "portab.h"
+#include "osbind.h"
 
-EXTERN WORD Fwrite();			/* 0x2f7e8 -- GEMDOS 0x40 */
 
 EXTERN BYTE simstat[];			/* 0x392aa -- the 48-byte status record */
 

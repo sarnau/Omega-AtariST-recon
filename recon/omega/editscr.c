@@ -106,6 +106,8 @@
  * and the literal above and the literal below both belong to other files.
  */
 #include "portab.h"
+#include "osbind.h"
+#include "string.h"
 
 struct edmark {
 	WORD mk_pos;
@@ -156,10 +158,6 @@ EXTERN VOID pnltitl();			/* 0x2389e -- framed panel with a caption */
 EXTERN VOID scrflip();			/* 0x29d6c */
 EXTERN VOID setshow();			/* 0x29eca -- pick the drawn page */
 EXTERN VOID getname();			/* 0x2ef2e, base name of a path */
-EXTERN WORD Fread();			/* 0x2f7c6 */
-EXTERN VOID strcpy();			/* 0x2fd3e */
-EXTERN VOID memmove_src2dest();		/* 0x30894 */
-EXTERN VOID memset();			/* 0x308d4 -- memset(p, n, c) */
 
 EXTERN BYTE edspcl;			/* 0x36aec -- a special command is running */
 EXTERN BYTE edshpnt;			/* 0x36afe -- scroll the point into view on entry */

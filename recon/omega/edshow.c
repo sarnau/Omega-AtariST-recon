@@ -48,6 +48,7 @@
  * OMEGA.PRG has no add.w (sp)+,Dn anywhere.
  */
 #include "portab.h"
+#include "stdlib.h"
 
 struct edwin {
 	WORD ew_0;
@@ -81,7 +82,6 @@ EXTERN VOID edhilit();			/* 0x12674 */
 EXTERN VOID edchide();			/* 0x1285a */
 EXTERN WORD wordwid();			/* 0x12a46 */
 EXTERN VOID Error();			/* 0x15be4 */
-EXTERN WORD max();			/* 0x30824 */
 
 EXTERN WORD edmaxln;			/* 0x36b22 */
 EXTERN WORD edline;			/* 0x36ba0 */

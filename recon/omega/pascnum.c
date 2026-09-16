@@ -10,9 +10,9 @@
  * *valptr is the -R row that had been sitting below the push-and-pop one.
  */
 #include "portab.h"
+#include "ctype.h"
+#include "stdlib.h"
 
-EXTERN WORD atoi();			/* 0x2fc16 */
-EXTERN WORD isdigit();			/* 0x2f408 */
 
 BOOLEAN parsnum(str, valptr)
 BYTE *str;

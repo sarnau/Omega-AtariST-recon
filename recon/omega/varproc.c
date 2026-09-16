@@ -27,6 +27,7 @@
  * (0x39f0c), and numedit (0xb974).
  */
 #include "portab.h"
+#include "ctype.h"
 
 EXTERN VOID varrange();			/* 0xb8fa */
 EXTERN VOID prntat();			/* 0x15ba8 */
@@ -38,7 +39,6 @@ EXTERN VOID unscale();			/* 0x2c002 */
 EXTERN WORD INVGet();			/* 0x2cdde */
 EXTERN VOID INVSet();			/* 0x2ce54 */
 EXTERN VOID beep();			/* 0x2cfac */
-EXTERN WORD tolower();			/* 0x2f46e */
 EXTERN BYTE *varlist[];			/* 0x31a9a */
 EXTERN BYTE curtank;			/* 0x390da */
 EXTERN WORD varpage;			/* 0x39f0c */

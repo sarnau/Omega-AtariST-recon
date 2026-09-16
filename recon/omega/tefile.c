@@ -58,6 +58,7 @@
  *              adds up in d1 and d0 where the stock rows spill twice
  */
 #include "portab.h"
+#include "string.h"
 
 /*
  * One cell of a 5x5 terrain block, given the block's first byte -- temode.c's
@@ -94,8 +95,6 @@ EXTERN VOID prncovr();			/* 0x24272 -- the report's cover page */
 EXTERN VOID mourest();			/* 0x2b16c */
 EXTERN VOID moudraw();			/* 0x2b886 */
 EXTERN BOOLEAN fileact();		/* 0x2caec */
-EXTERN VOID strcpy();			/* 0x2fd3e */
-EXTERN VOID memset();			/* 0x308d4 */
 
 EXTERN BYTE teprchr[];			/* 0x30c1c -- COINED, terscr.c: print character per terrain code */
 EXTERN BYTE tetile;			/* 0x3649a -- temode.c */

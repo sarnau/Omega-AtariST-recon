@@ -26,6 +26,7 @@
  * word-sized).
  */
 #include "portab.h"
+#include "stdlib.h"
 
 EXTERN WORD mnusel();			/* 0x2293a -- (menu << 8) + item, then clear */
 EXTERN VOID dokey();			/* 0x23832 -- the Omega menu's About box */
@@ -37,8 +38,6 @@ EXTERN WORD curpane();			/* 0x1d92e */
 EXTERN WORD fsstep();			/* 0x14f66 */
 EXTERN BYTE simscrl();			/* 0x2524e -- scroll the Other Tanks list, false at an end */
 EXTERN VOID DLItem();			/* 0xd890 */
-EXTERN WORD max();			/* 0x30824 */
-EXTERN WORD min();			/* 0x30840 */
 EXTERN VOID scalexy();			/* 0x2be24 -- logical corner -> pixel corner */
 EXTERN VOID simclik();			/* 0x25320 */
 

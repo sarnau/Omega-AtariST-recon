@@ -7,8 +7,8 @@
  * count and the check are separate expressions in the source.
  */
 #include "portab.h"
+#include "osbind.h"
 
-EXTERN WORD Fwrite();			/* 0x2f7e8 */
 
 EXTERN BYTE simcpu[];			/* 0x38f90 */
 

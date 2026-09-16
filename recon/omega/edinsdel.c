@@ -80,6 +80,8 @@
  * what puts a file start at 0x100a8.
  */
 #include "portab.h"
+#include "osbind.h"
+#include "string.h"
 
 struct edmark {
 	WORD mk_pos;
@@ -102,9 +104,6 @@ EXTERN WORD ednlcnt();			/* 0x12430 */
 EXTERN VOID eddirty();			/* 0x12616 */
 EXTERN VOID Error();			/* 0x15be4 */
 EXTERN BOOLEAN strigt();		/* 0x2f58e */
-EXTERN WORD Fwrite();			/* 0x2f7e8 */
-EXTERN WORD strlen();			/* 0x2fd64 */
-EXTERN VOID memmove_src2dest();		/* 0x30894 */
 
 EXTERN struct edbuf *edbufp;		/* 0x36b24 */
 EXTERN struct edbuf edbufs[];		/* 0x36b28 */

@@ -33,6 +33,7 @@
  * && widened and compared) and -@bopvhk (8048 - strlen(s) * 2).
  */
 #include "portab.h"
+#include "string.h"
 
 typedef struct {
 	BYTE	ur_clr;			/* the clearance level, 1..10 */
@@ -60,7 +61,6 @@ EXTERN VOID DLItem();			/* 0xd890 */
 EXTERN VOID dlgeach();			/* 0xd906 */
 EXTERN VOID prntat();			/* 0x15ba8 */
 EXTERN VOID fillrec();			/* 0x29626 */
-EXTERN WORD strlen();			/* 0x2fd64 */
 
 VOID
 dsnpage(page)

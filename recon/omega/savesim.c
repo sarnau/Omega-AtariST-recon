@@ -14,8 +14,8 @@
  * moveaw into an address register appears 7 times in the whole image.
  */
 #include "portab.h"
+#include "string.h"
 
-EXTERN VOID memset();			/* 0x308d4 */
 EXTERN BOOLEAN fileact();			/* 0x2caec */
 EXTERN BOOLEAN wrtsim();			/* 0x2c9c8 */
 

@@ -58,11 +58,11 @@
  * inert for this module, measured by dropping each one in turn.
  */
 #include "portab.h"
+#include "osbind.h"
+#include "string.h"
 
-EXTERN VOID strcpy();			/* 0x2fd3e */
 EXTERN VOID fileproc();			/* 0x2cc86 -- the file walker */
 EXTERN BOOLEAN rdnsyn();		/* 0x2c996 -- NEW_SYN.DAT reader */
-EXTERN WORD Fread();			/* 0x2f7c6 */
 
 EXTERN BYTE *nsyndat;			/* 0x39146 -- the NEW_SYN.DAT image */
 EXTERN BYTE *butdata;			/* 0x390aa -- the BUTTONS.DAT image */

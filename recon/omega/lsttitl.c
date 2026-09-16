@@ -1,7 +1,7 @@
 #include "portab.h"
+#include "string.h"
 
 EXTERN VOID fsext();			/* 0x14f0c -- set the list pane's filter */
-EXTERN VOID strcpy();			/* 0x2fd3e */
 EXTERN VOID fillrec();			/* 0x29626 */
 EXTERN VOID ctrtext();			/* 0x23a5e */
 

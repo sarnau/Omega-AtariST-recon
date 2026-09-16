@@ -24,7 +24,7 @@
  * NAMES.  iddisk and every callee are committed spellings; nothing COINED.
  *
  * SOURCE FORMS PINNED BY A BYTE.  Fread is compared unsigned (bcc), hence
- * UWORD Fread().  The drive-C skip is a braced `{ continue; }'.  The name
+ * the (UWORD) cast on its result.  The drive-C skip is a braced `{ continue; }'.  The name
  * tests are `usrrec.ur_name[0] != 0L', for the ext.l / cmp.l.
  *
  * BYTE-IDENTICAL: 716 bytes of text, 0 masked and 0 strong mismatches, and
@@ -34,6 +34,8 @@
  * one-byte locals.
  */
 #include "portab.h"
+#include "osbind.h"
+#include "string.h"
 
 typedef struct {
 	BYTE	ur_clr;			/* the clearance level, 1..10 */
@@ -53,10 +55,6 @@ EXTERN VOID seldir();			/* 0x1568a */
 EXTERN VOID beep();			/* 0x2cfac */
 EXTERN WORD drive_is_available();	/* 0x2e660 */
 EXTERN VOID getname();			/* 0x2ef2e */
-EXTERN WORD Fopen();			/* 0x2f744 */
-EXTERN UWORD Fread();			/* 0x2f7c6 */
-EXTERN WORD Fclose();			/* 0x2f80a */
-EXTERN VOID strcpy();			/* 0x2fd3e */
 
 EXTERN USRREC usrrec;			/* 0x357ce -- omega.c */
 EXTERN WORD dlgres;			/* 0x36bec */
@@ -106,7 +104,7 @@ WORD mode;
 				seldrv(0);
 		}
 		if (ok) {
-			if (Fread(fd, &usrrec, 20) < 20)
+			if ((UWORD) Fread(fd, &usrrec, 20) < 20)
 				ok = 0;
 			Fclose(fd);
 		}

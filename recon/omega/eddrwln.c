@@ -55,6 +55,7 @@
  * pooled literals would land in this order either way.
  */
 #include "portab.h"
+#include "stdlib.h"
 
 struct edmark {
 	WORD mk_pos;
@@ -90,7 +91,6 @@ EXTERN VOID edinvr();			/* 0x12490 -- invert character cells */
 EXTERN VOID edchide();			/* 0x1285a -- hide the cursor on a row */
 EXTERN VOID prntat();			/* 0x15ba8 -- printf at a logical position */
 EXTERN VOID fillrec();			/* 0x29626 -- fill a rectangle */
-EXTERN WORD max();			/* 0x30824 */
 
 EXTERN struct edbuf *edbufp;		/* 0x36b24 -- the current edit buffer */
 EXTERN WORD edline;			/* 0x36ba0 -- the point's line number */

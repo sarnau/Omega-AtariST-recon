@@ -17,9 +17,8 @@
  * leaves the join label's branch for as68 -k to turn into the trailing nop.
  */
 #include "portab.h"
+#include "ctype.h"
 
-EXTERN WORD isupper();			/* 0x2f44c */
-EXTERN WORD islower();			/* 0x2f42a */
 
 WORD tolower(c)
 WORD c;

@@ -32,13 +32,12 @@
  * -@mdefer -@mdefb; as68 -j -k -q -r -m -g -c (-c needed; -j -r -m -g inert).
  */
 #include "portab.h"
+#include "string.h"
 
 EXTERN VOID preserr();			/* 0x00722 -- ptokinp.c's */
 EXTERN WORD pstep();			/* 0x077c2 -- pstep.c */
 EXTERN VOID pinclud();			/* 0x07a6e -- plabfix.c */
 EXTERN VOID pdeflab();			/* 0x07b96 -- plabfix.c */
-EXTERN VOID memmove_src2dest();		/* 0x30894 */
-EXTERN VOID memset();			/* 0x308d4 -- memset(p, n, c) */
 
 EXTERN UBYTE *psyndat;			/* 0x3674a -- the syntax bytes */
 EXTERN WORD ptokcnt;			/* 0x3674e -- tokens taken on this line */

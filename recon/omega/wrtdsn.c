@@ -16,8 +16,8 @@
  * sites in this function are the cmpi form.
  */
 #include "portab.h"
+#include "osbind.h"
 
-EXTERN WORD Fwrite();			/* 0x2f7e8 */
 EXTERN BOOLEAN wrtsrc();			/* 0x100a8 */
 
 EXTERN BYTE cybname[];			/* 0x38f66 */

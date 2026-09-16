@@ -43,9 +43,9 @@
  * its own .data would come after ldfont's.
  */
 #include "portab.h"
+#include "string.h"
 
 EXTERN LONG trap14();			/* 0x00064 -- crunts1.s: XBIOS, trap #14 */
-EXTERN VOID memset();			/* 0x308d4 */
 EXTERN VOID scrfull();			/* 0x2c38e -- clip to the whole screen */
 
 EXTERN LONG drawadr;			/* 0x3af80 -- where the next draw lands */

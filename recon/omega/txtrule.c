@@ -27,6 +27,8 @@
  * and the refined as68 -c.
  */
 #include "portab.h"
+#include "stdlib.h"
+#include "string.h"
 
 EXTERN VOID prntat();			/* 0x15ba8 -- printf at a position, in a colour */
 EXTERN VOID Error();			/* 0x15be4 */
@@ -36,9 +38,6 @@ EXTERN VOID scrlrec();			/* 0x29a5a */
 EXTERN VOID setshow();			/* 0x29eca -- pick the drawn page */
 EXTERN BYTE scrback();			/* 0x29f0c */
 EXTERN LONG timrd();			/* 0x2b094 */
-EXTERN BYTE *alloc();			/* 0x2f940 */
-EXTERN WORD min();			/* 0x30840 */
-EXTERN VOID memset();			/* 0x308d4 -- memset(p, n, c) */
 EXTERN VOID txtmore();			/* 0x03b60 */
 
 EXTERN BYTE txtfast;			/* 0x30ef4 -- txtpane.c */

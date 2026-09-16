@@ -24,17 +24,13 @@
  * Flags: -@idxstore -@bopidxl -@idxnest -@asgltoi -@idxthru -M (-U neutral).
  */
 #include "portab.h"
+#include "osbind.h"
+#include "string.h"
 
 #define NGROUPS	30
 
 EXTERN VOID getfilename();			/* 0x2efa6 -- path.c */
 EXTERN VOID Error();			/* 0x15be4 */
-EXTERN BOOLEAN stricmp();		/* 0x2f526 */
-EXTERN WORD memchr();			/* 0x308fe */
-EXTERN VOID memmove_src2dest();		/* 0x30894 */
-EXTERN VOID memset();			/* 0x308d4 */
-EXTERN BYTE *strcpy();			/* 0x2fd3e */
-EXTERN WORD Fread();			/* 0x2f7c6 */
 EXTERN VOID fileproc();			/* 0x2cc86 */
 EXTERN BOOLEAN grppurg();		/* 0x0499e */
 EXTERN VOID grpdel();			/* 0x047d2 */

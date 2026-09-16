@@ -22,8 +22,8 @@
  * them.  It is the one thing here the instructions do not show.
  */
 #include "portab.h"
+#include "string.h"
 
-EXTERN VOID strlower();			/* 0x2f4ba */
 EXTERN WORD main();			/* 0x2c536 */
 
 /*

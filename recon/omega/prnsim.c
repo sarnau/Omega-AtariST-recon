@@ -73,12 +73,14 @@
  * -@bopnrv and -@adrnr; the report records both.
  */
 #include "portab.h"
+#include "stdio.h"
+#include "stdlib.h"
+#include "string.h"
 
 EXTERN BOOLEAN selopen();		/* 0x15428 -- the Open file selector */
 EXTERN BOOLEAN fileact();		/* 0x2caec */
 EXTERN BOOLEAN rdsim2();		/* 0x1e130 -- fileact's read callback */
 EXTERN BOOLEAN prnask();		/* 0x23ce4 -- "OK to Print <what>?" */
-EXTERN VOID strcpy();			/* 0x2fd3e */
 EXTERN VOID simid();			/* 0x1e5b0 -- the OSI-nn-....-nnnn title */
 EXTERN VOID prnopen();			/* 0x23ea8 */
 EXTERN VOID prncovr();			/* 0x24272 -- the report's cover page */
@@ -86,11 +88,7 @@ EXTERN VOID prhead();			/* 0x2466e */
 EXTERN VOID prnt();			/* 0x23fda */
 EXTERN VOID skip();			/* 0x24252 */
 EXTERN VOID ctrline();			/* 0x241c2 */
-EXTERN VOID sprintf();			/* 0x300e4 */
-EXTERN VOID memset();			/* 0x308d4 -- memset(p, n, c) */
 EXTERN VOID prnclos();			/* 0x23edc */
-EXTERN WORD strlen();			/* 0x2fd64 */
-EXTERN WORD min();			/* 0x30840 */
 
 EXTERN WORD prtkind;			/* 0x38f8e, which report is being printed */
 EXTERN BYTE numtank;			/* 0x38f90, entries in the roster */

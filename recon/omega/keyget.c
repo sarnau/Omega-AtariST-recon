@@ -14,13 +14,13 @@
  * resolution.
  */
 #include "portab.h"
+#include "ctype.h"
 
 EXTERN LONG trap13();			/* 0x00054 -- crunts1.s: BIOS, trap #13 */
 EXTERN VOID idle_tick();		/* 0x15dd0 */
 EXTERN WORD scrhigh();			/* 0x2a01c */
 EXTERN WORD scrwide();			/* 0x2a038 */
 EXTERN WORD kbd_stat();			/* 0x2bc8c */
-EXTERN WORD isdigit();			/* 0x2f408 */
 
 EXTERN BYTE iscolor;			/* 0x392a6 */
 

@@ -66,6 +66,7 @@
  *               corrections to say this, both inert without it.
  */
 #include "portab.h"
+#include "stdlib.h"
 #include "menu.h"
 
 EXTERN MNUSTAT mnustat;		/* 0x36f44 -- mnunew.c */
@@ -75,7 +76,6 @@ EXTERN VOID scrcopy();			/* 0x29e16 -- shown page to the other */
 EXTERN VOID scrflip();			/* 0x29d6c */
 EXTERN VOID unscale();			/* 0x2c002 -- pixels to logical units */
 EXTERN WORD mnuwid();			/* 0x22f64 -- lay the items out, width back */
-EXTERN WORD min();			/* 0x30840 */
 EXTERN WORD scrhigh();			/* 0x2a01c -- screen height in pixels */
 EXTERN VOID fillrec();			/* 0x29626 -- clipped rectangle fill */
 EXTERN VOID mnudraw();			/* 0x22954 -- paint a dropped-down menu */

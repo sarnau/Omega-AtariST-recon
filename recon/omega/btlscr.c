@@ -47,6 +47,8 @@
  * move.b, no ext).
  */
 #include "portab.h"
+#include "stdlib.h"
+#include "string.h"
 
 EXTERN VOID drwlist();			/* 0x8786 */
 EXTERN VOID picktank();			/* 0x886e -- btllist.c */
@@ -86,9 +88,6 @@ EXTERN VOID setshow();			/* 0x29eca */
 EXTERN WORD INVGet();			/* 0x2cdde */
 EXTERN VOID INVSet();			/* 0x2ce54 */
 EXTERN VOID beep();			/* 0x2cfac */
-EXTERN WORD max();			/* 0x30824 */
-EXTERN WORD min();			/* 0x30840 */
-EXTERN WORD memchr();			/* 0x308fe */
 
 EXTERN BYTE tmapa[];			/* 0x357f2 */
 EXTERN BYTE tmapb[];			/* 0x35802 */

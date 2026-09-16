@@ -7,15 +7,14 @@
  * time and checked with omega_diff.py.
  */
 #include "portab.h"
+#include "ctype.h"
+#include "stdio.h"
+#include "stdlib.h"
+#include "string.h"
 
 EXTERN LONG trap();			/* 0x00044 -- crunts1.s: GEMDOS, trap #1 */
-EXTERN BYTE *strchr();			/* 0x2fd8a */
-EXTERN WORD tolower();			/* 0x2f46e */
-EXTERN WORD min();			/* 0x30840 */
 EXTERN VOID doprnt();			/* the formatter, 0x30156 */
-EXTERN VOID putchar();			/* its console output hook, 0x307f8 */
 EXTERN VOID PTPut();			/* 0x307a2 */
-EXTERN VOID strcpy();			/* 0x2fd3e */
 
 /*
  * This file's own bss (c068 -G), in the image's order: 0x38eac..0x38eb2.

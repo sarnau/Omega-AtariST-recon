@@ -22,6 +22,7 @@
  * the NEW -@reldefer and -@muldivr; c068 -j; as68 -x -c.
  */
 #include "portab.h"
+#include "stdlib.h"
 
 EXTERN BOOLEAN saveqry();		/* 0x7e88 */
 EXTERN VOID posinfo();			/* 0x84e4 */
@@ -44,9 +45,6 @@ EXTERN VOID moudraw();			/* 0x2b886 */
 EXTERN BYTE mouclik();			/* 0x2ba7e */
 EXTERN VOID unscale();			/* 0x2c002 */
 EXTERN WORD INVGet();			/* 0x2cdde */
-EXTERN WORD abs();			/* 0x3080a */
-EXTERN WORD max();			/* 0x30824 */
-EXTERN WORD min();			/* 0x30840 */
 
 EXTERN WORD lsttop;			/* 0x36772 */
 EXTERN BYTE mnuopt6;			/* 0x36774 */
