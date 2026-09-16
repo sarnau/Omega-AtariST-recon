@@ -47,6 +47,20 @@
 #include "synkind.h"
 #include "tmlist.h"
 
+/*
+ * The dialogs' item numbers, in the order dlgadd() creates them.  The
+ * editor's: dlgnul, the tank-info pane, the program list, the edit area and
+ * the button panel.  The operand dialog's: dlgnul, the tank-info pane, the
+ * operand field, OK, for a branching statement (synkind() 2) the two
+ * Branch-To buttons, then the title button and the panel.  dlgrun() returns
+ * the item that ended the dialog.
+ */
+#define ED_INFO		2		/* the tank-info pane, in both */
+#define OD_EDIT		3		/* the operand field: Return takes it */
+#define OD_OK		4		/* OK */
+#define OD_TITLE	5		/* the title button: back one level */
+#define OD_BRTITLE	7		/* the same behind the Branch-To buttons */
+
 VOID oprdlg()
 {
 	WORD	r;
@@ -80,7 +94,7 @@ VOID oprdlg()
 	edmark(0);
 	edcopy(butnum, 15);
 	edsel(0);
-	if (r == 3) {
+	if (r == OD_EDIT) {
 		if (syntype == BT_TEMPLATE) {
 			butthen = (BYTE) -1;
 			syntype = BT_CMD;
@@ -91,7 +105,8 @@ VOID oprdlg()
 		}
 		butpanl((BYTE) -1);
 	}
-	if (synkind() == 2 && r == 7 || synkind() != 2 && r == 5) {
+	if (synkind() == 2 && r == OD_BRTITLE
+	    || synkind() != 2 && r == OD_TITLE) {
 		butclr();
 		butnext((BYTE) -1);
 		butpanl((BYTE) -1);
@@ -120,13 +135,13 @@ VOID edtloop()
 		nxtscr = 0;
 		while (!nxtscr) {
 			if (dlgrun(0L, srcidle)) {
-				DLItem(2, 32, 0);
+				DLItem(ED_INFO, 32, 0);
 				if (edspcl)
 					edsrdlg();
 				else
 					oprdlg();
 			}
-			DLItem(2, 32, 0);
+			DLItem(ED_INFO, 32, 0);
 			menucmd(9);
 		}
 		dlgend();
