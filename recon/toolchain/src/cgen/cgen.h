@@ -144,6 +144,13 @@ extern short pflag; /* bool: -p, &frameobj via a scratch address register */
 						 && ((p)->t_left->t_sc == EXTERNAL \
 							 || (p)->t_left->t_sc == STATIC))
 
+/*
+ * -@fold1: has this static symbol absorbed its one constant?  A negative
+ * t_ssp is -@memchr's: the symbol holds only a char member's offset,
+ * -1 - t_ssp, and counts as the bare member.
+ */
+#define FOLDED(s)	((s)->t_ssp < 0 ? (s)->t_offset != -1 - (s)->t_ssp \
+					 : ((s)->t_offset || (s)->t_ssp))
 #define ISBASEADDR(p)	(ISFRAMEADDR(p) || ISSTATICADDR(p))
 
 /*
@@ -294,7 +301,9 @@ extern short asgvindflag; /* -@asgvind */
 extern short leaaregflag; /* -@leaareg */
 extern short leaofsflag; /* -@leaofs */
 extern short argofsflag; /* -@argofs */
+extern short memchrflag; /* -@memchr */
 extern short memofsflag; /* -@memofs */
+#define MEMCHR 0x4d43 /* the same, for a char array member (-@memchr) */
 #define MEMOFS 0x4d4f /* t_ssp of a member offset constant, from c068 */
 extern short leaindflag; /* -@leaind */
 extern short asgbyteflag; /* -@asgbyte */

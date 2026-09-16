@@ -87,7 +87,17 @@ PP(register struct tnode *rtp;)						/* right subtree pointer */
 		tadjust(ltp, type, rtp->t_dp, rtp->t_ssp);
 		pushopd(ltp);
 		maketree(ADDR);
-		pushopd(cnalloc(TYPELESS, ((struct symnode *)rtp)->t_offset));
+		{
+			struct conode *ofs;
+			short etype;
+
+			ofs = cnalloc(TYPELESS, ((struct symnode *)rtp)->t_offset);
+			for (etype = rtp->t_type; ISARRAY(etype); etype = delsp(etype))
+				;
+			if (ISARRAY(rtp->t_type) && (etype == CHAR || etype == UCHAR))
+				ofs->t_ssp = MEMCHR;	/* a char array member */
+			pushopd(ofs);
+		}
 		maketree(ADD);
 		if (NOTARRAY(rtp->t_type))
 			maketree(INDR);
@@ -438,7 +448,7 @@ PP(int op;)									/* new root operator */
 	type = ltype;
 	if (rtype == TYPELESS)
 	{
-		if (rtp->t_op == CINT)
+		if (rtp->t_op == CINT && ((struct conode *) rtp)->t_ssp != MEMCHR)
 			rtp->t_ssp = MEMOFS;	/* a member offset: see parser.h */
 		rtp->t_type = rtype = INT;
 		lconv = conv = 0;

@@ -65,9 +65,9 @@ WORD n;
 		else
 			crdleft = usrrec.ur_clr * 1000;
 		for (i = 0; i < 5; i++)
-			crdleft -= parts[i].pt_cost[cybpart[i]];
+			crdleft -= parts[i].pt_cost[cybdsgn.cybpart[i]];
 		for (i = 0; i < 9; i++) {
-			if (cybspcl[i])
+			if (cybdsgn.cybspcl[i])
 				crdleft -= spitem.pt_cost[i];
 		}
 		setshow(0);
@@ -105,7 +105,7 @@ WORD n;
 		       3, 8067, 8010, 0L, 34, dsnpick, 17,
 		       3, 8071, 8010, 0L, 34, dsnpick, 17,
 		       8, dlgnul, 20, 8, tnkinfo, 0);
-		pnltitl(8010, 8012, 64, cybname);
+		pnltitl(8010, 8012, 64, cybdsgn.cybname);
 		pnltitl(8081, 8012, 64, "CREDITS");
 		crdline();
 		dsnpage(6);

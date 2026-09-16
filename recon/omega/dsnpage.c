@@ -61,18 +61,18 @@ WORD	page;
 	if (page == 6) {
 		for (i = 0; i < 5; i++) {
 			prntat(8021 + 11 * i, 8012, 22, "%s:", parts[i].pt_title);
-			prntat(8026 + 11 * i, 8020, 16, parts[i].pt_name[cybpart[i]]);
+			prntat(8026 + 11 * i, 8020, 16, parts[i].pt_name[cybdsgn.cybpart[i]]);
 		}
 	} else {
 		prntat(8020, 8048 - strlen(parts[page].pt_title) * 2, 22, parts[page].pt_title);
 		prntat(8025, 8016, 22, parts[page].pt_abbr);
 		prntat(8025, 8064, 22, "Cost");
 		if (page != 5) {
-			DLItem(7, 4, cybpart[page] + 1);
+			DLItem(7, 4, cybdsgn.cybpart[page] + 1);
 			for (i = 0; i < parts[page].pt_cnt; i++) {
 				DLItem(7 + i + 1, 39, parts[page].pt_name[i]);
 				DLItem(7 + i + 1, 42, 16 - strlen(parts[page].pt_name[i]));
-				costshw(page, i, crdleft + parts[page].pt_cost[cybpart[page]] - parts[page].pt_cost[i] < 0 && i && cybpart[page] != i);
+				costshw(page, i, crdleft + parts[page].pt_cost[cybdsgn.cybpart[page]] - parts[page].pt_cost[i] < 0 && i && cybdsgn.cybpart[page] != i);
 			}
 			dlgeach(8, 7 + parts[page].pt_cnt, 25);
 		} else {
@@ -80,9 +80,9 @@ WORD	page;
 			for (i = 0; i < parts[page].pt_cnt; i++) {
 				DLItem(7 + i + 1, 39, parts[page].pt_name[i]);
 				DLItem(7 + i + 1, 42, 16 - strlen(parts[page].pt_name[i]));
-				if (cybspcl[i])
+				if (cybdsgn.cybspcl[i])
 					DLItem(7 + i + 1, 18);
-				costshw(page, i, crdleft - parts[page].pt_cost[i] < 0 && cybspcl[i] == 0);
+				costshw(page, i, crdleft - parts[page].pt_cost[i] < 0 && cybdsgn.cybspcl[i] == 0);
 			}
 			dlgeach(8, 7 + parts[page].pt_cnt, 25);
 		}

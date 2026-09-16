@@ -82,7 +82,6 @@ short usortflag;				/* -U: case values sort as unsigned words */
 short bsearchflag;				/* -B: Origin's searched word table */
 short packflag;					/* -P: string literals are not word-aligned */
 short gbssflag;					/* -G: a global without an initialiser goes in this file's bss */
-short nrndflag;					/* -N: and a char array there keeps its odd size */
 short rflag;					/* -R: a fourth register pointer reaches a2 */
 char swfunc[SSIZE];				/* the function outswitch is inside */
 short naregs;					/* keeps track of ptr registers alloc'd */
@@ -327,13 +326,6 @@ PP(char **argv;)							/* argument pointers */
 										   global defined without an initialiser
 										   is laid out here, not left to link68 */
 				gbssflag++;
-				continue;
-
-			case 'N':					/* with -G, a char array is not rounded to
-										   a word: OMEGA.PRG's commons put names at
-										   odd addresses (cybpart 0x38f6f follows
-										   the 9-byte cybname) */
-				nrndflag++;
 				continue;
 
 			case 'R':					/* a fourth register pointer gets a2, */

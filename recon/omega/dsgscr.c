@@ -149,7 +149,7 @@ WORD n;
 		prntat(8054, 8012, 16, "Cybertank Designer: %s", usrrec.ur_name);
 		prntat(8066, 8012, 16, "Security Clearance: %s", gtclear());
 		prntat(8078, 8012, 16, "Cybertank Name    : %s",
-			prtkind == 1 ? cybname : "<None>");
+			prtkind == 1 ? cybdsgn.cybname : "<None>");
 		scrflip();
 		do {
 			dlgnew();

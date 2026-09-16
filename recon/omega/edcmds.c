@@ -153,18 +153,18 @@ VOID edselal()
 BOOLEAN rdcyb(fd)
 WORD fd;
 {
-	return Fread(fd, cybname, 9) == 9 && Fread(fd, cybpart, 5) == 5 &&
-	    Fread(fd, cybspcl, 9) == 9 && Fread(fd, cybpass, 9) == 9 && rdsrc(fd);
+	return Fread(fd, cybdsgn.cybname, 9) == 9 && Fread(fd, cybdsgn.cybpart, 5) == 5 &&
+	    Fread(fd, cybdsgn.cybspcl, 9) == 9 && Fread(fd, cybdsgn.cybpass, 9) == 9 && rdsrc(fd);
 }
 
 VOID ednew()
 {
 	BYTE name[80];
 
-	memset(cybname, 32, 0);
+	memset(cybdsgn.cybname, 32, 0);
 	getname(simname, name);
-	strcpy(cybname, name);
-	strcpy(cybpass, usrrec.ur_pass);
+	strcpy(cybdsgn.cybname, name);
+	strcpy(cybdsgn.cybpass, usrrec.ur_pass);
 	edsel(0);
 	edcursw(0);
 	edmark(0);
@@ -178,7 +178,7 @@ BOOLEAN edopen()
 	edsel(0);
 	if (fileact(2, simname, 0, rdcyb, (BYTE) -1))
 		edchg = 0;
-	if (cybpass[0] && !stricmp(cybpass, usrrec.ur_pass)) {
+	if (cybdsgn.cybpass[0] && !stricmp(cybdsgn.cybpass, usrrec.ur_pass)) {
 		error_illegal_cybertank();
 		dsgpath[0] = 0;
 		simname[0] = 0;

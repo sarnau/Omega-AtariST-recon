@@ -1,8 +1,8 @@
 /*
  * COMMONS.H - what commons.c defines for the other modules.
  *
- * Two of the commons are records: simcpu, the simulation image, and simstat,
- * the simulation status (status.h).
+ * Three of the commons are records: cybdsgn, the prototype design, simcpu,
+ * the simulation image, and simstat, the simulation status (status.h).
  */
 #ifndef COMMONS_H
 #define COMMONS_H
@@ -12,6 +12,17 @@
 #include "status.h"
 #include "tile.h"
 #include "tnkrec.h"
+
+/*
+ * The prototype design, 32 bytes at 0x38f66.  edcmds.c reads and writes its
+ * four fields one after the other.
+ */
+struct cybdsgn {
+	BYTE	cybname[9];		/* +0  the design's name */
+	BYTE	cybpart[5];		/* +9  its five choices */
+	BYTE	cybspcl[9];		/* +14 its nine special-item flags */
+	BYTE	cybpass[9];		/* +23 */
+};
 
 /*
  * The simulation image, 272 bytes at 0x38f90: rdsim.c reads it and wrtsim.c
@@ -39,10 +50,7 @@ EXTERN WORD mapx;			/* 0x38f1a -- viewport column, 0-based */
 EXTERN BYTE simstep;			/* 0x38f1c -- single-step mode is on */
 EXTERN WORD clipbot;			/* 0x38f1e */
 EXTERN SNDSLOT sndslot[];		/* 0x38f20 */
-EXTERN BYTE cybname[];			/* 0x38f66 -- the prototype design's name */
-EXTERN BYTE cybpart[];			/* 0x38f6f -- the design's five choices */
-EXTERN BYTE cybspcl[];			/* 0x38f74 -- its nine special-item flags */
-EXTERN BYTE cybpass[];			/* 0x38f7d */
+EXTERN struct cybdsgn cybdsgn;		/* 0x38f66 -- the prototype design */
 EXTERN WORD cliplft;			/* 0x38f86 */
 EXTERN BYTE butthen;			/* 0x38f88 -- a THEN operand is waiting */
 EXTERN BYTE ismono;			/* 0x38f8a -- high-resolution monochrome screen */

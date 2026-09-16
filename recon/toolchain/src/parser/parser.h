@@ -246,7 +246,6 @@ extern short bsearchflag;				/* -B: Origin's searched word table */
 extern short tflag2;					/* -T: Origin's word-offset jump table */
 extern short packflag;				/* -P: string literals are not word-aligned */
 extern short gbssflag;				/* -G: a global without an initialiser goes in this file's bss */
-extern short nrndflag;				/* -N: and a char array there keeps its odd size */
 extern short rflag;					/* -R: a fourth register pointer reaches a2 */
 extern char swfunc[SSIZE];			/* the function outswitch is inside */
 extern short hasdeflt;				/* -j: the switch has a real default */
@@ -452,6 +451,11 @@ struct extnode *enalloc PROTO((struct symbol *sp));
  * written constant (-@memofs).  c168 reads it back as an INT.
  */
 #define MEMOFS 0x4d4f
+/*
+ * The same for a member that is an array of char, written with the type
+ * ARRAY|TYPELESS, which no real constant has (-@memchr).
+ */
+#define MEMCHR 0x4d43
 struct conode *cnalloc PROTO((int type, int value));
 struct lconode *lcnalloc PROTO((int type, int32_t value));
 struct lconode *fpcnalloc PROTO((int type, int32_t value));

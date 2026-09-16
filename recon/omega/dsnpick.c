@@ -55,20 +55,20 @@ WORD idx;
 		if (DLGet(i, 16))
 			sel = i;
 	if (sel != 5) {
-		if (cybpart[sel] == idx) {
+		if (cybdsgn.cybpart[sel] == idx) {
 			return;
 		}
-		if (crdleft < 0 && cybpart[sel])
-			costshw(sel, cybpart[sel], (BYTE) -1);
-		crdleft = crdleft + parts[sel].pt_cost[cybpart[sel]] - parts[sel].pt_cost[idx];
-		cybpart[sel] = idx;
+		if (crdleft < 0 && cybdsgn.cybpart[sel])
+			costshw(sel, cybdsgn.cybpart[sel], (BYTE) -1);
+		crdleft = crdleft + parts[sel].pt_cost[cybdsgn.cybpart[sel]] - parts[sel].pt_cost[idx];
+		cybdsgn.cybpart[sel] = idx;
 		edchg = -1;
 	} else {
 		if (DLGet(idx + 7 + 1, 18))
 			crdleft = crdleft - spitem.pt_cost[idx];
 		else
 			crdleft = crdleft + spitem.pt_cost[idx];
-		cybspcl[idx] = DLGet(idx + 7 + 1, 18);
+		cybdsgn.cybspcl[idx] = DLGet(idx + 7 + 1, 18);
 		edchg = -1;
 		DLItem(7, 17);
 		DLItem(7, 24);

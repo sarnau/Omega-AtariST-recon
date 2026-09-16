@@ -96,7 +96,7 @@ WORD scr;
 				strcpy(simname, name);
 				strcpy(dsgpath, name);
 				getname(name, name);
-				strcpy(cybname, name);
+				strcpy(cybdsgn.cybname, name);
 				newsim();
 			}
 			nxtscr = -1;
@@ -111,7 +111,7 @@ WORD scr;
 			nxtscr = 10;
 			break;
 		case 8:
-			if (prnask(cybname))
+			if (prnask(cybdsgn.cybname))
 				dsnprnt();
 			nxtscr = -2;
 			break;

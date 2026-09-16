@@ -432,7 +432,8 @@ PP(struct tnode **tpp;)
 						 * offset is the store's displacement, exactly as
 						 * edbufs[1].eb_size is a lea of _edbufs+30.
 						 */
-						if (fold1flag && ISSTATICADDR(ltp))
+						if (fold1flag && ISSTATICADDR(ltp)
+							&& !(memchrflag && p->t_ssp == MEMCHR))
 							ltp->t_left->t_ssp = 1;
 						tp = ltp;
 						continue;
@@ -449,11 +450,12 @@ PP(struct tnode **tpp;)
 				 * displaced symbol, not a lea, a move and an add.
 				 */
 				if (ltp->t_op == ADDR
-					&& !(pflag && !(nineflag && ((myparent == INDR && !(fold1flag && (ltp->t_left->t_offset || ltp->t_left->t_ssp)))
-												 || (myparent == ADD && !(fold1flag && (ltp->t_left->t_offset || ltp->t_left->t_ssp)))))
+					&& !(pflag && !(nineflag && ((myparent == INDR && !(fold1flag && FOLDED(ltp->t_left)))
+												 || (myparent == ADD && !(fold1flag && FOLDED(ltp->t_left)))))
 						 && !(leaofsflag && myparent == ASSIGN)
 						 && !(argofsflag && (myparent == CALL || myparent == NACALL || myparent == COMMA))
-						 && !(memofsflag && p->t_ssp == MEMOFS)
+						 && !(memofsflag && (p->t_ssp == MEMOFS || p->t_ssp == MEMCHR))
+						 && !(memchrflag && p->t_ssp == MEMCHR)
 						 && (ltp->t_left->t_sc == EXTERNAL
 							 || ltp->t_left->t_sc == STATIC))
 					&& !(Vflag && myparent != INDR
@@ -478,6 +480,20 @@ PP(struct tnode **tpp;)
 					 * fold is right there and wrong here, which is what a
 					 * per-module flag is for.
 					 */
+					/*
+					 * -@memchr: a char member's offset leaves the symbol
+					 * standing for the member, which in the original was a
+					 * symbol of its own: dsnprnt's cybdsgn.cybpart[1] is
+					 * move.b _cybdsgn+10, one more constant folded.
+					 */
+					if (memchrflag && p->t_ssp == MEMCHR
+						&& !ltp->t_left->t_offset && !ltp->t_left->t_ssp)
+					{
+						ltp->t_left->t_offset += cval;
+						ltp->t_left->t_ssp = -1 - (short) cval;
+						tp = ltp;
+						continue;
+					}
 					ltp->t_left->t_offset += cval;
 					if (fold1flag)
 						ltp->t_left->t_ssp = 1;
@@ -861,7 +877,7 @@ PP(struct tnode **tpp;)
 			case ADD:
 				if (pflag && p->t_op == ADDR && p->t_left->t_op == SYMBOL
 					&& (p->t_left->t_sc == EXTERNAL || p->t_left->t_sc == STATIC)
-					&& !(fold1flag && (p->t_left->t_offset || p->t_left->t_ssp))
+					&& !(fold1flag && FOLDED(p->t_left))
 					&& (rtp = constant(ltp->t_right, &tlc)) != NULL && !tlc)
 				{
 					/*

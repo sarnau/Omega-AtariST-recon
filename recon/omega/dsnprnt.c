@@ -64,15 +64,15 @@ WORD flag;
 	WORD	i;
 	WORD	bits;
 
-	serbuf[4] = cybname[0] == 0 ? '0' : cybname[0];
+	serbuf[4] = cybdsgn.cybname[0] == 0 ? '0' : cybdsgn.cybname[0];
 	n = edempty();
 	for (i = 0; i < 4; i++)
 		(&serbuf[5])[i] = hexdig[(n >> (3 - i) * 4) & 15];
 	for (i = 0; i < 5; i++)
-		(&serbuf[10])[i] = hexdig[cybpart[i]];
-	serbuf[16] = hexdig[cybspcl[0]];
+		(&serbuf[10])[i] = hexdig[cybdsgn.cybpart[i]];
+	serbuf[16] = hexdig[cybdsgn.cybspcl[0]];
 	for (bits = i = 0; i < 8; i++)
-		if ((&cybspcl[1])[i])
+		if ((&cybdsgn.cybspcl[1])[i])
 			bits |= 1 << i;
 	serbuf[17] = hexdig[bits >> 4];
 	serbuf[18] = hexdig[bits & 15];
@@ -92,15 +92,15 @@ dsnprnt()
 	prnopen((BYTE) -1, s);
 	prncovr();
 	prhead("C H A S S I S");
-	prnt("%31 Tank Class:%6 %s", cybpart[0] == 3 ? "Olympia V" : parts[0].pt_name[cybpart[0]]);
+	prnt("%31 Tank Class:%6 %s", cybdsgn.cybpart[0] == 3 ? "Olympia V" : parts[0].pt_name[cybdsgn.cybpart[0]]);
 	skip(1);
-	prnt("%31 Fuel Cells:%6 %s", parts[1].pt_name[cybpart[1]]);
+	prnt("%31 Fuel Cells:%6 %s", parts[1].pt_name[cybdsgn.cybpart[1]]);
 	skip(1);
-	prnt("%29 Drive System:%6 %s", parts[2].pt_name[cybpart[2]]);
+	prnt("%29 Drive System:%6 %s", parts[2].pt_name[cybdsgn.cybpart[2]]);
 	skip(1);
-	prnt("%35 Weapon:%6 %s", parts[3].pt_name[cybpart[3]]);
+	prnt("%35 Weapon:%6 %s", parts[3].pt_name[cybdsgn.cybpart[3]]);
 	skip(1);
-	strcpy(line, parts[4].pt_name[cybpart[4]]);
+	strcpy(line, parts[4].pt_name[cybdsgn.cybpart[4]]);
 	memmove_src2dest(line + 7, line + 9, 5);
 	line[5] = '.';
 	line[6] = ' ';
@@ -111,7 +111,7 @@ dsnprnt()
 	skip(1);
 	first = (BYTE) -1;
 	for (i = 0; i < 9; i++) {
-		if (cybspcl[i]) {
+		if (cybdsgn.cybspcl[i]) {
 			if (first) {
 				prnt("%28 Special Items:%6 %s", parts[5].pt_name[i]);
 				first = 0;

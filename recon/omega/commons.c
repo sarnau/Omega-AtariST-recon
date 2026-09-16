@@ -15,15 +15,13 @@
  * `comm _ldivr,4' among them.  No other module may define these names.
  *
  * c068 rounds a definition to a word, as it rounded every common, so a lone
- * BYTE takes two bytes here.  Two of the commons are records (commons.h):
- * simcpu, the 272-byte simulation image, and simstat, the 48-byte status
- * record (status.h).  Their users take the member offsets folded into the
- * address, c168 -@memofs.
- *
- * The prototype design is four arrays, not a record: cybpart and cybpass sit
- * at odd addresses, which is what -N is for -- it leaves a char array its own
- * size.  As fields of a record, four modules' indexed uses (authscr, chasscr,
- * dsnpick, dsnprnt) compile differently under the flags they already need.
+ * BYTE takes two bytes here.  Three of the commons are records (commons.h):
+ * cybdsgn, the 32-byte prototype design, simcpu, the 272-byte simulation
+ * image, and simstat, the 48-byte status record (status.h).  Several of
+ * their fields sit at odd addresses, which C can only reach as members.
+ * The image has each field as a symbol of its own, so the users fold the
+ * member offset into the address: c168 -@memofs, or -@memchr where only a
+ * char array member may fold.
  *
  * Bytes no module names: 0x390a8, 0x390b6, 0x390d2, 0x390de, 0x3922e and
  * 0x39274, two bytes each.  No object in the tree, C or assembly, refers to
@@ -31,7 +29,7 @@
  *
  * butbuf (0x3afd8) is butgetwd.c's name, ldivr (0x390be) Alcyon's.
  *
- * Flags: c068 -G -N.
+ * Flags: c068 -G.
  */
 #include "portab.h"
 #include "commons.h"
@@ -45,12 +43,7 @@ BYTE simstep;				/* 0x38f1c */
 WORD clipbot;				/* 0x38f1e */
 SNDSLOT sndslot[5];			/* 0x38f20 */
 
-/* the prototype design; edcmds.c reads and writes its 32 bytes in turn */
-BYTE cybname[9];			/* 0x38f66 */
-BYTE cybpart[5];			/* 0x38f6f */
-BYTE cybspcl[9];			/* 0x38f74 */
-BYTE cybpass[9];			/* 0x38f7d */
-
+struct cybdsgn cybdsgn;			/* 0x38f66 -- the prototype design */
 WORD cliplft;				/* 0x38f86 */
 BYTE butthen;				/* 0x38f88 */
 BYTE ismono;				/* 0x38f8a */

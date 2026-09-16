@@ -152,7 +152,7 @@ WORD prev;
 		Tdraw(8000, 8000, 2, 0);
 		Tdraw(8000, 8000, 1, 0);
 		if (prtkind == 1)
-			strcpy(name, cybname);
+			strcpy(name, cybdsgn.cybname);
 		else
 			getname(simname, name);
 		pnltitl(8006, 11968, 64, "%s", name);

@@ -225,14 +225,14 @@ BYTE crdchk()
 	else
 		credits = usrrec.ur_clr * 1000;
 	for (i = 0; i < 5; i++) {
-		if (!cybpart[i]) {
+		if (!cybdsgn.cybpart[i]) {
 			txtmsg(8, 17);
 			return (0);
 		}
-		credits -= parts[i].pt_cost[cybpart[i]];
+		credits -= parts[i].pt_cost[cybdsgn.cybpart[i]];
 	}
 	for (i = 0; i < 9; i++) {
-		if (cybspcl[i])
+		if (cybdsgn.cybspcl[i])
 			credits -= spitem.pt_cost[i];
 	}
 	if (credits < 0) {

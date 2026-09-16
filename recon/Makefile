@@ -476,7 +476,7 @@ GRP1 = $(BUILD)/setclip.o $(BUILD)/scrrect.o $(BUILD)/scrsave.o \
 $(GRP1): S := -s
 $(GRP1): CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
 $(BUILD)/setclip.o: CG := -p -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -X
-$(BUILD)/wrtdsn.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -K
+$(BUILD)/wrtdsn.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -K -@memofs
 $(BUILD)/newsim.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W
 $(GRP1): OPTR := -r
 $(GRP1): OPTX := -x -a
@@ -1649,12 +1649,12 @@ $(BUILD)/edarea.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 # and crdchk, crdok.c's budget test on the design being authorised.
 $(BUILD)/authscr.o: CP := -c -G
 $(BUILD)/authscr.o: ASFLAGS := -j -k -q -r $(AS_M) -g -c
-$(BUILD)/authscr.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@memarra -@eqopidx -@idx2dld -Q -W -P -1
+$(BUILD)/authscr.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@memarra -@eqopidx -@idx2dld -Q -W -P -1 -@memchr
 
 # prserr.c 0x722: the parser's error prompt, the line-by-line compile loop, and
 # the SYNTAX.DAT reader and .TNK writer.  terscr.c 0xba6: screen 12, the
 # terrain editor -- the data order puts a file start at 0xba6.
-$(BUILD)/prserr.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -K -1 -@notcc -@usizeof -V -@bconst
+$(BUILD)/prserr.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -K -1 -@notcc -@usizeof -V -@bconst -@memofs
 $(BUILD)/terscr.o:  CP := -G
 $(BUILD)/terscr.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -Q
 
@@ -1907,7 +1907,7 @@ $(BUILD)/edcmds.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 # file's Open/Save/New/Print.  -@fold1 fixed (cenalloc left t_ssp as garbage,
 # and an ADD parent now respects the one-fold rule) and the new -@addchar.
 $(BUILD)/dsnprnt.o: CP := -c
-$(BUILD)/dsnprnt.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -9 -W -V -Q -@fold1 -@memarra -@memneg -@idxthru -@idxaddb -@asgbyte -@addchar
+$(BUILD)/dsnprnt.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -9 -W -V -Q -@fold1 -@memarra -@memneg -@idxthru -@idxaddb -@asgbyte -@addchar -@memchr
 
 # menucmd.c 0x9ad0: the program editor's menu-bar dispatcher.
 $(BUILD)/menucmd.o: ASFLAGS := -j -k -q -r $(AS_M) -g -c
@@ -1915,17 +1915,17 @@ $(BUILD)/menucmd.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 
 # chasscr.c 0xa08a: the cybertank chassis designer screen.  crdok.c's c168 set;
 # no toolchain change.
-$(BUILD)/chasscr.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@memarra -@eqopidx -@idx2dld
+$(BUILD)/chasscr.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@memarra -@eqopidx -@idx2dld -@memchr
 
 # dsnpage.c 0xa5a6: the chassis designer's page and credit line.  Three new
 # flags: -@idx2dmr, -@vzchar, -@bopvhk.  chasscr.c, this and dsnpick.c build as
 # one file under the union of their flags -- probably one source file.
-$(BUILD)/dsnpage.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@memarra -@leftmd -@idx2dm -@bopvh -@right -@idxreg -@rightnr -Q -M -@cvtbop -@vextop -@bopidx -@idxnest -@idx2dmr -@vzchar -@bopvhk
+$(BUILD)/dsnpage.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@memarra -@leftmd -@idx2dm -@bopvh -@right -@idxreg -@rightnr -Q -M -@cvtbop -@vextop -@bopidx -@idxnest -@idx2dmr -@vzchar -@bopvhk -@memofs
 
 # dsnpick.c 0xaae2: the design screen's part picker.  Two new flags, -@idx2dm and
 # -@cvtbop.  A flag conflict (-@right) proves the boundary with shwcode.c,
 # which now also holds pcvar and shwvar (0xade6).
-$(BUILD)/dsnpick.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@idxreg -@idxchar -@memarra -@right -Q -@idxnest -@bopidx -@leftmd -M -W -@idx2dm -@rightnr -@cvtbop -@vextop
+$(BUILD)/dsnpick.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@idxreg -@idxchar -@memarra -@right -Q -@idxnest -@bopidx -@leftmd -M -W -@idx2dm -@rightnr -@cvtbop -@vextop -@memchr
 
 # shwcode.c 0xaf0e: the simulator's p-code listing line and the register page's
 # label column.  The new -@idxnest adds up an array subscripted by another
@@ -2907,14 +2907,16 @@ $(BUILD)/lrem.o: $(OSRC)/lrem.s | toolchain
 	@mkdir -p $(BUILD)
 	@$(CC) $< $(BUILD)
 
-# The simulation image and status are records, simcpu and simstat (commons.h,
-# status.h).  Their users fold a member offset into the address, as the image
-# has it: c168 -@memofs, added for that to every such module that did not
-# match without it (lstdraw takes -9 instead).
+# The prototype design, the simulation image and the status are records,
+# cybdsgn, simcpu and simstat (commons.h, status.h).  Their users fold a member
+# offset into the address, as the image has it: c168 -@memofs, added for that
+# to every such module that did not match without it (lstdraw takes -9
+# instead).  authscr, chasscr, dsnpick and dsnprnt take -@memchr: only a char
+# array member folds -- spitem.pt_cost and parts[k].pt_name keep theirs apart
+# -- and the member stays a bare symbol for -@fold1.
 # commons.c: OMEGA.PRG's commons, 0x38eb2..0x3aff0, laid out explicitly with
-# c068 -G, -N for the names at odd addresses, and linked after every other
-# module.  bss only, no text.
-$(BUILD)/commons.o: CP := -G -N
+# c068 -G and linked after every other module.  bss only, no text.
+$(BUILD)/commons.o: CP := -G
 
 # Origin's own runtime helpers above Alcyon's ldiv/lrem: the searched-switch
 # dispatcher c068 -B calls, and the -z divide and multiplies.  Hand-written,

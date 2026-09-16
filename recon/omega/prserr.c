@@ -166,8 +166,8 @@ WORD fh;
 	BYTE *p;
 
 	memset(hdr, 128, 0);
-	memmove_src2dest(cybpart, hdr + 2L, 5);
-	memmove_src2dest(cybspcl, hdr + 7L, 9);
+	memmove_src2dest(cybdsgn.cybpart, hdr + 2L, 5);
+	memmove_src2dest(cybdsgn.cybspcl, hdr + 7L, 9);
 	len = (WORD) (pcend - pcbase) + 128;
 	hdr[16] = len;
 	hdr[17] = len >> 8;

@@ -216,6 +216,7 @@ short leaaregflag; /* -@leaareg: a static's address stored into an address regis
 short leaofsflag; /* -@leaofs: a static's address plus a constant, stored whole, is one lea */
 short argofsflag; /* -@argofs: and passed as an argument, it is one pea */
 short memofsflag; /* -@memofs: -p still folds a static struct's member offset into its address */
+short memchrflag; /* -@memchr: -@memofs for a char array member only */
 short leaindflag; /* -@leaind: a static's address stored through a pointer is built in d0 first */
 short asgxadrflag; /* -@asgxadr: -@asgext builds a computed address before the byte load */
 short asgbyteflag; /* -@asgbyte: a char stored into a char element is not widened at its load */
@@ -385,6 +386,7 @@ static struct namedflag {
 	{ "leaofs", &leaofsflag },
 	{ "argofs", &argofsflag },
 	{ "memofs", &memofsflag },
+	{ "memchr", &memchrflag },
 	{ "leaind", &leaindflag },
 	{ "idxcall", &idxcallflag },
 	{ "globptr", &globptrflag },
@@ -625,6 +627,10 @@ static struct tnode *readtree(NOTHING)						/* returns ptr to expression tree */
 		{
 			tp = cnalloc(INT, readshort());
 			tp->t_ssp = MEMOFS;
+		} else if (type == (ARRAY | TYPELESS))
+		{								/* a char array member's offset */
+			tp = cnalloc(INT, readshort());
+			tp->t_ssp = MEMCHR;
 		} else
 			tp = cnalloc(type, readshort());
 		break;
