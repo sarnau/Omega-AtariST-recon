@@ -46,6 +46,7 @@
 #include "butdigit.h"
 #include "butinit.h"
 #include "butlevl.h"
+#include "buttons.h"
 #include "buttop.h"
 
 static BYTE opdigs[] = "7016Z2543";	/* 0x33026 */
@@ -71,7 +72,7 @@ WORD n;
 		}
 		break;
 	}
-	if (butword > 0x84A0 && butword < 0x84BA) {
+	if (butword > BW_ADDLO && butword < BW_ADDHI) {
 		butword = butword + n;
 	} else {
 		butword = butword >> 2 << 2;

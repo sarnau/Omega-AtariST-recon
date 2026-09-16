@@ -34,6 +34,7 @@
  */
 #include "portab.h"
 #include "butinit.h"
+#include "buttons.h"
 #include "buttop.h"
 
 BOOLEAN buttop()
@@ -44,5 +45,5 @@ BOOLEAN buttop()
 UWORD butfld(word)
 UWORD word;
 {
-	return (butword & 3);
+	return (butword & BW_FIELD);
 }

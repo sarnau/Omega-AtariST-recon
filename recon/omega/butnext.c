@@ -88,6 +88,7 @@
 #include "butnext.h"
 #include "butpick.h"
 #include "buttitle.h"
+#include "buttons.h"
 #include "commons.h"
 #include "syntax.h"
 
@@ -106,18 +107,18 @@ BYTE fresh;
 			syntype = vp[0] & 255;
 			synarg = vp[1] & 255;
 		}
-		if (syntype == 252) {
+		if (syntype == BT_CMD) {
 			ButEnter(synarg);
 			butclr();
 			fresh = (BYTE) -1;
 			again = (BYTE) -1;
 		} else switch (syntype) {
-		case 60:
+		case BT_VARLIST:
 			synptr = 1L + vp;
 			ButTitle(synptr);
 			ButMaxLen();
 			break;
-		case 70:
+		case BT_TEMPLATE:
 			synend = syn->txt + *(syn->ofs + synarg + 1);
 			ButTitle(syn->txt + *(syn->ofs + synarg));
 			break;

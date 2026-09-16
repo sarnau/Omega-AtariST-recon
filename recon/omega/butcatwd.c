@@ -135,6 +135,7 @@
 #include "butcatwd.h"
 #include "butdigit.h"
 #include "butinit.h"
+#include "buttons.h"
 #include "commons.h"
 #include "menu.h"
 #include "mnuqry.h"
@@ -152,7 +153,7 @@ BYTE tok;
 	BYTE num[3];
 
 	toolong = FALSE;
-	if ((tok & 255) > 182 || (tok & 255) == SY_THENLAB || (tok & 255) < 0)
+	if ((tok & 255) > BT_LASTARG || (tok & 255) == SY_THENLAB || (tok & 255) < 0)
 		;
 	else if ((tok & 255) > SY_OPTIONAL) {
 		if (strlen(buf) + strlen(butnum) < (size & 255)) {
@@ -160,7 +161,7 @@ BYTE tok;
 			butnum[0] = '\0';
 		} else
 			toolong = -1;
-	} else if ((tok & 255) >= 0 && (tok & 255) <= 9) {
+	} else if ((tok & 255) >= 0 && (tok & 255) <= BT_LASTDIGIT) {
 		ButDigit(num, tok & 255);
 		if (strlen(buf) + 1 < (size & 255))
 			strcat(buf, num);

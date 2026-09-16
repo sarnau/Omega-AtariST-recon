@@ -53,6 +53,7 @@
 #include "butcatwd.h"
 #include "butinit.h"
 #include "buttitle.h"
+#include "buttons.h"
 #include "commons.h"
 #include "menu.h"
 #include "mnuqry.h"
@@ -70,8 +71,8 @@ BYTE *cmd;
 	do {
 		strcpy(buf, "");
 		i = 0;
-		if (syntype != 70) {
-			for (i = 0; (cmd[i] & 255) != 0xFE; i++)
+		if (syntype != BT_TEMPLATE) {
+			for (i = 0; (cmd[i] & 255) != BT_TITLEEND; i++)
 				if (cmd + i >= synend) {
 					return;
 				}

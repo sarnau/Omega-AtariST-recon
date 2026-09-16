@@ -103,6 +103,7 @@
 #include "portab.h"
 #include "butinit.h"
 #include "butpick.h"
+#include "buttons.h"
 #include "buttop.h"
 #include "commons.h"
 
@@ -110,28 +111,28 @@ BYTE *butpick()
 {
 	WORD i;
 
-	if (butword == 0x7CC0) {
+	if (butword == BW_NONE) {
 		butclr();
-		synend = butdata + 904 + *(UWORD *) (butdata + 6);
-		return (butdata + 904);
+		synend = butdata + BT_TEXT + *(UWORD *) (butdata + 6);
+		return (butdata + BT_TEXT);
 	} else {
-		for (i = 0; i <= 225; i++) {
-			if (butword > 0x84A0 && butword < 0x84BA) {
+		for (i = 0; i <= BT_NINDEX - 1; i++) {
+			if (butword > BW_ADDLO && butword < BW_ADDHI) {
 				if (butword == *(UWORD *) (butdata + i * 4)) {
 					butmode = butfld(butword);
-					synend = butdata + 904 + *(UWORD *) (butdata + i * 4 + 6);
-					return (butdata + 904 + *(UWORD *) (butdata + i * 4 + 2));
+					synend = butdata + BT_TEXT + *(UWORD *) (butdata + i * 4 + 6);
+					return (butdata + BT_TEXT + *(UWORD *) (butdata + i * 4 + 2));
 				}
 			} else if ((butword & ~3) >= (*(UWORD *) (butdata + i * 4) & ~3)
 				&& (butword & ~3) < (*(UWORD *) (butdata + i * 4 + 4) & ~3)) {
 				butword = *(UWORD *) (butdata + i * 4);
 				butmode = butfld(butword);
-				synend = butdata + 904 + *(UWORD *) (butdata + i * 4 + 6);
-				return (butdata + 904 + *(UWORD *) (butdata + i * 4 + 2));
+				synend = butdata + BT_TEXT + *(UWORD *) (butdata + i * 4 + 6);
+				return (butdata + BT_TEXT + *(UWORD *) (butdata + i * 4 + 2));
 			}
 		}
 	}
 	butclr();
-	synend = butdata + 904 + *(UWORD *) (butdata + 6);
-	return (butdata + 904);
+	synend = butdata + BT_TEXT + *(UWORD *) (butdata + 6);
+	return (butdata + BT_TEXT);
 }

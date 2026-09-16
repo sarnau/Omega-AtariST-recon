@@ -37,6 +37,7 @@
 #include "butpanl.h"
 #include "butskip.h"
 #include "butsub.h"
+#include "buttons.h"
 #include "commons.h"
 #include "dlgpoll.h"
 #include "dupmode.h"
@@ -67,7 +68,7 @@ BYTE flip;
 	}
 	Tdraw(8000, 8000, 1, 4);
 	butrows = butsub() ? 6 : 0;
-	if (syntype == 0 || synarg == 0 || syntype == 70 || syntype == 60)
+	if (syntype == 0 || synarg == 0 || syntype == BT_TEMPLATE || syntype == BT_VARLIST)
 		pnlnrow = pnlncol = 0;
 	else {
 		pnlnrow = syntype;

@@ -59,11 +59,13 @@
  */
 #include "portab.h"
 #include "butinit.h"
+#include "buttons.h"
 #include "commons.h"
 #include "fileact.h"
 #include "osbind.h"
 #include "rdnsyn.h"
 #include "string.h"
+#include "syntax.h"
 
 BYTE butnum[16] = "0";			/* 0x32ffa -- the pending operand */
 
@@ -81,7 +83,7 @@ WORD fh;
 {
 	WORD	n;
 
-	if (Fread(fh, butdata, 2048) == 2048)
+	if (Fread(fh, butdata, BT_SIZE) == BT_SIZE)
 		return ((BYTE) -1);
 	return (FALSE);
 }
@@ -93,7 +95,7 @@ VOID ButInit()				/* 0x1ca24 */
 	strcpy(titlbuf, "");
 	nsyndat = fldmap;
 	fileproc(1, "NEW_SYN.DAT", 0, rdnsyn);
-	butdata = nsyndat + 1024L;
+	butdata = nsyndat + (LONG) NS_SIZE;
 	fileproc(1, "BUTTONS.DAT", 0, rdbut);
 }
 

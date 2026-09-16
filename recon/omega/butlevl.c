@@ -76,17 +76,18 @@
 #include "portab.h"
 #include "butinit.h"
 #include "butlevl.h"
+#include "buttons.h"
 
 WORD butlevl(word)
 UWORD word;
 {
-	if ((butword & 0x001C) != 0)
+	if ((butword & BW_LEVEL4) != 0)
 		return (4);
-	else if ((butword & 0x01E0) != 0)
+	else if ((butword & BW_LEVEL3) != 0)
 		return (3);
-	else if ((butword & 0x0E00) != 0)
+	else if ((butword & BW_LEVEL2) != 0)
 		return (2);
-	else if ((butword & 0xF000) != 0)
+	else if ((butword & BW_LEVEL1) != 0)
 		return (1);
 	else if (butword == 0)
 		return (0);

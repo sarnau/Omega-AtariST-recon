@@ -94,6 +94,7 @@
 #include "butcatwd.h"
 #include "butgetwd.h"
 #include "butinit.h"
+#include "buttons.h"
 #include "commons.h"
 #include "string.h"
 #include "tokens.h"
@@ -103,19 +104,19 @@ BYTE *ButGetWd(off)
 WORD off;
 {
 	strcpy(butbuf, "");
-	if ((synptr[off] & 0xFF) == 0xFB) {
+	if ((synptr[off] & 0xFF) == BT_PHRASE) {
 		off++;
 		strcat(butbuf, cmdtab[synptr[off] & 0xFF]);
 		strcat(butbuf, " ");
-		if ((*(synptr + off + 1) & 0xFF) == 0xFB) {
+		if ((*(synptr + off + 1) & 0xFF) == BT_PHRASE) {
 			ButCatWord(butbuf, 20, synptr[off = off + 2] & 0xFF);
 			strcat(butbuf, " ");
 		}
 		off++;
 		ButCatWord(butbuf, 20, synptr[off] & 0xFF);
 	}
-	else if (synptr + off >= synend || (synptr[off] & 0xFF) == 0xFE ||
-		 synptr + off - 1L >= synend || (synptr[off-1] & 0xFF) == 0xFE ||
+	else if (synptr + off >= synend || (synptr[off] & 0xFF) == BT_TITLEEND ||
+		 synptr + off - 1L >= synend || (synptr[off-1] & 0xFF) == BT_TITLEEND ||
 		 (synptr[off] & 0xFF) > SY_OPTIONAL || (synptr[off] & 0xFF) < 0)
 		strcpy(butbuf, "");
 	else

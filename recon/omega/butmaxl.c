@@ -37,6 +37,7 @@
 #include "butinit.h"
 #include "butmaxl.h"
 #include "butskip.h"
+#include "buttons.h"
 #include "commons.h"
 #include "string.h"
 
@@ -46,7 +47,7 @@ VOID ButMaxLen()
 
 	butwid = 0;
 	off = 0;
-	while (synptr + off < synend && (synptr[off] & 0xFF) != 0xFE) {
+	while (synptr + off < synend && (synptr[off] & 0xFF) != BT_TITLEEND) {
 		if (strlen(ButGetWd(off)) > butwid)
 			butwid = strlen(ButGetWd(off));
 		off += butskip(ButGetWd(off));
