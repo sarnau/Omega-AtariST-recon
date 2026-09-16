@@ -3536,6 +3536,24 @@ static char const cteqopcr[] = {
 
 const char *const ct_eqopcr = cteqopcr;
 
+/*
+ * -@eqbyte: a char op= with an addressable char right operand.  The right
+ * operand is loaded at byte width and applied to the destination with no
+ * ext.w in between: `currow += step' at 0x298c and 0x2998 is move.b
+ * -7(a6),d0 / add.b d0,_currow -- the only two move.b-then-op.b-d0-to-
+ * memory pairs in the game code.  ctasg02's body; distinct so smatch can
+ * gate it and drop the load's widening.
+ */
+static char const cteqbyte[] = {
+	RIGHT, 0,
+	EXRL,
+	OP, TLEFT, ' ', CR, ',', LADDR, '\n',
+	0,
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0		/* distinct body: the linker must not merge */
+};
+
+const char *const ct_eqbyte = cteqbyte;
+
 static struct skeleton const fe_eqop[] = {
 	{ SU_ADDR | T_ANY, SU_ZERO | T_ANY, ctasg09v },
 	{ SU_ANY | T_LONG, SU_ZERO | T_ANY, ctasg09v },
@@ -3570,6 +3588,7 @@ static struct skeleton const fe_eqop[] = {
 	{ SU_REG | T_LONG, SU_ADDR | T_LONG, ctasg09r },
 	{ SU_AREG | T_LONG, SU_REG | T_INT, ctasg22r },
 	{ SU_ADDR | T_INT, SU_ADDR | T_INT, ctasg02 },
+	{ SU_ADDR | T_CHAR, SU_ADDR | T_CHAR, cteqbyte },
 	{ SU_ADDR | T_CHAR, SU_ADDR | T_CHAR, ctasg02 },
 	{ SU_ADDR | T_LONG, SU_ADDR | T_LONG, ctasg02 },
 	{ SU_ADDR | T_INT, SU_ANY | T_INT | T_INDR, cteop01x },

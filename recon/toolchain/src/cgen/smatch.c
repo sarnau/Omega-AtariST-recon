@@ -1089,6 +1089,20 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 				vnoextw = savext;
 				vextopflag = savevx;
 				vextdefer = 1;		/* it comes out at the EXRLN below */
+			} else if (eqbyteflag && c == RIGHT
+					   && skp->sk_def == ct_eqbyte
+					   && BASETYPE(p->t_type) == CHAR)
+			{
+				/*
+				 * -@eqbyte: the byte loaded for a char op= is the
+				 * operand itself; nothing reads it as a word.
+				 */
+				savext = vnoextw;
+				vnoextw++;
+				sreg = codegen(p, scookie, xtgt);
+				vnoextw = savext;
+				if (!vnoextw)
+					vextdrop();
 			} else if (asgbyteflag && c == RIGHT
 					   && skp->sk_def == ct_asgidx
 					   && BASETYPE(p->t_type) == CHAR
@@ -1738,6 +1752,8 @@ PP(int reg;)								/* register to use */
 	{
 		if ((skp->sk_def == ct_relchar || skp->sk_def == ct_bophard) && !vflag)
 			continue;			/* these two rows are Origin's, not the kit's */
+		if (skp->sk_def == ct_eqbyte && !eqbyteflag)
+			continue;			/* -@eqbyte */
 		if (skp->sk_def == ct_ldzchar && bconstflag)
 			continue;			/* -@bconst: a char zero is clr.b, not clr */
 		/*

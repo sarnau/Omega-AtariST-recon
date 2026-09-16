@@ -40,8 +40,8 @@
  * all te* data except the COINED ones.  COINED here: temodmn, teblkrd,
  * tefldwr, teblkwr; data tectlup 0x30c80 (route ctlbump's value through
  * DLItem), tectmax, tectstp, tectold, tectvar, tesvnam, teblkno 0x364b0
- * (drwfld.c's block index), te6496 0x36496.  PROVISIONAL callees: te25d8,
- * tepaint 0x2704 (mapset.c's map-edit paint), temapsc, tepalpk, tetilsl.
+ * (drwfld.c's block index), te6496 0x36496.  Callees teblkpl, tepaint 0x2704, temapsc,
+ * tepalpk and tetilsl are teblock.c's and tepalpk.c's.
  * tepalsc, tecpblk and temark are tepalet.c's.
  *
  * FLAGS: c068 -s -c -S; c168 base plus -W -K -@bconst -1 -@usizeof -Q
@@ -66,12 +66,12 @@ EXTERN WORD max();			/* 0x30824 */
 EXTERN WORD min();			/* 0x30840 */
 EXTERN BYTE tefsave();			/* 0x01826 -- tefile.c */
 EXTERN VOID tebsave();			/* 0x01ca0 -- tefile.c */
-EXTERN VOID te25d8();			/* 0x025d8 -- PROVISIONAL */
-EXTERN VOID tepaint();			/* 0x02704 -- PROVISIONAL, paint a tile at (r, c) */
-EXTERN VOID temapsc();			/* 0x028f8 -- PROVISIONAL, scroll the map */
-EXTERN BYTE tepalpk();			/* 0x02a70 -- PROVISIONAL, palette entry at (r, c) or < 0 */
-EXTERN VOID tetilsl();			/* 0x02b4a -- PROVISIONAL, select a tile (old, new) */
-EXTERN VOID tepalsc();			/* 0x02d22 -- PROVISIONAL, scroll the palette */
+EXTERN VOID teblkpl();			/* 0x025d8 -- teblock.c: Block Plop */
+EXTERN VOID tepaint();			/* 0x02704 -- teblock.c/tepalpk.c: paint a tile at (r, c) */
+EXTERN VOID temapsc();			/* 0x028f8 -- teblock.c/tepalpk.c: scroll the map */
+EXTERN BYTE tepalpk();			/* 0x02a70 -- tepalpk.c (a WORD there; BYTE gives the same bytes here) */
+EXTERN VOID tetilsl();			/* 0x02b4a -- teblock.c/tepalpk.c: select a tile (old, new) */
+EXTERN VOID tepalsc();			/* 0x02d22 -- tepalet.c: scroll the palette */
 EXTERN VOID tecpblk();			/* 0x02f38 -- tepalet.c: copy the marked squares into the block */
 EXTERN VOID temark();			/* 0x030d6 -- tepalet.c: toggle the mark under a point */
 EXTERN VOID teuprep();			/* 0x035a0 -- terundo.c */
@@ -178,7 +178,7 @@ WORD	y;
 	if (x < 0) {
 		if (temode == 1) {
 			if (teplop == 1)
-				te25d8();
+				teblkpl();
 			else
 				tecpblk();
 		}
@@ -205,7 +205,7 @@ WORD	y;
 					}
 				}
 			} else if (teplop == 1)
-				te25d8();
+				teblkpl();
 			else
 				temark(r, c);
 		} else if (which == 6) {

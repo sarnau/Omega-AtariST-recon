@@ -1615,6 +1615,23 @@ PP(int reg;)								/* first available register */
 			ltp = tp->t_right;
 			if (ltp->t_op == TOCHAR)
 				ltp = ltp->t_left;
+			/*
+			 * -@asgxadr: the byte comes through a computed address.
+			 * vnoextw would reach every char load inside the address as
+			 * well and drop their widenings; build the address first, as
+			 * the image does anyway -- `(c = BLKCELL(...)) >= 0' at 0x2520
+			 * widens row, block and column on the way, then move.b (a0),d0
+			 * / move.b d0,-3(a6) / ext.w d0.
+			 */
+			if (wantext && asgxadrflag && ltp->t_op == INDR
+				&& !ADDRESSABLE(ltp->t_left) && ltp->t_left->t_op == ADD)
+			{
+				short ar;
+
+				ar = codegen(ltp->t_left, FORREG, DREG(reg));
+				ltp->t_left = snalloc(ltp->t_left->t_type, REGISTER, (int32_t) ar, 0, 0);
+				sucomp(tp, reg, 1);
+			}
 			if (!(wantext && RELOP(ltp->t_op)))
 				vnoextw++;					/* the byte is the value, not an int */
 			skp = match(tp, cookie, reg);

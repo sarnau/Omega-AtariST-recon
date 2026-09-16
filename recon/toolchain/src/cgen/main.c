@@ -204,6 +204,8 @@ short shfcharflag; /* -@shfchar: a char shift count is not widened */
 short idxaddbflag; /* -@idxaddb: a byte array's computed unscaled subscript is added up */
 short idxnestflag; /* -@idxnest: an array subscripted by another array element is added up */
 short idxsimpflag; /* -@idxsimp: -@idxstore and -@idxtst fold only a plain subscript */
+short eqbyteflag; /* -@eqbyte: a char op= loads an addressable char right operand at byte width */
+short asgxadrflag; /* -@asgxadr: -@asgext builds a computed address before the byte load */
 short asgbyteflag; /* -@asgbyte: a char stored into a char element is not widened at its load */
 short idxcallflag; /* -@idxcall: an indexed source whose subscript makes a call is added up, not folded */
 short globptrflag; /* -@globptr: a global pointer variable stands where a frame one does */
@@ -358,6 +360,8 @@ static struct namedflag {
 	{ "idxnest", &idxnestflag },
 	{ "shfchar", &shfcharflag },
 	{ "asgbyte", &asgbyteflag },
+	{ "eqbyte", &eqbyteflag },
+	{ "asgxadr", &asgxadrflag },
 	{ "idxcall", &idxcallflag },
 	{ "globptr", &globptrflag },
 	{ "globidx", &globidxflag },

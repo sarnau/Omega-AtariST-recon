@@ -285,6 +285,8 @@ extern short shfcharflag; /* -@shfchar */
 extern const char *const ct_tstidx; /* -@idxtst */
 int idxsimple PROTO((struct tnode *tp));
 int memcol PROTO((struct tnode *tp));
+extern short eqbyteflag; /* -@eqbyte */
+extern short asgxadrflag; /* -@asgxadr */
 extern short asgbyteflag; /* -@asgbyte */
 extern short idxcallflag; /* -@idxcall */
 extern short globptrflag; /* -@globptr */
@@ -518,6 +520,7 @@ int idxframe PROTO((struct tnode *tp));
 int idxcall PROTO((struct tnode *tp));
 int idxeasy PROTO((struct tnode *tp));
 int idxptr PROTO((struct tnode *tp));
+extern const char *const ct_eqbyte; /* -@eqbyte */
 extern const char *const ct_asgidx; /* the -p indexed-destination assign */
 extern const char *const ct_loadidx; /* the -p indexed-source load, non-char */
 extern const char *const ct_itlmask; /* the -y masked UWORD widening */
