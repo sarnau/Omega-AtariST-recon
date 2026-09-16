@@ -1,0 +1,100 @@
+#include "omega_simulation.h"
+
+#include <errno.h>
+#include <stdio.h>
+#include <stdlib.h>
+
+enum { OMEGA_TNK_CODE_OFFSET = 0x80 };
+
+static bool accept_movement(void *context, OmegaSimTank *tank, uint8_t new_y,
+                            uint8_t new_x)
+{
+    (void)context;
+    (void)tank;
+    (void)new_y;
+    (void)new_x;
+    return true;
+}
+
+static const char *result_name(OmegaCclResult result)
+{
+    switch (result) {
+    case OMEGA_CCL_OK: return "ok";
+    case OMEGA_CCL_PROGRAM_OVERRUN: return "program overrun";
+    case OMEGA_CCL_BAD_VARIABLE: return "bad variable";
+    case OMEGA_CCL_BAD_TARGET: return "bad target";
+    case OMEGA_CCL_BAD_COMPARISON: return "bad comparison";
+    case OMEGA_CCL_NO_RANDOM_SOURCE: return "no random source";
+    case OMEGA_CCL_NO_TURN_SINK: return "no turn sink";
+    case OMEGA_CCL_NO_MOVEMENT_SINK: return "no movement sink";
+    case OMEGA_CCL_NO_EXECUTABLE_TANK: return "no executable tank";
+    case OMEGA_CCL_UNIMPLEMENTED_OPCODE: return "unimplemented opcode";
+    }
+    return "unknown result";
+}
+
+int main(int argc, char **argv)
+{
+    const char *path = argc > 1 ? argv[1] : "../Omega/OMEGA_USER/ALPHA.TNK";
+    unsigned long step_limit = 1;
+    FILE *file;
+    uint8_t *data;
+    long size;
+    OmegaSimulation simulation;
+    OmegaSimTank *tank;
+    OmegaCclResult result;
+    unsigned long step;
+
+    if (argc > 2) {
+        char *end;
+        errno = 0;
+        step_limit = strtoul(argv[2], &end, 10);
+        if (errno != 0 || *argv[2] == '\0' || *end != '\0') {
+            fprintf(stderr, "invalid step count: %s\n", argv[2]);
+            return 2;
+        }
+    }
+    file = fopen(path, "rb");
+    if (file == NULL || fseek(file, 0, SEEK_END) != 0 ||
+        (size = ftell(file)) <= OMEGA_TNK_CODE_OFFSET || fseek(file, 0, SEEK_SET) != 0) {
+        fprintf(stderr, "cannot read TNK file: %s\n", path);
+        if (file != NULL) {
+            fclose(file);
+        }
+        return 2;
+    }
+    data = malloc((size_t)size);
+    if (data == NULL || fread(data, 1, (size_t)size, file) != (size_t)size) {
+        fprintf(stderr, "cannot load TNK file: %s\n", path);
+        free(data);
+        fclose(file);
+        return 2;
+    }
+    fclose(file);
+
+    omega_simulation_init(&simulation);
+    result = omega_simulation_add_tank(&simulation, data + OMEGA_TNK_CODE_OFFSET,
+                                       (size_t)size - OMEGA_TNK_CODE_OFFSET, &tank);
+    if (result != OMEGA_CCL_OK) {
+        fprintf(stderr, "cannot add tank: %s\n", result_name(result));
+        free(data);
+        return 2;
+    }
+    /* Host harness mode: expose the reconstructed alternate scheduler pass. */
+    tank->alternate_round_enabled = true;
+    omega_simulation_set_movement_sink(&simulation, accept_movement, NULL);
+
+    for (step = 0; step < step_limit; ++step) {
+        result = omega_simulation_step(&simulation);
+        if (result != OMEGA_CCL_OK) {
+            fprintf(stderr, "step %lu stopped: %s (pc=%u)\n", step,
+                    result_name(result), tank->vm.pc);
+            free(data);
+            return 1;
+        }
+    }
+    printf("%s: %lu scheduler steps, pc=%u, rounds=%u\n", path, step_limit,
+           tank->vm.pc, simulation.rounds);
+    free(data);
+    return 0;
+}
