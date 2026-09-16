@@ -95,7 +95,7 @@ WORD fh;
 	BYTE t;
 	BYTE tail[4];
 
-	if (Fwrite(fh, simcpu, sizeof(simcpu)) != sizeof(simcpu))
+	if (Fwrite(fh, simcpu, (UWORD) SIMCPUSZ) != (UWORD) SIMCPUSZ)
 		return (FALSE);
 	if (Fwrite(fh, fldmap, 4096) != 4096)
 		return (FALSE);

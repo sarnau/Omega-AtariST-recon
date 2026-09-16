@@ -25,7 +25,7 @@ VOID loadsim()
 	WORD i;
 
 	if (!fileact(2, simname, 0, rdsim, (BYTE)-1))
-		memset(simcpu, 272, 0);
+		memset(simcpu, SIMCPUSZ, 0);
 	else {
 		i = 0;
 		while (i < numtank) {

@@ -47,6 +47,6 @@
 BOOLEAN wrtstat(fh)
 WORD fh;
 {
-	return (Fwrite(fh, simstat, 48) == 48);
+	return (Fwrite(fh, simstat, SIMSTSZ) == SIMSTSZ);
 }
 

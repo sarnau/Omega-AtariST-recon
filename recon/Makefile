@@ -2905,12 +2905,10 @@ $(BUILD)/lrem.o: $(OSRC)/lrem.s | toolchain
 	@mkdir -p $(BUILD)
 	@$(CC) $< $(BUILD)
 
-# commons.s: OMEGA.PRG's commons, 0x38eb2..0x3aff0, laid out explicitly and
-# linked after every other module.  bss only, no text.
-$(BUILD)/commons.o: ASFLAGS :=
-$(BUILD)/commons.o: $(OSRC)/commons.s | toolchain
-	@mkdir -p $(BUILD)
-	@$(CC) $< $(BUILD)
+# commons.c: OMEGA.PRG's commons, 0x38eb2..0x3aff0, laid out explicitly with
+# c068 -G, -N for the names at odd addresses, and linked after every other
+# module.  bss only, no text.
+$(BUILD)/commons.o: CP := -G -N
 
 # Origin's own runtime helpers above Alcyon's ldiv/lrem: the searched-switch
 # dispatcher c068 -B calls, and the -z divide and multiplies.  Hand-written,

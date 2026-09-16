@@ -250,7 +250,7 @@ def main(prg, *objs):
             bad.append(f"{name}: not a DRI object")
             continue
         size = len(words) * 2
-        if not words:                   # bss only (commons.s): nothing to find
+        if not words:                   # bss only (commons.c): nothing to find
             rows.append(f"  {name:<12} {size:>6}  no text (bss only)")
             continue
         at = locate(hay, words, mask)

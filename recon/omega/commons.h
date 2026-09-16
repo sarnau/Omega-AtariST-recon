@@ -1,5 +1,11 @@
 /*
- * COMMONS.H - what commons.s defines for the other modules.
+ * COMMONS.H - what commons.c defines for the other modules.
+ *
+ * Two of the commons carry a second name, which C cannot define: simcpu is
+ * the 272-byte simulation image that starts at numtank, and simstat the
+ * 48-byte status record that starts at stalltm.  And simkey and simflip, one
+ * byte each at 0x392b8, are the two bytes of simkeyfl, since commons.c rounds
+ * a lone BYTE to a word.  All four are macros below.
  */
 #ifndef COMMONS_H
 #define COMMONS_H
@@ -27,7 +33,6 @@ EXTERN BYTE ismono;			/* 0x38f8a -- high-resolution monochrome screen */
 EXTERN BYTE edcmd;			/* 0x38f8c -- the edit command code */
 EXTERN WORD prtkind;			/* 0x38f8e -- which report is being printed */
 EXTERN BYTE numtank;			/* 0x38f90 -- entries in tkteams -- simcpu[0] */
-EXTERN BYTE simcpu[272];		/* 0x38f90 -- the simulation image */
 EXTERN BYTE numbatl;			/* 0x38f92 -- battles fought so far */
 EXTERN BYTE tanknam[][9];		/* 0x38f94 -- the roster; [0] is the primary */
 EXTERN BYTE othname[][9];		/* 0x38f9d -- the O.S.I. tanks this screen lists */
@@ -82,14 +87,12 @@ EXTERN BYTE titlbuf[];			/* 0x39282 -- the title the editor draws */
 EXTERN BYTE *synptr;			/* 0x392a2 -- current run of syntax bytes */
 EXTERN BYTE iscolor;			/* 0x392a6 -- low-resolution 4-plane colour screen */
 EXTERN WORD cliprgt;			/* 0x392a8 */
-EXTERN BYTE simstat[];			/* 0x392aa -- rdstat.c's and wrtstat.c's name */
 EXTERN WORD stalltm;			/* 0x392aa -- passes since anything happened */
 EXTERN WORD tmlive[];			/* 0x392ac -- live tanks per side */
 EXTERN WORD numlive;			/* 0x392b2 -- live tanks in all */
 EXTERN WORD delrow;			/* 0x392b4 -- how far the view has to scroll */
 EXTERN WORD delcol;			/* 0x392b6 */
-EXTERN BYTE simkey;			/* 0x392b8 */
-EXTERN BYTE simflip;			/* 0x392b9 -- odd pass, only the quick run */
+EXTERN BYTE simkeyfl[];		/* 0x392b8 -- simkey, simflip */
 EXTERN BYTE posrow[];			/* 0x392ba -- chosen starting row */
 EXTERN BYTE poscol[];			/* 0x392ca */
 EXTERN BYTE numlbl;			/* 0x392da -- labels in the table */
@@ -102,7 +105,14 @@ EXTERN BYTE varmap[];			/* 0x3af0e -- label -> user variable, < 0 unused */
 EXTERN LONG drawadr;			/* 0x3af80 -- where drwmove() left the draw address */
 EXTERN BYTE uidfile[];			/* 0x3af84 -- the .UID path */
 EXTERN LONG scralt;			/* 0x3afd4 -- the other page */
-EXTERN BYTE butbuf[];			/* 0x3afd8 -- the label ButGetWd returns -- commons.s */
+EXTERN BYTE butbuf[];			/* 0x3afd8 -- the label ButGetWd returns */
 EXTERN BYTE *pcbase;			/* 0x3afec */
+
+#define simcpu	((BYTE *) &numtank)	/* 0x38f90 -- the simulation image */
+#define SIMCPUSZ 272			/* its size; (UWORD) SIMCPUSZ is what sizeof gave */
+#define simstat	((BYTE *) &stalltm)	/* 0x392aa -- the status record, */
+#define SIMSTSZ	48			/* struct sstat in status.h */
+#define simkey	simkeyfl[0]		/* 0x392b8 */
+#define simflip	simkeyfl[1]		/* 0x392b9 -- odd pass, only the quick run */
 
 #endif

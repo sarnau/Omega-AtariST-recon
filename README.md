@@ -59,7 +59,7 @@ Other targets in `recon/Makefile`:
 - **Data.** Each module's initialised data is laid out in link order: its definitions where they stand in the file, then its pooled string literals. Where the original data order shows that two of today's modules were one source file, they are merged (`posedit.c` into `btlscr.c`, `pcvar.c` into `shwcode.c`).
 - **Bss.** The original bss has two parts:
   - **Each source file's own variables, in link order.** c068 `-G` lays a file's globals out in its own bss section.
-  - **The commons.** link68 ordered these by hashing their original names, which are lost, so `commons.s` defines them explicitly and is linked last.
+  - **The commons.** link68 ordered these by hashing their original names, which are lost, so `commons.c` defines them explicitly and is linked last. Some of their names sit at odd addresses; c068 `-N` keeps a char array at its exact size there.
 - **Names.** `OMEGA.PRG` has no symbol table, so almost every name in the source is reconstructed. The exceptions come from `COMMAND.PRG`'s symbol table (the startup's `_trap`, `_trap13`, `_trap14` and `__main`), the Alcyon library, and the game's own strings. The name check guarantees that every module refers to each address by a single name.
 
 `COMMAND.PRG` itself rebuilds with identical code, data and relocations, but not identical symbol-table bytes: the surviving compiler emits a different set of local symbols. See `recon/MISMATCHES.md` and `recon/toolchain/README`.

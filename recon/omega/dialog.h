@@ -2,7 +2,7 @@
  * DIALOG.H - one dialog item, thirty-two bytes.
  *
  * dlgbtn.c defines the item array, dlgitems[24], and dlgbase (0x390d6,
- * commons.s) points at it.  dlglist.c's dlgadd fills items from its
+ * commons.c) points at it.  dlglist.c's dlgadd fills items from its
  * argument list; dlgproc.c's dlgtype[] holds the item procedures that
  * di_proc points at.  A slider (slider.h) and a pop-up menu (mnuproc.c)
  * are views of the same thirty-two bytes.

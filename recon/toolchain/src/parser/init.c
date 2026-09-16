@@ -555,6 +555,7 @@ PP(struct symbol *sp;)						/* pointer to symbol to init */
 {
 	register short type;
 	int32_t isize, datasize;
+	short exact;
 
 	type = sp->s_type;
 	datasize = dsize(type, sp->s_dp, sp->s_ssp);
@@ -567,10 +568,24 @@ PP(struct symbol *sp;)						/* pointer to symbol to init */
 #endif
 		if (sp->s_sc == EXTERNAL && gbssflag)
 		{
+			exact = 0;
+			if (nrndflag && ISARRAY(type))
+			{							/* -N: a char array keeps its own size */
+				for (type = sp->s_type; ISARRAY(type); type = delsp(type))
+					;
+				if (!SUPTYPE(type) && (BTYPE(type) == CHAR || BTYPE(type) == UCHAR))
+					exact++;
+				type = sp->s_type;
+			}
+			if (exact)
+				isize = datasize;
 			OUTBSS();					/* -G: a defined global in this file's bss */
 			OUTDLAB(sp->s_symbol);
 			OUTRESMEM(isize);
-			OUTTEXT();
+			if (exact)					/* as68 evens the section it leaves on a */
+				oprintf("\t.text.b\n");	/* word-sized switch, so -N's is byte-sized */
+			else
+				OUTTEXT();
 		} else if (sp->s_sc == EXTERNAL)
 			OUTCOMMON(sp->s_symbol, isize);
 		else if (sp->s_sc == DEXTERN)	/* explicitly EXTERN */

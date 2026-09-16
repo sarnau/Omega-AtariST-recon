@@ -18,7 +18,7 @@ WORD fh;
 
 	tnkptr[0] = (struct tnkrec *) (mempool + 1024);
 	optinit();
-	if (Fread(fh, simcpu, sizeof(simcpu)) != sizeof(simcpu))
+	if (Fread(fh, simcpu, (UWORD) SIMCPUSZ) != (UWORD) SIMCPUSZ)
 		return (FALSE);
 	if (Fread(fh, fldmap, 4096) != 4096)
 		return (FALSE);

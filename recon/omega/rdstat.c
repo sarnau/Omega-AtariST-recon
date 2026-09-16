@@ -25,5 +25,5 @@
 BOOLEAN rdstat(fh)
 WORD fh;
 {
-	return (Fread(fh, simstat, 48) == 48);
+	return (Fread(fh, simstat, SIMSTSZ) == SIMSTSZ);
 }

@@ -1,8 +1,8 @@
 /*
  * STATUS.H - the 48-byte simulation status record at 0x392aa.
  *
- * commons.s defines it as simstat; rdstat.c reads it whole and wrtstat.c
- * writes it.  ss_stop and ss_tick are named from their use, not from any
+ * commons.c defines its fields and commons.h calls the whole simstat;
+ * rdstat.c reads it whole and wrtstat.c writes it.  ss_stop and ss_tick are named from their use, not from any
  * string: 0x1afe6 hands ss_stop to 0x19bcc and 0x1c6e2 flips ss_tick once
  * per pass.  ss_st1/ss_st2 are reset together (batlset.c, 0x18ed8, 0x1c740),
  * and what they hold is not established.
