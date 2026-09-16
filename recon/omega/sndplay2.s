@@ -21,7 +21,9 @@
 	.globl	_snd_data
 	.globl	_snd_size
 	.globl	_snd_period
+	.globl	_snd_playback	* snddo.c's name for this loop
 
+_snd_playback:
 	link    A6,#0
 	movem.l D4-D7/A3-A5,-(SP)
 	move.w  #$800,D7

@@ -18,17 +18,14 @@
 * authority for reproducing this file, so that region is carried verbatim.  The
 * four longs the loader relocates inside it are emitted as symbols, so the
 * object still relocates correctly.
-	.globl	Lg2dfc6
-	.globl	Lg2dfe4
-	.globl	Lg2e03a
-	.globl	Lg2e080
-	.globl	Lg2e0a2
 	.globl	Lg3629c
 	.globl	Lg3629e
 	.globl	Lg362a0
 	.globl	Lg36302
 	.globl	Lg3630f
 
+	.globl	_COPYPROT_ENTRY	* cprot.c's name; as68 keeps _COPYPRO
+_COPYPROT_ENTRY:
 	move.l  A6,Lg37418
 	lea     Lg3745c,A6
 	movem.l D1-A5,-(A6)
@@ -102,11 +99,15 @@ L2dfb0:
 	lea     Lg37460,A0
 
 * --- obfuscated region, carried as bytes: see the header ---
+* The Lg2d.../Lg2e... labels inside it are the addresses the code above and
+* below loads with lea; they are local, since nothing else refers to them.
+Lg2dfc6:
 	.dc.b	$20,$5b,$00,$67,$66,$97,$1e,$18
 	.dc.b	$7b,$18,$d9,$06,$66,$08,$36,$c8
 	.dc.b	$98,$f8,$07,$00,$00,$d8,$55,$88
 	.dc.b	$45,$f9
 	.dc.l	Lg362a0
+Lg2dfe4:
 	.dc.b	$1c,$7f,$1e,$7d,$be,$3c,$67,$32
 	.dc.b	$67,$00,$67,$c4,$d9,$06,$67,$63
 	.dc.b	$3d,$4a,$07,$89,$17,$04,$1c,$7f
@@ -117,7 +118,9 @@ L2dfb0:
 	.dc.b	$00,$28,$66,$00,$00,$92,$7b,$7f
 	.dc.b	$bc,$3c,$67,$00,$01,$00,$00,$88
 	.dc.b	$7b,$7f,$bc,$00,$01,$00,$67,$e7
-	.dc.b	$61,$00,$01,$fe,$7b,$18,$bc,$3c
+	.dc.b	$61,$00,$01,$fe,$7b,$18
+Lg2e03a:
+	.dc.b	$bc,$3c
 	.dc.b	$67,$9c,$01,$00,$00,$15,$d1,$9b
 	.dc.b	$67,$00,$65,$00,$b0,$5b,$67,$09
 	.dc.b	$66,$dd,$61,$67,$01,$e4,$7b,$7f
@@ -127,12 +130,14 @@ L2dfb0:
 	.dc.b	$00,$67,$66,$42,$42,$21,$7b,$18
 	.dc.b	$bc,$3c,$00,$0a,$6d,$38,$33,$c6
 	.dc.l	Lg3629c
+Lg2e080:
 	.dc.b	$61,$00,$01,$d5,$1c,$7f,$bc,$3c
 	.dc.b	$00,$9c,$01,$26,$42,$27,$42,$46
 	.dc.b	$1c,$18,$33,$c6
 	.dc.l	Lg3629e
 	.dc.b	$52,$40,$1c,$18,$bc,$79
 	.dc.l	Lg3629e
+Lg2e0a2:
 	.dc.b	$66,$08,$d7,$7c,$01,$97,$00,$08
 	.dc.b	$60,$8b,$db,$3c,$00,$00,$67,$3c
 * --- end of the obfuscated region ---

@@ -33,7 +33,11 @@ EXTERN WORD main();			/* 0x2c536 */
  */
 BYTE *_allocTop = 0L;
 
-VOID _STARTUP(cmdline, len)
+/*
+ * crunts1.s calls this as __main, the name COMMAND.PRG's symbol table gives
+ * its startup; in C that is _main.
+ */
+VOID _main(cmdline, len)
 BYTE *cmdline;
 WORD len;
 {

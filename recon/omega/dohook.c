@@ -3,10 +3,10 @@
  */
 #include "portab.h"
 
-EXTERN VOID (*mnuhook)();
+EXTERN WORD (*idlefn)();		/* 0x3398a -- setidle.c */
 
 VOID dohook()
 {
-	if (mnuhook)
-		(*mnuhook)();
+	if (idlefn)
+		(*idlefn)();
 }
