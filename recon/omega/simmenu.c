@@ -12,7 +12,7 @@
  * and 5, 4 loads a .SIM, 5 saves one (and leaves for screen 2 only if both
  * the selector and the write succeed), 6 leaves for screen 2.
  *
- * dlgkey() moves the highlight with the arrow keys (264 up, 260 down, 13
+ * dlgkey() moves the highlight with the arrow keys (K_UP, K_DOWN, 13
  * return).  In the Other Tanks list (pane 0, curlist 12) it steps the
  * highlight a line, scrolling at the ends -- scrolled and wound back so the
  * scroll bar can be told the new position, as simclik() does -- and then
@@ -98,13 +98,13 @@ WORD key;
 			dy = (cursel - othtop) * 4;
 			top = othtop;
 			switch (key) {
-			case 264:
+			case K_UP:
 				dy -= 4;
 				if (dy < 0)
 					if (!simscrl(SS_TANKS, SL_BACK))
 						return (0);
 				break;
-			case 260:
+			case K_DOWN:
 				dy += 4;
 				if (dy > 16)
 					if (!simscrl(SS_TANKS, SL_FWD))
@@ -127,7 +127,8 @@ WORD key;
 		return ((BYTE) -1);
 	case 2:
 		if (curlist == SS_FILES) {
-			if (key == 264 && fsstep(item, -1) || key == 260 && fsstep(item, 1)
+			if (key == K_UP && fsstep(item, -1)
+			    || key == K_DOWN && fsstep(item, 1)
 			    || key == 13 && fsstep(item, 0))
 				return ((BYTE) -1);
 			return (0);

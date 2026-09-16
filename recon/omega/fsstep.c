@@ -20,9 +20,9 @@
  *   fsscan (0x15072)  refill the list from the selector's disk block through
  *                     dirscan, recording the extension filter.  Called from
  *                     the pane refresh at 0x14676 and from 0x13652.
- *   fslist (0x150c8)  filesel's dialog key handler (dlgadd at 0x15174).  264
- *                     and 260 are the keypad north and south codes (posset.c's
- *                     gridval); Return opens only while curpane() is 0.
+ *   fslist (0x150c8)  filesel's dialog key handler (dlgadd at 0x15174):
+ *                     K_UP and K_DOWN step, Return opens only while
+ *                     curpane() is 0.
  *
  * NAMES.  fsdone, fslist, winset, delrgn, edsel, edmark are filesel.c's and
  * selblk is savechg.c's.  EdScroll is the binary's own ("No window in
@@ -57,6 +57,7 @@
 #include "fsinit.h"
 #include "fspane.h"
 #include "fsstep.h"
+#include "keyget.h"
 #include "tnkpane.h"
 
 WORD fsstep(item, dir)
@@ -102,6 +103,7 @@ WORD fslist(item, key)
 WORD item;
 WORD key;
 {
-	return (key == 264 && fsstep(item, -1) || key == 260 && fsstep(item, 1)
+	return (key == K_UP && fsstep(item, -1)
+	    || key == K_DOWN && fsstep(item, 1)
 	    || key == 13 && curpane() == 0 && fsstep(item, 0) ? (BYTE) -1 : 0);
 }

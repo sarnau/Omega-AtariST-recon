@@ -45,6 +45,7 @@ EXTERN WORD edchar();			/* 0x10842 */
 #include "fsrepl.h"
 #include "fsstep.h"
 #include "kbwait.h"
+#include "keyget.h"
 #include "omega.h"
 #include "path.h"
 #include "savechg.h"
@@ -138,6 +139,7 @@ WORD duplist(item, key)
 WORD item;
 WORD key;
 {
-	return (key == 264 && fsstep(item, -1) || key == 260 && fsstep(item, 1)
+	return (key == K_UP && fsstep(item, -1)
+	    || key == K_DOWN && fsstep(item, 1)
 	    || key == 13 && curpane() == 0 && fsstep(item, 0) ? (BYTE) -1 : 0);
 }

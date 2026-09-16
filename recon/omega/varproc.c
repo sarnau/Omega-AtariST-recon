@@ -16,8 +16,8 @@
  *       update 20/21 alongside, else the old value stays and beep(); 17 and
  *       25 at 100 or more also set register 61 once.
  * KEYMATCH is called only by 0xc124 (dlgproc): 0 matches nothing, 1..31 is
- * the key code + 256, '*' any key, '#' ` or Esc, '@' Return or LF, anything
- * else the letter case-blind.
+ * the key code + K_SPECIAL, '*' any key, '#' ` or Esc, '@' Return or LF,
+ * anything else the letter case-blind.
  *
  * FLAGS: c068 -s -j; c168 the region's base WITHOUT -q, plus -@relzext -W
  * -1; as68 -j -k -q -r -m -g -c.  -W is for the (BYTE) -1 pushed to
@@ -35,6 +35,7 @@
 #include "fillrec.h"
 #include "fldok.h"
 #include "invget.h"
+#include "keyget.h"
 #include "numedit.h"
 #include "prntat.h"
 #include "shwcode.h"
@@ -125,7 +126,7 @@ WORD k, c;
 	if (!k)
 		return (0);
 	if (k < ' ')
-		return (c == k + 256);
+		return (c == k + K_SPECIAL);
 	switch (k) {
 	case DK_ANY:
 		return ((BYTE) -1);

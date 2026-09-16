@@ -61,6 +61,7 @@
 #include "drwdisp.h"
 #include "fillrec.h"
 #include "invget.h"
+#include "keyget.h"
 #include "mapset.h"
 #include "menu.h"
 #include "mnubar.h"
@@ -197,16 +198,16 @@ WORD key;
 
 	done = 0;
 	rows = !curpane() ? 7 : 5;
-	if (key == 13 || key == 256) {
+	if (key == 13 || key == K_KP5) {
 		posmtgl();
 		done = -1;
 	} else if (rows == 5 && key > 126) {
 		return (0);
 	} else {
 		t = -1;
-		if (key == 264 || key == '-' || key == '_')
+		if (key == K_UP || key == '-' || key == '_')
 			t = curtank - 1;
-		else if (key == 260 || key == '+' || key == '=')
+		else if (key == K_DOWN || key == '+' || key == '=')
 			t = curtank + 1;
 		else if ((idx = memchr(poskeys, sizeof(poskeys), (BYTE) key)) < sizeof(poskeys))
 			t = idx;

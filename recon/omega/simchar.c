@@ -7,9 +7,9 @@
  *   0x05936  simidle  292  the dialog idle step (dlgrun(0L, simidle), 0x50ae)
  *
  * simchar: the fifteen keys "1234567890!@#$%" pick tank 0..14; a letter
- * goes to the tank programs through setkey(toupper(key)); - _ and key 262
- * select the previous tank (wrapping), = + and 258 the next; < , 259 and
- * > . 257 page the variable pane through pgstep(4)/pgstep(3); space
+ * goes to the tank programs through setkey(toupper(key)); - _ and K_LEFT
+ * select the previous tank (wrapping), = + and K_RIGHT the next; < , K_KP3
+ * and > . K_KP9 page the variable pane through pgstep(4)/pgstep(3); space
  * single-steps in simmode 3 and toggles run/step in simmode 1.
  *
  * simidle: while simrun, one simexec() pass (tracing in simmode 3); when
@@ -38,6 +38,7 @@
 #include "drwdisp.h"
 #include "endbatl.h"
 #include "fileact.h"
+#include "keyget.h"
 #include "mapblnk.h"
 #include "msgwait.h"
 #include "optchk.h"
@@ -67,7 +68,7 @@ WORD key;
 	} else if (isalpha(key)) {
 		setkey(toupper(key));
 		return ((BYTE) -1);
-	} else if (key == '-' || key == '_' || key == 262) {
+	} else if (key == '-' || key == '_' || key == K_LEFT) {
 		if (curtank > 0)
 			n = curtank - 1;
 		else
@@ -77,7 +78,7 @@ WORD key;
 		if (!varpage)
 			txtwipe();
 		return ((BYTE) -1);
-	} else if (key == '=' || key == '+' || key == 258) {
+	} else if (key == '=' || key == '+' || key == K_RIGHT) {
 		if (curtank < simcpu.numtank - 1)
 			n = curtank + 1;
 		else
@@ -87,10 +88,10 @@ WORD key;
 		if (!varpage)
 			txtwipe();
 		return ((BYTE) -1);
-	} else if (key == '<' || key == ',' || key == 259) {
+	} else if (key == '<' || key == ',' || key == K_KP3) {
 		if (pgstep(4))
 			return ((BYTE) -1);
-	} else if (key == '>' || key == '.' || key == 257) {
+	} else if (key == '>' || key == '.' || key == K_KP9) {
 		if (pgstep(3))
 			return ((BYTE) -1);
 	} else if (key == ' ') {

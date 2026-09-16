@@ -2,7 +2,7 @@
  * SETBATL.C - the "Set number of battles" dialog and the battle-status
  * panel's three drawing helpers, at 0x05b20..0x06024 (1284 bytes).
  *
- *   0x05b20  nbatkey  154  the dialog's key handler: -/_/260 and +/=/264
+ *   0x05b20  nbatkey  154  the dialog's key handler: -/_/K_DOWN and +/=/K_UP
  *                          step the count through DLItem(4, 32, n)
  *   0x05bba  setbatl  454  the dialog; OK (3) restarts the battle series
  *   0x05d80  drwlamp  154  a 3x3 lamp: compass point 1..8 by table, or
@@ -54,9 +54,9 @@
 WORD nbatkey(item, key)
 WORD item, key;
 {
-	if ((key == 260 || key == '-' || key == '_') && batlsel > 0)
+	if ((key == K_DOWN || key == '-' || key == '_') && batlsel > 0)
 		DLItem(SB_SCROLL, DA_VALUE, batlsel - 1);
-	else if ((key == 264 || key == '+' || key == '=')
+	else if ((key == K_UP || key == '+' || key == '=')
 	    && batlsel < SB_NBATTLE - 1)
 		DLItem(SB_SCROLL, DA_VALUE, batlsel + 1);
 	else

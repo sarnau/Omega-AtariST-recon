@@ -31,10 +31,10 @@
  * All three sites of that shape in OMEGA.PRG (0x74fe, 0xbb1c, 0x11dc2) are
  * identical; this is the new c068 -B.
  *
- * THE KEY CODES.  8, 9, 10, 13 and 19 are ASCII; 257..264 and 266 are the
- * keypad's eight directions and Delete, laid out clockwise from the
- * north-east: 257 page up, 258 right, 259 page down, 260 down, 261 end,
- * 262 left, 263 home (mark 0), 264 up, 266 forward delete.  Return inserts
+ * THE KEY CODES.  8, 9, 10, 13 and 19 are ASCII; the rest are keyget.h's
+ * keypad directions and Delete: K_KP9 page up, K_RIGHT, K_KP3 page down,
+ * K_DOWN, K_KP1 end, K_LEFT, K_KP7 home (mark 0), K_UP, and K_DELETE a
+ * forward delete.  Return inserts
  * a newline and then a tab, which is the program editor's auto-indent, and
  * only when edfilt is 0 -- a filtered field (the ID disk's name and
  * password, "Save As:") takes neither.  19 toggles the selection anchor.
@@ -90,6 +90,7 @@ EXTERN WORD edtype();			/* 0x1296e */
 #include "edmarks.h"
 #include "edsel.h"
 #include "edshow.h"
+#include "keyget.h"
 #include "mouclik.h"
 #include "sndidle.h"
 #include "timrd.h"
@@ -140,7 +141,7 @@ WORD x;
 				} else
 					beep();
 				break;
-			case 266:
+			case K_DELETE:
 				if (!edfilt) {
 					edcmd = EC_TYPING;
 					EdSaveUndo();
@@ -156,35 +157,35 @@ WORD x;
 				} else
 					beep();
 				break;
-			case 264:
+			case K_UP:
 				if (!edfilt) {
 					c = edcol();
 					edbol();
 					edtocol(c);
 				}
 				break;
-			case 260:
+			case K_DOWN:
 				if (!edfilt) {
 					c = edcol();
 					ednextl();
 					edtocol(c);
 				}
 				break;
-			case 258:
+			case K_RIGHT:
 				edmove(1);
 				break;
-			case 262:
+			case K_LEFT:
 				edmove(-1);
 				break;
-			case 263:
+			case K_KP7:
 				edmark(0);
 				EdShowPnt();
 				break;
-			case 261:
+			case K_KP1:
 				edmark(1);
 				EdShowPnt();
 				break;
-			case 257:
+			case K_KP9:
 				if (!edfilt) {
 					c = edcol();
 					for (i = 0; i < 12; i++)
@@ -192,7 +193,7 @@ WORD x;
 					edtocol(c);
 				}
 				break;
-			case 259:
+			case K_KP3:
 				if (!edfilt) {
 					c = edcol();
 					for (i = 0; i < 12; i++)

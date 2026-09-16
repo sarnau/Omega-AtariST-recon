@@ -73,6 +73,7 @@
 #include "filesel.h"
 #include "fillrec.h"
 #include "fldrnd.h"
+#include "keyget.h"
 #include "ldfld.h"
 #include "mapset.h"
 #include "menu.h"
@@ -93,7 +94,9 @@
 #include "tload.h"
 #include "tsave.h"
 
-WORD gridval[] = {264, 257, 258, 259, 260, 261, 262, 263, 256};
+WORD gridval[] = {
+	K_UP, K_KP9, K_RIGHT, K_KP3, K_DOWN, K_KP1, K_LEFT, K_KP7, K_KP5
+};
 WORD gridflg[] = {26, 2, 30, 6, 28, 8, 32, 4, 10};
 WORD gridx[] = {117, 126, 126, 126, 117, 108, 108, 108, 117};
 WORD gridy[] = {36, 36, 42, 49, 49, 49, 42, 36, 42};

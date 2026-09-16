@@ -147,7 +147,7 @@
  * code is that character, in either case.
  */
 #define DK_NONE		0
-#define DK_F(n)		(15 + (n))	/* F1..F10: keyget()'s 272.. */
+#define DK_F(n)		(15 + (n))	/* F1..F10: K_F(n) - K_SPECIAL */
 #define DK_ANY		'*'		/* any key */
 #define DK_ESC		'#'		/* Esc or ` */
 #define DK_RETURN	'@'		/* Return or Enter */

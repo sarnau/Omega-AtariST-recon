@@ -9,7 +9,7 @@
  * either.  They are the roster screen's twins of simmenu.c's dlgkey and
  * simmenu, which do the same two jobs for the sim setup screen.
  *
- *   listkey  0x26dd2  532  the arrow keys (264 up, 260 down) and Return
+ *   listkey  0x26dd2  532  the arrow keys (K_UP, K_DOWN) and Return
  *   simevnt  0x26fe6  198  the menu bar: Omega menu to dokey, File menu
  *
  * listkey() asks curpane() which pane has the keyboard and maps it through
@@ -88,7 +88,7 @@ WORD key;
 	if (n == curlist) {
 		pos = (cursel - lists[n].l_top) << 2;
 		switch (key) {
-		case 264:
+		case K_UP:
 			pos -= 4;
 			if (pos < 0) {
 				if (n == 0) {
@@ -98,7 +98,7 @@ WORD key;
 					return (0);
 			}
 			break;
-		case 260:
+		case K_DOWN:
 			pos += 4;
 			if (pos > (lists[n].l_rows - 1) << 2) {
 				if (n == 0) {
