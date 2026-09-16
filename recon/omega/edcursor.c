@@ -144,7 +144,7 @@ BYTE c;
 		return 0;
 	} else {
 		if (!edfilt) {
-			edcmd = 4;
+			edcmd = EC_TYPING;
 			EdSaveUndo();
 		}
 		eddelsl();

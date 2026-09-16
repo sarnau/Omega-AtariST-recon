@@ -125,7 +125,7 @@ WORD x;
 				return ((BYTE) edtype('\t'));
 			case '\b':
 				if (!edfilt) {
-					edcmd = edselon() ? 2 : 4;
+					edcmd = edselon() ? EC_CUT : EC_TYPING;
 					EdSaveUndo();
 				}
 				if (edselon())
@@ -142,7 +142,7 @@ WORD x;
 				break;
 			case 266:
 				if (!edfilt) {
-					edcmd = 4;
+					edcmd = EC_TYPING;
 					EdSaveUndo();
 				}
 				if (edselon())

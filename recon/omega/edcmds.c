@@ -6,17 +6,17 @@
  *   0x0918e  EdSaveUndo keep the text for undo unless the command repeats
  *   0x091d2  edundo     Undo / Redo: swap the text with the undo buffer
  *   0x09258  edcopyc    Copy the selection into buffer 1
- *   0x092cc  edcut      Cut (edcmd 2)
- *   0x09308  edpaste    Paste (3)
- *   0x09362  edclear    Clear (5)
- *   0x093a6  edselal    Select All (6)
+ *   0x092cc  edcut      Cut (EC_CUT)
+ *   0x09308  edpaste    Paste (EC_PASTE)
+ *   0x09362  edclear    Clear (EC_CLEAR)
+ *   0x093a6  edselal    Select All (EC_SELECT)
  *   0x093f8  rdcyb      fileact() reader: the design header, then the source
  *   0x09498  ednew      a new design named after simname, owned by the user
  *   0x09522  edopen     open a design; refuse one with another user's password
  *   0x095a0  edprint    print the listing a line at a time
  *
- * edcmd's codes are the Undo menu's: 2 Cut, 3 Paste, 4 Typing, 5 Clear,
- * 6 Select, 7 Redo, 9 Insert (dsgscr.c's undomnu).  undocmd 0x31508 is the
+ * edcmd's codes are the Undo menu's, EC_CUT .. EC_INSERT in edcmds.h
+ * (dsgscr.c's undomnu).  undocmd 0x31508 is the
  * command last saved; redoflg 0x3677c and redocmd 0x36780 remember what a
  * Redo would redo.  A design whose password is set and is not the user's
  * own is refused as an illegal cybertank, and its paths are cleared.
@@ -50,7 +50,7 @@
 
 VOID edreset()
 {
-	edcmd = 0;
+	edcmd = EC_NONE;
 	undomnu();
 	edsel(2);
 	edmark(0);
@@ -60,7 +60,7 @@ VOID edreset()
 
 VOID EdSaveUndo()
 {
-	if (edcmd != undocmd && edcmd != 7)
+	if (edcmd != undocmd && edcmd != EC_REDO)
 		EdBuffSwap(0, 0, 2);
 	undocmd = edcmd;
 	undomnu();
@@ -69,14 +69,14 @@ VOID EdSaveUndo()
 BOOLEAN edundo()
 {
 	edcursw(0);
-	if (edcmd == 0)
+	if (edcmd == EC_NONE)
 		return 0;
-	if (edcmd != 7) {
+	if (edcmd != EC_REDO) {
 		redocmd = edcmd;
 		redoflg = 0;
 	} else
 		redoflg = (redoflg == 0);
-	edcmd = 7;
+	edcmd = EC_REDO;
 	EdBuffSwap((BYTE) -1, 0, 2);
 	EdShowPnt();
 	EdSaveUndo();
@@ -102,7 +102,7 @@ BOOLEAN edcopyc()
 
 VOID edcut()
 {
-	edcmd = 2;
+	edcmd = EC_CUT;
 	if (!edselon() || !edcopyc()) {
 		return;
 	}
@@ -115,7 +115,7 @@ BYTE edpaste()
 {
 	BYTE r;
 
-	edcmd = 3;
+	edcmd = EC_PASTE;
 	EdSaveUndo();
 	eddelsl();
 	edsel(1);
@@ -131,7 +131,7 @@ VOID edclear()
 	if (!edselon()) {
 		return;
 	}
-	edcmd = 5;
+	edcmd = EC_CLEAR;
 	EdSaveUndo();
 	edcursw(0);
 	delrgn(4);
@@ -141,7 +141,7 @@ VOID edclear()
 
 VOID edselal()
 {
-	edcmd = 6;
+	edcmd = EC_SELECT;
 	EdSaveUndo();
 	edcursw(0);
 	edmark(1);

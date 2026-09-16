@@ -173,40 +173,40 @@ VOID undomnu()
 {
 	WORD	k;
 
-	if (edcmd == 7 && redoflg)
+	if (edcmd == EC_REDO && redoflg)
 		k = redocmd;
 	else
 		k = edcmd;
 	switch (k) {
-	case 0:
+	case EC_NONE:
 		mnuitem(3, 1, MA_DISABLE);
 		mnuitem(3, 1, MA_TEXT, "Can't Undo");
 		break;
-	case 2:
+	case EC_CUT:
 		mnuitem(3, 1, MA_ENABLE);
 		mnuitem(3, 1, MA_TEXT, "Undo Cut");
 		break;
-	case 3:
+	case EC_PASTE:
 		mnuitem(3, 1, MA_ENABLE);
 		mnuitem(3, 1, MA_TEXT, "Undo Paste");
 		break;
-	case 4:
+	case EC_TYPING:
 		mnuitem(3, 1, MA_ENABLE);
 		mnuitem(3, 1, MA_TEXT, "Undo Typing");
 		break;
-	case 5:
+	case EC_CLEAR:
 		mnuitem(3, 1, MA_ENABLE);
 		mnuitem(3, 1, MA_TEXT, "Undo Clear");
 		break;
-	case 6:
+	case EC_SELECT:
 		mnuitem(3, 1, MA_ENABLE);
 		mnuitem(3, 1, MA_TEXT, "Undo Select");
 		break;
-	case 7:
+	case EC_REDO:
 		mnuitem(3, 1, MA_ENABLE);
 		mnuitem(3, 1, MA_TEXT, "Redo");
 		break;
-	case 9:
+	case EC_INSERT:
 		mnuitem(3, 1, MA_ENABLE);
 		mnuitem(3, 1, MA_TEXT, "Undo Insert");
 		break;

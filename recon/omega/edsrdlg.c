@@ -89,7 +89,7 @@ WORD *item;
 	case 6:
 	case 7:
 		do {
-			edcmd = 10;
+			edcmd = EC_REPLACE;
 			EdSaveUndo();
 			EdShowPnt();
 			EdDisplay(0);

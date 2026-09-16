@@ -28,11 +28,12 @@
  * line then gets "\n\t" so that what is inserted is a whole program line,
  * indented, with the cursor left at the start of the next one.
  *
- * edcmd = 9 before EdSaveUndo() is the undo protocol of the editor cluster:
- * the command code goes in the global first and the checkpoint routine reads
- * it back (0x918e compares it against the previous one and snapshots the
- * buffer only when they differ).  9 is the insert code -- 0xf4a2, the paste
- * path, writes the same 9 into the same byte before its own insert.
+ * edcmd = EC_INSERT before EdSaveUndo() is the undo protocol of the editor
+ * cluster: the command code goes in the global first and the checkpoint
+ * routine reads it back (0x918e compares it against the previous one and
+ * snapshots the buffer only when they differ).  EC_INSERT (9) is the insert
+ * code -- 0xf4a2, the paste path, writes the same 9 into the same byte
+ * before its own insert.
  *
  * EdInsStr returns zero when the text fitted, and the function is then done;
  * the non-zero arm is the one that marks the program changed and scrolls the
@@ -135,7 +136,7 @@ WORD cmd;
 		}
 	}
 	strcat(line, "\n\t");
-	edcmd = 9;
+	edcmd = EC_INSERT;
 	EdSaveUndo();
 	if (!EdInsStr(line)) {
 		return;
