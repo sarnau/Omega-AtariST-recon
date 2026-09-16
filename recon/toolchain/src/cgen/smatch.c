@@ -2270,7 +2270,15 @@ PP(int reg;)								/* register to use */
 				   left operand -- the right one being hard is enough.  The
 				   relational half (ct_relright) stays off with it. */
 				|| (rightvhflag && bop && !ADDRESSABLE(rtp)
-					&& rtp->t_op != QMARK)
+					&& rtp->t_op != QMARK
+					/* -@rightsc: not for a scaled word subscript added to a
+					   pointer -- the pointer is loaded first, then the index
+					   is shifted, extended and added: mnuproc's
+					   `md->md_item + item->di_w - 1' at 0x27158.  An unscaled
+					   index still goes first, as edmarks' `edbase +
+					   mk[n].mk_pos' at 0x10620 does. */
+					&& !(rightscflag && ISPOINTER(rtp->t_type)
+						 && (rtp->t_op == LSH || rtp->t_op == MULT)))
 				/* -@rightsu: -@rightvh for a right operand that is an element
 				   load under a computed subscript, not an arithmetic result.  `(WORD)(edend - edbase) - mk[n].mk_pos'
 				   at 0x105f6 and `edbase + mk[n].mk_pos' at 0x10620 load the

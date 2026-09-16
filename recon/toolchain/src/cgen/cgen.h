@@ -604,6 +604,7 @@ extern short Uflag; /* bool: -U, an indexed op= keeps its right operand in a reg
 extern short Kflag; /* bool: -K, an immediate against a computed value is cmpi */
 extern short rightmaflag; /* -@rightma */
 extern short rightvhflag; /* -@rightvh */
+extern short rightscflag; /* -@rightsc */
 extern short rightflag; /* -@right: a hard right operand is evaluated first */
 extern short bopidxflag; /* -@bopidx: an indexed element folds into a binop */
 extern short scridxflag; /* -@scridx: a promoted indexed word goes to the scratch */
