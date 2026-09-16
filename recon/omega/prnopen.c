@@ -5,11 +5,15 @@
 
 EXTERN VOID prninit();			/* 0x2fc82 */
 
-EXTERN BYTE *prttitl;			/* 0x36fa8 */
-EXTERN BYTE prthdr;			/* 0x36fac */
-EXTERN BYTE prnquit;			/* 0x36fae */
-EXTERN WORD prtpage;			/* 0x36fb0 */
-EXTERN WORD prnline;			/* 0x36fb2 */
+/*
+ * The printer report's bss, 0x36fa8..0x36fb4, laid out here in the image's
+ * order by c068 -G; prnclos.c through prtline.c keep EXTERNs.
+ */
+BYTE *prttitl;			/* 0x36fa8 -- the report's title */
+BYTE prthdr;			/* 0x36fac -- print a running head */
+BYTE prnquit;			/* 0x36fae */
+WORD prtpage;			/* 0x36fb0 -- page number, 0 on the first */
+WORD prnline;			/* 0x36fb2 -- line within the page */
 
 VOID prnopen(hdr, titl)
 BYTE hdr;

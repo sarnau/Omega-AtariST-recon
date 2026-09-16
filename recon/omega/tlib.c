@@ -71,8 +71,19 @@ EXTERN BYTE *alloc();			/* 0x2f940 */
 EXTERN LONG Fsize();			/* 0x2faee */
 EXTERN VOID memmove_src2dest();		/* 0x30894 */
 
-EXTERN BYTE *tdtable;			/* 0x36ee4 */
 EXTERN LONG toffset[][97];		/* 0x392dc */
+
+/*
+ * This file's own bss (c068 -G), in the image's order: 0x36cdc..0x36ee8.
+ * The run's other users (thuffrd.c, tlbread.c, tsave.c,
+ * tmouse.c) keep EXTERN declarations.
+ */
+BYTE tmform[4];			/* 0x36cdc -- tmouse.c's mouse form header */
+BYTE tmmask[256];		/* 0x36ce0 -- its mask */
+BYTE tmplane[256];		/* 0x36de0 -- its four 64-byte planes */
+WORD tcurgrp;			/* 0x36ee0 */
+WORD tsavgrp;			/* 0x36ee2 */
+BYTE *tdtable;			/* 0x36ee4 */
 
 BYTE *dbbase = 0;
 

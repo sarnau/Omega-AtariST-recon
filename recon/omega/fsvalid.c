@@ -47,10 +47,13 @@ typedef struct {
 
 BYTE fs_found = FALSE;
 
-BYTE fs_name[13];
-DTA fs_dta;
-BYTE fs_fname[14];
-BYTE fs_has_ext;
+/*
+ * This file's own bss (c068 -G), in the image's order: 0x38e70..0x38eac.
+ */
+BYTE fs_name[13];		/* 0x38e70 */
+DTA fs_dta;			/* 0x38e7e */
+BYTE fs_fname[14];		/* 0x38e9c */
+BYTE fs_has_ext;		/* 0x38eaa */
 
 WORD fs_validate_filename(name, attr)
 BYTE *name;

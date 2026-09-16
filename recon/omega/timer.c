@@ -22,7 +22,7 @@ EXTERN LONG trap14();			/* 0x00064 -- crunts1.s: XBIOS, trap #14 */
 
 EXTERN BYTE vblidle;			/* 0x3574c -- the VBL is inside the idle timer */
 
-LONG ghz200;				/* the tick count startup latched */
+EXTERN LONG ghz200;			/* 0x37362 -- the tick count startup latched */
 
 LONG rhz200()
 {

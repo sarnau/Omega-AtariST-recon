@@ -16,7 +16,7 @@ EXTERN LONG trap14();			/* 0x00064 -- crunts1.s: XBIOS, trap #14 */
 
 #define NFLOPS	(*(WORD *)0x4a6)	/* how many floppies TOS found */
 
-WORD nflops;
+EXTERN WORD nflops;			/* 0x38e68 -- defined in snddo.c's bss */
 
 VOID get_nflops()
 {

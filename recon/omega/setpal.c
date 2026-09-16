@@ -17,7 +17,7 @@
 
 EXTERN LONG trap14();			/* 0x00064 -- crunts1.s: XBIOS, trap #14 */
 
-WORD stpal[16];					/* 0x36ff2, the sixteen hardware words */
+EXTERN WORD stpal[];			/* 0x36ff2 -- scrinit.c: the sixteen hardware words */
 
 VOID setpal(p)
 BYTE *p;

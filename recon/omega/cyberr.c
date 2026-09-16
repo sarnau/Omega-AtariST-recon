@@ -22,7 +22,13 @@ EXTERN VOID msgbox();			/* 0x23abc */
 EXTERN VOID dtone();			/* 0x2cff2 */
 EXTERN VOID scrflip();			/* 0x29d6c */
 
-EXTERN WORD nlabels;			/* 0x373ec -- the parser's label count */
+/*
+ * This file's own bss (c068 -G), in the image's order: 0x3736c..0x373ee.
+ * The parser's character-class table (filled by parsinit.c, read by
+ * pfindtok.c) and its label count (plabela.c, pvarset.c, pisvlab.c).
+ */
+BYTE gParserTokenTable[128];		/* 0x3736c */
+WORD nlabels;				/* 0x373ec -- the parser's label count */
 
 VOID error_illegal_cybertank()
 {

@@ -48,11 +48,18 @@ EXTERN BYTE *cmdtab[];			/* 0x35a3c, the 172 command words */
 EXTERN BYTE varword[];			/* 0x35d54 -- system register -> cmdtab index */
 EXTERN BYTE *symtab;			/* 0x390a4 -- the symbol table */
 EXTERN BYTE numlbl;			/* 0x392da */
-EXTERN WORD pcount;			/* 0x36750 */
-EXTERN BYTE pcode[];			/* 0x36752 -- the statement's p-code */
-EXTERN WORD perrcod;			/* 0x36760 */
-EXTERN BYTE tokbuf[];			/* 0x36762 -- ptokstr's text */
 EXTERN BYTE varmap[];			/* 0x3af0e -- label -> user variable, < 0 unused */
+
+/*
+ * This file's own bss (c068 -G), in the image's order: 0x3674a..0x36770.
+ */
+UBYTE *psyndat;			/* 0x3674a -- pline.c's name */
+WORD ptokcnt;			/* 0x3674e */
+WORD pcount;			/* 0x36750 */
+BYTE pcode[10];			/* 0x36752 */
+WORD *psynofs;			/* 0x3675c */
+WORD perrcod;			/* 0x36760 */
+BYTE tokbuf[14];		/* 0x36762 */
 
 BYTE *
 ptokstr(tok)

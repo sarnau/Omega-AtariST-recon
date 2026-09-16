@@ -34,18 +34,34 @@ EXTERN LONG trap14();			/* 0x00064 -- crunts1.s: XBIOS, trap #14 */
 EXTERN VOID memset();			/* 0x308d4 */
 EXTERN VOID scrfull();			/* 0x2c38e -- clip to the whole screen */
 
-EXTERN WORD curplan;			/* 0x36fe6 -- the plane being drawn into */
 EXTERN LONG drawadr;			/* 0x3af80 -- where the next draw lands */
 EXTERN LONG scrdraw;			/* 0x39270 -- the page being drawn into */
 EXTERN LONG scralt;				/* 0x3afd4 -- the other page */
-EXTERN WORD scrrez;				/* 0x36ff0 -- Getrez() */
 EXTERN WORD scrpal[];			/* 0x352c2 -- the sixteen swapped colours */
-EXTERN BYTE scrshow;			/* 0x36fbc -- scrdraw is the shown page */
 EXTERN BYTE scrgem;				/* 0x34abe -- the screen is TOS's */
 EXTERN BYTE ismono;				/* 0x38f8a -- high-resolution monochrome */
 EXTERN BYTE iscolor;			/* 0x392a6 -- low-resolution 4-plane */
 EXTERN UWORD nplanes;			/* 0x3922c -- bitplanes per screen */
 EXTERN UWORD linewds;			/* 0x390ce -- words per scan line */
+
+/*
+ * The screen layer's bss, 0x36fbc..0x37012, laid out here in the image's
+ * order by c068 -G; vidinit.c through drwmove.c keep EXTERNs.  No module
+ * names the 32 bytes at 0x36fc6, and no assembly reaches them either.
+ */
+BYTE scrshow;			/* 0x36fbc -- scrdraw is the shown page */
+UWORD mask0;			/* 0x36fbe -- drwchar's plane masks, from plnmask */
+UWORD mask1;			/* 0x36fc0 */
+BYTE mask2;			/* 0x36fc2 */
+BYTE mask3;			/* 0x36fc4 */
+static BYTE bss36fc6[32];	/* no C name */
+WORD curplan;			/* 0x36fe6 -- the plane being drawn into */
+UWORD xorv0;			/* 0x36fe8 -- drwchar's plane inversions */
+UWORD xorv1;			/* 0x36fea */
+BYTE xorv2;			/* 0x36fec */
+BYTE xorv3;			/* 0x36fee */
+WORD scrrez;			/* 0x36ff0 -- Getrez() */
+WORD stpal[16];			/* 0x36ff2 -- setpal's sixteen hardware words */
 
 VOID scrinit()
 {

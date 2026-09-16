@@ -196,6 +196,8 @@ $(OMEGA_CObj): CG :=
 $(OMEGA_CObj): ASFLAGS :=
 $(OMEGA_CObj): OPTR :=
 $(OMEGA_CObj): OPTX := -x
+# parse.c lays out its own bss, _ungotc and _sbufp (0x38eac..0x38eb2), with -G.
+$(BUILD)/parse.o: CP := -G
 
 # The ctype objects need three of their own: -s (no argument slot), c168 -v
 # (a relational used as a value goes through Scc) and as68 -k (the nop that
@@ -241,6 +243,7 @@ $(BUILD)/strfind.o: ASFLAGS := -j -k -q
 # Supexec.  It wants optimize -x -a rather than path.c's plain mvi2pea: -x stops
 # the two constant pushes being merged, and -a puts back the half of the fold
 # the newer cluster keeps, where the operand is an address.
+$(BUILD)/snddo.o: CP := -G
 $(BUILD)/snddo.o: S := -s
 $(BUILD)/snddo.o: CG := -p -v -i -b -k -y -z -h -C -q -u -B -E -F -G -H -M
 $(BUILD)/snddo.o: OPTR := -r
@@ -287,6 +290,7 @@ $(BUILD)/dlgtone.o: OPTX := -x -a
 $(BUILD)/dlgtone.o: ASFLAGS := -j -k -q -r $(AS_M)
 
 $(BUILD)/cyberr.o: S := -s
+$(BUILD)/cyberr.o: CP := -G
 $(BUILD)/cyberr.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W
 $(BUILD)/cyberr.o: OPTR := -r
 $(BUILD)/cyberr.o: OPTX := -x -a
@@ -348,6 +352,7 @@ $(BUILD)/fsdrive.o: OPTR := -r
 $(BUILD)/fsdrive.o: OPTX := -x -a
 $(BUILD)/fsdrive.o: ASFLAGS := -j -k -q -r $(AS_M)
 
+$(BUILD)/fsvalid.o: CP := -G
 $(BUILD)/fsvalid.o: S := -s
 $(BUILD)/fsvalid.o: CG := -p -v -i -b -k -y -z -h -C -q -u -B -E -F -G -H -M -S -O -R -W
 $(BUILD)/fsvalid.o: OPTR := -r
@@ -412,6 +417,7 @@ $(GRP4): S := -s
 $(GRP4): CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
 $(BUILD)/sndmute.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W
 $(BUILD)/sndfrq.o:  CG := -p -v -i -b -k -y -z -h -C -B -E -F -G -H -S -O -R -I -P
+$(BUILD)/kclick.o:  CP := -G
 $(GRP4): OPTR := -r
 $(GRP4): OPTX := -x -a
 $(GRP4): ASFLAGS := -j -k -q -r $(AS_M)
@@ -951,6 +957,7 @@ $(BUILD)/tkslmax.o: OPTX := -x -a
 $(BUILD)/tkslmax.o: ASFLAGS := -j -k -q -r $(AS_M)
 
 $(BUILD)/simset.o: S := -s
+$(BUILD)/simset.o: CP := -G
 $(BUILD)/simset.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -@memofs
 $(BUILD)/simset.o: OPTR := -r
 $(BUILD)/simset.o: OPTX := -x -a
@@ -1174,6 +1181,7 @@ $(BUILD)/drawbox.o: OPTX := -x -a
 $(BUILD)/drawbox.o: ASFLAGS := -j -k -q -r $(AS_M)
 
 $(BUILD)/prnopen.o: S := -s
+$(BUILD)/prnopen.o: CP := -G
 $(BUILD)/prnopen.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
 $(BUILD)/prnopen.o: OPTR := -r
 $(BUILD)/prnopen.o: OPTX := -x -a
@@ -1200,6 +1208,7 @@ $(BUILD)/slddrag.o: ASFLAGS := -j -k -q -r $(AS_M)
 # long value stored into a word array element -- without it c168 emits an
 # addressing mode as68 rejects, so the module does not build at all.
 $(BUILD)/scrinit.o: S := -s
+$(BUILD)/scrinit.o: CP := -G
 $(BUILD)/scrinit.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -K -@idxlong
 $(BUILD)/scrinit.o: OPTR := -r
 $(BUILD)/scrinit.o: OPTX := -x -a
@@ -1430,6 +1439,7 @@ $(GRP18): CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
 $(GRP18): OPTR := -r
 $(GRP18): OPTX := -x -a
 $(GRP18): ASFLAGS := -j -k -q -r $(AS_M) -g
+$(BUILD)/tnkcur.o: CP := -G
 
 $(BUILD)/optchk.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@relld
 
@@ -1686,6 +1696,7 @@ $(BUILD)/mnuset.o: CP := -T -L
 $(BUILD)/mnuset.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -U -W -@eqopnr -@rightvh -@rightsc -@rightnr
 $(BUILD)/mnuset.o: ASFLAGS := -j -k -q -r $(AS_M) -g -c -D
 $(BUILD)/dlgnul.o: CP := -j
+$(BUILD)/mnunew.o: CP := -G
 $(BUILD)/dlgnul.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
 $(BUILD)/dlgnul.o: ASFLAGS := -j -k -q -r $(AS_M) -g -x
 $(BUILD)/tdrawn.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -Y -M -P -@bfzero -@scrmask
@@ -1812,6 +1823,7 @@ $(BUILD)/batmenu.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 # rdscan on -K and -W.
 $(BUILD)/pgstep.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
 $(BUILD)/simchar.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -K -@bconst -@reldefer
+$(BUILD)/rdscan.o:  CP := -G
 $(BUILD)/rdscan.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -Q
 
 # setbatl.c 0x5b20: the number-of-battles dialog and the status panel's lamps,
@@ -1832,7 +1844,7 @@ $(BUILD)/rstbatl.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 # ptokstr.c 0x6a68: the AI parser's operand helpers.  Concatenates byte-identically
 # with plabref.c, literals in order: most likely one file with it.  Four new
 # c168 flags: -@asgvidx, -@retcast, -@relcasg, -@relpchr.
-$(BUILD)/ptokstr.o: CP := -j -c -U
+$(BUILD)/ptokstr.o: CP := -j -c -U -G
 $(BUILD)/ptokstr.o: ASFLAGS := -j -k -q -r $(AS_M) -g -x
 $(BUILD)/ptokstr.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@idxstore -K -M -@asgext -@asgvidx -W -1 -@retcast -@relcasg -@relpchr -@relzbop
 
@@ -1863,6 +1875,7 @@ $(BUILD)/pline.o:   ASFLAGS := -j -k -q -r $(AS_M) -g -c
 $(BUILD)/pline.o:   CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -F -G -H -S -O -R -I -K -Y -@ymdefer -@mdefer -@mdefb
 
 # btlscr.c 0x7e88: the battle setup screen and its save-or-resume query.
+$(BUILD)/btlscr.o:  CP := -G
 $(BUILD)/btlscr.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -@bconst
 
 # posedit.c 0x8346: the battle setup screen's position editor.
@@ -1877,7 +1890,7 @@ $(BUILD)/btllist.o: ASFLAGS := -j -k -q -r $(AS_M) -g -x -c
 $(BUILD)/btllist.o: CG := $(S) -p -v -i -b -k -y -z -h -C -B -E -F -G -H -S -O -R -I -@idxstore -@idxchar -Q -K -W -X -@reldefer -@muldivr
 
 # dsgscr.c 0x8c82: the Design Control Module screen and the Undo menu label.
-$(BUILD)/dsgscr.o:  CP := -Z
+$(BUILD)/dsgscr.o:  CP := -Z -G
 $(BUILD)/dsgscr.o:  ASFLAGS := -j -k -q -r $(AS_M) -g -c
 $(BUILD)/dsgscr.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -M -Q -@memofs
 
@@ -1943,7 +1956,7 @@ $(BUILD)/dlgproc.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 
 # dlgbtn.c 0xc48a: the push button and radio group item procedures.  The new
 # -@leftsh extends -@leftmd to a call-free shift or and on the right.
-$(BUILD)/dlgbtn.o:  CP := -T -j
+$(BUILD)/dlgbtn.o:  CP := -T -j -G
 $(BUILD)/dlgbtn.o:  ASFLAGS := -j -k -q -r $(AS_M) -g -x -D
 $(BUILD)/dlgbtn.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -Q -J -K -7 -@bopvh -@leftsh
 
@@ -1968,7 +1981,7 @@ $(BUILD)/dlgpoll.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 
 # dupmode.c 0xd9f6 and dupgo.c 0xdde4: the disk Duplicator's buttons and its
 # copy step.  Probably one file with dupscr.c's first function; see dupmode.c.
-$(BUILD)/dupmode.o: CP := -c -Z
+$(BUILD)/dupmode.o: CP := -c -Z -G
 $(BUILD)/dupmode.o: ASFLAGS := -j -k -q -r $(AS_M) -g -c
 $(BUILD)/dupmode.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -M -Q
 $(BUILD)/dupgo.o:   CP := -c -Z
@@ -2087,6 +2100,7 @@ $(BUILD)/idinfo.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 # not the member offset.  Forced on it moves three -9 modules, so per-module only.
 $(BUILD)/login.o:   ASFLAGS := -j -k -q -r $(AS_M) -g -c
 $(BUILD)/login.o:   CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@relvh -M -9 -@fold1
+$(BUILD)/fsinit.o:  CP := -G
 $(BUILD)/fsinit.o:  ASFLAGS := -j -k -q -r $(AS_M) -g -c
 $(BUILD)/fsinit.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@relvh -M -9 -@fold1
 
@@ -2131,6 +2145,7 @@ $(BUILD)/kbwait.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 # rand.c 0x1584a: bonk, dirto, rand and their neighbours.  rand is a 30-bit LCG,
 # multiplier 27941, increment 1.  dirto, like calcdir, compares signs only.
 # NEW FLAG -@divadr: a divide pushes its dividend before loading the divisor.
+$(BUILD)/rand.o:    CP := -G
 $(BUILD)/rand.o:    CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -P -@divadr
 
 # txtprnt.c 0x15a40: text to the screen through doprnt.  "vka" is doprnt's parse
@@ -2154,6 +2169,7 @@ $(BUILD)/sndidle.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 # loader have no reference of any kind, so the decode table is never loaded.
 # Its .data matches the image only at 0x32b06, which puts the mask tables tblit.c
 # and tdraw.c use in this file.
+$(BUILD)/tlib.o:    CP := -G
 $(BUILD)/tlib.o:    CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -U -K -@bopindl -@idx2d -@memval
 
 # thuffrd.c 0x1600a: Tconvgrp (hand each tile body to tlib.c's empty Tconv hook)
@@ -2244,7 +2260,7 @@ $(BUILD)/tblit.o:   CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 # WORD; the tree-wide name check caught the clash.  The tile library stops at
 # 0x17b0c: this screen is reached only from the dispatcher.
 # NEW FLAGS -@cvtcc and -@scrword (0 committed objects change with either forced on).
-$(BUILD)/posset.o:  CP := -c -S -j
+$(BUILD)/posset.o:  CP := -c -S -j -G
 $(BUILD)/posset.o:  ASFLAGS := -j -k -q -r $(AS_M) -g -x
 $(BUILD)/posset.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -P -@idxreg -@relcidx -@right -@idxstore -@usizeof -@idx2d -@cvtcc -@scrword
 
@@ -2260,7 +2276,7 @@ $(BUILD)/posset.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 # -@asgadd, the store twin of -@idxadd, makes an indexed store whose subscript
 # is an expression of its own add the address up instead of d(An,Dn.w).  Both
 # forced onto all 300 objects: 0 change.
-$(BUILD)/operand.o: CP := -Z
+$(BUILD)/operand.o: CP := -Z -G
 $(BUILD)/operand.o: ASFLAGS := -j -k -q -r $(AS_M) -g -c
 $(BUILD)/operand.o: CG := $(S) -p -v -i -b -k -y -z -h -C -B -E -F -G -H -S -O -R -I -@memarra -@idxreg -@relnr -U -@asgadd -@relltoi
 
@@ -2706,6 +2722,7 @@ $(BUILD)/butnext.o: ASFLAGS := -j -k -q -r $(AS_M) -g -x
 # frame is link a6,#-2 with no local ever addressed, so rdbut declares one
 # unused WORD -- an unused BYTE * gives -4, and storing the Fread result adds
 # a store the original does not have.
+$(BUILD)/butinit.o: CP := -G
 $(BUILD)/butinit.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I
 
 # -@bopvh is existing (prnt, ctrtext, prnsim pass it): strlen(buf)+strlen(x)
@@ -2771,7 +2788,7 @@ $(BUILD)/drwline.o: ASFLAGS := -j -k -q -r $(AS_M)
 # instruction that appears nowhere in OMEGA.PRG.  -n keeps the ext.l after the
 # muls that canon.c's INT2L(X*Y) collapse otherwise drops; drwmove.c takes it
 # for the same reason.
-$(BUILD)/mainscr.o: CP := -c
+$(BUILD)/mainscr.o: CP := -c -G
 $(BUILD)/mainscr.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -X -n -@mulvh -@memofs
 
 $(BUILD)/rdsim2.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I

@@ -66,8 +66,16 @@ struct dlgitem {
 	BYTE	di_color;		/* +31 */
 };
 
-EXTERN LONG btntime;			/* 0x36a86 */
 EXTERN struct dlgitem *dlgbase;		/* 0x390d6 */
+
+/*
+ * This file's own bss (c068 -G), in the image's order: 0x36782..0x36a8c.
+ */
+struct dlgitem dlgitems[24];	/* 0x36782 -- dlglist.c's name */
+WORD ndlg;			/* 0x36a82 */
+BYTE dlglive;			/* 0x36a84 */
+LONG btntime;			/* 0x36a86 */
+BYTE dlgdrwn;			/* 0x36a8a */
 
 WORD dlgradg();
 

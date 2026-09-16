@@ -37,10 +37,17 @@
 
 EXTERN WORD INVGet();			/* 0x2cdde -- read a tank's register */
 
-EXTERN WORD tnkrow;			/* 0x36f40 -- register 23, the row */
-EXTERN WORD tnkcol;			/* 0x36f36 -- register 22, the column */
-EXTERN WORD tnkhul;			/* 0x36f38 -- register 19, the hull glyph */
-EXTERN WORD tnkdir;			/* 0x36f42 -- register 62, the facing 0..7 */
+/*
+ * This file's own bss (c068 -G), in the image's order: 0x36f36..0x36f44.
+ * The run's other users (drwstep.c, drwtnks.c, shwtank.c,
+ * mapdraw.c, drwblip.c, mapblnk.c, mapcell.c) keep EXTERN declarations.
+ */
+WORD tnkcol;			/* 0x36f36 -- register 22, the column */
+WORD tnkhul;			/* 0x36f38 -- register 19, the hull glyph */
+BYTE blink;			/* 0x36f3a -- the map flasher's phase */
+LONG blinktm;			/* 0x36f3c -- next tick the flasher flips */
+WORD tnkrow;			/* 0x36f40 -- register 23, the row */
+WORD tnkdir;			/* 0x36f42 -- register 62, the facing 0..7 */
 
 VOID tnkcur(tank)
 WORD	tank;

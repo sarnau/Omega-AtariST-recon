@@ -76,10 +76,18 @@ struct tnkrec {
 	BYTE	tr_mem[2];		/* 168 -- the code and data area */
 };
 
-EXTERN struct tnkrec *curtnk;		/* 0x36eea -- the tank now running */
-EXTERN BYTE *simpc;			/* 0x36efe -- its program counter */
-EXTERN WORD simcur;			/* 0x36f02 -- its number */
 EXTERN struct tnkrec *tnkend[];		/* 0x39234 -- and the byte past it */
+
+/*
+ * This file's own bss (c068 -G), in the image's order: 0x36eea..0x36f22.
+ * The run's other users (every simulator module
+ * through endbatl.c) keep EXTERN declarations.
+ */
+struct tnkrec *curtnk;			/* 0x36eea -- the tank now running */
+BYTE killist[16];			/* 0x36eee -- the dead in the order they died */
+BYTE *simpc;				/* 0x36efe -- its program counter */
+WORD simcur;				/* 0x36f02 -- its number */
+WORD tkclock[15];			/* 0x36f04 -- each tank's interpreter clock */
 
 /*
  * One value operand: a literal, or a register when bit 7 is set.

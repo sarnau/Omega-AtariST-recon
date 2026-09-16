@@ -28,22 +28,6 @@
 	.globl	Lg362a0
 	.globl	Lg36302
 	.globl	Lg3630f
-	.globl	Lg373ee
-	.globl	Lg373f0
-	.globl	Lg373f4
-	.globl	Lg373f6
-	.globl	Lg37404
-	.globl	Lg37408
-	.globl	Lg3740c
-	.globl	Lg37410
-	.globl	Lg37414
-	.globl	Lg37415
-	.globl	Lg37416
-	.globl	Lg37417
-	.globl	Lg37418
-	.globl	Lg3741c
-	.globl	Lg3745c
-	.globl	Lg37460
 
 	move.l  A6,Lg37418
 	lea     Lg3745c,A6
@@ -438,3 +422,28 @@ L2e456:
 	addq.l  #$2,A0
 	bsr.w   L2e2d6
 	rts     
+
+* The copy protection's own bss: 0x373ee..0x38e64 in the image.  These were
+* externals resolved at their absolute addresses; defining them here makes the
+* references local, and as68 lays them out in order.  Lg37415..Lg37417 are the
+* low three bytes of the buffer pointer Lg37414, written to the DMA base
+* address register.  Lg3741c keeps the save-area pointer for the registers
+* pushed below Lg3745c; Lg37460 is the track buffer.  No C module reaches
+* any of these.
+	.bss
+Lg373ee:	.ds.b	2
+Lg373f0:	.ds.b	4
+Lg373f4:	.ds.b	2
+Lg373f6:	.ds.b	14
+Lg37404:	.ds.b	4
+Lg37408:	.ds.b	4
+Lg3740c:	.ds.b	4
+Lg37410:	.ds.b	4
+Lg37414:	.ds.b	1
+Lg37415:	.ds.b	1
+Lg37416:	.ds.b	1
+Lg37417:	.ds.b	1
+Lg37418:	.ds.b	4
+Lg3741c:	.ds.b	64
+Lg3745c:	.ds.b	4
+Lg37460:	.ds.b	6660

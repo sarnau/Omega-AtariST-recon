@@ -99,7 +99,6 @@ EXTERN VOID tnkinfo();			/* 0x1d93a */
 
 EXTERN BYTE tmapa[];			/* 0x357f2 */
 EXTERN BYTE tmapb[];			/* 0x35802 */
-EXTERN BYTE posteam;			/* 0x36ee8 */
 EXTERN BYTE fldname[];			/* 0x3902a */
 EXTERN BYTE strty[];			/* 0x39033 */
 EXTERN BYTE strtx[];			/* 0x39035 */
@@ -107,6 +106,11 @@ EXTERN WORD nxtscr;			/* 0x390bc */
 EXTERN BYTE currow;			/* 0x390e2 */
 EXTERN BYTE curcol;			/* 0x39142 */
 EXTERN WORD optword;			/* 0x39278 */
+
+/*
+ * This file's own bss (c068 -G), in the image's order: 0x36ee8..0x36eea.
+ */
+BYTE posteam;			/* 0x36ee8 */
 
 WORD posset(n)
 WORD n;

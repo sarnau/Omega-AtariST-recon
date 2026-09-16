@@ -116,9 +116,17 @@ EXTERN WORD rand();			/* 0x15972 */
 EXTERN LONG timrd();			/* 0x2b094 -- the 200 Hz tick count */
 
 EXTERN USRREC usrrec;			/* 0x357ce -- omega.c */
-EXTERN LONG newstim;			/* 0x36f2c -- when the last one was printed */
-EXTERN LONG newsdly;			/* 0x36f30 -- how long until the next */
 EXTERN WORD nxtscr;			/* 0x390bc -- why the loop ended */
+
+/*
+ * This file's own bss (c068 -G), in the image's order: 0x36f2a..0x36f36.
+ * The run's other users (rdtnk.c, ldtnk.c, simstrt.c,
+ * rdbatl.c, resume.c) keep EXTERN declarations.
+ */
+WORD tnkfnd;			/* 0x36f2a -- the tank the loaders are on */
+LONG newstim;			/* 0x36f2c -- when the last one was printed */
+LONG newsdly;			/* 0x36f30 -- how long until the next */
+BYTE savclr;			/* 0x36f34 -- the clearance the file was saved at */
 
 WORD mainscr(n)
 WORD n;

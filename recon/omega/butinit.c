@@ -58,12 +58,19 @@ EXTERN VOID fileproc();			/* 0x2cc86 -- the file walker */
 EXTERN BOOLEAN rdnsyn();		/* 0x2c996 -- NEW_SYN.DAT reader */
 EXTERN WORD Fread();			/* 0x2f7c6 */
 
-EXTERN UWORD butword;			/* 0x36f22, the instruction being built */
-EXTERN WORD butmode;			/* 0x36f28, butword & 3, the live field */
 EXTERN BYTE *nsyndat;			/* 0x39146 -- the NEW_SYN.DAT image */
 EXTERN BYTE *butdata;			/* 0x390aa -- the BUTTONS.DAT image */
 EXTERN BYTE titlbuf[];			/* 0x39282 -- the title the editor draws */
 EXTERN BYTE fldmap[];			/* 0x39f0e -- the battlefield, borrowed */
+
+/*
+ * This file's own bss (c068 -G), in the image's order: 0x36f22..0x36f2a.
+ * The run's other users (the but*.c modules through butnext.c) keep
+ * EXTERN declarations.
+ */
+UWORD butword;			/* 0x36f22 -- the instruction being built */
+BYTE *synend;			/* 0x36f24 -- one past the token run */
+WORD butmode;			/* 0x36f28 -- butword & 3, the live field */
 
 BOOLEAN rdbut(fh)			/* 0x1c9f6 */
 WORD fh;

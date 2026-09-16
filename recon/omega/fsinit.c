@@ -64,13 +64,24 @@ EXTERN VOID edins();			/* 0x10336 -- insert a line in sorted order */
 
 EXTERN BYTE dsgpath[];			/* 0x312f0 */
 EXTERN WORD nbattle;			/* 0x390dc */
-EXTERN BYTE selblk[];			/* 0x36bf8 */
-EXTERN BYTE fsdirs;			/* 0x36cd0 */
 EXTERN BYTE fsdrvs[];			/* 0x32a1c */
 EXTERN BYTE *drvnams[];			/* 0x329d8 */
-EXTERN WORD fstop;			/* 0x36bf0 */
-EXTERN BYTE *fsfilt;			/* 0x36ccc */
-EXTERN WORD fsrows;			/* 0x36cd2 */
+
+/*
+ * The bss run 0x36bee..0x36cd4, laid out here by c068 -G in the image's
+ * order: the file selector's pane state and its disk block.  Its users run
+ * from login.c (just before this file) to savechg.c; the others keep
+ * EXTERNs.
+ */
+WORD fscur;			/* 0x36bee */
+WORD fstop;			/* 0x36bf0 */
+WORD fsitem;			/* 0x36bf2 */
+WORD fsx;			/* 0x36bf4 */
+WORD fsy;			/* 0x36bf6 */
+BYTE selblk[212];		/* 0x36bf8 */
+BYTE *fsfilt;			/* 0x36ccc */
+BYTE fsdirs;			/* 0x36cd0 */
+WORD fsrows;			/* 0x36cd2 */
 
 VOID fsinit()
 {

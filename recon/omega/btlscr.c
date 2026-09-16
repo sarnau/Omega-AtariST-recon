@@ -58,17 +58,21 @@ EXTERN WORD max();			/* 0x30824 */
 
 EXTERN BYTE tmapa[];			/* 0x357f2 */
 EXTERN BYTE tmapb[];			/* 0x35802 */
-EXTERN WORD posmode;			/* 0x36770 */
-EXTERN WORD lsttop;			/* 0x36772 */
-EXTERN BYTE mnuopt6;			/* 0x36774 */
-EXTERN WORD prevtop;			/* 0x36776 */
-EXTERN BYTE mnuopt7;			/* 0x36778 */
-EXTERN BYTE tnkicon;			/* 0x3677a */
 EXTERN BYTE numtank;			/* 0x38f90 */
 EXTERN WORD nxtscr;			/* 0x390bc */
 EXTERN BYTE curtank;			/* 0x390da */
 EXTERN BYTE currow;			/* 0x390e2 */
 EXTERN BYTE curcol;			/* 0x39142 */
+
+/*
+ * This file's own bss (c068 -G), in the image's order: 0x36770..0x3677c.
+ */
+WORD posmode;			/* 0x36770 */
+WORD lsttop;			/* 0x36772 */
+BYTE mnuopt6;			/* 0x36774 */
+WORD prevtop;			/* 0x36776 */
+BYTE mnuopt7;			/* 0x36778 */
+BYTE tnkicon;			/* 0x3677a */
 
 BOOLEAN saveqry()
 {

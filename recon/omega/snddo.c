@@ -19,9 +19,16 @@
 EXTERN LONG trap14();			/* 0x00064 -- crunts1.s: XBIOS, trap #14 */
 EXTERN VOID snd_playback();			/* 0x2e4a6 */
 
-EXTERN BYTE *snd_data;			/* 0x38e64 -- buffer the loop walks */
-EXTERN ULONG snd_size;			/* 0x38e6a -- how many bytes of it */
-EXTERN BYTE snd_period;			/* 0x38e6e -- timer value the loop waits on */
+/*
+ * This file's own bss (c068 -G), in the image's order: 0x38e64..0x38e70.
+ * sndplay2.s, linked just before this file, reads snd_data, snd_size and
+ * snd_period by these names; drvavail.c's nflops sits among them in the
+ * image, so it is defined here too and drvavail.c declares it EXTERN.
+ */
+BYTE *snd_data;			/* 0x38e64 -- buffer the loop walks */
+WORD nflops;			/* 0x38e68 -- drvavail.c: floppies TOS found */
+ULONG snd_size;			/* 0x38e6a -- how many bytes of it */
+BYTE snd_period;		/* 0x38e6e -- timer value the loop waits on */
 
 VOID snd_do_playback(data, size, speed, count)
 BYTE *data;

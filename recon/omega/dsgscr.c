@@ -59,13 +59,18 @@ EXTERN VOID strcpy();			/* 0x2fd3e */
 
 EXTERN BYTE dsgpath[];			/* 0x312f0 */
 EXTERN USRREC usrrec;			/* 0x357ce -- omega.c */
-EXTERN BYTE redoflg;			/* 0x3677c */
-EXTERN BYTE redocmd;			/* 0x36780 */
 EXTERN BYTE simname[];			/* 0x38eb2 */
 EXTERN BYTE cybname[];			/* 0x38f66 */
 EXTERN BYTE edcmd;			/* 0x38f8c */
 EXTERN WORD prtkind;			/* 0x38f8e */
 EXTERN WORD nxtscr;			/* 0x390bc */
+
+/*
+ * This file's own bss (c068 -G), in the image's order: 0x3677c..0x36782.
+ */
+BYTE redoflg;			/* 0x3677c */
+WORD crdleft;			/* 0x3677e -- chasscr.c's name */
+BYTE redocmd;			/* 0x36780 */
 
 WORD dsgscr(n)
 WORD n;

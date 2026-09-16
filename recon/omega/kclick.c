@@ -45,7 +45,54 @@ EXTERN LONG trap14();			/* 0x00064 -- crunts1.s: XBIOS, trap #14 */
 
 EXTERN BYTE vblidle;			/* 0x3574c -- the VBL is inside the idle timer */
 
-BYTE kclkflg;				/* what set_keyclick was last asked for */
+/*
+ * This file's own bss (c068 -G), in the image's order: 0x37012..0x3736c.
+ * It is the whole sound, timer and mouse layer's: kclick.c is the first of
+ * those modules in link order, so it hosts the run and the others keep
+ * EXTERNs.  kclkflg is this module's own; ghz200 is timer.c's, and the gm*
+ * cursor state, gmimage and gmouse belong to the mou*.c driver.
+ */
+WORD gmsavey;			/* 0x37012 */
+BYTE gmrdown;			/* 0x37014 */
+WORD gmhide;			/* 0x37016 */
+BYTE gmclick;			/* 0x37018 */
+BYTE gmrdbl;			/* 0x3701a */
+BYTE gmbutn;			/* 0x3701c */
+BYTE gmldown;			/* 0x3701e */
+LONG mvfunc;			/* 0x37020 */
+BYTE gmldbl;			/* 0x37024 */
+BYTE kclkflg;			/* 0x37026 -- what set_keyclick was last asked for */
+WORD gmousey;			/* 0x37028 */
+WORD mvslot;			/* 0x3702a */
+BYTE gmimage[256];		/* 0x3702c */
+BYTE gmright;			/* 0x3712c */
+WORD mvsaved;			/* 0x3712e */
+WORD gmsvcnt;			/* 0x37130 */
+WORD svbot;			/* 0x37132 */
+BYTE gmouse[516];		/* 0x37134 */
+BYTE gmleft;			/* 0x37338 */
+WORD gmdrawn;			/* 0x3733a */
+WORD svrgt;			/* 0x3733c */
+WORD gmldx;			/* 0x3733e */
+WORD gmldy;			/* 0x37340 */
+WORD gmrdx;			/* 0x37342 */
+WORD gmrdy;			/* 0x37344 */
+WORD svlft;			/* 0x37346 */
+WORD gmlrx;			/* 0x37348 */
+WORD gmlry;			/* 0x3734a */
+LONG *kbdvbas;			/* 0x3734c */
+WORD gmrrx;			/* 0x37350 */
+WORD gmrry;			/* 0x37352 */
+WORD gmlpx;			/* 0x37354 */
+WORD gmlpy;			/* 0x37356 */
+WORD gmsavex;			/* 0x37358 */
+WORD svtop;			/* 0x3735a */
+LONG oldmvec;			/* 0x3735c */
+WORD gmrpx;			/* 0x37360 */
+LONG ghz200;			/* 0x37362 */
+WORD gmrpy;			/* 0x37366 */
+UWORD gmsvofs;			/* 0x37368 */
+WORD gmousex;			/* 0x3736a */
 
 VOID setkclk()
 {

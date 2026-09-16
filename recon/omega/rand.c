@@ -53,9 +53,16 @@ EXTERN LONG Random();			/* 0x2c19e */
 EXTERN WORD scrwide();			/* 0x2a038 */
 EXTERN WORD scrhigh();			/* 0x2a01c */
 EXTERN VOID fillrec();			/* 0x29626 */
-EXTERN WORD txtclr;			/* 0x36cd6 */
-EXTERN BYTE txtgray;			/* 0x36cd4 */
 EXTERN LONG rseed;			/* 0x390c2 */
+
+/*
+ * The bss run 0x36cd4..0x36cdc, laid out here by c068 -G in the image's
+ * order.  Its users are this file and txtprnt.c, which keeps EXTERNs.
+ */
+BYTE txtgray;			/* 0x36cd4 */
+WORD txtclr;			/* 0x36cd6 */
+WORD txtx;			/* 0x36cd8 */
+WORD txty;			/* 0x36cda */
 
 VOID bonk()
 {

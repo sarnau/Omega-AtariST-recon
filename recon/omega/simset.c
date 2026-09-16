@@ -61,11 +61,18 @@ EXTERN VOID dlgkey();			/* 0x25b5c */
 
 EXTERN BYTE numtank;			/* 0x38f90, entries in tkteams */
 EXTERN USRREC usrrec;			/* 0x357ce -- omega.c */
-EXTERN WORD curfld;			/* 0x36fb6, 9..11 */
-EXTERN WORD othtop;			/* 0x36fb8, first Other Tanks row shown */
 EXTERN WORD curlist;			/* 0x390c6 */
 EXTERN WORD cursel;			/* 0x390c8 */
 EXTERN WORD nxtscr;			/* 0x390bc -- why the loop ended */
+
+/*
+ * The simulation screen's bss, 0x36fb4..0x36fbc, laid out here in the
+ * image's order by c068 -G; rdsim.c through selupd.c keep EXTERNs.
+ */
+WORD curteam;			/* 0x36fb4 -- the team being edited */
+WORD curfld;			/* 0x36fb6 -- 9..11 */
+WORD othtop;			/* 0x36fb8 -- first Other Tanks row shown */
+WORD dstteam;			/* 0x36fba -- where the action button moves a tank to */
 
 WORD simset(n)
 WORD n;

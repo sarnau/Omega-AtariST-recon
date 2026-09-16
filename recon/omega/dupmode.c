@@ -52,12 +52,81 @@ EXTERN VOID beep();			/* 0x2cfac */
 EXTERN WORD Fread();			/* 0x2f7c6 */
 EXTERN WORD Fwrite();			/* 0x2f7e8 */
 
-EXTERN WORD dupdest;			/* 0x36a8c */
-EXTERN WORD cpylen;			/* 0x36ae2 */
-EXTERN WORD dupnsel;			/* 0x36ae4 */
-EXTERN WORD dupcat;			/* 0x36ae8 */
 EXTERN LONG mempool;			/* 0x390b2 */
 EXTERN WORD nxtscr;			/* 0x390bc */
+
+/*
+ * edbswap.c's text-buffer structures, needed here only for the bss below.
+ */
+struct edmark {
+	WORD mk_pos;
+	WORD mk_line;
+};
+
+struct edbuf {
+	BYTE *eb_text;			/* +0 */
+	WORD eb_size;			/* +4 capacity */
+	struct edmark eb_mk[6];		/* +6 mark 1 is the length, 2 the point */
+};
+
+struct edwin {
+	WORD ew_0;		/* +0 the edit buffer shown */
+	WORD ew_top;		/* +2 */
+	WORD ew_left;		/* +4 */
+	WORD ew_rows;		/* +6 */
+	WORD ew_cols;		/* +8 */
+	WORD ew_row;		/* +10 cursor row */
+	WORD ew_col;		/* +12 cursor column */
+	WORD ew_14;		/* +14 the line flagged by ew_18 */
+	BYTE ew_sel;		/* +16 selection shown */
+	BYTE ew_17;		/* +17 redraw the whole window */
+	BYTE ew_18;		/* +18 redraw line ew_14 */
+	BYTE ew_curon;		/* +19 cursor block drawn */
+	BYTE ew_blink;		/* +20 cursor blinking */
+};
+
+/*
+ * The bss run 0x36a8c..0x36bee, laid out here by c068 -G in the image's
+ * order.  Its users are the 24 modules dupmode.c through idinfo.c (the
+ * Duplicator, the button panel, search, the text editor, the ID screens);
+ * this is the first of them in link order, and the others keep EXTERNs.
+ */
+WORD dupdest;			/* 0x36a8c */
+BYTE duppath[80];		/* 0x36a8e */
+LONG dupnams;			/* 0x36ade */
+WORD cpylen;			/* 0x36ae2 */
+WORD dupnsel;			/* 0x36ae4 */
+BYTE dupmark;			/* 0x36ae6 */
+WORD dupcat;			/* 0x36ae8 */
+WORD edscrl;			/* 0x36aea */
+BYTE edspcl;			/* 0x36aec */
+BYTE edrepl[16];		/* 0x36aee */
+BYTE edshpnt;			/* 0x36afe */
+WORD pnlncol;			/* 0x36b00 */
+WORD butrows;			/* 0x36b02 */
+WORD pnldx;			/* 0x36b04 */
+WORD pnlx;			/* 0x36b06 */
+BYTE srchstr[16];		/* 0x36b08 */
+WORD pnldy;			/* 0x36b18 */
+WORD pnlbw;			/* 0x36b1a */
+WORD pnly;			/* 0x36b1c */
+BYTE edfound;			/* 0x36b1e */
+WORD pnlnrow;			/* 0x36b20 */
+WORD edmaxln;			/* 0x36b22 */
+struct edbuf *edbufp;		/* 0x36b24 */
+struct edbuf edbufs[4];		/* 0x36b28 */
+WORD edline;			/* 0x36ba0 */
+BYTE *edcur;			/* 0x36ba2 */
+BYTE *edbase;			/* 0x36ba6 */
+struct edwin *edwin;		/* 0x36baa */
+BYTE *edend;			/* 0x36bae */
+WORD edsvsiz;			/* 0x36bb2 */
+struct edwin edwins[2];		/* 0x36bb4 */
+BYTE *edsvtxt;			/* 0x36be0 */
+BYTE edfilt;			/* 0x36be4 */
+LONG edbtime;			/* 0x36be6 */
+WORD edpane;			/* 0x36bea */
+WORD dlgres;			/* 0x36bec */
 
 BYTE *dupexts[] = { "DSN", "FLD", "CAP", "SIM", "TNK" };
 
