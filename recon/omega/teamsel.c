@@ -65,7 +65,7 @@ WORD n;
 	       DA_COLOR, INK_LABEL,
 	       DI_BUTTON, 8085, 8088, "Init Team", DA_CALL, tnkbutn, DS_ALT,
 	       DA_COLOR, INK_LABEL,
-	       DI_PROC, tmlist, DA_POS, 8025, 8148, DA_H, 23, DA_W, 1,
+	       DI_PROC, tmlist, DA_POS, 8025, 8148, DA_H, TS_BARLEN, DA_W, 1,
 	       DA_VAR, &lists[0].l_top, DA_CALL, tkscrol, DA_END);
 	dlgadd(DI_AREA, 8020, 8084, 36, 62, DA_CALL, lstclik,
 	       DI_AREA, 8020, 8012, 28, 62, DA_CALL, lstclik,

@@ -160,17 +160,20 @@ WORD n;
 		dlgnew();
 		dlgadd(DI_PROC, dlgnul, DS_EXIT,
 		       DI_PROC, tnkinfo,
-		       DI_PROC, tmlist, DA_POS, 8090, 8014, DA_H, 56, DA_W, 62,
-		       DA_VAR, &mapx, DA_CALL, ctlbump, DS_ALT,
-		       DI_PROC, tmlist, DA_POS, 8018, 8084, DA_H, 58, DA_W, 62,
-		       DA_VAR, &mapy, DA_CALL, ctlbump, DA_END);
-		dlgadd(DI_PROC, tmlist, DA_POS, 8055, 8148, DA_H, 30,
-		       DA_W, temode == 0 ? 24 : 40,
+		       DI_PROC, tmlist, DA_POS, 8090, 8014, DA_H, TE_MAPXLEN,
+		       DA_W, TE_NMAPPOS, DA_VAR, &mapx, DA_CALL, ctlbump,
+		       DS_ALT,
+		       DI_PROC, tmlist, DA_POS, 8018, 8084, DA_H, TE_MAPYLEN,
+		       DA_W, TE_NMAPPOS, DA_VAR, &mapy, DA_CALL, ctlbump,
+		       DA_END);
+		dlgadd(DI_PROC, tmlist, DA_POS, 8055, 8148, DA_H, TE_PALLEN,
+		       DA_W, temode == 0 ? TE_NTILEROW : TE_NBLOCK,
 		       DA_VAR, temode == 0 ? &tefsel : &tebsel,
 		       DA_CALL, ctlbump,
 		       DI_AREA, 8013, 8008, 72, 72, DA_CALL, teclik,
 		       DA_KEY, ' ',
-		       DI_AREA, 8050, 8100, 44, 44, DA_CALL, teclik, DA_END);
+		       DI_AREA, 8050, 8100, TE_PALTILESW, TE_PALTILESW,
+		       DA_CALL, teclik, DA_END);
 		drwfld(teshblk, 0);
 		telabls();
 		tecell();
@@ -202,7 +205,9 @@ WORD n;
 
 BYTE teptile = 0;			/* 0x30c7e -- the tile the pen last laid */
 BYTE tectlup = 0;			/* 0x30c80 -- route ctlbump's value through DLItem */
-WORD tectmax[] = { 61, 61, 23, 39 };	/* 0x30c82 */
+WORD tectmax[] = {			/* 0x30c82 */
+	TE_NMAPPOS - 1, TE_NMAPPOS - 1, TE_NTILEROW - 1, TE_NBLOCK - 1
+};
 WORD tectstp[] = { 9, 9, 4, 1 };	/* 0x30c8a */
 WORD *tectold[] = { &omapx, &omapy, &otefsel, &otebsel };	/* 0x30c92 */
 WORD *tectvar[] = { &mapx, &mapy, &tefsel, &tebsel };	/* 0x30ca2 */

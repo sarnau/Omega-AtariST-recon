@@ -10,6 +10,8 @@
 #define SB_CANCEL	2
 #define SB_OK		3
 #define SB_SCROLL	4	/* the battle count's scroll bar */
+#define SB_BARLEN	56	/* its length */
+#define SB_NBATTLE	100	/* its range: 0..99 battles */
 
 EXTERN WORD nbatkey();			/* 0x05b20 */
 EXTERN VOID setbatl();			/* 0x05bba */

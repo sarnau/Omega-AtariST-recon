@@ -67,7 +67,8 @@ VOID oprdlg()
 	dlgnew();
 	dlgadd(DI_PROC, dlgnul, DS_EXIT,
 	       DI_PROC, tnkinfo,
-	       DI_PROC, edarea, DA_POS, 9982, 12000, DA_H, 5, DA_W, 50,
+	       DI_PROC, edarea, DA_POS, 9982, 12000, DA_H, OD_FIELDH,
+	       DA_W, OD_FIELDW,
 	       DI_BUTTON, 9990, 9955, "OK", DS_EXIT, DA_IMG, IMG_SHORT,
 	       DA_KEY, DK_RETURN, DA_COLOR, INK_LABEL, DA_END);
 	if (synkind() == 2)
@@ -75,7 +76,7 @@ VOID oprdlg()
 		       DI_AREA, 9985, 8028, 6, 44, DA_CALL, brchsel, DA_END);
 	dlgadd(DI_AREA, 9973, align4(12000 - (strlen(titlbuf) * 4 + 8) / 2), 6,
 	       strlen(titlbuf) * 4 + 8, DA_CALL, butproc, DS_ALT, DS_EXIT,
-	       DI_AREA, 8013, 8006, 57, 138, DS_EXIT, DA_END);
+	       DI_AREA, 8013, 8006, ED_TEXTH, ED_TEXTW, DS_EXIT, DA_END);
 	nxtscr = 0;
 	while (!nxtscr && !(r = dlgrun(0L, edaidle)))
 		menucmd(9);
@@ -118,10 +119,10 @@ VOID edtloop()
 		dlgnew();
 		dlgadd(DI_PROC, dlgnul, DS_EXIT,
 		       DI_PROC, tnkinfo,
-		       DI_PROC, tmlist, DA_POS, 8018, 9988, DA_H, 43,
+		       DI_PROC, tmlist, DA_POS, 8018, 9988, DA_H, ED_LISTLEN,
 		       DA_W, edtopln(), DA_VAR, &edscrl, DA_CALL, edvscrl,
-		       DI_PROC, edarea, DA_POS, 8013, 8008, DA_H, 57,
-		       DA_W, 138,
+		       DI_PROC, edarea, DA_POS, 8013, 8008, DA_H, ED_TEXTH,
+		       DA_W, ED_TEXTW,
 		       DI_AREA, 9973, 8000, 27, 160, DA_CALL, butproc, DS_ALT,
 		       DA_END);
 		nxtscr = 0;

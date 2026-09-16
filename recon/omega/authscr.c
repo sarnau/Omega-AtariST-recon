@@ -42,6 +42,7 @@
 #include "dlgpoll.h"
 #include "dokey.h"
 #include "dsgscr.h"
+#include "edtloop.h"
 #include "fileact.h"
 #include "fileio.h"
 #include "kbwait.h"
@@ -135,8 +136,8 @@ BYTE save;
 		dlgnew();
 		dlgadd(DI_PROC, dlgnul, DS_EXIT,
 		       DI_PROC, tnkinfo,
-		       DI_PROC, tmlist, DA_POS, 8018, 9988, DA_H, 43, DA_W, 0,
-		       DA_VAR, &x,
+		       DI_PROC, tmlist, DA_POS, 8018, 9988, DA_H, ED_LISTLEN,
+		       DA_W, 0, DA_VAR, &x,
 		       DI_BUTTON, 9987, 11936, "ECM", DA_COLOR, INK_LABEL,
 		       DS_EXIT, DS_DISABLED,
 		       DI_BUTTON, 9987, 12008, "Design", DA_COLOR, INK_LABEL,

@@ -188,8 +188,8 @@ VOID logdraw()
 	       DA_IMG, IMG_SHORT,
 	       DI_BUTTON, 8049, 8124, 0L, DS_EXIT, DS_ALT, DA_COLOR, INK_LABEL,
 	       DA_IMG, IMG_SHORT,
-	       DI_PROC, edarea, DA_H, 4, DA_W, 38, DS_HIDDEN,
-	       DI_PROC, logedit, DA_H, 4, DA_W, 38, DS_HIDDEN,
+	       DI_PROC, edarea, DA_H, LG_FIELDH, DA_W, LG_FIELDW, DS_HIDDEN,
+	       DI_PROC, logedit, DA_H, LG_FIELDH, DA_W, LG_FIELDW, DS_HIDDEN,
 	       DI_KEY, logkey, DS_EXIT, DS_HIDDEN, DA_END);
 	dlgdraw((BYTE) -1);
 	scrflip();

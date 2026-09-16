@@ -10,6 +10,7 @@
 #define BS_GRID		3	/* the nine direction buttons (posgrid) */
 #define BS_SCROLL	12	/* the tank list's scroll bar */
 #define BS_TANKS	13	/* the tank list */
+#define BS_BARLEN	11	/* its scroll bar's length */
 
 /*
  * saveqry()'s buttons.

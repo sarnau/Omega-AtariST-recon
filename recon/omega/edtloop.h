@@ -19,6 +19,16 @@
 #define OD_PANEL	5	/* the button panel: start again */
 #define OD_BRPANEL	7	/* after the Branch-To areas */
 
+/*
+ * Their sizes: the program list's scroll bar, the editor's text area (the
+ * operand dialog's panel covers the same) and the operand field.
+ */
+#define ED_LISTLEN	43
+#define ED_TEXTH	57
+#define ED_TEXTW	138
+#define OD_FIELDH	5
+#define OD_FIELDW	50
+
 EXTERN VOID oprdlg();			/* 0x0f6e6 */
 EXTERN VOID edtloop();			/* 0x0fa16 -- the editor's dialog loop */
 

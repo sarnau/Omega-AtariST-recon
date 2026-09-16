@@ -14,6 +14,13 @@
 #define FP_FILES	3	/* the file list (catclik) */
 #define FP_ACTION	4	/* the button a screen adds after the pane */
 
+/*
+ * Its sizes: the pop-ups' least widths and the scroll bar's length.
+ */
+#define FP_PATHW	16
+#define FP_DRIVEW	10
+#define FP_BARLEN	11
+
 EXTERN VOID tnkpane();			/* 0x14cc4 -- the scrolling list pane */
 EXTERN WORD fsenter();			/* 0x14e22 */
 EXTERN VOID fsgetnm();			/* 0x14e8a */

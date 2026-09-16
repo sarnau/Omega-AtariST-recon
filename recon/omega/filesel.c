@@ -56,7 +56,7 @@ BYTE mode;
 	tnkpane(11982, 11948, 11982, 12024, 11996, 12012, mode ? 11991 : 11990,
 		11952, mode ? 6 : 3, FL_PANE);
 	drvmenu.mn_item = fsdrvs;
-	DLItem(FL_PANE + FP_DRIVE, DA_H, 8);
+	DLItem(FL_PANE + FP_DRIVE, DA_H, FL_DRIVEW);
 	dlgadd(DI_BUTTON, 12006, 12028,
 	       mode ? (mode == 2 ? "Delete" : "Open") : "Save",
 	       DA_IMG, IMG_SHORT, DA_COLOR, INK_LABEL, DA_KEY, DK_RETURN,
@@ -65,8 +65,8 @@ BYTE mode;
 	       DA_COLOR, INK_LABEL, DS_CLOSE, DA_KEY, DK_ESC, DA_END);
 	if (!mode) {
 		edfmt((BYTE) -1, 8);
-		dlgadd(DI_PROC, fsedit, DA_POS, 12013, 11952, DA_H, 4,
-		       DA_W, 58, DA_END);
+		dlgadd(DI_PROC, fsedit, DA_POS, 12013, 11952, DA_H, FL_NAMEH,
+		       DA_W, FL_NAMEW, DA_END);
 		pnltitl(12005, 11948, 60, "Save As:");
 		Tdraw(12013, 11948, 0, 47);
 	}

@@ -15,6 +15,8 @@
 #define SR_DOALL	7	/* Do All */
 #define SR_TITLE	8	/* the title (ttlclik) */
 #define SR_PANEL	9	/* the button panel */
+#define SR_FIELDH	5	/* the search text's size */
+#define SR_FIELDW	50
 
 EXTERN VOID bartitl();			/* 0x0ec30 */
 EXTERN VOID brchsel();			/* 0x0ecfe */

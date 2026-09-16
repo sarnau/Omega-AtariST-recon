@@ -16,6 +16,7 @@
 #define TS_TEAM2	6
 #define TS_TITLE1	7	/* team 1's title */
 #define TS_TITLE2	8	/* team 2's title */
+#define TS_BARLEN	23	/* the pool's scroll bar length */
 
 EXTERN WORD teamsel();			/* 0x25e32 */
 

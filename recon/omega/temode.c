@@ -106,8 +106,8 @@ VOID temapmd()
 		if (teuop == 9 || teuop == 10 || teuop == 29 || teuop == 30)
 			tereset();
 		tesetmd(0);
-		temodst(24, &tefsel);
-		DLItem(TE_PALETTE, DA_W, 44);
+		temodst(TE_NTILEROW, &tefsel);
+		DLItem(TE_PALETTE, DA_W, TE_PALTILESW);
 		temnuf();
 	}
 	return;
@@ -117,8 +117,8 @@ VOID teblkmd()
 {
 	if (temode == 0) {
 		tesetmd(1);
-		temodst(40, &tebsel);
-		DLItem(TE_PALETTE, DA_W, 48);
+		temodst(TE_NBLOCK, &tebsel);
+		DLItem(TE_PALETTE, DA_W, TE_PALBLOCKW);
 		temnub();
 	}
 	return;

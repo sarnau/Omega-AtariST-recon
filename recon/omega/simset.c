@@ -113,8 +113,8 @@ WORD n;
 	dlgadd(DI_AREA, 8048, 8008, 6, 60, DA_CALL, setcat,
 	       DI_AREA, 8081, 8008, 6, 60, DA_CALL, setcat,
 	       DI_AREA, 8057, 8008, 20, 62, DA_CALL, simclik,
-	       DI_PROC, tmlist, DA_POS, 8062, 8072, DA_H, 7, DA_W, tkslmax(),
-	       DA_VAR, &othtop, DA_CALL, simscrl, DA_END);
+	       DI_PROC, tmlist, DA_POS, 8062, 8072, DA_H, SS_BARLEN,
+	       DA_W, tkslmax(), DA_VAR, &othtop, DA_CALL, simscrl, DA_END);
 	ctrtext(8019, 8008, 60, 16, usrrec.ur_name);
 	ctrtext(8023, 8008, 60, 16, "%s", gtclear());
 	for (i = SS_PRIMARY; i <= SS_FIELD; i++)

@@ -147,7 +147,7 @@ WORD n;
 	       DI_PROC, tnkinfo, DA_END);
 	dlgadd(DI_KEY, pedkey, DA_END);
 	posgrid((BYTE) -1, posdir);
-	dlgadd(DI_PROC, tmlist, DA_POS, 8074, 8153, DA_H, 11,
+	dlgadd(DI_PROC, tmlist, DA_POS, 8074, 8153, DA_H, BS_BARLEN,
 	       DA_W, max(simcpu.numtank - 5 + 1, 0), DA_VAR, &lsttop,
 	       DA_CALL, lstscrl,
 	       DI_AREA, 8069, 8086, 25, 68, DA_CALL, tnkclik, DA_END);

@@ -13,6 +13,8 @@
 #define LG_EDIT		4	/* the name field (edarea) */
 #define LG_PASS		5	/* the password field (logedit) */
 #define LG_KEYS		6	/* logkey */
+#define LG_FIELDH	4	/* the name and password fields' size */
+#define LG_FIELDW	38
 
 EXTERN WORD logedit();			/* 0x12d0e */
 EXTERN WORD edidle();			/* 0x12de2 -- LG_BUTTON1 on with text */

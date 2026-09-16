@@ -54,7 +54,8 @@ WORD item, key;
 {
 	if ((key == 260 || key == '-' || key == '_') && batlsel > 0)
 		DLItem(SB_SCROLL, DA_VALUE, batlsel - 1);
-	else if ((key == 264 || key == '+' || key == '=') && batlsel < 99)
+	else if ((key == 264 || key == '+' || key == '=')
+	    && batlsel < SB_NBATTLE - 1)
 		DLItem(SB_SCROLL, DA_VALUE, batlsel + 1);
 	else
 		return (0);
@@ -81,8 +82,9 @@ VOID setbatl()
 	       DA_COLOR, INK_LABEL, DS_CLOSE, DA_KEY, DK_ESC,
 	       DI_BUTTON, 12009, 12022, "OK", DA_IMG, IMG_SHORT,
 	       DA_COLOR, INK_LABEL, DS_CLOSE, DA_KEY, 'o', DA_KEY2, DK_RETURN,
-	       DI_PROC, tmlist, DA_POS, 12002, 11970, DA_H, 56, DA_W, 100,
-	       DA_VAR, &batlsel, DA_CALL, batladj, DS_ALT, DA_END);
+	       DI_PROC, tmlist, DA_POS, 12002, 11970, DA_H, SB_BARLEN,
+	       DA_W, SB_NBATTLE, DA_VAR, &batlsel, DA_CALL, batladj, DS_ALT,
+	       DA_END);
 	if (dlgrun(0L, 0L) == SB_OK) {
 		batlcur = 0;
 		nbattle = batltot = batlsel + 1;

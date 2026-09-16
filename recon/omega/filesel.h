@@ -12,6 +12,9 @@
 #define FL_FILES	5	/* its file list, FL_PANE + FP_FILES */
 #define FL_ACTION	6	/* Save, Open or Delete */
 #define FL_CANCEL	7	/* Cancel */
+#define FL_DRIVEW	8	/* the drive pop-up's least width here */
+#define FL_NAMEH	4	/* the name field */
+#define FL_NAMEW	58
 
 EXTERN BOOLEAN filesel();		/* 0x15132 */
 EXTERN BOOLEAN selopen();		/* 0x15428 -- the Open file selector */

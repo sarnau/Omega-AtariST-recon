@@ -75,7 +75,8 @@ WORD	page;
 				DLItem(CH_GROUP + i + 1, DA_TEXT,
 				    parts[page].pt_name[i]);
 				DLItem(CH_GROUP + i + 1, DA_H,
-				    16 - strlen(parts[page].pt_name[i]));
+				    CH_LABELW
+				    - strlen(parts[page].pt_name[i]));
 				costshw(page, i, crdleft + parts[page].pt_cost[cybdsgn.cybpart[page]] - parts[page].pt_cost[i] < 0 && i && cybdsgn.cybpart[page] != i);
 			}
 			dlgeach(CH_ROW, CH_GROUP + parts[page].pt_cnt,
@@ -86,7 +87,8 @@ WORD	page;
 				DLItem(CH_GROUP + i + 1, DA_TEXT,
 				    parts[page].pt_name[i]);
 				DLItem(CH_GROUP + i + 1, DA_H,
-				    16 - strlen(parts[page].pt_name[i]));
+				    CH_LABELW
+				    - strlen(parts[page].pt_name[i]));
 				if (cybdsgn.cybspcl[i])
 					DLItem(CH_GROUP + i + 1, DS_ON);
 				costshw(page, i, crdleft - parts[page].pt_cost[i] < 0 && cybdsgn.cybspcl[i] == 0);

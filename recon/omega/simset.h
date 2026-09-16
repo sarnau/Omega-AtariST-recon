@@ -18,6 +18,7 @@
 #define SS_FIELD	11	/* the Battlefield field */
 #define SS_TANKS	12	/* the other tanks' rows */
 #define SS_SCROLL	13	/* their scroll bar */
+#define SS_BARLEN	7	/* its length */
 
 #include "roster.h"
 

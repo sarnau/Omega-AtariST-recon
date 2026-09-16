@@ -101,7 +101,9 @@ The source replaces bare numbers with names wherever the meaning is established.
     - **Colours** (`DA_COLOR`). A label colour is `INK(fg, bg)`, the foreground plus the background shifted by four, as `txtcolr()` takes it. `INK_LABEL` (colour 1 on 13) is every button's label, and `INK_LABELOFF` (2 on 13) its disabled colour, which a button keeps in `DA_H`. A label without a colour falls back to `TX_INVERSE`, or `INK_DIMMED` when disabled (`txtprnt.h` names `txtcolr()`'s codes `TX_NORMAL`, `TX_INVERSE`, `TX_GREY`).
     - **Keys** (`DA_KEY`, `DA_KEY2`), as `keymatch()` reads them: a character matches that key in either case (`'y'`, `'['`, `' '`), `DK_RETURN` matches Return or Enter, `DK_ESC` Esc or the backquote, `DK_ANY` any key, `DK_F(n)` the function key Fn, and `DK_NONE` nothing.
 
-    Sizes (`DA_H`, `DA_W`) and positions (`DA_POS`) stay numbers. The Save-changes question (`savechg.c`):
+    - **Sizes** (`DA_H`, `DA_W`) are named in the screen's header beside its item numbers: a scroll bar's length and range (`ED_LISTLEN`, `SB_BARLEN` and `SB_NBATTLE`, `TE_NMAPPOS`, `TE_NTILEROW`, `TE_NBLOCK`, …), an entry field's height and width (`ED_TEXTH`/`ED_TEXTW`, `OD_FIELDH`/`OD_FIELDW`, `LG_FIELDH`/`LG_FIELDW`, `FL_NAMEH`/`FL_NAMEW`, …) and a pop-up's least width (`FP_PATHW`, `FP_DRIVEW`, `FL_DRIVEW`). Ranges computed at run time stay expressions.
+
+    Positions (`DA_POS`) stay numbers. The Save-changes question (`savechg.c`):
 
     ```c
     dlgadd(DI_PROC, tnkinfo,
