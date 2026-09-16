@@ -5,12 +5,12 @@
 * the same three mulu, the product written over 12(a6), and the same tail
 * that drops one argument slot and sets the flags on the result.
 *
-* NAME: COINED.  Its one caller, sndplay.o (a ULONG product), references it
-* as `lmul', because c168 writes that name for every long multiply, signed
-* or not.  Sixteen other objects reference `lmul' at 0x30af4, so one symbol
-* cannot be both and Origin's compiler must have written a separate name for
-* the unsigned case.  `ulmul' is invented; until c168 -z writes it for an
-* unsigned multiply, sndplay.o resolves to the signed routine at link time.
+* NAME: COINED.  Its one caller is sndplay.o (a ULONG product).  Stock c168
+* writes `lmul' for every long multiply, signed or not, and sixteen other
+* objects call `lmul' at 0x30af4, so one symbol cannot be both and Origin's
+* compiler must have written a separate name for the unsigned case.  The
+* original is lost; `ulmul' is invented, and c168 -z writes it when both
+* operands are unsigned words widened to long (smatch.c, op_expand).
 *
 * BOUNDARIES: its own file, as Alcyon's libsrc keeps each runtime helper --
 * weak evidence.

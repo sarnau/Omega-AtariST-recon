@@ -2881,8 +2881,8 @@ $(BUILD)/lrem.o: $(OSRC)/lrem.s | toolchain
 # Origin's own runtime helpers above Alcyon's ldiv/lrem: the searched-switch
 # dispatcher c068 -B calls, and the -z divide and multiplies.  Hand-written,
 # no flags: every branch is short, and -n would make them long.  sldiv and
-# ulmul are coined -- the objects call both `ldiv'/`lmul', names already
-# taken, so Origin's compiler must have written others; see each file's head.
+# ulmul are coined -- `ldiv' and `lmul' already name other routines, so
+# Origin's compiler wrote other names; c168 -z writes these two (smatch.c).
 $(BUILD)/switch.o $(BUILD)/sldiv.o $(BUILD)/lmul.o $(BUILD)/ulmul.o: ASFLAGS :=
 $(BUILD)/switch.o: $(OSRC)/switch.s | toolchain
 	@mkdir -p $(BUILD)

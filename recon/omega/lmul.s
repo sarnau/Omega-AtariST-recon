@@ -17,8 +17,8 @@
 * and all sixteen objects that call this address reference it by that name
 * (dupgo pcvar pisvlab plabela pstep ptokstr rand shwcode simstrt slddrag
 * sldpos teblock tefile tepalet varshow wrtsym).  Nothing else in the tree
-* defines lmul.  sndplay.o also references `lmul', but at 0x30b4e, the
-* unsigned twin -- see ulmul.s.
+* defines lmul.  sndplay.o's unsigned product calls the twin at 0x30b4e
+* instead -- see ulmul.s.
 *
 * BOUNDARIES: its own file, as Alcyon's libsrc keeps each runtime helper --
 * weak evidence; ulmul.s is its near twin and could have shared a file.

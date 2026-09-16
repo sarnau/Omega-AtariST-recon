@@ -11,14 +11,13 @@
 * negative dividend, +1 for a negative divisor; the remainder takes the
 * dividend's sign (>= 3), the quotient the xor of both (odd).
 *
-* NAME: COINED.  The four objects that call this address (rand, slddrag,
-* sldpos, sndplay) reference it as `ldiv', because c168 writes that name for
-* every long divide (smatch.c, opcall).  But `ldiv' is already Alcyon's
-* helper at 0x30996, defined by ldiv.s and called under that name by
-* doprint.o with the standard convention -- one symbol cannot be both, so
-* Origin's compiler must have written a different name under -z.  `sldiv'
-* is invented; until c168 -z writes it, the four objects above reference a
-* symbol that resolves to the wrong routine at link time.
+* NAME: COINED.  Four objects call this address (rand, slddrag, sldpos,
+* sndplay).  Stock c168 writes `ldiv' for every long divide, but `ldiv' is
+* already Alcyon's helper at 0x30996, defined by ldiv.s and called under that
+* name by doprint.o with the standard convention -- one symbol cannot be
+* both, so Origin's compiler must have written a different name under -z.
+* The original is lost; `sldiv' is invented, and c168 -z writes it
+* (smatch.c, op_expand).
 *
 * BOUNDARIES: its own file, as Alcyon's libsrc keeps each runtime helper --
 * weak evidence.

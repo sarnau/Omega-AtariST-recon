@@ -46,6 +46,22 @@ int hascall(P(struct tnode *));
 	&& (t)->t_right->t_value == 255 && (t)->t_left != NULL \
 	&& BASETYPE((t)->t_left->t_type) == CHAR)
 
+/*
+ * -z: Origin's long helpers are not Alcyon's.  The divide at 0x30a82 hands
+ * the quotient back through the argument slot and keeps every register, so
+ * it cannot be Alcyon's ldiv at 0x30996, which the library's doprint calls
+ * under that name; the multiply has a signed routine (0x30af4) and an
+ * unsigned twin (0x30b4e) that only sndplay's ULONG product calls.  One
+ * symbol cannot name two routines, so Origin's compiler wrote different
+ * names.  The originals are lost with the symbol table; `sldiv' and `ulmul'
+ * are the names omega/sldiv.s and omega/ulmul.s define.  A product is
+ * unsigned when both operands are unsigned words widened to long -- the
+ * only way this compiler, whose long has no unsigned twin, sees one.
+ */
+static short zulmul;		/* set by OPCALL: the product is unsigned */
+
+#define ISUEXT(p) ((p)->t_op == INT2L && UNSIGN((p)->t_left->t_type))
+
 /* op_expand - printf out the subroutine being called */
 static VOID op_expand(P(int) op, P(int) type, P(int) ltype)
 PP(int op;)
@@ -114,12 +130,12 @@ PP(int ltype;)
 		{
 		case MULT:
 		case LMULT:
-			oprintf("lmul");
+			oprintf(zflag && zulmul ? "ulmul" : "lmul");
 			break;
 
 		case DIV:
 		case LDIV:
-			oprintf("ldiv");
+			oprintf(zflag ? "sldiv" : "ldiv");
 			break;
 
 		case MOD:
@@ -354,6 +370,7 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 			break;
 
 		case OPCALL:
+			zulmul = (op == MULT || op == LMULT) && ISUEXT(ltp) && ISUEXT(rtp);
 			op_expand(op, tp->t_type, ltp->t_type);
 			break;
 
