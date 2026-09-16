@@ -8,7 +8,7 @@
  */
 #include "portab.h"
 
-EXTERN LONG _gemdos();
+EXTERN LONG trap();			/* 0x00044 -- crunts1.s: GEMDOS, trap #1 */
 
 VOID strcpy();
 
@@ -40,12 +40,12 @@ VOID prninit()
 VOID prnout(c)
 WORD c;
 {
-	_gemdos(0x5, c);
+	trap(0x5, c);
 }
 
 WORD prnready()
 {
-	if (_gemdos(0x11))
+	if (trap(0x11))
 		return (1);
 	else
 		return (0);

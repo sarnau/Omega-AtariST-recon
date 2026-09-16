@@ -15,7 +15,7 @@
  */
 #include "portab.h"
 
-EXTERN LONG _xbios();
+EXTERN LONG trap14();			/* 0x00064 -- crunts1.s: XBIOS, trap #14 */
 
 WORD stpal[16];					/* 0x36ff2, the sixteen hardware words */
 
@@ -30,5 +30,5 @@ BYTE *p;
 		stpal[i] += ((*p++ & 0xff) / 36) << 4;
 		stpal[i] += (*p++ & 0xff) / 36;
 	}
-	_xbios(6, stpal);
+	trap14(6, stpal);
 }

@@ -611,7 +611,7 @@ $(BUILD)/rleplot.o: ASFLAGS := -j -k -q -r $(AS_M)
 # puts TOS's palette and page back.
 #
 # credits takes -W for the widened (BYTE)-1 argument; screxit -K for the
-# cmpi.w #16 closing its loop, and it must declare _xbios as WORD -- with LONG
+# cmpi.w #16 closing its loop, and it must declare trap14 as WORD -- with LONG
 # the store index lands in d0 and clobbers the result.  vidinit drops -F: the
 # pointer test is bls in the original, and -F narrows the unsigned-branch rule
 # to UNSIGN, whose own comment puts the signed-pointer form above 0x2f3e0.

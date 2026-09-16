@@ -24,13 +24,13 @@
  *
  * Flags: the GRP7 baseline plus -K, for the cmpi #16,d7 that closes the
  * palette loop -- the same row screxit.c needs for the same loop -- and
- * -@idxlong, because _xbios returns LONG here (Physbase is stored without an
+ * -@idxlong, because trap14 returns LONG here (Physbase is stored without an
  * ext.l) and a long-typed value assigned into a word array element has no
  * row in fe_assign.
  */
 #include "portab.h"
 
-EXTERN LONG _xbios();
+EXTERN LONG trap14();			/* 0x00064 -- crunts1.s: XBIOS, trap #14 */
 EXTERN VOID memset();
 EXTERN VOID scrfull();			/* 0x2c38e -- clip to the whole screen */
 
@@ -61,18 +61,18 @@ VOID scrinit()
 	linea[3] = 0x4e75;
 	lainit = linea;
 	lafonts = (*lainit)();
-	_xbios(21, 0);
-	scrrez = _xbios(4);
+	trap14(21, 0);
+	scrrez = trap14(4);
 	ismono = (scrrez == 2);
-	scrdraw = _xbios(3);
+	scrdraw = trap14(3);
 	drawadr = scrdraw;
 	scralt = scrdraw - 32768L;
 	scrshow = -1;
 	for (i = 0; i < 16; i++)
-		scrpal[i] = _xbios(7, i, scrpal[i]);
+		scrpal[i] = trap14(7, i, scrpal[i]);
 	iscolor = (ismono == 0);
 	if (scrrez == 1)
-		_xbios(5, -1L, -1L, 0);
+		trap14(5, -1L, -1L, 0);
 	memset(scrdraw, 32000, 0);
 	memset(scralt, 32000, 0);
 	if (ismono)

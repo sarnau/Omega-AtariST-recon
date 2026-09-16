@@ -1,6 +1,6 @@
 #include "portab.h"
 
-EXTERN LONG _bios();
+EXTERN LONG trap13();			/* 0x00054 -- crunts1.s: BIOS, trap #13 */
 EXTERN VOID idle_tick();
 
 VOID kbd_init()
@@ -14,5 +14,5 @@ VOID kbd_term()
 WORD kbd_stat()
 {
 	idle_tick();
-	return ((WORD) (_bios(1, 2) & 0xffL));
+	return ((WORD) (trap13(1, 2) & 0xffL));
 }

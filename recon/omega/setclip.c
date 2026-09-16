@@ -14,7 +14,7 @@
  */
 #include "portab.h"
 
-EXTERN LONG _xbios();
+EXTERN LONG trap14();			/* 0x00064 -- crunts1.s: XBIOS, trap #14 */
 EXTERN WORD svblvec();			/* the Supexec half of setvbl() */
 EXTERN VOID scalexy();			/* logical corner -> pixel corner */
 EXTERN WORD scrhigh();			/* screen height in pixels */
@@ -34,7 +34,7 @@ LONG fn;
 {
 	mvslot = slot;
 	mvfunc = fn;
-	return ((WORD) _xbios(38, svblvec));
+	return ((WORD) trap14(38, svblvec));
 }
 
 VOID setclip(y1, x1, y2, x2)

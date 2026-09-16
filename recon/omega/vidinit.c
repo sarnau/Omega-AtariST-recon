@@ -30,7 +30,7 @@
  */
 #include "portab.h"
 
-EXTERN LONG _xbios();
+EXTERN LONG trap14();			/* 0x00064 -- crunts1.s: XBIOS, trap #14 */
 EXTERN VOID Pterm();
 EXTERN VOID chkorig();
 EXTERN VOID scrinit();
@@ -61,7 +61,7 @@ BYTE **argv;
 		if (!stkdone) {
 			stkdone = -1;
 			chkorig();
-			stkmain(_xbios(2) - 32768L, argc, argv);
+			stkmain(trap14(2) - 32768L, argc, argv);
 		}
 		scrinit();
 	}

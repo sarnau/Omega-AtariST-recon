@@ -1,6 +1,6 @@
 #include "portab.h"
 
-EXTERN LONG _xbios();
+EXTERN LONG trap14();			/* 0x00064 -- crunts1.s: XBIOS, trap #14 */
 EXTERN VOID mouhide();
 EXTERN VOID mousave();
 EXTERN VOID mourimg();
@@ -23,13 +23,13 @@ VOID scrflip()
 	mouhide(-1, -1, -1, -1);
 	mousave(msave);
 	if (scrshow)
-		_xbios(5, scralt, scralt, -1);
+		trap14(5, scralt, scralt, -1);
 	else
-		_xbios(5, scrdraw, scrdraw, -1);
+		trap14(5, scrdraw, scrdraw, -1);
 	old = scrdraw;
 	scrdraw = scralt;
 	scralt = old;
-	_xbios(37);
+	trap14(37);
 	mourimg(msave);
 	moudraw();
 }

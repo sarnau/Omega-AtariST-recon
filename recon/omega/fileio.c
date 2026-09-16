@@ -10,7 +10,7 @@
  */
 #include "portab.h"
 
-EXTERN LONG _gemdos();
+EXTERN LONG trap();			/* 0x00044 -- crunts1.s: GEMDOS, trap #1 */
 EXTERN WORD Fopen();
 EXTERN VOID strcpy();
 EXTERN VOID strcat();
@@ -69,9 +69,9 @@ WORD handle;
 	LONG cpos;
 	LONG epos;
 
-	cpos = _gemdos(0x42, 0L, handle, 1);
-	epos = _gemdos(0x42, 0L, handle, 2);
-	_gemdos(0x42, cpos, handle, 0);
+	cpos = trap(0x42, 0L, handle, 1);
+	epos = trap(0x42, 0L, handle, 2);
+	trap(0x42, cpos, handle, 0);
 	return (epos);
 }
 

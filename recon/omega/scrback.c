@@ -1,6 +1,6 @@
 #include "portab.h"
 
-EXTERN LONG _xbios();
+EXTERN LONG trap14();			/* 0x00064 -- crunts1.s: XBIOS, trap #14 */
 
 EXTERN BYTE scrshow;			/* which screen is the back buffer */
 
@@ -19,5 +19,5 @@ VOID setcolr(index, color)
 BYTE index;
 WORD color;
 {
-	_xbios(7, index, (color >> 1) & 0x777);
+	trap14(7, index, (color >> 1) & 0x777);
 }

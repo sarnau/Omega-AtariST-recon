@@ -15,7 +15,7 @@
  */
 #include "portab.h"
 
-EXTERN LONG _bios();			/* crunts1's trap 13 stub */
+EXTERN LONG trap13();			/* 0x00054 -- crunts1.s: BIOS, trap #13 */
 EXTERN VOID idle_tick();		/* 0x15dd0 */
 EXTERN WORD scrhigh();			/* 0x2a01c */
 EXTERN WORD scrwide();			/* 0x2a038 */
@@ -32,7 +32,7 @@ WORD keyget()
 
 	while (!kbd_stat())
 		idle_tick();
-	k = _bios(2, 2);
+	k = trap13(2, 2);
 	ch = k & 0xffffL;
 	sc = k >> 8 >> 8;
 	if (!ch)

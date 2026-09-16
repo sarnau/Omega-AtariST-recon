@@ -90,7 +90,7 @@ def main(root, ranges=None):
             # Only a variable's type has to agree across modules: its width
             # and signedness decide the access.  A function's declared return
             # type decides how the *caller* reads d0 and is legitimately
-            # per-module -- screxit needs WORD _xbios() where its neighbours
+            # per-module -- screxit needs WORD trap14() where its neighbours
             # need LONG, and both reproduce their own bytes.
             if kind == 'var':
                 types[n].add(t)

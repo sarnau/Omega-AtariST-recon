@@ -16,7 +16,7 @@
  */
 #include "portab.h"
 
-EXTERN LONG _xbios();
+EXTERN LONG trap14();			/* 0x00064 -- crunts1.s: XBIOS, trap #14 */
 EXTERN VOID snd_playback();
 
 EXTERN BYTE *snd_data;			/* buffer the loop walks */
@@ -31,11 +31,11 @@ WORD count;
 {
 	LONG unused[2];			/* the frame reserves eight bytes nothing reads */
 
-	_xbios(28, 255, 135);
-	_xbios(31, 0, 1, speed, -1L);
+	trap14(28, 255, 135);
+	trap14(31, 0, 1, speed, -1L);
 	snd_data = data;
 	snd_size = size;
 	snd_period = speed >> 1;
 	while (--count >= 0)
-		_xbios(38, snd_playback);
+		trap14(38, snd_playback);
 }

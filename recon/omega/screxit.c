@@ -24,7 +24,7 @@
  */
 #include "portab.h"
 
-EXTERN WORD _xbios();
+EXTERN WORD trap14();			/* 0x00064 -- crunts1.s: XBIOS, trap #14 */
 EXTERN VOID memset();
 
 EXTERN LONG scrdraw;			/* 0x39270 -- the page being drawn into */
@@ -40,11 +40,11 @@ VOID screxit()
 	memset(scrdraw, 32767, 0);
 	memset(scralt, 32767, 0);
 	for (i = 0; i < 16; i++)
-		scrpal[i] = _xbios(7, i, scrpal[i]);
+		scrpal[i] = trap14(7, i, scrpal[i]);
 	if (scrdraw < scralt)
-		_xbios(5, scralt, scralt, scrrez);
+		trap14(5, scralt, scralt, scrrez);
 	else
-		_xbios(5, scrdraw, scrdraw, scrrez);
+		trap14(5, scrdraw, scrdraw, scrrez);
 	scrgem = -1;
 }
 

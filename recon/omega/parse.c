@@ -8,7 +8,7 @@
  */
 #include "portab.h"
 
-EXTERN LONG _gemdos();
+EXTERN LONG trap();			/* 0x00044 -- crunts1.s: GEMDOS, trap #1 */
 EXTERN BYTE *strchr();
 EXTERN WORD tolower();
 EXTERN BYTE _ungot;			/* a character has been pushed back */
@@ -66,10 +66,10 @@ WORD conin()
 {
 	if (_ungot) {
 		_ungot = 0;
-		_gemdos(0x2, _ungotc);
+		trap(0x2, _ungotc);
 		return (_ungotc);
 	} else
-		return ((WORD) _gemdos(0x1));
+		return ((WORD) trap(0x1));
 }
 
 /* Note the names: external identifiers are eight characters significant, so
@@ -108,7 +108,7 @@ WORD kbhit()
 	LONG c;
 
 	if (!_ungot) {
-		c = _gemdos(0x6, 0xff);
+		c = trap(0x6, 0xff);
 		if (c) {
 			if ((c & 0xffffL) == 0)
 				_ungotc = (WORD) ((c >> 16) + 256);
@@ -125,7 +125,7 @@ WORD kbhit()
 VOID conout(c)
 BYTE c;
 {
-	_gemdos(0x6, c);
+	trap(0x6, c);
 }
 
 VOID conflush()
@@ -139,7 +139,7 @@ WORD maxlen;
 	BYTE pstr[130];
 
 	pstr[0] = (BYTE) min(maxlen, 128);
-	_gemdos(0xa, pstr);
+	trap(0xa, pstr);
 	PTPut(10);
 	pstr[pstr[1] + 2] = '\0';
 	strcpy(s, &pstr[2]);

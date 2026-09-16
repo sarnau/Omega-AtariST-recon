@@ -11,8 +11,8 @@
  */
 #include "portab.h"
 
-EXTERN LONG _bios();
-EXTERN LONG _xbios();
+EXTERN LONG trap13();			/* 0x00054 -- crunts1.s: BIOS, trap #13 */
+EXTERN LONG trap14();			/* 0x00064 -- crunts1.s: XBIOS, trap #14 */
 
 #define NFLOPS	(*(WORD *)0x4a6)	/* how many floppies TOS found */
 
@@ -28,9 +28,9 @@ WORD drive;
 {
 	LONG map;
 
-	map = _bios(10);
+	map = trap13(10);
 	if (drive == 1) {
-		_xbios(38, get_nflops);
+		trap14(38, get_nflops);
 		if (nflops < 2)
 			map = 0;
 	}
