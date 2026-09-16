@@ -41,7 +41,7 @@ EXTERN VOID DLItem();
 EXTERN VOID hilite();
 EXTERN VOID setcat();
 EXTERN VOID edcurs();
-EXTERN VOID simbutn();
+EXTERN VOID fldbutn();			/* 0x25676 -- fldbutn.c */
 EXTERN VOID simscrl();
 EXTERN WORD numtnk();
 EXTERN VOID catclik();
@@ -87,7 +87,7 @@ WORD x;
 			}
 			sel = (dy >> 2) + othtop;
 			if (cursel == sel && old == 12)
-				simbutn(7);
+				fldbutn(7);
 			else {
 				cursel = sel;
 				hilite(8057 + (cursel - othtop) * 4, 8010, 52);

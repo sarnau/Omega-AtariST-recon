@@ -1,6 +1,6 @@
 #include "portab.h"
 
-EXTERN VOID catbar();
+EXTERN VOID fldbar();			/* 0x2591a -- fldbar.c */
 EXTERN VOID lsttitl();
 EXTERN VOID simclik();
 EXTERN VOID fixmenu();
@@ -14,8 +14,8 @@ WORD cat;
 		lsttitl(cat);
 	if (cat != 10)
 		simclik(6, -1);
-	catbar(curfld);
+	fldbar(curfld);
 	curfld = cat;
-	catbar(curfld);
+	fldbar(curfld);
 	fixmenu();
 }
