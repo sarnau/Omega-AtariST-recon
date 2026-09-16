@@ -9,7 +9,7 @@
  * value, di_flag & 64 a bar that runs across rather than down.
  *
  *   0   clamp *di_var to 0..di_w
- *   1   paint the two arrows (images 32/30 across, 26/28 down), set the
+ *   1   paint the two arrows (IMG_LEFT/IMG_RIGHT or IMG_UP/IMG_DOWN), set the
  *       redraw bit, and let sldset() draw the thumb
  *   2   hit test on the bar's strip, arrows included
  *   3   press: an arrow or a trough half goes to sldhit() with step -1/+1
@@ -82,11 +82,13 @@ union {
 	case DM_DRAW:
 		item->di_flag |= DF_DRAWN;
 		if (across) {
-			Tdraw(item->di_y, item->di_x - 6, 0, 32);
-			Tdraw(item->di_y, item->di_x + item->di_h + 2, 0, 30);
+			Tdraw(item->di_y, item->di_x - 6, 0, IMG_LEFT);
+			Tdraw(item->di_y, item->di_x + item->di_h + 2, 0,
+			    IMG_RIGHT);
 		} else {
-			Tdraw(item->di_y - 5, item->di_x, 0, 26);
-			Tdraw(item->di_y + item->di_h + 6, item->di_x, 0, 28);
+			Tdraw(item->di_y - 5, item->di_x, 0, IMG_UP);
+			Tdraw(item->di_y + item->di_h + 6, item->di_x, 0,
+			    IMG_DOWN);
 		}
 		sldset(item, -1);
 		break;
@@ -100,10 +102,12 @@ union {
 		unscale(item->di_y, item->di_x, v.w.y, v.w.x, &r, &c);
 		if (across) {
 			if (c < 0)
-				return ((BYTE) sldhit(item, item->di_y, item->di_x - 6, 32, -1));
+				return ((BYTE) sldhit(item, item->di_y,
+				    item->di_x - 6, IMG_LEFT, -1));
 			else if (c > item->di_h + 4)
 				return ((BYTE) sldhit(item, item->di_y,
-				    item->di_x + item->di_h + 2, 30, 1));
+				    item->di_x + item->di_h + 2,
+				    IMG_RIGHT, 1));
 			else {
 				pos = sldpos(item, *item->di_var);
 				scalrel(0, pos, 0, HALVES(4), &r, &end);
@@ -112,10 +116,11 @@ union {
 			}
 		} else {
 			if (r < 0)
-				return ((BYTE) sldhit(item, item->di_y - 5, item->di_x, 26, -1));
+				return ((BYTE) sldhit(item, item->di_y - 5,
+				    item->di_x, IMG_UP, -1));
 			else if (r > item->di_h + 4)
 				return ((BYTE) sldhit(item, item->di_y + item->di_h + 6,
-				    item->di_x, 28, 1));
+				    item->di_x, IMG_DOWN, 1));
 			else {
 				pos = sldpos(item, *item->di_var);
 				scalrel(pos, 0, HALVES(4), 0, &end, &c);

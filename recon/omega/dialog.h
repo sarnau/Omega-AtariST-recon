@@ -111,6 +111,20 @@
 #define IMG_LIT		3		/* highlighted */
 
 /*
+ * A scroll bar's tiles (tmlist, sldhit, slddraw), also in set 0.  An arrow
+ * is drawn pressed as its tile + IMG_ON.  The thumb that runs across has
+ * eight phases, IMG_HTHUMB + 0..7, so that it can sit on any column.
+ */
+#define IMG_UP		26		/* the arrows */
+#define IMG_DOWN	28
+#define IMG_RIGHT	30
+#define IMG_LEFT	32
+#define IMG_VTHUMB	34		/* a bar that runs down: its thumb */
+#define IMG_VTROUGH	38		/* and its trough */
+#define IMG_HTHUMB	54		/* a bar that runs across */
+#define IMG_HTROUGH	62
+
+/*
  * di_color, a label's colour: the glyph's colour in the low nibble and the
  * background's in the high one (plnmask), as txtcolr() takes them.  A
  * button keeps the colour for its disabled state in di_h; the screens

@@ -18,20 +18,21 @@
  * that.  A vertical bar also has an end to respect: past the row scalexy()
  * reports for sl_y + sl_len the patch is pulled back by very nearly a whole
  * logical unit, scalrel()'s 3999, so it cannot spill out of the trough.
- * The trough tile is image 62 across, 38 down.
+ * The trough tile is IMG_HTROUGH across, IMG_VTROUGH down.
  *
  * Drawing the new thumb is the easy half.  A vertical bar has one image,
- * 34.  A horizontal one is drawn in eight phases, 54 through 61, so that it
- * can land on any column: the phase is the position's low three bits, or,
- * on the wide display, bits 1..3 of the position with bit 0 masked out of
- * the coordinate.
+ * IMG_VTHUMB.  A horizontal one is drawn in eight phases, IMG_HTHUMB + 0..7,
+ * so that it can land on any column: the phase is the position's low three
+ * bits, or, on the wide display, bits 1..3 of the position with bit 0 masked
+ * out of the coordinate.
  *
- * Flags: the baseline without -q, since 54 + (to & 7) evaluates the
+ * Flags: the baseline without -q, since IMG_HTHUMB + (to & 7) evaluates the
  * constant before the mask, plus -6 for sl_y + sl_len folding the member
  * into the add, and -K for the three cmpi against the mode enquiries.
  */
 #include "portab.h"
 #include "coords.h"
+#include "dialog.h"
 #include "keyget.h"
 #include "scalrel.h"
 #include "scrsize.h"
@@ -70,7 +71,7 @@ WORD to;						/* where it belongs */
 				else
 					x = ((x - 10) & -16) + 8;
 			}
-			Tdraw(y, x, 0, 62);
+			Tdraw(y, x, 0, IMG_HTROUGH);
 		} else {
 			y = from;
 			x = sb->sl_x;
@@ -83,15 +84,16 @@ WORD to;						/* where it belongs */
 			scalexy(sb->sl_y + sb->sl_len, 0, &y1, &x1);
 			if (y >= y1)
 				scalrel(y, x, HALVES(-1), 0, &y, &x);
-			Tdraw(y, x, 0, 38);
+			Tdraw(y, x, 0, IMG_VTROUGH);
 		}
 	}
 	if (sb->sl_flags & 0x40) {
 		if (scrwide() < 600)
-			Tdraw(sb->sl_y, to, 0, 54 + (to & 7));
+			Tdraw(sb->sl_y, to, 0, IMG_HTHUMB + (to & 7));
 		else
-			Tdraw(sb->sl_y, to & -2, 0, 54 + ((to >> 1) & 7));
+			Tdraw(sb->sl_y, to & -2, 0,
+			    IMG_HTHUMB + ((to >> 1) & 7));
 	} else {
-		Tdraw(to, sb->sl_x, 0, 34);
+		Tdraw(to, sb->sl_x, 0, IMG_VTHUMB);
 	}
 }

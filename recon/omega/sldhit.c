@@ -70,7 +70,7 @@ WORD step;
 
 	in = -1;
 	if (img >= 0) {
-		Tdraw(y, x, 0, img + 1);
+		Tdraw(y, x, 0, img + IMG_ON);
 		Trect(y, x, 0, img, &y1, &x1, &y2, &x2);
 	} else if (sb->sl_flags & 0x40) {
 		scalexy(sb->sl_y, y, &y1, &x1);
@@ -87,7 +87,7 @@ WORD step;
 		if (in != hit) {
 			in = hit;
 			if (img >= 0)
-				Tdraw(y, x, 0, img + (in ? 1 : 0));
+				Tdraw(y, x, 0, img + (in ? IMG_ON : 0));
 		}
 		if (in && t <= timrd()) {
 			t = timrd() + 7;
