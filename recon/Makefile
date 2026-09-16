@@ -188,7 +188,8 @@ OMEGA_OBJS = $(BUILD)/crunts1.o $(BUILD)/cmd2.o $(OMEGA_CObj) \
              $(BUILD)/sndnote.o $(BUILD)/timer.o $(BUILD)/kclick.o \
              $(BUILD)/gfxasm.o $(GRP5) $(GRP6) $(BUILD)/cpyrect.o $(BUILD)/drwmove.o $(BUILD)/scrback.o $(BUILD)/setpal.o $(BUILD)/rleplot.o $(GRP7) $(BUILD)/ldfont.o $(BUILD)/sldhit.o $(BUILD)/plnmask.o \
              $(GRP8) $(GRP9) $(GRP10) $(GRP11) $(GRP12) $(GRP13) $(GRP14) $(GRP15) $(GRP16) $(GRP17) $(GRP18) $(GRP19) $(GRP20) $(GRP21) $(GRP22) $(GRP23) $(GRP24) $(GRP25) $(GRP26) \
-             $(BUILD)/ldiv.o $(BUILD)/lrem.o $(BUILD)/copyprot.o \
+             $(BUILD)/ldiv.o $(BUILD)/lrem.o $(BUILD)/switch.o $(BUILD)/sldiv.o \
+             $(BUILD)/lmul.o $(BUILD)/ulmul.o $(BUILD)/copyprot.o \
              $(BUILD)/sndplay2.o
 
 $(OMEGA_CObj): CG :=
@@ -371,7 +372,8 @@ $(BUILD)/fsrepl.o: ASFLAGS := -j -k -q
 # toolchain itself is, and they are marked as such at the head of each file.
 # The other four routines in that region (the switch dispatcher at 0x30a52 and
 # the three argument-slot helpers -z describes) match nothing in any of the 728
-# assembly sources in the Alcyon trees, so they stay unaccounted for.
+# assembly sources in the Alcyon trees; they are Origin's own, reconstructed in
+# switch.s, sldiv.s, lmul.s and ulmul.s.
 # The copy protection.  Hand-written assembly driving the WD1772 directly, so
 # there is no compiler in the loop and no flags: plain as68 -u.  1192 of its
 # 1428 bytes are real source; the 236 between $2dfc6 and $2e0b2 are carried
@@ -2873,6 +2875,25 @@ $(BUILD)/ldiv.o: $(OSRC)/ldiv.s | toolchain
 	@mkdir -p $(BUILD)
 	@$(CC) $< $(BUILD)
 $(BUILD)/lrem.o: $(OSRC)/lrem.s | toolchain
+	@mkdir -p $(BUILD)
+	@$(CC) $< $(BUILD)
+
+# Origin's own runtime helpers above Alcyon's ldiv/lrem: the searched-switch
+# dispatcher c068 -B calls, and the -z divide and multiplies.  Hand-written,
+# no flags: every branch is short, and -n would make them long.  sldiv and
+# ulmul are coined -- the objects call both `ldiv'/`lmul', names already
+# taken, so Origin's compiler must have written others; see each file's head.
+$(BUILD)/switch.o $(BUILD)/sldiv.o $(BUILD)/lmul.o $(BUILD)/ulmul.o: ASFLAGS :=
+$(BUILD)/switch.o: $(OSRC)/switch.s | toolchain
+	@mkdir -p $(BUILD)
+	@$(CC) $< $(BUILD)
+$(BUILD)/sldiv.o: $(OSRC)/sldiv.s | toolchain
+	@mkdir -p $(BUILD)
+	@$(CC) $< $(BUILD)
+$(BUILD)/lmul.o: $(OSRC)/lmul.s | toolchain
+	@mkdir -p $(BUILD)
+	@$(CC) $< $(BUILD)
+$(BUILD)/ulmul.o: $(OSRC)/ulmul.s | toolchain
 	@mkdir -p $(BUILD)
 	@$(CC) $< $(BUILD)
 
