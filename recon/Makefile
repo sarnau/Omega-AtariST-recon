@@ -88,7 +88,9 @@ HOSTWARN  := -w -Wno-error=implicit-function-declaration \
              -Wno-error=int-conversion -Wno-error=incompatible-pointer-types
 
 .PHONY: all verify compare corpus omega names omega-prg clean toolchain tools tools-clean
-all: verify
+# COMMAND.PRG's check, then the whole of OMEGA.PRG linked and compared
+# byte for byte (omega-prg runs names first, which builds every module).
+all: verify omega-prg
 
 # Fail early and clearly if the toolchain folder is not where we think.
 toolchain:
