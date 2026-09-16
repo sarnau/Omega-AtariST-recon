@@ -18,19 +18,7 @@
  * needs the -@leaidx rule described in the report.  With it, 24 bytes.
  */
 #include "portab.h"
-
-/*
- * The dialog's disk block.  Only the path matters here; the rest is sized
- * from the module's own use of it -- the copies at 0x249ba and 0x24aae take
- * the path into an 80-byte local, the entries begin at 81, each is cut to
- * twelve characters and a NUL at 0x249aa, and the whole block is 212 bytes
- * because that is what the copy at 0x14bb8 moves.
- */
-typedef struct {
-	WORD	dk_nitem;			/* entries below; the init sets it to 1 */
-	BYTE	dk_path[79];			/* "A:\" and whatever is under it */
-	BYTE	dk_item[10][13];		/* 8.3 names, twelve characters cut */
-} DSK;
+#include "disk.h"
 
 WORD dskdrv(dk)
 DSK *dk;

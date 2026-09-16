@@ -38,33 +38,8 @@
  * files until something stronger turns up.
  */
 #include "portab.h"
+#include "editor.h"
 #include "string.h"
-
-struct edmark {
-	WORD mk_pos;
-	WORD mk_line;
-};
-
-struct edbuf {
-	BYTE eb_0[6];
-	struct edmark eb_mk[6];		/* +6 */
-};
-
-struct edwin {
-	WORD ew_0;
-	WORD ew_top;		/* +2 */
-	WORD ew_left;		/* +4 */
-	WORD ew_rows;		/* +6 */
-	WORD ew_cols;		/* +8 */
-	WORD ew_row;		/* +10 cursor row */
-	WORD ew_col;		/* +12 cursor column */
-	WORD ew_14;		/* +14 the line flagged by ew_18 */
-	BYTE ew_sel;		/* +16 selection shown */
-	BYTE ew_17;		/* +17 redraw the whole window */
-	BYTE ew_18;		/* +18 redraw line ew_14 */
-	BYTE ew_curon;		/* +19 cursor block drawn */
-	BYTE ew_blink;		/* +20 cursor blinking */
-};
 
 EXTERN WORD edcol();			/* 0x109f4 -- the point's display column */
 EXTERN BOOLEAN ednextl();		/* 0x10d1e */

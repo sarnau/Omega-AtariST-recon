@@ -15,6 +15,7 @@
  */
 #include "portab.h"
 #include "menu.h"
+#include "roster.h"
 
 EXTERN VOID TLoad();			/* 0x164e2 */
 EXTERN VOID Tfree();			/* 0x167f4 */
@@ -44,21 +45,6 @@ EXTERN WORD curlist;			/* 0x390c6 */
 EXTERN WORD cursel;			/* 0x390c8 */
 EXTERN WORD curteam;			/* 0x36fb4 */
 EXTERN WORD nxtscr;			/* 0x390bc -- why the loop ended */
-
-/*
- * One of the three list panels at 0x348ea, fourteen bytes a row.  The three
- * rows are {9,15,8020,8084,36,60,0}, {7,7,8020,8012,28,60,0} and
- * {7,7,8065,8012,28,60,0} -- the Tanks panel and the two team panels.
- */
-typedef struct {
-	WORD	l_rows;				/* slots across; l_w is l_rows * 4 */
-	WORD	l_max;				/* most entries the list may hold */
-	WORD	l_x;				/* logical corner */
-	WORD	l_y;
-	WORD	l_w;				/* pixel size */
-	WORD	l_h;
-	WORD	l_top;				/* first entry shown */
-} LIST;
 
 EXTERN LIST lists[];			/* 0x348ea */
 

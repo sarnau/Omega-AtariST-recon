@@ -29,6 +29,7 @@
  * as68 -c keeps selbar's two branches across case labels word-sized.
  */
 #include "portab.h"
+#include "roster.h"
 #include "stdlib.h"
 
 EXTERN VOID DLItem();			/* 0xd890 -- send a message to a dialog item */
@@ -42,16 +43,6 @@ EXTERN WORD cntteam();			/* 0x26d8e */
 EXTERN VOID fillrec();			/* 0x29626 */
 EXTERN BYTE mouclik();			/* 0x2ba7e */
 EXTERN VOID unscale();			/* 0x2c002 */
-
-typedef struct {
-	WORD	l_rows;
-	WORD	l_max;
-	WORD	l_x;
-	WORD	l_y;
-	WORD	l_w;
-	WORD	l_h;
-	WORD	l_top;
-} LIST;
 
 EXTERN LIST lists[];			/* 0x348ea */
 EXTERN WORD curteam;			/* 0x36fb4 */

@@ -51,6 +51,7 @@
  * c068 -j (the switch's jmp), as68 -x.
  */
 #include "portab.h"
+#include "status.h"
 #include "stdlib.h"
 #include "tnkrec.h"
 
@@ -60,14 +61,6 @@ EXTERN WORD tnkhere();			/* 0x18c3a -- the live tank on a square, or -1 */
 EXTERN VOID fldset();			/* 0x208b6 -- write one battlefield square */
 EXTERN WORD INVGet();			/* 0x2cdde -- read a tank's register */
 EXTERN VOID INVSet();			/* 0x2ce54 -- set a tank's register */
-
-/* The head of the 48-byte simulation status record, as batlset.c has it. */
-struct sstat {
-	WORD	ss_turn;		/* 0x392aa */
-	WORD	ss_free;		/* 0x392ac */
-	WORD	ss_team[2];		/* 0x392ae, the two sides' strength */
-	WORD	ss_live;		/* 0x392b2 */
-};
 
 EXTERN BYTE clsred[];			/* 0x32d0a -- damage shift by chassis class */
 EXTERN WORD cpuspd[];			/* 0x32eda -- what each CPU part is worth */

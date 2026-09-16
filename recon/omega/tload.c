@@ -27,12 +27,7 @@
  */
 #include "portab.h"
 #include "string.h"
-
-typedef struct {
-	LONG tl_magic;			/* 'TLBR' */
-	LONG tl_size;			/* the file's length */
-	WORD tl_count;			/* tiles; negative for a Huffman library */
-} TLBHDR;
+#include "tile.h"
 
 EXTERN BOOLEAN grpresrv();		/* 0x04182 -- btxres.c's name */
 EXTERN BYTE *group_get_ptr();		/* 0x0458e -- btxres.c's name */

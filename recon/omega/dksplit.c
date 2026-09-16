@@ -41,22 +41,12 @@
  * tests here are unaffected; both load and branch either way.
  */
 #include "portab.h"
+#include "disk.h"
 #include "string.h"
 
 EXTERN VOID getfilename();			/* 0x2efa6 */
 EXTERN VOID getdir();			/* 0x2eee0 */
 EXTERN VOID dskpop();			/* 0x246ee */
-
-/*
- * The dialog's disk block, as dskdrv.c has it: a word count, the path, and
- * ten 8.3 names cut to twelve characters.  212 bytes, which is what the copy
- * at 0x14bb8 moves.
- */
-typedef struct {
-	WORD	dk_nitem;			/* entries below */
-	BYTE	dk_path[79];			/* "A:\" and whatever is under it */
-	BYTE	dk_item[10][13];		/* the path's components, leaf first */
-} DSK;
 
 VOID dksplit(dk)
 DSK *dk;

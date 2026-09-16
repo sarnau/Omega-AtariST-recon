@@ -52,12 +52,12 @@ typedef struct {
 	WORD	th_x;			/* hot spot, x */
 	BYTE	th_width;			/* width, before pixshft() */
 	BYTE	th_type;
-} TILEHDR;
+} TILEBF;			/* tile.h's TILEHDR, with th_rows a bit field */
 
 VOID Tdrawn(y, x, h, data, tile)
 WORD	y;
 WORD	x;
-TILEHDR	*h;
+TILEBF	*h;
 BYTE	*data;
 BYTE	tile;
 {
@@ -71,7 +71,7 @@ BYTE	tile;
 VOID Tdraw8(y, x, h, data, group)
 WORD	y;
 WORD	x;
-TILEHDR	*h;
+TILEBF	*h;
 BYTE	*data;
 BYTE	group;
 {
@@ -94,7 +94,7 @@ BYTE	group;
 VOID Tdraw13(y, x, h, data, group)
 WORD	y;
 WORD	x;
-TILEHDR	*h;
+TILEBF	*h;
 BYTE	*data;
 BYTE	group;
 {

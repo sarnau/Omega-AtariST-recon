@@ -41,6 +41,7 @@
  * register.  Every committed module rebuilds identically with all three.
  */
 #include "portab.h"
+#include "tile.h"
 
 EXTERN BYTE *Tlocate();			/* 0x15e76 -- (group, tile, &hdr): copy the header, return the data */
 EXTERN VOID Tdrawn();			/* 0x16fe6 -- (y, x, &hdr, data, tile) */
@@ -50,14 +51,6 @@ EXTERN VOID scalexy();			/* 0x2be24 -- logical corner -> pixel corner */
 EXTERN WORD pixshft();			/* 0x2a054 */
 
 EXTERN BYTE pixmask[];			/* 0x32b4a -- 1, 3, 7, 15 */
-
-typedef struct {
-	WORD	th_rows;			/* height, in pixels */
-	WORD	th_y;			/* hot spot, y */
-	WORD	th_x;			/* hot spot, x */
-	BYTE	th_width;			/* width, before pixshft() */
-	BYTE	th_type;
-} TILEHDR;
 
 VOID Tdrawp(y, x, group, tile)
 WORD	y;

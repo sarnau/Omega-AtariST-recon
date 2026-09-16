@@ -72,6 +72,7 @@
  */
 #include "portab.h"
 #include "string.h"
+#include "syntax.h"
 
 EXTERN VOID txtprt();			/* 0x3a9c -- its printf, through "%r" */
 EXTERN VOID txtnopg();			/* 0x3c48 -- reset its page-break counter */
@@ -89,11 +90,6 @@ EXTERN BYTE simstep;			/* 0x38f1c -- single-step mode is on */
 EXTERN BYTE *symtab;			/* 0x390a4 -- the symbol table */
 EXTERN BYTE curtank;			/* 0x390da -- the tank the display follows */
 EXTERN WORD varofs[];			/* 0x3914a -- one offset per variable */
-
-struct syndat {
-	WORD	ofs[109];		/* where each rule starts */
-	BYTE	txt[1];			/* 218, the token text itself */
-};
 
 EXTERN BYTE *nsyndat;			/* 0x39146 -- the NEW_SYN.DAT image */
 

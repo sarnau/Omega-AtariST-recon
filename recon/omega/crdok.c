@@ -54,27 +54,9 @@
  * shape ct_bopidx2 already names.
  */
 #include "portab.h"
+#include "design.h"
 #include "tnkrec.h"
-
-typedef struct {
-	BYTE	ur_clr;			/* the clearance level, 1..10 */
-	BYTE	ur_name[9];		/* the employee name, "Fred" */
-	BYTE	ur_pass[10];		/* the password */
-} USRREC;			/* the 20 bytes on the user ID disk */
-
-/*
- * One choice a designer makes, seventy-six bytes.  pt_title and pt_abbr are
- * the long and short captions the designer draws at 0xa650 and 0xa734; pt_cnt
- * is how many of pt_name and pt_cost are live.  Only the prices are read here.
- */
-typedef struct {
-	LONG	pt_title;			/* 0  "Tank Class", "Special Items" */
-	LONG	pt_abbr;			/* 4  the one-line caption */
-	BYTE	pt_cnt;				/* 8  live entries in pt_name and pt_cost */
-	BYTE	pt_pad9;
-	LONG	pt_name[11];		/* 10 "None", "Cougar X", ... */
-	WORD	pt_cost[11];		/* 54 what each one costs in credits */
-} PART;
+#include "user.h"
 
 /*
  * The tank state block (tnkrec.h): the five choices and the

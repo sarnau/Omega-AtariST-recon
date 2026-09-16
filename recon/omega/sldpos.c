@@ -1,22 +1,5 @@
 #include "portab.h"
-
-typedef struct {
-	WORD	sl_pad0;
-	WORD	sl_pad2;
-	WORD	(*sl_func)();
-	WORD	*sl_val;
-	WORD	sl_pad12;
-	WORD	sl_pad14;
-	WORD	sl_y;
-	WORD	sl_x;
-	WORD	sl_pad20;
-	WORD	sl_len;
-	WORD	sl_max;
-	WORD	sl_pad26;
-	BYTE	sl_flags;
-	BYTE	sl_pad29;
-	WORD	sl_pad30;
-} SLIDE;
+#include "slider.h"
 
 EXTERN VOID scalexy();			/* 0x2be24 */
 EXTERN VOID scalrel();			/* 0x2c0ba -- scalrel.c */

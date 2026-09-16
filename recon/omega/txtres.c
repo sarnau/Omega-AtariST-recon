@@ -16,15 +16,9 @@
  */
 #include "portab.h"
 #include "osbind.h"
+#include "text.h"
 
 #define TEXT_MAGIC	0x54455854L		/* 'TEXT' */
-
-typedef struct {
-	LONG th_magic;
-	LONG th_reserved;
-	WORD th_flags;
-	WORD th_count;
-} TEXTHDR;
 
 EXTERN BOOLEAN group_add_to_group_memory();	/* 0x435a -- grpmem.c */
 EXTERN VOID group_decr_slot_count();			/* 0x04442 */

@@ -42,12 +42,7 @@
 #include "portab.h"
 #include "osbind.h"
 #include "string.h"
-
-typedef struct {
-	LONG tl_magic;			/* 'TLBR' */
-	LONG tl_size;			/* the file's length */
-	WORD tl_count;			/* tiles; negative for a Huffman library */
-} TLBHDR;
+#include "tile.h"
 
 EXTERN BOOLEAN grpskip();		/* 0x043dc */
 EXTERN BOOLEAN grpappf();		/* 0x044f2 -- txtres.c's name */

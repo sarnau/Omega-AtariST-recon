@@ -65,12 +65,7 @@
  * The last two are new; see the report.
  */
 #include "portab.h"
-
-typedef struct {
-	BYTE	ur_clr;			/* the clearance level, 1..10 */
-	BYTE	ur_name[9];		/* the employee name, "Fred" */
-	BYTE	ur_pass[10];		/* the password */
-} USRREC;			/* the 20 bytes on the user ID disk */
+#include "user.h"
 
 EXTERN WORD prnask();			/* 0x23ce4 -- "OK to Print Evaluation?" */
 EXTERN VOID abtwait();			/* 0x1575a -- swallow a pending stroke */

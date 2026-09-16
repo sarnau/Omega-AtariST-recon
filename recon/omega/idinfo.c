@@ -30,12 +30,7 @@
  * frame) and c168 -W -1.
  */
 #include "portab.h"
-
-typedef struct {
-	BYTE	ur_clr;			/* the clearance level, 1..10 */
-	BYTE	ur_name[9];		/* the employee name, "Fred" */
-	BYTE	ur_pass[10];		/* the password */
-} USRREC;			/* the 20 bytes on the user ID disk */
+#include "user.h"
 
 EXTERN WORD dlgrun();			/* 0xd530 */
 EXTERN VOID DLItem();			/* 0xd890 */

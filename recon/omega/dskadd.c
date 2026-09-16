@@ -28,18 +28,10 @@
  */
 #include "portab.h"
 #include "ctype.h"
+#include "disk.h"
 #include "string.h"
 
 EXTERN VOID fs_internal_replace_filename();			/* 0x2e638 */
-
-/*
- * The dialog's disk block, as dskdrv.c has it.
- */
-typedef struct {
-	WORD	dk_nitem;			/* entries below; the init sets it to 1 */
-	BYTE	dk_path[79];			/* "A:\" and whatever is under it */
-	BYTE	dk_item[10][13];		/* 8.3 names, twelve characters cut */
-} DSK;
 
 VOID dskadd(dk, name)
 DSK *dk;

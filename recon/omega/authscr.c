@@ -28,23 +28,10 @@
  * set) -Q -W -P -1; optimize -r -x -a; as68 -j -k -q -r -m -g -c.
  */
 #include "portab.h"
+#include "design.h"
 #include "menu.h"
 #include "string.h"
-
-typedef struct {
-	BYTE	ur_clr;			/* the clearance level, 1..10 */
-	BYTE	ur_name[9];		/* the employee name, "Fred" */
-	BYTE	ur_pass[10];		/* the password */
-} USRREC;			/* the 20 bytes on the user ID disk */
-
-typedef struct {
-	LONG	pt_title;			/* 0  "Tank Class", "Special Items" */
-	LONG	pt_abbr;			/* 4  the one-line caption */
-	BYTE	pt_cnt;				/* 8  live entries in pt_name and pt_cost */
-	BYTE	pt_pad9;
-	LONG	pt_name[11];		/* 10 "None", "Cougar X", ... */
-	WORD	pt_cost[11];		/* 54 what each one costs in credits */
-} PART;
+#include "user.h"
 
 EXTERN WORD mnusel();			/* 0x2293a */
 EXTERN VOID dokey();			/* 0x23832 */

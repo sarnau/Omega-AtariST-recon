@@ -31,28 +31,7 @@
  * into the add, and -K for the three cmpi against the mode enquiries.
  */
 #include "portab.h"
-
-/*
- * The scroll bar, as in SLDHIT.C: only the fields this module touches are
- * named, the rest is padding of the right width, and the whole is 32 bytes.
- */
-typedef struct {
-	WORD	sl_pad0;
-	WORD	sl_pad2;
-	WORD	(*sl_func)();
-	WORD	*sl_val;
-	WORD	sl_pad12;
-	WORD	sl_pad14;
-	WORD	sl_y;				/* corner of the bar: y */
-	WORD	sl_x;				/* corner of the bar: x */
-	WORD	sl_pad20;
-	WORD	sl_len;				/* how far the trough runs */
-	WORD	sl_max;
-	WORD	sl_pad26;
-	BYTE	sl_flags;			/* 0x40: the bar runs across, not down */
-	BYTE	sl_pad29;
-	WORD	sl_pad30;
-} SLIDE;
+#include "slider.h"
 
 EXTERN VOID Tdraw();			/* 0x17208 -- paint resource image (grp, idx) at y, x */
 EXTERN VOID scalexy();			/* 0x2be24 -- logical corner -> pixel corner */

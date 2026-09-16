@@ -38,13 +38,9 @@
  * committed objects compared before and after: none differ.
  */
 #include "portab.h"
+#include "sound.h"
 
 #define NSLOT	5
-
-typedef struct {
-	LONG	size;		/* nonzero while the slot is playing */
-	BYTE	pad[10];
-} SNDSLOT;
 
 EXTERN VOID snd_all_off();		/* 0x2ae5c */
 EXTERN VOID snd_keyclick_off();		/* 0x2ae7a */

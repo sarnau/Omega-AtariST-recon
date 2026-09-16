@@ -39,12 +39,7 @@
 #include "osbind.h"
 #include "string.h"
 #include "tnkrec.h"
-
-typedef struct {
-	BYTE	ur_clr;			/* the clearance level, 1..10 */
-	BYTE	ur_name[9];		/* the employee name, "Fred" */
-	BYTE	ur_pass[10];		/* the password */
-} USRREC;			/* the 20 bytes on the user ID disk */
+#include "user.h"
 
 EXTERN VOID addext();			/* 0x2fb44 */
 EXTERN VOID getdir();			/* 0x2eee0 -- the directory part of a path */

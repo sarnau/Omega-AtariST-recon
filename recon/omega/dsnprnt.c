@@ -35,16 +35,8 @@
  * new -@addchar).
  */
 #include "portab.h"
+#include "design.h"
 #include "string.h"
-
-typedef struct {
-	LONG	pt_title;			/* 0  "Tank Class", "Special Items" */
-	LONG	pt_abbr;			/* 4  the one-line caption */
-	BYTE	pt_cnt;				/* 8  live entries in pt_name and pt_cost */
-	BYTE	pt_pad9;
-	LONG	pt_name[11];		/* 10 "None", "Cougar X", ... */
-	WORD	pt_cost[11];		/* 54 what each one costs in credits */
-} PART;
 
 EXTERN VOID edprint();			/* 0x95a0 -- print the listing */
 EXTERN VOID delrgn();			/* 0x104fe */

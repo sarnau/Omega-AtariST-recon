@@ -37,24 +37,15 @@
  * differ.
  */
 #include "portab.h"
+#include "disk.h"
 #include "string.h"
 #include "tosdefs.h"
-
 
 EXTERN VOID fs_replace_filename();			/* 0x2e5c4 */
 EXTERN WORD fs_validate_filename();			/* 0x2e6c2 */
 EXTERN BYTE *fs_next_filename();			/* 0x2e8a8 */
 EXTERN WORD fs_attribute();			/* 0x2ea74 */
 EXTERN VOID getext();			/* 0x2ef64 */
-
-/*
- * The dialog's disk block, as dskdrv.c has it.
- */
-typedef struct {
-	WORD	dk_nitem;			/* entries below; the init sets it to 1 */
-	BYTE	dk_path[79];			/* "A:\" and whatever is under it */
-	BYTE	dk_item[10][13];		/* 8.3 names, twelve characters cut */
-} DSK;
 
 VOID dirscan(dk, ext, fn)
 DSK *dk;

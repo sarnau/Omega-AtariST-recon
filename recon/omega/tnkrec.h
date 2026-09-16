@@ -17,6 +17,8 @@
  * they only travel with the record when rdbatl.c and rstbatl.c read and write
  * it whole.
  */
+#ifndef TNKREC_H
+#define TNKREC_H
 
 struct tnkrec {
 	BYTE	tr_pad0[9];		/* 0 -- not referenced */
@@ -37,3 +39,5 @@ struct tnkrec {
 					   tr_reg[n] */
 	BYTE	tr_mem[2];		/* 168 -- the code and data area */
 };
+
+#endif

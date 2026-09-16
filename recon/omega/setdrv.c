@@ -21,21 +21,9 @@
  * subscripts at the end are not.  See the report.
  */
 #include "portab.h"
+#include "disk.h"
 #include "stdio.h"
 #include "string.h"
-
-
-/*
- * The file selector's disk block.  A word count, a path of 79 bytes and ten
- * 13-byte names: 0x14bb8 copies 212 bytes of it, 0x246ee memmoves 9 * 13
- * bytes from entry 1 down to entry 0, and the copies at 0x249ba and 0x24aae
- * take the path into an 80-byte local.
- */
-typedef struct {
-	WORD	dk_nitem;			/* entries below */
-	BYTE	dk_path[79];			/* "A:\" and whatever is under it */
-	BYTE	dk_item[10][13];		/* 8.3 names, twelve characters cut */
-} DSK;
 
 VOID setdrv(dk, drive)
 DSK *dk;

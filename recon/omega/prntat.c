@@ -36,11 +36,7 @@
  */
 #include "portab.h"
 #include "osbind.h"
-
-typedef struct {
-	LONG size;
-	BYTE pad[10];
-} SNDSLOT;
+#include "sound.h"
 
 EXTERN VOID txtcolr();			/* 0x15a40 -- pick the text colour */
 EXTERN VOID txtpos();			/* 0x15ab2 -- set the text cursor */

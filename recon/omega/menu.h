@@ -8,6 +8,8 @@
  * mnuset.c reads and writes single attributes, and mnuproc.c shows one as a
  * pop-up dialog item.
  */
+#ifndef MENU_H
+#define MENU_H
 
 /*
  * One menu line, eight bytes.  The text is a printf format that takes
@@ -99,3 +101,5 @@ typedef struct {
 	BYTE	cnt;			/* menus on the bar */
 	BYTE	flag;			/* 0x10: the bar is five units high */
 } MNUSTAT;
+
+#endif

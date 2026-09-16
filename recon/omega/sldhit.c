@@ -36,29 +36,7 @@
  * bytes at -19 and -20, not a word apart.
  */
 #include "portab.h"
-
-/*
- * The scroll bar.  Only the five fields this module touches are named; the
- * rest is padding of the right width, and the whole is 32 bytes, which is
- * what the pointer difference below divides by.
- */
-typedef struct {
-	WORD	sl_pad0;
-	WORD	sl_pad2;
-	WORD	(*sl_func)();		/* stepped by sldhit, may be NULL */
-	WORD	*sl_val;			/* the value the bar shows */
-	WORD	sl_pad12;
-	WORD	sl_pad14;
-	WORD	sl_y;				/* logical corner: y */
-	WORD	sl_x;				/* logical corner: x */
-	WORD	sl_pad20;
-	WORD	sl_len;
-	WORD	sl_max;
-	WORD	sl_pad26;
-	BYTE	sl_flags;			/* 0x40: the bar runs across, not down */
-	BYTE	sl_pad29;
-	WORD	sl_pad30;
-} SLIDE;
+#include "slider.h"
 
 EXTERN VOID Tdraw();			/* 0x17208 -- paint resource image (grp, idx) at y, x */
 EXTERN VOID Trect();			/* 0x1764e -- where that image would land, in pixels */

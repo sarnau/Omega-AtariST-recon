@@ -35,15 +35,7 @@
  * committed module with each flag forced on, they change none.
  */
 #include "portab.h"
-
-typedef struct {
-	LONG	pt_title;			/* 0  "Tank Class", "Special Items" */
-	LONG	pt_abbr;			/* 4  the one-line caption */
-	BYTE	pt_cnt;				/* 8  live entries in pt_name and pt_cost */
-	BYTE	pt_pad9;
-	LONG	pt_name[11];		/* 10 "None", "Cougar X", ... */
-	WORD	pt_cost[11];		/* 54 what each one costs in credits */
-} PART;
+#include "design.h"
 
 EXTERN VOID crdline();			/* 0xaa9c -- the design's credit line */
 EXTERN VOID DLItem();			/* 0xd890 */

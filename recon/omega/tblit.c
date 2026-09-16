@@ -37,14 +37,7 @@
  * COMMAND.PRG rebuild identically.
  */
 #include "portab.h"
-
-typedef struct {
-	WORD th_rows;
-	WORD th_y;
-	WORD th_x;
-	BYTE th_width;
-	BYTE th_type;
-} TILEHDR;
+#include "tile.h"
 
 EXTERN BYTE *Tlocate();			/* 0x15e76 */
 EXTERN WORD pixfrac();			/* 0x17242 */

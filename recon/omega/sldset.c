@@ -24,28 +24,7 @@
  * join rather than pushed separately in each arm.  -N is inert here.
  */
 #include "portab.h"
-
-/*
- * The scroll bar, as in sldhit.c: only the fields this module touches are
- * named, the rest is padding of the right width, 32 bytes in all.
- */
-typedef struct {
-	WORD	sl_pad0;
-	WORD	sl_pad2;
-	WORD	(*sl_func)();
-	WORD	*sl_val;			/* the value the bar shows */
-	WORD	sl_pad12;
-	WORD	sl_pad14;
-	WORD	sl_y;
-	WORD	sl_x;
-	WORD	sl_pad20;
-	WORD	sl_len;
-	WORD	sl_max;				/* one past the largest legal value */
-	WORD	sl_pad26;
-	BYTE	sl_flags;
-	BYTE	sl_pad29;
-	WORD	sl_pad30;
-} SLIDE;
+#include "slider.h"
 
 EXTERN WORD sldpos();			/* 0x27444 -- thumb pixel for a value */
 EXTERN VOID slddraw();			/* 0x27546 -- erase the thumb at one pixel, paint another */

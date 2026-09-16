@@ -57,6 +57,7 @@
  * The module emits no .data at all, so it owns none of 0x3300c..0x3306f.
  */
 #include "portab.h"
+#include "status.h"
 #include "string.h"
 #include "tnkrec.h"
 
@@ -65,27 +66,6 @@ EXTERN BYTE fldrnd();			/* 0x21540 -- a random free square */
 EXTERN VOID fldocc();			/* 0x221e4 -- mark a square occupied */
 EXTERN VOID clrdest();			/* 0x1bac6 -- registers 23/22 into 21/20 */
 EXTERN VOID seltank();			/* 0x211ca -- make this tank the followed one */
-
-/*
- * The 48-byte simulation status record at 0x392aa, the one rdstat.c
- * reads whole and wrtstat writes.  ss_stop and ss_tick are named from
- * their use, not from any string: 0x1afe6 hands ss_stop to 0x19bcc and
- * 0x1c6e2 flips ss_tick once per pass.  ss_st1/ss_st2 are reset
- * together here, at 0x18ed8 and at 0x1c740, and what they hold is not
- * established.
- */
-struct sstat {
-	WORD	ss_turn;		/* 0x392aa, bumped once a pass at 0x1c4a2 */
-	WORD	ss_free;		/* 0x392ac, tanks in no team */
-	WORD	ss_team[2];		/* 0x392ae, tanks in team 1 and team 2 */
-	WORD	ss_live;		/* 0x392b2 */
-	WORD	ss_st1;			/* 0x392b4 */
-	WORD	ss_st2;			/* 0x392b6 */
-	BYTE	ss_stop;		/* 0x392b8 */
-	BYTE	ss_tick;		/* 0x392b9 */
-	BYTE	ss_row[16];		/* 0x392ba, 64 or more means "no square" */
-	BYTE	ss_col[16];		/* 0x392ca */
-};
 
 EXTERN struct tnkrec *tnkptr[];		/* 0x39230 -- each tank's block */
 EXTERN struct tnkrec *curtnk;		/* 0x36eea -- the tank being run */

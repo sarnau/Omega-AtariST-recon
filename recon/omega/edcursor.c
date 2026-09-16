@@ -40,6 +40,7 @@
  * strchr's push that c168 otherwise drops.
  */
 #include "portab.h"
+#include "editor.h"
 #include "string.h"
 
 EXTERN VOID edinvr();			/* 0x12490 -- XOR a block of character cells */
@@ -53,22 +54,6 @@ EXTERN LONG timrd();			/* 0x2b094 */
 EXTERN VOID scalexy();			/* 0x2be24 */
 EXTERN VOID scalrel();			/* 0x2c0ba */
 EXTERN VOID beep();			/* 0x2cfac */
-
-struct edwin {
-	WORD ew_0;
-	WORD ew_top;		/* +2 */
-	WORD ew_left;		/* +4 */
-	WORD ew_rows;		/* +6 */
-	WORD ew_cols;		/* +8 */
-	WORD ew_row;		/* +10 cursor row */
-	WORD ew_col;		/* +12 cursor column */
-	WORD ew_14;
-	BYTE ew_sel;		/* +16 selection shown */
-	BYTE ew_17;
-	BYTE ew_18;
-	BYTE ew_curon;		/* +19 cursor block drawn */
-	BYTE ew_blink;		/* +20 cursor blinking */
-};
 
 EXTERN struct edwin *edwin;		/* 0x36baa -- the current text window */
 EXTERN BYTE edfilt;			/* 0x36be4 -- edfmt's input filter */

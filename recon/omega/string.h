@@ -8,6 +8,8 @@
  * three-way compare.  The kit's STRING.H would declare them
  * differently, so this header takes its place.
  */
+#ifndef STRING_H
+#define STRING_H
 
 EXTERN VOID strcpy();			/* 0x2fd3e -- string.c */
 EXTERN VOID strcat();			/* 0x2fcc8 -- string.c */
@@ -21,3 +23,5 @@ EXTERN VOID strupper();			/* 0x2f4f0 -- tolower.c: in place */
 EXTERN VOID memset();			/* 0x308d4 -- mem.c: memset(p, n, c) */
 EXTERN WORD memchr();			/* 0x308fe -- mem.c: memchr(p, n, c), an index */
 EXTERN VOID memmove_src2dest();		/* 0x30894 -- mem.c: (src, dest, n) */
+
+#endif

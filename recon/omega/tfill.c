@@ -41,14 +41,7 @@
  */
 #include "portab.h"
 #include "stdlib.h"
-
-typedef struct {
-	WORD th_rows;
-	WORD th_y;		/* hotspot row -- Trect subtracts it from y */
-	WORD th_x;		/* hotspot column */
-	BYTE th_width;
-	BYTE th_type;
-} TILEHDR;
+#include "tile.h"
 
 EXTERN VOID scalexy();			/* 0x2be24 */
 EXTERN BYTE *Tlocate();			/* 0x15e76 */

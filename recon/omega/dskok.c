@@ -26,22 +26,13 @@
  */
 #include "portab.h"
 #include "ctype.h"
+#include "disk.h"
 #include "string.h"
 #include "tosdefs.h"
-
 
 EXTERN VOID fs_replace_filename();			/* 0x2e5c4 */
 EXTERN WORD drive_is_available();			/* 0x2e660 */
 EXTERN WORD fs_validate_filename();			/* 0x2e6c2 */
-
-/*
- * The file/disk dialog's block, as dskdrv.c has it.
- */
-typedef struct {
-	WORD	dk_nitem;			/* entries below */
-	BYTE	dk_path[79];			/* "A:\" and whatever is under it */
-	BYTE	dk_item[10][13];		/* 8.3 names, twelve characters cut */
-} DSK;
 
 WORD dskok(dk)
 DSK *dk;

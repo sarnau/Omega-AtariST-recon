@@ -84,22 +84,7 @@
  * right up to 0x32414.
  */
 #include "portab.h"
-
-struct edwin {
-	WORD ew_0;		/* +0 the edit buffer shown */
-	WORD ew_top;		/* +2 */
-	WORD ew_left;		/* +4 */
-	WORD ew_rows;		/* +6 */
-	WORD ew_cols;		/* +8 */
-	WORD ew_row;		/* +10 cursor row */
-	WORD ew_col;		/* +12 cursor column */
-	WORD ew_14;		/* +14 the line flagged by ew_18 */
-	BYTE ew_sel;		/* +16 selection shown */
-	BYTE ew_17;		/* +17 redraw the whole window */
-	BYTE ew_18;		/* +18 redraw line ew_14 */
-	BYTE ew_curon;		/* +19 cursor block drawn */
-	BYTE ew_blink;		/* +20 cursor blinking */
-};
+#include "editor.h"
 
 EXTERN WORD edcol();			/* 0x109f4 -- the point's display column */
 EXTERN WORD edtopln();			/* 0x10a62 -- the window's top line */

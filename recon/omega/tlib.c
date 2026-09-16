@@ -51,14 +51,7 @@
 #include "osbind.h"
 #include "stdlib.h"
 #include "string.h"
-
-typedef struct {
-	WORD th_rows;
-	WORD th_y;
-	WORD th_x;
-	BYTE th_width;
-	BYTE th_type;
-} TILEHDR;
+#include "tile.h"
 
 EXTERN BYTE *lalloc();			/* 0x0404c */
 EXTERN BYTE *group_get_ptr();		/* 0x0458e -- btxres.c's name */

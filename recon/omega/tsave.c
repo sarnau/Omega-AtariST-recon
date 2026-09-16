@@ -55,12 +55,7 @@
 #include "portab.h"
 #include "osbind.h"
 #include "string.h"
-
-typedef struct {
-	LONG	tl_magic;			/* "TLBR" */
-	LONG	tl_size;			/* file length */
-	WORD	tl_count;			/* tiles in the group */
-} TLBHDR;
+#include "tile.h"
 
 EXTERN BYTE *group_get_ptr();		/* 0x0458e -- btxres.c's name */
 EXTERN VOID grpfree();			/* 0x04450 */

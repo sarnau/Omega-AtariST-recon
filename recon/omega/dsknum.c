@@ -23,17 +23,7 @@
  * Flags: dskdrv.c's set, less -@leaidx - there is no member array here.
  */
 #include "portab.h"
-
-/*
- * The dialog's disk block, as in DSKDRV.C: a word count, a 79-byte path and
- * ten 13-byte entries, 212 bytes in all because that is what the copy at
- * 0x14bb8 moves.
- */
-typedef struct {
-	WORD	dk_nitem;			/* entries below; the init sets it to 1 */
-	BYTE	dk_path[79];			/* "A:\" and whatever is under it */
-	BYTE	dk_item[10][13];		/* 8.3 names, twelve characters cut */
-} DSK;
+#include "disk.h"
 
 WORD dsknum(dk)
 DSK *dk;

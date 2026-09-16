@@ -32,15 +32,10 @@
  * ctasg19 row below it in fc_rel.
  */
 #include "portab.h"
+#include "disk.h"
 #include "string.h"
 
 EXTERN VOID getdir();			/* 0x2eee0 */
-
-typedef struct {
-	WORD	dk_nitem;			/* components below, 1 for the drive alone */
-	BYTE	dk_path[79];			/* "A:\" and whatever is under it */
-	BYTE	dk_item[10][13];		/* innermost first, twelve characters cut */
-} DSK;
 
 VOID dskpop(dk)
 DSK *dk;

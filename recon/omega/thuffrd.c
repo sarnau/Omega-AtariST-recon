@@ -45,20 +45,7 @@
  */
 #include "portab.h"
 #include "osbind.h"
-
-typedef struct {
-	WORD th_rows;
-	WORD th_y;
-	WORD th_x;
-	BYTE th_width;
-	BYTE th_type;
-} TILEHDR;
-
-typedef struct {
-	LONG	tl_magic;		/* "TLBR" */
-	LONG	tl_size;		/* file length */
-	WORD	tl_count;		/* tiles; negative when compressed */
-} TLBHDR;
+#include "tile.h"
 
 EXTERN VOID Error();			/* 0x15be4 */
 EXTERN BYTE *Tlocate();			/* 0x15e76 */

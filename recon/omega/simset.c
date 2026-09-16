@@ -29,13 +29,9 @@
  * here; adding it costs 18 words.
  */
 #include "portab.h"
+#include "roster.h"
 #include "string.h"
-
-typedef struct {
-	BYTE	ur_clr;			/* the clearance level, 1..10 */
-	BYTE	ur_name[9];		/* the employee name, "Fred" */
-	BYTE	ur_pass[10];		/* the password */
-} USRREC;			/* the 20 bytes on the user ID disk */
+#include "user.h"
 
 EXTERN VOID TLoad();			/* 0x164e2 */
 EXTERN VOID Tfree();			/* 0x167f4 */
@@ -81,19 +77,6 @@ WORD curteam;			/* 0x36fb4 -- the team being edited */
 WORD curfld;			/* 0x36fb6 -- 9..11 */
 WORD othtop;			/* 0x36fb8 -- first Other Tanks row shown */
 WORD dstteam;			/* 0x36fba -- where the action button moves a tank to */
-
-/*
- * One of the three list panels, fourteen bytes a row -- teamsel.c's LIST.
- */
-typedef struct {
-	WORD	l_rows;				/* slots across; l_w is l_rows * 4 */
-	WORD	l_max;				/* most entries the list may hold */
-	WORD	l_x;				/* logical corner */
-	WORD	l_y;
-	WORD	l_w;				/* pixel size */
-	WORD	l_h;
-	WORD	l_top;				/* first entry shown */
-} LIST;
 
 LIST lists[3] = {			/* 0x348ea */
 	{ 9, 15, 8020, 8084, 36, 60, 0 },	/* the tank pool */

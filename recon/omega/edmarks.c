@@ -78,17 +78,8 @@
  */
 #include "portab.h"
 #include "ctype.h"
+#include "editor.h"
 #include "string.h"
-
-struct edmark {
-	WORD mk_pos;
-	WORD mk_line;
-};
-
-struct edbuf {
-	BYTE eb_0[6];
-	struct edmark eb_mk[6];		/* +6 */
-};
 
 EXTERN WORD edchar();			/* 0x10842 */
 EXTERN BOOLEAN edmove();		/* 0x10c5e */

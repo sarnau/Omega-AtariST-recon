@@ -80,19 +80,9 @@
  * what puts a file start at 0x100a8.
  */
 #include "portab.h"
+#include "editor.h"
 #include "osbind.h"
 #include "string.h"
-
-struct edmark {
-	WORD mk_pos;
-	WORD mk_line;
-};
-
-struct edbuf {
-	BYTE *eb_text;			/* +0 */
-	WORD eb_size;			/* +4 capacity */
-	struct edmark eb_mk[6];		/* +6 mark 1 is the length, 2 the point */
-};
 
 EXTERN VOID edmove();			/* 0x10c5e */
 EXTERN WORD edgoto();			/* 0x10b9c */

@@ -18,13 +18,7 @@
  */
 #include "portab.h"
 #include "string.h"
-
-typedef struct {
-	LONG th_magic;
-	LONG th_reserved;
-	WORD th_flags;
-	WORD th_count;
-} TEXTHDR;
+#include "text.h"
 
 EXTERN VOID addext();			/* 0x2fb44 */
 EXTERN BOOLEAN grpresrv();			/* 0x04182 */

@@ -83,12 +83,7 @@
  */
 #include "portab.h"
 #include "menu.h"
-
-typedef struct {
-	BYTE	ur_clr;			/* the clearance level, 1..10 */
-	BYTE	ur_name[9];		/* the employee name, "Fred" */
-	BYTE	ur_pass[10];		/* the password */
-} USRREC;			/* the 20 bytes on the user ID disk */
+#include "user.h"
 
 EXTERN VOID TLoad();			/* 0x164e2 */
 EXTERN VOID Tfree();			/* 0x167f4 */
@@ -265,17 +260,6 @@ WORD n;
  * `rand(11) + 30' -- and the product 600 * (...) likewise, or 600 becomes
  * the immediate of the muls.
  */
-
-
-
-
-
-
-
-
-
-
-
 
 WORD prtnews()
 {

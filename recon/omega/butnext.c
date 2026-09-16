@@ -82,17 +82,13 @@
  * as are optimize's -x and -a, and optimize keeps -r.
  */
 #include "portab.h"
+#include "syntax.h"
 
 EXTERN BYTE *butpick();			/* 0x1cae6 -- the selected record */
 EXTERN VOID butclr();			/* 0x1caa2 -- start a fresh instruction */
 EXTERN VOID ButEnter();			/* 0x1d58e -- put the command in the program */
 EXTERN VOID ButTitle();			/* 0x1d3fc -- rebuild the title line */
 EXTERN VOID ButMaxLen();		/* 0x1d756 -- measure the word buttons */
-
-struct syndat {
-	WORD	ofs[109];		/* where each rule starts */
-	BYTE	txt[1];			/* 218, the token text itself */
-};
 
 EXTERN BYTE *nsyndat;			/* 0x39146, the NEW_SYN.DAT image */
 

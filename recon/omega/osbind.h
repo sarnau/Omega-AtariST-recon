@@ -16,6 +16,8 @@
  * The three trap wrappers are crunts1.s's.  COMMAND.PRG's symbol table
  * calls them _trap, _trap13 and _trap14; crunts1.s carries both names.
  */
+#ifndef OSBIND_H
+#define OSBIND_H
 
 EXTERN LONG bios();			/* 0x00054 -- crunts1.s: trap #13 */
 #ifndef XBIOS_WORD			/* screxit.c declares a WORD xbios() */
@@ -126,3 +128,5 @@ EXTERN WORD Fdelete();			/* 0x2f822 -- gemdos.c */
 EXTERN WORD Frename();			/* 0x2f860 -- gemdos.c */
 EXTERN LONG Fseek();			/* 0x2f8ca -- gemdos.c */
 EXTERN LONG Fsize();			/* 0x2faee -- fileio.c */
+
+#endif

@@ -41,14 +41,7 @@
  */
 #include "portab.h"
 #include "stdlib.h"
-
-typedef struct {
-	WORD	th_rows;			/* height, in pixels */
-	WORD	th_y;			/* hot spot, y */
-	WORD	th_x;			/* hot spot, x */
-	BYTE	th_width;			/* width, before pixshft() */
-	BYTE	th_type;
-} TILEHDR;
+#include "tile.h"
 
 EXTERN BYTE *Tlocate();			/* 0x15e76 -- (grp, idx, &hdr) -> tile body, 0 if none */
 EXTERN VOID scalexy();			/* 0x2be24 */

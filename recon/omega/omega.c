@@ -30,6 +30,7 @@
 #include "portab.h"
 #include "osbind.h"
 #include "stdlib.h"
+#include "user.h"
 
 EXTERN VOID sysinit();			/* 0x156ba */
 EXTERN VOID ldfont();			/* 0x29120 */
@@ -75,12 +76,6 @@ EXTERN VOID systerm();			/* 0x15706 */
 EXTERN LONG mempool;			/* 0x390b2 */
 EXTERN BYTE alwmap[];			/* 0x357e2 -- defined below */
 EXTERN BYTE tmapa[];			/* 0x357f2 -- defined below */
-
-typedef struct {
-	BYTE	ur_clr;			/* the clearance level, 1..10 */
-	BYTE	ur_name[9];		/* the employee name, "Fred" */
-	BYTE	ur_pass[10];		/* the password */
-} USRREC;			/* the 20 bytes on the user ID disk */
 
 WORD main(argc, argv)
 WORD argc;

@@ -6,6 +6,8 @@
  * The error codes are long constants.  A module comparing a WORD result
  * with one casts it to WORD, as the program compares at word width.
  */
+#ifndef TOSDEFS_H
+#define TOSDEFS_H
 
 /************************************************************************/
 /*	TOSDEFS.H	TOS Definitions.				*/
@@ -75,3 +77,5 @@
 #define	EINTRN	-65L	/* internal error				34 */
 #define EPLFMT  -66L	/* invalid program load format			35 */
 #define EGSBF	-67L	/* setblock failure due to growth restrictions  36 */
+
+#endif

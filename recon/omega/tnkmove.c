@@ -93,6 +93,7 @@
  * of ASFLAGS and OPTFLAGS.
  */
 #include "portab.h"
+#include "status.h"
 #include "tnkrec.h"
 
 EXTERN WORD rand();			/* 0x15972 -- 0..n-1 */
@@ -104,20 +105,6 @@ EXTERN VOID clrdest();			/* 0x1bac6 -- make the destination the square */
 EXTERN VOID simsfx();			/* 0x1bb06 -- a noise, if the tank is on screen */
 EXTERN VOID fldset();			/* 0x208b6 -- write one battlefield square */
 EXTERN VOID tnkmov();			/* 0x2124a -- move the tank and repaint */
-
-/* The 48-byte simulation status record at 0x392aa, as batlset.c has it. */
-struct sstat {
-	WORD	ss_turn;		/* 0x392aa, simexec.c's stalltm */
-	WORD	ss_free;		/* 0x392ac */
-	WORD	ss_team[2];		/* 0x392ae, the two sides' strength */
-	WORD	ss_live;		/* 0x392b2 */
-	WORD	ss_st1;			/* 0x392b4 */
-	WORD	ss_st2;			/* 0x392b6 */
-	BYTE	ss_stop;		/* 0x392b8 */
-	BYTE	ss_tick;		/* 0x392b9 */
-	BYTE	ss_row[16];		/* 0x392ba */
-	BYTE	ss_col[16];		/* 0x392ca */
-};
 
 EXTERN struct tnkrec *curtnk;		/* 0x36eea -- the tank now running */
 EXTERN WORD simcur;			/* 0x36f02 -- its number */

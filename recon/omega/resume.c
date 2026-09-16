@@ -83,12 +83,7 @@
  */
 #include "portab.h"
 #include "string.h"
-
-typedef struct {
-	BYTE	ur_clr;			/* the clearance level, 1..10 */
-	BYTE	ur_name[9];		/* the employee name, "Fred" */
-	BYTE	ur_pass[10];		/* the password */
-} USRREC;			/* the 20 bytes on the user ID disk */
+#include "user.h"
 
 EXTERN BOOLEAN selopen();		/* 0x15428 -- the Open file selector */
 EXTERN BOOLEAN fileact();		/* 0x2caec -- open, run, close, report */

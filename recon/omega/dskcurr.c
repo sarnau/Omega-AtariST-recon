@@ -32,20 +32,10 @@
  * the pea 2(a0) off the parameter at 0x24930.
  */
 #include "portab.h"
+#include "disk.h"
 
 EXTERN VOID fs_current_path();			/* 0x2eb6c */
 EXTERN VOID dksplit();			/* 0x2483e */
-
-/*
- * The dialog's disk block, as in DSKDRV.C: a word count, a 79-byte path and
- * ten 13-byte entries, 212 bytes in all because that is what the copy at
- * 0x14bb8 moves.
- */
-typedef struct {
-	WORD	dk_nitem;			/* entries below; the init sets it to 1 */
-	BYTE	dk_path[79];			/* "A:\" and whatever is under it */
-	BYTE	dk_item[10][13];		/* 8.3 names, twelve characters cut */
-} DSK;
 
 VOID dskcurr(dk)
 DSK *dk;

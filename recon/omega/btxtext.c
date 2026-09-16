@@ -22,13 +22,7 @@
  */
 #include "portab.h"
 #include "string.h"
-
-typedef struct {
-	LONG th_magic;
-	LONG th_reserved;
-	WORD th_flags;
-	WORD th_count;
-} TEXTHDR;
+#include "text.h"
 
 EXTERN BYTE *group_get_ptr();		/* 0x0458e -- btxres.c's name */
 EXTERN VOID Error();			/* 0x15be4 -- fatal alert */
