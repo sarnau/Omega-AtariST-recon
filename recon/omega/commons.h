@@ -70,12 +70,10 @@ EXTERN WORD batltot;			/* 0x39140 -- battles in the run */
 EXTERN BYTE curcol;			/* 0x39142 -- viewport centre column */
 EXTERN WORD cliptop;			/* 0x39144 */
 EXTERN BYTE *nsyndat;			/* 0x39146 -- the NEW_SYN.DAT image */
-EXTERN WORD varofs[];			/* 0x3914a -- one offset per variable */
-EXTERN WORD varend[];			/* 0x3914c */
+EXTERN WORD varofs[];			/* 0x3914a -- one offset per variable, and where the one before ends */
 EXTERN WORD planecnt;			/* 0x3922a */
 EXTERN UWORD nplanes;			/* 0x3922c -- words between plane-mates */
-EXTERN struct tnkrec *tnkptr[];		/* 0x39230 -- where the next tank's code goes */
-EXTERN struct tnkrec *tnkend[];		/* 0x39234 -- and the byte past it */
+EXTERN struct tnkrec *tnkptr[];		/* 0x39230 -- each tank's block; [t + 1] ends block t */
 EXTERN LONG scrdraw;			/* 0x39270 -- the page being drawn into */
 EXTERN BYTE numvar;			/* 0x39276 -- variables in the table */
 EXTERN WORD optword;			/* 0x39278 -- the simulation option bits */

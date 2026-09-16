@@ -713,12 +713,12 @@ GRP12 = $(BUILD)/drwchar.o $(BUILD)/scrlrec.o
 # branches each and wait on that.
 #
 # 0x36f2a, 0x390b2, 0x39230 and 0x39234 were named four different ways by the
-# four agents that met them.  They are tnkfnd, mempool, tnkptr and tnkend --
-# rdbatl's set, because rdbatl found the write twin at 0x67b4 and could derive
-# the layout rather than infer it.  tnkend matters: rdtnk first reached it as
-# tnkptr + 1, a relocation against _tnkptr with a +4 addend, where rdbatl
-# emits a separate _tnkend.  One address, two symbols, both modules linking
-# cleanly and each walking its own storage.
+# four agents that met them.  They are tnkfnd, mempool and tnkptr -- rdbatl's
+# set, because rdbatl found the write twin at 0x67b4 and could derive the
+# layout rather than infer it.  0x39234 is tnkptr[1]: the block ends are
+# written (&tnkptr[1])[t], and -9 folds the +4 into the lea as the image has
+# it (tnkptr[t + 1] would add the 1 to the index instead).  varofs and
+# (&varofs[1])[v] in varshow.c are the same shape.
 # Round N -- 0x1d92e..0x1e4b2, the main office screen and the tank loaders.
 # Nine functions in six modules, and the region is covered end to end.  Two of
 # the six are merges the agents predicted from the data rather than the text:
@@ -1843,7 +1843,7 @@ $(BUILD)/statdrw.o: CG := $(S) -p -v -i -b -k -y -z -h -C -B -E -F -G -H -S -O -
 # Three new flags: -@asgltoi, -@memvadd (a codegen wrong-code fix, gated) and
 # -@bopidxl.
 $(BUILD)/rstbatl.o: CP := -c -S
-$(BUILD)/rstbatl.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -K -U -@idx2d -@usizeof -@idxfree -@memval -@bopindl -@submem -@asgltoi -@memvadd -@bopidxl -W -Q
+$(BUILD)/rstbatl.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -K -U -@idx2d -@usizeof -@idxfree -@memval -@bopindl -@submem -@asgltoi -@memvadd -@bopidxl -W -Q -9
 
 # ptokstr.c 0x6a68: the AI parser's operand helpers.  Concatenates byte-identically
 # with plabref.c, literals in order: most likely one file with it.  Four new
@@ -1939,7 +1939,7 @@ $(BUILD)/shwcode.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 # -L: varshow's switch table follows its strings in the image.
 $(BUILD)/varshow.o: CP := -T -L -c
 $(BUILD)/varshow.o: ASFLAGS := -j -k -q -r $(AS_M) -g -D
-$(BUILD)/varshow.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@idxreg -@idxstore -K -P -@leaidx -Q -@right -@relext -@idxfree -@submem -@vextcc -@relzasg -@asgext -@lmulidx -@ptrbase
+$(BUILD)/varshow.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@idxreg -@idxstore -K -P -@leaidx -Q -@right -@relext -@idxfree -@submem -@vextcc -@relzasg -@asgext -@lmulidx -@ptrbase -9
 
 # numedit.c 0xb974 and varproc.c 0xbb34: typing a number into a field, and the
 # simulator's register page.  A flag conflict (-W) proves a file boundary at
@@ -2280,7 +2280,7 @@ $(BUILD)/posset.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 # forced onto all 300 objects: 0 change.
 $(BUILD)/operand.o: CP := -Z -G
 $(BUILD)/operand.o: ASFLAGS := -j -k -q -r $(AS_M) -g -c
-$(BUILD)/operand.o: CG := $(S) -p -v -i -b -k -y -z -h -C -B -E -F -G -H -S -O -R -I -@memarra -@idxreg -@relnr -U -@asgadd -@relltoi
+$(BUILD)/operand.o: CG := $(S) -p -v -i -b -k -y -z -h -C -B -E -F -G -H -S -O -R -I -@memarra -@idxreg -@relnr -U -@asgadd -@relltoi -9
 
 # The simulator's costs and damage.  usefuel takes three off the tank's
 # interpreter clock and, when it runs out, refills it from the CPU part (doubled
@@ -2805,7 +2805,7 @@ $(BUILD)/rdsym.o:   CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R 
 # that register against an immediate is cmp 27 times and cmpi not once.
 # -@leaidx and -@memarr are extended here to the store side and to a
 # member-array lea as a store source; both are guarded on ISARRBASE.
-$(BUILD)/ldtnk.o:   CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -K -Y -@peaptr -P -@ymdefer -@leaidx -V -@memarr -@relmask
+$(BUILD)/ldtnk.o:   CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -K -Y -@peaptr -P -@ymdefer -@leaidx -V -@memarr -@relmask -9
 
 $(GRP20): S := -s
 $(GRP20): OPTR := -r
@@ -2843,7 +2843,7 @@ $(BUILD)/crdok.o:   CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R 
 # -S types 272 and 170 as sizeof, hence cmp.w beside -K's cmpi.w for the
 # plain literals -- the write twin at 0x67b4 splits them the same way.
 $(BUILD)/rdbatl.o:  CP := -c -S
-$(BUILD)/rdbatl.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -K -P -U -@idx2d -@usizeof -@idxfree -@memval -@bopindl
+$(BUILD)/rdbatl.o:  CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -K -P -U -@idx2d -@usizeof -@idxfree -@memval -@bopindl -9
 
 # resume is the first module to answer the forward-branch-width question: it is
 # assembled WITHOUT -r.  -r iterates the shortening pass to a fixed point, and

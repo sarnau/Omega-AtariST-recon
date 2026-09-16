@@ -18,9 +18,9 @@
  * WHAT IT DOES.  Each tank's working image lives in a variable-length block
  * inside the bump-allocated arena whose base is the LONG at 0x390b2; the
  * LONG array at 0x39230 holds the start of every block, so entry i+1 is
- * also the end of block i, which is why tnkend below is declared as a
- * second array at 0x39234 rather than written tnkptr[t + 1]: the image has
- * `lea 0x39234' and rdbatl names the same symbol.  The block is
+ * also the end of block i.  It is written (&tnkptr[1])[t], not
+ * tnkptr[t + 1]: the image has `lea 0x39234', the +4 folded into the index
+ * base (c168 -9), where tnkptr[t + 1] would add the 1 to the index.  The block is
  * a 168-byte header followed by the tank's AI program.
  *
  * A .TNK/.TN file is a 128-byte header plus that program.  The total file
@@ -114,7 +114,7 @@ WORD fh;
 	if (Fread(fh, hdr, 2) != 2)
 		return (FALSE);
 	len = (hdr[0] & 255) + ((hdr[1] & 255) << 8) - 128;
-	if (tnkend[tnkfnd] != (struct tnkrec *)(tk + 170L - 2L + len + 1L & -2L)) {
+	if ((&tnkptr[1])[tnkfnd] != (struct tnkrec *)(tk + 170L - 2L + len + 1L & -2L)) {
 		msgwait("The tank has changed", "since the file",
 			"was saved.", "Any stroke to cancel.");
 		return (FALSE);

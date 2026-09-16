@@ -31,7 +31,7 @@
  *   - checks the format byte hdr[19] and complains "Wrong version of" "tank
  *     file. On file" <tank name> if it is not 1;
  *   - writes the end of the block, tk + 170 - 2 + len rounded up to even,
- *     into tnkend[tnkfnd] -- the same rounding rdtnk checks against at
+ *     into (&tnkptr[1])[tnkfnd] -- the same rounding rdtnk checks against at
  *     0x1e53a, and written as the two statements rdbatl.c already has at its
  *     lines 56-57 rather than one expression, because the image computes the
  *     sum, stores it, reads it back, rounds it and stores it again;
@@ -50,8 +50,8 @@
  * source.  0x330dc/0x330ee/0x33102 are the version complaint and
  * 0x33150/0x33160 the checksum one.
  *
- * NOTHING IS COINED HERE.  ldtnk is simstrt.c's; tnkfnd, mempool, tnkptr and
- * tnkend are rdbatl.c's and rdtnk.c's; tanknam is deltank.c's; msgwait,
+ * NOTHING IS COINED HERE.  ldtnk is simstrt.c's; tnkfnd, mempool and tnkptr
+ * are rdbatl.c's and rdtnk.c's; tanknam is deltank.c's; msgwait,
  * Fread and memmove_src2dest come from rdtnk.c, rdbatl.c and ctrline.c.  The
  * struct is tnkrec.h's -- this module only needs tr_part,
  * tr_spcl, tr_reg and tr_mem, and the offsets 9, 14, 70 and 168 the image
@@ -64,7 +64,7 @@
  * one address, 0x1e1fc.  Stronger: resolving all 33 relocations out of the
  * object's own symbol table (_msgwait 0x23b68, _Fread 0x2f7c6, _memmove
  * 0x30894, _tnkfnd 0x36f2a, _tanknam 0x38f94, _mempool 0x390b2, _tnkptr
- * 0x39230, _tnkend 0x39234) and the eleven data-segment literals (base
+ * 0x39230, and +4 for the block ends at 0x39234) and the eleven data-segment literals (base
  * 0x330a4) and patching them in makes all 694 bytes equal to the image with
  * nothing masked at all.
  *
@@ -72,6 +72,8 @@
  * -@memarr and one new one; dropping any of the nine leaves 1, 201, 233, 6,
  * 7, 113, 216, 110 and 1 mismatched words respectively.  c068 takes -s.
  *   -K         cmpi.w #128,d0 on the Fread result at 0x1e26e.
+ *   -9         (&tnkptr[1])[tnkfnd] is lea _tnkptr+4, the constant folded
+ *              into the index base.
  *   -Y         move.b straight into and.w #255 with no ext.w between, at the
  *              five "& 255" sites.
  *   -@ymdefer  0x1e2bc: hdr[16] is loaded, the whole right operand compiled,
@@ -147,8 +149,8 @@ WORD fh;
 			tanknam[tnkfnd], "Any stroke to cancel.");
 		return (FALSE);
 	}
-	tnkend[tnkfnd] = (struct tnkrec *) ((BYTE *) tk + 170L - 2L + len);
-	tnkend[tnkfnd] = (struct tnkrec *) (((LONG) tnkend[tnkfnd] + 1) & -2);
+	(&tnkptr[1])[tnkfnd] = (struct tnkrec *) ((BYTE *) tk + 170L - 2L + len);
+	(&tnkptr[1])[tnkfnd] = (struct tnkrec *) (((LONG) (&tnkptr[1])[tnkfnd] + 1) & -2);
 	if ((BYTE *) tk + 170L - 2L + len > mempool + 15360L + 16L) {
 		msgwait("Out of memory", "for loading tanks.", 0L,
 			"Any stroke to cancel.");

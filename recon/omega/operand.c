@@ -32,7 +32,7 @@
  * opset.  Clamp to 0..100 and store into tr_reg[66 + (reg & 31)].
  *
  * oplab.  High byte then low byte, each masked to 255.  The low 14 bits are
- * checked against the size of the tank's program -- tnkend[simcur] less
+ * checked against the size of the tank's program -- (&tnkptr[1])[simcur] less
  * tr_mem -- and a label past the end is reported through Error() with the
  * program size, the tank number (1-based) and simpc's offset.  The label
  * comes back unmasked, so branch.c still sees bit 15.
@@ -45,17 +45,18 @@
  *   `66 + v', constant first: move #66,d0 / add -2(a6),d0.
  *   The pointer differences are cast (WORD): simexec.c's own spelling of
  *   `simpc - curtnk->tr_mem' in its Error() call, and the push is a word.
- *   tnkend is ldtnk.c's struct tnkrec *[], so the end is cast (BYTE *).
+ *   (&tnkptr[1])[simcur], the block's end, is a struct tnkrec *, so it is
+ *   cast (BYTE *).  -9 folds the +4 into the lea, as the image has it.
  *
  * FLAGS.  c068 -s -Z; c168 -p -v -i -b -k -y -z -h -C -B -E -F -G -H -S -O
- * -R -I -@memarra -@idxreg -@relnr -U -@asgadd -@relltoi (the region's base
+ * -R -I -@memarra -@idxreg -@relnr -U -@asgadd -@relltoi -9 (the region's base
  * minus -q); as68 -j -k -q -r -m -g -c; optimize -r -x -a.
  *   c068 -Z   oprel's switch opens cmp #0,d0, not tst.
  *   as68 -c   oprel's case bodies keep word branches across the case labels.
  *   -q OFF    opset evaluates `66 + (reg & 31)' left first (move #66,d1
  *             before move 8(a6),d2); -q reverses them.
  *   -@memarra tr_reg[k] through curtnk: lea 70(a0),a0 / 0(a0,d0.w).
- *   -@idxreg  tnkend[simcur]: move.l 0(a0,d1.w),d1 rather than ext.l/add.l.
+ *   -@idxreg  (&tnkptr[1])[simcur]: move.l 0(a0,d1.w),d1 rather than ext.l/add.l.
  *   -@relnr   oplab's compare computes the long right side into d1 first.
  *   -U        opset's destination address is added up in a data register.
  * TWO NEW FLAGS, both off by default, both measured inert on all 300
@@ -213,9 +214,9 @@ WORD oplab()
 
 	lab = (*simpc++ & 255) << 8;
 	lab += *simpc++ & 255;
-	if ((lab & 0x3fff) >= (WORD)((BYTE *)tnkend[simcur] - curtnk->tr_mem))
+	if ((lab & 0x3fff) >= (WORD)((BYTE *)(&tnkptr[1])[simcur] - curtnk->tr_mem))
 		Error("Lab 0x%x/0x%x tnk %d off 0x%x", lab,
-			(WORD)((BYTE *)tnkend[simcur] - curtnk->tr_mem), simcur + 1,
+			(WORD)((BYTE *)(&tnkptr[1])[simcur] - curtnk->tr_mem), simcur + 1,
 			(WORD)(simpc - curtnk->tr_mem));
 	return lab;
 }

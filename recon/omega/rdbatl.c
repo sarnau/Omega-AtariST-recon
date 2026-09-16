@@ -28,8 +28,8 @@ WORD fh;
 	while (t < numtank) {
 		if (Fread(fh, &size, 2) != 2)
 			return (FALSE);
-		tnkend[t] = (struct tnkrec *) ((BYTE *) tnkptr[t] + size);
-		tnkend[t] = (struct tnkrec *) (((LONG) tnkend[t] + 1) & -2);
+		(&tnkptr[1])[t] = (struct tnkrec *) ((BYTE *) tnkptr[t] + size);
+		(&tnkptr[1])[t] = (struct tnkrec *) (((LONG) (&tnkptr[1])[t] + 1) & -2);
 		if (Fread(fh, tnkptr[t], sizeof(struct tnkrec))
 			!= sizeof(struct tnkrec))
 			return (FALSE);

@@ -27,13 +27,13 @@
  *
  * FLAGS: c068 -s -T -L -c; c168 -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H
  * -S -O -R -I -@idxreg -@idxstore -K -P -@leaidx -Q -@right -@relext
- * -@idxfree -@submem -@vextcc -@relzasg -@asgext -@lmulidx -@ptrbase;
+ * -@idxfree -@submem -@vextcc -@relzasg -@asgext -@lmulidx -@ptrbase -9;
  * as68 -j -k -q -r -m -g -D; optimize -r -x -a.  Every non-base flag is
  * load-bearing (drop-one).  -@submem -@vextcc -@relzasg -@lmulidx are NEW
  * (see the report).  numedit.c above cannot take -@right or -@asgext: a flag
  * conflict at 0xb974.
  * COINED: varshow, pcvar (0xade6), lastval (0x38f04), lblreg1 (0x31c8e),
- * lblreg2 (0x31ca2), varend (0x3914c).  varrange, varlist and varpage are
+ * lblreg2 (0x31ca2).  varrange, varlist and varpage are
  * varproc.c's.
  */
 #include "portab.h"
@@ -125,7 +125,7 @@ BYTE full;
 				} else {
 					pc = tnkptr[curtank]->tr_pc - tnkptr[curtank]->tr_mem;
 					if ((BYTE) (v = lastval[n]) == 127 || v < 0 || pc < varofs[v]
-					    || varend[v] <= pc) {
+					    || (&varofs[1])[v] <= pc) {
 						v = pcvar(pc);
 						lastval[n] = v;
 						symtab[(LONG) (v + numlbl) * 14 + 10] = 0;

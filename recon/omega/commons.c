@@ -20,8 +20,7 @@
  * -N is for: it leaves a char array its own size.  A name can only sit on
  * such an address as a symbol of its own -- a field of a record costs every
  * indexed use an adda -- so the arrays are split where the program names
- * them: tanknam is its first row and othname the other fourteen, varofs is
- * the first word of varend's table, tnkptr the first pointer of tnkend's.
+ * them: tanknam is its first row and othname the other fourteen.
  * simcpu and simstat, the second names of numtank and stalltm, and simkey
  * and simflip, the two bytes of simkeyfl, are commons.h's macros.
  *
@@ -102,13 +101,11 @@ WORD batltot;				/* 0x39140 */
 BYTE curcol;				/* 0x39142 */
 WORD cliptop;				/* 0x39144 */
 BYTE *nsyndat;				/* 0x39146 */
-WORD varofs[1];				/* 0x3914a */
-WORD varend[111];			/* 0x3914c -- varofs[1..111] */
+WORD varofs[112];			/* 0x3914a */
 WORD planecnt;				/* 0x3922a */
 UWORD nplanes;				/* 0x3922c */
 static WORD un3922e;			/* 0x3922e */
-struct tnkrec *tnkptr[1];		/* 0x39230 */
-struct tnkrec *tnkend[15];		/* 0x39234 -- tnkptr[1..15] */
+struct tnkrec *tnkptr[16];		/* 0x39230 */
 LONG scrdraw;				/* 0x39270 */
 static WORD un39274;			/* 0x39274 */
 BYTE numvar;				/* 0x39276 */

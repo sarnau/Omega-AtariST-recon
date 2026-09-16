@@ -32,7 +32,8 @@
  * -@submem, plus three new c168 flags: -@asgltoi (the ext.l after sub.l
  * a0,d0 in the two offset conversions), -@memvadd (tnkptr[t]->tr_seg[i]
  * as a subtract's left operand, otherwise wrong code as68 rejects) and
- * -@bopidxl (sub.l 0(a0,d1.w),d0 for tnkend[t] - tnkptr[t]).
+ * -@bopidxl (sub.l 0(a0,d1.w),d0 for (&tnkptr[1])[t] - tnkptr[t]), and -9,
+ * which folds that +4 into the lea.
  */
 #include "portab.h"
 #include "batlset.h"
@@ -103,7 +104,7 @@ WORD fh;
 		return (FALSE);
 	t = 0;
 	while (t < numtank) {
-		size = (LONG) tnkend[t] - (LONG) tnkptr[t];
+		size = (LONG) (&tnkptr[1])[t] - (LONG) tnkptr[t];
 		if (Fwrite(fh, &size, 2) != 2)
 			return (FALSE);
 		tnkptr[t]->tr_pc = (WORD) ((BYTE *) tnkptr[t]->tr_pc - tnkptr[t]->tr_mem);

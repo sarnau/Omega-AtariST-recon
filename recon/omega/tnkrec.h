@@ -2,7 +2,7 @@
  * TNKREC.H - a cybertank's record in the battle's work buffer.
  *
  * rdbatl.c and ldtnk.c lay one of these out per tank in the 15376-byte
- * mempool; tnkptr[t] (0x39230) points at tank t's and tnkend[t] (0x39234)
+ * mempool; tnkptr[t] (0x39230) points at tank t's and tnkptr[t + 1]
  * past the program that follows it.  The record is 170 bytes -- rdbatl.c
  * and rstbatl.c read and write it whole with sizeof -- and the tank's
  * program is loaded straight behind it, so tr_mem, its last member, is the
