@@ -41,6 +41,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "coords.h"
 #include "drwfld.h"
 #include "fldrc.h"
 #include "fldrdw.h"
@@ -79,15 +80,15 @@ BYTE	panel;
 	WORD	r0;
 	WORD	r1;
 
-	y = 8029;
-	x = 8024;
+	y = AT(29);
+	x = AT(24);
 	c0 = 0;
 	c1 = 4;
 	r0 = 0;
 	r1 = 4;
 	if (panel) {
-		y = 8052;
-		x = 8104;
+		y = AT(52);
+		x = AT(104);
 	} else {
 		c0 = max(3 - curcol, 0);
 		c1 = min(64 - curcol, 4);
@@ -151,8 +152,8 @@ VOID telabls()
 	WORD	i;
 	WORD	y;
 
-	for (i = 0, y = 8012; i < 5; i++, y += 7)
-		prntat(y, 8104, 16, teinfnm[i]);
+	for (i = 0, y = AT(12); i < 5; i++, y += 7)
+		prntat(y, AT(104), 16, teinfnm[i]);
 	return;
 }
 
@@ -163,8 +164,8 @@ VOID tecell()
 
 	temapch = fldmap[currow][curcol] & 0x7f;
 	teblk1 = teblkno + 1;
-	for (i = 0, y = 8012; i < 5; i++, y += 7)
-		prntat(y, 8136, 16, "%03d", *teinfvl[i]);
+	for (i = 0, y = AT(12); i < 5; i++, y += 7)
+		prntat(y, AT(136), 16, "%03d", *teinfvl[i]);
 }
 
 VOID temapsc(dir, count, draw, show)

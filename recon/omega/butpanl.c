@@ -39,6 +39,7 @@
 #include "butsub.h"
 #include "buttons.h"
 #include "commons.h"
+#include "coords.h"
 #include "dialog.h"
 #include "dlgpoll.h"
 #include "dupmode.h"
@@ -68,7 +69,7 @@ BYTE flip;
 		setshow(0);
 		scrcopy();
 	}
-	Tdraw(8000, 8000, 1, 4);
+	Tdraw(AT(0), AT(0), 1, 4);
 	butrows = butsub() ? 6 : 0;
 	if (syntype == 0 || synarg == 0 || syntype == BT_TEMPLATE || syntype == BT_VARLIST)
 		pnlnrow = pnlncol = 0;
@@ -79,8 +80,8 @@ BYTE flip;
 		vgap = (22 - butrows - pnlnrow * 4) / (pnlnrow + (pnlnrow > 2 ? -1 : 1));
 		hgap = (136 - pnlncol * pnlbw) / (pnlncol +
 			(pnlbw * pnlncol > 120 || pnlncol == 3 && pnlnrow == 4 ? -1 : 0));
-		pnly = 9973 + butrows + (pnlnrow <= 2 ? vgap : 0);
-		pnlx = 8012 + (pnlncol == 3 && pnlnrow == 4 || pnlbw * pnlncol > 120 ?
+		pnly = AT_FAR(-27) + butrows + (pnlnrow <= 2 ? vgap : 0);
+		pnlx = AT(12) + (pnlncol == 3 && pnlnrow == 4 || pnlbw * pnlncol > 120 ?
 			0 : hgap / 2);
 		if (hgap <= 4 && pnlncol == 2)
 			hgap = hgap * pnlncol / (pnlncol - 1);

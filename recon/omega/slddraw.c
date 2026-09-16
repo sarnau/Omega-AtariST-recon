@@ -31,6 +31,7 @@
  * into the add, and -K for the three cmpi against the mode enquiries.
  */
 #include "portab.h"
+#include "coords.h"
 #include "keyget.h"
 #include "scalrel.h"
 #include "scrsize.h"
@@ -81,7 +82,7 @@ WORD to;						/* where it belongs */
 				y &= -2;
 			scalexy(sb->sl_y + sb->sl_len, 0, &y1, &x1);
 			if (y >= y1)
-				scalrel(y, x, 3999, 0, &y, &x);
+				scalrel(y, x, HALVES(-1), 0, &y, &x);
 			Tdraw(y, x, 0, 38);
 		}
 	}

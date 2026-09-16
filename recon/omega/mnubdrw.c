@@ -43,6 +43,7 @@
  * short in both and the loop's backward blt is at -136, past short range.
  */
 #include "portab.h"
+#include "coords.h"
 #include "menu.h"
 #include "mnubdrw.h"
 #include "mnuline.h"
@@ -55,7 +56,7 @@ VOID mnubdrw()
 
 	for (i = 0; i < mnustat.cnt; i++) {
 		mn = mnubtab[i].mb_menu;
-		mnuline(8000, mnubtab[i].mb_x, mnubtab[i].mb_wide >> 2,
+		mnuline(AT(0), mnubtab[i].mb_x, mnubtab[i].mb_wide >> 2,
 			mn->mn_text, 0, mn->mn_flags & MN_DISABLED, mn->mn_img,
 			mn->mn_flags | MN_CENTRED);
 	}

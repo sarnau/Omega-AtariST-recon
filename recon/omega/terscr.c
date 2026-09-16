@@ -31,6 +31,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "coords.h"
 #include "curpane.h"
 #include "dialog.h"
 #include "dlglist.h"
@@ -144,12 +145,12 @@ WORD n;
 	nxtscr = 0;
 	do {
 		setshow(0);
-		Tdraw(8000, 8000, 0, 41);
-		Tdraw(8000, 8000, 1, 0);
-		Tdraw(8000, 8000, 2, temode == 0 ? 0 : 1);
-		for (i = 0, x = 8011; i < 5; i++, x += 7) {
-			pnltitl(x, 8100, 32, 0L);
-			Tdraw(x + 1, 8136, 0, 46);
+		Tdraw(AT(0), AT(0), 0, 41);
+		Tdraw(AT(0), AT(0), 1, 0);
+		Tdraw(AT(0), AT(0), 2, temode == 0 ? 0 : 1);
+		for (i = 0, x = AT(11); i < 5; i++, x += 7) {
+			pnltitl(x, AT(100), 32, 0L);
+			Tdraw(x + 1, AT(136), 0, 46);
 		}
 		mnubar(4, 0, 10, 11, 12);
 		tereset();
@@ -160,19 +161,20 @@ WORD n;
 		dlgnew();
 		dlgadd(DI_PROC, dlgnul, DS_EXIT,
 		       DI_PROC, tnkinfo,
-		       DI_PROC, tmlist, DA_POS, 8090, 8014, DA_H, TE_MAPXLEN,
-		       DA_W, TE_NMAPPOS, DA_VAR, &mapx, DA_CALL, ctlbump,
-		       DS_ALT,
-		       DI_PROC, tmlist, DA_POS, 8018, 8084, DA_H, TE_MAPYLEN,
-		       DA_W, TE_NMAPPOS, DA_VAR, &mapy, DA_CALL, ctlbump,
-		       DA_END);
-		dlgadd(DI_PROC, tmlist, DA_POS, 8055, 8148, DA_H, TE_PALLEN,
+		       DI_PROC, tmlist, DA_POS, AT(90), AT(14),
+		       DA_H, TE_MAPXLEN, DA_W, TE_NMAPPOS, DA_VAR, &mapx,
+		       DA_CALL, ctlbump, DS_ALT,
+		       DI_PROC, tmlist, DA_POS, AT(18), AT(84),
+		       DA_H, TE_MAPYLEN, DA_W, TE_NMAPPOS, DA_VAR, &mapy,
+		       DA_CALL, ctlbump, DA_END);
+		dlgadd(DI_PROC, tmlist, DA_POS, AT(55), AT(148),
+		       DA_H, TE_PALLEN,
 		       DA_W, temode == 0 ? TE_NTILEROW : TE_NBLOCK,
 		       DA_VAR, temode == 0 ? &tefsel : &tebsel,
 		       DA_CALL, ctlbump,
-		       DI_AREA, 8013, 8008, 72, 72, DA_CALL, teclik,
+		       DI_AREA, AT(13), AT(8), 72, 72, DA_CALL, teclik,
 		       DA_KEY, ' ',
-		       DI_AREA, 8050, 8100, TE_PALTILESW, TE_PALTILESW,
+		       DI_AREA, AT(50), AT(100), TE_PALTILESW, TE_PALTILESW,
 		       DA_CALL, teclik, DA_END);
 		drwfld(teshblk, 0);
 		telabls();

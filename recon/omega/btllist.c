@@ -25,6 +25,7 @@
 #include "btllist.h"
 #include "btlscr.h"
 #include "commons.h"
+#include "coords.h"
 #include "ctrtext.h"
 #include "dialog.h"
 #include "dlgpoll.h"
@@ -52,11 +53,11 @@ VOID drwlist()
 {
 	WORD	i;
 
-	fillrec(8069, 8086, 8094, 8150, 1);
+	fillrec(AT(69), AT(86), AT(94), AT(150), 1);
 	for (i = lsttop; i < min(lsttop + 5, simcpu.numtank); i++)
-		ctrtext(8069 + (i - lsttop) * 5, 8086, 68, 16, simcpu.tanknam[i]);
+		ctrtext(AT(69) + (i - lsttop) * 5, AT(86), 68, 16, simcpu.tanknam[i]);
 	if (curtank >= lsttop && curtank < lsttop + 5)
-		hilite(8069 + (curtank - lsttop) * 5, 8090, 56);
+		hilite(AT(69) + (curtank - lsttop) * 5, AT(90), 56);
 }
 
 VOID picktank(t)
@@ -79,20 +80,20 @@ WORD c;
 	WORD	oldtop;
 
 	do {
-		unscale(8000, 8000, r, c, &row, &col);
-		row += 8000;
+		unscale(AT(0), AT(0), r, c, &row, &col);
+		row += AT(0);
 		oldtop = lsttop;
-		if (row < 8069) {
+		if (row < AT(69)) {
 			lstscrl(12, -1);
-			row = 8070;
-		} else if (row > 8094) {
+			row = AT(70);
+		} else if (row > AT(94)) {
 			lstscrl(12, 1);
-			row = 8093;
+			row = AT(93);
 		}
 		top = lsttop;
 		lsttop = oldtop;
 		DLItem(BS_SCROLL, DA_VALUE, top);
-		t = lsttop + (row - 8069 - 1) / 5;
+		t = lsttop + (row - AT(69) - 1) / 5;
 		if (t != curtank && t < simcpu.numtank)
 			picktank(t);
 	} while (!mouclik(&r, &c));

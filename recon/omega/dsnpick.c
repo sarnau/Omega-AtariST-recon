@@ -38,6 +38,7 @@
 #include "portab.h"
 #include "chasscr.h"
 #include "commons.h"
+#include "coords.h"
 #include "design.h"
 #include "dialog.h"
 #include "dlgpoll.h"
@@ -90,5 +91,5 @@ WORD row;
 BYTE over;
 {
 	DLItem(CH_ROW + row, over ? DS_DISABLED : DC_DISABLED);
-	prntat(8031 + 4 * row, 8064, over ? 25 : 16, "%4d", parts[sel].pt_cost[row]);
+	prntat(AT(31) + 4 * row, AT(64), over ? 25 : 16, "%4d", parts[sel].pt_cost[row]);
 }

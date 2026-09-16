@@ -31,6 +31,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "coords.h"
 #include "curpane.h"
 #include "dialog.h"
 #include "dlglist.h"
@@ -61,38 +62,39 @@ WORD n;
 	dupnams = fldmap;
 	do {
 		setshow(0);
-		Tdraw(8000, 8000, 0, 41);
-		Tdraw(8000, 8000, 1, 0);
-		Tdraw(8012, 8012, 0, 47);
-		pnltitl(8012, 12012, 56, "Categories");
-		pnltitl(9966, 8012, 60, "Information");
+		Tdraw(AT(0), AT(0), 0, 41);
+		Tdraw(AT(0), AT(0), 1, 0);
+		Tdraw(AT(12), AT(12), 0, 47);
+		pnltitl(AT(12), AT_MID(12), 56, "Categories");
+		pnltitl(AT_FAR(-34), AT(12), 60, "Information");
 		mnubar(2, 0, 14);
 		dlgnew();
 		dlgadd(DI_PROC, dlgnul, DS_EXIT,
 		       DI_PROC, tnkinfo,
 		       DI_KEY, duplist, DA_END);
-		tnkpane(8022, 8008, 9964, 12016, 8036, 11996, 8031, 8016, 6,
-		    DU_PANE);
-		dlgadd(DI_BUTTON, 9973, 12012, "Select", DS_ALT,
+		tnkpane(AT(22), AT(8), AT_FAR(-36), AT_MID(16),
+		    AT(36), AT_MID(-4), AT(31), AT(16), 6, DU_PANE);
+		dlgadd(DI_BUTTON, AT_FAR(-27), AT_MID(12), "Select", DS_ALT,
 		       DA_COLOR, INK_LABEL, DA_CALL, dupsel,
-		       DI_BUTTON, 9981, 12012, "Destination", DS_ALT,
-		       DA_COLOR, INK_LABEL, DA_CALL, dupgo,
-		       DI_BUTTON, 9989, 12012, "Clear", DS_ALT,
+		       DI_BUTTON, AT_FAR(-19), AT_MID(12), "Destination",
+		       DS_ALT, DA_COLOR, INK_LABEL, DA_CALL, dupgo,
+		       DI_BUTTON, AT_FAR(-11), AT_MID(12), "Clear", DS_ALT,
 		       DA_COLOR, INK_LABEL, DA_CALL, dupclr,
-		       DI_BUTTON, 8021, 12012, "Tank Designs", DA_KEY, 'd',
-		       DS_ALT, DA_COLOR, INK_LABEL, DA_CHOSEN, INK_CHOSEN,
-		       DS_DISABLED, DA_CALL, catbtn, DA_END);
-		dlgadd(DI_BUTTON, 8029, 12012, "Battlefields", DA_KEY, 'b',
-		       DS_ALT, DA_COLOR, INK_LABEL, DA_CHOSEN, INK_CHOSEN,
-		       DA_CALL, catbtn,
-		       DI_BUTTON, 8037, 12012, "Capsules", DA_KEY, 'c', DS_ALT,
-		       DA_COLOR, INK_LABEL, DA_CHOSEN, INK_CHOSEN,
-		       DA_CALL, catbtn,
-		       DI_BUTTON, 8045, 12012, "Sim. Designs", DA_KEY, 's',
+		       DI_BUTTON, AT(21), AT_MID(12), "Tank Designs",
+		       DA_KEY, 'd', DS_ALT, DA_COLOR, INK_LABEL,
+		       DA_CHOSEN, INK_CHOSEN, DS_DISABLED, DA_CALL, catbtn,
+		       DA_END);
+		dlgadd(DI_BUTTON, AT(29), AT_MID(12), "Battlefields",
+		       DA_KEY, 'b', DS_ALT, DA_COLOR, INK_LABEL,
+		       DA_CHOSEN, INK_CHOSEN, DA_CALL, catbtn,
+		       DI_BUTTON, AT(37), AT_MID(12), "Capsules", DA_KEY, 'c',
 		       DS_ALT, DA_COLOR, INK_LABEL, DA_CHOSEN, INK_CHOSEN,
 		       DA_CALL, catbtn,
-		       DI_BUTTON, 8053, 12012, "Tanks", DA_KEY, 't', DS_ALT,
-		       DA_COLOR, INK_LABEL, DA_CHOSEN, INK_CHOSEN,
+		       DI_BUTTON, AT(45), AT_MID(12), "Sim. Designs",
+		       DA_KEY, 's', DS_ALT, DA_COLOR, INK_LABEL,
+		       DA_CHOSEN, INK_CHOSEN, DA_CALL, catbtn,
+		       DI_BUTTON, AT(53), AT_MID(12), "Tanks", DA_KEY, 't',
+		       DS_ALT, DA_COLOR, INK_LABEL, DA_CHOSEN, INK_CHOSEN,
 		       DA_CALL, catbtn, DA_END);
 		dupmark = 0;
 		dupmode(0);
@@ -117,7 +119,7 @@ WORD x;
 
 VOID ttldraw()
 {
-	pnltitl(9973, align4(12000 - (strlen(titlbuf) * 4 + 8) / 2),
+	pnltitl(AT_FAR(-27), align4(AT_MID(0) - (strlen(titlbuf) * 4 + 8) / 2),
 		strlen(titlbuf) * 4 + 8, titlbuf);
 }
 
@@ -126,8 +128,8 @@ WORD x, y;
 {
 	WORD row, col;
 
-	unscale(9973, align4(12000 - (strlen(titlbuf) * 4 + 8) / 2), x, y,
-		&row, &col);
+	unscale(AT_FAR(-27), align4(AT_MID(0) - (strlen(titlbuf) * 4 + 8) / 2),
+		x, y, &row, &col);
 	if (row >= 0 && row < butrows && col >= 0 && col < strlen(titlbuf) * 4 + 8)
 		return ((BYTE) -1);
 	else
@@ -138,9 +140,9 @@ VOID ttlmark()
 {
 	WORD row, col;
 
-	scalexy(9973, align4(12000 - (strlen(titlbuf) * 4 + 8) / 2), &row, &col);
+	scalexy(AT_FAR(-27), align4(AT_MID(0) - (strlen(titlbuf) * 4 + 8) / 2), &row, &col);
 	row++;
 	if (scrhigh() >= 300)
 		row++;
-	fillrec(row, col, 9978, align4(12000 + (strlen(titlbuf) * 4 + 8) / 2), 129);
+	fillrec(row, col, AT_FAR(-22), align4(AT_MID(0) + (strlen(titlbuf) * 4 + 8) / 2), 129);
 }

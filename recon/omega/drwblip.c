@@ -37,6 +37,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "coords.h"
 #include "drwblip.h"
 #include "fillrec.h"
 #include "invget.h"
@@ -50,8 +51,8 @@ WORD	n;
 	WORD	x;
 	WORD	c;
 
-	y = 8021 + INVGet(n, R_TANKY);
-	x = 8012 + INVGet(n, R_TANKX);
+	y = AT(21) + INVGet(n, R_TANKY);
+	x = AT(12) + INVGet(n, R_TANKX);
 	if (INVGet(n, R_ISDEAD)) {
 		c = 2;
 		if (n == curtank && blink)

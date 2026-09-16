@@ -28,6 +28,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "coords.h"
 #include "ctrtext.h"
 #include "fillrec.h"
 #include "hilite.h"
@@ -43,32 +44,33 @@ WORD n;
 	switch (n) {
 	case SS_PRIMARY:
 		if (simcpu.tanknam[0][0] == 0)
-			ctrtext(8040, 8008, 60, 16, "<None>");
+			ctrtext(AT(40), AT(8), 60, 16, "<None>");
 		else {
-			fillrec(8040, 8016, 8044, 8068, 1);
-			prntat(8040, 8016, 16, simcpu.tanknam[0]);
+			fillrec(AT(40), AT(16), AT(44), AT(68), 1);
+			prntat(AT(40), AT(16), 16, simcpu.tanknam[0]);
 		}
 		break;
 	case SS_OTHERS:
 		if (simcpu.tanknam[1][0] == 0) {
-			fillrec(8057, 8006, 8077, 8070, 1);
-			ctrtext(8057, 8008, 60, 16, "<None>");
+			fillrec(AT(57), AT(6), AT(77), AT(70), 1);
+			ctrtext(AT(57), AT(8), 60, 16, "<None>");
 		} else {
 			for (i = 0; i < 5; i++) {
-				fillrec(8057 + i * 4, 8006, 8057 + i * 4 + 4, 8070, 1);
-				prntat(8057 + i * 4, 8016, 16, (&simcpu.tanknam[1])[i + othtop]);
+				fillrec(AT(57) + i * 4, AT(6), AT(57) + i * 4 + 4, AT(70), 1);
+				prntat(AT(57) + i * 4, AT(16), 16, (&simcpu.tanknam[1])[i + othtop]);
 			}
 			if (curlist == SS_TANKS && cursel >= othtop
 			    && cursel < othtop + 5)
-				hilite(8057 + (cursel - othtop) * 4, 8010, 52);
+				hilite(AT(57) + (cursel - othtop) * 4, AT(10),
+				    52);
 		}
 		break;
 	case SS_FIELD:
 		if (simcpu.fldname[0] == 0L)
-			ctrtext(8090, 8008, 60, 16, "<None>");
+			ctrtext(AT(90), AT(8), 60, 16, "<None>");
 		else {
-			fillrec(8090, 8008, 8094, 8068, 1);
-			prntat(8090, 8016, 16, simcpu.fldname);
+			fillrec(AT(90), AT(8), AT(94), AT(68), 1);
+			prntat(AT(90), AT(16), 16, simcpu.fldname);
 		}
 		break;
 	}

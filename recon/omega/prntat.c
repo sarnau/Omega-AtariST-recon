@@ -36,6 +36,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "coords.h"
 #include "cprot.h"
 #include "fillrec.h"
 #include "kbd.h"
@@ -70,9 +71,9 @@ WORD args;
 
 	back = scrback();
 	setshow((BYTE) -1);
-	fillrec(3998, 2000, 4000, 4000, 1);
+	fillrec(CELL_FAR(-2), CELL(0), CELL_FAR(0), CELL_FAR(0), 1);
 	txtcolr(-2);
-	txtpos(3998, 2000);
+	txtpos(CELL_FAR(-2), CELL(0));
 	txtprnt("Error: %r", fmt, &args);
 	Bell();
 	abtwait();
@@ -86,7 +87,7 @@ WORD args;
 	}
 	abtwait();
 	txtcolr(-1);
-	fillrec(3998, 2000, 4000, 4000, 0);
+	fillrec(CELL_FAR(-2), CELL(0), CELL_FAR(0), CELL_FAR(0), 0);
 	setshow(back);
 }
 

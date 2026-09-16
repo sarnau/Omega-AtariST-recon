@@ -72,6 +72,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "coords.h"
 #include "cprot.h"
 #include "fillrec.h"
 #include "prntat.h"
@@ -281,14 +282,14 @@ varlbls()
 	WORD i;
 	BYTE **lp;
 
-	fillrec(8014, 12008, 8090, 9992, 1);
+	fillrec(AT(14), AT_MID(8), AT(90), AT_FAR(-8), 1);
 	lp = lbllist[varpage];
-	for (y = 8014; *lp; lp++, y += 4)
-		prntat(y, 12008, -2, *lp, varpage == 3);
+	for (y = AT(14); *lp; lp++, y += 4)
+		prntat(y, AT_MID(8), -2, *lp, varpage == 3);
 	if (varpage >= 6) {
-		for (i = varpage == 7 ? 16 : 0; i < numlbl && y < 8090; i++, y += 4) {
+		for (i = varpage == 7 ? 16 : 0; i < numlbl && y < AT(90); i++, y += 4) {
 			symtab[(LONG) i * 14 + 13] = 0;
-			prntat(y, 12008, -2, "%s", (LONG) i * 14 + symtab);
+			prntat(y, AT_MID(8), -2, "%s", (LONG) i * 14 + symtab);
 		}
 	}
 	memset(lastval, 6, 127);

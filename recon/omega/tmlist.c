@@ -44,6 +44,7 @@ EXTERN WORD sldhit();			/* 0x277fc */
 #define SLDDRAG_WORD
 EXTERN WORD slddrag();			/* 0x27aa8 */
 
+#include "coords.h"
 #include "dialog.h"
 #include "dlgproc.h"
 #include "scalrel.h"
@@ -105,7 +106,7 @@ union {
 				    item->di_x + item->di_h + 2, 30, 1));
 			else {
 				pos = sldpos(item, *item->di_var);
-				scalrel(0, pos, 0, 4004, &r, &end);
+				scalrel(0, pos, 0, HALVES(4), &r, &end);
 				v.w.y = v.w.x;
 				r = item->di_x;
 			}
@@ -117,7 +118,7 @@ union {
 				    item->di_x, 28, 1));
 			else {
 				pos = sldpos(item, *item->di_var);
-				scalrel(pos, 0, 4004, 0, &end, &c);
+				scalrel(pos, 0, HALVES(4), 0, &end, &c);
 				r = item->di_y;
 			}
 		}

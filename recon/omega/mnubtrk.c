@@ -66,6 +66,7 @@
  *               corrections to say this, both inert without it.
  */
 #include "portab.h"
+#include "coords.h"
 #include "dohook.h"
 #include "fillrec.h"
 #include "menu.h"
@@ -96,10 +97,10 @@ WORD x;
 	setshow((BYTE) -1);
 	scrcopy();
 	while ((BYTE) -1) {
-		unscale(8000, 8000, y, x, &y, &x);
+		unscale(AT(0), AT(0), y, x, &y, &x);
 		if (y < ((mnustat.flag & MN_TALL) ? 5 : 4)) {
 			for (i = 0; i < mnustat.cnt; i++) {
-				mx = mnubtab[i].mb_x - 8000;
+				mx = mnubtab[i].mb_x - AT(0);
 				if (x >= mx && x <= mx + mnubtab[i].mb_wide) {
 					break;
 				}
@@ -113,11 +114,11 @@ WORD x;
 				}
 				if (i >= 0) {
 					mp = mnubtab[i].mb_menu;
-					mp->mn_x = min(mnubtab[i].mb_x, 8160 - mnuwid(mp) * 4);
+					mp->mn_x = min(mnubtab[i].mb_x, AT(160) - mnuwid(mp) * 4);
 					sel = 0;
 					fillrec(0 + (scrhigh() >= 300 ? 2 : 1),
 						mnubtab[i].mb_x + sel,
-						8000 + ((mnustat.flag & MN_TALL) ? 5 : 4),
+						AT(0) + ((mnustat.flag & MN_TALL) ? 5 : 4),
 						mnubtab[i].mb_x + mnubtab[i].mb_wide - sel,
 						129);
 					mnudraw(mp);

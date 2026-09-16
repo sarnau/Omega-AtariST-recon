@@ -16,6 +16,7 @@
  * breaks cross a case label and stay word-sized, the last break does not.
  */
 #include "portab.h"
+#include "coords.h"
 #include "fldbar.h"
 #include "selmark.h"
 #include "simset.h"
@@ -27,14 +28,14 @@ WORD fld;
 
 	switch (fld) {
 	case SS_PRIMARY:
-		y = 8031;
+		y = AT(31);
 		break;
 	case SS_OTHERS:
-		y = 8048;
+		y = AT(48);
 		break;
 	case SS_FIELD:
-		y = 8081;
+		y = AT(81);
 		break;
 	}
-	selmark(y, 8008, 60);
+	selmark(y, AT(8), 60);
 }

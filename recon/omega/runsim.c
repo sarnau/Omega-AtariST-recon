@@ -24,6 +24,7 @@
 #include "batlset.h"
 #include "batmenu.h"
 #include "commons.h"
+#include "coords.h"
 #include "curpane.h"
 #include "dialog.h"
 #include "dlglist.h"
@@ -108,35 +109,35 @@ WORD scr, mode;
 	do {
 		memset(lastval, 18, 127);
 		setshow(0);
-		Tdraw(8000, 8000, 0, 41);
+		Tdraw(AT(0), AT(0), 0, 41);
 		if (mode == 3)
-			Tdraw(8000, 8000, 2, 0);
-		Tdraw(8000, 8000, 1, 0);
-		pnltitl(9989, 8008, 72, 0L);
+			Tdraw(AT(0), AT(0), 2, 0);
+		Tdraw(AT(0), AT(0), 1, 0);
+		pnltitl(AT_FAR(-11), AT(8), 72, 0L);
 		mnubar(2, 0, (mode == 3) ? 9 : (mode == 1) ? 13 : 4);
 		mnuitms(2, 1, (mode == 3) ? 8 : (mode == 1) ? 9 : 5, MA_UNCHECK);
 		if (mode == 3) {
-			Tdraw(8000, 8000, 1, 1);
+			Tdraw(AT(0), AT(0), 1, 1);
 			varlbls();
-			txtopen(8026, 12008, 16, 16, 1);
+			txtopen(AT(26), AT_MID(8), 16, 16, 1);
 			txtwrap(2);
 		} else {
-			Tdraw(8000, 8000, 2, 0);
-			pnltitl(8014, 12016, 12, "F");
-			pnltitl(8022, 12016, 12, "I");
-			pnltitl(8028, 12016, 12, "A");
-			pnltitl(8034, 12016, 12, "T");
-			pnltitl(8040, 12016, 12, "S");
-			pnltitl(8046, 12016, 12, "W");
-			pnltitl(8054, 12028, 40, "SL DS LD");
-			pnltitl(8066, 12040, 12, "T");
-			pnltitl(8073, 12040, 12, "B");
-			pnltitl(8080, 12040, 12, "S");
-			pnltitl(8087, 12040, 12, "A");
-			Tdraw(9967, 9976, 2, 2);
-			Tdraw(9974, 9976, 2, 2);
-			Tdraw(9981, 9976, 2, 2);
-			Tdraw(9988, 9976, 2, 2);
+			Tdraw(AT(0), AT(0), 2, 0);
+			pnltitl(AT(14), AT_MID(16), 12, "F");
+			pnltitl(AT(22), AT_MID(16), 12, "I");
+			pnltitl(AT(28), AT_MID(16), 12, "A");
+			pnltitl(AT(34), AT_MID(16), 12, "T");
+			pnltitl(AT(40), AT_MID(16), 12, "S");
+			pnltitl(AT(46), AT_MID(16), 12, "W");
+			pnltitl(AT(54), AT_MID(28), 40, "SL DS LD");
+			pnltitl(AT(66), AT_MID(40), 12, "T");
+			pnltitl(AT(73), AT_MID(40), 12, "B");
+			pnltitl(AT(80), AT_MID(40), 12, "S");
+			pnltitl(AT(87), AT_MID(40), 12, "A");
+			Tdraw(AT_FAR(-33), AT_FAR(-24), 2, 2);
+			Tdraw(AT_FAR(-26), AT_FAR(-24), 2, 2);
+			Tdraw(AT_FAR(-19), AT_FAR(-24), 2, 2);
+			Tdraw(AT_FAR(-12), AT_FAR(-24), 2, 2);
 		}
 		if (optchk(2))
 			mnuitem(2, (simmode == 1) ? 4 : (simmode == 2) ? 1 : 2, MA_CHECK);
@@ -158,13 +159,13 @@ WORD scr, mode;
 		       DI_PROC, tnkinfo,
 		       DI_KEY, simchar, DA_END);
 		if (mode == 3)
-			dlgadd(DI_BUTTON, 9994, 9928, "Next",
+			dlgadd(DI_BUTTON, AT_FAR(-6), AT_FAR(-72), "Next",
 			       DA_IMG, IMG_SHORT, DA_COLOR, INK_LABEL,
 			       DA_CALL, pgstep, DA_KEY, '[',
-			       DI_BUTTON, 9994, 9968, "Prev",
+			       DI_BUTTON, AT_FAR(-6), AT_FAR(-32), "Prev",
 			       DA_IMG, IMG_SHORT, DA_COLOR, INK_LABEL,
 			       DA_CALL, pgstep, DA_KEY, ']',
-			       DI_AREA, 8014, 12008, 76, 65, DS_ALT,
+			       DI_AREA, AT(14), AT_MID(8), 76, 65, DS_ALT,
 			       DA_CALL, varproc, DA_END);
 		nxtscr = 0;
 		while (!nxtscr) {

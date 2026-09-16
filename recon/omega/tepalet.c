@@ -65,6 +65,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "coords.h"
 #include "dlgtone.h"
 #include "drwbeg.h"
 #include "drwfld.h"
@@ -113,10 +114,10 @@ BYTE	show;
 	if (temode == 0) {
 		for (i = 0, n = te6496 * 4; i < 4; i++)
 			for (j = 0; j < 4; j++)
-				Tdraw(8050 + i * 12 + 0 + 8, 8100 + j * 12 + 0, 3, n++);
+				Tdraw(AT(50) + i * 12 + 0 + 8, AT(100) + j * 12 + 0, 3, n++);
 		tetilsl(-1, tetile);
 	} else {
-		fillrec(8052, 8104, 8092, 8144, 0);
+		fillrec(AT(52), AT(104), AT(92), AT(144), 0);
 		drwblk((BYTE) -1);
 	}
 	if (show)

@@ -103,15 +103,15 @@ The source replaces bare numbers with names wherever the meaning is established.
 
     - **Sizes** (`DA_H`, `DA_W`) are named in the screen's header beside its item numbers: a scroll bar's length and range (`ED_LISTLEN`, `SB_BARLEN` and `SB_NBATTLE`, `TE_NMAPPOS`, `TE_NTILEROW`, `TE_NBLOCK`, …), an entry field's height and width (`ED_TEXTH`/`ED_TEXTW`, `OD_FIELDH`/`OD_FIELDW`, `LG_FIELDH`/`LG_FIELDW`, `FL_NAMEH`/`FL_NAMEW`, …) and a pop-up's least width, set with `DA_MINW` (`FP_PATHW`, `FP_DRIVEW`, `FL_DRIVEW`). Ranges computed at run time stay expressions.
 
-    Positions (`DA_POS`) stay numbers. The Save-changes question (`savechg.c`):
+    - **Positions** (`DA_POS`, and the corner that opens a button, area or label) use the anchors in `coords.h`; see *Screen coordinates* below. The Save-changes question (`savechg.c`):
 
     ```c
     dlgadd(DI_PROC, tnkinfo,
-           DI_BUTTON, 12008, 12020, "Cancel", DA_IMG, IMG_SHORT,
+           DI_BUTTON, AT_MID(8), AT_MID(20), "Cancel", DA_IMG, IMG_SHORT,
            DA_COLOR, INK_LABEL, DS_CLOSE, DA_KEY, DK_ESC,
-           DI_BUTTON, 11988, 12020, "Yes", DA_IMG, IMG_SHORT,
+           DI_BUTTON, AT_MID(-12), AT_MID(20), "Yes", DA_IMG, IMG_SHORT,
            DA_COLOR, INK_LABEL, DS_CLOSE, DA_KEY, 'y', DA_KEY2, DK_RETURN,
-           DI_BUTTON, 11998, 12020, "No", DA_IMG, IMG_SHORT,
+           DI_BUTTON, AT_MID(-2), AT_MID(20), "No", DA_IMG, IMG_SHORT,
            DA_COLOR, INK_LABEL, DS_CLOSE, DA_KEY, 'n', DA_END);
     ```
 
@@ -122,12 +122,19 @@ The source replaces bare numbers with names wherever the meaning is established.
   ```c
   dlgadd(DI_PROC, dlgnul, DS_EXIT,
          DI_PROC, tnkinfo,
-         DI_PROC, tmlist, DA_POS, 8018, 9988, DA_H, ED_LISTLEN,
-         DA_W, edtopln(), DA_VAR, &edscrl, DA_CALL, edvscrl,
-         DI_PROC, edarea, DA_POS, 8013, 8008, DA_H, ED_TEXTH,
+         DI_PROC, tmlist, DA_POS, AT(18), AT_FAR(-12),
+         DA_H, ED_LISTLEN, DA_W, edtopln(), DA_VAR, &edscrl,
+         DA_CALL, edvscrl,
+         DI_PROC, edarea, DA_POS, AT(13), AT(8), DA_H, ED_TEXTH,
          DA_W, ED_TEXTW,
-         DI_AREA, 9973, 8000, 27, 160, DA_CALL, butproc, DS_ALT,
-         DA_END);
+         DI_AREA, AT_FAR(-27), AT(0), 27, 160, DA_CALL, butproc,
+         DS_ALT, DA_END);
   ```
+- **Screen coordinates (`coords.h`).** Every drawing and dialog call takes its corner as a logical coordinate, which `scalexy()` in `keyget.c` converts to pixels. That way one layout fits all three resolutions. A value up to 1000 is pixels. Anything larger counts cells from an anchor, and a cell is 8 pixels (4 in low resolution). The screens almost always count half cells:
+  - `AT(n)` counts from the top or left edge (8000 + n).
+  - `AT_FAR(n)` counts back from the bottom or right edge (10000 + n, with n ≤ 0).
+  - `AT_MID(n)` counts from the centre (12000 + n).
+
+  The whole-cell forms are `CELL(n)` and `CELL_FAR(n)`; the status line in `prntat.c` is the only user. An extent added to a corner by `scalrel()` or `scrlrec()` is `HALVES(n)` (4000 + n). The names replace the literals in `dlgadd()` and `DLItem(…, DA_POS, …)`, in the drawing calls (`Tdraw`, `fillrec`, `prntat`, `pnltitl`, `ctrtext`, `hilite`, `winset`, `tnkpane`, `unscale`, …), and in the variables and tables that hold a position (`lists[]`, `drvmenu`, the scanner's and the map's corners). Where a position is computed, only the constant is named: `AT(57) + (cursel - othtop) * 4`. `keyget.c`, `scalrel.c` and `unscale.c` keep the raw numbers, because they implement the scheme.
 - **Editor commands (`edcmds.h`).** `edcmd`, `undocmd` and `redocmd` hold the Undo menu's command codes, `EC_NONE`, `EC_CUT`, `EC_PASTE`, `EC_TYPING`, `EC_CLEAR`, `EC_SELECT`, `EC_REDO`, `EC_INSERT` and `EC_REPLACE`. They are byte variables, so the codes are `#define`s rather than an enum.
 - **System variables and hardware.** `sysvars.h` names the TOS variables the C code reads or writes directly (`NVBLS`, `VBLQUEUE`, `CONTERM`, `NFLOPS`, `HZ_200`). The assembly names its hardware with `equ` symbols under Atari's names: the floppy controller's DMA registers (`diskctl`, `dmamode`, `dmahigh`, `dmamid`, `dmalow`), the YM2149 (`giselect`, `giwrite`), the MFP (`gpip`) and `flock`.

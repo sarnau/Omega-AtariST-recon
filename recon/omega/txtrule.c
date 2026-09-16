@@ -27,6 +27,7 @@
  * and the refined as68 -c.
  */
 #include "portab.h"
+#include "coords.h"
 #include "fillrec.h"
 #include "prntat.h"
 #include "scrback.h"
@@ -92,14 +93,14 @@ VOID txtnl()
 			idle_tick();
 		txttime = timrd();
 		scrlrec(pntop, pnleft, pntop + 4 * pnrows, pnleft + 4 * pncols,
-			4004, 0, pnbg);
+			HALVES(4), 0, pnbg);
 	} else {
 		for (i = 0; i < 4; i++) {
 			while (timrd() < txttime + 4)
 				idle_tick();
 			txttime = timrd();
 			scrlrec(pntop, pnleft, pntop + 4 * pnrows,
-				pnleft + 4 * pncols, 4001, 0, pnbg);
+				pnleft + 4 * pncols, HALVES(1), 0, pnbg);
 		}
 		if (timrd() > txttime + 8)
 			txtfast = -1;

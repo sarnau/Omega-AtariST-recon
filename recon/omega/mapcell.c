@@ -44,6 +44,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "coords.h"
 #include "fillrec.h"
 #include "mapcell.h"
 #include "sndfx.h"
@@ -64,7 +65,7 @@ WORD	x;
 			c = blink;
 	} else
 		c = terrcol[c & 0x7f];
-	y += 8021;
-	x += 8012;
+	y += AT(21);
+	x += AT(12);
 	fillrec(y, x, y + 1, x + 1, c);
 }

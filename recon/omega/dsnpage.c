@@ -35,6 +35,7 @@
 #include "portab.h"
 #include "chasscr.h"
 #include "commons.h"
+#include "coords.h"
 #include "design.h"
 #include "dialog.h"
 #include "dlgpoll.h"
@@ -59,16 +60,16 @@ WORD	page;
 	dlgeach(CH_ROW, CH_ROWLAST, DC_ON);
 	DLItem(dsnlast, DC_DISABLED);
 	DLItem(page, DS_DISABLED);
-	fillrec(8020, 8008, 8076, 8080, 1);
+	fillrec(AT(20), AT(8), AT(76), AT(80), 1);
 	if (page == 6) {
 		for (i = 0; i < 5; i++) {
-			prntat(8021 + 11 * i, 8012, 22, "%s:", parts[i].pt_title);
-			prntat(8026 + 11 * i, 8020, 16, parts[i].pt_name[cybdsgn.cybpart[i]]);
+			prntat(AT(21) + 11 * i, AT(12), 22, "%s:", parts[i].pt_title);
+			prntat(AT(26) + 11 * i, AT(20), 16, parts[i].pt_name[cybdsgn.cybpart[i]]);
 		}
 	} else {
-		prntat(8020, 8048 - strlen(parts[page].pt_title) * 2, 22, parts[page].pt_title);
-		prntat(8025, 8016, 22, parts[page].pt_abbr);
-		prntat(8025, 8064, 22, "Cost");
+		prntat(AT(20), AT(48) - strlen(parts[page].pt_title) * 2, 22, parts[page].pt_title);
+		prntat(AT(25), AT(16), 22, parts[page].pt_abbr);
+		prntat(AT(25), AT(64), 22, "Cost");
 		if (page != 5) {
 			DLItem(CH_GROUP, DM_RUN, cybdsgn.cybpart[page] + 1);
 			for (i = 0; i < parts[page].pt_cnt; i++) {
@@ -103,5 +104,5 @@ WORD	page;
 VOID
 crdline()
 {
-	prntat(8090, 8029, 16, usrrec.ur_clr >= 10 ? "NO LIMIT" : "  %d    ", crdleft);
+	prntat(AT(90), AT(29), 16, usrrec.ur_clr >= 10 ? "NO LIMIT" : "  %d    ", crdleft);
 }

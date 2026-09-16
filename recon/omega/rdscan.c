@@ -25,6 +25,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "coords.h"
 #include "osbind.h"
 #include "prntat.h"
 #include "rdscan.h"
@@ -53,6 +54,6 @@ WORD delta;
 	else if (delta == -2)
 		delta = -5;
 	batlsel = max(0, min(99, batlsel + delta));
-	prntat(11995, 11996, -2, batlsel >= 99 ? "\030\031" : "%2d",
+	prntat(AT_MID(-5), AT_MID(-4), -2, batlsel >= 99 ? "\030\031" : "%2d",
 	       batlsel + 1);
 }

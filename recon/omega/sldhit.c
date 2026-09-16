@@ -37,6 +37,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "coords.h"
 #include "dialog.h"
 #include "keyget.h"
 #include "msinput.h"
@@ -100,12 +101,12 @@ WORD step;
 					if (step < 0)
 						x2 = v;
 					else
-						scalrel(0, v, 0, 4004, &v, &x1);
+						scalrel(0, v, 0, HALVES(4), &v, &x1);
 				} else {
 					if (step < 0)
 						y2 = v;
 					else
-						scalrel(v, 0, 4004, 0, &y1, &v);
+						scalrel(v, 0, HALVES(4), 0, &y1, &v);
 				}
 			}
 		}

@@ -40,6 +40,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "coords.h"
 #include "ctrtext.h"
 #include "curpane.h"
 #include "design.h"
@@ -134,20 +135,21 @@ WORD n;
 	TLoad(1, "mainscr", 2);
 	do {
 		setshow(0);
-		Tdraw(8000, 8000, 0, 41);
-		Tdraw(8000, 8000, 2, 0);
+		Tdraw(AT(0), AT(0), 0, 41);
+		Tdraw(AT(0), AT(0), 2, 0);
 		mnubar(4, 0, 6, 7, 8);
 		edreset();
 		mnuitms(2, 3, 8, MA_DISABLE);
 		mnuitms(3, 1, 10, MA_DISABLE);
 		mnuitem(4, 7, MA_DISABLE);
 		mnuitms(4, 3, 5, MA_DISABLE);
-		ctrtext(8024, 8006, 148, 16, "OSI/CACD SYSTEM 2");
-		ctrtext(8030, 8006, 148, 16, "DESIGN CONTROL MODULE");
-		ctrtext(8036, 8006, 148, 16, "VERSION 24/4279.3");
-		prntat(8054, 8012, 16, "Cybertank Designer: %s", usrrec.ur_name);
-		prntat(8066, 8012, 16, "Security Clearance: %s", gtclear());
-		prntat(8078, 8012, 16, "Cybertank Name    : %s",
+		ctrtext(AT(24), AT(6), 148, 16, "OSI/CACD SYSTEM 2");
+		ctrtext(AT(30), AT(6), 148, 16, "DESIGN CONTROL MODULE");
+		ctrtext(AT(36), AT(6), 148, 16, "VERSION 24/4279.3");
+		prntat(AT(54), AT(12), 16, "Cybertank Designer: %s", usrrec.ur_name);
+		prntat(AT(66), AT(12), 16, "Security Clearance: %s",
+			gtclear());
+		prntat(AT(78), AT(12), 16, "Cybertank Name    : %s",
 			prtkind == 1 ? cybdsgn.cybname : "<None>");
 		scrflip();
 		do {

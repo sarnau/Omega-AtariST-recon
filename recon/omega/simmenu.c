@@ -27,6 +27,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "coords.h"
 #include "curpane.h"
 #include "dialog.h"
 #include "dlgpoll.h"
@@ -120,7 +121,7 @@ WORD key;
 			dy = 2;
 		dy = max(dy, 0);
 		dy = min(dy, 16);
-		scalexy(dy + 8000 + 57, 8008, &y, &x);
+		scalexy(dy + AT(0) + 57, AT(8), &y, &x);
 		simclik(140, y, x);
 		return ((BYTE) -1);
 	case 2:

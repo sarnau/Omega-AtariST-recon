@@ -66,6 +66,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "coords.h"
 #include "ctrline.h"
 #include "fileact.h"
 #include "gtclear.h"
@@ -102,13 +103,14 @@ WORD promo()
 	wins = INVGet(0, R_WINS);
 	TLoad(1, "promo", 1);
 	setshow(0);
-	Tdraw(8000, 8000, 1, 0);
-	prntat(8026, 11970, -2, "ORGANIZATION OF");
-	prntat(8030, 11956, -2, "STRATEGIC INTELLIGENCE");
-	prntat(11999, 8012, -2, "Employee Name  : %s", usrrec.ur_name);
-	prntat(12004, 8012, -2, "Employee Title : Cybertank Engineer");
-	prntat(12009, 8012, -2, "Clearance Level: %s", gtclear());
-	prntat(12015, 8012, -2, "Evaluation : %d out of 10 victories", wins);
+	Tdraw(AT(0), AT(0), 1, 0);
+	prntat(AT(26), AT_MID(-30), -2, "ORGANIZATION OF");
+	prntat(AT(30), AT_MID(-44), -2, "STRATEGIC INTELLIGENCE");
+	prntat(AT_MID(-1), AT(12), -2, "Employee Name  : %s", usrrec.ur_name);
+	prntat(AT_MID(4), AT(12), -2, "Employee Title : Cybertank Engineer");
+	prntat(AT_MID(9), AT(12), -2, "Clearance Level: %s", gtclear());
+	prntat(AT_MID(15), AT(12), -2, "Evaluation : %d out of 10 victories",
+	    wins);
 	switch (wins) {
 	case 0:
 	case 1:
@@ -132,12 +134,13 @@ WORD promo()
 	default:
 		;
 	}
-	prntat(12020, 8012, -2, "Performance: %s", rating);
-	prntat(8085, 8100, -2, "-DIRECTOR-");
+	prntat(AT_MID(20), AT(12), -2, "Performance: %s", rating);
+	prntat(AT(85), AT(100), -2, "-DIRECTOR-");
 	if (wins >= 7) {
 		usrrec.ur_clr++;
-		prntat(12026, 8012, -2, "New Clearance Level: %s", gtclear());
-		Tdraw(8000, 8000, 1, 1);
+		prntat(AT_MID(26), AT(12), -2, "New Clearance Level: %s",
+		    gtclear());
+		Tdraw(AT(0), AT(0), 1, 1);
 	}
 	scrflip();
 	if (wins >= 7) {

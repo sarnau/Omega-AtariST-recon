@@ -1,4 +1,5 @@
 #include "portab.h"
+#include "coords.h"
 #include "kbwait.h"
 #include "scrflip.h"
 #include "sndfrq.h"
@@ -20,9 +21,9 @@ BYTE anim;
 	t = timrd();
 	splanim(anim);
 	if (n < 0)
-		Tdraw(11997, 12000, 0, 8);
+		Tdraw(AT_MID(-3), AT_MID(0), 0, 8);
 	else
-		Tdraw(12000, 12000, 0, 0 + n);
+		Tdraw(AT_MID(0), AT_MID(0), 0, 0 + n);
 	if (n == -2) {
 		return;
 	}

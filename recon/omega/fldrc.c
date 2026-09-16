@@ -32,6 +32,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "coords.h"
 #include "fldrc.h"
 
 VOID fldrc(y, x, prow, pcol)
@@ -40,6 +41,6 @@ WORD x;
 WORD *prow;
 WORD *pcol;
 {
-	*prow = currow - 4 + (y - 8013) / 8;
-	*pcol = curcol - 4 + (x - 8008) / 8;
+	*prow = currow - 4 + (y - AT(13)) / 8;
+	*pcol = curcol - 4 + (x - AT(8)) / 8;
 }

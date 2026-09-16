@@ -15,6 +15,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "coords.h"
 #include "curpane.h"
 #include "dialog.h"
 #include "dlglist.h"
@@ -44,11 +45,11 @@ WORD n;
 
 	TLoad(1, "team", 1);
 	setshow(0);
-	Tdraw(8000, 8000, 0, 41);
-	Tdraw(8000, 8000, 1, 0);
-	pnltitl(8011, 8012, 60, "Team 1");
-	pnltitl(8056, 8012, 60, "Team 2");
-	pnltitl(8011, 8084, 60, "Tanks");
+	Tdraw(AT(0), AT(0), 0, 41);
+	Tdraw(AT(0), AT(0), 1, 0);
+	pnltitl(AT(11), AT(12), 60, "Team 1");
+	pnltitl(AT(56), AT(12), 60, "Team 2");
+	pnltitl(AT(11), AT(84), 60, "Tanks");
 	mnubar(2, 0, 5);
 	scrflip();
 	setshow((BYTE) -1);
@@ -59,19 +60,19 @@ WORD n;
 		mnuitem(2, 5, MA_DISABLE);
 	}
 	dlgnew();
-	dlgadd(DI_BUTTON, 8067, 8088, "Select Tank", DA_CALL, tnkbutn, DS_ALT,
-	       DA_COLOR, INK_LABEL,
-	       DI_BUTTON, 8076, 8088, "Switch Team", DA_CALL, tnkbutn, DS_ALT,
-	       DA_COLOR, INK_LABEL,
-	       DI_BUTTON, 8085, 8088, "Init Team", DA_CALL, tnkbutn, DS_ALT,
-	       DA_COLOR, INK_LABEL,
-	       DI_PROC, tmlist, DA_POS, 8025, 8148, DA_H, TS_BARLEN, DA_W, 1,
-	       DA_VAR, &lists[0].l_top, DA_CALL, tkscrol, DA_END);
-	dlgadd(DI_AREA, 8020, 8084, 36, 62, DA_CALL, lstclik,
-	       DI_AREA, 8020, 8012, 28, 62, DA_CALL, lstclik,
-	       DI_AREA, 8065, 8012, 28, 62, DA_CALL, lstclik,
-	       DI_AREA, 8011, 8012, 8, 60, DA_CALL, lstclik,
-	       DI_AREA, 8056, 8012, 8, 60, DA_CALL, lstclik,
+	dlgadd(DI_BUTTON, AT(67), AT(88), "Select Tank", DA_CALL, tnkbutn,
+	       DS_ALT, DA_COLOR, INK_LABEL,
+	       DI_BUTTON, AT(76), AT(88), "Switch Team", DA_CALL, tnkbutn,
+	       DS_ALT, DA_COLOR, INK_LABEL,
+	       DI_BUTTON, AT(85), AT(88), "Init Team", DA_CALL, tnkbutn,
+	       DS_ALT, DA_COLOR, INK_LABEL,
+	       DI_PROC, tmlist, DA_POS, AT(25), AT(148), DA_H, TS_BARLEN,
+	       DA_W, 1, DA_VAR, &lists[0].l_top, DA_CALL, tkscrol, DA_END);
+	dlgadd(DI_AREA, AT(20), AT(84), 36, 62, DA_CALL, lstclik,
+	       DI_AREA, AT(20), AT(12), 28, 62, DA_CALL, lstclik,
+	       DI_AREA, AT(65), AT(12), 28, 62, DA_CALL, lstclik,
+	       DI_AREA, AT(11), AT(12), 8, 60, DA_CALL, lstclik,
+	       DI_AREA, AT(56), AT(12), 8, 60, DA_CALL, lstclik,
 	       DI_PROC, dlgnul, DS_EXIT,
 	       DI_PROC, tnkinfo,
 	       DI_KEY, listkey, DA_END);

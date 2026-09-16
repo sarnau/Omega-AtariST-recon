@@ -28,6 +28,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "coords.h"
 #include "ctype.h"
 #include "dialog.h"
 #include "dlgtone.h"
@@ -56,7 +57,7 @@ WORD msg, y, x;
 	BYTE *p;
 
 	if (msg == -2) {
-		unscale(8014, 12008, y, x, &row, &col);
+		unscale(AT(14), AT_MID(8), y, x, &row, &col);
 		row = row >> 2;
 		if (col >= 0 && col <= 65) {
 			for (i = 0, p = varlist[varpage]; i < row && *p != -1; i++, p++)
@@ -66,15 +67,15 @@ WORD msg, y, x;
 		}
 	} else if (msg == -3) {
 		y = y << 2;
-		fillrec(8014 + y, 9980, 8018 + y, 9992, 129);
+		fillrec(AT(14) + y, AT_FAR(-20), AT(18) + y, AT_FAR(-8), 129);
 	} else if (msg == -4) {
 		for (i = 0, p = varlist[varpage]; i < y && *p != -1; i++, p++)
 			;
-		y = 8014 + y * 4;
+		y = AT(14) + y * 4;
 		if ((BYTE) (reg = *p) >= 0) {
 		val = INVGet(curtank, reg);
 		varrange(reg, &row, &col);
-		if (numedit(y, 9980, &val, row, col)) {
+		if (numedit(y, AT_FAR(-20), &val, row, col)) {
 			switch (reg) {
 			case R_TANKDIR:
 				tnkturn(curtank, val, (BYTE) -1);
@@ -111,7 +112,7 @@ WORD msg, y, x;
 				break;
 			}
 		}
-		prntat(y, 9980, -2, "%3d", val);
+		prntat(y, AT_FAR(-20), -2, "%3d", val);
 		}
 	}
 	return (0);

@@ -31,6 +31,7 @@
 #include "portab.h"
 #include "cntteam.h"
 #include "commons.h"
+#include "coords.h"
 #include "ctrtext.h"
 #include "dialog.h"
 #include "dlgpoll.h"
@@ -198,11 +199,11 @@ WORD t;
 
 	switch (t) {
 	case 1:
-		x = 8011;
+		x = AT(11);
 		break;
 	case 2:
-		x = 8056;
+		x = AT(56);
 		break;
 	}
-	selmark(x, 8012, 60);
+	selmark(x, AT(12), 60);
 }

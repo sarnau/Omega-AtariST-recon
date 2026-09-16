@@ -37,6 +37,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "coords.h"
 #include "dialog.h"
 #include "dlgbtn.h"
 #include "dlgproc.h"
@@ -96,10 +97,10 @@ WORD x;
 				    item->di_img ? IMG_NUM(item->di_img)
 				    : IMG_BUTTON,
 				    &r, &c, &r2, &c2);
-				unscale(8000, 8000, r, c, &r, &c);
-				unscale(8000 + r, 8000 + c, r2, c2, &r2, &c2);
-				scalrel(0, 8000 + c, 0,
-				    4000 + (c2 >> 1) - strlen(item->di_text) * 2,
+				unscale(AT(0), AT(0), r, c, &r, &c);
+				unscale(AT(r), AT(c), r2, c2, &r2, &c2);
+				scalrel(0, AT(c), 0,
+				    HALVES(0) + (c2 >> 1) - strlen(item->di_text) * 2,
 				    &r, &c);
 			}
 			scalexy(item->di_y, c, &r, &c);

@@ -54,6 +54,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "coords.h"
 #include "dialog.h"
 #include "dlgpoll.h"
 #include "dokey.h"
@@ -88,7 +89,7 @@ WORD	*valp;
 	tepen(1);
 	fldclr();
 	drwbeg();
-	Tdraw(8000, 8000, 2, temode == 0 ? 0 : 1);
+	Tdraw(AT(0), AT(0), 2, temode == 0 ? 0 : 1);
 	DLItem(TE_PALSCR, DA_W, n);
 	DLItem(TE_PALSCR, DA_VAR, valp);
 	DLItem(TE_MAPX, DM_DRAW);

@@ -57,6 +57,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "coords.h"
 #include "ctrtext.h"
 #include "curpane.h"
 #include "dialog.h"
@@ -129,9 +130,9 @@ WORD n;
 	} else {
 		while ((BYTE) -1 != 0) {
 			setshow(0);
-			Tdraw(8000, 8000, 0, 41);
-			Tdraw(8000, 8000, 1, 0);
-			Tdraw(8000, 8000, 2, 1);
+			Tdraw(AT(0), AT(0), 0, 41);
+			Tdraw(AT(0), AT(0), 1, 0);
+			Tdraw(AT(0), AT(0), 2, 1);
 			mnubar(2, 0, 5);
 			mnuitem(2, 3, MA_DISABLE);
 			mnuitem(2, 4, MA_DISABLE);
@@ -140,10 +141,10 @@ WORD n;
 			       DI_PROC, tnkinfo, DA_END);
 			dlgadd(DI_KEY, poskey, DA_END);
 			posgrid(0, posclik);
-			dlgadd(DI_BUTTON, 8068, 8092, "Team 1",
+			dlgadd(DI_BUTTON, AT(68), AT(92), "Team 1",
 			       DA_COLOR, INK_LABEL, DA_CHOSEN, INK_CHOSEN,
 			       DA_KEY, '1', DA_CALL, setteam,
-			       DI_BUTTON, 8081, 8092, "Team 2",
+			       DI_BUTTON, AT(81), AT(92), "Team 2",
 			       DA_COLOR, INK_LABEL, DA_CHOSEN, INK_CHOSEN,
 			       DA_KEY, '2', DA_CALL, setteam, DA_END);
 			if (first) {
@@ -192,7 +193,7 @@ LONG	proc;
 	WORD	i;
 
 	for (i = 1; i <= (all ? 9 : 8); i++)
-		dlgadd(DI_BUTTON, 8000 + gridy[i - 1], 8000 + gridx[i - 1], 0L,
+		dlgadd(DI_BUTTON, AT(gridy[i - 1]), AT(gridx[i - 1]), 0L,
 		       DA_IMG, gridflg[i - 1]
 		       + ((i / 2 == (i + 1) / 2 || i == 9) ? IMG(2, 0) : 0),
 		       DA_COLOR, INK_LABEL, DA_KEY, gridval[i - 1],
@@ -256,9 +257,9 @@ WORD item;
 
 VOID teamtxt()
 {
-	fillrec(8013, 8088, 8029, 8154, 1);
-	ctrtext(8016, 8088, 66, 16, "Team %d", posteam + 1);
-	ctrtext(8023, 8088, 66, 16, "X,Y: %2d, %2d", simcpu.strtx[posteam], simcpu.strty[posteam]);
+	fillrec(AT(13), AT(88), AT(29), AT(154), 1);
+	ctrtext(AT(16), AT(88), 66, 16, "Team %d", posteam + 1);
+	ctrtext(AT(23), AT(88), 66, 16, "X,Y: %2d, %2d", simcpu.strtx[posteam], simcpu.strty[posteam]);
 }
 
 VOID posmenu()

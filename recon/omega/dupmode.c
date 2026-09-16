@@ -31,6 +31,7 @@
  */
 #include "portab.h"
 
+#include "coords.h"
 #include "dialog.h"
 #include "dupscr.h"
 /*
@@ -163,10 +164,10 @@ BYTE *s1;
 BYTE *s2;
 BYTE *s3;
 {
-	fillrec(9975, 8008, 9992, 8076, 1);
-	prntat(9975, 8008, -2, s1);
-	prntat(9981, 8008, -2, s2);
-	prntat(9987, 8008, -2, s3);
+	fillrec(AT_FAR(-25), AT(8), AT_FAR(-8), AT(76), 1);
+	prntat(AT_FAR(-25), AT(8), -2, s1);
+	prntat(AT_FAR(-19), AT(8), -2, s2);
+	prntat(AT_FAR(-13), AT(8), -2, s3);
 }
 
 VOID dupmode(dest)
@@ -180,7 +181,7 @@ WORD dest;
 		DLItem(DU_CAT + dupcat, DS_DISABLED);
 	DLItem(DU_DEST, DA_TEXT, dest ? "Copy" : "Destination");
 	DLItem(DU_CLEAR, DA_TEXT, dest ? "Cancel" : "Clear");
-	prntat(8012, 8020, -2, dupdest ? "  Source   " : "Destination");
+	prntat(AT(12), AT(20), -2, dupdest ? "  Source   " : "Destination");
 	if (dest)
 		dupmsg("Please use Drive", "and File menus to", "select the DEST.");
 	else

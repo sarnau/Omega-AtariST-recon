@@ -38,6 +38,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "coords.h"
 #include "invget.h"
 #include "prntat.h"
 #include "shwcode.h"
@@ -61,7 +62,7 @@ BYTE full;
 			lblreg2[i] = i + 16 < numlbl ? R_USER + 16 + i : -1;
 		}
 	p = varlist[varpage];
-	for (y = 8014, n = 0; (BYTE) -1; y += 4) {
+	for (y = AT(14), n = 0; (BYTE) -1; y += 4) {
 		if ((c = *p++) < 0) {
 			switch (c) {
 			case -1:
@@ -75,7 +76,7 @@ BYTE full;
 					c = 0;
 				if (lastval[n] != c) {
 					lastval[n] = c;
-					prntat(y, 9984, -2, "%[NA%;DN%;UP%]", c);
+					prntat(y, AT_FAR(-16), -2, "%[NA%;DN%;UP%]", c);
 				}
 				if (++n == 6)
 					n++;
@@ -87,7 +88,7 @@ BYTE full;
 					c = 0;
 				if (lastval[n] != c) {
 					lastval[n] = c;
-					prntat(y, 9980, -2, "%[ NA%; NO%:YES%]", c);
+					prntat(y, AT_FAR(-20), -2, "%[ NA%; NO%:YES%]", c);
 				}
 				if (++n == 6)
 					n++;
@@ -104,7 +105,7 @@ BYTE full;
 					c = 0;
 				if (lastval[n] != c) {
 					lastval[n] = c;
-					prntat(y, 9980, -2, "%[ NA%; NO%;YES%]", c);
+					prntat(y, AT_FAR(-20), -2, "%[ NA%; NO%;YES%]", c);
 				}
 				if (++n == 6)
 					n++;
@@ -112,14 +113,14 @@ BYTE full;
 			case -6:
 				if (lastval[n] != curtank) {
 					lastval[n] = curtank;
-					prntat(y, 12032, -2, "%8s", simcpu.tanknam[curtank]);
+					prntat(y, AT_MID(32), -2, "%8s", simcpu.tanknam[curtank]);
 				}
 				n++;
 				break;
 			case -7:
 				if (curtank) {
 					if (lastval[n] >= 0) {
-						prntat(y, 12032, -2, "          ");
+						prntat(y, AT_MID(32), -2, "          ");
 						lastval[n] = -1;
 					}
 				} else {
@@ -129,7 +130,7 @@ BYTE full;
 						v = pcvar(pc);
 						lastval[n] = v;
 						symtab[(LONG) (v + numlbl) * 14 + 10] = 0;
-						prntat(y, 12032, -2, "%10s", (LONG) (v + numlbl) * 14 + symtab);
+						prntat(y, AT_MID(32), -2, "%10s", (LONG) (v + numlbl) * 14 + symtab);
 					}
 				}
 				n++;
@@ -143,7 +144,8 @@ BYTE full;
 			c = v;
 			if (lastval[n] != c) {
 				lastval[n] = c;
-				prntat(y, 9980, -2, v < 0 ? "   " : "%3d", v);
+				prntat(y, AT_FAR(-20), -2,
+				    v < 0 ? "   " : "%3d", v);
 			}
 			if (++n == 6)
 				n++;

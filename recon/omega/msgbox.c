@@ -1,4 +1,5 @@
 #include "portab.h"
+#include "coords.h"
 #include "msgbox.h"
 #include "pnltitl.h"
 #include "tdraw.h"
@@ -10,14 +11,14 @@ BYTE *s2;
 BYTE *s3;
 BYTE *s4;
 {
-	Tdraw(11990, 12000, 0, 40);
+	Tdraw(AT_MID(-10), AT_MID(0), 0, 40);
 	if (s1)
-		pnltitl(11976, 11952, 96, s1);
+		pnltitl(AT_MID(-24), AT_MID(-48), 96, s1);
 	if (s2)
-		pnltitl(11983, 11952, 96, s2);
+		pnltitl(AT_MID(-17), AT_MID(-48), 96, s2);
 	if (s3)
-		pnltitl(11990, 11952, 96, s3);
+		pnltitl(AT_MID(-10), AT_MID(-48), 96, s3);
 	if (s4)
-		pnltitl(11997, 11952, 96, s4);
+		pnltitl(AT_MID(-3), AT_MID(-48), 96, s4);
 	Tmouse(0, 4);
 }

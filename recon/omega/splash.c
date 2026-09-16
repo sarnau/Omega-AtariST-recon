@@ -28,6 +28,7 @@
  * on the stack; as68 -k turns the empty wait loop's branch into a nop.
  */
 #include "portab.h"
+#include "coords.h"
 #include "fillrec.h"
 #include "kbwait.h"
 #include "omega.h"
@@ -73,8 +74,8 @@ WORD quit;
 		;
 	setshow(0);
 	if (!kbchk()) {
-		fillrec(8000, 8000, 10000, 10000, 0);
-		Tdraw(8000, 8000, 1, 1);
+		fillrec(AT(0), AT(0), AT_FAR(0), AT_FAR(0), 0);
+		Tdraw(AT(0), AT(0), 1, 1);
 		TPallette(1, 0, (BYTE) -1, (BYTE) -1);
 		scrcopy();
 	}
@@ -87,7 +88,7 @@ WORD quit;
 			break;
 		}
 		splanim((BYTE) -1);
-		Tdraw(12000, 12000, 0, 0);
+		Tdraw(AT_MID(0), AT_MID(0), 0, 0);
 		scrdiss();
 		for (i = 0; i < 12; i++)
 			splchar(0, (BYTE) -1);
@@ -115,7 +116,7 @@ WORD quit;
 		for (i = 0; i < 100; i++)
 			splchar(-1, (BYTE) -1);
 		splchar(-1, 0);
-		Trect(11997, 12000, 0, 8, &y1, &x1, &y2, &x2);
+		Trect(AT_MID(-3), AT_MID(0), 0, 8, &y1, &x1, &y2, &x2);
 		fillrec(y1, x1, y2, x2, 0);
 	}
 	Tfree(1);

@@ -110,6 +110,7 @@
 #include "butnext.h"
 #include "butpanl.h"
 #include "commons.h"
+#include "coords.h"
 #include "dupmode.h"
 #include "edinsdel.h"
 #include "editor.h"
@@ -148,14 +149,14 @@ WORD prev;
 	abtwait();
 	do {
 		setshow(0);
-		Tdraw(8000, 8000, 0, 41);
-		Tdraw(8000, 8000, 2, 0);
-		Tdraw(8000, 8000, 1, 0);
+		Tdraw(AT(0), AT(0), 0, 41);
+		Tdraw(AT(0), AT(0), 2, 0);
+		Tdraw(AT(0), AT(0), 1, 0);
 		if (prtkind == 1)
 			strcpy(name, cybdsgn.cybname);
 		else
 			getname(simname, name);
-		pnltitl(8006, 11968, 64, "%s", name);
+		pnltitl(AT(6), AT_MID(-32), 64, "%s", name);
 		mnubar(4, 0, 6, 7, 8);
 		mnuitem(2, 6, MA_DISABLE);
 		if (prtkind != 1)

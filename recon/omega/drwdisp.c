@@ -12,6 +12,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "coords.h"
 #include "ctrtext.h"
 #include "drwbeg.h"
 #include "drwdisp.h"
@@ -40,9 +41,9 @@ VOID drwdisp()
 		drwtnks();
 	} else if (mode == 1) {
 		drwbeg();
-		fillrec(8013, 8008, 8085, 8080, 0);
-		for (i = 0, y = 8039; i < 3; i++, y += 8)
-			ctrtext(y, 8008, 72, 1,
+		fillrec(AT(13), AT(8), AT(85), AT(80), 0);
+		for (i = 0, y = AT(39); i < 3; i++, y += 8)
+			ctrtext(y, AT(8), 72, 1,
 				simtxt[(!i && simmode == 2) ? 3 : i]);
 		drwshow();
 	} else {

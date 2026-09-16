@@ -49,6 +49,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "coords.h"
 #include "dialog.h"
 #include "dlgpoll.h"
 #include "dlgtone.h"
@@ -152,9 +153,9 @@ WORD	y;
 				tecpblk();
 		}
 	} else {
-		unscale(8000, 8000, x, y, &r, &c);
-		r += 8000;
-		c += 8000;
+		unscale(AT(0), AT(0), x, y, &r, &c);
+		r += AT(0);
+		c += AT(0);
 		if (which == TE_MAP) {
 			if (temode == 0) {
 				if (teplop == 1) {
@@ -168,9 +169,9 @@ WORD	y;
 						if (mouclik(&x, &y)) {
 							break;
 						}
-						unscale(8000, 8000, x, y, &r, &c);
-						r += 8000;
-						c += 8000;
+						unscale(AT(0), AT(0), x, y, &r, &c);
+						r += AT(0);
+						c += AT(0);
 					}
 				}
 			} else if (teplop == 1)

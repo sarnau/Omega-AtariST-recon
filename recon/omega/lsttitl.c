@@ -1,4 +1,5 @@
 #include "portab.h"
+#include "coords.h"
 #include "ctrtext.h"
 #include "fillrec.h"
 #include "lsttitl.h"
@@ -18,6 +19,6 @@ WORD kind;
 		fsext("TNK");
 		strcpy(name, "Tank Files");
 	}
-	fillrec(8013, 8084, 8017, 8144, 1);
-	ctrtext(8013, 8084, 60, 16, name);
+	fillrec(AT(13), AT(84), AT(17), AT(144), 1);
+	ctrtext(AT(13), AT(84), 60, 16, name);
 }

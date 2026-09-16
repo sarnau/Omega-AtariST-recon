@@ -22,6 +22,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "coords.h"
 #include "drwfld.h"
 #include "fldrc.h"
 #include "fldrdw.h"
@@ -44,11 +45,11 @@ WORD	x;
 	BYTE	col;
 	BYTE	row;
 
-	col = (x - 8100) / 12;
-	if (x - (8100 + col * 12 - 1) > 8)
+	col = (x - AT(100)) / 12;
+	if (x - (AT(100) + col * 12 - 1) > 8)
 		return (-1);
-	row = (y - 8050) / 12;
-	if (y - (8050 + row * 12 - 1) > 8)
+	row = (y - AT(50)) / 12;
+	if (y - (AT(50) + row * 12 - 1) > 8)
 		return (-1);
 	return ((te6496 + row) * 4 + col);
 }
@@ -58,8 +59,8 @@ BYTE	n;
 WORD	*py;
 WORD	*px;
 {
-	*py = 8050 + (n / 4 - te6496) * 12;
-	*px = 8100 + (n % 4) * 12;
+	*py = AT(50) + (n / 4 - te6496) * 12;
+	*px = AT(100) + (n % 4) * 12;
 }
 
 VOID tetilsl(old, new)

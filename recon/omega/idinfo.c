@@ -31,6 +31,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "coords.h"
 #include "ctrtext.h"
 #include "dialog.h"
 #include "dlglist.h"
@@ -61,25 +62,25 @@ BYTE idinfo()
 	if (!hdmode && !iddisk(2))
 		return (0);
 	btnbar(4);
-	fillrec(8038, 8008, 8062, 8110, 1);
-	ctrtext(8039, 8008, 100, 16, "Enter Personal Info");
-	drawbox(8044, 8008, 8052, 8057, 2);
-	drawbox(8044, 8059, 8052, 8108, 2);
-	prntat(8053, 8008, 16, "  (name)      (password)");
-	ctrtext(8057, 8008, 100, 16, "Press Enter to imprint.");
+	fillrec(AT(38), AT(8), AT(62), AT(110), 1);
+	ctrtext(AT(39), AT(8), 100, 16, "Enter Personal Info");
+	drawbox(AT(44), AT(8), AT(52), AT(57), 2);
+	drawbox(AT(44), AT(59), AT(52), AT(108), 2);
+	prntat(AT(53), AT(8), 16, "  (name)      (password)");
+	ctrtext(AT(57), AT(8), 100, 16, "Press Enter to imprint.");
 	edfmt((BYTE) -1, 8);
 	edsel(3);
-	winset(1, 3, 8046, 8064, 1, 9);
+	winset(1, 3, AT(46), AT(64), 1, 9);
 	edmark(0);
 	delrgn(1);
 	edblink(0);
 	edsel(2);
-	winset(0, 2, 8046, 8012, 1, 9);
+	winset(0, 2, AT(46), AT(12), 1, 9);
 	edmark(0);
 	delrgn(1);
-	DLItem(LG_EDIT, DA_POS, 8046, 8012);
+	DLItem(LG_EDIT, DA_POS, AT(46), AT(12));
 	DLItem(LG_EDIT, DC_HIDDEN);
-	DLItem(LG_PASS, DA_POS, 8046, 8064);
+	DLItem(LG_PASS, DA_POS, AT(46), AT(64));
 	DLItem(LG_PASS, DC_HIDDEN);
 	edpane = 2;
 	DLItem(LG_BUTTON1, DS_DISABLED);

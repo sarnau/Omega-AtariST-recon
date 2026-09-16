@@ -33,6 +33,7 @@
 #include "portab.h"
 #include "butgetwd.h"
 #include "commons.h"
+#include "coords.h"
 #include "curpane.h"
 #include "dialog.h"
 #include "dlglist.h"
@@ -60,14 +61,14 @@ VOID bartitl()
 {
 	pnlnrow = 0;
 	ttldraw();
-	Tdraw(9982, 12000, 0, 47);
+	Tdraw(AT_FAR(-18), AT_MID(0), 0, 47);
 	if (synkind() == 2) {
-		pnltitl(9979, 8024, 44, "Branch To");
-		selmark(9979, 8024, 44);
-		pnltitl(9985, 8024, 44, "Do");
+		pnltitl(AT_FAR(-21), AT(24), 44, "Branch To");
+		selmark(AT_FAR(-21), AT(24), 44);
+		pnltitl(AT_FAR(-15), AT(24), 44, "Do");
 		butbrch = TRUE;
 	} else
-		pnltitl(9981, align4(8020), strlen(ButGetWd(0)) * 4 + 8, ButGetWd(0));
+		pnltitl(AT_FAR(-19), align4(AT(20)), strlen(ButGetWd(0)) * 4 + 8, ButGetWd(0));
 }
 
 VOID brchsel(n)
@@ -81,8 +82,8 @@ WORD n;
 		mode = FALSE;
 	if (butbrch != mode) {
 		butbrch = mode;
-		selmark(9979, 8024, 44);
-		selmark(9985, 8024, 44);
+		selmark(AT_FAR(-21), AT(24), 44);
+		selmark(AT_FAR(-15), AT(24), 44);
 	}
 }
 
@@ -114,10 +115,10 @@ VOID srchttl()
 {
 	pnlnrow = 0;
 	strcpy(titlbuf, "Search/Replace");
-	Tdraw(8000, 8000, 1, 4);
+	Tdraw(AT(0), AT(0), 1, 4);
 	ttldraw();
-	Tdraw(9982, 12000, 0, 47);
-	pnltitl(9981, 8020, 52, "Search For:");
+	Tdraw(AT_FAR(-18), AT_MID(0), 0, 47);
+	pnltitl(AT_FAR(-19), AT(20), 52, "Search For:");
 }
 
 VOID ttlclik(n)
@@ -175,7 +176,7 @@ VOID srchdlg()
 	edfmt(3, 12);
 	edmark(0);
 	delrgn(1);
-	winset(1, 3, 9982, 12000, 1, 12);
+	winset(1, 3, AT_FAR(-18), AT_MID(0), 1, 12);
 	if (!stricmp(srchstr, "")) {
 		(BYTE) EdInsStr(srchstr);
 		edmark(1);
@@ -187,19 +188,21 @@ VOID srchdlg()
 	dlgnew();
 	dlgadd(DI_PROC, dlgnul, DS_EXIT,
 	       DI_PROC, tnkinfo,
-	       DI_PROC, edarea, DA_POS, 9982, 12000, DA_H, SR_FIELDH,
-	       DA_W, SR_FIELDW,
-	       DI_BUTTON, 9990, 8116, "Done", DS_EXIT, DA_IMG, IMG_SHORT,
-	       DA_COLOR, INK_LABEL,
-	       DI_BUTTON, 9990, 8084, "Search", DS_EXIT, DA_IMG, IMG_SHORT,
-	       DA_COLOR, INK_LABEL, DA_KEY, DK_RETURN, DA_END);
-	dlgadd(DI_BUTTON, 9990, 8020, "Replace With", DS_EXIT,
+	       DI_PROC, edarea, DA_POS, AT_FAR(-18), AT_MID(0),
+	       DA_H, SR_FIELDH, DA_W, SR_FIELDW,
+	       DI_BUTTON, AT_FAR(-10), AT(116), "Done", DS_EXIT,
+	       DA_IMG, IMG_SHORT, DA_COLOR, INK_LABEL,
+	       DI_BUTTON, AT_FAR(-10), AT(84), "Search", DS_EXIT,
+	       DA_IMG, IMG_SHORT, DA_COLOR, INK_LABEL, DA_KEY, DK_RETURN,
+	       DA_END);
+	dlgadd(DI_BUTTON, AT_FAR(-10), AT(20), "Replace With", DS_EXIT,
 	       DA_COLOR, INK_LABEL, DS_DISABLED,
-	       DI_BUTTON, 9990, 8052, "Do One", DS_EXIT, DA_IMG, IMG_SHORT,
-	       DA_COLOR, INK_LABEL, DS_HIDDEN,
-	       DI_BUTTON, 9990, 8020, "Do All", DS_EXIT, DA_IMG, IMG_SHORT,
-	       DA_COLOR, INK_LABEL, DS_HIDDEN, DA_END);
-	dlgadd(DI_AREA, 9973, align4(12000 - (strlen(titlbuf) * 4 + 8) / 2), 6,
+	       DI_BUTTON, AT_FAR(-10), AT(52), "Do One", DS_EXIT,
+	       DA_IMG, IMG_SHORT, DA_COLOR, INK_LABEL, DS_HIDDEN,
+	       DI_BUTTON, AT_FAR(-10), AT(20), "Do All", DS_EXIT,
+	       DA_IMG, IMG_SHORT, DA_COLOR, INK_LABEL, DS_HIDDEN, DA_END);
+	dlgadd(DI_AREA, AT_FAR(-27),
+	       align4(AT_MID(0) - (strlen(titlbuf) * 4 + 8) / 2), 6,
 	       strlen(titlbuf) * 4 + 8, DA_CALL, ttlclik, DS_ALT, DS_EXIT,
-	       DI_AREA, 8013, 8006, ED_TEXTH, ED_TEXTW, DS_EXIT, DA_END);
+	       DI_AREA, AT(13), AT(6), ED_TEXTH, ED_TEXTW, DS_EXIT, DA_END);
 }

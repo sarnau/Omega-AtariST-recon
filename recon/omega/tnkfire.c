@@ -72,6 +72,7 @@
  * The three new ones are -@eqopidx, -@bopvhl and -@rightnr; see the report.
  */
 #include "portab.h"
+#include "coords.h"
 #include "delay.h"
 #include "drwline.h"
 #include "drwshot.h"
@@ -123,7 +124,7 @@ WORD	kind;
 	if (optchk(1) != 0) {
 		return;
 	}
-	setclip(8013, 8008, 8085, 8080);
+	setclip(AT(13), AT(8), AT(85), AT(80));
 	frow = INVGet(tank, R_TANKY);
 	fcol = INVGet(tank, R_TANKX);
 	if ((dir = flddir(frow, fcol, row, col)) >= 0)

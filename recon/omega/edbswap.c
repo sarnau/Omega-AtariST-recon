@@ -52,6 +52,7 @@
  * text-buffer code, until something decides it.
  */
 #include "portab.h"
+#include "coords.h"
 #include "cpyswap.h"
 #include "dialog.h"
 #include "dlgpoll.h"
@@ -110,8 +111,8 @@ paneswp()
 {
 	edblink(0);
 	edpane = 5 - edpane;
-	DLItem(edpane == 2 ? LG_EDIT : LG_PASS, DA_POS, 8046, 8012);
-	DLItem(edpane == 2 ? LG_PASS : LG_EDIT, DA_POS, 8046, 8064);
+	DLItem(edpane == 2 ? LG_EDIT : LG_PASS, DA_POS, AT(46), AT(12));
+	DLItem(edpane == 2 ? LG_PASS : LG_EDIT, DA_POS, AT(46), AT(64));
 	edsel(edpane);
 	edblink((BYTE) -1);
 }

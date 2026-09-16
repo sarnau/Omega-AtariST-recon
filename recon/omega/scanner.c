@@ -38,6 +38,7 @@
  * scanat's empty wait loop keeps its nop.
  */
 #include "portab.h"
+#include "coords.h"
 #include "ctrtext.h"
 #include "fillrec.h"
 #include "kbwait.h"
@@ -62,20 +63,20 @@ WORD	pass;
 	LONG	t;
 
 	setclip(0, 0, 0, 0);
-	for (y = 8068; y < 8091 && !kbchk(); y++) {
+	for (y = AT(68); y < AT(91) && !kbchk(); y++) {
 		if (y & 1) {
-			for (x = 8008; x < 8051; x += 4) {
+			for (x = AT(8); x < AT(51); x += 4) {
 				t = timrd() + 1;
-				Tdraw(8068, 8008, 1, pass);
+				Tdraw(AT(68), AT(8), 1, pass);
 				setclip(y, x, y + 1, x + 4);
 				fillrec(y, x + 1, y + 1, x + 3, 1);
 				while (t > timrd())
 					;
 			}
 		} else {
-			for (x = 8047; x >= 8006; x -= 4) {
+			for (x = AT(47); x >= AT(6); x -= 4) {
 				t = timrd() + 1;
-				Tdraw(8068, 8008, 1, pass);
+				Tdraw(AT(68), AT(8), 1, pass);
 				setclip(y, x, y + 1, x + 4);
 				fillrec(y, x + 1, y + 1, x + 3, 1);
 				while (t > timrd())
@@ -83,7 +84,7 @@ WORD	pass;
 			}
 		}
 	}
-	Tdraw(8068, 8008, 1, pass);
+	Tdraw(AT(68), AT(8), 1, pass);
 	scrfull();
 }
 
@@ -97,20 +98,20 @@ WORD	x;
 	WORD	px;
 
 	t = timrd() + 5;
-	y = min(y, 8090);
-	x = min(x, 8049);
-	y = max(y, 8068);
-	x = max(x, 8008);
+	y = min(y, AT(90));
+	x = min(x, AT(49));
+	y = max(y, AT(68));
+	x = max(x, AT(8));
 	scalexy(y, x, &py, &px);
 	setshow(0);
-	Tdraw(8068, 8008, 1, 3);
-	fillrec(8068, 8008, y, x, 129);
-	fillrec(py - 1, 8008, py, 8050, 0);
-	fillrec(py, 8008, py + 1, 8050, 2);
-	fillrec(py + 1, 8008, py + 2, 8050, 0);
-	fillrec(8068, px - 1, 8091, px, 0);
-	fillrec(8068, px, 8091, px + 1, 2);
-	fillrec(8068, px + 1, 8091, px + 2, 0);
+	Tdraw(AT(68), AT(8), 1, 3);
+	fillrec(AT(68), AT(8), y, x, 129);
+	fillrec(py - 1, AT(8), py, AT(50), 0);
+	fillrec(py, AT(8), py + 1, AT(50), 2);
+	fillrec(py + 1, AT(8), py + 2, AT(50), 0);
+	fillrec(AT(68), px - 1, AT(91), px, 0);
+	fillrec(AT(68), px, AT(91), px + 1, 2);
+	fillrec(AT(68), px + 1, AT(91), px + 2, 0);
 	scrflip();
 	while (t > timrd())
 		;
@@ -123,17 +124,17 @@ VOID scanvfy()
 	WORD	x;
 
 	setshow((BYTE) -1);
-	ctrtext(8081, 8057, 50, 16, " Scanning  ");
+	ctrtext(AT(81), AT(57), 50, 16, " Scanning  ");
 	scrcopy();
-	for (y = 8068, x = 8008; y <= 8091 && !kbchk(); y++, x += 2)
+	for (y = AT(68), x = AT(8); y <= AT(91) && !kbchk(); y++, x += 2)
 		scanat(y, x);
 	setshow((BYTE) -1);
-	ctrtext(8081, 8057, 50, 16, " Verifying ");
+	ctrtext(AT(81), AT(57), 50, 16, " Verifying ");
 	scrcopy();
-	for (y = 8091, x = 8052; y >= 8068 && !kbchk(); y--, x -= 2)
+	for (y = AT(91), x = AT(52); y >= AT(68) && !kbchk(); y--, x -= 2)
 		scanat(y, x);
 	scrfull();
-	Tdraw(8068, 8008, 1, 3);
+	Tdraw(AT(68), AT(8), 1, 3);
 	scrflip();
 	setshow((BYTE) -1);
 }
@@ -141,7 +142,7 @@ VOID scanvfy()
 /* 0x13bda: the whole scan -- focus in three passes, scan, verify, switch off */
 VOID scanner()
 {
-	ctrtext(8081, 8057, 50, 16, " Focusing  ");
+	ctrtext(AT(81), AT(57), 50, 16, " Focusing  ");
 	scanlns(1);
 	if (!kbchk())
 		scanlns(2);
@@ -150,14 +151,14 @@ VOID scanner()
 	if (!kbchk())
 		scanvfy();
 	abtwait();
-	fillrec(8067, 8007, 8091, 8050, 0);
-	ctrtext(8081, 8057, 50, 16, "    Off    ");
+	fillrec(AT(67), AT(7), AT(91), AT(50), 0);
+	ctrtext(AT(81), AT(57), 50, 16, "    Off    ");
 }
 
 /* 0x13c86: restore the prompt strip from the screen's tile */
 VOID idclear()
 {
-	Tclip(8027, 8008, 8037, 8108);
-	Tdraw(8000, 8000, 1, 0);
+	Tclip(AT(27), AT(8), AT(37), AT(108));
+	Tdraw(AT(0), AT(0), 1, 0);
 	Tnoclip();
 }

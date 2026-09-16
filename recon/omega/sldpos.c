@@ -1,4 +1,5 @@
 #include "portab.h"
+#include "coords.h"
 #include "keyget.h"
 #include "scalrel.h"
 #include "sldpos.h"
@@ -16,10 +17,10 @@ WORD val;
 
 	scalexy(sb->sl_y, sb->sl_x, &lo, &x);
 	if (sb->sl_flags & 0x40) {
-		scalrel(lo, x, 0, 4000 + sb->sl_len, &y, &hi);
+		scalrel(lo, x, 0, HALVES(sb->sl_len), &y, &hi);
 		lo = x;
 	} else
-		scalrel(lo, x, 4000 + sb->sl_len, 0, &hi, &y);
+		scalrel(lo, x, HALVES(sb->sl_len), 0, &hi, &y);
 	if (sb->sl_max > 1) {
 		n = hi - lo;
 		n = n * (LONG)val;

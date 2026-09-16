@@ -44,6 +44,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "coords.h"
 #include "dlglist.h"
 #include "dlgpoll.h"
 #include "drvavail.h"
@@ -84,7 +85,7 @@ WORD fsrows;			/* 0x36cd2 */
  * arrays after the tables: the image has "A:".."F:" before "Drive A:" even
  * though the tables that use them stand the other way round.
  */
-MENU drvmenu = { 0L, drvnams, 8000, 8000, 6, MN_CENTRED | MN_TALL, 36 };	/* 0x32974 */
+MENU drvmenu = { 0L, drvnams, AT(0), AT(0), 6, MN_CENTRED | MN_TALL, 36 };	/* 0x32974 */
 
 MITEM dskitms[] = {			/* 0x32988 */
 	{ selblk + 81 }, { selblk + 94 }, { selblk + 107 }, { selblk + 120 },
@@ -97,7 +98,7 @@ MITEM drvnams[] = {			/* 0x329d8 */
 	{ drvtxt[3] }, { drvtxt[4] }, { drvtxt[5] }
 };
 
-MENU dskmenu = { 0L, dskitms, 8000, 8000, 10, MN_CENTRED | MN_TALL, 36 };	/* 0x32a08 */
+MENU dskmenu = { 0L, dskitms, AT(0), AT(0), 10, MN_CENTRED | MN_TALL, 36 };	/* 0x32a08 */
 
 MITEM fsdrvs[] = {			/* 0x32a1c */
 	{ drvltr[0] }, { drvltr[1] }, { drvltr[2] },

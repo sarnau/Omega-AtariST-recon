@@ -50,6 +50,7 @@
 #include "btllist.h"
 #include "btlscr.h"
 #include "commons.h"
+#include "coords.h"
 #include "ctrtext.h"
 #include "curpane.h"
 #include "dialog.h"
@@ -100,15 +101,15 @@ BOOLEAN saveqry()
 
 	scrcopy();
 	setshow((BYTE) -1);
-	Tdraw(11990, 12000, 0, 40);
-	pnltitl(11976, 11952, 96, "Save the new positions");
-	pnltitl(11982, 11952, 96, "and restart, OR Resume");
-	pnltitl(11988, 11952, 96, "the current battle.");
+	Tdraw(AT_MID(-10), AT_MID(0), 0, 40);
+	pnltitl(AT_MID(-24), AT_MID(-48), 96, "Save the new positions");
+	pnltitl(AT_MID(-18), AT_MID(-48), 96, "and restart, OR Resume");
+	pnltitl(AT_MID(-12), AT_MID(-48), 96, "the current battle.");
 	dlgnew();
 	dlgadd(DI_PROC, tnkinfo,
-	       DI_BUTTON, 11998, 12020, "Resume", DA_IMG, IMG_SHORT,
+	       DI_BUTTON, AT_MID(-2), AT_MID(20), "Resume", DA_IMG, IMG_SHORT,
 	       DA_COLOR, INK_LABEL, DS_CLOSE, DA_KEY, 'r',
-	       DI_BUTTON, 11998, 11956, "Save", DA_IMG, IMG_SHORT,
+	       DI_BUTTON, AT_MID(-2), AT_MID(-44), "Save", DA_IMG, IMG_SHORT,
 	       DA_COLOR, INK_LABEL, DS_CLOSE, DA_KEY, 's', DA_END);
 	item = dlgrun(0L, 0L);
 	scrflip();
@@ -134,9 +135,9 @@ WORD n;
 	TLoad(1, "POSIT", 2);
 	TLoad(1, "TANKS", 4);
 	setshow(0);
-	Tdraw(8000, 8000, 0, 41);
-	Tdraw(8000, 8000, 1, 0);
-	Tdraw(8000, 8000, 2, 0);
+	Tdraw(AT(0), AT(0), 0, 41);
+	Tdraw(AT(0), AT(0), 1, 0);
+	Tdraw(AT(0), AT(0), 2, 0);
 	mnubar(2, 0, 13);
 	mnuitem(2, 2, MA_DISABLE);
 	mnuitem(2, 3, MA_DISABLE);
@@ -147,10 +148,10 @@ WORD n;
 	       DI_PROC, tnkinfo, DA_END);
 	dlgadd(DI_KEY, pedkey, DA_END);
 	posgrid((BYTE) -1, posdir);
-	dlgadd(DI_PROC, tmlist, DA_POS, 8074, 8153, DA_H, BS_BARLEN,
+	dlgadd(DI_PROC, tmlist, DA_POS, AT(74), AT(153), DA_H, BS_BARLEN,
 	       DA_W, max(simcpu.numtank - 5 + 1, 0), DA_VAR, &lsttop,
 	       DA_CALL, lstscrl,
-	       DI_AREA, 8069, 8086, 25, 68, DA_CALL, tnkclik, DA_END);
+	       DI_AREA, AT(69), AT(86), 25, 68, DA_CALL, tnkclik, DA_END);
 	btlopts();
 	mnuopt7 = mnuqry(2, 7, MA_CHECK);
 	optmenu();
@@ -230,10 +231,10 @@ WORD key;
 
 VOID posinfo()
 {
-	fillrec(8013, 8086, 8029, 8154, 1);
-	ctrtext(8014, 8086, 68, 16, simcpu.tanknam[curtank]);
-	prntat(8020, 8088, 16, "X,Y: %2d,%2d", INVGet(curtank, R_TANKX), INVGet(curtank, R_TANKY));
-	prntat(8024, 8088, 16, "Dir: %d\036", INVGet(curtank, R_TANKDIR) * 45 % 360);
+	fillrec(AT(13), AT(86), AT(29), AT(154), 1);
+	ctrtext(AT(14), AT(86), 68, 16, simcpu.tanknam[curtank]);
+	prntat(AT(20), AT(88), 16, "X,Y: %2d,%2d", INVGet(curtank, R_TANKX), INVGet(curtank, R_TANKY));
+	prntat(AT(24), AT(88), 16, "Dir: %d\036", INVGet(curtank, R_TANKDIR) * 45 % 360);
 }
 
 BYTE *posmnam[] = { "Location", "Direction" };	/* 0x31246 */
@@ -241,8 +242,8 @@ BYTE *posmnam[] = { "Location", "Direction" };	/* 0x31246 */
 VOID posmtgl()
 {
 	posmode = 1 - posmode;
-	fillrec(8059, 8086, 8063, 8154, 1);
-	prntat(8059, 8088, 16, "Select %s", posmnam[posmode]);
+	fillrec(AT(59), AT(86), AT(63), AT(154), 1);
+	prntat(AT(59), AT(88), 16, "Select %s", posmnam[posmode]);
 }
 
 VOID posshow()

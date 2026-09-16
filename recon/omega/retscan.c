@@ -34,6 +34,7 @@
  * the same three.
  */
 #include "portab.h"
+#include "coords.h"
 #include "ctrtext.h"
 #include "dialog.h"
 #include "dlglist.h"
@@ -62,18 +63,18 @@ WORD	mode;
 {
 	WORD	res;
 
-	fillrec(8027, 8008, 8037, 8108, 1);
-	prntat(8027, 8020, -2, "Identification Disk");
-	prntat(8032, 8036, -2, "Authorized");
+	fillrec(AT(27), AT(8), AT(37), AT(108), 1);
+	prntat(AT(27), AT(20), -2, "Identification Disk");
+	prntat(AT(32), AT(36), -2, "Authorized");
 	dlgmsg("\n\ncLook into retinal scanner\ncto %s retina pattern!\ncPress Enter to scan.",
 		mode == 2 ? "record" : "verify");
-	fillrec(8038, 8014, 8039, 8100, 2);
-	fillrec(8045, 8014, 8046, 8100, 2);
-	ctrtext(8040, 8014, 86, 16, "%s Recognized", usrrec.ur_name);
-	ctrtext(8081, 8057, 50, 16, "Standing By");
+	fillrec(AT(38), AT(14), AT(39), AT(100), 2);
+	fillrec(AT(45), AT(14), AT(46), AT(100), 2);
+	ctrtext(AT(40), AT(14), 86, 16, "%s Recognized", usrrec.ur_name);
+	ctrtext(AT(81), AT(57), 50, 16, "Standing By");
 	res = dlgrun(0L, 0L);
 	if (res == 2) {
-		ctrtext(8081, 8057, 50, 16, "    Off    ");
+		ctrtext(AT(81), AT(57), 50, 16, "    Off    ");
 		idclear();
 		return 0;
 	}
@@ -97,17 +98,17 @@ BOOLEAN chkpass()
 	if (!iddisk(1))
 		return 0;
 	btnbar(4);
-	fillrec(8038, 8008, 8062, 8110, 1);
-	ctrtext(8038, 8008, 100, 16, "Employee name: %s", usrrec.ur_name);
-	ctrtext(8042, 8008, 100, 16, "Enter Personal Password");
-	drawbox(8047, 8037, 8055, 8079, 2);
-	ctrtext(8057, 8008, 100, 16, "Press Enter to authorize!");
+	fillrec(AT(38), AT(8), AT(62), AT(110), 1);
+	ctrtext(AT(38), AT(8), 100, 16, "Employee name: %s", usrrec.ur_name);
+	ctrtext(AT(42), AT(8), 100, 16, "Enter Personal Password");
+	drawbox(AT(47), AT(37), AT(55), AT(79), 2);
+	ctrtext(AT(57), AT(8), 100, 16, "Press Enter to authorize!");
 	edfmt((BYTE) -1, 8);
 	edsel(3);
 	edmark(0);
 	delrgn(1);
-	DLItem(LG_EDIT, DA_POS, 8049, 8040);
-	winset(0, 3, 8049, 8040, 1, 9);
+	DLItem(LG_EDIT, DA_POS, AT(49), AT(40));
+	winset(0, 3, AT(49), AT(40), 1, 9);
 	DLItem(LG_EDIT, DC_HIDDEN);
 	dlgres = dlgrun(0L, pwmask);
 	if (dlgres == LG_BUTTON2)

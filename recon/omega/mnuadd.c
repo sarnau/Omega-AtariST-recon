@@ -49,6 +49,7 @@
  * to this module either way.
  */
 #include "portab.h"
+#include "coords.h"
 #include "menu.h"
 #include "mnuadd.h"
 #include "mnunew.h"
@@ -71,9 +72,9 @@ MENU *mn;
 	if (mnustat.cnt)
 		x = mnubtab[mnustat.cnt - 1].mb_x + mnubtab[mnustat.cnt - 1].mb_wide + 4;
 	else
-		x = 8008;
+		x = AT(8);
 	mnubtab[mnustat.cnt].mb_x = x;
-	mn->mn_y = 8004;
+	mn->mn_y = AT(4);
 	if (mnustat.flag & MN_TALL)
 		mn->mn_y++;
 	mn->mn_x = x;

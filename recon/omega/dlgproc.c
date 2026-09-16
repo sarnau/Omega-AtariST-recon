@@ -36,6 +36,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "coords.h"
 #include "dialog.h"
 #include "dlgbtn.h"
 #include "dlglist.h"
@@ -88,7 +89,7 @@ WORD shape;
 			else
 				ink = TX_INVERSE;
 		}
-		scalrel(item->di_y, item->di_x, 0, 4006, &py, &px);
+		scalrel(item->di_y, item->di_x, 0, HALVES(6), &py, &px);
 		prntat(py, px, ink, item->di_text);
 	}
 }

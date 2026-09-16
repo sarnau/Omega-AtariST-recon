@@ -8,6 +8,7 @@
  */
 
 #include "portab.h"
+#include "coords.h"
 #include "sndload.h"
 #include "splanim.h"
 #include "tdraw.h"
@@ -18,31 +19,31 @@ BYTE step;
 {
 	WORD i;
 
-	for (i = 8028; i < 8080; i += 4)
-		Tdraw(i, 12000, 1, 10 + (phased & 3));
-	Tdraw(8080, 8040, 1, 2 + (phased >> 1));
-	Tdraw(8017, 8056, 1, 14 + (phasea >> 1));
-	Tdraw(8008, 8032, 1, *(wavea + 3 + phasec));
-	Tdraw(8010, 8032, 1, *(wavea + 2 + phasec));
-	Tdraw(8012, 8032, 1, *(wavea + 1 + phasec));
-	Tdraw(8014, 8032, 1, wavea[phasec]);
-	Tdraw(8025, 8048, 1, 22 + (phased >> 2));
-	Tdraw(8010, 8080, 1, 26);
-	Tdraw(8012, 8080, 1, 26 + (phasea < 2 || phasea > 8 ? 1 : 0));
-	Tdraw(8014, 8080, 1, 26 + (phasea < 3 || phasea > 7 ? 1 : 0));
-	Tdraw(8016, 8080, 1, 26 + (phasea < 4 || phasea > 6 ? 1 : 0));
-	Tdraw(8018, 8080, 1, 26 + (phasea == 5 ? 0 : 1));
-	Tdraw(8018, 8096, 1, waveb[phasea]);
-	Tdraw(8001, 8056, 1, 33 + (phasea >> 1));
-	Tdraw(8020, 8124, 1, phasea < 6 ? 44 - phasea : 34 + phasea);
-	Tdraw(8011, 8052, 1, 45 + (phasea >> 1));
-	Tdraw(8088, 8092, 1, 50 + (phasea >= 5 ? phasea - 5 : phasea));
-	Tdraw(8088, 8080, 1, wavec[phased >> 2]);
-	Tdraw(8011, 8116, 1, waved[phased >> 1]);
-	Tdraw(8087, 8032, 1, phaseb < 5 ? 63 + phaseb : 71 - phaseb);
-	Tdraw(8092, 8032, 1, phaseb < 4 ? 66 - phaseb : 60 + phaseb);
-	Tdraw(8006, 8096, 1, wavee[phaseb]);
-	Tdraw(8087, 8124, 1, 72 + phasec);
+	for (i = AT(28); i < AT(80); i += 4)
+		Tdraw(i, AT_MID(0), 1, 10 + (phased & 3));
+	Tdraw(AT(80), AT(40), 1, 2 + (phased >> 1));
+	Tdraw(AT(17), AT(56), 1, 14 + (phasea >> 1));
+	Tdraw(AT(8), AT(32), 1, *(wavea + 3 + phasec));
+	Tdraw(AT(10), AT(32), 1, *(wavea + 2 + phasec));
+	Tdraw(AT(12), AT(32), 1, *(wavea + 1 + phasec));
+	Tdraw(AT(14), AT(32), 1, wavea[phasec]);
+	Tdraw(AT(25), AT(48), 1, 22 + (phased >> 2));
+	Tdraw(AT(10), AT(80), 1, 26);
+	Tdraw(AT(12), AT(80), 1, 26 + (phasea < 2 || phasea > 8 ? 1 : 0));
+	Tdraw(AT(14), AT(80), 1, 26 + (phasea < 3 || phasea > 7 ? 1 : 0));
+	Tdraw(AT(16), AT(80), 1, 26 + (phasea < 4 || phasea > 6 ? 1 : 0));
+	Tdraw(AT(18), AT(80), 1, 26 + (phasea == 5 ? 0 : 1));
+	Tdraw(AT(18), AT(96), 1, waveb[phasea]);
+	Tdraw(AT(1), AT(56), 1, 33 + (phasea >> 1));
+	Tdraw(AT(20), AT(124), 1, phasea < 6 ? 44 - phasea : 34 + phasea);
+	Tdraw(AT(11), AT(52), 1, 45 + (phasea >> 1));
+	Tdraw(AT(88), AT(92), 1, 50 + (phasea >= 5 ? phasea - 5 : phasea));
+	Tdraw(AT(88), AT(80), 1, wavec[phased >> 2]);
+	Tdraw(AT(11), AT(116), 1, waved[phased >> 1]);
+	Tdraw(AT(87), AT(32), 1, phaseb < 5 ? 63 + phaseb : 71 - phaseb);
+	Tdraw(AT(92), AT(32), 1, phaseb < 4 ? 66 - phaseb : 60 + phaseb);
+	Tdraw(AT(6), AT(96), 1, wavee[phaseb]);
+	Tdraw(AT(87), AT(124), 1, 72 + phasec);
 	if (step) {
 		if (++phasec >= 7)
 			phasec = 0;

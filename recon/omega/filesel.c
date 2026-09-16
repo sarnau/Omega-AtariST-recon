@@ -14,6 +14,7 @@
  * Callee names other than the committed ones are COINED.
  */
 #include "portab.h"
+#include "coords.h"
 #include "curpane.h"
 #include "dialog.h"
 #include "dlglist.h"
@@ -49,26 +50,27 @@ BYTE mode;
 
 	scrcopy();
 	setshow(0);
-	Tdraw(12000, 12000, 5, mode ? 0 : 1);
+	Tdraw(AT_MID(0), AT_MID(0), 5, mode ? 0 : 1);
 	dlgnew();
 	dlgadd(DI_PROC, tnkinfo,
 	       DI_KEY, fslist, DA_END);
-	tnkpane(11982, 11948, 11982, 12024, 11996, 12012, mode ? 11991 : 11990,
-		11952, mode ? 6 : 3, FL_PANE);
+	tnkpane(AT_MID(-18), AT_MID(-52), AT_MID(-18), AT_MID(24),
+		AT_MID(-4), AT_MID(12), mode ? AT_MID(-9) : AT_MID(-10),
+		AT_MID(-48), mode ? 6 : 3, FL_PANE);
 	drvmenu.mn_item = fsdrvs;
 	DLItem(FL_PANE + FP_DRIVE, DA_MINW, FL_DRIVEW);
-	dlgadd(DI_BUTTON, 12006, 12028,
+	dlgadd(DI_BUTTON, AT_MID(6), AT_MID(28),
 	       mode ? (mode == 2 ? "Delete" : "Open") : "Save",
 	       DA_IMG, IMG_SHORT, DA_COLOR, INK_LABEL, DA_KEY, DK_RETURN,
 	       DA_CALL, fsbutn,
-	       DI_BUTTON, 11996, 12028, "Cancel", DA_IMG, IMG_SHORT,
+	       DI_BUTTON, AT_MID(-4), AT_MID(28), "Cancel", DA_IMG, IMG_SHORT,
 	       DA_COLOR, INK_LABEL, DS_CLOSE, DA_KEY, DK_ESC, DA_END);
 	if (!mode) {
 		edfmt((BYTE) -1, 8);
-		dlgadd(DI_PROC, fsedit, DA_POS, 12013, 11952, DA_H, FL_NAMEH,
-		       DA_W, FL_NAMEW, DA_END);
-		pnltitl(12005, 11948, 60, "Save As:");
-		Tdraw(12013, 11948, 0, 47);
+		dlgadd(DI_PROC, fsedit, DA_POS, AT_MID(13), AT_MID(-48),
+		       DA_H, FL_NAMEH, DA_W, FL_NAMEW, DA_END);
+		pnltitl(AT_MID(5), AT_MID(-52), 60, "Save As:");
+		Tdraw(AT_MID(13), AT_MID(-52), 0, 47);
 	}
 	fsext(ext);
 	dlgdraw(0);
@@ -77,7 +79,7 @@ BYTE mode;
 		edsel(3);
 		edmark(0);
 		delrgn(1);
-		winset(1, 3, 12013, 11952, 1, 14);
+		winset(1, 3, AT_MID(13), AT_MID(-48), 1, 14);
 		edsel(2);
 		abtwait();
 	}

@@ -33,6 +33,7 @@
 #include "btxres.h"
 #include "chksave.h"
 #include "commons.h"
+#include "coords.h"
 #include "credits.h"
 #include "curpane.h"
 #include "design.h"
@@ -121,29 +122,29 @@ BYTE save;
 	first = (BYTE) -1;
 	do {
 		setshow(0);
-		Tdraw(8000, 8000, 0, 41);
-		Tdraw(8000, 8000, 2, 0);
-		Tdraw(8000, 8000, 1, 0);
+		Tdraw(AT(0), AT(0), 0, 41);
+		Tdraw(AT(0), AT(0), 2, 0);
+		Tdraw(AT(0), AT(0), 1, 0);
 		mnubar(4, 0, 6, 7, 8);
 		mnuitms(2, 1, 10, MA_DISABLE);
 		mnuitms(3, 1, 10, MA_DISABLE);
 		mnuitms(4, 1, 7, MA_DISABLE);
 		getname(simname, name);
-		pnltitl(9976, 11956, 88, "%s %s",
+		pnltitl(AT_FAR(-24), AT_MID(-44), 88, "%s %s",
 			save ? "Authorizing" : "Verifying", name);
 		scrflip();
 		setshow((BYTE) -1);
 		dlgnew();
 		dlgadd(DI_PROC, dlgnul, DS_EXIT,
 		       DI_PROC, tnkinfo,
-		       DI_PROC, tmlist, DA_POS, 8018, 9988, DA_H, ED_LISTLEN,
-		       DA_W, 0, DA_VAR, &x,
-		       DI_BUTTON, 9987, 11936, "ECM", DA_COLOR, INK_LABEL,
-		       DS_EXIT, DS_DISABLED,
-		       DI_BUTTON, 9987, 12008, "Design", DA_COLOR, INK_LABEL,
-		       DS_EXIT, DS_DISABLED, DA_END);
+		       DI_PROC, tmlist, DA_POS, AT(18), AT_FAR(-12),
+		       DA_H, ED_LISTLEN, DA_W, 0, DA_VAR, &x,
+		       DI_BUTTON, AT_FAR(-13), AT_MID(-64), "ECM",
+		       DA_COLOR, INK_LABEL, DS_EXIT, DS_DISABLED,
+		       DI_BUTTON, AT_FAR(-13), AT_MID(8), "Design",
+		       DA_COLOR, INK_LABEL, DS_EXIT, DS_DISABLED, DA_END);
 		dlgdraw(0);
-		txtopen(8013, 8008, 14, 34, 1);
+		txtopen(AT(13), AT(8), 14, 34, 1);
 		txtprt("\n\n\n\n\n\n\n\n\n\n\n\n\n");
 		txtnopg();
 		if (first) {

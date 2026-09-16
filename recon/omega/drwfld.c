@@ -59,6 +59,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "coords.h"
 #include "drwbeg.h"
 #include "drwfld.h"
 #include "drwshow.h"
@@ -88,9 +89,9 @@ BYTE	show;
 	mark = optchk(4) && !optchk(16);
 	mode = optchk(8);
 	drwbeg();
-	fillrec(8013, 8008, 8085, 8080, 0);
-	for (row = trow = vwtop(), y = 8021; row < trow + 9; row++, y += 8)
-		for (col = lcol = vwleft(), x = 8008; col < lcol + 9; col++, x += 8)
+	fillrec(AT(13), AT(8), AT(85), AT(80), 0);
+	for (row = trow = vwtop(), y = AT(21); row < trow + 9; row++, y += 8)
+		for (col = lcol = vwleft(), x = AT(8); col < lcol + 9; col++, x += 8)
 			if (onmap(row, col)) {
 				c = fldmap[row][col];
 				Tdraw(y, x, 3, c & 0x7f);

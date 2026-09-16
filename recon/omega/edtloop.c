@@ -26,6 +26,7 @@
 #include "butpanl.h"
 #include "buttons.h"
 #include "commons.h"
+#include "coords.h"
 #include "curpane.h"
 #include "dialog.h"
 #include "dlglist.h"
@@ -63,20 +64,23 @@ VOID oprdlg()
 	delrgn(1);
 	butnext((BYTE) -1);
 	bartitl();
-	winset(1, 3, 9982, 12000, 1, 12);
+	winset(1, 3, AT_FAR(-18), AT_MID(0), 1, 12);
 	dlgnew();
 	dlgadd(DI_PROC, dlgnul, DS_EXIT,
 	       DI_PROC, tnkinfo,
-	       DI_PROC, edarea, DA_POS, 9982, 12000, DA_H, OD_FIELDH,
-	       DA_W, OD_FIELDW,
-	       DI_BUTTON, 9990, 9955, "OK", DS_EXIT, DA_IMG, IMG_SHORT,
-	       DA_KEY, DK_RETURN, DA_COLOR, INK_LABEL, DA_END);
+	       DI_PROC, edarea, DA_POS, AT_FAR(-18), AT_MID(0),
+	       DA_H, OD_FIELDH, DA_W, OD_FIELDW,
+	       DI_BUTTON, AT_FAR(-10), AT_FAR(-45), "OK", DS_EXIT,
+	       DA_IMG, IMG_SHORT, DA_KEY, DK_RETURN, DA_COLOR, INK_LABEL,
+	       DA_END);
 	if (synkind() == 2)
-		dlgadd(DI_AREA, 9979, 8024, 6, 44, DA_CALL, brchsel,
-		       DI_AREA, 9985, 8028, 6, 44, DA_CALL, brchsel, DA_END);
-	dlgadd(DI_AREA, 9973, align4(12000 - (strlen(titlbuf) * 4 + 8) / 2), 6,
+		dlgadd(DI_AREA, AT_FAR(-21), AT(24), 6, 44, DA_CALL, brchsel,
+		       DI_AREA, AT_FAR(-15), AT(28), 6, 44, DA_CALL, brchsel,
+		       DA_END);
+	dlgadd(DI_AREA, AT_FAR(-27),
+	       align4(AT_MID(0) - (strlen(titlbuf) * 4 + 8) / 2), 6,
 	       strlen(titlbuf) * 4 + 8, DA_CALL, butproc, DS_ALT, DS_EXIT,
-	       DI_AREA, 8013, 8006, ED_TEXTH, ED_TEXTW, DS_EXIT, DA_END);
+	       DI_AREA, AT(13), AT(6), ED_TEXTH, ED_TEXTW, DS_EXIT, DA_END);
 	nxtscr = 0;
 	while (!nxtscr && !(r = dlgrun(0L, edaidle)))
 		menucmd(9);
@@ -110,7 +114,7 @@ VOID edtloop()
 {
 	edreset();
 	do {
-		winset(0, 0, 8013, 8008, 14, 34);
+		winset(0, 0, AT(13), AT(8), 14, 34);
 		if (edshpnt) {
 			EdShowPnt();
 			edshpnt = 0;
@@ -119,12 +123,13 @@ VOID edtloop()
 		dlgnew();
 		dlgadd(DI_PROC, dlgnul, DS_EXIT,
 		       DI_PROC, tnkinfo,
-		       DI_PROC, tmlist, DA_POS, 8018, 9988, DA_H, ED_LISTLEN,
-		       DA_W, edtopln(), DA_VAR, &edscrl, DA_CALL, edvscrl,
-		       DI_PROC, edarea, DA_POS, 8013, 8008, DA_H, ED_TEXTH,
+		       DI_PROC, tmlist, DA_POS, AT(18), AT_FAR(-12),
+		       DA_H, ED_LISTLEN, DA_W, edtopln(), DA_VAR, &edscrl,
+		       DA_CALL, edvscrl,
+		       DI_PROC, edarea, DA_POS, AT(13), AT(8), DA_H, ED_TEXTH,
 		       DA_W, ED_TEXTW,
-		       DI_AREA, 9973, 8000, 27, 160, DA_CALL, butproc, DS_ALT,
-		       DA_END);
+		       DI_AREA, AT_FAR(-27), AT(0), 27, 160, DA_CALL, butproc,
+		       DS_ALT, DA_END);
 		nxtscr = 0;
 		while (!nxtscr) {
 			if (dlgrun(0L, srcidle)) {

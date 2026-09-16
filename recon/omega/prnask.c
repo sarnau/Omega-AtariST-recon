@@ -32,6 +32,7 @@
  * pushes literals the same way, does need it.
  */
 #include "portab.h"
+#include "coords.h"
 #include "curpane.h"
 #include "dialog.h"
 #include "dlglist.h"
@@ -50,15 +51,15 @@ BYTE *what;
 
 	scrcopy();
 	setshow((BYTE) -1);
-	Tdraw(12000, 12000, 0, 40);
-	pnltitl(11988, 11956, 56, "OK to");
-	pnltitl(11997, 11956, 56, "Print");
-	pnltitl(12006, 11956, 56, "%s?", what);
+	Tdraw(AT_MID(0), AT_MID(0), 0, 40);
+	pnltitl(AT_MID(-12), AT_MID(-44), 56, "OK to");
+	pnltitl(AT_MID(-3), AT_MID(-44), 56, "Print");
+	pnltitl(AT_MID(6), AT_MID(-44), 56, "%s?", what);
 	dlgnew();
 	dlgadd(DI_PROC, tnkinfo,
-	       DI_BUTTON, 12003, 12020, "Cancel", DA_IMG, IMG_SHORT,
+	       DI_BUTTON, AT_MID(3), AT_MID(20), "Cancel", DA_IMG, IMG_SHORT,
 	       DA_COLOR, INK_LABEL, DS_CLOSE, DA_KEY, DK_ESC,
-	       DI_BUTTON, 11993, 12020, "Print", DA_IMG, IMG_SHORT,
+	       DI_BUTTON, AT_MID(-7), AT_MID(20), "Print", DA_IMG, IMG_SHORT,
 	       DA_COLOR, INK_LABEL, DS_CLOSE, DA_KEY, 'p', DA_KEY2, DK_RETURN,
 	       DA_END);
 	abtwait();

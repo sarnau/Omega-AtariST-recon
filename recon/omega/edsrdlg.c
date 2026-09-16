@@ -21,6 +21,7 @@
 #include "butnext.h"
 #include "butpanl.h"
 #include "commons.h"
+#include "coords.h"
 #include "dialog.h"
 #include "dlglist.h"
 #include "dlgpoll.h"
@@ -52,11 +53,11 @@ VOID edrpset()
 	DLItem(SR_DOONE, DC_HIDDEN);
 	DLItem(SR_DOALL, DC_HIDDEN);
 	DLItem(SR_REPLACE, DS_HIDDEN);
-	Tdraw(8000, 8000, 1, 4);
+	Tdraw(AT(0), AT(0), 1, 4);
 	dlgdraw((BYTE) -1);
-	Tdraw(9982, 12000, 0, 47);
-	pnltitl(9981, 8016, 60, "Replace With:");
-	winset(1, 3, 9982, 12000, 1, 12);
+	Tdraw(AT_FAR(-18), AT_MID(0), 0, 47);
+	pnltitl(AT_FAR(-19), AT(16), 60, "Replace With:");
+	winset(1, 3, AT_FAR(-18), AT_MID(0), 1, 12);
 	edsel(3);
 	edmark(0);
 	delrgn(1);

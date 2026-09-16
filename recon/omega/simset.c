@@ -30,6 +30,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "coords.h"
 #include "ctrtext.h"
 #include "curpane.h"
 #include "dialog.h"
@@ -72,9 +73,9 @@ WORD othtop;			/* 0x36fb8 -- first Other Tanks row shown */
 WORD dstteam;			/* 0x36fba -- where the action button moves a tank to */
 
 LIST lists[3] = {			/* 0x348ea */
-	{ 9, 15, 8020, 8084, 36, 60, 0 },	/* the tank pool */
-	{ 7, 7, 8020, 8012, 28, 60, 0 },	/* team 1 */
-	{ 7, 7, 8065, 8012, 28, 60, 0 }		/* team 2 */
+	{ 9, 15, AT(20), AT(84), 36, 60, 0 },	/* the tank pool */
+	{ 7, 7, AT(20), AT(12), 28, 60, 0 },	/* team 1 */
+	{ 7, 7, AT(65), AT(12), 28, 60, 0 }		/* team 2 */
 };
 
 BYTE panes[] = { 2, 1, 0 };		/* 0x34914 -- pane -> list */
@@ -88,35 +89,36 @@ WORD n;
 		memset(&simcpu.numtank, 272, 0);
 	TLoad(1, "simulat", 1);
 	setshow(0);
-	Tdraw(8000, 8000, 0, 41);
-	Tdraw(8000, 8000, 1, 0);
-	Tdraw(8040, 8008, 0, 47);
-	Tdraw(8090, 8008, 0, 47);
-	Tdraw(8013, 8084, 0, 47);
-	pnltitl(8010, 8008, 60, "Employee");
-	pnltitl(8031, 8008, 60, "Primary Tank");
-	pnltitl(8048, 8008, 60, "Other Tanks");
-	pnltitl(8081, 8008, 60, "Battlefield");
+	Tdraw(AT(0), AT(0), 0, 41);
+	Tdraw(AT(0), AT(0), 1, 0);
+	Tdraw(AT(40), AT(8), 0, 47);
+	Tdraw(AT(90), AT(8), 0, 47);
+	Tdraw(AT(13), AT(84), 0, 47);
+	pnltitl(AT(10), AT(8), 60, "Employee");
+	pnltitl(AT(31), AT(8), 60, "Primary Tank");
+	pnltitl(AT(48), AT(8), 60, "Other Tanks");
+	pnltitl(AT(81), AT(8), 60, "Battlefield");
 	mnubar(2, 0, 5);
 	fixmenu();
 	dlgnew();
 	dlgadd(DI_PROC, dlgnul, DS_EXIT,
 	       DI_PROC, tnkinfo,
 	       DI_KEY, dlgkey, DA_END);
-	tnkpane(8020, 8084, 8065, 8096, 8034, 8148, 8029, 8088, 6, SS_PANE);
+	tnkpane(AT(20), AT(84), AT(65), AT(96), AT(34), AT(148),
+	    AT(29), AT(88), 6, SS_PANE);
 	DLItem(SS_FILES, DA_CALL, simclik);
-	dlgadd(DI_BUTTON, 8075, 8092, 0L, DA_CALL, fldbutn, DS_ALT,
+	dlgadd(DI_BUTTON, AT(75), AT(92), 0L, DA_CALL, fldbutn, DS_ALT,
 	       DA_COLOR, INK_LABEL,
-	       DI_BUTTON, 8084, 8092, 0L, DA_CALL, fldbutn, DS_ALT,
+	       DI_BUTTON, AT(84), AT(92), 0L, DA_CALL, fldbutn, DS_ALT,
 	       DA_COLOR, INK_LABEL,
-	       DI_AREA, 8031, 8008, 6, 60, DA_CALL, setcat, DA_END);
-	dlgadd(DI_AREA, 8048, 8008, 6, 60, DA_CALL, setcat,
-	       DI_AREA, 8081, 8008, 6, 60, DA_CALL, setcat,
-	       DI_AREA, 8057, 8008, 20, 62, DA_CALL, simclik,
-	       DI_PROC, tmlist, DA_POS, 8062, 8072, DA_H, SS_BARLEN,
+	       DI_AREA, AT(31), AT(8), 6, 60, DA_CALL, setcat, DA_END);
+	dlgadd(DI_AREA, AT(48), AT(8), 6, 60, DA_CALL, setcat,
+	       DI_AREA, AT(81), AT(8), 6, 60, DA_CALL, setcat,
+	       DI_AREA, AT(57), AT(8), 20, 62, DA_CALL, simclik,
+	       DI_PROC, tmlist, DA_POS, AT(62), AT(72), DA_H, SS_BARLEN,
 	       DA_W, tkslmax(), DA_VAR, &othtop, DA_CALL, simscrl, DA_END);
-	ctrtext(8019, 8008, 60, 16, usrrec.ur_name);
-	ctrtext(8023, 8008, 60, 16, "%s", gtclear());
+	ctrtext(AT(19), AT(8), 60, 16, usrrec.ur_name);
+	ctrtext(AT(23), AT(8), 60, 16, "%s", gtclear());
 	for (i = SS_PRIMARY; i <= SS_FIELD; i++)
 		simdraw(i);
 	curfld = SS_PRIMARY;

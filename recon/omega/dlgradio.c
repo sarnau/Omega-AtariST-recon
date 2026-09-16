@@ -28,6 +28,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "coords.h"
 #include "dialog.h"
 #include "dlgbtn.h"
 #include "dlgproc.h"
@@ -72,7 +73,8 @@ WORD x;
 			n = strlen(item->di_text);
 		else
 			n = 0;
-		scalrel(r, c, 4004, 4008 + ((n + item->di_h) << 2), &r, &c);
+		scalrel(r, c, HALVES(4), HALVES(8) + ((n + item->di_h) << 2),
+		    &r, &c);
 		return (y < r && x < c);
 	case DM_RUN:
 		for (n = 0, p = item; p->di_proc != dlgtype[DI_RADIOGRP - 1];

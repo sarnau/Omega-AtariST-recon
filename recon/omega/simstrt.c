@@ -94,6 +94,7 @@
 #include "portab.h"
 #include "clrtnks.h"
 #include "commons.h"
+#include "coords.h"
 #include "dlgtone.h"
 #include "fileact.h"
 #include "fileio.h"
@@ -129,11 +130,11 @@ BYTE kind;
 	BYTE	fixed;
 
 	setshow(0);
-	Tdraw(8000, 8000, 0, 41);
-	Tdraw(8000, 8000, 2, 0);
+	Tdraw(AT(0), AT(0), 0, 41);
+	Tdraw(AT(0), AT(0), 2, 0);
 	mnubar(4, 0, 1, 2, 3);
 	scrflip();
-	txtopen(8014, 8008, 20, 36, 1);
+	txtopen(AT(14), AT(8), 20, 36, 1);
 	for (i = 0; i < 20; i++) {
 		txtprt("\n");
 		txtnopg();

@@ -41,6 +41,7 @@
  * under unchanged.
  */
 #include "portab.h"
+#include "coords.h"
 #include "ctrtext.h"
 #include "curpane.h"
 #include "dialog.h"
@@ -108,7 +109,8 @@ WORD pwmask()
 	if (edclean()) {
 		edblink(0);
 		edblink((BYTE) -1);
-		prntat(8049, 8040, -2, "%(X%)%( %)", edempty(), 8 - edempty());
+		prntat(AT(49), AT(40), -2, "%(X%)%( %)", edempty(),
+		    8 - edempty());
 	}
 	EdDisplay(2);
 	return (-1);
@@ -124,7 +126,7 @@ BYTE *fmt;
 	BYTE	*q;
 
 	sprintf(buf, "%r", fmt, &fmt + 1);
-	fillrec(8038, 8008, 8062, 8110, 1);
+	fillrec(AT(38), AT(8), AT(62), AT(110), 1);
 	len = strlen(buf);
 	line = 0;
 	for (p = buf; p < buf + len; ) {
@@ -132,9 +134,9 @@ BYTE *fmt;
 		*q = 0;
 		if (*p == 'c') {
 			p++;
-			ctrtext(8039 + 4 * line, 8008, 100, 16, p);
+			ctrtext(AT(39) + 4 * line, AT(8), 100, 16, p);
 		} else
-			prntat(8039 + 4 * line, 8008, 16, p);
+			prntat(AT(39) + 4 * line, AT(8), 16, p);
 		p = q + 1L;
 		line++;
 	}
@@ -177,17 +179,17 @@ WORD key;
 VOID logdraw()
 {
 	setshow(0);
-	Tdraw(8000, 8000, 0, 41);
-	Tdraw(8000, 8000, 1, 0);
-	ctrtext(8081, 8057, 50, 16, "off");
+	Tdraw(AT(0), AT(0), 0, 41);
+	Tdraw(AT(0), AT(0), 1, 0);
+	ctrtext(AT(81), AT(57), 50, 16, "off");
 	dlgnew();
 	dlgadd(DI_PROC, tnkinfo,
-	       DI_BUTTON, 8031, 8124, 0L, DS_EXIT, DS_ALT, DA_COLOR, INK_LABEL,
-	       DA_IMG, IMG_SHORT, DA_KEY, DK_RETURN,
-	       DI_BUTTON, 8040, 8124, 0L, DS_EXIT, DS_ALT, DA_COLOR, INK_LABEL,
-	       DA_IMG, IMG_SHORT,
-	       DI_BUTTON, 8049, 8124, 0L, DS_EXIT, DS_ALT, DA_COLOR, INK_LABEL,
-	       DA_IMG, IMG_SHORT,
+	       DI_BUTTON, AT(31), AT(124), 0L, DS_EXIT, DS_ALT,
+	       DA_COLOR, INK_LABEL, DA_IMG, IMG_SHORT, DA_KEY, DK_RETURN,
+	       DI_BUTTON, AT(40), AT(124), 0L, DS_EXIT, DS_ALT,
+	       DA_COLOR, INK_LABEL, DA_IMG, IMG_SHORT,
+	       DI_BUTTON, AT(49), AT(124), 0L, DS_EXIT, DS_ALT,
+	       DA_COLOR, INK_LABEL, DA_IMG, IMG_SHORT,
 	       DI_PROC, edarea, DA_H, LG_FIELDH, DA_W, LG_FIELDW, DS_HIDDEN,
 	       DI_PROC, logedit, DA_H, LG_FIELDH, DA_W, LG_FIELDW, DS_HIDDEN,
 	       DI_KEY, logkey, DS_EXIT, DS_HIDDEN, DA_END);

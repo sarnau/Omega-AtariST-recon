@@ -29,6 +29,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "coords.h"
 #include "curpane.h"
 #include "dialog.h"
 #include "dlglist.h"
@@ -69,22 +70,22 @@ VOID setbatl()
 
 	scrcopy();
 	setshow((BYTE) -1);
-	Tdraw(12000, 12000, 0, 40);
-	Tdraw(12000, 12000, 2, 1);
-	pnltitl(11986, 11952, 96, "Set number of battles.");
-	Tdraw(11995, 11996, 2, 2);
+	Tdraw(AT_MID(0), AT_MID(0), 0, 40);
+	Tdraw(AT_MID(0), AT_MID(0), 2, 1);
+	pnltitl(AT_MID(-14), AT_MID(-48), 96, "Set number of battles.");
+	Tdraw(AT_MID(-5), AT_MID(-4), 2, 2);
 	batlsel = batltot - 1;
 	batladj(0, 0);
 	dlgnew();
 	dlgadd(DI_PROC, tnkinfo,
 	       DI_KEY, nbatkey,
-	       DI_BUTTON, 12009, 11958, "Cancel", DA_IMG, IMG_SHORT,
+	       DI_BUTTON, AT_MID(9), AT_MID(-42), "Cancel", DA_IMG, IMG_SHORT,
 	       DA_COLOR, INK_LABEL, DS_CLOSE, DA_KEY, DK_ESC,
-	       DI_BUTTON, 12009, 12022, "OK", DA_IMG, IMG_SHORT,
+	       DI_BUTTON, AT_MID(9), AT_MID(22), "OK", DA_IMG, IMG_SHORT,
 	       DA_COLOR, INK_LABEL, DS_CLOSE, DA_KEY, 'o', DA_KEY2, DK_RETURN,
-	       DI_PROC, tmlist, DA_POS, 12002, 11970, DA_H, SB_BARLEN,
-	       DA_W, SB_NBATTLE, DA_VAR, &batlsel, DA_CALL, batladj, DS_ALT,
-	       DA_END);
+	       DI_PROC, tmlist, DA_POS, AT_MID(2), AT_MID(-30),
+	       DA_H, SB_BARLEN, DA_W, SB_NBATTLE, DA_VAR, &batlsel,
+	       DA_CALL, batladj, DS_ALT, DA_END);
 	if (dlgrun(0L, 0L) == SB_OK) {
 		batlcur = 0;
 		nbattle = batltot = batlsel + 1;
@@ -104,11 +105,11 @@ WORD n, color;
 		return;
 	}
 	if (n < 0) {
-		row = 8061;
-		col = 12035 + 12 * (-1 - n);
+		row = AT(61);
+		col = AT_MID(35) + 12 * (-1 - n);
 	} else {
-		row = 8058 + lampy[n];
-		col = 12018 + lampx[n];
+		row = AT(58) + lampy[n];
+		col = AT_MID(18) + lampx[n];
 	}
 	fillrec(row, col, row + 2, col + 2, color);
 }
@@ -127,8 +128,8 @@ WORD x, y, color;
 		y = max(-20, y + 5) / 3 - 6;
 	else if (y > 4)
 		y = 6 + min(y - 5, 20) / 3;
-	x += 8079;
-	y += 12024;
+	x += AT(79);
+	y += AT_MID(24);
 	fillrec(x, y, x + 1, y + 1, color);
 }
 
@@ -138,8 +139,8 @@ BYTE big;
 {
 	WORD left, right, len;
 
-	scalexy(row, 12034, &len, &left);
-	scalexy(row, 12059, &len, &right);
+	scalexy(row, AT_MID(34), &len, &left);
+	scalexy(row, AT_MID(59), &len, &right);
 	if (big) {
 		if (v == 99)
 			v = 98;

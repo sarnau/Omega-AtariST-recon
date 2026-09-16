@@ -39,6 +39,7 @@
 #include "portab.h"
 #include "catclik.h"
 #include "commons.h"
+#include "coords.h"
 #include "dialog.h"
 #include "dlgpoll.h"
 #include "fixmenu.h"
@@ -74,12 +75,13 @@ WORD x;
 		kbd = 0;
 	switch (code) {
 	case SS_TANKS:
-		unscale(8057, 8008, y, x, &dy, &dx);
+		unscale(AT(57), AT(8), y, x, &dy, &dx);
 		if ((&simcpu.tanknam[1])[dy / 4 + othtop][0] != 0) {
 			old = curlist;
 			if (curlist == SS_TANKS && cursel >= othtop
 			    && cursel < othtop + 5)
-				hilite(8057 + (cursel - othtop) * 4, 8010, 52);
+				hilite(AT(57) + (cursel - othtop) * 4, AT(10),
+				    52);
 			else {
 				curlist = SS_TANKS;
 				DLItem(SS_SELECT, DA_TEXT, "De-Select");
@@ -91,10 +93,11 @@ WORD x;
 				fldbutn(SS_SELECT);
 			else {
 				cursel = sel;
-				hilite(8057 + (cursel - othtop) * 4, 8010, 52);
+				hilite(AT(57) + (cursel - othtop) * 4, AT(10),
+				    52);
 			}
 			while (!mouclik(&y, &x) && !kbd) {
-				unscale(8057, 8008, y, x, &dy, &dx);
+				unscale(AT(57), AT(8), y, x, &dy, &dx);
 				sel = (dy >> 2) + othtop;
 				top = othtop;
 				if (dy < 0) {
@@ -110,9 +113,12 @@ WORD x;
 				sel = min(sel, numtnk() - 1);
 				if (sel != cursel) {
 					if (cursel >= othtop && cursel < othtop + 5)
-						hilite(8057 + (cursel - othtop) * 4, 8010, 52);
+						hilite(AT(57) +
+						    (cursel - othtop) * 4,
+						    AT(10), 52);
 					cursel = sel;
-					hilite(8057 + (cursel - othtop) * 4, 8010, 52);
+					hilite(AT(57) + (cursel - othtop) * 4,
+					    AT(10), 52);
 				}
 			}
 		}
@@ -122,7 +128,7 @@ WORD x;
 			curlist = SS_FILES;
 			DLItem(SS_SELECT, DA_TEXT, "Select");
 			edcurs((BYTE) -1);
-			hilite(8057 + (cursel - othtop) * 4, 8010, 52);
+			hilite(AT(57) + (cursel - othtop) * 4, AT(10), 52);
 		}
 		if (y != -1)
 			catclik(code, y, x);

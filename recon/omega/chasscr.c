@@ -32,6 +32,7 @@
 #include "portab.h"
 #include "chasscr.h"
 #include "commons.h"
+#include "coords.h"
 #include "curpane.h"
 #include "design.h"
 #include "dialog.h"
@@ -73,10 +74,10 @@ WORD n;
 				crdleft -= parts[5].pt_cost[i];
 		}
 		setshow(0);
-		Tdraw(8000, 8000, 0, 41);
-		Tdraw(8000, 8000, 1, 0);
-		Tdraw(8077, 12012, 0, 15);
-		Tdraw(8086, 12012, 0, 15);
+		Tdraw(AT(0), AT(0), 0, 41);
+		Tdraw(AT(0), AT(0), 1, 0);
+		Tdraw(AT(77), AT_MID(12), 0, 15);
+		Tdraw(AT(86), AT_MID(12), 0, 15);
 		mnubar(4, 0, 6, 7, 8);
 		edreset();
 		mnuitem(2, 5, MA_DISABLE);
@@ -84,44 +85,54 @@ WORD n;
 		mnuitem(4, 7, MA_DISABLE);
 		mnuitms(4, 3, 5, MA_DISABLE);
 		dlgnew();
-		dlgadd(DI_BUTTON, 8023, 12012, parts[0].pt_title,
+		dlgadd(DI_BUTTON, AT(23), AT_MID(12), parts[0].pt_title,
 		       DA_CALL, dsnpage, DS_ALT, DA_COLOR, INK_LABEL,
 		       DA_CHOSEN, INK_CHOSEN,
-		       DI_BUTTON, 8032, 12012, parts[1].pt_title,
+		       DI_BUTTON, AT(32), AT_MID(12), parts[1].pt_title,
 		       DA_CALL, dsnpage, DS_ALT, DA_COLOR, INK_LABEL,
 		       DA_CHOSEN, INK_CHOSEN,
-		       DI_BUTTON, 8041, 12012, parts[2].pt_title,
+		       DI_BUTTON, AT(41), AT_MID(12), parts[2].pt_title,
 		       DA_CALL, dsnpage, DS_ALT, DA_COLOR, INK_LABEL,
 		       DA_CHOSEN, INK_CHOSEN,
-		       DI_BUTTON, 8050, 12012, parts[3].pt_title,
+		       DI_BUTTON, AT(50), AT_MID(12), parts[3].pt_title,
 		       DA_CALL, dsnpage, DS_ALT, DA_COLOR, INK_LABEL,
 		       DA_CHOSEN, INK_CHOSEN, DA_END);
-		dlgadd(DI_BUTTON, 8059, 12012, parts[4].pt_title,
+		dlgadd(DI_BUTTON, AT(59), AT_MID(12), parts[4].pt_title,
 		       DA_CALL, dsnpage, DS_ALT, DA_COLOR, INK_LABEL,
 		       DA_CHOSEN, INK_CHOSEN,
-		       DI_BUTTON, 8068, 12012, parts[5].pt_title,
+		       DI_BUTTON, AT(68), AT_MID(12), parts[5].pt_title,
 		       DA_CALL, dsnpage, DS_ALT, DA_COLOR, INK_LABEL,
 		       DA_CHOSEN, INK_CHOSEN,
-		       DI_BUTTON, 8014, 12012, "Specifications",
+		       DI_BUTTON, AT(14), AT_MID(12), "Specifications",
 		       DA_CALL, dsnpage, DS_ALT, DA_COLOR, INK_LABEL,
 		       DA_CHOSEN, INK_CHOSEN, DA_END);
 		dlgadd(DI_RADIOGRP, 11,
-		       DI_RADIO, 8031, 8010, 0L, DA_CALL, dsnpick, DS_HIDDEN,
-		       DI_RADIO, 8035, 8010, 0L, DA_CALL, dsnpick, DS_HIDDEN,
-		       DI_RADIO, 8039, 8010, 0L, DA_CALL, dsnpick, DS_HIDDEN,
-		       DI_RADIO, 8043, 8010, 0L, DA_CALL, dsnpick, DS_HIDDEN,
-		       DI_RADIO, 8047, 8010, 0L, DA_CALL, dsnpick, DS_HIDDEN,
-		       DA_END);
-		dlgadd(DI_RADIO, 8051, 8010, 0L, DA_CALL, dsnpick, DS_HIDDEN,
-		       DI_RADIO, 8055, 8010, 0L, DA_CALL, dsnpick, DS_HIDDEN,
-		       DI_RADIO, 8059, 8010, 0L, DA_CALL, dsnpick, DS_HIDDEN,
-		       DI_RADIO, 8063, 8010, 0L, DA_CALL, dsnpick, DS_HIDDEN,
-		       DI_RADIO, 8067, 8010, 0L, DA_CALL, dsnpick, DS_HIDDEN,
-		       DI_RADIO, 8071, 8010, 0L, DA_CALL, dsnpick, DS_HIDDEN,
+		       DI_RADIO, AT(31), AT(10), 0L, DA_CALL, dsnpick,
+		       DS_HIDDEN,
+		       DI_RADIO, AT(35), AT(10), 0L, DA_CALL, dsnpick,
+		       DS_HIDDEN,
+		       DI_RADIO, AT(39), AT(10), 0L, DA_CALL, dsnpick,
+		       DS_HIDDEN,
+		       DI_RADIO, AT(43), AT(10), 0L, DA_CALL, dsnpick,
+		       DS_HIDDEN,
+		       DI_RADIO, AT(47), AT(10), 0L, DA_CALL, dsnpick,
+		       DS_HIDDEN, DA_END);
+		dlgadd(DI_RADIO, AT(51), AT(10), 0L, DA_CALL, dsnpick,
+		       DS_HIDDEN,
+		       DI_RADIO, AT(55), AT(10), 0L, DA_CALL, dsnpick,
+		       DS_HIDDEN,
+		       DI_RADIO, AT(59), AT(10), 0L, DA_CALL, dsnpick,
+		       DS_HIDDEN,
+		       DI_RADIO, AT(63), AT(10), 0L, DA_CALL, dsnpick,
+		       DS_HIDDEN,
+		       DI_RADIO, AT(67), AT(10), 0L, DA_CALL, dsnpick,
+		       DS_HIDDEN,
+		       DI_RADIO, AT(71), AT(10), 0L, DA_CALL, dsnpick,
+		       DS_HIDDEN,
 		       DI_PROC, dlgnul, DS_EXIT,
 		       DI_PROC, tnkinfo, DA_END);
-		pnltitl(8010, 8012, 64, cybdsgn.cybname);
-		pnltitl(8081, 8012, 64, "CREDITS");
+		pnltitl(AT(10), AT(12), 64, cybdsgn.cybname);
+		pnltitl(AT(81), AT(12), 64, "CREDITS");
 		crdline();
 		dsnpage(6);
 		dlgdraw(0);

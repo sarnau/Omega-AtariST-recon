@@ -33,6 +33,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "coords.h"
 #include "invget.h"
 #include "pnltitl.h"
 #include "prntat.h"
@@ -52,7 +53,7 @@ VOID statdrw()
 
 	if (lastval[6] != curtank) {
 		lastval[6] = curtank;
-		pnltitl(9989, 8008, 72, "%s-%d", simcpu.tanknam[curtank], curtank + 1);
+		pnltitl(AT_FAR(-11), AT(8), 72, "%s-%d", simcpu.tanknam[curtank], curtank + 1);
 	}
 	if (simmode == 3) {
 		varshow(0);
@@ -61,29 +62,30 @@ VOID statdrw()
 	for (i = 0; i < 6; i++)
 		if (lastval[i] != (v = INVGet(curtank, gaugreg[i]))) {
 			lastval[i] = v;
-			drwgaug(8015 + i * 6 + (i ? 2 : 0), v, i);
+			drwgaug(AT(15) + i * 6 + (i ? 2 : 0), v, i);
 		}
 	i++;
 	if (lastval[i] != batltot) {
 		lastval[i] = batltot;
-		prntat(9967, 9976, -2, batltot >= 100 ? "\030\031" : "%2d", batltot);
+		prntat(AT_FAR(-33), AT_FAR(-24), -2, batltot >= 100 ? "\030\031" : "%2d", batltot);
 	}
 	v = batlcur % 100;
 	i++;
 	if (lastval[i] != v) {
 		lastval[i] = v;
-		prntat(9974, 9976, -2, "%2d", v);
+		prntat(AT_FAR(-26), AT_FAR(-24), -2, "%2d", v);
 	}
 	i++;
 	if (lastval[i] != (v = INVGet(curtank, R_WINS))) {
 		lastval[i] = v;
-		prntat(9981, 9976, -2, v >= 100 ? "--" : "%2d", v);
+		prntat(AT_FAR(-19), AT_FAR(-24), -2, v >= 100 ? "--" : "%2d",
+		    v);
 	}
 	v = simval(0);
 	i++;
 	if (lastval[i] != v) {
 		lastval[i] = v;
-		prntat(9988, 9976, -2, "%2d", v);
+		prntat(AT_FAR(-12), AT_FAR(-24), -2, "%2d", v);
 	}
 	v = INVGet(curtank, R_TANKDIR);
 	if (!v)

@@ -38,6 +38,7 @@
  * FLAGS: the base plus -W, the ext.w on (BYTE) -1, as in prnask.c.
  */
 #include "portab.h"
+#include "coords.h"
 #include "curpane.h"
 #include "dialog.h"
 #include "dirpath.h"
@@ -74,17 +75,17 @@ BYTE *path;
 	getname(path, name);
 	scrcopy();
 	setshow((BYTE) -1);
-	Tdraw(12000, 12000, 0, 40);
-	pnltitl(11991, 11956, 56, "Save changes");
-	pnltitl(11997, 11956, 56, "to");
-	pnltitl(12003, 11956, 56, "%s?", name);
+	Tdraw(AT_MID(0), AT_MID(0), 0, 40);
+	pnltitl(AT_MID(-9), AT_MID(-44), 56, "Save changes");
+	pnltitl(AT_MID(-3), AT_MID(-44), 56, "to");
+	pnltitl(AT_MID(3), AT_MID(-44), 56, "%s?", name);
 	dlgnew();
 	dlgadd(DI_PROC, tnkinfo,
-	       DI_BUTTON, 12008, 12020, "Cancel", DA_IMG, IMG_SHORT,
+	       DI_BUTTON, AT_MID(8), AT_MID(20), "Cancel", DA_IMG, IMG_SHORT,
 	       DA_COLOR, INK_LABEL, DS_CLOSE, DA_KEY, DK_ESC,
-	       DI_BUTTON, 11988, 12020, "Yes", DA_IMG, IMG_SHORT,
+	       DI_BUTTON, AT_MID(-12), AT_MID(20), "Yes", DA_IMG, IMG_SHORT,
 	       DA_COLOR, INK_LABEL, DS_CLOSE, DA_KEY, 'y', DA_KEY2, DK_RETURN,
-	       DI_BUTTON, 11998, 12020, "No", DA_IMG, IMG_SHORT,
+	       DI_BUTTON, AT_MID(-2), AT_MID(20), "No", DA_IMG, IMG_SHORT,
 	       DA_COLOR, INK_LABEL, DS_CLOSE, DA_KEY, 'n', DA_END);
 	item = dlgrun(0L, 0L);
 	scrflip();
