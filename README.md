@@ -91,6 +91,23 @@ The source replaces bare numbers with names wherever the meaning is established.
 - **P-code opcodes (`opcodes.h`).** The 108 opcodes, the index into `operand.c`'s `optab[]`, are named after the statement each one compiles, as `NEW_SYN.DAT` lists them: `OP_MOVEFWD`, `OP_IFENEMYFOUND`, `OP_BRANCH`, `OP_SET`, … up to `OP_BREAK`. `OP_END` is the zero byte ending a program (it resumes or restarts). `optab[NOPCODE]` lists one handler per line with its opcode.
 - **Parser tokens (`tokens.h`).** A program word is its index into `txtres.c`'s sorted `cmdtab[]`: `W_BRANCH`, `W_THEN`, `W_EQ`, … (`NTOKEN` of them). The syntax files' marker bytes above the words are `SY_…` (`SY_OPTIONAL`, `SY_VAR`, `SY_LABEL`, `SY_PCODE`, …), and a token's high byte is its class, `TC_WORD`, `TC_SYSVAR`, `TC_LABDEF`, `TC_NAME` or `TC_VALUE`. The word tables `gcmdlst[]`, `varword[]` and `relword[]` (the comparison words, formerly `sysvar`) are written with the names.
 - **Button panel and syntax files (`buttons.h`, `syntax.h`).** `BUTTONS.DAT`'s layout (`BT_SIZE`, `BT_NINDEX`, `BT_TEXT`), its record types (`BT_CMD`, `BT_VARLIST`, `BT_TEMPLATE`, otherwise a rows-by-columns panel), the bytes of its label runs (`BT_PHRASE`, `BT_TITLEEND`, `BT_LASTDIGIT`, `BT_LASTARG`) and the fields of `butword`, the instruction the panel builds (`BW_LEVEL1` … `BW_LEVEL4`, `BW_FIELD`, `BW_NONE`, `BW_ADDLO`/`BW_ADDHI`). The field counter's values say which pad is shown (`BM_NUMBER`, `BM_DIR`, `BM_VAR`), and the button values have names too (`BN_NUMVAR` and `BN_DIRVAR` for the pads' VAR buttons, `BN_CONST`, `BN_SEARCH`, `BN_TITLE`, …). `syntax.h` gives `NEW_SYN.DAT`'s size and text offset (`NS_SIZE`, `NS_TEXT`).
-- **Dialogs (`dialog.h`).** `dlgadd()`'s argument lists and the item messages are named: item types (`DI_BUTTON`, `DI_AREA`, `DI_PROC`, …), messages (`DM_DRAW`, `DM_HIT`, `DM_PRESS`, `DM_RUN`, `DM_KEY`, …), the `di_flag` bits (`DF_DISABLED`, `DF_HIDDEN`, `DF_ON`, `DF_EXIT`, `DF_CLOSE`, …) with their set and clear tags (`DS_…`, `DC_…`), and the field tags (`DA_POS`, `DA_TEXT`, `DA_CALL`, `DA_KEY`, `DA_VALUE`, …, `DA_END`). Items are numbered from 0 in creation order, which is what `DLItem()` and `dlgrun()` use.
+- **Dialogs (`dialog.h`).** A screen builds its dialog with `dlgadd()`, a zero-terminated list of tags and their values, runs it with `dlgrun()`, and changes an item later with `DLItem(item, tag, value)`. Items are numbered from 0 in the order they are added, and `dlgrun()` returns the number of the item that ended the dialog. Every tag is also a message: `DLItem()` and `dlgeach()` hand it to the item's procedure, and `dlgproc()`, the procedure every item type falls back on, carries it out. The names:
+  - **Item types** open a new item: `DI_BUTTON`, `DI_RADIOGRP` (heads the radio buttons after it), `DI_RADIO`, `DI_CHECK`, `DI_AREA` (a click area), `DI_TEXT`, `DI_KEY` (keys for a callback) and `DI_PROC` (an item with its own procedure).
+  - **Messages** to an item procedure: `DM_INIT`, `DM_DRAW`, `DM_HIT`, `DM_PRESS`, `DM_RUN` (call the item's callback), `DM_KEY`, `DM_END` and `DM_HOLD` (a held button repeats).
+  - **Flags** in `di_flag`: `DF_DISABLED`, `DF_HIDDEN`, `DF_ON` (ticked, chosen or repeating), `DF_HILITE`, `DF_EXIT` (choosing it returns from `dlgrun()`), `DF_CLOSE` (and ends the dialog), `DF_ALT` (a per-type variant) and `DF_DRAWN`. The `DS_…` tags set a flag and the `DC_…` tags clear it.
+  - **Fields**: `DA_POS`, `DA_H`, `DA_W`, `DA_TEXT`, `DA_IMG`, `DA_COLOR`, `DA_CALL`, `DA_VAR`, `DA_KEY`/`DA_KEY2`, `DA_CURSOR`, `DA_TYPE` and `DA_PROC`, and `DA_END` ends the list. An item type may read a field its own way. Tag 32 is a button's key (`DA_KEY`) but a list's position (`DA_VALUE`), and `DA_W` is an area's width, a list's range or a pop-up's choice.
+
+  Each `dlgadd()` call lists one item per line. The editor screen (`edtloop.c`):
+
+  ```c
+  dlgadd(DI_PROC, dlgnul, DS_EXIT,
+         DI_PROC, tnkinfo,
+         DI_PROC, tmlist, DA_POS, 8018, 9988, DA_H, 43,
+         DA_W, edtopln(), DA_VAR, &edscrl, DA_CALL, edvscrl,
+         DI_PROC, edarea, DA_POS, 8013, 8008, DA_H, 57,
+         DA_W, 138,
+         DI_AREA, 9973, 8000, 27, 160, DA_CALL, butproc, DS_ALT,
+         DA_END);
+  ```
 - **Editor commands (`edcmds.h`).** `edcmd`, `undocmd` and `redocmd` hold the Undo menu's command codes, `EC_NONE`, `EC_CUT`, `EC_PASTE`, `EC_TYPING`, `EC_CLEAR`, `EC_SELECT`, `EC_REDO`, `EC_INSERT` and `EC_REPLACE`. They are byte variables, so the codes are `#define`s rather than an enum.
 - **System variables and hardware.** `sysvars.h` names the TOS variables the C code reads or writes directly (`NVBLS`, `VBLQUEUE`, `CONTERM`, `NFLOPS`, `HZ_200`). The assembly names its hardware with `equ` symbols under Atari's names: the floppy controller's DMA registers (`diskctl`, `dmamode`, `dmahigh`, `dmamid`, `dmalow`), the YM2149 (`giselect`, `giwrite`), the MFP (`gpip`) and `flock`.
