@@ -95,13 +95,13 @@ The source replaces bare numbers with names wherever the meaning is established.
   - **Item types** open a new item: `DI_BUTTON`, `DI_RADIOGRP` (heads the radio buttons after it), `DI_RADIO`, `DI_CHECK`, `DI_AREA` (a click area), `DI_TEXT`, `DI_KEY` (keys for a callback) and `DI_PROC` (an item with its own procedure).
   - **Messages** to an item procedure: `DM_INIT`, `DM_DRAW`, `DM_HIT`, `DM_PRESS`, `DM_RUN` (call the item's callback), `DM_KEY`, `DM_END` and `DM_HOLD` (a held button repeats).
   - **Flags** in `di_flag`: `DF_DISABLED`, `DF_HIDDEN`, `DF_ON` (ticked, chosen or repeating), `DF_HILITE`, `DF_EXIT` (choosing it returns from `dlgrun()`), `DF_CLOSE` (and ends the dialog), `DF_ALT` (a per-type variant) and `DF_DRAWN`. The `DS_…` tags set a flag and the `DC_…` tags clear it.
-  - **Fields**: `DA_POS`, `DA_H`, `DA_W`, `DA_TEXT`, `DA_IMG`, `DA_COLOR`, `DA_CALL`, `DA_VAR`, `DA_KEY`/`DA_KEY2`, `DA_CURSOR`, `DA_TYPE` and `DA_PROC`, and `DA_END` ends the list. An item type may read a field its own way. Tag 32 is a button's key (`DA_KEY`) but a list's position (`DA_VALUE`), and `DA_W` is an area's width, a list's range or a pop-up's choice.
+  - **Fields**: `DA_POS`, `DA_H`, `DA_W`, `DA_TEXT`, `DA_IMG`, `DA_COLOR`, `DA_CALL`, `DA_VAR`, `DA_KEY`/`DA_KEY2`, `DA_CURSOR`, `DA_TYPE` and `DA_PROC`, and `DA_END` ends the list. An item type may read a field its own way. Such a tag has a name for each use: tag 32 is a button's key (`DA_KEY`) but a list's position (`DA_VALUE`), and tag 42 an area's height or a list's length (`DA_H`), a button's disabled colour (`DA_CHOSEN`), a pop-up's least width (`DA_MINW`) or a radio button's extra hit width (`DA_PAD`). `DA_W` is an area's width, a list's range or a pop-up's choice.
   - **Values** of those fields have names wherever the number is a code rather than a size or a position:
     - **Tiles** (`DA_IMG`). A tile is `IMG(set, n)`, tile `n` of the tile library loaded as `set`; `IMG_SET()` and `IMG_NUM()` take it apart, and 0 means the item type's own tile. In `ALWAYS.TLB`, set 0: `IMG_BUTTON` (14) is the 128-pixel button, `IMG_SHORT` (42) the 64-pixel one every dialog asks for, and `IMG_RADIO` (16) and `IMG_CHECK` (21) the radio button and the check box. `dlgbox()` draws the tile plus a state: `IMG_ON` (on, or pressed), `IMG_DIM` (disabled) or `IMG_LIT` (highlighted, plus `IMG_ON` when on).
-    - **Colours** (`DA_COLOR`). A label colour is `INK(fg, bg)`, the foreground plus the background shifted by four, as `txtcolr()` takes it. In `ALWAYS.TLB`'s palette, `INK_LABEL` (colour 1 on 13) is every button's label, white on the teal face. A button keeps the colour for its disabled state in `DA_H`, and the screens disable the button of the current choice (the designer's page, the Duplicator's category, the position screen's team), so `INK_CHOSEN` (2 on 13, dark red) marks the selected button, drawn pressed. A label without a colour falls back to `TX_INVERSE`, or `INK_DIMMED` when disabled (`txtprnt.h` names `txtcolr()`'s codes `TX_NORMAL`, `TX_INVERSE`, `TX_GREY`).
+    - **Colours** (`DA_COLOR`). A label colour is `INK(fg, bg)`, the foreground plus the background shifted by four, as `txtcolr()` takes it. In `ALWAYS.TLB`'s palette, `INK_LABEL` (colour 1 on 13) is every button's label, white on the teal face. A button keeps the colour for its disabled state (`DA_CHOSEN`), and the screens disable the button of the current choice (the designer's page, the Duplicator's category, the position screen's team), so `INK_CHOSEN` (2 on 13, dark red) marks the selected button, drawn pressed. A label without a colour falls back to `TX_INVERSE`, or `INK_DIMMED` when disabled (`txtprnt.h` names `txtcolr()`'s codes `TX_NORMAL`, `TX_INVERSE`, `TX_GREY`).
     - **Keys** (`DA_KEY`, `DA_KEY2`), as `keymatch()` reads them: a character matches that key in either case (`'y'`, `'['`, `' '`), `DK_RETURN` matches Return or Enter, `DK_ESC` Esc or the backquote, `DK_ANY` any key, `DK_F(n)` the function key Fn, and `DK_NONE` nothing.
 
-    - **Sizes** (`DA_H`, `DA_W`) are named in the screen's header beside its item numbers: a scroll bar's length and range (`ED_LISTLEN`, `SB_BARLEN` and `SB_NBATTLE`, `TE_NMAPPOS`, `TE_NTILEROW`, `TE_NBLOCK`, …), an entry field's height and width (`ED_TEXTH`/`ED_TEXTW`, `OD_FIELDH`/`OD_FIELDW`, `LG_FIELDH`/`LG_FIELDW`, `FL_NAMEH`/`FL_NAMEW`, …) and a pop-up's least width (`FP_PATHW`, `FP_DRIVEW`, `FL_DRIVEW`). Ranges computed at run time stay expressions.
+    - **Sizes** (`DA_H`, `DA_W`) are named in the screen's header beside its item numbers: a scroll bar's length and range (`ED_LISTLEN`, `SB_BARLEN` and `SB_NBATTLE`, `TE_NMAPPOS`, `TE_NTILEROW`, `TE_NBLOCK`, …), an entry field's height and width (`ED_TEXTH`/`ED_TEXTW`, `OD_FIELDH`/`OD_FIELDW`, `LG_FIELDH`/`LG_FIELDW`, `FL_NAMEH`/`FL_NAMEW`, …) and a pop-up's least width, set with `DA_MINW` (`FP_PATHW`, `FP_DRIVEW`, `FL_DRIVEW`). Ranges computed at run time stay expressions.
 
     Positions (`DA_POS`) stay numbers. The Save-changes question (`savechg.c`):
 
@@ -122,10 +122,10 @@ The source replaces bare numbers with names wherever the meaning is established.
   ```c
   dlgadd(DI_PROC, dlgnul, DS_EXIT,
          DI_PROC, tnkinfo,
-         DI_PROC, tmlist, DA_POS, 8018, 9988, DA_H, 43,
+         DI_PROC, tmlist, DA_POS, 8018, 9988, DA_H, ED_LISTLEN,
          DA_W, edtopln(), DA_VAR, &edscrl, DA_CALL, edvscrl,
-         DI_PROC, edarea, DA_POS, 8013, 8008, DA_H, 57,
-         DA_W, 138,
+         DI_PROC, edarea, DA_POS, 8013, 8008, DA_H, ED_TEXTH,
+         DA_W, ED_TEXTW,
          DI_AREA, 9973, 8000, 27, 160, DA_CALL, butproc, DS_ALT,
          DA_END);
   ```

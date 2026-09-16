@@ -88,7 +88,10 @@
 #define DA_TEXT		39		/* di_text, its label */
 #define DA_POS		40		/* di_y and di_x */
 #define DA_CURSOR	41		/* di_20, the pointer tile over it */
-#define DA_H		42		/* di_h, its height */
+#define DA_H		42		/* di_h: a height or a list's length */
+#define DA_CHOSEN	42		/* a button's colour when disabled */
+#define DA_MINW		42		/* a pop-up's least width (mnuproc) */
+#define DA_PAD		42		/* a radio button's extra hit width */
 #define DA_TYPE		43		/* the procedure dlgtype[v - 1] */
 #define DA_PROC		44		/* the procedure itself */
 
@@ -114,6 +117,7 @@
  * disable the button of the current choice -- the page, the category, the
  * team -- so that one is drawn pressed and in INK_CHOSEN.  The colours are
  * ALWAYS.TLB's palette: 1 white, 2 dark red, 9 grey, 13 the buttons' teal.
+ * DA_CHOSEN sets the disabled colour.
  */
 #define INK(fg, bg)	((bg) << 4 | (fg))
 #define INK_BG		0xf0		/* the background half */
@@ -140,8 +144,7 @@ struct dlgitem {
 	WORD	di_y;			/* +16 */
 	WORD	di_x;			/* +18 */
 	WORD	di_20;			/* +20 */
-	WORD	di_h;			/* +22 rows * 4; a pop-up's least width;
-					   a button's disabled colour */
+	WORD	di_h;			/* +22 a height; see DA_H's aliases */
 	WORD	di_w;			/* +24 a pop-up's selected entry */
 	WORD	di_img;			/* +26 */
 	BYTE	di_flag;		/* +28 bit 0 or 1 disables the item */

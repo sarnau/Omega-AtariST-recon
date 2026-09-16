@@ -56,7 +56,7 @@ BYTE mode;
 	tnkpane(11982, 11948, 11982, 12024, 11996, 12012, mode ? 11991 : 11990,
 		11952, mode ? 6 : 3, FL_PANE);
 	drvmenu.mn_item = fsdrvs;
-	DLItem(FL_PANE + FP_DRIVE, DA_H, FL_DRIVEW);
+	DLItem(FL_PANE + FP_DRIVE, DA_MINW, FL_DRIVEW);
 	dlgadd(DI_BUTTON, 12006, 12028,
 	       mode ? (mode == 2 ? "Delete" : "Open") : "Save",
 	       DA_IMG, IMG_SHORT, DA_COLOR, INK_LABEL, DA_KEY, DK_RETURN,

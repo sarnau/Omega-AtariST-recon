@@ -83,9 +83,9 @@ WORD item;
 	fsitem = item;
 	drvmenu.mn_item = drvnams;
 	dlgadd(DI_PROC, mnuproc, DA_VAR, &dskmenu, DA_POS, py, px,
-	       DA_CALL, fsclimb, DA_H, FP_PATHW,
+	       DA_CALL, fsclimb, DA_MINW, FP_PATHW,
 	       DI_PROC, mnuproc, DA_VAR, &drvmenu, DA_POS, dy, dx,
-	       DA_CALL, fsdisk, DA_H, FP_DRIVEW,
+	       DA_CALL, fsdisk, DA_MINW, FP_DRIVEW,
 	       DI_PROC, tmlist, DA_POS, sy, sx, DA_H, FP_BARLEN,
 	       DA_VAR, &fstop, DA_CALL, fsscrl,
 	       DI_AREA, ly, lx, rows * 4, 60, DA_CALL, catclik, DA_END);

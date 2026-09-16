@@ -74,7 +74,7 @@ WORD	page;
 			for (i = 0; i < parts[page].pt_cnt; i++) {
 				DLItem(CH_GROUP + i + 1, DA_TEXT,
 				    parts[page].pt_name[i]);
-				DLItem(CH_GROUP + i + 1, DA_H,
+				DLItem(CH_GROUP + i + 1, DA_PAD,
 				    CH_LABELW
 				    - strlen(parts[page].pt_name[i]));
 				costshw(page, i, crdleft + parts[page].pt_cost[cybdsgn.cybpart[page]] - parts[page].pt_cost[i] < 0 && i && cybdsgn.cybpart[page] != i);
@@ -86,7 +86,7 @@ WORD	page;
 			for (i = 0; i < parts[page].pt_cnt; i++) {
 				DLItem(CH_GROUP + i + 1, DA_TEXT,
 				    parts[page].pt_name[i]);
-				DLItem(CH_GROUP + i + 1, DA_H,
+				DLItem(CH_GROUP + i + 1, DA_PAD,
 				    CH_LABELW
 				    - strlen(parts[page].pt_name[i]));
 				if (cybdsgn.cybspcl[i])
