@@ -26,7 +26,7 @@ typedef struct {
 } TEXTHDR;
 
 EXTERN WORD Fread();
-EXTERN BOOLEAN grpaddm();
+EXTERN BOOLEAN group_add_to_group_memory();	/* 0x435a -- grpmem.c */
 EXTERN VOID group_decr_slot_count();
 EXTERN BOOLEAN grpappf();
 
@@ -40,14 +40,14 @@ WORD fhandle;
 	if (Fread(fhandle, &hdr, 12) != 12 || hdr.th_magic != TEXT_MAGIC) {
 		return (FALSE);
 	}
-	if (!grpaddm(&hdr, 12)) {
+	if (!group_add_to_group_memory(&hdr, 12)) {
 		return (FALSE);
 	}
 	n = hdr.th_count << 2;
 	if (Fread(fhandle, offsets, n) != n) {
 		return (FALSE);
 	}
-	if (!grpaddm(offsets, n)) {
+	if (!group_add_to_group_memory(offsets, n)) {
 		return (FALSE);
 	}
 	return ((BYTE) -1);

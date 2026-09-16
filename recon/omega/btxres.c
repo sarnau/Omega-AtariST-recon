@@ -30,7 +30,7 @@ EXTERN VOID addext();
 EXTERN BOOLEAN grpresrv();
 EXTERN VOID fileproc();
 EXTERN BOOLEAN txt_resource();
-EXTERN VOID group_release_group();
+EXTERN VOID grpfree();			/* 0x4450 -- grpmem.c */
 EXTERN BYTE *group_get_ptr();
 EXTERN VOID memmove_src2dest();
 
@@ -58,7 +58,7 @@ WORD group;
 VOID btx_release(group)
 WORD group;
 {
-	group_release_group(group);
+	grpfree(group);
 }
 
 WORD btx_size(group)
