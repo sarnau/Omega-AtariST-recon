@@ -17,8 +17,8 @@
  * are declared EXTERN here because they sit outside this module's literals.
  *
  * NAMES.  setbatl is batmenu.c's name for 0x5bba.  drwlamp, scnblip and
- * drwgaug are statdrw.c's names, kept.  COINED: nbatkey 0x5b20, nbatshw
- * 0x5a92 (draws the count, defined below this range), nbatval 0x36748 (the
+ * drwgaug are statdrw.c's names, kept.  COINED: nbatkey 0x5b20.  batladj
+ * 0x5a92 (draws the count) and batlsel 0x36748 are rdscan.c's (the
  * count being edited, 0..99, one less than the battles), lampx 0x31052,
  * lampy 0x31064.
  *
@@ -29,7 +29,7 @@
  */
 #include "portab.h"
 
-EXTERN VOID nbatshw();			/* 0x05a92 */
+EXTERN VOID batladj();			/* 0x05a92 */
 EXTERN VOID rstbatl();			/* 0x06632 */
 EXTERN VOID dlgnew();			/* 0xd1c2 */
 EXTERN VOID dlgadd();			/* 0xd1ea */
@@ -50,7 +50,7 @@ EXTERN WORD min();			/* 0x30840 */
 
 EXTERN WORD lampx[];			/* 0x31052 */
 EXTERN WORD lampy[];			/* 0x31064 */
-EXTERN WORD nbatval;			/* 0x36748 */
+EXTERN WORD batlsel;			/* 0x36748 */
 EXTERN BYTE numtank;			/* 0x38f90 */
 EXTERN WORD nbattle;			/* 0x390dc */
 EXTERN WORD batlcur;			/* 0x39134 */
@@ -59,13 +59,13 @@ EXTERN WORD batltot;			/* 0x39140 */
 WORD nbatkey(item, key)
 WORD item, key;
 {
-	if ((key == 260 || key == '-' || key == '_') && nbatval > 0)
-		DLItem(4, 32, nbatval - 1);
-	else if ((key == 264 || key == '+' || key == '=') && nbatval < 99)
-		DLItem(4, 32, nbatval + 1);
+	if ((key == 260 || key == '-' || key == '_') && batlsel > 0)
+		DLItem(4, 32, batlsel - 1);
+	else if ((key == 264 || key == '+' || key == '=') && batlsel < 99)
+		DLItem(4, 32, batlsel + 1);
 	else
 		return (0);
-	nbatshw(0, 0);
+	batladj(0, 0);
 	return ((BYTE) -1);
 }
 
@@ -79,18 +79,18 @@ VOID setbatl()
 	Tdraw(12000, 12000, 2, 1);
 	pnltitl(11986, 11952, 96, "Set number of battles.");
 	Tdraw(11995, 11996, 2, 2);
-	nbatval = batltot - 1;
-	nbatshw(0, 0);
+	batlsel = batltot - 1;
+	batladj(0, 0);
 	dlgnew();
 	dlgadd(8, tnkinfo, 7, nbatkey,
 	       1, 12009, 11958, "Cancel", 37, 42, 38, 209, 21, 32, 35,
 	       1, 12009, 12022, "OK", 37, 42, 38, 209, 21, 32, 111, 33,
-	       64, 8, tmlist, 40, 12002, 11970, 42, 56, 36, 100, 35, &nbatval,
-	       34, nbatshw, 22,
+	       64, 8, tmlist, 40, 12002, 11970, 42, 56, 36, 100, 35, &batlsel,
+	       34, batladj, 22,
 	       0);
 	if (dlgrun(0L, 0L) == 3) {
 		batlcur = 0;
-		nbattle = batltot = nbatval + 1;
+		nbattle = batltot = batlsel + 1;
 		rstbatl();
 		for (i = 0; i < numtank; i++)
 			INVSet(i, 40, 0);
