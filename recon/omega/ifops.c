@@ -120,7 +120,7 @@
 #include "tnkrec.h"
 
 /*
- * IF <var> <rel> <value> + <value> THEN -- opcode 66.
+ * IF <var> <rel> <value> + <value> THEN -- OP_IFRELADD (66).
  */
 VOID ifadd()
 {
@@ -133,7 +133,7 @@ VOID ifadd()
 }
 
 /*
- * IF <var> <rel> <value> - <value> THEN -- opcode 67.
+ * IF <var> <rel> <value> - <value> THEN -- OP_IFRELSUB (67).
  */
 VOID ifsub()
 {
@@ -148,8 +148,8 @@ VOID ifsub()
 }
 
 /*
- * IF WEAPON IS FUNCTIONAL THEN -- opcode 31.  It never calls simthen; see
- * the note above.
+ * IF WEAPON IS FUNCTIONAL THEN -- OP_IFWEAPOK (31).  It never calls simthen;
+ * see the note above.
  */
 BYTE wpnok()
 {

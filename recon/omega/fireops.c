@@ -184,7 +184,7 @@
 /* struct tnkrec (tnkrec.h): only tr_reg is touched here: 1 is the scanner heading and 19 the hull heading. */
 
 /*
- * ALIGN TANK * WITH * SCANNER -- opcode 38.
+ * ALIGN TANK * WITH * SCANNER -- OP_ALIGNTANK (38).
  */
 VOID algntnk()
 {
@@ -192,7 +192,7 @@ VOID algntnk()
 }
 
 /*
- * ALIGN SCANNER * WITH * TANK -- opcode 80.
+ * ALIGN SCANNER * WITH * TANK -- OP_ALIGNSCAN (80).
  */
 VOID algnscn()
 {
@@ -200,7 +200,7 @@ VOID algnscn()
 }
 
 /*
- * BEEP -- opcode 106.  Only the tank the display is following is heard.
+ * BEEP -- OP_BEEP (106).  Only the tank the display is following is heard.
  */
 VOID opbeep()
 {
@@ -209,7 +209,7 @@ VOID opbeep()
 }
 
 /*
- * BREAK -- opcode 107.  Drop the running battle into single step and tick
+ * BREAK -- OP_BREAK (107).  Drop the running battle into single step and tick
  * the Single Step menu item, but only for the tank being watched and only
  * while the simulator owns the screen.
  */
@@ -245,7 +245,7 @@ VOID comcpy()
 }
 
 /*
- * DETECT * OBSTRUCTION AT <n> -- opcode 10.
+ * DETECT * OBSTRUCTION AT <n> -- OP_DETECTDIR (10).
  */
 VOID detobs()
 {
@@ -253,7 +253,7 @@ VOID detobs()
 }
 
 /*
- * DETECT * OBSTRUCTION AT SCANNER DIRECTION -- opcode 37.
+ * DETECT * OBSTRUCTION AT SCANNER DIRECTION -- OP_DETECTSCANDIR (37).
  */
 VOID detscn()
 {
@@ -261,7 +261,7 @@ VOID detscn()
 }
 
 /*
- * DETECT * OBSTRUCTION AT TANK DIRECTION -- opcode 36.
+ * DETECT * OBSTRUCTION AT TANK DIRECTION -- OP_DETECTTANKDIR (36).
  */
 VOID dettnk()
 {
@@ -269,7 +269,7 @@ VOID dettnk()
 }
 
 /*
- * FIRE * WEAPON AT ENEMY HQ -- opcode 99.
+ * FIRE * WEAPON AT ENEMY HQ -- OP_FIREEHQ (99).
  */
 VOID firehq()
 {
@@ -277,7 +277,7 @@ VOID firehq()
 }
 
 /*
- * FIRE * WEAPON AT * CLOSEST OBJECT -- opcode 3.
+ * FIRE * WEAPON AT * CLOSEST OBJECT -- OP_FIREOBJ (3).
  */
 VOID firobj()
 {
@@ -285,7 +285,7 @@ VOID firobj()
 }
 
 /*
- * FIRE * WEAPON AT OBSTRUCTION -- opcode 92.
+ * FIRE * WEAPON AT OBSTRUCTION -- OP_FIREOBSTR (92).
  */
 VOID firobs()
 {
@@ -293,7 +293,7 @@ VOID firobs()
 }
 
 /*
- * FIRE * WEAPON AT SCANNER DIRECTION -- opcode 91.
+ * FIRE * WEAPON AT SCANNER DIRECTION -- OP_FIRESCANDIR (91).
  */
 VOID firscn()
 {
@@ -302,7 +302,7 @@ VOID firscn()
 }
 
 /*
- * FIRE * WEAPON AT * ENEMY TANK -- opcode 30.
+ * FIRE * WEAPON AT * ENEMY TANK -- OP_FIRETANK (30).
  */
 VOID firetnk()
 {
@@ -310,7 +310,7 @@ VOID firetnk()
 }
 
 /*
- * FIRE * WEAPON AT TANK DIRECTION -- opcode 90.
+ * FIRE * WEAPON AT TANK DIRECTION -- OP_FIRETANKDIR (90).
  */
 VOID firetdr()
 {
@@ -319,7 +319,7 @@ VOID firetdr()
 }
 
 /*
- * FIRE * WEAPON AT <n> <n> -- opcode 53.
+ * FIRE * WEAPON AT <n> <n> -- OP_FIREXY (53).
  */
 VOID firexy()
 {
@@ -330,7 +330,7 @@ VOID firexy()
 }
 
 /*
- * GET DISTANCE * TO <n> <n> -- opcode 89.
+ * GET DISTANCE * TO <n> <n> -- OP_GETDIST (89).
  */
 VOID getdist()
 {
@@ -342,7 +342,7 @@ VOID getdist()
 }
 
 /*
- * GET RANDOM -- opcode 104.
+ * GET RANDOM -- OP_GETRANDOM (104).
  */
 VOID getrand()
 {
@@ -350,7 +350,7 @@ VOID getrand()
 }
 
 /*
- * GET RANDOM TO <value> -- opcode 105.
+ * GET RANDOM TO <value> -- OP_GETRANDOMTO (105).
  */
 VOID getrndt()
 {

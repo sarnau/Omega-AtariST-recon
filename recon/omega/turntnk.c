@@ -21,9 +21,10 @@
  * and the opcode number, exactly the encoding butgetwd.c documents for the
  * syntax runs.  The three runs are 9D AB 91 64 FC 05, 9D AB 91 84 FC 06 and
  * 9D AB 91 99 FC 07 -- cmdtab[157] TURN, cmdtab[171] the empty separator,
- * cmdtab[145] TANK, then LEFT / RIGHT / TO, then opcode 5, 6 and 7.  The
- * fourth function is not in the table; it is the shared tail of the three
- * statements that name a square instead of a heading (slots 8, 11 and 12,
+ * cmdtab[145] TANK, then LEFT / RIGHT / TO, then the opcode: OP_TURNLEFT,
+ * OP_TURNRIGHT and OP_TURNDIR (5, 6 and 7).  The fourth function is not in
+ * the table; it is the shared tail of the three statements that name a
+ * square instead of a heading (OP_TURNXY, OP_TURNEHQ and OP_TURNENEMY,
  * "TURN * TANK TO <xy>" and "TURN * TANK TO FACE ...").
  *
  * The run at 0x1b1e6..0x1b29c is this module's twin, instruction for
@@ -101,7 +102,7 @@
 /* struct tnkrec (tnkrec.h): only tr_reg is touched here: 19 is the hull heading, 22 the column and 23 the row. */
 
 /*
- * TURN * TANK LEFT <n> -- opcode 5.
+ * TURN * TANK LEFT <n> -- OP_TURNLEFT (5).
  */
 VOID turnlft()
 {
@@ -109,7 +110,7 @@ VOID turnlft()
 }
 
 /*
- * TURN * TANK RIGHT <n> -- opcode 6.
+ * TURN * TANK RIGHT <n> -- OP_TURNRIGHT (6).
  */
 VOID turnrgt()
 {
@@ -117,7 +118,7 @@ VOID turnrgt()
 }
 
 /*
- * TURN * TANK TO <direction> -- opcode 7.
+ * TURN * TANK TO <direction> -- OP_TURNDIR (7).
  */
 VOID turndir()
 {
@@ -125,8 +126,9 @@ VOID turndir()
 }
 
 /*
- * Swing the chassis round to face a square.  Opcodes 8, 11 and 12 are the
- * three statements that reach it, and all three are below this module.
+ * Swing the chassis round to face a square.  OP_TURNXY, OP_TURNEHQ and
+ * OP_TURNENEMY (8, 11 and 12) are the three statements that reach it, and
+ * all three are below this module.
  */
 VOID turnxy(row, col)
 WORD row;

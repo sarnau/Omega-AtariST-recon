@@ -3,7 +3,7 @@
  * twenty IF-opcodes built on them, at 0x19bcc..0x1a1a6.
  *
  * Twenty-two link a6 frames and no tail gap, 1498 bytes, between the rts
- * at 0x19bca that closes BRANCH TO (0x19b88, opcode 49) and the link at
+ * at 0x19bca that closes BRANCH TO (0x19b88, OP_BRANCH (49)) and the link at
  * 0x1a1a6 that opens committed ifnot.c.  Four agents reconstructed
  * fragments of this range independently -- 0x19bcc, 0x19ce0, 0x19e40 and
  * 0x19f0a -- and two earlier rounds had already committed 0x1a00a and
@@ -211,7 +211,7 @@ WORD col;
 }
 
 /*
- * IF TANK IS ALIGNED WITH SCANNER THEN -- opcode 41.
+ * IF TANK IS ALIGNED WITH SCANNER THEN -- OP_IFALIGNED (41).
  */
 VOID alignsc()
 {
@@ -219,9 +219,9 @@ VOID alignsc()
 }
 
 /*
- * IF ALLY TANK <n> IS ACTIVE THEN -- opcode 102.  Walk the roster for a
- * tank on our own team whose place within it is the operand, and take the
- * THEN branch when that tank is still standing.
+ * IF ALLY TANK <n> IS ACTIVE THEN -- OP_IFALLYACTIVE (102).  Walk the roster
+ * for a tank on our own team whose place within it is the operand, and take
+ * the THEN branch when that tank is still standing.
  */
 VOID alyact()
 {
@@ -241,8 +241,8 @@ VOID alyact()
 }
 
 /*
- * IF ALLY TANK <n> IS INACTIVE THEN -- opcode 103.  The same walk, and
- * the branch is taken when that team-mate is gone.
+ * IF ALLY TANK <n> IS INACTIVE THEN -- OP_IFALLYINACTIVE (103).  The same
+ * walk, and the branch is taken when that team-mate is gone.
  */
 VOID alyinac()
 {
@@ -262,8 +262,9 @@ VOID alyinac()
 }
 
 /*
- * IF ENEMY HQ * WAS FOUND THEN -- opcode 65.  Register 42 is ENEMYHQX;
- * the triple has no found latch, so a non-zero column is the sighting.
+ * IF ENEMY HQ * WAS FOUND THEN -- OP_IFEHQFOUND (65).  Register 42 is
+ * ENEMYHQX; the triple has no found latch, so a non-zero column is the
+ * sighting.
  */
 VOID ehqfnd()
 {
@@ -271,7 +272,7 @@ VOID ehqfnd()
 }
 
 /*
- * IF ENEMY HQ * IS WITHIN * WEAPON RANGE THEN -- opcode 100.
+ * IF ENEMY HQ * IS WITHIN * WEAPON RANGE THEN -- OP_IFEHQNEAR (100).
  */
 VOID ehqnear()
 {
@@ -279,7 +280,7 @@ VOID ehqnear()
 }
 
 /*
- * IF ENEMY HQ * WAS NOT FOUND THEN -- opcode 68.
+ * IF ENEMY HQ * WAS NOT FOUND THEN -- OP_IFNOEHQ (68).
  */
 VOID ehqnfnd()
 {
@@ -287,7 +288,7 @@ VOID ehqnfnd()
 }
 
 /*
- * IF ENEMY HQ * IS BEYOND * WEAPON RANGE THEN -- opcode 101.  Nothing
+ * IF ENEMY HQ * IS BEYOND * WEAPON RANGE THEN -- OP_IFEHQFAR (101).  Nothing
  * sighted (range zero) answers TRUE here and FALSE to IS WITHIN.
  */
 VOID ehqbeyd()
@@ -296,7 +297,7 @@ VOID ehqbeyd()
 }
 
 /*
- * IF TANK IS FACING ENEMY HQ THEN -- opcode 47.
+ * IF TANK IS FACING ENEMY HQ THEN -- OP_IFFACINGEHQ (47).
  */
 VOID facehq()
 {
@@ -304,7 +305,7 @@ VOID facehq()
 }
 
 /*
- * IF TANK IS FACING THE ENEMY TANK THEN -- opcode 43.
+ * IF TANK IS FACING THE ENEMY TANK THEN -- OP_IFFACINGENEMY (43).
  */
 VOID facenm()
 {
@@ -312,7 +313,7 @@ VOID facenm()
 }
 
 /*
- * IF TANK FACING <x> <y> THEN -- opcode 69.
+ * IF TANK FACING <x> <y> THEN -- OP_IFFACINGXY (69).
  */
 VOID facexy()
 {
@@ -323,7 +324,7 @@ VOID facexy()
 }
 
 /*
- * IF FUEL IS REMAINING THEN -- opcode 16.  The body is empty and simthen
+ * IF FUEL IS REMAINING THEN -- OP_IFFUEL (16).  The body is empty and simthen
  * is never called, so the statement always falls through into its THEN
  * branch; see the note above.
  */
@@ -334,7 +335,7 @@ VOID hasfuel()
 }
 
 /*
- * IF THE REPAIR KIT IS AVAILABLE THEN -- opcode 75.
+ * IF THE REPAIR KIT IS AVAILABLE THEN -- OP_IFKIT (75).
  */
 VOID haskit()
 {
@@ -342,8 +343,8 @@ VOID haskit()
 }
 
 /*
- * IF TANK IS NOT ALIGNED WITH SCANNER THEN -- opcode 42.  Register 1 is
- * the scanner heading, register 19 the tank's own.
+ * IF TANK IS NOT ALIGNED WITH SCANNER THEN -- OP_IFNOTALIGNED (42).  Register
+ * 1 is the scanner heading, register 19 the tank's own.
  */
 VOID nalign()
 {
@@ -351,7 +352,7 @@ VOID nalign()
 }
 
 /*
- * IF TANK IS NOT FACING ENEMY HQ THEN -- opcode 48.
+ * IF TANK IS NOT FACING ENEMY HQ THEN -- OP_IFNOTFACINGEHQ (48).
  */
 VOID nfacehq()
 {
@@ -359,7 +360,7 @@ VOID nfacehq()
 }
 
 /*
- * IF TANK IS NOT FACING THE ENEMY TANK THEN -- opcode 44.
+ * IF TANK IS NOT FACING THE ENEMY TANK THEN -- OP_IFNOTFACINGENEMY (44).
  */
 VOID nfacenm()
 {
@@ -367,7 +368,7 @@ VOID nfacenm()
 }
 
 /*
- * IF TANK NOT FACING <x> <y> THEN -- opcode 79.
+ * IF TANK NOT FACING <x> <y> THEN -- OP_IFNOTFACINGXY (79).
  */
 VOID nfacexy()
 {
@@ -378,7 +379,7 @@ VOID nfacexy()
 }
 
 /*
- * IF FUEL IS EMPTY THEN -- opcode 17.  The body is empty and simthen is
+ * IF FUEL IS EMPTY THEN -- OP_IFNOFUEL (17).  The body is empty and simthen is
  * never called, so the statement always falls through into its THEN
  * branch; see the note above.
  */
@@ -389,7 +390,7 @@ VOID nofuel()
 }
 
 /*
- * IF THE REPAIR KIT IS UNAVAILABLE THEN -- opcode 76.
+ * IF THE REPAIR KIT IS UNAVAILABLE THEN -- OP_IFNOKIT (76).
  */
 VOID nokit()
 {
@@ -397,8 +398,8 @@ VOID nokit()
 }
 
 /*
- * IF MOVEMENT IS NOT OBSTRUCTED THEN -- opcode 40.  The obstruction the
- * last DETECT left is not in the very next cell.
+ * IF MOVEMENT IS NOT OBSTRUCTED THEN -- OP_IFNOTOBSTRUCTED (40).  The
+ * obstruction the last DETECT left is not in the very next cell.
  */
 VOID notobst()
 {
@@ -406,7 +407,7 @@ VOID notobst()
 }
 
 /*
- * IF REMOTE SCANNER IS UNAVAILABLE THEN -- opcode 46.  None left to
+ * IF REMOTE SCANNER IS UNAVAILABLE THEN -- OP_IFNOREMOTE (46).  None left to
  * launch.
  */
 VOID remunav()
@@ -415,10 +416,10 @@ VOID remunav()
 }
 
 /*
- * IF TANK IS NOT BEING SCANNED THEN -- opcode 9.  Ask every tank on the
- * roster what its scanner is locked on, and answer TRUE only when none of
- * them names us.  Without the Listener the tank cannot tell, and the
- * answer is FALSE.
+ * IF TANK IS NOT BEING SCANNED THEN -- OP_IFNOTSCANNED (9).  Ask every tank on
+ * the roster what its scanner is locked on, and answer TRUE only when none of
+ * them names us.  Without the Listener the tank cannot tell, and the answer is
+ * FALSE.
  */
 VOID notscan()
 {

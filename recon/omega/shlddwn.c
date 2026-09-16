@@ -120,7 +120,7 @@
 #include "tnkrec.h"
 
 /*
- * IF * SHIELD * IS DOWN THEN -- opcode 19.
+ * IF * SHIELD * IS DOWN THEN -- OP_IFSHIELDDOWN (19).
  */
 VOID shlddwn()
 {
@@ -128,7 +128,7 @@ VOID shlddwn()
 }
 
 /*
- * IF * SHIELD * IS UP THEN -- opcode 18.
+ * IF * SHIELD * IS UP THEN -- OP_IFSHIELDUP (18).
  */
 VOID shldup()
 {
@@ -136,7 +136,7 @@ VOID shldup()
 }
 
 /*
- * IF * ENEMY TANK * WAS FOUND THEN -- opcode 59.
+ * IF * ENEMY TANK * WAS FOUND THEN -- OP_IFENEMYFOUND (59).
  */
 VOID enmfnd()
 {
@@ -144,7 +144,7 @@ VOID enmfnd()
 }
 
 /*
- * IF * ENEMY TANK * IS WITHIN * WEAPON RANGE THEN -- opcode 71.
+ * IF * ENEMY TANK * IS WITHIN * WEAPON RANGE THEN -- OP_IFENEMYNEAR (71).
  */
 VOID enmnear()
 {

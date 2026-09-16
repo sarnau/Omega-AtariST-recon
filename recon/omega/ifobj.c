@@ -116,7 +116,7 @@
 #include "tnkrec.h"
 
 /*
- * IF * CLOSEST OBJECT * IS ENEMY HQ THEN -- opcode 95.
+ * IF * CLOSEST OBJECT * IS ENEMY HQ THEN -- OP_IFOBJEHQ (95).
  */
 VOID objehq()
 {
@@ -131,14 +131,14 @@ VOID objehq()
 }
 
 /*
- * IF * CLOSEST OBJECT * WAS FOUND THEN -- opcode 63.
+ * IF * CLOSEST OBJECT * WAS FOUND THEN -- OP_IFOBJFOUND (63).
  */
 VOID objfnd()
 {
 	simthen(curtnk->tr_reg[R_OBJTYPE]);
 }
 /*
- * IF * CLOSEST OBJECT * IS ALLY HQ THEN -- opcode 96.
+ * IF * CLOSEST OBJECT * IS ALLY HQ THEN -- OP_IFOBJALLYHQ (96).
  */
 VOID objally()
 {
@@ -153,7 +153,7 @@ VOID objally()
 }
 
 /*
- * IF * CLOSEST OBJECT * IS WITHIN * WEAPON RANGE THEN -- opcode 73.
+ * IF * CLOSEST OBJECT * IS WITHIN * WEAPON RANGE THEN -- OP_IFOBJNEAR (73).
  */
 VOID objnear()
 {
@@ -161,14 +161,14 @@ VOID objnear()
 }
 
 /*
- * IF * CLOSEST OBJECT * WAS NOT FOUND THEN -- opcode 70.
+ * IF * CLOSEST OBJECT * WAS NOT FOUND THEN -- OP_IFNOOBJ (70).
  */
 VOID objnfnd()
 {
 	simthen(curtnk->tr_reg[R_OBJTYPE] == 0);
 }
 /*
- * IF * CLOSEST OBJECT * IS BEYOND * WEAPON RANGE THEN -- opcode 74.
+ * IF * CLOSEST OBJECT * IS BEYOND * WEAPON RANGE THEN -- OP_IFOBJFAR (74).
  */
 VOID objbeyd()
 {
@@ -176,7 +176,7 @@ VOID objbeyd()
 }
 
 /*
- * IF OBSTRUCTION * IS ENEMY HQ THEN -- opcode 97.
+ * IF OBSTRUCTION * IS ENEMY HQ THEN -- OP_IFOBSTREHQ (97).
  */
 VOID obsenhq()
 {
@@ -190,9 +190,9 @@ VOID obsenhq()
 		simthen(0);
 }
 /*
- * IF OBSTRUCTION <the> IS ALLY HQ THEN -- opcode 98.  The square the last
- * DETECT OBSTRUCTION found is our own team's start square.  A tank on no
- * team has no ally HQ and answers FALSE.
+ * IF OBSTRUCTION <the> IS ALLY HQ THEN -- OP_IFOBSTRALLYHQ (98).  The square
+ * the last DETECT OBSTRUCTION found is our own team's start square.  A tank on
+ * no team has no ally HQ and answers FALSE.
  */
 VOID obsally()
 {

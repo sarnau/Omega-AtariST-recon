@@ -84,6 +84,7 @@
 #include "launscn.h"
 #include "lokscan.h"
 #include "movshld.h"
+#include "opcodes.h"
 #include "operand.h"
 #include "prntat.h"
 #include "repops.h"
@@ -129,29 +130,115 @@ BYTE distreg[] = {			/* 0x32d20 */
 	R_COPYDIST, R_COPYENEMYDIST, R_ENEMYHQDIST, 0
 };
 
-WORD (*optab[])() = {			/* 0x32d2a -- the 108 opcode handlers */
-	opresum, movfwd, movback, firobj, selfdst,
-	turnlft, turnrgt, turndir, trntoxy, notscan,
-	detobs, trnehq, trnenm, scnehq, trdfunc,
-	ntrdfnc, hasfuel, nofuel, shldup, shlddwn,
-	scnobj, rotlft, rotrgt, rotdir, lokscan,
-	unlscn, scnlckd, scnunlk, scnfunc, nscnfnc,
-	firetnk, wpnok, nwpnok, jamscan, scanned,
-	launscn, dettnk, detscn, algntnk, obstrct,
-	notobst, alignsc, nalign, facenm, nfacenm,
-	remavl, remunav, facehq, nfacehq, branch,
-	opdo, opret, opasgn, firexy, opadd,
-	opsub, rottoxy, rotenm, scnenm, enmfnd,
-	nenmfnd, comoff, comcpy, objfnd, ifrel,
-	ehqfnd, ifadd, ifsub, ehqnfnd, facexy,
-	objnfnd, enmnear, enmbeyd, objnear, objbeyd,
-	haskit, nokit, raishld, lowshld, nfacexy,
-	algnscn, repintl, reparmr, reptred, repscan,
-	repweap, transmit, comon, comclr, getdist,
-	firetdr, firscn, firobs, keypres, keyeq,
-	objehq, objally, obsenhq, obsally, firehq,
-	ehqnear, ehqbeyd, alyact, alyinac, getrand,
-	getrndt, opbeep, opbreak
+WORD (*optab[NOPCODE])() = {		/* 0x32d2a -- the opcode handlers */
+	opresum,	/* OP_END */
+	movfwd,		/* OP_MOVEFWD */
+	movback,	/* OP_MOVEBACK */
+	firobj,		/* OP_FIREOBJ */
+	selfdst,	/* OP_SELFDESTRUCT */
+	turnlft,	/* OP_TURNLEFT */
+	turnrgt,	/* OP_TURNRIGHT */
+	turndir,	/* OP_TURNDIR */
+	trntoxy,	/* OP_TURNXY */
+	notscan,	/* OP_IFNOTSCANNED */
+	detobs,		/* OP_DETECTDIR */
+	trnehq,		/* OP_TURNEHQ */
+	trnenm,		/* OP_TURNENEMY */
+	scnehq,		/* OP_SCANEHQ */
+	trdfunc,	/* OP_IFTREADSOK */
+	ntrdfnc,	/* OP_IFTREADSBAD */
+	hasfuel,	/* OP_IFFUEL */
+	nofuel,		/* OP_IFNOFUEL */
+	shldup,		/* OP_IFSHIELDUP */
+	shlddwn,	/* OP_IFSHIELDDOWN */
+	scnobj,		/* OP_SCANOBJ */
+	rotlft,		/* OP_ROTLEFT */
+	rotrgt,		/* OP_ROTRIGHT */
+	rotdir,		/* OP_ROTDIR */
+	lokscan,	/* OP_LOCK */
+	unlscn,		/* OP_UNLOCK */
+	scnlckd,	/* OP_IFLOCKED */
+	scnunlk,	/* OP_IFUNLOCKED */
+	scnfunc,	/* OP_IFSCANOK */
+	nscnfnc,	/* OP_IFSCANBAD */
+	firetnk,	/* OP_FIRETANK */
+	wpnok,		/* OP_IFWEAPOK */
+	nwpnok,		/* OP_IFWEAPBAD */
+	jamscan,	/* OP_JAM */
+	scanned,	/* OP_IFSCANNED */
+	launscn,	/* OP_LAUNCH */
+	dettnk,		/* OP_DETECTTANKDIR */
+	detscn,		/* OP_DETECTSCANDIR */
+	algntnk,	/* OP_ALIGNTANK */
+	obstrct,	/* OP_IFOBSTRUCTED */
+	notobst,	/* OP_IFNOTOBSTRUCTED */
+	alignsc,	/* OP_IFALIGNED */
+	nalign,		/* OP_IFNOTALIGNED */
+	facenm,		/* OP_IFFACINGENEMY */
+	nfacenm,	/* OP_IFNOTFACINGENEMY */
+	remavl,		/* OP_IFREMOTE */
+	remunav,	/* OP_IFNOREMOTE */
+	facehq,		/* OP_IFFACINGEHQ */
+	nfacehq,	/* OP_IFNOTFACINGEHQ */
+	branch,		/* OP_BRANCH */
+	opdo,		/* OP_DO */
+	opret,		/* OP_RESUME */
+	opasgn,		/* OP_SET */
+	firexy,		/* OP_FIREXY */
+	opadd,		/* OP_SETADD */
+	opsub,		/* OP_SETSUB */
+	rottoxy,	/* OP_ROTXY */
+	rotenm,		/* OP_ROTENEMY */
+	scnenm,		/* OP_SCANENEMY */
+	enmfnd,		/* OP_IFENEMYFOUND */
+	nenmfnd,	/* OP_IFNOENEMY */
+	comoff,		/* OP_COMMOFF */
+	comcpy,		/* OP_COPYDATA */
+	objfnd,		/* OP_IFOBJFOUND */
+	ifrel,		/* OP_IFREL */
+	ehqfnd,		/* OP_IFEHQFOUND */
+	ifadd,		/* OP_IFRELADD */
+	ifsub,		/* OP_IFRELSUB */
+	ehqnfnd,	/* OP_IFNOEHQ */
+	facexy,		/* OP_IFFACINGXY */
+	objnfnd,	/* OP_IFNOOBJ */
+	enmnear,	/* OP_IFENEMYNEAR */
+	enmbeyd,	/* OP_IFENEMYFAR */
+	objnear,	/* OP_IFOBJNEAR */
+	objbeyd,	/* OP_IFOBJFAR */
+	haskit,		/* OP_IFKIT */
+	nokit,		/* OP_IFNOKIT */
+	raishld,	/* OP_RAISESHIELD */
+	lowshld,	/* OP_LOWERSHIELD */
+	nfacexy,	/* OP_IFNOTFACINGXY */
+	algnscn,	/* OP_ALIGNSCAN */
+	repintl,	/* OP_REPINTERNAL */
+	reparmr,	/* OP_REPARMOR */
+	reptred,	/* OP_REPTREADS */
+	repscan,	/* OP_REPSCANNER */
+	repweap,	/* OP_REPWEAPON */
+	transmit,	/* OP_TRANSMIT */
+	comon,		/* OP_COMMON */
+	comclr,		/* OP_COMMCLEAR */
+	getdist,	/* OP_GETDIST */
+	firetdr,	/* OP_FIRETANKDIR */
+	firscn,		/* OP_FIRESCANDIR */
+	firobs,		/* OP_FIREOBSTR */
+	keypres,	/* OP_IFKEY */
+	keyeq,		/* OP_IFKEYEQ */
+	objehq,		/* OP_IFOBJEHQ */
+	objally,	/* OP_IFOBJALLYHQ */
+	obsenhq,	/* OP_IFOBSTREHQ */
+	obsally,	/* OP_IFOBSTRALLYHQ */
+	firehq,		/* OP_FIREEHQ */
+	ehqnear,	/* OP_IFEHQNEAR */
+	ehqbeyd,	/* OP_IFEHQFAR */
+	alyact,		/* OP_IFALLYACTIVE */
+	alyinac,	/* OP_IFALLYINACTIVE */
+	getrand,	/* OP_GETRANDOM */
+	getrndt,	/* OP_GETRANDOMTO */
+	opbeep,		/* OP_BEEP */
+	opbreak		/* OP_BREAK */
 };
 
 WORD cpuspd[] = {			/* 0x32eda -- what each CPU part is worth */

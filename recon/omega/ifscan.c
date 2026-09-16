@@ -124,7 +124,7 @@
 #include "tnkrec.h"
 
 /*
- * IF TANK IS BEING SCANNED THEN -- opcode 34.  Ask every tank on the
+ * IF TANK IS BEING SCANNED THEN -- OP_IFSCANNED (34).  Ask every tank on the
  * roster what its scanner is locked on, and answer TRUE when one of them
  * names us.  Needs the scan detector to ask at all.
  */
@@ -145,7 +145,7 @@ VOID scanned()
 }
 
 /*
- * IF SCANNER IS FUNCTIONAL THEN -- opcode 28.  A scanner was fitted and
+ * IF SCANNER IS FUNCTIONAL THEN -- OP_IFSCANOK (28).  A scanner was fitted and
  * its damage is still under the 100 that kills a system outright.
  */
 VOID scnfunc()
@@ -154,7 +154,7 @@ VOID scnfunc()
 }
 
 /*
- * IF SCANNER IS UNLOCKED THEN -- opcode 27.  No lock, or nothing that
+ * IF SCANNER IS UNLOCKED THEN -- OP_IFUNLOCKED (27).  No lock, or nothing that
  * could hold one: a dead or absent scanner reads as unlocked.
  */
 VOID scnunlk()

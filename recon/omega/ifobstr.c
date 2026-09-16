@@ -137,8 +137,8 @@
 #include "tnkrec.h"
 
 /*
- * IF * MOVEMENT * IS OBSTRUCTED THEN -- opcode 39.  OBSTACLEDIST of 1 is
- * an obstacle in the next square; 0 means nothing was sensed at all.
+ * IF * MOVEMENT * IS OBSTRUCTED THEN -- OP_IFOBSTRUCTED (39).  OBSTACLEDIST of
+ * 1 is an obstacle in the next square; 0 means nothing was sensed at all.
  */
 VOID obstrct()
 {
@@ -146,7 +146,7 @@ VOID obstrct()
 }
 
 /*
- * IF REMOTE * SCANNER * IS AVAILABLE THEN -- opcode 45.  The count of
+ * IF REMOTE * SCANNER * IS AVAILABLE THEN -- OP_IFREMOTE (45).  The count of
  * remotes still aboard, which launscn() spends one of.
  */
 VOID remavl()
@@ -155,7 +155,7 @@ VOID remavl()
 }
 
 /*
- * IF * SCANNER * IS LOCKED THEN -- opcode 26.  A scanner has to be
+ * IF * SCANNER * IS LOCKED THEN -- OP_IFLOCKED (26).  A scanner has to be
  * fitted and alive before it can be holding a lock at all.
  */
 VOID scnlckd()

@@ -106,6 +106,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "opcodes.h"
 #include "operand.h"
 #include "prntat.h"
 #include "scnlock.h"
@@ -146,7 +147,7 @@ BYTE trace;
 					if (trace && simcur == curtank)
 						shwcode(simpc);
 					op = *simpc++;
-					if (op < 0 || op >= 108)
+					if (op < 0 || op >= NOPCODE)
 						Error("Opcode %d tnk %d off 0x%x",
 							op, simcur + 1,
 							(WORD) (simpc - curtnk->tr_mem));

@@ -161,7 +161,7 @@
 #include "tnkrec.h"
 
 /*
- * IF * ENEMY TANK * IS BEYOND * WEAPON RANGE THEN -- opcode 72.
+ * IF * ENEMY TANK * IS BEYOND * WEAPON RANGE THEN -- OP_IFENEMYFAR (72).
  */
 VOID enmbeyd()
 {
@@ -169,7 +169,7 @@ VOID enmbeyd()
 }
 
 /*
- * IF * TANK TREADS * ARE FUNCTIONAL THEN -- opcode 14.
+ * IF * TANK TREADS * ARE FUNCTIONAL THEN -- OP_IFTREADSOK (14).
  */
 VOID trdfunc()
 {
@@ -177,7 +177,7 @@ VOID trdfunc()
 }
 
 /*
- * IF <var> <rel> <n> THEN -- opcode 64.
+ * IF <var> <rel> <n> THEN -- OP_IFREL (64).
  */
 VOID ifrel()
 {

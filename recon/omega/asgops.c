@@ -73,7 +73,7 @@
 #include "operand.h"
 
 /*
- * <var> = <value> -- opcode 52.
+ * <var> = <value> -- OP_SET (52).
  */
 VOID opasgn()
 {
@@ -84,7 +84,7 @@ VOID opasgn()
 }
 
 /*
- * <var> = <value> + <value> -- opcode 54.
+ * <var> = <value> + <value> -- OP_SETADD (54).
  */
 VOID opadd()
 {
@@ -95,7 +95,7 @@ VOID opadd()
 }
 
 /*
- * <var> = <value> - <value> -- opcode 55.
+ * <var> = <value> - <value> -- OP_SETSUB (55).
  */
 VOID opsub()
 {

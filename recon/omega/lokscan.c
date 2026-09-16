@@ -93,7 +93,7 @@
 #include "usefuel.h"
 
 /*
- * LOCK <the> SCANNER -- opcode 24.
+ * LOCK <the> SCANNER -- OP_LOCK (24).
  */
 VOID lokscan()
 {

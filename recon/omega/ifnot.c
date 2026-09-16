@@ -135,8 +135,8 @@
 #include "tnkrec.h"
 
 /*
- * IF SCANNER * IS NOT FUNCTIONAL THEN -- opcode 29.  Dead scanner, or no
- * scanner fitted at all.
+ * IF SCANNER * IS NOT FUNCTIONAL THEN -- OP_IFSCANBAD (29).  Dead scanner, or
+ * no scanner fitted at all.
  */
 VOID nscnfnc()
 {
@@ -144,7 +144,7 @@ VOID nscnfnc()
 }
 
 /*
- * IF * ENEMY TANK * WAS NOT FOUND THEN -- opcode 60.
+ * IF * ENEMY TANK * WAS NOT FOUND THEN -- OP_IFNOENEMY (60).
  */
 VOID nenmfnd()
 {
@@ -152,7 +152,7 @@ VOID nenmfnd()
 }
 
 /*
- * IF * TANK TREADS * ARE NOT FUNCTIONAL THEN -- opcode 15.
+ * IF * TANK TREADS * ARE NOT FUNCTIONAL THEN -- OP_IFTREADSBAD (15).
  */
 VOID ntrdfnc()
 {
@@ -160,7 +160,7 @@ VOID ntrdfnc()
 }
 
 /*
- * IF WEAPON * IS NOT FUNCTIONAL THEN -- opcode 32.  It never calls
+ * IF WEAPON * IS NOT FUNCTIONAL THEN -- OP_IFWEAPBAD (32).  It never calls
  * simthen; see the note above, and ifops.c's on its twin.
  */
 BYTE nwpnok()

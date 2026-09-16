@@ -42,7 +42,7 @@
  * at 0x42f7e, which are in the order armor, internal, treads, scanner,
  * weapon -- the same five systems, no more and no fewer.
  *
- * RESUME pops the tank's own call stack.  DO (opcode 50, 0x19b70) pushes
+ * RESUME pops the tank's own call stack.  DO (OP_DO (50), 0x19b70) pushes
  * the return address into tr_seg[tr_depth++]; this undoes it.  At depth 0
  * it does nothing at all, and the opcode-0 handler at 0x1b1ba -- the
  * fall-off-the-end case -- is what turns that into a restart: it calls
@@ -114,7 +114,7 @@
 #include "tnkrec.h"
 
 /*
- * REPAIR ARMOR -- opcode 82.
+ * REPAIR ARMOR -- OP_REPARMOR (82).
  */
 VOID reparmr()
 {
@@ -122,7 +122,7 @@ VOID reparmr()
 }
 
 /*
- * REPAIR INTERNAL -- opcode 81.
+ * REPAIR INTERNAL -- OP_REPINTERNAL (81).
  */
 VOID repintl()
 {
@@ -130,7 +130,7 @@ VOID repintl()
 }
 
 /*
- * REPAIR SCANNER -- opcode 84.
+ * REPAIR SCANNER -- OP_REPSCANNER (84).
  */
 VOID repscan()
 {
@@ -138,7 +138,7 @@ VOID repscan()
 }
 
 /*
- * REPAIR TREADS -- opcode 83.
+ * REPAIR TREADS -- OP_REPTREADS (83).
  */
 VOID reptred()
 {
@@ -146,7 +146,7 @@ VOID reptred()
 }
 
 /*
- * REPAIR WEAPON -- opcode 85.
+ * REPAIR WEAPON -- OP_REPWEAPON (85).
  */
 VOID repweap()
 {
@@ -154,7 +154,7 @@ VOID repweap()
 }
 
 /*
- * RESUME -- opcode 51.  Undo one DO.
+ * RESUME -- OP_RESUME (51).  Undo one DO.
  */
 VOID opret()
 {

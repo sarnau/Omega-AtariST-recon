@@ -35,7 +35,7 @@
  * and the C source of the three is character for character turntnk.c's with
  * the subscript and the callee changed.
  *
- * RESUME, opcode 0, is not a scanner opcode; it is here because this whole
+ * RESUME, OP_END (0), is not a scanner opcode; it is here because this whole
  * stretch of text is one run of optab bodies in the editor's own statement
  * order (0x1b118 REPAIR ARMOR, 0x1b12c REPAIR INTERNAL, 0x1b140 REPAIR
  * SCANNER, 0x1b154 REPAIR TREADS, 0x1b168 REPAIR WEAPON, 0x1b17c and
@@ -47,8 +47,8 @@
  * otherwise restarts the program at tr_mem.  Ghidra reads them the same way
  * (SIM_OPCODE_00_RESUME and SIM_OPCODE_33_RETURN), and batlset.c already
  * notes that "69 is the call depth 0x19b28 bumps and 0x1b192 drops" --
- * 0x1b192 being the subqb inside 0x1b17c.  So the editor emits opcode 51
- * for a RESUME inside a DO body and opcode 0 for the one that ends the main
+ * 0x1b192 being the subqb inside 0x1b17c.  So the editor emits OP_RESUME (51)
+ * for a RESUME inside a DO body and OP_END (0) for the one that ends the main
  * program, where falling off the end means starting again.
  *
  * COINED HERE, with the evidence:
@@ -123,7 +123,7 @@
 /* struct tnkrec (tnkrec.h): only tr_depth, tr_mem and tr_reg[R_SCANDIR] -- are touched here. */
 
 /*
- * RESUME -- opcode 0.  Inside a DO body it returns; at the end of the main
+ * RESUME -- OP_END (0).  Inside a DO body it returns; at the end of the main
  * program it starts the program over.
  */
 VOID opresum()
@@ -135,7 +135,7 @@ VOID opresum()
 }
 
 /*
- * ROTATE * SCANNER LEFT <n> -- opcode 21.
+ * ROTATE * SCANNER LEFT <n> -- OP_ROTLEFT (21).
  */
 VOID rotlft()
 {
@@ -143,7 +143,7 @@ VOID rotlft()
 }
 
 /*
- * ROTATE * SCANNER RIGHT <n> -- opcode 22.
+ * ROTATE * SCANNER RIGHT <n> -- OP_ROTRIGHT (22).
  */
 VOID rotrgt()
 {
@@ -151,7 +151,7 @@ VOID rotrgt()
 }
 
 /*
- * ROTATE * SCANNER TO <direction> -- opcode 23.
+ * ROTATE * SCANNER TO <direction> -- OP_ROTDIR (23).
  */
 VOID rotdir()
 {

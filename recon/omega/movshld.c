@@ -79,7 +79,7 @@
 #include "usefuel.h"
 
 /*
- * LOWER * SHIELD -- opcode 78.
+ * LOWER * SHIELD -- OP_LOWERSHIELD (78).
  */
 VOID lowshld()
 {
@@ -166,7 +166,7 @@ WORD	dir;
  * shield item -- the same flag the twin at 0x1ae46, LOWER SHIELD (opcode
  * 78), tests before it clears the state.  Register 60 is the shield state:
  * simexec.c's `if (curtnk->tr_reg[R_SHIELDUP]) usefuel()' is the per-pass drain a
- * raised shield costs, and opcodes 18 and 19 (IF SHIELD IS UP/DOWN, at
+ * raised shield costs, and OP_IFSHIELDUP and OP_IFSHIELDDOWN (18 and 19, at
  * 0x1a766 and 0x1a740) read it.  Register 18 is the armour batlset.c sets
  * to tr_part[1] * 10 and simkill.c tests before it counts a tank out, so
  * the second half of the condition is "and the tank is not dead"; the
@@ -206,7 +206,7 @@ WORD	dir;
  */
 
 /*
- * MOVE * TANK BACKWARD <n> -- opcode 2.
+ * MOVE * TANK BACKWARD <n> -- OP_MOVEBACK (2).
  */
 VOID movback()
 {
@@ -214,7 +214,7 @@ VOID movback()
 }
 
 /*
- * MOVE * TANK FORWARD <n> -- opcode 1.
+ * MOVE * TANK FORWARD <n> -- OP_MOVEFWD (1).
  */
 VOID movfwd()
 {
@@ -222,7 +222,7 @@ VOID movfwd()
 }
 
 /*
- * RAISE * SHIELD -- opcode 77.
+ * RAISE * SHIELD -- OP_RAISESHIELD (77).
  */
 VOID raishld()
 {

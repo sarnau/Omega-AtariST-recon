@@ -15,7 +15,7 @@ EXTERN BYTE cpuadj[];			/* 0x32cfe -- what the CPU part takes off */
 EXTERN BYTE clsred[];			/* 0x32d0a -- damage shift by chassis class */
 EXTERN BYTE amphib[];			/* 0x32d14 -- may this body cross water */
 EXTERN BYTE distreg[];			/* 0x32d20 */
-EXTERN WORD (*optab[])();		/* 0x32d2a -- the 108 opcode handlers */
+EXTERN WORD (*optab[])();		/* 0x32d2a -- the opcode handlers, NOPCODE */
 EXTERN WORD cpuspd[];			/* 0x32eda -- what each CPU part is worth */
 EXTERN BYTE hitreg[];			/* 0x32ef0 -- the five registers a hit damages */
 EXTERN WORD simdcol[];			/* 0x32ef6 -- column step per compass point */

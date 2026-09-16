@@ -90,7 +90,7 @@ WORD ofs;
 }
 
 /*
- * DO <label> -- opcode 50.
+ * DO <label> -- OP_DO (50).
  */
 VOID opdo()
 {
@@ -98,7 +98,7 @@ VOID opdo()
 }
 
 /*
- * BRANCH TO <label> -- opcode 49.  Bit 15 of the label says the target is
+ * BRANCH TO <label> -- OP_BRANCH (49).  Bit 15 of the label says the target is
  * a subroutine, so this is where a DO written as a branch comes back.
  */
 VOID branch()

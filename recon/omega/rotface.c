@@ -92,7 +92,7 @@ WORD col;
 }
 
 /*
- * ROTATE <the> SCANNER TO FACE <the> ENEMY TANK -- opcode 57.
+ * ROTATE <the> SCANNER TO FACE <the> ENEMY TANK -- OP_ROTENEMY (57).
  */
 VOID rotenm()
 {
@@ -100,7 +100,7 @@ VOID rotenm()
 }
 
 /*
- * ROTATE <the> SCANNER TO <n> <n> -- opcode 56.
+ * ROTATE <the> SCANNER TO <n> <n> -- OP_ROTXY (56).
  */
 VOID rottoxy()
 {
