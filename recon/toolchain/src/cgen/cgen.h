@@ -258,6 +258,9 @@ extern short cvtcharflag;
 extern short cvtbopflag;
 extern short idx2dmrflag; /* -@idx2dmr */
 extern short vzcharflag; /* -@vzchar */
+extern short relklflag; /* -@relkl */
+extern short addzvhflag; /* -@addzvh */
+extern const char *const ct_addzvh;
 extern short bopvhkflag; /* -@bopvhk */
 extern const char *const ct_bopvhk;
 extern short cvtccflag;

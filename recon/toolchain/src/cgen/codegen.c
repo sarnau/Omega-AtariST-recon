@@ -1063,6 +1063,34 @@ PP(int inlog;)
 }
 
 
+
+/*
+ * -@relkl: a relational written with the constant on the left, `0 == x'.
+ * -C keeps commute from moving it, and no compare skeleton takes a constant
+ * left operand -- they print `cmp R0,#0', which as68 refuses.  Origin's
+ * revision turns such a compare round when it generates it, after -v has
+ * looked for `x == 0' on the right, so the operand is loaded, widened and
+ * compared with the immediate: move.b _edmode,d0 / ext.w d0 / cmp.w #0,d0 /
+ * seq d0 at 0x1d14 is the image's only ext.w/cmp.w #0/seq, where the
+ * `x == 0' form is move.b/seq at a dozen sites.
+ */
+static VOID relkswap(P(struct tnode *) tp)
+PP(struct tnode *tp;)
+{
+	struct tnode *s;
+	short lconst;
+
+	if (relklflag && RELOP(tp->t_op)
+		&& constant(tp->t_left, &lconst) != NULL
+		&& constant(tp->t_right, &lconst) == NULL)
+	{
+		s = tp->t_left;
+		tp->t_left = tp->t_right;
+		tp->t_right = s;
+		tp->t_op = swaprel[tp->t_op - EQUALS];
+	}
+}
+
 /*
  * sccval - a relational used as a value, Origin's way
  *
@@ -1180,6 +1208,8 @@ PP(int inlog;)
 					oprintf("tst.b R%d\n", reg);
 				return TRUE;
 			}
+			relkswap(tp);			/* -@relkl */
+			op = tp->t_op;
 			if (tp->t_left->t_type == CHAR && tp->t_right->t_type == CHAR)
 				vnoextw++;
 			scodegen(tp, FORCC, reg);
@@ -2394,6 +2424,13 @@ PP(int reg;)
 		break;
 
 	default:
+		if (relklflag && RELOP(op))
+		{
+			relkswap(tp);		/* -@relkl */
+			op = tp->t_op;
+			ltp = tp->t_left;
+			rtp = tp->t_right;
+		}
 		if (outdbra(dir, op, ltp, rtp, lab))
 			break;
 	  notconst:

@@ -188,6 +188,8 @@ short scrbidxflag; /* -@scrbidx: a promoted indexed byte goes to the scratch */
 short cvtcharflag; /* -@cvtchar: a char right operand widens after the left operand, not at its load */
 short idx2dmrflag; /* -@idx2dmr: t[i].m[j] with an element-read column: the column first */
 short vzcharflag; /* -@vzchar: a computed char == 0 inside && or || widens and compares */
+short addzvhflag; /* -@addzvh: k + (k + hard) keeps the inner sum in NR, no spill */
+short relklflag; /* -@relkl: a relational's constant left operand is moved right at code time */
 short bopvhkflag; /* -@bopvhk: k - f() * n finishes the right operand in NR */
 short cvtbopflag; /* -@cvtbop: -@cvtchar for an arithmetic binop only, not a relational */
 short cvtccflag; /* -@cvtcc: -@cvtchar also where the left operand is a char */
@@ -335,6 +337,8 @@ static struct namedflag {
 	{ "cvtbop", &cvtbopflag },
 	{ "idx2dmr", &idx2dmrflag },
 	{ "vzchar", &vzcharflag },
+	{ "relkl", &relklflag },
+	{ "addzvh", &addzvhflag },
 	{ "bopvhk", &bopvhkflag },
 	{ "cvtcc", &cvtccflag },
 	{ "addchar", &addcharflag },

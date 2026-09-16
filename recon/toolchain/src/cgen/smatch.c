@@ -491,6 +491,18 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 			}
 			break;
 
+		case RLNR:
+			/* -@addzvh: the right operand's constant, into NR */
+			codegen(rtp->t_left, FORREG, DREG(nreg));
+			break;
+
+		case RRCR:
+			/* -@addzvh: the right operand's hard half, into CR */
+			sreg = codegen(rtp->t_right, FORREG, freg);
+			if (sreg != freg && ISDREG(sreg) == ISDREG(freg))
+				freg = sreg;
+			break;
+
 		case RRESTR:
 			{
 				struct tnode *rr;
@@ -2086,6 +2098,12 @@ PP(int reg;)								/* register to use */
 				 && (rtp->t_left->t_op == CALL || rtp->t_left->t_op == NACALL)
 				 && ADDRESSABLE(rtp->t_right)))
 			continue;			/* -@mulvh: a call with arithmetic, easy left */
+		if (skp->sk_def == ct_addzvh
+			&& !(addzvhflag && bop && op == ADD && ltp->t_op == CLONG
+				 && rtp->t_op == ADD && rtp->t_left->t_op == CLONG
+				 && rtp->t_right->t_su == SU_VHARD
+				 && DREG(reg) == DREG(0)))
+			continue;			/* -@addzvh: k + (k + hard) */
 		if (skp->sk_def == ct_bopreg && !qflag)
 			continue;			/* two hard operands, kept in registers */
 		if (skp->sk_def == ct_bopregl

@@ -1688,6 +1688,31 @@ static char const ctbop06cl[] = {
 const char *const ct_bopregl = ctbop06cl;
 
 /*
+ * -@addzvh: a long constant plus (a long constant plus a very hard operand),
+ * `0L + (0L + (curblk * 25L + blkbuf))'.  The stock rows spill the inner sum
+ * and then the outer one, add.l (sp)+,R0 twice.  The original loads the inner
+ * constant into NR first, works the hard operand out in CR -- the lmul helper
+ * leaves d1 alone -- adds CR to NR, and then loads the outer constant into CR
+ * and adds NR: move.l #0,d1 / ... jsr lmul / move.l (sp)+,d0 / add.l
+ * _blkbuf,d0 / add.l d0,d1 / move.l #0,d0 / add.l d1,d0, at 0x1d40 and
+ * 0x2f68, the terrain editor's two block addresses.
+ */
+static char const ctaddzv[] = {
+	RLNR,
+	RRCR,
+	OP, TEITHER, ' ', CR, ',', NR, '\n',
+	LEFT, 0,
+	OP, TEITHER, ' ', NR, ',', CR, '\n',
+	0,
+	0,
+	0,
+	0,
+	0,
+	0							/* distinct body: identical ones would merge */
+};
+const char *const ct_addzvh = ctaddzv;
+
+/*
  * -X: the same register form for a word compare whose right operand is a
  * call.  The left operand must be SU_EASY or lower.  This skeleton parks the
  * call's result in NR and then compiles the left, and nothing tells the
@@ -2308,6 +2333,7 @@ static struct skeleton const fr_add[] = {
 	{ SU_ANY | T_LONG, SU_EASY | T_LONG, ctbop06x },
 	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctbop06vn },
 	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctbop06n },
+	{ SU_CONST | T_LONG, SU_ANY | T_LONG, ctaddzv },
 	{ SU_EASY | T_LONG, SU_ANY | T_LONG, ctbop06cl },
 	{ SU_EASY | T_LONG, SU_ANY | T_ANY, ctbop06c },
 	/*

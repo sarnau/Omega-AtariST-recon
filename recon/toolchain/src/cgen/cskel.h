@@ -54,6 +54,8 @@
 #define	N2R	175	/* -@shfvh: the register above NR */
 #define	RRESTM	176	/* -@shfvh: the count, in NR, off the call in N2R */
 #define	RRESTR	177	/* -@muldivr: the right operand finished in NR, its call in CR */
+#define	RLNR	178	/* -@addzvh: the right operand's constant left, into NR */
+#define	RRCR	179	/* -@addzvh: the right operand's hard right, into CR */
 
 /* modifiers for compiling sub-trees */
 #define	S_INDR		1		/* indirection */

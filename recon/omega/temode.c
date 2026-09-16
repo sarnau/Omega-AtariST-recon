@@ -69,19 +69,19 @@ EXTERN VOID temnuf();			/* 0x01534 -- PROVISIONAL (terscr.c) */
 EXTERN VOID temnub();			/* 0x015c4 -- PROVISIONAL (terscr.c) */
 EXTERN VOID teplmnu();			/* 0x0163a -- PROVISIONAL, menu 4 items 6/7 */
 EXTERN WORD tesave();			/* 0x01680 -- PROVISIONAL, offer to save map (0) or blocks (1) */
-EXTERN VOID m2i1();			/* 0x0178e -- PROVISIONAL, menu 2 item 1 */
-EXTERN VOID m2i2();			/* 0x01826 -- PROVISIONAL, menu 2 item 2 */
-EXTERN VOID m2i3();			/* 0x01918 -- PROVISIONAL, menu 2 item 3 */
-EXTERN VOID m2i4();			/* 0x01938 -- PROVISIONAL, menu 2 item 4 */
-EXTERN VOID m2i6();			/* 0x019f6 -- PROVISIONAL, menu 2 item 6 */
-EXTERN VOID m2i8();			/* 0x01a30 -- PROVISIONAL, menu 2 item 8 */
-EXTERN VOID m2i9();			/* 0x01b16 -- PROVISIONAL, menu 2 item 9 */
-EXTERN VOID m2i10();			/* 0x01bf6 -- PROVISIONAL, menu 2 item 10 */
-EXTERN VOID m3i1();			/* 0x01c24 -- PROVISIONAL, menu 3 item 1 */
-EXTERN VOID m3i2();			/* 0x01ca0 -- PROVISIONAL, menu 3 item 2 */
-EXTERN VOID m3i3();			/* 0x01cf0 -- PROVISIONAL, menu 3 item 3 */
-EXTERN VOID m3i5();			/* 0x01d10 -- PROVISIONAL, menu 3 item 5 */
-EXTERN VOID m3i6();			/* 0x01dba -- PROVISIONAL, menu 3 item 6 */
+EXTERN VOID tefload();			/* 0x0178e -- tefile.c */
+EXTERN BYTE tefsave();			/* 0x01826 -- tefile.c */
+EXTERN VOID tefdel();			/* 0x01918 -- tefile.c */
+EXTERN VOID tefprt();			/* 0x01938 -- tefile.c */
+EXTERN VOID tesatvw();			/* 0x019f6 -- tefile.c */
+EXTERN VOID tefillm();			/* 0x01a30 -- tefile.c */
+EXTERN VOID tefills();			/* 0x01b16 -- tefile.c */
+EXTERN VOID teclrm();			/* 0x01bf6 -- tefile.c */
+EXTERN VOID tebload();			/* 0x01c24 -- tefile.c */
+EXTERN VOID tebsave();			/* 0x01ca0 -- tefile.c */
+EXTERN VOID tebdel();			/* 0x01cf0 -- tefile.c */
+EXTERN VOID tebclr();			/* 0x01d10 -- tefile.c */
+EXTERN VOID tecpclr();			/* 0x01dba -- tefile.c */
 EXTERN VOID telabls();			/* 0x02816 -- PROVISIONAL (terscr.c) */
 EXTERN VOID tecell();			/* 0x02862 -- PROVISIONAL (terscr.c) */
 EXTERN VOID tepalet();			/* 0x02c32 -- PROVISIONAL (terscr.c) */
@@ -227,28 +227,28 @@ VOID temenu()
 	case 2:
 		switch (item) {
 		case 1:
-			m2i1();
+			tefload();
 			break;
 		case 2:
-			m2i2();
+			tefsave();
 			break;
 		case 3:
-			m2i3();
+			tefdel();
 			break;
 		case 4:
-			m2i4();
+			tefprt();
 			break;
 		case 6:
-			m2i6();
+			tesatvw();
 			break;
 		case 8:
-			m2i8(0);
+			tefillm(0);
 			break;
 		case 9:
-			m2i9();
+			tefills();
 			break;
 		case 10:
-			m2i10();
+			teclrm();
 			break;
 		case 11:
 			nxtscr = 2;
@@ -257,19 +257,19 @@ VOID temenu()
 	case 3:
 		switch (item) {
 		case 1:
-			m3i1();
+			tebload();
 			break;
 		case 2:
-			m3i2();
+			tebsave();
 			break;
 		case 3:
-			m3i3();
+			tebdel();
 			break;
 		case 5:
-			m3i5();
+			tebclr();
 			break;
 		case 6:
-			m3i6();
+			tecpclr();
 		}
 		break;
 	case 4:
