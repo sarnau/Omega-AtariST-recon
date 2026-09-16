@@ -19,14 +19,11 @@
  * "Tank Class", "Fuel Cells", "Drive System", "Weapon", "Scanner", the strings
  * at the head of each 76-byte descriptor -- and each holds pt_cnt names in
  * pt_name and their prices in pt_cost, entry 0 being "None" at no cost.  The
- * sixth, spitem at 0x314bc, is "Special Items": nine independent switches, so
- * its pt_cost has no zero entry and the design carries a flag per item rather
- * than one index.  The two run together in the data -- spitem is exactly
- * parts + 5 * 76 -- and the designer walks all six as one array; this module
- * does not, because the image leas the two bases separately.  With -p, canon
- * never folds a constant into an external's address, so `parts[5].pt_cost[i]'
- * would have to add 380 by hand before the member offset, which is three
- * instructions where the image has two.  Two definitions, side by side.
+ * sixth, parts[5] at 0x314bc, is "Special Items": nine independent switches,
+ * so its pt_cost has no zero entry and the design carries a flag per item
+ * rather than one index.  The image leas parts+380 and then the member
+ * offset: -9 folds the element's 380 into the address, and -@fold1 keeps the
+ * member's 54 apart as the second lea.
  *
  * The design itself lives in the tank-state block: tnkptr (0x39230) is the
  * array of per-tank pointers the battle code indexes by tank number -- 0x2ce32
@@ -42,9 +39,10 @@
  * sge/and #1 pair at the tail, so a design that spends the budget exactly is
  * still inside it.
  *
- * Flags: the round's baseline plus -@memarra, -@eqopidx and -@idx2dld.
+ * Flags: the round's baseline plus -@memarra, -@eqopidx, -@idx2dld, and -9
+ * -@fold1 for parts[5] (above).
  * -@memarra is -@memarr for a member array whose own base is not a pointer
- * variable in the frame: `tnkptr[0]->tr_part', `spitem.pt_cost' and
+ * variable in the frame: `tnkptr[0]->tr_part', `parts[5].pt_cost' and
  * `parts[i].pt_cost' all reach an address register with a lea of the member
  * offset, which is what the image has at all four sites and what the whole
  * image has everywhere -- 393 `lea k(An),An' against nine `adda.l #k,An', not
@@ -86,7 +84,7 @@ crdok()
 	}
 	for (i = 0; i < 9; i++) {
 		if (tnkptr[0]->tr_spcl[i])
-			credits -= spitem.pt_cost[i];
+			credits -= parts[5].pt_cost[i];
 	}
 	return (credits >= 0);
 }

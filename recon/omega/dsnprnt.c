@@ -20,9 +20,6 @@
  *
  * NAMES.  dsnprnt, capopen, capsave, capnew, capprnt are menucmd.c's; edprint
  * 0x95a0 is edcmds.c's; cybpart/cybspcl are chasscr.c's; parts is crdok.c's.
- * The sixth descriptor is written parts[5] rather than spitem: the image leas
- * parts+380 and adds the member offset separately, which a scalar symbol
- * cannot give (its first constant is the member, and folds).
  * COINED: serial 0x0960e, hexdig 0x3150a ("0123456789ABCDEF"), serbuf 0x3151c.
  *
  * BOUNDARIES: no flag conflict with edcmds.c below or menucmd.c above -- all

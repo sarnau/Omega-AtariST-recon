@@ -1649,7 +1649,7 @@ $(BUILD)/edarea.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 # and crdchk, crdok.c's budget test on the design being authorised.
 $(BUILD)/authscr.o: CP := -c -G
 $(BUILD)/authscr.o: ASFLAGS := -j -k -q -r $(AS_M) -g -c
-$(BUILD)/authscr.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@memarra -@eqopidx -@idx2dld -Q -W -P -1 -@memchr
+$(BUILD)/authscr.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@memarra -@eqopidx -@idx2dld -Q -W -P -1 -@memchr -9 -@fold1
 
 # prserr.c 0x722: the parser's error prompt, the line-by-line compile loop, and
 # the SYNTAX.DAT reader and .TNK writer.  terscr.c 0xba6: screen 12, the
@@ -1915,7 +1915,7 @@ $(BUILD)/menucmd.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 
 # chasscr.c 0xa08a: the cybertank chassis designer screen.  crdok.c's c168 set;
 # no toolchain change.
-$(BUILD)/chasscr.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@memarra -@eqopidx -@idx2dld -@memchr
+$(BUILD)/chasscr.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@memarra -@eqopidx -@idx2dld -@memchr -9 -@fold1
 
 # dsnpage.c 0xa5a6: the chassis designer's page and credit line.  Three new
 # flags: -@idx2dmr, -@vzchar, -@bopvhk.  chasscr.c, this and dsnpick.c build as
@@ -1925,7 +1925,7 @@ $(BUILD)/dsnpage.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 # dsnpick.c 0xaae2: the design screen's part picker.  Two new flags, -@idx2dm and
 # -@cvtbop.  A flag conflict (-@right) proves the boundary with shwcode.c,
 # which now also holds pcvar and shwvar (0xade6).
-$(BUILD)/dsnpick.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@idxreg -@idxchar -@memarra -@right -Q -@idxnest -@bopidx -@leftmd -M -W -@idx2dm -@rightnr -@cvtbop -@vextop -@memchr
+$(BUILD)/dsnpick.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@idxreg -@idxchar -@memarra -@right -Q -@idxnest -@bopidx -@leftmd -M -W -@idx2dm -@rightnr -@cvtbop -@vextop -@memchr -9 -@fold1
 
 # shwcode.c 0xaf0e: the simulator's p-code listing line and the register page's
 # label column.  The new -@idxnest adds up an array subscripted by another
@@ -2835,7 +2835,7 @@ $(BUILD)/opensim.o: CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R 
 # -@memarra is -@memarr for a member array whose base is not a frame pointer.
 # The image's own evidence: 393 lea k(An),An against nine adda.l #k,An, and
 # not one of the nine in a0 or a1.
-$(BUILD)/crdok.o:   CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@memarra -@eqopidx -@idx2dld
+$(BUILD)/crdok.o:   CG := -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@memarra -@eqopidx -@idx2dld -9 -@fold1
 
 # p->member on a computed pointer was miscompiled, not merely rendered
 # differently: the -B redirect passed DREG(AREG(0)) down as the index and the
@@ -2912,7 +2912,7 @@ $(BUILD)/lrem.o: $(OSRC)/lrem.s | toolchain
 # offset into the address, as the image has it: c168 -@memofs, added for that
 # to every such module that did not match without it (lstdraw takes -9
 # instead).  authscr, chasscr, dsnpick and dsnprnt take -@memchr: only a char
-# array member folds -- spitem.pt_cost and parts[k].pt_name keep theirs apart
+# array member folds -- parts[k].pt_cost and parts[k].pt_name keep theirs apart
 # -- and the member stays a bare symbol for -@fold1.
 # commons.c: OMEGA.PRG's commons, 0x38eb2..0x3aff0, laid out explicitly with
 # c068 -G and linked after every other module.  bss only, no text.

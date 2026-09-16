@@ -9,7 +9,7 @@
  * 15000 from level ten, less the price of each of the five choices and of
  * each special item switched on), paints the screen, builds the dialog --
  * six category buttons captioned with parts[0..4].pt_title and
- * spitem.pt_title plus "Specifications", all handled by dsnpage; eleven
+ * parts[5].pt_title plus "Specifications", all handled by dsnpage; eleven
  * list rows handled by dsnpick; the tank-info pane -- and runs menu 8.
  *
  * Data: 32 bytes at 0x31a1c, "chassis", "Specifications", "CREDITS".  The
@@ -26,7 +26,8 @@
  * cybname 0x38f66 with crdok.c's tr_part/tr_spcl offsets 9 and 14 -- the
  * image leas those addresses directly, so they are declared as arrays).
  *
- * Flags: c168 base plus -@memarra -@eqopidx -@idx2dld (crdok.c's set).
+ * Flags: c168 base plus -@memarra -@eqopidx -@idx2dld (crdok.c's set),
+ * -@memchr for cybdsgn and -9 -@fold1 for parts[5].
  */
 #include "portab.h"
 #include "chasscr.h"
@@ -68,7 +69,7 @@ WORD n;
 			crdleft -= parts[i].pt_cost[cybdsgn.cybpart[i]];
 		for (i = 0; i < 9; i++) {
 			if (cybdsgn.cybspcl[i])
-				crdleft -= spitem.pt_cost[i];
+				crdleft -= parts[5].pt_cost[i];
 		}
 		setshow(0);
 		Tdraw(8000, 8000, 0, 41);
@@ -88,7 +89,7 @@ WORD n;
 		       1, 8050, 12012, parts[3].pt_title, 34, dsnpage, 22, 38, 209, 42, 210,
 		       0);
 		dlgadd(1, 8059, 12012, parts[4].pt_title, 34, dsnpage, 22, 38, 209, 42, 210,
-		       1, 8068, 12012, spitem.pt_title, 34, dsnpage, 22, 38, 209, 42, 210,
+		       1, 8068, 12012, parts[5].pt_title, 34, dsnpage, 22, 38, 209, 42, 210,
 		       1, 8014, 12012, "Specifications", 34, dsnpage, 22, 38, 209, 42, 210,
 		       0);
 		dlgadd(2, 11,

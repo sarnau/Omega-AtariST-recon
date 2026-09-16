@@ -3,7 +3,7 @@
  * 0x0a5a6..0x0aae2 (1340 bytes), two link a6 frames, no tail gap.
  *
  * dsnpage 0xa5a6 (1270 bytes) is the dialog procedure of the seven page
- * buttons chasscr.c adds -- parts[0..4].pt_title, spitem.pt_title and
+ * buttons chasscr.c adds -- parts[0..5].pt_title and
  * "Specifications" -- and chasscr calls it itself with 6 to open on the
  * specifications page.  It releases the previous page's button (dsnlast) and
  * presses the new one, clears the list area, and then either

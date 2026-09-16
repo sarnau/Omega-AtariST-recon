@@ -20,8 +20,8 @@
  * called only from edreset 0x914e and EdSaveUndo 0x918e, just above.
  *
  * DATA.  The tables at 0x312f0..0x31532 are the design screens' shared
- * state: dsgpath (the design to open), parts and spitem (the six chassis
- * descriptors), undocmd, hexdig and serbuf (the serial number), dsnlast.
+ * state: dsgpath (the design to open), parts (the six design
+ * choices), undocmd, hexdig and serbuf (the serial number), dsnlast.
  * Their literals, "Tank Class" .. "Accelerator" and the empty "" slots, are
  * pooled at 0x31532, directly ahead of "mainscr": so they are defined at the
  * top of this file, before any function.  btllist.c between btlscr's data
@@ -33,7 +33,7 @@
  * NAMES.  COINED: dsgscr ("mainscr" is taken by mainscr.c), undomnu.  edopen
  * 0x9522, redoflg 0x3677c and redocmd 0x36780 are edcmds.c's, the module
  * that writes them.  The tables keep their users' names: dsgpath, undocmd
- * (edcmds.c), parts, spitem (crdok.c, chasscr.c), hexdig, serbuf (dsnprnt.c),
+ * (edcmds.c), parts (crdok.c), hexdig, serbuf (dsnprnt.c),
  * dsnlast (dsnpage.c).
  *
  * FLAGS: c068 -s -Z; c168 base plus -M -Q; as68 -j -k -q -r -m -g -c.
@@ -78,7 +78,7 @@ BYTE redocmd;			/* 0x36780 */
  * This file's initialised data, 0x312f0..0x31532, ahead of its literals.
  */
 BYTE dsgpath[80] = { 0 };		/* 0x312f0 */
-PART parts[5] = {			/* 0x31340 */
+PART parts[6] = {			/* 0x31340 */
 	"Tank Class", "Name", 11, 0,
 		"None", "Cougar X", "Sherman M7", "Olympia \026\027",
 		"Bradley M4", "Mercury", "Centaur", "Challenger",
@@ -103,9 +103,7 @@ PART parts[5] = {			/* 0x31340 */
 		"None", "20 Hm - 30\036", "20 Hm - 45\036", "20 Hm - 60\036",
 		"35 Hm - 30\036", "35 Hm - 45\036", "35 Hm - 60\036", "50 Hm - 30\036",
 		"50 Hm - 45\036", "50 Hm - 60\036", "50 Hm - 90\036",
-		0, 100, 150, 225, 300, 375, 500, 650, 750, 850, 1000
-};
-PART spitem = {				/* 0x314bc */
+		0, 100, 150, 225, 300, 375, 500, 650, 750, 850, 1000,
 	"Special Items", "Name", 9, 0,
 		"Energy Miser", "Comm-Link", "Repair Kit", "Scanner Lock",
 		"Listener", "Jammer", "Launcher", "Shield",

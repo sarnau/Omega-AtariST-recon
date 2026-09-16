@@ -1,7 +1,7 @@
 /*
  * DESIGN.H - one choice a cybertank designer makes, seventy-six bytes.
  *
- * dsgscr.c defines parts[5] and spitem.  pt_title and pt_abbr are the long
+ * dsgscr.c defines parts[6]; parts[5] is "Special Items".  pt_title and pt_abbr are the long
  * and short captions the designer draws at 0xa650 and 0xa734; pt_cnt is how
  * many of pt_name and pt_cost are live, entry 0 being "None" at no cost.
  */

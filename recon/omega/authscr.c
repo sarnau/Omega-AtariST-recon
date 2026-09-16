@@ -25,7 +25,8 @@
  * (the flag pcontin 0x876 returns; preserr clears it on Cancel).
  *
  * FLAGS: c068 -s -c; c168 base plus -@memarra -@eqopidx -@idx2dld (crdok.c's
- * set) -Q -W -P -1; optimize -r -x -a; as68 -j -k -q -r -m -g -c.
+ * set) -Q -W -P -1, -@memchr for cybdsgn and -9 -@fold1 for parts[5];
+ * optimize -r -x -a; as68 -j -k -q -r -m -g -c.
  */
 #include "portab.h"
 #include "authscr.h"
@@ -233,7 +234,7 @@ BYTE crdchk()
 	}
 	for (i = 0; i < 9; i++) {
 		if (cybdsgn.cybspcl[i])
-			credits -= spitem.pt_cost[i];
+			credits -= parts[5].pt_cost[i];
 	}
 	if (credits < 0) {
 		txtmsg(8, 20);

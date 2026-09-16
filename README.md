@@ -65,7 +65,7 @@ Other targets in `recon/Makefile`:
   | option | what it folds | used for the records by |
   |---|---|---|
   | `c168 -@memofs` | a struct member's offset into the variable's address (`lea _simcpu+139`) | the users of `simcpu` and `simstat` (except `lstdraw`, which takes `-9`), and `dsnpage`, `prserr` and `wrtdsn` for `cybdsgn` |
-  | `c168 -@memchr` | the same, but only for a member that is a char array. The other records' offsets (`spitem.pt_cost`, `parts[k].pt_name`) stay apart. Under `-@fold1`, a symbol that has absorbed only such an offset still counts as bare, so `cybpart[1]` folds its index as well. | `authscr`, `chasscr`, `dsnpick`, `dsnprnt` |
+  | `c168 -@memchr` | the same, but only for a member that is a char array. The other records' offsets (`parts[k].pt_cost`, `parts[k].pt_name`) stay apart. Under `-@fold1`, a symbol that has absorbed only such an offset still counts as bare, so `cybpart[1]` folds its index as well. | `authscr`, `chasscr`, `dsnpick`, `dsnprnt` |
   | `c168 -9` | a constant into a variable's address when the sum is the base of an index: `(&tnkptr[1])[t]` is `lea _tnkptr+4` | the users of `(&tnkptr[1])[t]`, `(&varofs[1])[v]` and the tank list `(&simcpu.tanknam[1])[i]` |
   | `c168 -@argofs` | a constant into a variable's address when the sum is passed as an argument: `strcpy(simcpu.tanknam[1], …)` pushes `pea _simcpu+13` | `neweval` |
 

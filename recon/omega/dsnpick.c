@@ -10,14 +10,15 @@
  * For parts[0..4] a row picks cybpart[sel] (a no-op on the current pick),
  * repaints the old pick's price when overspent, moves crdleft by the
  * price difference and marks the design changed.  For category 5 ("Special
- * Items", which parts[5] is: spitem == parts + 5 * 76) a row is a checkbox:
- * crdleft moves by spitem.pt_cost[idx], cybspcl[idx] takes the box's state,
+ * Items", parts[5]) a row is a checkbox:
+ * crdleft moves by parts[5].pt_cost[idx], cybspcl[idx] takes the box's state,
  * and every row's price is redrawn, red when crdleft cannot pay for it
  * and the box is off.  Either way crdline (0xaa9c) redraws the credit line.
  *
  * FLAGS: c068 -s; c168 -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O
  * -R -I -@idxreg -@idxchar -@memarra -@right -Q -@idxnest -@bopidx -@leftmd
- * -M -W -@idx2dm -@rightnr -@cvtbop -@vextop; as68 -j -k -q -r -m -g;
+ * -M -W -@idx2dm -@rightnr -@cvtbop -@vextop -@memchr -9 -@fold1 (cybdsgn,
+ * parts[5]); as68 -j -k -q -r -m -g;
  * optimize -r -x -a.  -@idx2dm and -@cvtbop are NEW.
  * NAMES: dsnpick, crdline, crdleft, cybpart, cybspcl are chasscr.c's.
  * COINED: costshw (0xad62), called also from 0xa8bc and 0xaa3c.
@@ -65,9 +66,9 @@ WORD idx;
 		edchg = -1;
 	} else {
 		if (DLGet(idx + 7 + 1, 18))
-			crdleft = crdleft - spitem.pt_cost[idx];
+			crdleft = crdleft - parts[5].pt_cost[idx];
 		else
-			crdleft = crdleft + spitem.pt_cost[idx];
+			crdleft = crdleft + parts[5].pt_cost[idx];
 		cybdsgn.cybspcl[idx] = DLGet(idx + 7 + 1, 18);
 		edchg = -1;
 		DLItem(7, 17);
