@@ -16,6 +16,10 @@
  * Flags: as txtres.c.
  */
 #include "portab.h"
+#include "cyberr.h"
+#include "parsinit.h"
+#include "plabfix.h"
+#include "pvarset.h"
 #include "string.h"
 
 #define TK_ILLEGAL	0
@@ -24,10 +28,6 @@
 #define TK_COMPARE	3
 #define TK_SIGN		4
 #define TK_OTHER	5
-
-EXTERN BYTE gParserTokenTable[];			/* 0x3736c */
-EXTERN VOID pvarsetup();			/* 0x2d19a */
-EXTERN WORD pundef();			/* 0x07caa -- plabfix.c */
 
 VOID parsinit()
 {

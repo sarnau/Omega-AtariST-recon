@@ -54,7 +54,12 @@
  * shape ct_bopidx2 already names.
  */
 #include "portab.h"
+#include "commons.h"
+#include "crdok.h"
+#include "credits.h"
 #include "design.h"
+#include "dsgscr.h"
+#include "omega.h"
 #include "tnkrec.h"
 #include "user.h"
 
@@ -63,11 +68,6 @@
  * nine special-item switches lie next to each other at 9 and 14, inside what
  * the reader calls the record's head.
  */
-
-EXTERN PART parts[];			/* 0x31340 -- the five required choices */
-EXTERN PART spitem;				/* 0x314bc -- "Special Items", the nine flags */
-EXTERN struct tnkrec *tnkptr[];			/* 0x39230 -- the tank state blocks */
-EXTERN USRREC usrrec;			/* 0x357ce -- omega.c */
 
 WORD
 crdok()

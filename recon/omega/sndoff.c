@@ -18,10 +18,9 @@
  * BYTE-IDENTICAL: 48 bytes on the baseline flags, unchanged.
  */
 #include "portab.h"
-
-EXTERN VOID snd_mute_all();			/* 0x2ae8c */
-EXTERN VOID snd_set_register();			/* 0x2ade4 */
-EXTERN VOID set_keyclick();			/* 0x2ada2 */
+#include "kclick.h"
+#include "sndmute.h"
+#include "sndoff.h"
 
 VOID snd_all_off()
 {

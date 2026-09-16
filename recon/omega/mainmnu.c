@@ -36,16 +36,15 @@
  * drop, as in teamsel.c and simset.c.  Dropping it loses both ext.w's.
  */
 #include "portab.h"
-
-EXTERN WORD mnusel();			/* 0x2293a -- (menu << 8) + item, then clear */
-EXTERN VOID dokey();			/* 0x23832 -- the Omega menu's About box */
-EXTERN VOID delfile();			/* 0x1544a -- pick a file of this type, Fdelete it */
-EXTERN BOOLEAN opensim();		/* 0x1ec36 -- pick and load a .SIM */
-EXTERN BOOLEAN neweval();		/* 0x1ed90 -- pick a .TNK, set up the evaluation */
-EXTERN BOOLEAN resume();		/* 0x1f268 -- reopen a .SIP (TRUE) or .EIP (FALSE) */
-EXTERN VOID prnsim();			/* 0x1fbfc -- print the battle statistics */
-
-EXTERN WORD nxtscr;			/* 0x390bc -- why the loop ended */
+#include "commons.h"
+#include "dokey.h"
+#include "filesel.h"
+#include "mainmnu.h"
+#include "mnusel.h"
+#include "neweval.h"
+#include "opensim.h"
+#include "prnsim.h"
+#include "resume.h"
 
 VOID mainmnu()
 {

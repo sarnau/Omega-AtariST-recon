@@ -18,6 +18,7 @@
  * other through a register rather than in place.
  */
 #include "portab.h"
+#include "plnmask.h"
 
 VOID plnmask(mask, xorv, colors, plane)
 register WORD *mask;

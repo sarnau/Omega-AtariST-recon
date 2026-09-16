@@ -12,10 +12,10 @@
  */
 #include "portab.h"
 #include "ctype.h"
+#include "fileio.h"
+#include "fsdrive.h"
 #include "osbind.h"
 #include "string.h"
-
-EXTERN BYTE fs_sep;			/* 0x36386 -- fileio.c's: the separator this TOS answers with */
 
 BOOLEAN fs_set_path(path)
 BYTE *path;

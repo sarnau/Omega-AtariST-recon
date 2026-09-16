@@ -36,12 +36,11 @@
  * No string literals are referenced.
  */
 #include "portab.h"
-
-EXTERN VOID fillrec();			/* 0x29626 -- fill a rectangle */
-EXTERN WORD INVGet();			/* 0x2cdde -- read a tank's register */
-
-EXTERN BYTE blink;			/* 0x36f3a -- the flasher's phase */
-EXTERN BYTE curtank;			/* 0x390da -- the tank the display follows */
+#include "commons.h"
+#include "drwblip.h"
+#include "fillrec.h"
+#include "invget.h"
+#include "tnkcur.h"
 
 VOID drwblip(n)
 WORD	n;

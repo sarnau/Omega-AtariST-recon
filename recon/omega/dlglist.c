@@ -39,22 +39,14 @@
  * -Q -@bconst -7 -@ccbconst -U -M and the new -@eqopnr.
  */
 #include "portab.h"
+#include "commons.h"
 #include "dialog.h"
+#include "dlgbtn.h"
+#include "dlglist.h"
+#include "dlgpoll.h"
+#include "dlgproc.h"
+#include "prntat.h"
 #include "string.h"
-
-EXTERN WORD dlgproc();			/* 0xc124 */
-EXTERN VOID dlgeach();			/* 0xd906 */
-EXTERN WORD dlgpoll();			/* 0xd5aa */
-EXTERN VOID prntat();			/* 0x15ba8 */
-EXTERN VOID Error();			/* 0x15be4 */
-
-EXTERN LONG (*dlgtype[])();		/* 0x31fa6 */
-EXTERN struct dlgitem dlgitems[];	/* 0x36782 */
-EXTERN WORD ndlg;			/* 0x36a82 */
-EXTERN BYTE dlglive;			/* 0x36a84 */
-EXTERN LONG btntime;			/* 0x36a86 */
-EXTERN BYTE dlgdrwn;			/* 0x36a8a */
-EXTERN struct dlgitem *dlgbase;		/* 0x390d6 */
 
 WORD txtitem(item, msg, y, x)
 struct dlgitem *item;

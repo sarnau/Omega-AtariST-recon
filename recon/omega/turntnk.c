@@ -92,15 +92,13 @@
  * it compiled in and off, and also with it forced on for every module.
  */
 #include "portab.h"
+#include "operand.h"
+#include "oprot.h"
+#include "rand.h"
 #include "tnkrec.h"
-
-EXTERN WORD dirto();			/* 0x158ca -- the eight-way heading test */
-EXTERN WORD opval();			/* 0x18392 -- fetch one operand */
-EXTERN VOID opturn();			/* 0x18da0 -- swing the chassis to a heading */
+#include "turntnk.h"
 
 /* struct tnkrec (tnkrec.h): only tr_reg is touched here: 19 is the hull heading, 22 the column and 23 the row. */
-
-EXTERN struct tnkrec *curtnk;		/* 0x36eea -- the tank being run */
 
 /*
  * TURN * TANK LEFT <n> -- opcode 5.

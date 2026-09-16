@@ -65,32 +65,30 @@
  * The last two are new; see the report.
  */
 #include "portab.h"
+#include "commons.h"
+#include "ctrline.h"
+#include "fileact.h"
+#include "gtclear.h"
+#include "imprint.h"
+#include "invget.h"
+#include "kbwait.h"
+#include "omega.h"
+#include "prnask.h"
+#include "prnclos.h"
+#include "prncovr.h"
+#include "prnopen.h"
+#include "prnt.h"
+#include "prntat.h"
+#include "promo.h"
+#include "prtline.h"
+#include "scrdiss.h"
+#include "scrflip.h"
+#include "skip.h"
+#include "sndplay.h"
+#include "tdraw.h"
+#include "tload.h"
+#include "tsave.h"
 #include "user.h"
-
-EXTERN WORD prnask();			/* 0x23ce4 -- "OK to Print Evaluation?" */
-EXTERN VOID abtwait();			/* 0x1575a -- swallow a pending stroke */
-EXTERN WORD INVGet();			/* 0x2cdde -- read a tank's register */
-EXTERN VOID TLoad();			/* 0x164e2 */
-EXTERN VOID Tfree();			/* 0x167f4 */
-EXTERN VOID Tdraw();			/* 0x17208 */
-EXTERN VOID setshow();			/* 0x29eca -- pick the drawn page */
-EXTERN VOID scrflip();			/* 0x29d6c */
-EXTERN VOID prntat();			/* 0x15ba8 -- printf at a logical position */
-EXTERN BYTE *gtclear();			/* 0x2cad0 -- clrtab[usrrec.ur_clr] */
-EXTERN VOID play_sound_effect();	/* 0x2f15e -- sndplay.c */
-EXTERN BOOLEAN fileact();		/* 0x2caec */
-EXTERN BOOLEAN wrtuid();		/* 0x1356a -- Fwrite the 20-byte record */
-EXTERN VOID prnopen();			/* 0x23ea8 -- start a printer report */
-EXTERN VOID prnclos();			/* 0x23edc */
-EXTERN VOID prncovr();			/* 0x24272 -- the report's cover page */
-EXTERN VOID prnt();			/* 0x23fda -- printf one line to the printer */
-EXTERN VOID prtline();			/* 0x246be -- one indented body line */
-EXTERN VOID ctrline();			/* 0x241c2 -- printf one centred line */
-EXTERN VOID skip();			/* 0x24252 -- n + 1 blank lines */
-EXTERN WORD kbchk();			/* 0x15732 -- key or button waiting */
-
-EXTERN USRREC usrrec;			/* 0x357ce -- omega.c */
-EXTERN BYTE uidfile[];			/* 0x3af84, the .UID path */
 
 WORD promo()
 {

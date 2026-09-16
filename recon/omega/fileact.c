@@ -25,22 +25,21 @@
  * -@ccbconst -P; as68 -j -k -q -r -m -c.
  */
 #include "portab.h"
+#include "drvavail.h"
+#include "fileact.h"
+#include "kbd.h"
+#include "keyget.h"
+#include "mouschk.h"
+#include "msgbox.h"
+#include "msgwait.h"
+#include "omega.h"
 #include "osbind.h"
+#include "path.h"
+#include "scrcopy.h"
+#include "scrdiss.h"
+#include "scrflip.h"
 #include "string.h"
 #include "tosdefs.h"
-
-EXTERN VOID scrcopy();			/* 0x29e16 */
-EXTERN VOID getfilename();		/* 0x2efa6 */
-EXTERN VOID setshow();			/* 0x29eca */
-EXTERN VOID msgbox();			/* 0x23abc */
-EXTERN WORD kbd_stat();			/* 0x2bc8c */
-EXTERN WORD mouschk();			/* 0x2b962 */
-EXTERN VOID scrflip();			/* 0x29d6c */
-EXTERN WORD keyget();			/* 0x2bcb0 */
-EXTERN WORD drive_is_available();	/* 0x2e660 */
-EXTERN VOID msgwait();			/* 0x23b68 */
-
-EXTERN BYTE drvnum;			/* 0x35832 */
 
 BOOLEAN fileact(disk, name, mode, proc, retry)
 WORD disk;

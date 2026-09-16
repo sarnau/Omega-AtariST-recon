@@ -44,20 +44,14 @@
  * -Y -@idxreg -@right -U -@idx2d -3 -P and the new -@asguext.
  */
 #include "portab.h"
+#include "commons.h"
+#include "gfxasm.h"
+#include "grpmem.h"
 #include "osbind.h"
+#include "prntat.h"
+#include "thuffrd.h"
 #include "tile.h"
-
-EXTERN VOID Error();			/* 0x15be4 */
-EXTERN BYTE *Tlocate();			/* 0x15e76 */
-EXTERN VOID Tconv();			/* 0x15fee -- tlib.c */
-EXTERN VOID unhuff();			/* 0x2ac0a -- gfxasm.s */
-EXTERN BOOLEAN group_add_to_group_memory();	/* 0x0435a */
-
-EXTERN BYTE *dbbase;			/* 0x32b06 -- tlib.c */
-EXTERN WORD tcurgrp;			/* 0x36ee0 */
-EXTERN BYTE *tdtable;			/* 0x36ee4 -- tlib.c */
-EXTERN TLBHDR tlbhdr[];			/* 0x390e4 */
-EXTERN LONG toffset[][97];		/* 0x392dc -- tlib.c */
+#include "tlib.h"
 
 VOID Tconvgrp(group)
 WORD	group;

@@ -32,20 +32,13 @@
  * -@mdefer -@mdefb; as68 -j -k -q -r -m -g -c (-c needed; -j -r -m -g inert).
  */
 #include "portab.h"
+#include "commons.h"
+#include "plabfix.h"
+#include "pline.h"
+#include "prserr.h"
+#include "pstep.h"
+#include "ptokstr.h"
 #include "string.h"
-
-EXTERN VOID preserr();			/* 0x00722 -- ptokinp.c's */
-EXTERN WORD pstep();			/* 0x077c2 -- pstep.c */
-EXTERN VOID pinclud();			/* 0x07a6e -- plabfix.c */
-EXTERN VOID pdeflab();			/* 0x07b96 -- plabfix.c */
-
-EXTERN UBYTE *psyndat;			/* 0x3674a -- the syntax bytes */
-EXTERN WORD ptokcnt;			/* 0x3674e -- tokens taken on this line */
-EXTERN WORD pcount;			/* 0x36750 */
-EXTERN BYTE pcode[];			/* 0x36752 -- the statement's p-code */
-EXTERN WORD *psynofs;			/* 0x3675c -- entry offsets into psyndat */
-EXTERN UBYTE *synbuf;			/* 0x39138 -- COINED */
-EXTERN WORD *synidx;			/* 0x3913c -- COINED */
 
 WORD pstmt(tok, dst)
 WORD *tok;

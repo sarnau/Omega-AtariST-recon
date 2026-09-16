@@ -43,19 +43,15 @@
  * #16) and -@bconst (cmpi.w #10).  Both early returns are braced.
  */
 #include "portab.h"
+#include "mouse.h"
+#include "numplan.h"
+#include "prntat.h"
+#include "scrsize.h"
+#include "setpal.h"
 #include "string.h"
 #include "tile.h"
-
-EXTERN BYTE *Tlocate();			/* 0x15e76 */
-EXTERN VOID Error();			/* 0x15be4 */
-EXTERN VOID setpal();			/* 0x29f42 */
-EXTERN VOID newpal();			/* 0x29ff6 */
-EXTERN WORD numplan();			/* 0x2a060 */
-EXTERN VOID moudef();			/* 0x2bb80 */
-
-EXTERN BYTE tmform[];			/* 0x36cdc */
-EXTERN BYTE tmmask[];			/* 0x36ce0 */
-EXTERN BYTE tmplane[];			/* 0x36de0 */
+#include "tlib.h"
+#include "tmouse.h"
 
 VOID Tmouse(group, tile)
 WORD group;

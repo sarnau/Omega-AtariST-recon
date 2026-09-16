@@ -43,32 +43,28 @@
  * the five -9 users, so it is strictly per-module; off, it changes nothing.
  */
 #include "portab.h"
-#include "string.h"
+#include "commons.h"
+#include "dlglist.h"
+#include "dlgpoll.h"
+#include "drvavail.h"
+#include "dsgscr.h"
+#include "dskcurr.h"
+#include "eddisp.h"
+#include "edinsdel.h"
+#include "fsinit.h"
+#include "idinfo.h"
+#include "logdlg.h"
 #include "menu.h"
-
-EXTERN VOID TLoad();			/* 0x164e2 */
-EXTERN VOID Tfree();			/* 0x167f4 */
-EXTERN VOID logdraw();			/* 0x13136 -- draw the login screen, build its dialog */
-EXTERN VOID dlgmsg();			/* 0x12ee6 */
-EXTERN VOID btnbar();			/* 0x12fec -- load a button-bar preset into items 1..3 */
-EXTERN VOID DLItem();			/* 0xd890 */
-EXTERN WORD dlgrun();			/* 0xd530 */
-EXTERN BOOLEAN chkpass();		/* 0x13e84 */
-EXTERN WORD idinfo();			/* 0x14092 -- a BYTE function; see above */
-EXTERN VOID dskcurr();			/* 0x24928 */
-EXTERN WORD drive_is_available();	/* 0x2e660 */
-EXTERN WORD edlines();			/* 0x10816 */
-EXTERN VOID EdScroll();			/* 0x1131a */
-EXTERN VOID edins();			/* 0x10336 -- insert a line in sorted order */
-
-EXTERN BYTE dsgpath[];			/* 0x312f0 */
-EXTERN WORD nbattle;			/* 0x390dc */
+#include "retscan.h"
+#include "string.h"
+#include "tload.h"
+#include "tsave.h"
 
 /*
  * The bss run 0x36bee..0x36cd4, laid out here by c068 -G in the image's
  * order: the file selector's pane state and its disk block.  Its users run
- * from login.c (just before this file) to savechg.c; the others keep
- * EXTERNs.
+ * from login.c (just before this file) to savechg.c; the others read
+ * it through fsinit.h.
  */
 WORD fscur;			/* 0x36bee */
 WORD fstop;			/* 0x36bf0 */
@@ -88,11 +84,6 @@ WORD fsrows;			/* 0x36cd2 */
  * arrays after the tables: the image has "A:".."F:" before "Drive A:" even
  * though the tables that use them stand the other way round.
  */
-EXTERN BYTE drvltr[][4];		/* 0x32a4c, defined below */
-EXTERN BYTE drvtxt[][10];		/* 0x32a64, defined below */
-EXTERN MITEM drvnams[];			/* 0x329d8, defined below */
-EXTERN MITEM dskitms[];			/* 0x32988, defined below */
-
 MENU drvmenu = { 0L, drvnams, 8000, 8000, 6, MN_CENTRED | MN_TALL, 36 };	/* 0x32974 */
 
 MITEM dskitms[] = {			/* 0x32988 */

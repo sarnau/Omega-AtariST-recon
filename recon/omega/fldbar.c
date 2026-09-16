@@ -16,8 +16,8 @@
  * breaks cross a case label and stay word-sized, the last break does not.
  */
 #include "portab.h"
-
-EXTERN VOID selmark();			/* 0x239c6 -- invert a panel's title bar */
+#include "fldbar.h"
+#include "selmark.h"
 
 VOID fldbar(fld)
 WORD fld;

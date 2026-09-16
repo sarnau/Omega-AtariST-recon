@@ -36,37 +36,20 @@
  * as68 -j -k -q -r -m -g (-q and -r needed).
  */
 #include "portab.h"
+#include "authscr.h"
+#include "btxtext.h"
+#include "commons.h"
+#include "dlglist.h"
+#include "dlgpoll.h"
+#include "edmarks.h"
+#include "edsel.h"
 #include "osbind.h"
+#include "parsinit.h"
+#include "pline.h"
+#include "prserr.h"
+#include "ptokinp.h"
 #include "string.h"
-
-EXTERN VOID authmnu();			/* 0x00074 -- authscr.c */
-EXTERN VOID txtprt();			/* 0x03a9c */
-EXTERN VOID txtmsg();			/* 0x03b02 */
-EXTERN VOID txtnopg();			/* 0x03c48 */
-EXTERN WORD pstmt();			/* 0x07d22 -- pline.c */
-EXTERN VOID dlgdraw();			/* 0x0d4b4 */
-EXTERN WORD dlgrun();			/* 0x0d530 */
-EXTERN VOID DLItem();			/* 0x0d890 */
-EXTERN VOID edcopy();			/* 0x10852 */
-EXTERN WORD edbufno();			/* 0x10a98 */
-EXTERN VOID edsel();			/* 0x10ac2 */
-EXTERN WORD ednextp();			/* 0x10d72 */
-EXTERN VOID edmark();			/* 0x10fc6 */
-EXTERN WORD chklbls();			/* 0x2d87c -- parsinit.c */
-EXTERN WORD ptokinp();			/* 0x2db40 -- ptokinp.c */
-EXTERN VOID btx_text();			/* 0x2dd10 */
-
-EXTERN BYTE prsok;			/* 0x36488 -- COINED */
-EXTERN BYTE pcontfl;			/* 0x3648a -- authscr.c's name */
-EXTERN BYTE prswarn;			/* 0x3648c -- COINED */
-EXTERN BYTE *prsline;			/* 0x3648e -- COINED */
-EXTERN BYTE cybpart[];			/* 0x38f6f */
-EXTERN BYTE cybspcl[];			/* 0x38f74 */
-EXTERN BYTE *pcend;			/* 0x390ae */
-EXTERN UBYTE *synbuf;			/* 0x39138 */
-EXTERN WORD *synidx;			/* 0x3913c */
-EXTERN BYTE fldmap[][64];		/* 0x39f0e */
-EXTERN BYTE *pcbase;			/* 0x3afec */
+#include "txtpane.h"
 
 VOID preserr(code, quiet, str)
 WORD code;

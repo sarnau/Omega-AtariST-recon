@@ -33,8 +33,8 @@
  * Flags: the group baseline plus -W (for buttop's (BYTE) -1).
  */
 #include "portab.h"
-
-EXTERN UWORD butword;			/* 0x36f22, the instruction being built */
+#include "butinit.h"
+#include "buttop.h"
 
 BOOLEAN buttop()
 {

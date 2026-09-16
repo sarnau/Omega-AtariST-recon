@@ -109,15 +109,11 @@
  * shortening flag beyond the group's, and optimize -x -a are inert.
  */
 #include "portab.h"
+#include "commons.h"
+#include "ifobj.h"
+#include "operand.h"
+#include "simthen.h"
 #include "tnkrec.h"
-
-EXTERN VOID simthen();			/* 0x19bcc -- take the THEN branch or skip it */
-
-EXTERN struct tnkrec *curtnk;		/* 0x36eea -- the tank now running */
-EXTERN WORD simcur;			/* 0x36f02 -- its index in the battle */
-EXTERN BYTE tkteams[];			/* 0x3901b -- team and place, a nibble each */
-EXTERN BYTE strty[];			/* 0x39033 -- the two teams' start rows */
-EXTERN BYTE strtx[];			/* 0x39035 -- and their start columns */
 
 /*
  * IF * CLOSEST OBJECT * IS ENEMY HQ THEN -- opcode 95.

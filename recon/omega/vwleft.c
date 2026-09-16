@@ -2,10 +2,9 @@
  * VWLEFT.C - the tactical viewport's left column, at 0x20490.
  */
 #include "portab.h"
+#include "commons.h"
 #include "stdlib.h"
-
-
-EXTERN BYTE curcol;			/* 0x39142 -- followed tank's column */
+#include "vwleft.h"
 
 WORD vwleft()
 {

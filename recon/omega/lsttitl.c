@@ -1,9 +1,9 @@
 #include "portab.h"
+#include "ctrtext.h"
+#include "fillrec.h"
+#include "lsttitl.h"
 #include "string.h"
-
-EXTERN VOID fsext();			/* 0x14f0c -- set the list pane's filter */
-EXTERN VOID fillrec();			/* 0x29626 */
-EXTERN VOID ctrtext();			/* 0x23a5e */
+#include "tnkpane.h"
 
 VOID lsttitl(kind)
 WORD kind;

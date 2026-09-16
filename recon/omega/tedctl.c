@@ -48,56 +48,26 @@
  * -@idxown, -@relzaext; as68 -j -k -q -r -m -g.
  */
 #include "portab.h"
+#include "commons.h"
+#include "dlgpoll.h"
+#include "dlgtone.h"
+#include "fldclr.h"
 #include "menu.h"
+#include "mnuitem.h"
+#include "mouclik.h"
+#include "optchk.h"
+#include "optset.h"
 #include "osbind.h"
+#include "savechg.h"
 #include "stdlib.h"
-
-EXTERN VOID DLItem();			/* 0xd890 */
-EXTERN BYTE savechg();			/* 0x154d0 */
-EXTERN WORD optchk();			/* 0x202ac */
-EXTERN VOID optset();			/* 0x202f4 */
-EXTERN VOID fldclr();			/* 0x2041a */
-EXTERN VOID mnuitem();			/* 0x2271a */
-EXTERN BYTE mouclik();			/* 0x2ba7e */
-EXTERN VOID unscale();			/* 0x2c002 */
-EXTERN VOID beep();			/* 0x2cfac */
-EXTERN BYTE tefsave();			/* 0x01826 -- tefile.c */
-EXTERN VOID tebsave();			/* 0x01ca0 -- tefile.c */
-EXTERN VOID teblkpl();			/* 0x025d8 -- teblock.c: Block Plop */
-EXTERN VOID tepaint();			/* 0x02704 -- teblock.c/tepalpk.c: paint a tile at (r, c) */
-EXTERN VOID temapsc();			/* 0x028f8 -- teblock.c/tepalpk.c: scroll the map */
-EXTERN WORD tepalpk();			/* 0x02a70 -- tepalpk.c */
-EXTERN VOID tetilsl();			/* 0x02b4a -- teblock.c/tepalpk.c: select a tile (old, new) */
-EXTERN VOID tepalsc();			/* 0x02d22 -- tepalet.c: scroll the palette */
-EXTERN VOID tecpblk();			/* 0x02f38 -- tepalet.c: copy the marked squares into the block */
-EXTERN VOID temark();			/* 0x030d6 -- tepalet.c: toggle the mark under a point */
-EXTERN VOID teuprep();			/* 0x035a0 -- terundo.c */
-
-EXTERN BYTE tefirst;			/* 0x30c7c -- terscr.c */
-EXTERN BYTE teptile;			/* 0x30c7e -- terscr.c */
-EXTERN BYTE tectlup;			/* 0x30c80 -- COINED, terscr.c */
-EXTERN WORD tectmax[];			/* 0x30c82 */
-EXTERN WORD tectstp[];			/* 0x30c8a */
-EXTERN WORD *tectold[];			/* 0x30c92 */
-EXTERN WORD *tectvar[];			/* 0x30ca2 */
-EXTERN BYTE *tesvnam[];			/* 0x30cb2 */
-EXTERN BYTE te6496;			/* 0x36496 -- COINED, cleared by teinit */
-EXTERN WORD otefsel;			/* 0x36498 -- terscr.c */
-EXTERN BYTE tetile;			/* 0x3649a -- temode.c */
-EXTERN BYTE temode;			/* 0x3649e -- terscr.c */
-EXTERN WORD tefsel;			/* 0x364a2 -- terscr.c */
-EXTERN BYTE tebdirt;			/* 0x364a4 */
-EXTERN BYTE teshblk;			/* 0x364a6 -- terscr.c */
-EXTERN BYTE tefdirt;			/* 0x364a8 */
-EXTERN BYTE teuop;			/* 0x364aa -- terundo.c */
-EXTERN BYTE *blkbuf;			/* 0x364ac */
-EXTERN BYTE teblkno;			/* 0x364b0 -- COINED, current block */
-EXTERN BYTE teplop;			/* 0x364b6 -- terundo.c */
-EXTERN WORD nxtscr;			/* 0x390bc */
-EXTERN BYTE currow;			/* 0x390e2 */
-EXTERN BYTE curcol;			/* 0x39142 */
-EXTERN WORD optword;			/* 0x39278 */
-EXTERN BYTE fldmap[64][64];		/* 0x39f0e -- bit 7 tank, bits 0..6 terrain */
+#include "teblock.h"
+#include "tedctl.h"
+#include "tefile.h"
+#include "tepalet.h"
+#include "tepalpk.h"
+#include "terscr.h"
+#include "terundo.h"
+#include "unscale.h"
 
 VOID tepen(on)
 BYTE	on;

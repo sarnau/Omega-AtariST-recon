@@ -32,6 +32,7 @@
  * doprint.c write WORD (*)() for the same reason.
  */
 #include "portab.h"
+#include "setidle.h"
 
 WORD (*idlefn)() = 0;			/* VOID (*)() is not accepted here */
 

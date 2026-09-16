@@ -1,20 +1,12 @@
 #include "portab.h"
+#include "commons.h"
+#include "mainscr.h"
+#include "optinit.h"
 #include "osbind.h"
+#include "rdbatl.h"
+#include "rdstat.h"
+#include "seltank.h"
 #include "tnkrec.h"
-
-EXTERN VOID optinit();			/* 0x2026a -- reset the display options */
-EXTERN BOOLEAN rdstat();		/* 0x1fffc -- read the 48-byte status record */
-EXTERN VOID seltank();			/* 0x211ca -- make this tank the followed one */
-
-EXTERN LONG mempool;			/* 0x390b2 -- the 15376-byte Malloc pool */
-EXTERN struct tnkrec *tnkptr[];		/* 0x39230 -- each tank's block */
-EXTERN struct tnkrec *tnkend[];		/* 0x39234 -- and the byte past it */
-EXTERN BYTE numtank;			/* 0x38f90 -- entries in the roster */
-EXTERN BYTE simcpu[272];		/* 0x38f90 -- the simulation image */
-EXTERN BYTE fldmap[][64];		/* 0x39f0e -- the 64x64 battlefield */
-EXTERN WORD batltot;			/* 0x39140 -- battles in the run */
-EXTERN WORD batlcur;			/* 0x39134 -- the battle now under way */
-EXTERN BYTE savclr;			/* 0x36f34 -- the clearance the file was cut at */
 
 BYTE rdbatl(fh)
 WORD fh;

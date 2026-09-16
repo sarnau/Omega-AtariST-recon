@@ -25,11 +25,7 @@
  */
 #include "portab.h"
 #include "ctype.h"
-
-
-VOID putnum();
-VOID putlnum();
-VOID doprnt();
+#include "doprint.h"
 
 /*
  * Returns the 1-based position of ch in s, or 0.  The condition codes are

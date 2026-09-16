@@ -37,28 +37,19 @@
  * COMMAND.PRG rebuild identically.
  */
 #include "portab.h"
+#include "commons.h"
+#include "drwmove.h"
+#include "gfxasm.h"
+#include "keyget.h"
+#include "moudraw.h"
+#include "mouhide.h"
+#include "numplan.h"
+#include "scrback.h"
+#include "scrwide.h"
+#include "tblit.h"
+#include "tdraw.h"
 #include "tile.h"
-
-EXTERN BYTE *Tlocate();			/* 0x15e76 */
-EXTERN WORD pixfrac();			/* 0x17242 */
-EXTERN BYTE scrback();			/* 0x29f0c */
-EXTERN WORD pixshft();			/* 0x2a054 */
-EXTERN WORD numplan();			/* 0x2a060 */
-EXTERN VOID setplan();			/* 0x2a08a */
-EXTERN VOID drwmove();			/* 0x2a0e6 */
-EXTERN BYTE blthit();			/* 0x2a892 */
-EXTERN VOID bltcopy();			/* 0x2a89a */
-EXTERN VOID bltmask();			/* 0x2a8a2 */
-EXTERN VOID mouhide();			/* 0x2b7e4 */
-EXTERN VOID moudraw();			/* 0x2b886 */
-EXTERN VOID scalexy();			/* 0x2be24 */
-
-EXTERN WORD lftmask[];			/* 0x32b0a */
-EXTERN WORD rgtmask[];			/* 0x32b2a */
-EXTERN WORD clipbot;			/* 0x38f1e */
-EXTERN WORD cliplft;			/* 0x38f86 */
-EXTERN WORD cliptop;			/* 0x39144 */
-EXTERN WORD cliprgt;			/* 0x392a8 */
+#include "tlib.h"
 
 BYTE Tblit(y, x, group, tile, mode)
 WORD y, x, group, tile;

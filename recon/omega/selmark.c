@@ -2,10 +2,10 @@
  * SELMARK.C - XOR-highlight one selection line, at 0x239c6.
  */
 #include "portab.h"
-
-EXTERN VOID scalexy();			/* 0x2be24 -- logical to physical pixels */
-EXTERN WORD scrhigh();			/* 0x2a01c -- physical screen height */
-EXTERN VOID fillrec();			/* 0x29626 -- fill a rectangle */
+#include "fillrec.h"
+#include "keyget.h"
+#include "scrsize.h"
+#include "selmark.h"
 
 VOID selmark(y, x, len)
 WORD	y;

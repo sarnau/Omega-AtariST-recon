@@ -15,12 +15,10 @@
  * word count from the end of one row to the start of the next.
  */
 #include "portab.h"
-
-EXTERN WORD *drwaddr();			/* 0x2a1b8 */
-
-EXTERN BYTE ismono;			/* 0x38f8a */
-EXTERN BYTE iscolor;			/* 0x392a6 */
-EXTERN UWORD linewds;			/* 0x390ce */
+#include "blkclr.h"
+#include "commons.h"
+#include "drwaddr.h"
+#include "skip.h"
 
 VOID blkclr(high, wide)
 register WORD high;

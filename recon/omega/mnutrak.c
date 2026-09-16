@@ -44,15 +44,15 @@
  * -17 rather than -18.
  */
 #include "portab.h"
+#include "dohook.h"
+#include "fillrec.h"
+#include "keyget.h"
 #include "menu.h"
-
-EXTERN BYTE mouclik();			/* 0x2ba7e -- mouse position; TRUE when the click ends */
-EXTERN WORD mnuhit();			/* 0x22bda -- item under the pointer, and its row */
-EXTERN VOID scalexy();			/* 0x2be24 -- logical corner -> pixel corner */
-EXTERN WORD scrhigh();			/* 0x2a01c -- screen height in pixels */
-EXTERN VOID fillrec();			/* 0x29626 -- clipped rectangle fill */
-EXTERN VOID Tmouse();			/* 0x17970 -- pick the pointer's shape */
-EXTERN VOID dohook();			/* 0x22d52 -- the menu system's per-poll hook */
+#include "mnuhit.h"
+#include "mnutrak.h"
+#include "mouclik.h"
+#include "scrsize.h"
+#include "tmouse.h"
 
 WORD mnutrak(mn)
 MENU *mn;

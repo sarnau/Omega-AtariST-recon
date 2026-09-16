@@ -15,9 +15,8 @@
  */
 #include "portab.h"
 #include "osbind.h"
-
-
-EXTERN WORD stpal[];			/* 0x36ff2 -- scrinit.c: the sixteen hardware words */
+#include "scrinit.h"
+#include "setpal.h"
 
 VOID setpal(p)
 BYTE *p;

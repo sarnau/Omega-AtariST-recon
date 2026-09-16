@@ -77,24 +77,26 @@
  * reorders -- the relationals in edbol and edsrchc.
  */
 #include "portab.h"
-#include "ctype.h"
-#include "editor.h"
-#include "string.h"
 
+/*
+ * edchar() returns a BYTE, but the calls here were compiled against
+ * a WORD declaration; EDCHAR_WORD keeps edinsdel.h from declaring it BYTE.
+ */
+#define EDCHAR_WORD
 EXTERN WORD edchar();			/* 0x10842 */
-EXTERN BOOLEAN edmove();		/* 0x10c5e */
-EXTERN VOID edlnbeg();			/* 0x10e28 */
-EXTERN WORD ednlcnt();			/* 0x12430 */
-EXTERN VOID Error();			/* 0x15be4 */
-EXTERN WORD strfindchar();		/* 0x2e45e */
-EXTERN WORD prefixmatch();		/* 0x2feae */
-EXTERN WORD strrchr_offset();		/* 0x30956 */
 
-EXTERN struct edbuf *edbufp;		/* 0x36b24 */
-EXTERN WORD edline;			/* 0x36ba0 */
-EXTERN BYTE *edcur;			/* 0x36ba2 */
-EXTERN BYTE *edbase;			/* 0x36ba6 */
-EXTERN BYTE *edend;			/* 0x36bae */
+#include "ctype.h"
+#include "dupmode.h"
+#include "edinsdel.h"
+#include "editor.h"
+#include "edmarks.h"
+#include "edsel.h"
+#include "edwin.h"
+#include "mem.h"
+#include "parse.h"
+#include "prntat.h"
+#include "strfind.h"
+#include "string.h"
 
 BOOLEAN ednextl()
 {

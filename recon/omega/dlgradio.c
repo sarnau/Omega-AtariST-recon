@@ -27,21 +27,17 @@
  * as68 -j -k -q -r -m -g -x; optimize -r -x -a.
  */
 #include "portab.h"
+#include "commons.h"
 #include "dialog.h"
+#include "dlgbtn.h"
+#include "dlgproc.h"
+#include "dlgradio.h"
+#include "keyget.h"
+#include "msinput.h"
+#include "scalrel.h"
 #include "string.h"
-
-EXTERN VOID dlgbox();			/* 0xbfa6 */
-EXTERN WORD dlgproc();			/* 0xc124 */
-EXTERN WORD dlgradg();			/* 0xc8f6 */
-EXTERN VOID Trect();			/* 0x1764e */
-EXTERN BYTE msclick();			/* 0x1c98e */
-EXTERN VOID scalexy();			/* 0x2be24 */
-EXTERN VOID unscale();			/* 0x2c002 */
-EXTERN VOID scalrel();			/* 0x2c0ba */
-
-EXTERN LONG dlgtype[];			/* 0x31fa6 */
-
-EXTERN struct dlgitem *dlgbase;		/* 0x390d6 */
+#include "trect.h"
+#include "unscale.h"
 
 WORD dlgradio(item, action, y, x)
 struct dlgitem *item;

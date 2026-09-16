@@ -32,26 +32,16 @@
  * 0x6226, 0x641a and 0x6482, the only four such sites in the image.
  */
 #include "portab.h"
+#include "commons.h"
+#include "invget.h"
+#include "pnltitl.h"
+#include "prntat.h"
+#include "runsim.h"
+#include "setbatl.h"
+#include "simval.h"
+#include "statdrw.h"
 #include "tnkrec.h"
-
-EXTERN VOID drwlamp();			/* 0x05d80 */
-EXTERN VOID scnblip();			/* 0x05e1a */
-EXTERN VOID drwgaug();			/* 0x05f24 */
-EXTERN VOID varshow();			/* 0x0b342 */
-EXTERN VOID prntat();			/* 0x15ba8 */
-EXTERN WORD simval();			/* 0x1c8e6 */
-EXTERN VOID pnltitl();			/* 0x2389e */
-EXTERN WORD INVGet();			/* 0x2cdde */
-
-EXTERN BYTE gaugreg[];			/* 0x3104c -- the six gauges' registers */
-EXTERN BYTE lastval[];			/* 0x38f04 */
-EXTERN BYTE numtank;			/* 0x38f90 */
-EXTERN BYTE tanknam[][9];		/* 0x38f94 */
-EXTERN BYTE curtank;			/* 0x390da */
-EXTERN WORD batlcur;			/* 0x39134 */
-EXTERN WORD batltot;			/* 0x39140 */
-EXTERN struct tnkrec *tnkptr[];		/* 0x39230 */
-EXTERN WORD simmode;			/* 0x3927a */
+#include "varshow.h"
 
 VOID statdrw()
 {

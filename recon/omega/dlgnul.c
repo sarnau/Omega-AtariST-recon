@@ -29,16 +29,13 @@
  * -j -k -q -r -m -g -x (the jmp's label is not shortened across).
  */
 #include "portab.h"
+#include "dlgnul.h"
+#include "dlgproc.h"
 #include "menu.h"
-
-EXTERN MNUSTAT mnustat;		/* 0x36f44 -- mnunew.c */
-
-EXTERN WORD dlgproc();			/* 0xc124 */
-EXTERN WORD mnubkey();			/* 0x223c0 */
-EXTERN WORD mnubtrk();			/* 0x22418 */
-EXTERN VOID unscale();			/* 0x2c002 */
-
-EXTERN WORD mnupend;			/* 0x36fa6 -- (menu << 8) + item */
+#include "mnubkey.h"
+#include "mnubtrk.h"
+#include "mnunew.h"
+#include "unscale.h"
 
 WORD dlgnul(item, msg, y, x)
 BYTE *item;

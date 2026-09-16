@@ -44,20 +44,19 @@
  * divisor, where the kit's ctldiv1 pushes the divisor first.
  */
 #include "portab.h"
-
-EXTERN LONG timrd();			/* 0x2b094 */
-EXTERN VOID sndclik();			/* 0x15d9e -- key click on or off */
-EXTERN VOID sndfrq();			/* 0x2aece */
-EXTERN VOID idle_tick();		/* 0x15dd0 */
-EXTERN LONG Random();			/* 0x2c19e */
-EXTERN WORD scrwide();			/* 0x2a038 */
-EXTERN WORD scrhigh();			/* 0x2a01c */
-EXTERN VOID fillrec();			/* 0x29626 */
-EXTERN LONG rseed;			/* 0x390c2 */
+#include "commons.h"
+#include "cprot.h"
+#include "fillrec.h"
+#include "rand.h"
+#include "scrsize.h"
+#include "scrwide.h"
+#include "sndfrq.h"
+#include "sndidle.h"
+#include "timrd.h"
 
 /*
  * The bss run 0x36cd4..0x36cdc, laid out here by c068 -G in the image's
- * order.  Its users are this file and txtprnt.c, which keeps EXTERNs.
+ * order.  Its users are this file and txtprnt.c, which reads it through rand.h.
  */
 BYTE txtgray;			/* 0x36cd4 */
 WORD txtclr;			/* 0x36cd6 */

@@ -1,15 +1,12 @@
 #include "portab.h"
+#include "commons.h"
+#include "dlgpoll.h"
+#include "fixmenu.h"
 #include "menu.h"
-
-EXTERN VOID mnuitms();			/* 0x22778 -- the range form */
-EXTERN VOID mnuitem();			/* 0x2271a, as teamsel.c names it */
-EXTERN VOID DLItem();			/* 0x0d890 */
-EXTERN WORD numtnk();			/* 0x252e6 */
-
-EXTERN BYTE tanknam[16][9];			/* 0x38f94 */
-EXTERN BYTE fldname[];			/* 0x3902a */
-EXTERN WORD curlist;			/* 0x390c6 */
-EXTERN WORD curfld;			/* 0x36fb6 */
+#include "mnuitem.h"
+#include "mnuitms.h"
+#include "numtnk.h"
+#include "simset.h"
 
 VOID fixmenu()
 {

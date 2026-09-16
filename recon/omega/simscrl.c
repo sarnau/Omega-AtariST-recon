@@ -22,11 +22,10 @@
  * the byte the load left in d0 with no ext.w after it.
  */
 #include "portab.h"
-
-EXTERN WORD numtnk();			/* 0x252e6 -- how many tanks the sim list holds */
-EXTERN VOID simdraw();			/* 0x25022 -- repaint one panel of the sim screen */
-
-EXTERN WORD othtop;			/* 0x36fb8 -- first entry the Other Tanks panel shows */
+#include "numtnk.h"
+#include "simdraw.h"
+#include "simscrl.h"
+#include "simset.h"
 
 BYTE simscrl(id, step)
 WORD id;

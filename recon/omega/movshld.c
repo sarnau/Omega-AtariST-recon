@@ -73,14 +73,10 @@
  * OPTFLAGS flag is inert here.
  */
 #include "portab.h"
+#include "movshld.h"
+#include "operand.h"
 #include "tnkrec.h"
-
-EXTERN VOID usefuel();			/* 0x185b4 -- burn one unit of fuel */
-
-EXTERN struct tnkrec *curtnk;		/* 0x36eea -- the tank now running */
-
-EXTERN WORD simdcol[];			/* 0x32ef6 -- column step per compass point */
-EXTERN WORD simdrow[];			/* 0x32f06 -- row step per compass point */
+#include "usefuel.h"
 
 /*
  * LOWER * SHIELD -- opcode 78.
@@ -204,8 +200,6 @@ WORD	dir;
  * too; every other CGFLAGS flag, every ASFLAGS flag and every OPTFLAGS flag
  * is inert here.
  */
-
-EXTERN WORD opval();			/* 0x18392 -- one p-code operand */
 
 /*
  * The cybertank record, 170 bytes -- trnface.c's, unchanged.

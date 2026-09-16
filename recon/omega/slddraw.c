@@ -31,13 +31,13 @@
  * into the add, and -K for the three cmpi against the mode enquiries.
  */
 #include "portab.h"
+#include "keyget.h"
+#include "scalrel.h"
+#include "scrsize.h"
+#include "scrwide.h"
+#include "slddraw.h"
 #include "slider.h"
-
-EXTERN VOID Tdraw();			/* 0x17208 -- paint resource image (grp, idx) at y, x */
-EXTERN VOID scalexy();			/* 0x2be24 -- logical corner -> pixel corner */
-EXTERN VOID scalrel();			/* 0x2c0ba -- logical origin + extent -> pixels */
-EXTERN WORD scrhigh();			/* 0x2a01c -- screen height in pixels */
-EXTERN WORD scrwide();			/* 0x2a038 -- screen width in pixels */
+#include "tdraw.h"
 
 VOID slddraw(sb, from, to)
 SLIDE *sb;

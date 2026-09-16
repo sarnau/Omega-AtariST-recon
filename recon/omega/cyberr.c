@@ -15,12 +15,12 @@
  * the two cannot be one object.
  */
 #include "portab.h"
-
-EXTERN VOID scrcopy();			/* 0x29e16 */
-EXTERN VOID setshow();			/* 0x29eca */
-EXTERN VOID msgbox();			/* 0x23abc */
-EXTERN VOID dtone();			/* 0x2cff2 */
-EXTERN VOID scrflip();			/* 0x29d6c */
+#include "cyberr.h"
+#include "dlgtone.h"
+#include "msgbox.h"
+#include "scrcopy.h"
+#include "scrdiss.h"
+#include "scrflip.h"
 
 /*
  * This file's own bss (c068 -G), in the image's order: 0x3736c..0x373ee.

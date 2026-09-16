@@ -30,11 +30,9 @@
  * Flags: the round baseline, nothing extra.
  */
 #include "portab.h"
-
-EXTERN VOID optset();			/* 0x202f4 -- set or clear option bits */
-
-EXTERN WORD optword;			/* 0x39278 -- the display option word */
-EXTERN BYTE curtank;			/* 0x390da -- the tank the display follows */
+#include "commons.h"
+#include "optinit.h"
+#include "optset.h"
 
 VOID
 optinit()

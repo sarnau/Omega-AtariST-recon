@@ -114,16 +114,13 @@
  * the region shares them.
  */
 #include "portab.h"
+#include "operand.h"
+#include "oprot.h"
+#include "repops.h"
+#include "rotscn.h"
 #include "tnkrec.h"
 
-EXTERN WORD opval();			/* 0x18392 -- fetch one operand */
-EXTERN VOID opret();			/* 0x1b17c -- RESUME inside a DO body */
-EXTERN VOID oprot();			/* 0x18d26 -- swing the scanner to a heading */
-
 /* struct tnkrec (tnkrec.h): only tr_depth, tr_mem and tr_reg[1] -- the scanner heading -- are touched here. */
-
-EXTERN struct tnkrec *curtnk;		/* 0x36eea -- the tank being run */
-EXTERN BYTE *simpc;			/* 0x36efe -- its program counter */
 
 /*
  * RESUME -- opcode 0.  Inside a DO body it returns; at the end of the main

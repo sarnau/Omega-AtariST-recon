@@ -35,25 +35,17 @@
  * as68 -j -k -q -r -m -g -c; optimize -r -x -a.  -@globscl is new.
  */
 #include "portab.h"
+#include "commons.h"
+#include "cprot.h"
 #include "dialog.h"
-
-EXTERN VOID dlgdraw();			/* 0xd4b4 */
-EXTERN VOID Error();			/* 0x15be4 */
-EXTERN VOID Tmouse();			/* 0x17970 */
-EXTERN WORD getmous();			/* 0x1c96c */
-EXTERN VOID mspos();			/* 0x1c9a6 */
-EXTERN WORD kbstat();			/* 0x1c9cc */
-EXTERN WORD kbget();			/* 0x1c9da */
-EXTERN VOID setshow();			/* 0x29eca */
-EXTERN VOID moudef();			/* 0x2bb80 */
-EXTERN VOID Bell();			/* 0x2c1b2 */
-
-EXTERN WORD ndlg;			/* 0x36a82 */
-EXTERN BYTE dlglive;			/* 0x36a84 */
-EXTERN struct dlgitem *dlgbase;		/* 0x390d6 */
-
-VOID dlgend();
-VOID dlgeach();
+#include "dlgbtn.h"
+#include "dlglist.h"
+#include "dlgpoll.h"
+#include "mouse.h"
+#include "msinput.h"
+#include "prntat.h"
+#include "scrdiss.h"
+#include "tmouse.h"
 
 WORD dlgpoll()
 {

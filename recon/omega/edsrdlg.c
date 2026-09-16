@@ -17,45 +17,29 @@
  * FLAGS: c068 -s -c; c168 the base minus -E, plus -W -Q.
  */
 #include "portab.h"
+#include "butinit.h"
+#include "butnext.h"
+#include "butpanl.h"
+#include "commons.h"
+#include "dlglist.h"
+#include "dlgpoll.h"
+#include "dupmode.h"
+#include "dupscr.h"
+#include "edarea.h"
+#include "edcmds.h"
+#include "eddisp.h"
+#include "edinsdel.h"
+#include "editscr.h"
+#include "edmarks.h"
+#include "edsel.h"
+#include "edshow.h"
+#include "edsrdlg.h"
+#include "menucmd.h"
+#include "pnltitl.h"
+#include "srchdlg.h"
 #include "stdio.h"
 #include "string.h"
-
-EXTERN VOID EdSaveUndo();		/* 0x918e */
-EXTERN VOID menucmd();			/* 0x9ad0 */
-EXTERN VOID dlgdraw();			/* 0xd4b4 */
-EXTERN WORD dlgrun();			/* 0xd530 */
-EXTERN VOID DLItem();			/* 0xd890 */
-EXTERN VOID ttldraw();			/* 0xe570 */
-EXTERN VOID butpanl();			/* 0xe704 */
-EXTERN BYTE edfind();			/* 0xeeaa */
-EXTERN VOID srchdo();			/* 0xef26 */
-EXTERN VOID srchdlg();			/* 0xeff4 */
-EXTERN VOID winset();			/* 0xfef6 */
-EXTERN WORD EdInsStr();			/* 0x1025e */
-EXTERN VOID delrgn();			/* 0x104fe */
-EXTERN VOID edcopy();			/* 0x10852 */
-EXTERN VOID edsel();			/* 0x10ac2 */
-EXTERN VOID edsetmk();			/* 0x10f62 */
-EXTERN VOID edmark();			/* 0x10fc6 */
-EXTERN VOID EdDisplay();		/* 0x110d2 */
-EXTERN VOID edcursw();			/* 0x11706 */
-EXTERN VOID EdShowPnt();		/* 0x11784 */
-EXTERN VOID edfmt();			/* 0x11aba */
-EXTERN WORD edaidle();			/* 0x1206a */
-EXTERN VOID Tdraw();			/* 0x17208 */
-EXTERN VOID butclr();			/* 0x1caa2 */
-EXTERN VOID butnext();			/* 0x1d7f2 */
-EXTERN VOID pnltitl();			/* 0x2389e */
-
-EXTERN BYTE edspcl;			/* 0x36aec */
-EXTERN BYTE edrepl[];			/* 0x36aee */
-EXTERN BYTE srchstr[];			/* 0x36b08 */
-EXTERN BYTE edfound;			/* 0x36b1e */
-EXTERN BYTE edcmd;			/* 0x38f8c */
-EXTERN WORD prtkind;			/* 0x38f8e */
-EXTERN BYTE edchg;			/* 0x390ba */
-EXTERN WORD nxtscr;			/* 0x390bc */
-EXTERN BYTE titlbuf[];			/* 0x39282 */
+#include "tdraw.h"
 
 VOID edrpset()
 {

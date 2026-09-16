@@ -1,8 +1,7 @@
 #include "portab.h"
-
-EXTERN LONG rhz200();			/* 0x2b03a */
-
-EXTERN LONG ghz200;			/* 0x37362 */
+#include "kclick.h"
+#include "timer.h"
+#include "timrd.h"
 
 LONG timrd()
 {

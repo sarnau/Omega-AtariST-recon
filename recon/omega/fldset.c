@@ -34,12 +34,11 @@
  * swap registers in both subscripts.
  */
 #include "portab.h"
-
-EXTERN WORD onmap();			/* 0x2037a -- is (row, col) on the 64x64 map */
-EXTERN WORD tnkat();			/* 0x20762 -- which tank is on (row, col) */
-EXTERN VOID fldrdw();			/* 0x207d2 -- repaint one square */
-
-EXTERN BYTE fldmap[][64];		/* 0x39f0e -- bit 7 tank, bits 0..6 terrain */
+#include "commons.h"
+#include "fldrdw.h"
+#include "fldset.h"
+#include "onmap.h"
+#include "tnkat.h"
 
 VOID fldset(y, x, code)
 WORD	y;

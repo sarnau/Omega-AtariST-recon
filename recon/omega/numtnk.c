@@ -31,9 +31,8 @@
  * the -9 an earlier reading of this function wanted is not needed.
  */
 #include "portab.h"
-
-EXTERN BYTE othname[][9];		/* 0x38f9d, the O.S.I. tanks this screen lists */
-
+#include "commons.h"
+#include "numtnk.h"
 
 WORD numtnk()
 {

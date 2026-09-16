@@ -40,9 +40,8 @@
 #include "portab.h"
 #include "ctype.h"
 #include "menu.h"
-
-
-EXTERN VOID bonk();				/* 0x1584a -- the refusal tone */
+#include "mnukey.h"
+#include "rand.h"
 
 WORD mnukey(mn, key)
 MENU *mn;

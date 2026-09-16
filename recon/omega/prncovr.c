@@ -21,20 +21,17 @@
  * Flags: teamsel.c's set, less -W, plus -X.
  */
 #include "portab.h"
+#include "commons.h"
+#include "ctrline.h"
+#include "endpage.h"
+#include "gtclear.h"
+#include "omega.h"
+#include "path.h"
+#include "prncovr.h"
+#include "prnopen.h"
+#include "skip.h"
 #include "string.h"
 #include "user.h"
-
-EXTERN VOID ctrline();			/* 0x241c2 */
-EXTERN VOID skip();			/* 0x24252 */
-EXTERN VOID endpage();			/* 0x23ef0 */
-EXTERN VOID getname();			/* 0x2ef2e */
-EXTERN BYTE *gtclear();			/* 0x2cad0 */
-
-EXTERN WORD prtkind;			/* 0x38f8e */
-EXTERN BYTE *prttitl;			/* 0x36fa8 */
-EXTERN BYTE simname[];			/* 0x38eb2 */
-EXTERN USRREC usrrec;			/* 0x357ce -- omega.c */
-EXTERN BYTE fldname[];			/* 0x3902a */
 
 VOID prncovr()
 {

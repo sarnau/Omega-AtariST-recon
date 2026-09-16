@@ -9,8 +9,8 @@
  * Flags: as txtres.c.
  */
 #include "portab.h"
+#include "pcmdval.h"
 #include "string.h"
-
 
 WORD pcmdval(ch, str, len)
 UWORD ch;

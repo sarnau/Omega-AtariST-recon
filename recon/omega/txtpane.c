@@ -33,40 +33,21 @@
  *   -K  cmpi.w #320,d0 after strlen
  */
 #include "portab.h"
+#include "btxtext.h"
+#include "commons.h"
+#include "cpyswap.h"
+#include "fillrec.h"
+#include "kbwait.h"
 #include "osbind.h"
+#include "prntat.h"
+#include "scrback.h"
+#include "scrdiss.h"
 #include "stdio.h"
 #include "stdlib.h"
 #include "string.h"
-
-EXTERN VOID cpyswap();			/* 0x2cee4 -- copy or exchange two blocks */
-EXTERN BYTE scrback();			/* 0x29f0c */
-EXTERN VOID setshow();			/* 0x29eca -- pick the drawn page */
-EXTERN VOID fillrec();			/* 0x29626 -- fill a rectangle */
-EXTERN VOID Error();			/* 0x15be4 */
-EXTERN VOID kbwait();			/* 0x15792 -- drain, wait for a stroke, drain */
-EXTERN VOID btx_text();			/* 0x2dd10 -- copy BTX text (group, id) out */
-EXTERN VOID txtseg();			/* 0x3cf8 -- PROVISIONAL, draw n chars at the pen */
-EXTERN VOID txtpchk();			/* 0x3d6a -- PROVISIONAL, page-break check */
-EXTERN VOID txtnl();			/* 0x3da4 -- PROVISIONAL, newline/scroll */
-EXTERN WORD txtclip();			/* 0x3f1c -- PROVISIONAL, fit a run to the line */
-
-EXTERN BYTE fldmap[][64];		/* 0x39f0e -- bit 7 tank, bits 0..6 terrain */
-EXTERN BYTE *undomap;			/* 0x36492 -- the map editor's undo copy of fldmap */
-EXTERN BYTE *blkbuf;			/* 0x364ac -- forty 25-byte terrain blocks */
-EXTERN BYTE *undoblk;			/* 0x364ba -- the undo copy of blkbuf */
-
-EXTERN WORD pntop;			/* 0x364cc -- pane top, logical */
-EXTERN WORD pncols;			/* 0x364ce -- pane width in characters */
-EXTERN WORD pnrows;			/* 0x364d0 -- pane height in lines */
-EXTERN WORD pncol;			/* 0x364d2 -- pen column */
-EXTERN WORD pnrow;			/* 0x364d4 -- pen line */
-EXTERN WORD pnwrap;			/* 0x364d6 -- column a wrapped line resumes at */
-EXTERN WORD pnorows;			/* 0x364d8 -- height as opened (write-only) */
-EXTERN WORD pnlines;			/* 0x364da -- lines since the last --more-- */
-EXTERN WORD pnleft;			/* 0x364dc -- pane left, logical */
-EXTERN WORD pnbg;			/* 0x364de -- paper colour */
-EXTERN WORD pnink;			/* 0x364e0 -- ink colour, prntat's */
-EXTERN WORD pnlog;			/* 0x364e2 -- log file handle, -1 none */
+#include "terscr.h"
+#include "txtpane.h"
+#include "txtrule.h"
 
 /*
  * 0x30ef4..0x30ef9, in front of this file's literals: txtrule.c's text

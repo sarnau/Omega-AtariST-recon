@@ -31,18 +31,12 @@
  *               (drop: 1 word).
  */
 #include "portab.h"
+#include "commons.h"
+#include "mem.h"
 #include "osbind.h"
+#include "prntat.h"
 #include "string.h"
-
-EXTERN VOID Error();			/* 0x15be4 -- fatal alert */
-EXTERN WORD findshort();		/* 0x3092a -- mem.c */
-
-EXTERN BYTE *symtab;			/* 0x390a4 -- the symbol table */
-EXTERN BYTE *pcend;			/* 0x390ae */
-EXTERN WORD varofs[];			/* 0x3914a -- one offset per variable */
-EXTERN BYTE numlbl;			/* 0x392da -- labels in the table */
-EXTERN BYTE varmap[];			/* 0x3af0e -- label -> user variable */
-EXTERN BYTE *pcbase;			/* 0x3afec */
+#include "wrtsym.h"
 
 BYTE wrtsym(fh)
 WORD fh;

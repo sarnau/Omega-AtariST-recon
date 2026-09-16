@@ -33,37 +33,24 @@
  * alone builds under either neighbour's line (it needs only -@bconst).
  */
 #include "portab.h"
+#include "commons.h"
 #include "ctype.h"
+#include "drwdisp.h"
+#include "endbatl.h"
+#include "fileact.h"
+#include "mapblnk.h"
+#include "msgwait.h"
+#include "optchk.h"
+#include "pgstep.h"
+#include "rstbatl.h"
+#include "simchar.h"
+#include "simctl.h"
+#include "simexec.h"
+#include "simval.h"
+#include "statdrw.h"
 #include "string.h"
-
-EXTERN VOID txtwipe();			/* 0x38e4 */
-EXTERN BYTE pgstep();			/* 0x5636 */
-EXTERN VOID statdrw();			/* 0x6024 */
-EXTERN VOID rstbatl();			/* 0x6632 */
-EXTERN VOID simexec();			/* 0x1c496 */
-EXTERN VOID setkey();			/* 0x1c700 */
-EXTERN VOID picktnk();			/* 0x1c712 */
-EXTERN BOOLEAN simover();		/* 0x1c754 */
-EXTERN VOID endbatl();			/* 0x1c7a4 */
-EXTERN WORD simval();			/* 0x1c8e6 */
-EXTERN WORD optchk();			/* 0x202ac */
-EXTERN VOID drwdisp();			/* 0x2167c */
-EXTERN VOID mapblnk();			/* 0x22066 */
-EXTERN VOID msgwait();			/* 0x23b68 */
-EXTERN BOOLEAN wrtsim();		/* 0x2c9c8 */
-EXTERN BOOLEAN fileact();		/* 0x2caec */
-
-EXTERN BYTE simname[];			/* 0x38eb2 */
-EXTERN BYTE simrun;			/* 0x38f18 */
-EXTERN BYTE simstep;			/* 0x38f1c */
-EXTERN WORD prtkind;			/* 0x38f8e */
-EXTERN BYTE numtank;			/* 0x38f90 */
-EXTERN WORD nxtscr;			/* 0x390bc */
-EXTERN BYTE curtank;			/* 0x390da */
-EXTERN WORD batlcur;			/* 0x39134 */
-EXTERN WORD batltot;			/* 0x39140 */
-EXTERN WORD simmode;			/* 0x3927a */
-EXTERN WORD varpage;			/* 0x39f0c */
+#include "txtpane.h"
+#include "wrtsim.h"
 
 WORD simchar(dlg, key)
 WORD dlg;

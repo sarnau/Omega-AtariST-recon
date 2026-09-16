@@ -55,21 +55,16 @@
  * something to land on.
  */
 #include "portab.h"
-
-EXTERN VOID tnkcur();			/* 0x2031a -- cache a tank's 23/22/19/62 */
-EXTERN WORD fldvis();			/* 0x20730 -- square visible in the close view */
-EXTERN VOID tnkrot();			/* 0x20f16 -- the same turn for the turret */
-EXTERN WORD dirstep();			/* 0x20e9e -- one notch of a heading, wrapped */
-EXTERN VOID sndfx();			/* 0x20080 -- play one of the tank effects */
-EXTERN VOID drwtank();			/* 0x2178e -- paint one tank on the field */
-EXTERN VOID delay();			/* 0x2095a -- spin for n ticks */
-EXTERN VOID INVSet();			/* 0x2ce54 -- write a tank register */
-
-EXTERN WORD tnkrow;			/* 0x36f40 -- register 23 of the cached tank */
-EXTERN WORD tnkcol;			/* 0x36f36 -- register 22 */
-EXTERN WORD tnkhul;			/* 0x36f38 -- register 19, the hull heading */
-EXTERN WORD tnkdir;			/* 0x36f42 -- register 62, the turret facing */
-EXTERN BYTE curtank;			/* 0x390da -- the tank the display follows */
+#include "commons.h"
+#include "delay.h"
+#include "dirstep.h"
+#include "drwtank.h"
+#include "fldvis.h"
+#include "invget.h"
+#include "sndfx.h"
+#include "tnkcur.h"
+#include "tnkrot.h"
+#include "tnkturn.h"
 
 VOID tnkturn(tank, dir, turret)
 WORD	tank;

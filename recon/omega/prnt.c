@@ -38,20 +38,16 @@
  * file.
  */
 #include "portab.h"
+#include "commons.h"
+#include "path.h"
+#include "prnopen.h"
+#include "prnt.h"
+#include "prntat.h"
+#include "prnwait.h"
+#include "skip.h"
 #include "stdio.h"
 #include "string.h"
-
-EXTERN VOID prnout();			/* 0x2fc8a, GEMDOS Cprnout */
-EXTERN VOID skip();			/* 0x24252, n blank lines */
-EXTERN VOID getname();			/* 0x2ef2e, base name of a path */
-EXTERN VOID Error();			/* 0x15be4, the developer alert */
-EXTERN BOOLEAN prnwait();			/* 0x23f14, printer ready and not cancelled */
-
-EXTERN BYTE simname[];			/* 0x38eb2, the loaded design's file name */
-EXTERN BYTE *prttitl;			/* 0x36fa8, the report's title */
-EXTERN BYTE prthdr;			/* 0x36fac, prnt a running head */
-EXTERN WORD prtpage;			/* 0x36fb0, page number, 0 on the first */
-EXTERN WORD prnline;			/* 0x36fb2, line within the page */
+#include "strlib.h"
 
 VOID prnt(fmt, args)
 BYTE *fmt;

@@ -39,9 +39,8 @@
  *       -K off the mask's compare is cmp.w #169, which is what 0x1d700 has.
  */
 #include "portab.h"
-
-EXTERN WORD syntype;			/* 0x3927e, the menu record's type byte */
-EXTERN BYTE *synptr;			/* 0x392a2, its token stream */
+#include "commons.h"
+#include "synkind.h"
 
 WORD synkind()
 {

@@ -36,19 +36,18 @@
  * already int.
  */
 #include "portab.h"
+#include "gfxasm.h"
+#include "kclick.h"
 #include "osbind.h"
+#include "sndmute.h"
 
 #define CONTERM	(*(BYTE *)0x484L)	/* $484 bit 0 is the keyboard click */
-
-EXTERN VOID sndwreg();			/* the supervisor-mode YM write, 0x2ab5c */
-EXTERN VOID snd_mute_all();			/* 0x2ae8c */
-
 
 /*
  * This file's own bss (c068 -G), in the image's order: 0x37012..0x3736c.
  * It is the whole sound, timer and mouse layer's: kclick.c is the first of
- * those modules in link order, so it hosts the run and the others keep
- * EXTERNs.  kclkflg is this module's own; ghz200 is timer.c's, and the gm*
+ * those modules in link order, so it hosts the run and the others read
+ * it through kclick.h.  kclkflg is this module's own; ghz200 is timer.c's, and the gm*
  * cursor state, gmimage and gmouse belong to the mou*.c driver.
  */
 WORD gmsavey;			/* 0x37012 */

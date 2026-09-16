@@ -132,17 +132,15 @@
  * for the larger-file bracket, not a merge.
  */
 #include "portab.h"
+#include "butcatwd.h"
+#include "butdigit.h"
+#include "butinit.h"
+#include "commons.h"
 #include "menu.h"
+#include "mnuqry.h"
+#include "prntat.h"
 #include "string.h"
-
-EXTERN VOID Error();			/* 0x15be4 -- fatal alert */
-EXTERN VOID ButDigit();			/* 0x1cdda -- one digit as a string */
-EXTERN WORD mnuqry();			/* 0x227ae -- read one menu item back */
-
-EXTERN BYTE *cmdtab[];			/* 0x35a3c, the 172 command words */
-EXTERN BYTE butnum[];			/* 0x32ffa, the pending operand */
-EXTERN BYTE butthen;			/* 0x38f88, a THEN operand is waiting */
-EXTERN BYTE butbrch;			/* 0x390b8, the panel is in branch mode */
+#include "txtres.h"
 
 VOID ButCatWord(buf, size, tok)
 BYTE *buf;

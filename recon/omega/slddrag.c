@@ -44,16 +44,15 @@
  * addressable, so sldpos() keeps ctbop12wm.
  */
 #include "portab.h"
+#include "commons.h"
 #include "dialog.h"
+#include "keyget.h"
+#include "msinput.h"
+#include "slddrag.h"
+#include "slddraw.h"
+#include "sldpos.h"
 #include "slider.h"
 #include "stdlib.h"
-
-EXTERN VOID scalexy();			/* 0x2be24 -- logical corner -> pixel corner */
-EXTERN WORD sldpos();			/* 0x27444 -- thumb pixel for a value */
-EXTERN VOID slddraw();			/* 0x27546 -- erase the thumb at one pixel, paint another */
-EXTERN BYTE msclick();			/* 0x1c98e -- mouse position; TRUE when the click ends */
-
-EXTERN struct dlgitem *dlgbase;		/* 0x390d6 -- the dialog item array */
 
 BYTE slddrag(sb, off)
 SLIDE *sb;

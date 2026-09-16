@@ -8,12 +8,13 @@
  */
 #include "portab.h"
 #include "ctype.h"
+#include "doprint.h"
 #include "osbind.h"
+#include "parse.h"
 #include "stdio.h"
 #include "stdlib.h"
 #include "string.h"
 
-EXTERN VOID doprnt();			/* the formatter, 0x30156 */
 EXTERN VOID PTPut();			/* 0x307a2 */
 
 /*
@@ -26,9 +27,6 @@ BYTE *_sbufp;			/* 0x38eae -- where sprintf is currently writing */
  * This file's own data: 0x36396, after fileio.c's string pool.
  */
 BYTE _ungot = 0;			/* 0x36396 -- a character has been pushed back */
-
-WORD kbhit();
-VOID tick();
 
 BYTE *skipto(s, set)
 BYTE *s;

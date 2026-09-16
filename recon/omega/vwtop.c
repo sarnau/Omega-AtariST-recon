@@ -2,10 +2,9 @@
  * VWTOP.C - the tactical viewport's top row, at 0x204b0.
  */
 #include "portab.h"
+#include "commons.h"
 #include "stdlib.h"
-
-
-EXTERN BYTE currow;			/* 0x390e2 */
+#include "vwtop.h"
 
 WORD vwtop()
 {

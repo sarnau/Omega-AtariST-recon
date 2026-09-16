@@ -32,23 +32,15 @@
  * shape occurs once more, at 0xed78, in code not yet reconstructed.
  */
 #include "portab.h"
-
-EXTERN VOID DLItem();			/* 0xd890 -- "DLItem index %d/%d invalid" */
-EXTERN WORD edlines();			/* 0x10816 -- lines in the current buffer */
-EXTERN VOID fsscrl();			/* 0x144ee -- scroll the pane by n lines */
-EXTERN VOID fspick();			/* 0x14786 -- select line n */
-EXTERN VOID fsopen();			/* 0x147f0 -- open the selected line */
-EXTERN LONG timrd();			/* 0x2b094 */
-EXTERN BYTE mouclik();			/* 0x2ba7e -- position, TRUE on a click */
-EXTERN VOID unscale();			/* 0x2c002 -- pixels to logical units */
-EXTERN VOID beep();			/* 0x2cfac */
-
-EXTERN WORD fscur;			/* 0x36bee -- selected line */
-EXTERN WORD fstop;			/* 0x36bf0 -- first line shown */
-EXTERN WORD fsitem;			/* 0x36bf2 -- the pane's base dialog item */
-EXTERN WORD fsx;			/* 0x36bf4 -- pane left */
-EXTERN WORD fsy;			/* 0x36bf6 -- pane top */
-EXTERN WORD fsrows;			/* 0x36cd2 -- rows visible */
+#include "catclik.h"
+#include "dlgpoll.h"
+#include "dlgtone.h"
+#include "edinsdel.h"
+#include "fsinit.h"
+#include "fspane.h"
+#include "mouclik.h"
+#include "timrd.h"
+#include "unscale.h"
 
 VOID catclik(item, y, x)
 WORD item;

@@ -21,7 +21,7 @@
  * describes, and panes[] = {2, 1, 0} at 0x34914 (teamkey.c's COINED name).
  * They sit between dskok.c's "*.*" and the first string here, so the sim
  * setup file is the one that defines them; teamsel.c, lstdraw.c, tnkbutn.c
- * and teamkey.c keep their EXTERNs.  The fourth byte of panes is the pad in
+ * and teamkey.c read them through simset.h.  The fourth byte of panes is the pad in
  * front of the WORD-aligned strings.
  *
  * -W: setshow((BYTE) -1) keeps the ext.w that -b would otherwise drop, the
@@ -29,49 +29,41 @@
  * here; adding it costs 18 words.
  */
 #include "portab.h"
+#include "commons.h"
+#include "ctrtext.h"
+#include "curpane.h"
+#include "dlglist.h"
+#include "dlgnul.h"
+#include "dlgpoll.h"
+#include "fixmenu.h"
+#include "fldbar.h"
+#include "fldbutn.h"
+#include "gtclear.h"
+#include "lsttitl.h"
+#include "mnubar.h"
+#include "omega.h"
+#include "pnltitl.h"
 #include "roster.h"
+#include "scrdiss.h"
+#include "scrflip.h"
+#include "setcat.h"
+#include "simclik.h"
+#include "simdraw.h"
+#include "simmenu.h"
+#include "simscrl.h"
+#include "simset.h"
 #include "string.h"
+#include "tdraw.h"
+#include "tkslmax.h"
+#include "tload.h"
+#include "tmlist.h"
+#include "tnkpane.h"
+#include "tsave.h"
 #include "user.h"
-
-EXTERN VOID TLoad();			/* 0x164e2 */
-EXTERN VOID Tfree();			/* 0x167f4 */
-EXTERN VOID Tdraw();			/* 0x17208 */
-EXTERN VOID setshow();			/* 0x29eca -- pick the drawn page */
-EXTERN VOID scrflip();			/* 0x29d6c */
-EXTERN VOID pnltitl();			/* 0x2389e -- framed panel with a caption */
-EXTERN VOID ctrtext();			/* 0x23a5e -- centred sprintf into a panel */
-EXTERN VOID mnubar();			/* 0x237a8 -- build the menu bar (varargs) */
-EXTERN VOID fixmenu();			/* 0x25d52 -- grey the items that do not apply */
-EXTERN VOID dlgnew();			/* 0xd1c2 -- start a fresh item list */
-EXTERN VOID dlgadd();			/* 0xd1ea -- "To many dialog items" */
-EXTERN VOID dlgdraw();			/* 0xd4b4 -- draw every item once */
-EXTERN VOID dlgrun();			/* 0xd530 -- one pass of the dialog loop */
-EXTERN VOID DLItem();			/* 0xd890 -- "DLItem index %d/%d invalid" */
-EXTERN WORD tkslmax();			/* 0x24b84 -- scroll range of the Other Tanks list */
-EXTERN BYTE *gtclear();			/* 0x2cad0 -- gtclear.c */
-EXTERN VOID simdraw();			/* 0x25022 -- repaint one field of this screen */
-EXTERN VOID fldbar();			/* 0x2591a -- move the selection bar to a field */
-EXTERN VOID lsttitl();			/* 0x259d6 -- the caption over the file list */
-EXTERN VOID simmenu();			/* 0x25a64 -- sets nxtscr */
-EXTERN VOID simclik();			/* 0x25320 -- the file/tank pane handler */
-EXTERN VOID fldbutn();			/* 0x25676 -- the two unlabelled buttons */
-EXTERN VOID setcat();			/* 0x2596e -- clicking a panel selects it */
-EXTERN VOID simscrl();			/* 0x2524e -- scroll the Other Tanks list */
-EXTERN VOID tmlist();			/* 0x27e00 */
-EXTERN VOID tnkpane();			/* 0x14cc4 -- the scrolling list pane */
-EXTERN VOID tnkinfo();			/* 0x1d93a */
-EXTERN VOID dlgnul();			/* 0x22860 */
-EXTERN VOID dlgkey();			/* 0x25b5c */
-
-EXTERN BYTE numtank;			/* 0x38f90, entries in tkteams */
-EXTERN USRREC usrrec;			/* 0x357ce -- omega.c */
-EXTERN WORD curlist;			/* 0x390c6 */
-EXTERN WORD cursel;			/* 0x390c8 */
-EXTERN WORD nxtscr;			/* 0x390bc -- why the loop ended */
 
 /*
  * The simulation screen's bss, 0x36fb4..0x36fbc, laid out here in the
- * image's order by c068 -G; rdsim.c through selupd.c keep EXTERNs.
+ * image's order by c068 -G; rdsim.c through selupd.c read it through simset.h.
  */
 WORD curteam;			/* 0x36fb4 -- the team being edited */
 WORD curfld;			/* 0x36fb6 -- 9..11 */

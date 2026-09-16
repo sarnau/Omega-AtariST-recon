@@ -113,17 +113,13 @@
  * too.  The bytes are certain; this spelling of them is the only one found.
  */
 #include "portab.h"
+#include "commons.h"
+#include "ldtnk.h"
+#include "mainscr.h"
+#include "msgwait.h"
 #include "osbind.h"
 #include "string.h"
 #include "tnkrec.h"
-
-EXTERN VOID msgwait();			/* 0x23b68 */
-
-EXTERN WORD tnkfnd;			/* 0x36f2a -- the tank the loaders are on */
-EXTERN BYTE tanknam[][9];		/* 0x38f94 -- the roster */
-EXTERN LONG mempool;			/* 0x390b2 -- the 15376-byte Malloc pool */
-EXTERN struct tnkrec *tnkptr[];		/* 0x39230 -- each tank's block */
-EXTERN struct tnkrec *tnkend[];		/* 0x39234 -- and the byte past it */
 
 BOOLEAN ldtnk(fh)
 WORD fh;

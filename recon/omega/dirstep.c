@@ -26,8 +26,8 @@
  * two bottom-of-loop calls push the running value the previous call returned.
  */
 #include "portab.h"
+#include "dirstep.h"
 #include "stdlib.h"
-
 
 WORD dirstep(cur, dir)
 WORD cur;

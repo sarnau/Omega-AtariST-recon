@@ -57,27 +57,19 @@
  * The module emits no .data at all, so it owns none of 0x3300c..0x3306f.
  */
 #include "portab.h"
+#include "batlset.h"
+#include "clrdest.h"
+#include "commons.h"
+#include "fldocc.h"
+#include "fldrnd.h"
+#include "invget.h"
+#include "operand.h"
+#include "seltank.h"
 #include "status.h"
 #include "string.h"
 #include "tnkrec.h"
 
-EXTERN VOID INVSet();			/* 0x2ce54 -- set one tank register */
-EXTERN BYTE fldrnd();			/* 0x21540 -- a random free square */
-EXTERN VOID fldocc();			/* 0x221e4 -- mark a square occupied */
-EXTERN VOID clrdest();			/* 0x1bac6 -- registers 23/22 into 21/20 */
-EXTERN VOID seltank();			/* 0x211ca -- make this tank the followed one */
-
-EXTERN struct tnkrec *tnkptr[];		/* 0x39230 -- each tank's block */
-EXTERN struct tnkrec *curtnk;		/* 0x36eea -- the tank being run */
-EXTERN BYTE simstat[];			/* 0x392aa -- rdstat.c's and wrtstat.c's name */
-
 #define ss	((struct sstat *) simstat)
-EXTERN BYTE numtank;			/* 0x38f90, entries in tkteams */
-EXTERN BYTE tkteams[];			/* 0x3901b, team and place, a nibble each */
-EXTERN BYTE strty[];			/* 0x39033 */
-EXTERN BYTE strtx[];			/* 0x39035 */
-EXTERN WORD tkclock[];			/* 0x36f04 -- each tank's interpreter clock */
-EXTERN WORD cpuspd[];			/* 0x32eda -- what each CPU part is worth */
 
 BYTE batlset()
 {

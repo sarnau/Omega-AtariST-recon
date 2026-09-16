@@ -22,6 +22,7 @@
  */
 #include "portab.h"
 #include "disk.h"
+#include "setdrv.h"
 #include "stdio.h"
 #include "string.h"
 

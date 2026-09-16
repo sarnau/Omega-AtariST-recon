@@ -9,6 +9,7 @@
  * Flags: the newer-cluster set, as path.c.
  */
 #include "portab.h"
+#include "strfind.h"
 
 WORD strfindchar(s, n, c1, c2)
 register BYTE *s;

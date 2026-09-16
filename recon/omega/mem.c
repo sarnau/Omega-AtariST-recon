@@ -11,6 +11,7 @@
  * tst.l (sp)+: that spare register is this module's argument slot.
  */
 #include "portab.h"
+#include "mem.h"
 
 VOID memmove_src2dest(src, dest, n)
 register BYTE *src;

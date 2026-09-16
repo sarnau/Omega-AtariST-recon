@@ -13,10 +13,9 @@
  * the answer is true only on a full-length one.
  */
 #include "portab.h"
+#include "commons.h"
 #include "osbind.h"
-
-
-EXTERN BYTE simcpu[];			/* 0x38f90 */
+#include "rdsim.h"
 
 BOOLEAN rdsim(fh)
 WORD fh;

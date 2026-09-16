@@ -51,14 +51,13 @@
  * its add and y + -6 does not become a subtraction.
  */
 #include "portab.h"
-
-EXTERN VOID fldxy();			/* 0x20518 -- square to logical corner */
-EXTERN VOID Tdraw();			/* 0x17208 */
-EXTERN WORD INVGet();			/* 0x2cdde */
-EXTERN WORD optchk();			/* 0x202ac -- are all these option bits set */
-EXTERN VOID prntat();			/* 0x15ba8 -- printf at a logical position */
-
-EXTERN BYTE fldmap[][64];		/* 0x39f0e -- bit 7 tank, bits 0..6 terrain */
+#include "commons.h"
+#include "drwtank.h"
+#include "fldxy.h"
+#include "invget.h"
+#include "optchk.h"
+#include "prntat.h"
+#include "tdraw.h"
 
 VOID drwtank(row, col, face, turn, t, erase)
 WORD	row;

@@ -80,27 +80,17 @@
  * what puts a file start at 0x100a8.
  */
 #include "portab.h"
+#include "dupmode.h"
+#include "eddrwln.h"
+#include "edinsdel.h"
 #include "editor.h"
+#include "edmarks.h"
+#include "edsel.h"
+#include "edwin.h"
 #include "osbind.h"
+#include "prntat.h"
+#include "stricmp.h"
 #include "string.h"
-
-EXTERN VOID edmove();			/* 0x10c5e */
-EXTERN WORD edgoto();			/* 0x10b9c */
-EXTERN VOID edsel();			/* 0x10ac2 */
-EXTERN WORD edmkpos();			/* 0x1102c */
-EXTERN VOID edmkswp();			/* 0x1107a */
-EXTERN VOID edmkadj();			/* 0x12340 */
-EXTERN WORD ednlcnt();			/* 0x12430 */
-EXTERN VOID eddirty();			/* 0x12616 */
-EXTERN VOID Error();			/* 0x15be4 */
-EXTERN BOOLEAN strigt();		/* 0x2f58e */
-
-EXTERN struct edbuf *edbufp;		/* 0x36b24 */
-EXTERN struct edbuf edbufs[];		/* 0x36b28 */
-EXTERN WORD edline;			/* 0x36ba0 */
-EXTERN BYTE *edcur;			/* 0x36ba2 */
-EXTERN BYTE *edbase;			/* 0x36ba6 */
-EXTERN BYTE *edend;			/* 0x36bae */
 
 BOOLEAN wrtsrc(fh)
 WORD fh;

@@ -38,22 +38,14 @@
  * files until something stronger turns up.
  */
 #include "portab.h"
+#include "dupmode.h"
 #include "editor.h"
+#include "edmarks.h"
+#include "edsel.h"
+#include "edwin.h"
+#include "fillrec.h"
+#include "prntat.h"
 #include "string.h"
-
-EXTERN WORD edcol();			/* 0x109f4 -- the point's display column */
-EXTERN BOOLEAN ednextl();		/* 0x10d1e */
-EXTERN BOOLEAN edbol();			/* 0x10daa */
-EXTERN VOID edlnbeg();			/* 0x10e28 -- back to the start of the line */
-EXTERN VOID edsetmk();			/* 0x10f62 */
-EXTERN VOID edmark();			/* 0x10fc6 */
-EXTERN WORD edmkpos();			/* 0x1102c */
-EXTERN VOID Error();			/* 0x15be4 */
-EXTERN VOID fillrec();			/* 0x29626 */
-
-EXTERN struct edbuf *edbufp;		/* 0x36b24 -- the current edit buffer */
-EXTERN WORD edline;			/* 0x36ba0 -- the point's line number */
-EXTERN struct edwin *edwin;		/* 0x36baa */
 
 WORD ednlcnt(s, n)
 BYTE *s;

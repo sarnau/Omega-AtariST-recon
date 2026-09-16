@@ -13,8 +13,8 @@
  * under Tfree, which is only a byte-argument wrapper around it.
  */
 #include "portab.h"
-
-EXTERN VOID grpfree();			/* 0x04450 */
+#include "grpmem.h"
+#include "sndfree.h"
 
 VOID sndfree()
 {

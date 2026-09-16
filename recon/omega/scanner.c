@@ -38,22 +38,20 @@
  * scanat's empty wait loop keeps its nop.
  */
 #include "portab.h"
+#include "ctrtext.h"
+#include "fillrec.h"
+#include "kbwait.h"
+#include "keyget.h"
+#include "scanner.h"
+#include "scrcopy.h"
+#include "scrdiss.h"
+#include "scrflip.h"
+#include "scrrect.h"
+#include "setclip.h"
 #include "stdlib.h"
-
-EXTERN LONG timrd();			/* 0x2b094 -- the tick count */
-EXTERN VOID scalexy();			/* 0x2be24 -- logical corner -> pixel corner */
-EXTERN VOID setshow();			/* 0x29eca -- pick the drawn page */
-EXTERN VOID Tdraw();			/* 0x17208 */
-EXTERN VOID fillrec();			/* 0x29626 -- fill a rectangle */
-EXTERN VOID scrflip();			/* 0x29d6c */
-EXTERN VOID ctrtext();			/* 0x23a5e */
-EXTERN VOID scrcopy();			/* 0x29e16 -- shown page to the other */
-EXTERN WORD kbchk();			/* 0x15732 */
-EXTERN VOID scrfull();			/* 0x2c38e -- clip to the whole screen */
-EXTERN VOID abtwait();			/* 0x1575a -- swallow a pending stroke */
-EXTERN VOID Tclip();			/* 0x15f84 */
-EXTERN VOID Tnoclip();			/* 0x15fa4 */
-EXTERN VOID setclip();			/* 0x2c2ba */
+#include "tdraw.h"
+#include "timrd.h"
+#include "tlib.h"
 
 /* 0x1378e: one focusing pass -- scan lines swept over the eye, row by row */
 VOID scanlns(pass)

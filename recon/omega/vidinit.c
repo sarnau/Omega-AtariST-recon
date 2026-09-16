@@ -33,13 +33,11 @@
  * "FON".  scrgem stays scrinit.c's.
  */
 #include "portab.h"
+#include "cprot.h"
+#include "omega.h"
 #include "osbind.h"
-
-EXTERN VOID chkorig();			/* 0x2c1c6 */
-EXTERN VOID scrinit();			/* 0x28de0 */
-EXTERN WORD main();			/* 0x2c536 */
-
-EXTERN BYTE scrgem;			/* 0x34abe - TRUE while the desktop is up */
+#include "scrinit.h"
+#include "vidinit.h"
 
 BYTE stkdone = 0;			/* 0x35324 - the stack has been moved once */
 

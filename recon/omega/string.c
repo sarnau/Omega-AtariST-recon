@@ -8,7 +8,7 @@
  */
 #include "portab.h"
 #include "osbind.h"
-
+#include "strlib.h"
 
 VOID strcpy();
 

@@ -35,19 +35,16 @@
  * -@bconst is new: see the report.
  */
 #include "portab.h"
-
-EXTERN VOID scalexy();			/* 0x2be24 -- logical corner -> pixel corner */
-EXTERN VOID scalrel();			/* 0x2c0ba, the same for a relative pair */
-EXTERN VOID mouhide();			/* 0x2b7e4 -- lift the cursor off this rectangle */
-EXTERN VOID setplan();			/* 0x2a08a -- select the bit plane to draw in */
-EXTERN VOID drwmove();			/* 0x2a0e6 -- fold (y,x) into drawadr */
-EXTERN VOID cpyrect();			/* 0x29904, the raster block move */
-EXTERN VOID moudraw();			/* 0x2b886 -- put the cursor back */
-EXTERN VOID fillrec();			/* 0x29626, the solid rectangle */
-
-EXTERN BYTE iscolor;			/* 0x392a6 -- low-resolution 4-plane colour screen */
-EXTERN UWORD linewds;			/* 0x390ce -- words per scan line */
-EXTERN LONG drawadr;			/* 0x3af80 -- where drwmove() left the draw address */
+#include "commons.h"
+#include "cpyrect.h"
+#include "drwmove.h"
+#include "fillrec.h"
+#include "keyget.h"
+#include "moudraw.h"
+#include "mouhide.h"
+#include "numplan.h"
+#include "scalrel.h"
+#include "scrlrec.h"
 
 VOID scrlrec(y1, x1, y2, x2, dy, dx, color)
 WORD y1;

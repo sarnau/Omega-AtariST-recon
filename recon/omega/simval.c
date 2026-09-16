@@ -38,10 +38,8 @@
  * small; -q and -s are not.
  */
 #include "portab.h"
-
-EXTERN WORD numlive;			/* 0x392b2, tanks still alive */
-EXTERN WORD delrow;			/* 0x392b4 */
-EXTERN WORD delcol;			/* 0x392b6 */
+#include "commons.h"
+#include "simval.h"
 
 WORD simval(which)
 WORD which;

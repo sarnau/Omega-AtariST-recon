@@ -31,9 +31,8 @@
  * Flags: the baseline, unchanged.
  */
 #include "portab.h"
-
-EXTERN BYTE currow;			/* 0x390e2 */
-EXTERN BYTE curcol;			/* 0x39142 */
+#include "commons.h"
+#include "fldrc.h"
 
 VOID fldrc(y, x, prow, pcol)
 WORD y;

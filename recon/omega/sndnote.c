@@ -16,11 +16,10 @@
  * system address, so it assembles as a plain absolute short, not a relocation.
  */
 #include "portab.h"
+#include "kclick.h"
+#include "sndfrq.h"
+#include "sndnote.h"
 #include "stdlib.h"
-
-EXTERN VOID sndfrq();			/* 0x2aece */
-
-EXTERN WORD notefrq[];			/* 0x3552e */
 
 VOID sndnote(chan, note, vol)
 BYTE chan;

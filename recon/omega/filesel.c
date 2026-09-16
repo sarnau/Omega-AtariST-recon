@@ -14,39 +14,30 @@
  * Callee names other than the committed ones are COINED.
  */
 #include "portab.h"
-#include "string.h"
+#include "curpane.h"
+#include "dlglist.h"
+#include "dlgpoll.h"
+#include "edinsdel.h"
+#include "editscr.h"
+#include "edmarks.h"
+#include "edsel.h"
+#include "edshow.h"
+#include "fileact.h"
+#include "filesel.h"
+#include "fsdisk.h"
+#include "fsinit.h"
+#include "fspane.h"
+#include "fsstep.h"
+#include "kbwait.h"
 #include "menu.h"
-
-EXTERN VOID scrcopy();			/* 0x29e16 -- shown page to the other */
-EXTERN VOID setshow();			/* 0x29eca -- pick the drawn page */
-EXTERN VOID Tdraw();			/* 0x17208 */
-EXTERN VOID dlgnew();			/* 0xd1c2 -- start a fresh item list */
-EXTERN VOID dlgadd();			/* 0xd1ea -- "To many dialog items" */
-EXTERN VOID dlgdraw();			/* 0xd4b4 -- draw every item once */
-EXTERN WORD dlgrun();			/* 0xd530 -- one pass of the dialog loop */
-EXTERN VOID DLItem();			/* 0xd890 -- "DLItem index %d/%d invalid" */
-EXTERN VOID tnkpane();			/* 0x14cc4 -- the list pane */
-EXTERN VOID tnkinfo();			/* 0x1d93a */
-EXTERN VOID pnltitl();			/* 0x2389e -- framed panel with a caption */
-EXTERN VOID scrflip();			/* 0x29d6c */
-EXTERN VOID abtwait();			/* 0x1575a -- swallow a pending stroke */
-EXTERN VOID Tmouse();			/* 0x17970 -- set the cursor shape */
-EXTERN BOOLEAN fileact();		/* 0x2caec */
-EXTERN VOID fslist();			/* 0x150c8 */
-EXTERN VOID fsbutn();			/* 0x14760 */
-EXTERN VOID fskey();			/* 0x14c2e */
-EXTERN VOID fsedit();			/* 0x14c82 */
-EXTERN VOID fsgetnm();			/* 0x14e8a */
-EXTERN VOID fsext();			/* 0x14f0c */
-EXTERN VOID fsdone();			/* 0x1505c */
-EXTERN VOID winset();			/* 0xfef6 */
-EXTERN VOID delrgn();			/* 0x104fe */
-EXTERN VOID edsel();			/* 0x10ac2 */
-EXTERN VOID edmark();			/* 0x10fc6 */
-EXTERN VOID edfmt();			/* 0x11aba */
-
-EXTERN MENU drvmenu;			/* 0x32974 -- fsinit.c */
-EXTERN MITEM fsdrvs[];			/* 0x32a1c -- fsinit.c */
+#include "pnltitl.h"
+#include "scrcopy.h"
+#include "scrdiss.h"
+#include "scrflip.h"
+#include "string.h"
+#include "tdraw.h"
+#include "tmouse.h"
+#include "tnkpane.h"
 
 BOOLEAN filesel(ext, name, mode)
 BYTE *ext;

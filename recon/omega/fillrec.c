@@ -44,28 +44,17 @@
  * -@asgcc.
  */
 #include "portab.h"
-
-EXTERN VOID scalexy();			/* 0x2be24 -- logical corner -> pixel corner */
-EXTERN VOID mouhide();			/* 0x2b7e4 -- lift the cursor off a rectangle */
-EXTERN VOID moudraw();			/* 0x2b886 -- and put it back */
-EXTERN WORD numplan();			/* 0x2a060 -- planes in the current mode */
-EXTERN VOID setplan();			/* 0x2a08a */
-EXTERN VOID drwmove();			/* 0x2a0e6 -- drawadr = (y, x) */
-EXTERN VOID boxfill();			/* 0x2aafc -- one plane, read and write */
-EXTERN VOID blkclr();			/* 0x2a248 -- every plane, cleared */
-EXTERN VOID drwfill();			/* 0x2a2ae -- one plane, stored */
-
-EXTERN BYTE ismono;			/* 0x38f8a */
-EXTERN BYTE iscolor;			/* 0x392a6 */
-EXTERN BYTE scrshow;			/* 0x36fbc -- scrdraw is the shown page */
-
-EXTERN WORD cliptop;			/* 0x39144 */
-EXTERN WORD cliplft;			/* 0x38f86 */
-EXTERN WORD clipbot;			/* 0x38f1e */
-EXTERN WORD cliprgt;			/* 0x392a8 */
-
-EXTERN WORD fllmask[];			/* 0x352e4 -- scrinit.c */
-EXTERN WORD flrmask[];			/* 0x35304 -- scrinit.c */
+#include "blkclr.h"
+#include "commons.h"
+#include "drwfill.h"
+#include "drwmove.h"
+#include "fillrec.h"
+#include "gfxasm.h"
+#include "keyget.h"
+#include "moudraw.h"
+#include "mouhide.h"
+#include "numplan.h"
+#include "scrinit.h"
 
 VOID fillrec(y1, x1, y2, x2, colour)
 WORD y1;

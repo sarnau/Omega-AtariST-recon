@@ -16,13 +16,11 @@
  * (wrong code).
  */
 #include "portab.h"
+#include "commons.h"
+#include "invget.h"
+#include "prntat.h"
 #include "stdlib.h"
 #include "tnkrec.h"
-
-EXTERN VOID Error();			/* 0x15be4 */
-
-EXTERN BYTE numtank;			/* 0x38f90 */
-EXTERN struct tnkrec *tnkptr[];		/* 0x39230 */
 
 WORD INVGet(t, r)
 WORD t;

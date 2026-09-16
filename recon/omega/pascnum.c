@@ -11,8 +11,8 @@
  */
 #include "portab.h"
 #include "ctype.h"
+#include "pascnum.h"
 #include "stdlib.h"
-
 
 BOOLEAN parsnum(str, valptr)
 BYTE *str;

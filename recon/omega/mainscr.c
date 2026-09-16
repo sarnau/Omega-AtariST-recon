@@ -65,8 +65,8 @@
  *                     seeds both; 0x1e068 is the only other place either is
  *                     touched, and it compares timrd() - newstim against newsdly.
  *
- * prtnews 0x1e068 is PROVISIONAL and declared here only as an EXTERN: that
- * function is another agent's target this round and has no committed name.
+ * prtnews 0x1e068 is PROVISIONAL: it had no committed name when this file
+ * was written.
  * mainmnu 0x1f424 is the operations-menu handler opensim.c, prnsim.c and
  * resume.c all describe by address; the name is a prior round's report and is
  * not registered, so it too is provisional.  Neither reaches the bytes -- both
@@ -82,42 +82,33 @@
  *   -@mulvh  NEW, and the only new one: fr_mult's twin of -@bopvh.  See below.
  */
 #include "portab.h"
+#include "btxres.h"
+#include "commons.h"
+#include "curpane.h"
+#include "dlglist.h"
+#include "dlgnul.h"
+#include "dlgpoll.h"
+#include "mainmnu.h"
+#include "mainscr.h"
 #include "menu.h"
+#include "mnubar.h"
+#include "mnuitms.h"
+#include "omega.h"
+#include "rand.h"
+#include "scrdiss.h"
+#include "scrflip.h"
+#include "tdraw.h"
+#include "timrd.h"
+#include "tload.h"
+#include "tsave.h"
+#include "txtpane.h"
+#include "txtrule.h"
 #include "user.h"
-
-EXTERN VOID TLoad();			/* 0x164e2 */
-EXTERN VOID Tfree();			/* 0x167f4 */
-EXTERN VOID Tdraw();			/* 0x17208 */
-EXTERN VOID btx_load();			/* 0x2dc6c -- btxres.c */
-EXTERN VOID btx_release();		/* 0x2dcd0 -- btxres.c */
-EXTERN VOID setshow();			/* 0x29eca -- pick the drawn page */
-EXTERN VOID scrflip();			/* 0x29d6c */
-EXTERN VOID mnubar();			/* 0x237a8 -- build the menu bar (varargs) */
-EXTERN VOID mnuitms();			/* 0x22778 -- the range form */
-EXTERN VOID dlgnew();			/* 0xd1c2 -- start a fresh item list */
-EXTERN VOID dlgadd();			/* 0xd1ea -- "To many dialog items" */
-EXTERN VOID dlgrun();			/* 0xd530 -- one pass of the dialog loop */
-EXTERN VOID dlgend();			/* 0xd86a -- message 6 to every item */
-EXTERN VOID txtopen();			/* 0x3750 -- open the scrolling text pane */
-EXTERN VOID txtprt();			/* 0x3a9c -- its printf, through "%r" */
-EXTERN VOID txtnopg();			/* 0x3c48 -- reset its page-break counter */
-EXTERN VOID txtmsg();			/* 0x3b02 -- print one BTX text into it */
-EXTERN VOID txtrule();			/* 0x3c56 -- a rule across it */
-EXTERN VOID tnkinfo();			/* 0x1d93a */
-EXTERN VOID dlgnul();			/* 0x22860 */
-
-EXTERN VOID mainmnu();			/* 0x1f424 -- PROVISIONAL, see above */
-WORD prtnews();			/* below, the idle handler dlgrun calls */
-EXTERN WORD rand();			/* 0x15972 */
-EXTERN LONG timrd();			/* 0x2b094 -- the 200 Hz tick count */
-
-EXTERN USRREC usrrec;			/* 0x357ce -- omega.c */
-EXTERN WORD nxtscr;			/* 0x390bc -- why the loop ended */
 
 /*
  * This file's own bss (c068 -G), in the image's order: 0x36f2a..0x36f36.
  * The run's other users (rdtnk.c, ldtnk.c, simstrt.c,
- * rdbatl.c, resume.c) keep EXTERN declarations.
+ * rdbatl.c, resume.c) read it through mainscr.h.
  */
 WORD tnkfnd;			/* 0x36f2a -- the tank the loaders are on */
 LONG newstim;			/* 0x36f2c -- when the last one was printed */

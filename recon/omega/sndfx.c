@@ -103,18 +103,13 @@
  * Flags: the battlefield-engine baseline plus c168 -Q and c068 -j -Z.
  */
 #include "portab.h"
+#include "commons.h"
+#include "drwdisp.h"
 #include "menu.h"
-
-EXTERN WORD mnuqry();			/* 0x227ae -- read one menu item's property */
-EXTERN VOID play_sound_effect();	/* 0x2f15e -- sndplay.c */
-EXTERN VOID Error();			/* 0x15be4 */
-
-EXTERN WORD simmode;			/* 0x3927a */
-
-EXTERN BYTE simsim[];			/* 0x338fe -- drwdisp.c */
-EXTERN BYTE simin[];			/* 0x3390a -- drwdisp.c */
-EXTERN BYTE simprog[];			/* 0x3390e -- drwdisp.c */
-EXTERN BYTE simeval[];			/* 0x33918 -- drwdisp.c */
+#include "mnuqry.h"
+#include "prntat.h"
+#include "sndfx.h"
+#include "sndplay.h"
 
 /*
  * The battlefield engine's tables, 0x337ea..0x338cc, in the image's order.

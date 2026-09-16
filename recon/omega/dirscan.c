@@ -37,15 +37,13 @@
  * differ.
  */
 #include "portab.h"
+#include "dirscan.h"
 #include "disk.h"
+#include "fsrepl.h"
+#include "fsvalid.h"
+#include "path.h"
 #include "string.h"
 #include "tosdefs.h"
-
-EXTERN VOID fs_replace_filename();			/* 0x2e5c4 */
-EXTERN WORD fs_validate_filename();			/* 0x2e6c2 */
-EXTERN BYTE *fs_next_filename();			/* 0x2e8a8 */
-EXTERN WORD fs_attribute();			/* 0x2ea74 */
-EXTERN VOID getext();			/* 0x2ef64 */
 
 VOID dirscan(dk, ext, fn)
 DSK *dk;

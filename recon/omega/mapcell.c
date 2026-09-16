@@ -43,14 +43,12 @@
  * it.
  */
 #include "portab.h"
-
-EXTERN VOID fillrec();			/* 0x29626 -- fill a rectangle */
-EXTERN WORD tnkat();			/* 0x20762 -- which tank is on (row, col) */
-
-EXTERN BYTE fldmap[][64];		/* 0x39f0e -- bit 7 tank, bits 0..6 terrain */
-EXTERN BYTE terrcol[];			/* 0x337f6 -- terrain code to colour */
-EXTERN BYTE blink;			/* 0x36f3a -- the flasher's phase */
-EXTERN BYTE curtank;			/* 0x390da -- the tank the display follows */
+#include "commons.h"
+#include "fillrec.h"
+#include "mapcell.h"
+#include "sndfx.h"
+#include "tnkat.h"
+#include "tnkcur.h"
 
 VOID mapcell(y, x)
 WORD	y;

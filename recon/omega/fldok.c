@@ -56,14 +56,10 @@
  * default and the corpus is unchanged without them.
  */
 #include "portab.h"
-
-EXTERN WORD tnkat();			/* 0x20762 -- which tank is on (row, col) */
-
-EXTERN BYTE fldmap[][64];		/* 0x39f0e -- bit 7 tank, bits 0..6 terrain */
-EXTERN BYTE strty[];			/* 0x39033 -- the two teams' start rows */
-EXTERN BYTE strtx[];			/* 0x39035 -- and their start columns */
-EXTERN BYTE noenter[20];		/* 0x3388c -- terrain no tank may enter */
-EXTERN BYTE nostart[12];		/* 0x337ea -- terrain no tank may start on */
+#include "commons.h"
+#include "fldok.h"
+#include "sndfx.h"
+#include "tnkat.h"
 
 BYTE fldok(y, x, t)
 WORD	y;

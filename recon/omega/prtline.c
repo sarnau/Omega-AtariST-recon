@@ -22,11 +22,10 @@
  * Flags: the region's default set, nothing added.
  */
 #include "portab.h"
-
-EXTERN VOID endpage();			/* 0x23ef0 */
-EXTERN VOID prnt();			/* 0x23fda */
-
-EXTERN WORD prnline;			/* 0x36fb2 */
+#include "endpage.h"
+#include "prnopen.h"
+#include "prnt.h"
+#include "prtline.h"
 
 VOID prtline(fmt, args)
 BYTE *fmt;

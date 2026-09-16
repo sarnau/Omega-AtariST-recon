@@ -40,10 +40,9 @@
  * the whole of OPTFLAGS still gives 74 bytes and 0 mismatches.
  */
 #include "portab.h"
+#include "commons.h"
 #include "osbind.h"
-
-
-EXTERN BYTE simstat[];			/* 0x392aa -- the 48-byte status record */
+#include "wrtstat.h"
 
 BOOLEAN wrtstat(fh)
 WORD fh;

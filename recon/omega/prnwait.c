@@ -34,17 +34,15 @@
  * half the sites.
  */
 #include "portab.h"
-
-EXTERN WORD prnready();			/* 0x2fca2 -- string.c, Cprnos */
-EXTERN LONG timrd();			/* 0x2b094 -- the 200 Hz clock, scaled */
-EXTERN VOID scrcopy();			/* 0x29e16 -- copy the shown page to the other */
-EXTERN VOID setshow();			/* 0x29eca -- pick the drawn page */
-EXTERN VOID msgbox();			/* 0x23abc -- framed box of up to four lines */
-EXTERN WORD kbchk();			/* 0x15732 -- key or button waiting */
-EXTERN VOID abtwait();			/* 0x1575a -- swallow it */
-EXTERN VOID scrflip();			/* 0x29d6c */
-
-EXTERN BYTE prnquit;			/* 0x36fae -- cleared by the prnt init */
+#include "kbwait.h"
+#include "msgbox.h"
+#include "prnopen.h"
+#include "prnwait.h"
+#include "scrcopy.h"
+#include "scrdiss.h"
+#include "scrflip.h"
+#include "strlib.h"
+#include "timrd.h"
 
 BYTE prnwait()
 {

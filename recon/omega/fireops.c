@@ -167,34 +167,21 @@
  * none of the forward-branch-width machinery applies to it.
  */
 #include "portab.h"
+#include "commons.h"
+#include "dlgtone.h"
+#include "dofire.h"
+#include "doscan.h"
+#include "fireops.h"
 #include "menu.h"
+#include "mnuitem.h"
+#include "operand.h"
+#include "oprot.h"
+#include "rand.h"
 #include "stdlib.h"
 #include "string.h"
 #include "tnkrec.h"
-EXTERN WORD rand();			/* 0x15972 -- 0..n-1, fldrnd.c */
-EXTERN WORD oplab();			/* 0x1844a -- one p-code label operand */
-EXTERN BYTE *simpc;			/* 0x36efe -- its program counter */
-EXTERN VOID doscan();			/* 0x18e22 -- sweep for a thing, answer in four registers */
-EXTERN VOID dofire();			/* 0x19484 -- put a round on a square (row, column) */
-EXTERN WORD simdcol[];			/* 0x32ef6 -- column step per compass point */
-EXTERN WORD simdrow[];			/* 0x32f06 -- row step per compass point */
-EXTERN WORD opval();			/* 0x18392 -- one p-code operand */
-EXTERN WORD simdcol[];			/* 0x32ef6 -- column step per compass point */
-EXTERN WORD simdrow[];			/* 0x32f06 */
-
-EXTERN VOID oprot();			/* 0x18d26 -- swing the scanner to a heading */
-EXTERN VOID opturn();			/* 0x18da0 -- swing the chassis to a heading */
-EXTERN VOID beep();			/* 0x2cfac -- the refusal tone */
-EXTERN VOID mnuitem();			/* 0x2271a -- set one property of one menu item */
 
 /* struct tnkrec (tnkrec.h): only tr_reg is touched here: 1 is the scanner heading and 19 the hull heading. */
-
-EXTERN struct tnkrec *curtnk;		/* 0x36eea -- the tank being run */
-EXTERN WORD simcur;			/* 0x36f02 -- its number */
-EXTERN BYTE curtank;			/* 0x390da -- the tank the display follows */
-EXTERN WORD simmode;			/* 0x3927a -- which screen owns the machine */
-EXTERN BYTE simrun;			/* 0x38f18 -- advance the battle one pass */
-EXTERN BYTE simstep;			/* 0x38f1c -- single-step mode is on */
 
 /*
  * ALIGN TANK * WITH * SCANNER -- opcode 38.

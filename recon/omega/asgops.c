@@ -69,11 +69,8 @@
  * the region shares them.
  */
 #include "portab.h"
-
-EXTERN WORD opval();			/* 0x18392 -- one p-code operand */
-EXTERN VOID opset();			/* 0x18404 -- store one, clamped 0..100 */
-
-EXTERN BYTE *simpc;			/* 0x36efe -- the tank's program counter */
+#include "asgops.h"
+#include "operand.h"
 
 /*
  * <var> = <value> -- opcode 52.

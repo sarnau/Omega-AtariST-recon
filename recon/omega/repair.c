@@ -84,13 +84,12 @@
  * no branch left to shorten.
  */
 #include "portab.h"
+#include "operand.h"
+#include "rand.h"
+#include "repair.h"
 #include "stdlib.h"
 #include "tnkrec.h"
-
-EXTERN WORD rand();			/* 0x15972 -- 0..n-1 */
-EXTERN VOID usefuel();			/* 0x185b4 -- three off the tank's clock */
-
-EXTERN struct tnkrec *curtnk;		/* 0x36eea -- the tank now running */
+#include "usefuel.h"
 
 VOID repair(reg)
 WORD reg;

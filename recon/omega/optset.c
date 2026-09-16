@@ -1,6 +1,6 @@
 #include "portab.h"
-
-EXTERN WORD optword;			/* 0x39278 */
+#include "commons.h"
+#include "optset.h"
 
 VOID optset(bits, on)
 WORD	bits;

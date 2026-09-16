@@ -23,9 +23,9 @@
  * excludes: see the note in cskels.c on ctrel01v.
  */
 #include "portab.h"
-
-EXTERN VOID fldxy();			/* 0x20518 */
-EXTERN WORD dirto();			/* 0x158ca */
+#include "flddir.h"
+#include "fldxy.h"
+#include "rand.h"
 
 WORD flddir(row, col, trow, tcol)
 WORD row;

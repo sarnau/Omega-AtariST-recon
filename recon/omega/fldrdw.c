@@ -60,17 +60,16 @@
  * same "work it out in a register and push once" -Q already gives ?:.
  */
 #include "portab.h"
-
-EXTERN WORD fldvis();			/* 0x20730 -- is the square in the viewport */
-EXTERN WORD optchk();			/* 0x202ac -- are all these option bits set */
-EXTERN VOID mapcell();			/* 0x22126 -- paint the square on the map */
-EXTERN WORD onmap();			/* 0x2037a -- is (row, col) on the 64x64 grid */
-EXTERN WORD tnkat();			/* 0x20762 -- which tank is here: index + 1 */
-EXTERN VOID fldxy();			/* 0x20518 -- square -> viewport pixel corner */
-EXTERN VOID shwtank();			/* 0x2174c -- repaint one tank */
-EXTERN VOID Tdraw();			/* 0x17208 */
-
-EXTERN BYTE fldmap[][64];		/* 0x39f0e -- bit 7 tank, bits 0..6 terrain */
+#include "commons.h"
+#include "fldrdw.h"
+#include "fldvis.h"
+#include "fldxy.h"
+#include "mapcell.h"
+#include "onmap.h"
+#include "optchk.h"
+#include "shwtank.h"
+#include "tdraw.h"
+#include "tnkat.h"
 
 VOID fldrdw(row, col, mode)
 WORD	row;

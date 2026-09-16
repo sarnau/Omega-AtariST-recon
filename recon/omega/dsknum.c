@@ -24,6 +24,7 @@
  */
 #include "portab.h"
 #include "disk.h"
+#include "dsknum.h"
 
 WORD dsknum(dk)
 DSK *dk;

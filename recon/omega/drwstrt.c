@@ -2,13 +2,11 @@
  * DRWSTRT.C - mark both teams' start squares on the battlefield, at 0x2220a.
  */
 #include "portab.h"
-
-EXTERN VOID Tdraw();			/* 0x17208 */
-EXTERN WORD inview();			/* 0x203b4 */
-EXTERN VOID fldxy();			/* 0x20518 */
-
-EXTERN BYTE strty[];			/* 0x39033 */
-EXTERN BYTE strtx[];			/* 0x39035 */
+#include "commons.h"
+#include "drwstrt.h"
+#include "fldxy.h"
+#include "inview.h"
+#include "tdraw.h"
 
 VOID drwstrt()
 {

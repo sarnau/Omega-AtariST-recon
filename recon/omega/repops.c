@@ -108,12 +108,10 @@
  * as68 -x, and optimize's -x and -a.
  */
 #include "portab.h"
+#include "operand.h"
+#include "repair.h"
+#include "repops.h"
 #include "tnkrec.h"
-
-EXTERN VOID repair();			/* 0x1b06a -- spend a kit on one system */
-
-EXTERN struct tnkrec *curtnk;		/* 0x36eea -- the tank now running */
-EXTERN BYTE *simpc;			/* 0x36efe -- its program counter */
 
 /*
  * REPAIR ARMOR -- opcode 82.

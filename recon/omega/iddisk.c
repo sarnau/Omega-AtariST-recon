@@ -34,29 +34,23 @@
  * one-byte locals.
  */
 #include "portab.h"
+#include "commons.h"
+#include "dlglist.h"
+#include "dlgtone.h"
+#include "drvavail.h"
+#include "dupmode.h"
+#include "filesel.h"
+#include "iddisk.h"
+#include "imprint.h"
+#include "logdlg.h"
+#include "omega.h"
 #include "osbind.h"
+#include "path.h"
+#include "savechg.h"
 #include "string.h"
+#include "tnkpane.h"
 #include "tosdefs.h"
 #include "user.h"
-
-EXTERN WORD dlgrun();			/* 0xd530 */
-EXTERN VOID dlgmsg();			/* 0x12ee6 */
-EXTERN VOID btnbar();			/* 0x12fec */
-EXTERN VOID logdraw();			/* 0x13136 */
-EXTERN VOID setdirs();			/* 0x14f3e */
-EXTERN BOOLEAN selopen();		/* 0x15428 */
-EXTERN VOID seldrv();			/* 0x15636 */
-EXTERN VOID fldpath();			/* 0x1566a */
-EXTERN VOID seldir();			/* 0x1568a */
-EXTERN VOID beep();			/* 0x2cfac */
-EXTERN WORD drive_is_available();	/* 0x2e660 */
-EXTERN VOID getname();			/* 0x2ef2e */
-
-EXTERN USRREC usrrec;			/* 0x357ce -- omega.c */
-EXTERN WORD dlgres;			/* 0x36bec */
-EXTERN BYTE simname[];			/* 0x38eb2 */
-EXTERN BYTE hdmode;			/* 0x390d0 */
-EXTERN BYTE uidfile[];			/* 0x3af84 */
 
 BYTE iddisk(mode)
 WORD mode;

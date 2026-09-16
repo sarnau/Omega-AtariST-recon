@@ -33,13 +33,12 @@
  * c068 -s.  Every other flag in the standard set is inert here.
  */
 #include "portab.h"
+#include "butgetwd.h"
+#include "butinit.h"
+#include "butmaxl.h"
+#include "butskip.h"
+#include "commons.h"
 #include "string.h"
-
-EXTERN WORD butwid;			/* 0x3927c, widest label, in characters */
-EXTERN BYTE *synptr;			/* 0x392a2, current run of syntax bytes */
-EXTERN BYTE *synend;			/* 0x36f24, one past the syntax table */
-EXTERN BYTE *ButGetWd();		/* 0x1d1c0, render the label at an offset */
-EXTERN WORD butskip();			/* 0x1d394, twice the spaces in a label */
 
 VOID ButMaxLen()
 {

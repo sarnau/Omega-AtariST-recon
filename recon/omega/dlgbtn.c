@@ -36,21 +36,20 @@
  * and, 4000 + (c2 >> 1) and 9 | di_color & 0xf0); as68 -j -k -q -r -m -g -x -D.
  */
 #include "portab.h"
+#include "commons.h"
 #include "dialog.h"
+#include "dlgbtn.h"
+#include "dlgproc.h"
+#include "dlgradio.h"
+#include "keyget.h"
+#include "prntat.h"
+#include "scalrel.h"
+#include "scrsize.h"
 #include "string.h"
-
-EXTERN WORD dlgproc();			/* 0xc124 */
-EXTERN WORD dlgradio();			/* 0xca56 */
-EXTERN VOID prntat();			/* 0x15ba8 */
-EXTERN VOID Tdraw();			/* 0x17208 */
-EXTERN VOID Trect();			/* 0x1764e */
-EXTERN WORD scrhigh();			/* 0x2a01c */
-EXTERN LONG timrd();			/* 0x2b094 */
-EXTERN VOID scalexy();			/* 0x2be24 */
-EXTERN VOID unscale();			/* 0x2c002 */
-EXTERN VOID scalrel();			/* 0x2c0ba */
-
-EXTERN struct dlgitem *dlgbase;		/* 0x390d6 */
+#include "tdraw.h"
+#include "timrd.h"
+#include "trect.h"
+#include "unscale.h"
 
 /*
  * This file's own bss (c068 -G), in the image's order: 0x36782..0x36a8c.
@@ -60,8 +59,6 @@ WORD ndlg;			/* 0x36a82 */
 BYTE dlglive;			/* 0x36a84 */
 LONG btntime;			/* 0x36a86 */
 BYTE dlgdrwn;			/* 0x36a8a */
-
-WORD dlgradg();
 
 WORD dlgbtn(item, action, y, x)
 struct dlgitem *item;

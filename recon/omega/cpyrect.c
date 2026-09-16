@@ -11,6 +11,7 @@
  * registers are already spoken for.
  */
 #include "portab.h"
+#include "cpyrect.h"
 
 VOID cpyrect(src, dest, ht, wds, lwds, lpart, rpart)
 register WORD *src;

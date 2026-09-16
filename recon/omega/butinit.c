@@ -58,23 +58,19 @@
  * inert for this module, measured by dropping each one in turn.
  */
 #include "portab.h"
+#include "butinit.h"
+#include "commons.h"
+#include "fileact.h"
 #include "osbind.h"
+#include "rdnsyn.h"
 #include "string.h"
-
-EXTERN VOID fileproc();			/* 0x2cc86 -- the file walker */
-EXTERN BOOLEAN rdnsyn();		/* 0x2c996 -- NEW_SYN.DAT reader */
-
-EXTERN BYTE *nsyndat;			/* 0x39146 -- the NEW_SYN.DAT image */
-EXTERN BYTE *butdata;			/* 0x390aa -- the BUTTONS.DAT image */
-EXTERN BYTE titlbuf[];			/* 0x39282 -- the title the editor draws */
-EXTERN BYTE fldmap[];			/* 0x39f0e -- the battlefield, borrowed */
 
 BYTE butnum[16] = "0";			/* 0x32ffa -- the pending operand */
 
 /*
  * This file's own bss (c068 -G), in the image's order: 0x36f22..0x36f2a.
- * The run's other users (the but*.c modules through butnext.c) keep
- * EXTERN declarations.
+ * The run's other users (the but*.c modules through butnext.c) read
+ * it through butinit.h.
  */
 UWORD butword;			/* 0x36f22 -- the instruction being built */
 BYTE *synend;			/* 0x36f24 -- one past the token run */

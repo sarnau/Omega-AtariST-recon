@@ -33,31 +33,31 @@
  * word-sized.
  */
 #include "portab.h"
-#include "string.h"
+
+/*
+ * idinfo() returns a BYTE, but the calls here were compiled against
+ * a WORD declaration; IDINFO_WORD keeps idinfo.h from declaring it BYTE.
+ */
+#define IDINFO_WORD
+EXTERN WORD idinfo();			/* 0x14092 */
+
+#include "commons.h"
+#include "dlglist.h"
+#include "dlgpoll.h"
+#include "drvavail.h"
+#include "dsgscr.h"
+#include "dskcurr.h"
+#include "eddisp.h"
+#include "edinsdel.h"
+#include "fsinit.h"
+#include "idinfo.h"
+#include "logdlg.h"
+#include "login.h"
 #include "menu.h"
-
-EXTERN VOID TLoad();			/* 0x164e2 */
-EXTERN VOID Tfree();			/* 0x167f4 */
-EXTERN VOID logdraw();			/* 0x13136 -- draw the login screen, build its dialog */
-EXTERN VOID dlgmsg();			/* 0x12ee6 */
-EXTERN VOID btnbar();			/* 0x12fec -- load a button-bar preset into items 1..3 */
-EXTERN VOID DLItem();			/* 0xd890 */
-EXTERN WORD dlgrun();			/* 0xd530 */
-EXTERN BOOLEAN chkpass();		/* 0x13e84 */
-EXTERN WORD idinfo();			/* 0x14092 -- a BYTE function; see above */
-EXTERN VOID dskcurr();			/* 0x24928 */
-EXTERN WORD drive_is_available();	/* 0x2e660 */
-EXTERN WORD edlines();			/* 0x10816 */
-EXTERN VOID EdScroll();			/* 0x1131a */
-EXTERN VOID edins();			/* 0x10336 -- insert a line in sorted order */
-
-EXTERN BYTE dsgpath[];			/* 0x312f0 */
-EXTERN WORD nbattle;			/* 0x390dc */
-EXTERN BYTE selblk[];			/* 0x36bf8 */
-EXTERN BYTE fsdirs;			/* 0x36cd0 */
-EXTERN WORD fstop;			/* 0x36bf0 */
-EXTERN BYTE *fsfilt;			/* 0x36ccc */
-EXTERN WORD fsrows;			/* 0x36cd2 */
+#include "retscan.h"
+#include "string.h"
+#include "tload.h"
+#include "tsave.h"
 
 WORD login(prev)
 WORD prev;

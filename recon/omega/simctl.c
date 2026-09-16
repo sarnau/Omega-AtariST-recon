@@ -29,16 +29,9 @@
  * on the field -- either side has been wiped out.
  */
 #include "portab.h"
-
-EXTERN VOID seltank();			/* 0x211ca */
-
-EXTERN BYTE numtank;			/* 0x38f90 */
-EXTERN WORD stalltm;			/* 0x392aa */
-EXTERN WORD tmlive[];			/* 0x392ac */
-EXTERN WORD numlive;			/* 0x392b2 */
-EXTERN WORD delrow;			/* 0x392b4 */
-EXTERN WORD delcol;			/* 0x392b6 */
-EXTERN BYTE simkey;			/* 0x392b8 */
+#include "commons.h"
+#include "seltank.h"
+#include "simctl.h"
 
 VOID setkey(c)
 WORD c;

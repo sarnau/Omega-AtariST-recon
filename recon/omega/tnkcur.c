@@ -34,8 +34,8 @@
  * No string literals.  Flags: the baseline, unchanged.
  */
 #include "portab.h"
-
-EXTERN WORD INVGet();			/* 0x2cdde -- read a tank's register */
+#include "invget.h"
+#include "tnkcur.h"
 
 /*
  * This file's own bss (c068 -G), in the image's order: 0x36f36..0x36f44.

@@ -13,20 +13,14 @@
  * value, and ct_bophard is not the row the original picked here.
  */
 #include "portab.h"
+#include "commons.h"
+#include "kclick.h"
+#include "keyget.h"
 #include "osbind.h"
-
-EXTERN WORD svblvec();			/* 0x2c22a -- the Supexec half of setvbl() */
-EXTERN VOID scalexy();			/* 0x2be24 -- logical corner -> pixel corner */
-EXTERN WORD scrhigh();			/* 0x2a01c -- screen height in pixels */
-EXTERN WORD scrwide();			/* 0x2a038 -- screen width in pixels */
-
-EXTERN WORD mvslot;				/* 0x3702a -- VBL slot svblvec() writes */
-EXTERN LONG mvfunc;				/* 0x37020 -- handler svblvec() installs */
-
-EXTERN WORD cliptop;			/* 0x39144 */
-EXTERN WORD cliplft;			/* 0x38f86 */
-EXTERN WORD clipbot;			/* 0x38f1e */
-EXTERN WORD cliprgt;			/* 0x392a8 */
+#include "scrsize.h"
+#include "scrwide.h"
+#include "setclip.h"
+#include "svblvec.h"
 
 WORD setvbl(slot, fn)
 WORD slot;

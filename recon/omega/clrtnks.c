@@ -49,8 +49,8 @@
  * Flags: the baseline, unchanged.
  */
 #include "portab.h"
-
-EXTERN VOID fldclr();			/* 0x2041a -- clear bit 7 of all 4096 cells */
+#include "clrtnks.h"
+#include "fldclr.h"
 
 VOID clrtnks()
 {

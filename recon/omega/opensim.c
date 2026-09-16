@@ -41,12 +41,10 @@
  *                    name.  Round L's reconstruction of 0x1f424 proposed the
  *                    same name from the call site; the bytes confirm it.
  *   debug            the parameter, from the .SYM load simstrt(2) performs.
- *   simstrt  0x1e692  PROVISIONAL, and declared here only as an EXTERN: that
- *                    function is another agent's target this round and has no
- *                    committed name (optinit.c and clrtnks.c both refer to it
- *                    by address only).  Whatever it is finally called, this
- *                    module's EXTERN should be renamed to match -- the name
- *                    is not attested by anything in the image.
+ *   simstrt  0x1e692  PROVISIONAL: it had no committed name when this file
+ *                    was written (optinit.c and clrtnks.c both refer to it
+ *                    by address only), and the name is not attested by
+ *                    anything in the image.
  * selopen (0x15428), rdsim2 (0x1e130), fileact (0x2caec), strcpy, prtkind and
  * simname are all committed; prnsim.c names every one of them.
  *
@@ -59,15 +57,13 @@
  *       bytes instead of 130.
  */
 #include "portab.h"
+#include "commons.h"
+#include "fileact.h"
+#include "filesel.h"
+#include "opensim.h"
+#include "rdsim2.h"
+#include "simstrt.h"
 #include "string.h"
-
-EXTERN BOOLEAN selopen();		/* 0x15428 -- the Open file selector */
-EXTERN BOOLEAN fileact();		/* 0x2caec */
-EXTERN BOOLEAN rdsim2();		/* 0x1e130 -- fileact's read callback */
-EXTERN BOOLEAN simstrt();		/* 0x1e692 -- provisional name, see above */
-
-EXTERN WORD prtkind;			/* 0x38f8e, which report is being printed */
-EXTERN BYTE simname[];			/* 0x38eb2, the name the selector filled in */
 
 BOOLEAN opensim(debug)
 BYTE debug;

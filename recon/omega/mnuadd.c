@@ -49,14 +49,11 @@
  * to this module either way.
  */
 #include "portab.h"
-#include "string.h"
 #include "menu.h"
-
-EXTERN MNUSTAT mnustat;		/* 0x36f44 -- mnunew.c */
-
-EXTERN VOID Error();			/* 0x15be4, the developer alert */
-
-EXTERN MBAR mnubtab[];			/* 0x36f46, twelve slots */
+#include "mnuadd.h"
+#include "mnunew.h"
+#include "prntat.h"
+#include "string.h"
 
 VOID mnuadd(mn)
 MENU *mn;

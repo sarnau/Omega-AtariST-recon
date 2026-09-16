@@ -28,26 +28,17 @@
  * label word-sized.  -q is inert here.
  */
 #include "portab.h"
+#include "commons.h"
+#include "deltank.h"
+#include "dlgpoll.h"
+#include "fixmenu.h"
+#include "fldbutn.h"
+#include "path.h"
+#include "setcat.h"
+#include "simdraw.h"
+#include "simset.h"
 #include "string.h"
-
-EXTERN BOOLEAN fsenter();		/* 0x14e22 */
-EXTERN VOID fsgetnm();			/* 0x14e8a */
-EXTERN VOID getname();			/* 0x2ef2e -- base name of a path */
-EXTERN VOID simdraw();			/* 0x25022 -- repaint one field of this screen */
-EXTERN VOID deltank();			/* 0x2586a */
-EXTERN VOID setcat();			/* 0x2596e */
-EXTERN VOID fixmenu();			/* 0x25d52 */
-EXTERN VOID DLItem();			/* 0xd890 */
-
-EXTERN BYTE numtank;			/* 0x38f90, entries in the roster */
-EXTERN BYTE tanknam[][9];		/* 0x38f94, the roster, [0] the primary */
-EXTERN BYTE fldname[];			/* 0x3902a -- the battlefield's name */
-EXTERN WORD curfld;			/* 0x36fb6, 9..11 */
-EXTERN WORD othtop;			/* 0x36fb8, first Other Tanks row shown */
-EXTERN WORD curlist;			/* 0x390c6 */
-EXTERN WORD cursel;			/* 0x390c8 */
-
-VOID setname();
+#include "tnkpane.h"
 
 VOID fldbutn(code)
 WORD code;

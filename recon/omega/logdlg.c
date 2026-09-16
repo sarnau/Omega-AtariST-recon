@@ -41,29 +41,25 @@
  * under unchanged.
  */
 #include "portab.h"
+#include "ctrtext.h"
+#include "curpane.h"
+#include "dlglist.h"
+#include "dlgpoll.h"
+#include "dupmode.h"
+#include "edarea.h"
+#include "edbswap.h"
+#include "eddisp.h"
+#include "edinsdel.h"
+#include "edsel.h"
+#include "edshow.h"
+#include "fillrec.h"
+#include "logdlg.h"
+#include "prntat.h"
+#include "scrdiss.h"
+#include "scrflip.h"
 #include "stdio.h"
 #include "string.h"
-
-EXTERN VOID DLItem();			/* 0xd890 */
-EXTERN WORD edempty();			/* 0x1082c */
-EXTERN VOID edsel();			/* 0x10ac2 */
-EXTERN VOID EdDisplay();			/* 0x110d2 */
-EXTERN WORD edclean();			/* 0x11542 */
-EXTERN VOID edblink();			/* 0x11670 */
-EXTERN WORD edarea();			/* 0x11ad2 */
-EXTERN VOID paneswp();			/* 0x12c7a */
-EXTERN VOID prntat();			/* 0x15ba8 */
-EXTERN VOID ctrtext();			/* 0x23a5e */
-EXTERN VOID fillrec();			/* 0x29626 */
-EXTERN WORD edpane;			/* 0x36bea */
-EXTERN VOID dlgeach();			/* 0xd906 -- send a message to items first..last */
-EXTERN VOID setshow();			/* 0x29eca */
-EXTERN VOID Tdraw();			/* 0x17208 */
-EXTERN VOID dlgnew();			/* 0xd1c2 */
-EXTERN VOID dlgadd();			/* 0xd1ea */
-EXTERN VOID dlgdraw();			/* 0xd4b4 */
-EXTERN VOID scrflip();			/* 0x29d6c */
-EXTERN VOID tnkinfo();			/* 0x1d93a */
+#include "tdraw.h"
 
 WORD logedit(item, action, x, y)
 BYTE *item;

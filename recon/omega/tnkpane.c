@@ -35,40 +35,33 @@
  * Flags: baseline plus c168 -V (buf + 2 is a lea, move.l and addq.l).
  */
 #include "portab.h"
-#include "string.h"
-#include "menu.h"
 
-EXTERN VOID dlgadd();			/* 0xd1ea */
-EXTERN VOID DLItem();			/* 0xd890 */
-EXTERN VOID winset();			/* 0xfef6 */
+/*
+ * edchar() returns a BYTE, but the calls here were compiled against
+ * a WORD declaration; EDCHAR_WORD keeps edinsdel.h from declaring it BYTE.
+ */
+#define EDCHAR_WORD
 EXTERN WORD edchar();			/* 0x10842 */
-EXTERN VOID edcopy();			/* 0x10852 */
-EXTERN VOID edsel();			/* 0x10ac2 */
-EXTERN VOID edblink();			/* 0x11670 */
-EXTERN VOID edcursw();			/* 0x11706 */
-EXTERN VOID fsscrl();			/* 0x144ee */
-EXTERN VOID fsreset();			/* 0x1460c */
-EXTERN VOID catclik();			/* 0x1493e */
-EXTERN VOID fsdisk();			/* 0x14b5e */
-EXTERN VOID fsclimb();			/* 0x14c04 */
-EXTERN VOID dskadd();			/* 0x24750 */
-EXTERN VOID dirpath();			/* 0x24b40 */
-EXTERN WORD dskdrv();			/* 0x24b6c */
-EXTERN VOID mnuproc();			/* 0x270ac */
-EXTERN VOID tmlist();			/* 0x27e00 */
-EXTERN VOID addext();			/* 0x2fb44 */
 
-EXTERN MENU drvmenu;			/* 0x32974 -- fsinit.c */
-EXTERN MITEM drvnams[];			/* 0x329d8 -- fsinit.c */
-EXTERN BYTE dskmenu[];			/* 0x32a08 */
-EXTERN WORD fstop;			/* 0x36bf0 */
-EXTERN WORD fsitem;			/* 0x36bf2 */
-EXTERN WORD fsx;			/* 0x36bf4 */
-EXTERN WORD fsy;			/* 0x36bf6 */
-EXTERN BYTE selblk[];			/* 0x36bf8 */
-EXTERN BYTE *fsfilt;			/* 0x36ccc */
-EXTERN BYTE fsdirs;			/* 0x36cd0 */
-EXTERN WORD fsrows;			/* 0x36cd2 */
+#include "catclik.h"
+#include "dirpath.h"
+#include "dlglist.h"
+#include "dlgpoll.h"
+#include "dskadd.h"
+#include "dskdrv.h"
+#include "edinsdel.h"
+#include "editscr.h"
+#include "edsel.h"
+#include "edshow.h"
+#include "fileio.h"
+#include "fsdisk.h"
+#include "fsinit.h"
+#include "fspane.h"
+#include "menu.h"
+#include "mnuproc.h"
+#include "string.h"
+#include "tmlist.h"
+#include "tnkpane.h"
 
 VOID tnkpane(py, px, dy, dx, sy, sx, ly, lx, rows, item)
 WORD py;
@@ -87,7 +80,7 @@ WORD item;
 	fsx = lx;
 	fsitem = item;
 	drvmenu.mn_item = drvnams;
-	dlgadd(8, mnuproc, 35, dskmenu, 40, py, px, 34, fsclimb, 42, 16,
+	dlgadd(8, mnuproc, 35, &dskmenu, 40, py, px, 34, fsclimb, 42, 16,
 	       8, mnuproc, 35, &drvmenu, 40, dy, dx, 34, fsdisk, 42, 10,
 	       8, tmlist, 40, sy, sx, 42, 11, 35, &fstop, 34, fsscrl,
 	       5, ly, lx, rows * 4, 60, 34, catclik, 0);

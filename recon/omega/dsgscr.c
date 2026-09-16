@@ -39,41 +39,33 @@
  * FLAGS: c068 -s -Z; c168 base plus -M -Q; as68 -j -k -q -r -m -g -c.
  */
 #include "portab.h"
+#include "commons.h"
+#include "ctrtext.h"
+#include "curpane.h"
 #include "design.h"
+#include "dlglist.h"
+#include "dlgnul.h"
+#include "dlgpoll.h"
+#include "dsgscr.h"
+#include "edcmds.h"
+#include "gtclear.h"
+#include "mainscr.h"
 #include "menu.h"
+#include "menucmd.h"
+#include "mnubar.h"
+#include "mnuitem.h"
+#include "mnuitms.h"
+#include "omega.h"
 #include "osbind.h"
+#include "prntat.h"
+#include "scrdiss.h"
+#include "scrflip.h"
 #include "string.h"
+#include "tdraw.h"
+#include "tload.h"
 #include "tosdefs.h"
+#include "tsave.h"
 #include "user.h"
-
-EXTERN VOID edreset();			/* 0x914e */
-EXTERN WORD edopen();			/* 0x9522 */
-EXTERN VOID menucmd();			/* 0x9ad0 */
-EXTERN VOID dlgnew();			/* 0xd1c2 */
-EXTERN VOID dlgadd();			/* 0xd1ea */
-EXTERN VOID dlgdraw();			/* 0xd4b4 */
-EXTERN WORD dlgrun();			/* 0xd530 */
-EXTERN VOID dlgend();			/* 0xd86a */
-EXTERN VOID prntat();			/* 0x15ba8 */
-EXTERN VOID TLoad();			/* 0x164e2 */
-EXTERN VOID Tfree();			/* 0x167f4 */
-EXTERN VOID Tdraw();			/* 0x17208 */
-EXTERN VOID tnkinfo();			/* 0x1d93a */
-EXTERN VOID mnuitem();			/* 0x2271a */
-EXTERN VOID mnuitms();			/* 0x22778 */
-EXTERN VOID dlgnul();			/* 0x22860 */
-EXTERN VOID mnubar();			/* 0x237a8 */
-EXTERN VOID ctrtext();			/* 0x23a5e */
-EXTERN VOID scrflip();			/* 0x29d6c */
-EXTERN VOID setshow();			/* 0x29eca */
-EXTERN BYTE *gtclear();			/* 0x2cad0 */
-
-EXTERN USRREC usrrec;			/* 0x357ce -- omega.c */
-EXTERN BYTE simname[];			/* 0x38eb2 */
-EXTERN BYTE cybname[];			/* 0x38f66 */
-EXTERN BYTE edcmd;			/* 0x38f8c */
-EXTERN WORD prtkind;			/* 0x38f8e */
-EXTERN WORD nxtscr;			/* 0x390bc */
 
 /*
  * This file's own bss (c068 -G), in the image's order: 0x3677c..0x36782.

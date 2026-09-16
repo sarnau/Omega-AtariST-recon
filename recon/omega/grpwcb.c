@@ -33,15 +33,12 @@
  * Flags: baseline plus c168 -9 -@bopidxl -@asgltoi.
  */
 #include "portab.h"
+#include "fileact.h"
+#include "grpwcb.h"
 #include "osbind.h"
+#include "prntat.h"
 #include "string.h"
-
-EXTERN VOID Error();			/* 0x15be4 */
-EXTERN VOID fileproc();			/* 0x2cc86 */
-
-EXTERN BYTE *grpaddr[];			/* 0x366aa */
-EXTERN WORD wrslot;			/* 0x36726 */
-EXTERN BYTE grpslot[];			/* 0x36728 */
+#include "terscr.h"
 
 BOOLEAN grpwcb(fh)
 WORD fh;

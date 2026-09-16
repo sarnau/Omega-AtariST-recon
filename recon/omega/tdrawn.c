@@ -42,9 +42,9 @@
  */
 #include "portab.h"
 #include "string.h"
-
-EXTERN VOID Tdrawp();			/* 0x17144 -- tdraw.c */
-EXTERN VOID Trender();			/* 0x16b72 */
+#include "tdraw.h"
+#include "tdrawn.h"
+#include "trender.h"
 
 typedef struct {
 	UWORD	th_rows : 16;		/* height, in pixels -- see above */

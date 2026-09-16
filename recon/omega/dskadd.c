@@ -29,9 +29,9 @@
 #include "portab.h"
 #include "ctype.h"
 #include "disk.h"
+#include "dskadd.h"
+#include "fsrepl.h"
 #include "string.h"
-
-EXTERN VOID fs_internal_replace_filename();			/* 0x2e638 */
 
 VOID dskadd(dk, name)
 DSK *dk;

@@ -22,22 +22,12 @@
  * from [260] -- the two leas at 0x2b1e4 and 0x2b1ee.
  */
 #include "portab.h"
-
-EXTERN BYTE scrback();			/* 0x29f0c -- the drawing page is the shown one */
-EXTERN WORD scrhigh();			/* 0x2a01c */
-EXTERN WORD scrwide();			/* 0x2a038 */
-
-EXTERN WORD gmsavey;			/* 0x37012 -- screen y the cursor was drawn at */
-EXTERN BYTE gmimage[];			/* 0x3702c -- the words under the cursor */
-EXTERN WORD gmsvcnt;			/* 0x37130 -- rows saved in gmimage */
-EXTERN BYTE gmouse[];			/* 0x37134 -- the installed cursor */
-EXTERN WORD gmdrawn;			/* 0x3733a -- cursor-on-screen nesting count */
-EXTERN WORD gmsavex;			/* 0x37358 -- screen x the cursor was drawn at */
-EXTERN UWORD gmsvofs;			/* 0x37368 -- word offset of the saved block */
-EXTERN BYTE ismono;				/* 0x38f8a */
-EXTERN LONG scrdraw;			/* 0x39270 */
-EXTERN BYTE iscolor;			/* 0x392a6 */
-EXTERN LONG scralt;				/* 0x3afd4 */
+#include "commons.h"
+#include "kclick.h"
+#include "mouplot.h"
+#include "scrback.h"
+#include "scrsize.h"
+#include "scrwide.h"
 
 VOID moudsp(front, src)
 BYTE front;

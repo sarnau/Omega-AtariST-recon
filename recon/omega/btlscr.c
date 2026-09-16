@@ -47,62 +47,40 @@
  * move.b, no ext).
  */
 #include "portab.h"
+#include "btllist.h"
+#include "btlscr.h"
+#include "commons.h"
+#include "ctrtext.h"
+#include "curpane.h"
+#include "dlglist.h"
+#include "dlgnul.h"
+#include "dlgpoll.h"
+#include "dlgtone.h"
+#include "drwdisp.h"
+#include "fillrec.h"
+#include "invget.h"
+#include "mapset.h"
 #include "menu.h"
+#include "mnubar.h"
+#include "mnuitem.h"
+#include "mnuqry.h"
+#include "omega.h"
+#include "optset.h"
+#include "pnltitl.h"
+#include "posset.h"
+#include "prntat.h"
+#include "scrcopy.h"
+#include "scrdiss.h"
+#include "scrflip.h"
+#include "shwtank.h"
 #include "stdlib.h"
 #include "string.h"
-
-EXTERN VOID drwlist();			/* 0x8786 */
-EXTERN VOID picktank();			/* 0x886e -- btllist.c */
-EXTERN VOID tnkclik();			/* 0x8896 */
-EXTERN VOID lstscrl();			/* 0x898c */
-EXTERN VOID optmenu();			/* 0x8a3c */
-EXTERN VOID btlmenu();			/* 0x8b4c */
-EXTERN VOID dlgnew();			/* 0xd1c2 */
-EXTERN VOID dlgadd();			/* 0xd1ea */
-EXTERN WORD dlgrun();			/* 0xd530 */
-EXTERN VOID dlgend();			/* 0xd86a */
-EXTERN VOID DLItem();			/* 0xd890 */
-EXTERN VOID prntat();			/* 0x15ba8 */
-EXTERN VOID Tsetmap();			/* 0x15fe6 */
-EXTERN VOID TLoad();			/* 0x164e2 */
-EXTERN VOID Tfree();			/* 0x167f4 */
-EXTERN VOID Tdraw();			/* 0x17208 */
-EXTERN VOID posgrid();			/* 0x17ebe */
-EXTERN WORD curpane();			/* 0x1d92e */
-EXTERN VOID tnkinfo();			/* 0x1d93a */
-EXTERN VOID optset();			/* 0x202f4 */
-EXTERN VOID drwdisp();			/* 0x2167c */
-EXTERN VOID shwtank();			/* 0x2174c */
-EXTERN VOID tnkstep();			/* 0x21b20 */
-EXTERN VOID mapset();			/* 0x21d16 */
-EXTERN VOID mnuitem();			/* 0x2271a */
-EXTERN WORD mnuqry();			/* 0x227ae */
-EXTERN VOID dlgnul();			/* 0x22860 */
-EXTERN VOID mnubar();			/* 0x237a8 */
-EXTERN VOID pnltitl();			/* 0x2389e */
-EXTERN VOID ctrtext();			/* 0x23a5e */
-EXTERN VOID tmlist();			/* 0x27e00 */
-EXTERN VOID fillrec();			/* 0x29626 */
-EXTERN VOID scrflip();			/* 0x29d6c */
-EXTERN VOID scrcopy();			/* 0x29e16 */
-EXTERN VOID setshow();			/* 0x29eca */
-EXTERN WORD INVGet();			/* 0x2cdde */
-EXTERN VOID INVSet();			/* 0x2ce54 */
-EXTERN VOID beep();			/* 0x2cfac */
-
-EXTERN BYTE tmapa[];			/* 0x357f2 */
-EXTERN BYTE tmapb[];			/* 0x35802 */
-EXTERN BYTE numtank;			/* 0x38f90 */
-EXTERN BYTE tanknam[][9];		/* 0x38f94 */
-EXTERN WORD nxtscr;			/* 0x390bc */
-EXTERN BYTE curtank;			/* 0x390da */
-EXTERN BYTE currow;			/* 0x390e2 */
-EXTERN BYTE curcol;			/* 0x39142 */
-
-WORD pedkey();
-VOID posinfo();
-VOID posmtgl();
-VOID posdir();
+#include "tdraw.h"
+#include "tlib.h"
+#include "tload.h"
+#include "tmlist.h"
+#include "tnkstep.h"
+#include "tsave.h"
 
 /*
  * This file's own bss (c068 -G), in the image's order: 0x36770..0x3677c.

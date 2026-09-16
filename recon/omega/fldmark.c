@@ -1,7 +1,7 @@
 #include "portab.h"
-
-EXTERN VOID fldxy();			/* 0x20518 */
-EXTERN VOID fillrec();			/* 0x29626 */
+#include "fillrec.h"
+#include "fldmark.h"
+#include "fldxy.h"
 
 VOID fldmark(row, col)
 WORD	row;

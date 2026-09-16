@@ -14,15 +14,13 @@
  * a bare move.b, which is what separates this object from cyberr.c below it.
  */
 #include "portab.h"
+#include "commons.h"
+#include "dlgtone.h"
+#include "kbwait.h"
 #include "osbind.h"
-
-EXTERN LONG timrd();			/* 0x2b094 */
-EXTERN VOID sndfrq();			/* 0x2aece */
-EXTERN VOID abtwait();			/* 0x1575a */
-EXTERN WORD kbchk();			/* 0x15732 */
-EXTERN VOID snd_mute_all();			/* 0x2ae8c */
-
-EXTERN BYTE hdmode;			/* 0x390d0 */
+#include "sndfrq.h"
+#include "sndmute.h"
+#include "timrd.h"
 
 BYTE func_return_n1()
 {

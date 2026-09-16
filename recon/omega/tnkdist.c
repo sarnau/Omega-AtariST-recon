@@ -31,14 +31,11 @@
  * before that screen runs.
  */
 #include "portab.h"
+#include "commons.h"
+#include "invget.h"
+#include "operand.h"
 #include "stdlib.h"
-
-EXTERN WORD INVGet();			/* 0x2cdde -- read a tank's register */
-EXTERN VOID INVSet();			/* 0x2ce54 -- write a tank's register */
-
-EXTERN BYTE posrow[];			/* 0x392ba -- chosen starting row */
-
-EXTERN BYTE distreg[];			/* 0x32d20 -- operand.c, which links before this file */
+#include "tnkdist.h"
 
 VOID tnkdist(t)
 WORD t;

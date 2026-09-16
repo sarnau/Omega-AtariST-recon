@@ -50,15 +50,15 @@
  * not pushed, so it never reaches the argument rule.
  */
 #include "portab.h"
-#include "stdio.h"
+#include "fillrec.h"
+#include "keyget.h"
 #include "menu.h"
-
-EXTERN VOID mourest();			/* 0x2b16c -- lift the cursor, as scrdiss does */
-EXTERN VOID moudraw();			/* 0x2b886 -- put it back */
-EXTERN VOID mnuline();			/* 0x23474 -- draw one menu line */
-EXTERN VOID scalexy();			/* 0x2be24 -- logical corner -> pixel corner */
-EXTERN VOID fillrec();			/* 0x29626 */
-EXTERN WORD scrhigh();			/* 0x2a01c -- physical screen height */
+#include "mnudraw.h"
+#include "mnuline.h"
+#include "moudraw.h"
+#include "mouplot.h"
+#include "scrsize.h"
+#include "stdio.h"
 
 VOID mnudraw(md)
 MENU *md;

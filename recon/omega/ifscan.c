@@ -116,14 +116,12 @@
  * width-sensitive: dropping as68 -r changes nothing.
  */
 #include "portab.h"
+#include "commons.h"
+#include "ifscan.h"
+#include "invget.h"
+#include "operand.h"
+#include "simthen.h"
 #include "tnkrec.h"
-
-EXTERN VOID simthen();			/* 0x19bcc -- take the THEN branch or skip it */
-EXTERN WORD INVGet();			/* 0x2cdde -- read a tank's register */
-
-EXTERN struct tnkrec *curtnk;		/* 0x36eea -- the tank now running */
-EXTERN WORD simcur;			/* 0x36f02 -- its number */
-EXTERN BYTE numtank;			/* 0x38f90 -- entries in the roster */
 
 /*
  * IF TANK IS BEING SCANNED THEN -- opcode 34.  Ask every tank on the

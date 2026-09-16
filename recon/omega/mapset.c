@@ -62,11 +62,8 @@
  * Flags: the baseline, unchanged.
  */
 #include "portab.h"
-
-EXTERN WORD mapx;			/* 0x38f1a -- viewport column, 0-based */
-EXTERN WORD mapy;			/* 0x390d4 -- viewport row, 0-based */
-EXTERN WORD omapx;			/* 0x38f16 -- write-only shadow of mapx */
-EXTERN WORD omapy;			/* 0x39efc -- write-only shadow of mapy */
+#include "commons.h"
+#include "mapset.h"
 
 VOID mapset(x, y)
 WORD	x;

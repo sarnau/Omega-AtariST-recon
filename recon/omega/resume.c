@@ -82,26 +82,20 @@
  * differing bytes against the image.
  */
 #include "portab.h"
+#include "commons.h"
+#include "cyberr.h"
+#include "fileact.h"
+#include "fileio.h"
+#include "filesel.h"
+#include "fsrepl.h"
+#include "mainscr.h"
+#include "omega.h"
+#include "path.h"
+#include "rdbatl.h"
+#include "rdtnk.h"
+#include "resume.h"
 #include "string.h"
 #include "user.h"
-
-EXTERN BOOLEAN selopen();		/* 0x15428 -- the Open file selector */
-EXTERN BOOLEAN fileact();		/* 0x2caec -- open, run, close, report */
-EXTERN BOOLEAN rdbatl();		/* 0x1f016 -- the saved-game reader */
-EXTERN BYTE rdtnk();			/* 0x1e4b2 -- the tank reader */
-EXTERN VOID fileproc();			/* 0x2cc86 -- the file walker */
-EXTERN VOID error_illegal_cybertank();	/* 0x2d05c */
-EXTERN VOID fs_replace_filename();	/* 0x2e5c4 */
-EXTERN VOID getdir();			/* 0x2eee0 -- the directory part */
-EXTERN VOID addext();			/* 0x2fb44 */
-
-EXTERN WORD prtkind;			/* 0x38f8e, which report is being printed */
-EXTERN BYTE numtank;			/* 0x38f90, entries in the roster */
-EXTERN BYTE tanknam[][9];		/* 0x38f94, the roster */
-EXTERN BYTE simname[];			/* 0x38eb2, the name the selector filled in */
-EXTERN USRREC usrrec;			/* 0x357ce -- omega.c */
-EXTERN BYTE savclr;			/* 0x36f34, the clearance the file was saved at */
-EXTERN WORD tnkfnd;			/* 0x36f2a, the roster slot being loaded */
 
 BYTE resume(sim)
 BYTE sim;

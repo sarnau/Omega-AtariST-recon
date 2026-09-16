@@ -46,18 +46,14 @@
  * where the kit pushes from inside each arm.  Same use as mourimg.
  */
 #include "portab.h"
-
-EXTERN VOID tnkcur();			/* 0x2031a -- cache one tank's 23/22/19/62 */
-EXTERN BOOLEAN fldstep();		/* 0x21a3c -- the square one step along a facing */
-EXTERN WORD fldvis();			/* 0x20730 -- is the square in the tactical viewport */
-EXTERN VOID fldxy();			/* 0x20518 -- square -> viewport pixel corner */
-EXTERN VOID Tdraw();			/* 0x17208 */
-EXTERN VOID delay();			/* 0x2095a -- spin for n ticks of timrd() */
-EXTERN VOID fldrdw();			/* 0x207d2 -- repaint one square as it stands */
-
-EXTERN WORD tnkrow;			/* 0x36f40 -- attribute 23 of the cached tank */
-EXTERN WORD tnkcol;			/* 0x36f36 -- attribute 22 */
-EXTERN WORD tnkdir;			/* 0x36f42 -- attribute 62, the facing 0..7 */
+#include "delay.h"
+#include "drwstep.h"
+#include "fldrdw.h"
+#include "fldstep.h"
+#include "fldvis.h"
+#include "fldxy.h"
+#include "tdraw.h"
+#include "tnkcur.h"
 
 VOID drwstep(tank)
 WORD	tank;

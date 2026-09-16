@@ -55,23 +55,16 @@
  * pooled literals would land in this order either way.
  */
 #include "portab.h"
+#include "dupmode.h"
+#include "edcursor.h"
+#include "eddrwln.h"
 #include "editor.h"
+#include "edmarks.h"
+#include "edshow.h"
+#include "edwin.h"
+#include "fillrec.h"
+#include "prntat.h"
 #include "stdlib.h"
-
-EXTERN BOOLEAN ednextl();		/* 0x10d1e */
-EXTERN VOID edlnbeg();			/* 0x10e28 -- back to the line's start */
-EXTERN VOID edwrap();			/* 0x11848 -- re-wrap the paragraph */
-EXTERN VOID edinvr();			/* 0x12490 -- invert character cells */
-EXTERN VOID edchide();			/* 0x1285a -- hide the cursor on a row */
-EXTERN VOID prntat();			/* 0x15ba8 -- printf at a logical position */
-EXTERN VOID fillrec();			/* 0x29626 -- fill a rectangle */
-
-EXTERN struct edbuf *edbufp;		/* 0x36b24 -- the current edit buffer */
-EXTERN WORD edline;			/* 0x36ba0 -- the point's line number */
-EXTERN BYTE *edcur;			/* 0x36ba2 -- the point */
-EXTERN BYTE *edbase;			/* 0x36ba6 -- start of the current text */
-EXTERN struct edwin *edwin;		/* 0x36baa -- the current text window */
-EXTERN BYTE *edend;			/* 0x36bae -- end of the current text */
 
 VOID
 eddrwln(row, ncols)

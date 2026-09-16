@@ -1,8 +1,8 @@
 #include "portab.h"
+#include "keyget.h"
+#include "scalrel.h"
+#include "sldpos.h"
 #include "slider.h"
-
-EXTERN VOID scalexy();			/* 0x2be24 */
-EXTERN VOID scalrel();			/* 0x2c0ba -- scalrel.c */
 
 WORD sldpos(sb, val)
 SLIDE *sb;

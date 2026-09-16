@@ -99,6 +99,13 @@
  * records the alternatives.
  */
 #include "portab.h"
+#include "grpmem.h"
+#include "kbwait.h"
+#include "kclick.h"
+#include "snddo.h"
+#include "sndmute.h"
+#include "sndoff.h"
+#include "sndplay.h"
 #include "string.h"
 
 #define NSND	25
@@ -109,13 +116,6 @@ typedef struct {
 	BYTE *data;
 	BYTE count;
 } SNDENT;
-
-EXTERN BYTE *group_get_ptr();			/* 0x0458e */
-EXTERN VOID snd_mute_all();			/* 0x2ae8c */
-EXTERN VOID snd_keyclick_off();			/* 0x2ae7a */
-EXTERN VOID snd_set_register();			/* 0x2ade4 */
-EXTERN VOID snd_do_playback();			/* 0x2e546 */
-EXTERN WORD kbchk();			/* 0x15732 */
 
 VOID play_sound_effect(count)
 WORD count;

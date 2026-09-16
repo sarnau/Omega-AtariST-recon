@@ -10,11 +10,12 @@
  * OSBIND.H macros, so osbind.h leaves those macros out.
  */
 #include "portab.h"
+#include "gemdos.h"
 #include "osbind.h"
+#include "startup.h"
 #include "string.h"
 
 EXTERN LONG _endgbl;			/* 0x30b98 -- end of BSS, set by crunts1.s */
-EXTERN BYTE *_allocTop;			/* 0x36380 -- startup.c's: bump pointer for alloc() below */
 
 VOID Pterm(retcode)
 UWORD retcode;

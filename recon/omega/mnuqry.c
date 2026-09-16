@@ -38,13 +38,10 @@
  */
 #include "portab.h"
 #include "menu.h"
-
-EXTERN MNUSTAT mnustat;		/* 0x36f44 -- mnunew.c */
-
-EXTERN VOID Error();			/* 0x15be4 */
-EXTERN WORD mnuget();			/* 0x23348 -- one attribute of a menu */
-
-EXTERN MBAR mnubtab[];			/* 0x36f46 -- twelve slots */
+#include "mnunew.h"
+#include "mnuqry.h"
+#include "mnuset.h"
+#include "prntat.h"
 
 WORD mnuqry(num, item, attr)
 WORD num;

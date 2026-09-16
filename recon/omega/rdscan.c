@@ -24,13 +24,11 @@
  * return (57).
  */
 #include "portab.h"
+#include "commons.h"
 #include "osbind.h"
+#include "prntat.h"
+#include "rdscan.h"
 #include "stdlib.h"
-
-EXTERN VOID prntat();			/* 0x15ba8 */
-
-EXTERN LONG mempool;			/* 0x390b2 */
-EXTERN BYTE *scantbl;			/* 0x390ca */
 
 /*
  * This file's own bss (c068 -G), in the image's order: 0x36748..0x3674a.

@@ -35,35 +35,26 @@
  * new -@addchar).
  */
 #include "portab.h"
+#include "commons.h"
 #include "design.h"
+#include "dsgscr.h"
+#include "dsnprnt.h"
+#include "edcmds.h"
+#include "edinsdel.h"
+#include "editscr.h"
+#include "edmarks.h"
+#include "edsel.h"
+#include "edshow.h"
+#include "endpage.h"
+#include "fileact.h"
+#include "prhead.h"
+#include "prnclos.h"
+#include "prncovr.h"
+#include "prnopen.h"
+#include "prnt.h"
+#include "skip.h"
 #include "string.h"
-
-EXTERN VOID edprint();			/* 0x95a0 -- print the listing */
-EXTERN VOID delrgn();			/* 0x104fe */
-EXTERN WORD edempty();			/* 0x1082c */
-EXTERN VOID edsel();			/* 0x10ac2 */
-EXTERN VOID edmark();			/* 0x10fc6 */
-EXTERN VOID edcursw();			/* 0x11706 */
-EXTERN VOID Tmouse();			/* 0x17970 */
-EXTERN VOID prnopen();			/* 0x23ea8 */
-EXTERN VOID prnclos();			/* 0x23edc */
-EXTERN VOID endpage();			/* 0x23ef0 */
-EXTERN VOID prnt();			/* 0x23fda */
-EXTERN VOID skip();			/* 0x24252 */
-EXTERN VOID prncovr();			/* 0x24272 */
-EXTERN VOID prhead();			/* 0x2466e */
-EXTERN BOOLEAN fileact();		/* 0x2caec */
-EXTERN BOOLEAN rdsrc();			/* 0xff9e */
-EXTERN BOOLEAN wrtsrc();		/* 0x100a8 */
-
-EXTERN PART parts[];			/* 0x31340 -- the six chassis descriptors */
-EXTERN BYTE hexdig[];			/* 0x3150a -- "0123456789ABCDEF" */
-EXTERN BYTE serbuf[];			/* 0x3151c -- "OSI-*****-*****-***" */
-EXTERN BYTE simname[];			/* 0x38eb2 */
-EXTERN BYTE cybname[];			/* 0x38f66 */
-EXTERN BYTE cybpart[];			/* 0x38f6f */
-EXTERN BYTE cybspcl[];			/* 0x38f74 */
-EXTERN BYTE edchg;			/* 0x390ba */
+#include "tmouse.h"
 
 BYTE *
 serial(flag)

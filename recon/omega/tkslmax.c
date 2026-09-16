@@ -23,8 +23,8 @@
  * belongs to the whole file, not to this function.
  */
 #include "portab.h"
-
-EXTERN WORD numtnk();			/* 0x252e6, names in use in othname[] */
+#include "numtnk.h"
+#include "tkslmax.h"
 
 WORD tkslmax()
 {

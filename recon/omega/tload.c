@@ -26,19 +26,16 @@
  * destination address in the register holding the value.
  */
 #include "portab.h"
+#include "commons.h"
+#include "fileact.h"
+#include "fileio.h"
+#include "grpmem.h"
 #include "string.h"
+#include "thuffrd.h"
 #include "tile.h"
-
-EXTERN BOOLEAN grpresrv();		/* 0x04182 -- btxres.c's name */
-EXTERN BYTE *group_get_ptr();		/* 0x0458e -- btxres.c's name */
-EXTERN VOID Tconvgrp();			/* 0x1600a */
-EXTERN BYTE Tlbread();			/* 0x1628e -- tlbread.c */
-EXTERN VOID fileproc();			/* 0x2cc86 */
-EXTERN VOID addext();			/* 0x2fb44 */
-
-EXTERN WORD tcurgrp;			/* 0x36ee0 */
-EXTERN TLBHDR tlbhdr[];			/* 0x390e4 */
-EXTERN LONG toffset[][97];		/* 0x392dc */
+#include "tlbread.h"
+#include "tlib.h"
+#include "tload.h"
 
 VOID TLoad(disk, filename, group)
 BYTE disk;

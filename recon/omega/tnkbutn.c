@@ -1,17 +1,11 @@
 #include "portab.h"
+#include "cntteam.h"
+#include "commons.h"
+#include "lstdraw.h"
 #include "roster.h"
-
-EXTERN WORD cntteam();			/* 0x26d8e */
-EXTERN VOID lstdraw();			/* 0x26164 */
-EXTERN VOID lstclik();			/* 0x26468 */
-EXTERN VOID selupd();			/* 0x26c42 */
-
-EXTERN LIST lists[];			/* 0x348ea */
-EXTERN BYTE tkteams[];			/* 0x3901b */
-EXTERN WORD curteam;			/* 0x36fb4 */
-EXTERN WORD dstteam;			/* 0x36fba */
-EXTERN WORD curlist;			/* 0x390c6 */
-EXTERN WORD cursel;			/* 0x390c8 */
+#include "selupd.h"
+#include "simset.h"
+#include "tnkbutn.h"
 
 VOID tnkbutn(b)
 WORD b;

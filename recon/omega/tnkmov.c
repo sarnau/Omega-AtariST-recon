@@ -55,22 +55,17 @@
  * comes out 382 bytes).
  */
 #include "portab.h"
-
-EXTERN WORD INVGet();			/* 0x2cdde -- read tank register */
-EXTERN VOID INVSet();			/* 0x2ce54 -- write tank register */
-EXTERN WORD optchk();			/* 0x202ac -- are these display bits on */
-EXTERN WORD fldvis();			/* 0x20730 -- square visible in the close view */
-EXTERN VOID fldrdw();			/* 0x207d2 -- repaint one battlefield square */
-EXTERN VOID shwtank();			/* 0x2174c -- draw or erase one tank */
-EXTERN VOID mapcell();			/* 0x22126 -- repaint one map square */
-EXTERN VOID mapset();			/* 0x21d16 -- set the view origin */
-EXTERN VOID drwdisp();			/* 0x2167c -- repaint the current display */
-EXTERN VOID delay();			/* 0x2095a -- spin for n ticks */
-
-EXTERN BYTE fldmap[][64];		/* 0x39f0e -- bit 7 tank, bits 0..6 terrain */
-EXTERN BYTE curtank;			/* 0x390da -- the tank the display follows */
-EXTERN BYTE currow;			/* 0x390e2 -- viewport centre row */
-EXTERN BYTE curcol;			/* 0x39142 -- viewport centre column */
+#include "commons.h"
+#include "delay.h"
+#include "drwdisp.h"
+#include "fldrdw.h"
+#include "fldvis.h"
+#include "invget.h"
+#include "mapcell.h"
+#include "mapset.h"
+#include "optchk.h"
+#include "shwtank.h"
+#include "tnkmov.h"
 
 VOID tnkmov(t, row, col)
 WORD	t;

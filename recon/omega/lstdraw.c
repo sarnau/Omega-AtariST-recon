@@ -29,28 +29,22 @@
  * as68 -c keeps selbar's two branches across case labels word-sized.
  */
 #include "portab.h"
+#include "cntteam.h"
+#include "commons.h"
+#include "ctrtext.h"
+#include "dlgpoll.h"
+#include "fillrec.h"
+#include "hilite.h"
+#include "lstdraw.h"
+#include "mouclik.h"
+#include "prntat.h"
 #include "roster.h"
+#include "selmark.h"
+#include "selupd.h"
+#include "simset.h"
 #include "stdlib.h"
-
-EXTERN VOID DLItem();			/* 0xd890 -- send a message to a dialog item */
-EXTERN VOID prntat();			/* 0x15ba8 */
-EXTERN VOID selmark();			/* 0x239c6 */
-EXTERN VOID hilite();			/* 0x23a28 */
-EXTERN VOID ctrtext();			/* 0x23a5e */
-EXTERN VOID tnkbutn();			/* 0x26afe */
-EXTERN VOID selupd();			/* 0x26c42 */
-EXTERN WORD cntteam();			/* 0x26d8e */
-EXTERN VOID fillrec();			/* 0x29626 */
-EXTERN BYTE mouclik();			/* 0x2ba7e */
-EXTERN VOID unscale();			/* 0x2c002 */
-
-EXTERN LIST lists[];			/* 0x348ea */
-EXTERN WORD curteam;			/* 0x36fb4 */
-EXTERN BYTE numtank;			/* 0x38f90 */
-EXTERN BYTE tanknam[][9];		/* 0x38f94 */
-EXTERN BYTE tkteams[];			/* 0x3901b */
-EXTERN WORD curlist;			/* 0x390c6 */
-EXTERN WORD cursel;			/* 0x390c8 */
+#include "tnkbutn.h"
+#include "unscale.h"
 
 VOID lstdraw(t)
 WORD t;

@@ -1,13 +1,12 @@
 #include "portab.h"
-
-EXTERN VOID Tsetmap();			/* 0x15fe6 */
-EXTERN VOID TLoad();			/* 0x164e2 */
-EXTERN VOID setshow();			/* 0x29eca */
-EXTERN VOID Tdraw();			/* 0x17208 */
-EXTERN VOID TPallette();			/* 0x17a80 */
-EXTERN VOID Tfree();			/* 0x167f4 */
-
-EXTERN BYTE credmap[];			/* 0x35812 */
+#include "credits.h"
+#include "omega.h"
+#include "scrdiss.h"
+#include "tdraw.h"
+#include "tlib.h"
+#include "tload.h"
+#include "tmouse.h"
+#include "tsave.h"
 
 VOID credits()
 {

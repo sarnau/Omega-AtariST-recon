@@ -22,23 +22,21 @@
  * Flags: baseline plus c168 -M -Q.
  */
 #include "portab.h"
+#include "dlgpoll.h"
+#include "dlgtone.h"
+#include "dskdrv.h"
+#include "dskok.h"
+#include "dskpop.h"
+#include "edarea.h"
+#include "eddisp.h"
+#include "edinsdel.h"
+#include "edsel.h"
+#include "fsdisk.h"
+#include "fsinit.h"
+#include "fspane.h"
+#include "setdrv.h"
 #include "string.h"
-
-EXTERN VOID DLItem();			/* 0xd890 -- "DLItem index %d/%d invalid" */
-EXTERN WORD edempty();			/* 0x1082c */
-EXTERN VOID edsel();			/* 0x10ac2 -- make buffer n current */
-EXTERN VOID EdDisplay();			/* 0x110d2 */
-EXTERN WORD edarea();			/* 0x11ad2 */
-EXTERN VOID fsreset();			/* 0x1460c */
-EXTERN VOID Tmouse();			/* 0x17970 -- set the cursor shape */
-EXTERN VOID dskpop();			/* 0x246ee */
-EXTERN VOID setdrv();			/* 0x2494c */
-EXTERN WORD dskok();			/* 0x24aa6 */
-EXTERN WORD dskdrv();			/* 0x24b6c */
-EXTERN VOID beep();			/* 0x2cfac */
-
-EXTERN WORD fsitem;			/* 0x36bf2 */
-EXTERN BYTE selblk[];			/* 0x36bf8 */
+#include "tmouse.h"
 
 VOID fsdisk(item, drive)
 WORD item;

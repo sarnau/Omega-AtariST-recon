@@ -10,10 +10,9 @@
  * not one of them extends the product.
  */
 #include "portab.h"
+#include "gtclear.h"
+#include "omega.h"
 #include "user.h"
-
-EXTERN USRREC usrrec;			/* 0x357ce -- omega.c */
-EXTERN BYTE *clrtab[];			/* 0x357a2 */
 
 BYTE *gtclear()
 {

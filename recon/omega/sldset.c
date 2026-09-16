@@ -24,10 +24,10 @@
  * join rather than pushed separately in each arm.  -N is inert here.
  */
 #include "portab.h"
+#include "slddraw.h"
+#include "sldpos.h"
+#include "sldset.h"
 #include "slider.h"
-
-EXTERN WORD sldpos();			/* 0x27444 -- thumb pixel for a value */
-EXTERN VOID slddraw();			/* 0x27546 -- erase the thumb at one pixel, paint another */
 
 VOID sldset(sb, old)
 SLIDE *sb;

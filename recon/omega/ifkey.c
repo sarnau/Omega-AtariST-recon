@@ -1,10 +1,9 @@
 #include "portab.h"
+#include "commons.h"
 #include "ctype.h"
-
-EXTERN VOID simthen();			/* 0x19bcc */
-
-EXTERN BYTE *simpc;			/* 0x36efe */
-EXTERN BYTE simkey;			/* 0x392b8 */
+#include "ifkey.h"
+#include "operand.h"
+#include "simthen.h"
 
 VOID keypres()
 {

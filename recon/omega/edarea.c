@@ -65,41 +65,35 @@
  * -J -D -x is load-bearing: dropping any one of them breaks the build.
  */
 #include "portab.h"
-#include "dialog.h"
 
-EXTERN VOID EdSaveUndo();		/* 0x918e */
-EXTERN WORD dlgproc();			/* 0xc124 */
-EXTERN VOID butpanl();			/* 0xe704 */
-EXTERN VOID eddelc();			/* 0x1043a */
-EXTERN WORD edcol();			/* 0x109f4 */
-EXTERN WORD edselon();			/* 0x10a78 */
-EXTERN VOID edmove();			/* 0x10c5e */
-EXTERN BOOLEAN ednextl();		/* 0x10d1e */
-EXTERN BOOLEAN edbol();			/* 0x10daa */
-EXTERN VOID edsetmk();			/* 0x10f62 */
-EXTERN VOID edmark();			/* 0x10fc6 */
-EXTERN WORD edmkpos();			/* 0x1102c */
-EXTERN VOID EdDisplay();		/* 0x110d2 */
-EXTERN VOID EdScroll();			/* 0x1131a */
-EXTERN VOID edtocol();			/* 0x11566 */
-EXTERN VOID EdSetPoint();		/* 0x115de */
-EXTERN VOID edcursw();			/* 0x11706 */
-EXTERN VOID EdShowPnt();		/* 0x11784 */
-EXTERN VOID edwrap();			/* 0x11848 */
-EXTERN VOID eddelsl();			/* 0x11a7e */
+/*
+ * edtype() returns a BYTE, but the calls here were compiled against
+ * a WORD declaration; EDTYPE_WORD keeps edcursor.h from declaring it BYTE.
+ */
+#define EDTYPE_WORD
 EXTERN WORD edtype();			/* 0x1296e */
-EXTERN VOID idle_tick();		/* 0x15dd0 */
-EXTERN VOID butclr();			/* 0x1caa2 */
-EXTERN WORD buttop();			/* 0x1cab6 */
-EXTERN VOID butnext();			/* 0x1d7f2 */
-EXTERN LONG timrd();			/* 0x2b094 */
-EXTERN BYTE mouclik();			/* 0x2ba7e */
-EXTERN VOID unscale();			/* 0x2c002 */
-EXTERN VOID beep();			/* 0x2cfac */
 
-EXTERN BYTE edfilt;			/* 0x36be4 */
-EXTERN BYTE edcmd;			/* 0x38f8c */
-EXTERN BYTE edchg;			/* 0x390ba */
+#include "butinit.h"
+#include "butnext.h"
+#include "butpanl.h"
+#include "buttop.h"
+#include "commons.h"
+#include "dialog.h"
+#include "dlgproc.h"
+#include "dlgtone.h"
+#include "dupmode.h"
+#include "edarea.h"
+#include "edcmds.h"
+#include "edcursor.h"
+#include "eddisp.h"
+#include "edinsdel.h"
+#include "edmarks.h"
+#include "edsel.h"
+#include "edshow.h"
+#include "mouclik.h"
+#include "sndidle.h"
+#include "timrd.h"
+#include "unscale.h"
 
 /* message 5 delivers the key in y; 2 and 3 deliver the mouse in (y, x) */
 WORD edarea(item, action, y, x)

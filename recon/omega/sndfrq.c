@@ -21,8 +21,8 @@
  * -P; the other two shift the byte first and stay in d1.
  */
 #include "portab.h"
-
-EXTERN VOID snd_set_register();			/* 0x2ade4 */
+#include "kclick.h"
+#include "sndfrq.h"
 
 VOID sndfrq(chan, freq, vol)
 BYTE chan;				/* 0..2 tone, 3 noise */

@@ -44,12 +44,9 @@
  */
 #include "portab.h"
 #include "menu.h"
-
-EXTERN MNUSTAT mnustat;		/* 0x36f44 -- mnunew.c */
-
-EXTERN VOID mnuline();			/* 0x23474 -- draw one menu or panel line */
-
-EXTERN MBAR	mnubtab[];		/* 0x36f46 -- the live bar */
+#include "mnubdrw.h"
+#include "mnuline.h"
+#include "mnunew.h"
 
 VOID mnubdrw()
 {

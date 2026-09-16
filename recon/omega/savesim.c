@@ -14,16 +14,11 @@
  * moveaw into an address register appears 7 times in the whole image.
  */
 #include "portab.h"
+#include "commons.h"
+#include "fileact.h"
+#include "savesim.h"
 #include "string.h"
-
-EXTERN BOOLEAN fileact();			/* 0x2caec */
-EXTERN BOOLEAN wrtsim();			/* 0x2c9c8 */
-
-EXTERN BYTE numtank;			/* 0x38f90 */
-EXTERN BYTE tkteams[];			/* 0x3901b */
-EXTERN BYTE tkranks[];			/* 0x39037 */
-EXTERN BYTE numbatl;			/* 0x38f92 */
-EXTERN BYTE simname[];			/* 0x38eb2 */
+#include "wrtsim.h"
 
 BOOLEAN savesim()
 {

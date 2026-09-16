@@ -40,17 +40,13 @@
  * which has code of its own, goes before x).
  */
 #include "portab.h"
+#include "commons.h"
+#include "keyget.h"
+#include "scrwide.h"
 #include "stdlib.h"
 #include "tile.h"
-
-EXTERN BYTE *Tlocate();			/* 0x15e76 -- (grp, idx, &hdr) -> tile body, 0 if none */
-EXTERN VOID scalexy();			/* 0x2be24 */
-EXTERN WORD pixshft();			/* 0x2a054 */
-
-EXTERN WORD cliptop;			/* 0x39144 */
-EXTERN WORD cliplft;			/* 0x38f86 */
-EXTERN WORD clipbot;			/* 0x38f1e */
-EXTERN WORD cliprgt;			/* 0x392a8 */
+#include "tlib.h"
+#include "trect.h"
 
 VOID Trect(y, x, grp, idx, y1, x1, y2, x2)
 WORD y;

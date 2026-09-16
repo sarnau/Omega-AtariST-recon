@@ -27,14 +27,11 @@
  * Everything else in the baseline set is inert here.
  */
 #include "portab.h"
+#include "commons.h"
+#include "drwline.h"
+#include "fillrec.h"
+#include "keyget.h"
 #include "stdlib.h"
-
-EXTERN VOID fillrec();			/* 0x29626 -- fill a rectangle */
-
-EXTERN WORD cliptop;			/* 0x39144 */
-EXTERN WORD cliplft;			/* 0x38f86 */
-EXTERN WORD clipbot;			/* 0x38f1e */
-EXTERN WORD cliprgt;			/* 0x392a8 */
 
 VOID clprec(y1, x1, y2, x2, colour)
 register WORD y1;
@@ -124,10 +121,6 @@ WORD colour;
  *   -@relregm  the same for a register variable against a memory one; see
  *        the report.
  */
-
-
-EXTERN VOID scalexy();			/* 0x2be24 -- logical corner -> pixel corner */
-
 
 VOID drwline(y1, x1, y2, x2, color)
 WORD	y1;

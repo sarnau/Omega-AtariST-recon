@@ -50,15 +50,13 @@
  * shortening pass outright, does not: 424 bytes.)
  */
 #include "portab.h"
+#include "butcatwd.h"
+#include "butinit.h"
+#include "buttitle.h"
+#include "commons.h"
 #include "menu.h"
+#include "mnuqry.h"
 #include "string.h"
-
-EXTERN WORD mnuqry();			/* 0x227ae -- read one menu item back */
-EXTERN VOID ButCatWord();		/* 0x1cfc0 -- one token onto the line */
-
-EXTERN BYTE *synend;			/* 0x36f24 -- past the last token */
-EXTERN WORD syntype;			/* 0x3927e -- the selected item's code */
-EXTERN BYTE titlbuf[];			/* 0x39282 -- the title the editor draws */
 
 VOID ButTitle(cmd)
 BYTE *cmd;

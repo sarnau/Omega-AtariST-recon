@@ -21,12 +21,9 @@
  * -1: 1470 bytes at 0x5132, 0/0 mismatches) -- weak evidence only.
  */
 #include "portab.h"
-
-EXTERN VOID varlbls();			/* 0xb1d0 */
-
-EXTERN WORD simmode;			/* 0x3927a */
-EXTERN BYTE numlbl;			/* 0x392da */
-EXTERN WORD varpage;			/* 0x39f0c */
+#include "commons.h"
+#include "pgstep.h"
+#include "shwcode.h"
 
 BYTE pgstep(item)
 WORD item;

@@ -48,22 +48,19 @@
  * group_get_ptr()'s result.
  */
 #include "portab.h"
+#include "commons.h"
+#include "fileact.h"
+#include "grpmem.h"
 #include "osbind.h"
+#include "prntat.h"
+#include "scrrect.h"
+#include "scrsave.h"
+#include "setclip.h"
 #include "stdlib.h"
 #include "string.h"
 #include "tile.h"
-
-EXTERN BYTE *lalloc();			/* 0x0404c */
-EXTERN BYTE *group_get_ptr();		/* 0x0458e -- btxres.c's name */
-EXTERN VOID Error();			/* 0x15be4 */
-EXTERN VOID setclip();			/* 0x2c2ba */
-EXTERN VOID scrfull();			/* 0x2c38e */
-EXTERN VOID scrrect();			/* 0x2c3be */
-EXTERN VOID savrect();			/* 0x2c492 */
-EXTERN VOID resrect();			/* 0x2c4c2 */
-EXTERN VOID fileproc();			/* 0x2cc86 */
-
-EXTERN LONG toffset[][97];		/* 0x392dc */
+#include "tlib.h"
+#include "txtrule.h"
 
 /*
  * This file's own bss (c068 -G), in the image's order: 0x36cdc..0x36ee8.

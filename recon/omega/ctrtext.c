@@ -20,10 +20,10 @@
  * original spills the left half long across it -- see the note at the end.
  */
 #include "portab.h"
+#include "ctrtext.h"
+#include "prntat.h"
 #include "stdio.h"
 #include "string.h"
-
-EXTERN VOID prntat();			/* 0x15ba8 -- printf at a logical position */
 
 VOID ctrtext(y, x, w, colour, fmt)
 WORD y;

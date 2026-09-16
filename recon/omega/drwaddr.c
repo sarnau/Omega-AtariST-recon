@@ -21,8 +21,8 @@
  */
 
 #include "portab.h"
-
-EXTERN LONG drawadr;			/* 0x3af80 */
+#include "commons.h"
+#include "drwaddr.h"
 
 /*
  * drwaddr() -- 0x2a1b8, the word-aligned draw address.

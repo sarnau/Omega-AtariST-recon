@@ -58,7 +58,33 @@
  *              adds up in d1 and d0 where the stock rows spill twice
  */
 #include "portab.h"
+#include "commons.h"
+#include "dlgpoll.h"
+#include "drwfld.h"
+#include "fileact.h"
+#include "filesel.h"
+#include "fldclr.h"
+#include "fldok.h"
+#include "kbwait.h"
+#include "mapdraw.h"
+#include "mapset.h"
+#include "moudraw.h"
+#include "mouplot.h"
+#include "msgwait.h"
+#include "prnask.h"
+#include "prnclos.h"
+#include "prncovr.h"
+#include "prnopen.h"
+#include "prnt.h"
+#include "rdfld.h"
 #include "string.h"
+#include "tedctl.h"
+#include "tefile.h"
+#include "tepalet.h"
+#include "terscr.h"
+#include "terundo.h"
+#include "vwleft.h"
+#include "vwtop.h"
 
 /*
  * One cell of a 5x5 terrain block, given the block's first byte -- temode.c's
@@ -66,54 +92,6 @@
  */
 #define BLKCELL(base, r, c)	(*((LONG) (c) + ((LONG) (r) * 5 + (base))))
 #define BLOCK(n)		((LONG) (n) * 25 + blkbuf)
-
-EXTERN WORD tesave();			/* 0x01680 -- tedctl.c: offer to save map (0) or blocks (1) */
-EXTERN BOOLEAN teblkrd();		/* 0x016f2 -- tedctl.c: read the 1000 block bytes */
-EXTERN BOOLEAN tefldwr();		/* 0x01726 -- tedctl.c: write the 4096-byte map */
-EXTERN BOOLEAN teblkwr();		/* 0x0175a -- tedctl.c: write the 1000 block bytes */
-EXTERN VOID tepalet();			/* 0x02c32 -- PROVISIONAL (terscr.c) */
-EXTERN VOID teuprep();			/* 0x035a0 -- terundo.c: record the mode, snapshot the map */
-EXTERN VOID DLItem();			/* 0x0d890 */
-EXTERN BOOLEAN selopen();		/* 0x15428 -- the Open file selector */
-EXTERN VOID delfile();			/* 0x1544a -- pick a file of this type, Fdelete it */
-EXTERN BOOLEAN selsave();		/* 0x154ae */
-EXTERN VOID kbwait();			/* 0x15792 -- drain, wait for a stroke, drain */
-EXTERN VOID fldclr();			/* 0x2041a -- clear bit 7 of all 4096 cells */
-EXTERN WORD vwleft();			/* 0x20490 -- viewport's left column */
-EXTERN WORD vwtop();			/* 0x204b0 -- viewport's top row */
-EXTERN VOID drwfld();			/* 0x2059e */
-EXTERN BYTE fldok();			/* 0x21904 -- may this square take a tank? */
-EXTERN VOID mapset();			/* 0x21d16 -- set the view origin */
-EXTERN BYTE rdfld();			/* 0x21d3e */
-EXTERN VOID mapdraw();			/* 0x21dee */
-EXTERN VOID msgwait();			/* 0x23b68 */
-EXTERN BOOLEAN prnask();		/* 0x23ce4 */
-EXTERN VOID prnopen();			/* 0x23ea8 */
-EXTERN VOID prnclos();			/* 0x23edc */
-EXTERN VOID prnt();			/* 0x23fda */
-EXTERN VOID prncovr();			/* 0x24272 -- the report's cover page */
-EXTERN VOID mourest();			/* 0x2b16c */
-EXTERN VOID moudraw();			/* 0x2b886 */
-EXTERN BOOLEAN fileact();		/* 0x2caec */
-
-EXTERN BYTE teprchr[];			/* 0x30c1c -- COINED, terscr.c: print character per terrain code */
-EXTERN BYTE tetile;			/* 0x3649a -- temode.c */
-EXTERN WORD tebsel;			/* 0x364a0 -- terscr.c */
-EXTERN BYTE tebdirt;			/* 0x364a4 -- temode.c */
-EXTERN BYTE teshblk;			/* 0x364a6 -- terscr.c */
-EXTERN BYTE tefdirt;			/* 0x364a8 -- temode.c */
-EXTERN BYTE teuop;			/* 0x364aa -- terundo.c */
-EXTERN BYTE *blkbuf;			/* 0x364ac -- forty 25-byte terrain blocks */
-EXTERN BYTE teblkno;			/* 0x364b0 -- tedctl.c, the current block */
-EXTERN BYTE teplop;			/* 0x364b6 -- terundo.c */
-EXTERN WORD otebsel;			/* 0x364b8 -- terscr.c */
-EXTERN BYTE simname[];			/* 0x38eb2 */
-EXTERN WORD omapx;			/* 0x38f16 -- write-only shadow of mapx */
-EXTERN WORD nxtscr;			/* 0x390bc */
-EXTERN BYTE currow;			/* 0x390e2 -- viewport centre row */
-EXTERN BYTE curcol;			/* 0x39142 -- viewport centre column */
-EXTERN WORD omapy;			/* 0x39efc -- write-only shadow of mapy */
-EXTERN BYTE fldmap[][64];		/* 0x39f0e -- bit 7 tank, bits 0..6 terrain */
 
 VOID tefload()
 {

@@ -53,20 +53,15 @@
  * Flags: the baseline plus -W.
  */
 #include "portab.h"
-
-EXTERN VOID tnkcur();			/* 0x2031a */
-EXTERN WORD fldvis();			/* 0x20730 */
-EXTERN WORD dirstep();			/* 0x20e9e */
-EXTERN BYTE sndfx();			/* 0x20080 */
-EXTERN VOID drwtank();			/* 0x2178e */
-EXTERN VOID delay();			/* 0x2095a */
-EXTERN VOID INVSet();			/* 0x2ce54 */
-
-EXTERN WORD tnkrow;			/* 0x36f40 */
-EXTERN WORD tnkcol;			/* 0x36f36 */
-EXTERN WORD tnkhul;			/* 0x36f38 */
-EXTERN WORD tnkdir;			/* 0x36f42 */
-EXTERN BYTE curtank;			/* 0x390da */
+#include "commons.h"
+#include "delay.h"
+#include "dirstep.h"
+#include "drwtank.h"
+#include "fldvis.h"
+#include "invget.h"
+#include "sndfx.h"
+#include "tnkcur.h"
+#include "tnkrot.h"
 
 VOID tnkrot(tank, dir)
 WORD	tank;

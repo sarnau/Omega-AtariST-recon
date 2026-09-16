@@ -114,14 +114,10 @@
  * them.
  */
 #include "portab.h"
+#include "ifops.h"
+#include "operand.h"
+#include "simthen.h"
 #include "tnkrec.h"
-
-EXTERN WORD opval();			/* 0x18392 -- one p-code operand */
-EXTERN WORD oprel();			/* 0x18504 -- apply a relational operator */
-EXTERN VOID simthen();			/* 0x19bcc -- take the THEN branch or skip it */
-
-EXTERN struct tnkrec *curtnk;		/* 0x36eea -- the tank now running */
-EXTERN BYTE *simpc;			/* 0x36efe -- the tank's program counter */
 
 /*
  * IF <var> <rel> <value> + <value> THEN -- opcode 66.

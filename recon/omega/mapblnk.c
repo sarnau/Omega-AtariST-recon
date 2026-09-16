@@ -2,15 +2,12 @@
  * MAPBLNK.C - advance the tactical map's blink phase, at 0x22066.
  */
 #include "portab.h"
-
-EXTERN LONG timrd();			/* 0x2b094 */
-EXTERN WORD INVGet();			/* 0x2cdde */
-EXTERN VOID drwblip();			/* 0x21f94 */
-
-EXTERN LONG blinktm;			/* 0x36f3c */
-EXTERN BYTE blink;			/* 0x36f3a */
-EXTERN BYTE numtank;			/* 0x38f90 */
-EXTERN BYTE curtank;			/* 0x390da */
+#include "commons.h"
+#include "drwblip.h"
+#include "invget.h"
+#include "mapblnk.h"
+#include "timrd.h"
+#include "tnkcur.h"
 
 VOID mapblnk()
 {

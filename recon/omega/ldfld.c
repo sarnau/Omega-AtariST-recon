@@ -1,13 +1,10 @@
 #include "portab.h"
-
-EXTERN VOID fileproc();			/* 0x2cc86 */
-EXTERN BOOLEAN fileact();			/* 0x2caec */
-EXTERN BYTE rdfld();			/* 0x21d3e */
-EXTERN VOID fldclr();			/* 0x2041a */
-EXTERN VOID mapset();			/* 0x21d16 */
-
-EXTERN BYTE curcol;			/* 0x39142 */
-EXTERN BYTE currow;			/* 0x390e2 */
+#include "commons.h"
+#include "fileact.h"
+#include "fldclr.h"
+#include "ldfld.h"
+#include "mapset.h"
+#include "rdfld.h"
 
 BYTE ldfld(disk, filename)
 BYTE disk;

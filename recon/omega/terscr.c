@@ -30,55 +30,30 @@
  * FLAGS: c068 -s; c168 base plus -W -Q; as68 -j -k -q -r -m -g (-q needed).
  */
 #include "portab.h"
-
-EXTERN VOID teinit();			/* 0x0105c -- PROVISIONAL */
-EXTERN VOID ctlbump();			/* 0x010d0 -- tnkstep.c */
-EXTERN VOID teclik();			/* 0x012ac -- PROVISIONAL */
-EXTERN VOID temnuf();			/* 0x01534 -- PROVISIONAL */
-EXTERN VOID temnub();			/* 0x015c4 -- PROVISIONAL */
-EXTERN VOID tesavck();			/* 0x02162 -- PROVISIONAL */
-EXTERN VOID temenu();			/* 0x021ac -- PROVISIONAL */
-EXTERN VOID teblkin();			/* 0x023b6 -- PROVISIONAL */
-EXTERN VOID telabls();			/* 0x02816 -- PROVISIONAL */
-EXTERN VOID tecell();			/* 0x02862 -- PROVISIONAL */
-EXTERN VOID tepalet();			/* 0x02c32 -- PROVISIONAL */
-EXTERN VOID tereset();			/* 0x034d4 -- PROVISIONAL */
-EXTERN VOID dlgnew();			/* 0x0d1c2 */
-EXTERN VOID dlgadd();			/* 0x0d1ea */
-EXTERN WORD dlgrun();			/* 0x0d530 */
-EXTERN VOID dlgend();			/* 0x0d86a */
-EXTERN VOID abtwait();			/* 0x1575a */
-EXTERN VOID Tsetmap();			/* 0x15fe6 */
-EXTERN VOID TLoad();			/* 0x164e2 */
-EXTERN VOID Tfree();			/* 0x167f4 */
-EXTERN VOID Tdraw();			/* 0x17208 */
-EXTERN VOID tnkinfo();			/* 0x1d93a */
-EXTERN VOID optset();			/* 0x202f4 */
-EXTERN VOID drwfld();			/* 0x2059e */
-EXTERN VOID mapset();			/* 0x21d16 */
-EXTERN VOID dlgnul();			/* 0x22860 */
-EXTERN VOID mnubar();			/* 0x237a8 */
-EXTERN VOID pnltitl();			/* 0x2389e */
-EXTERN VOID tmlist();			/* 0x27e00 */
-EXTERN VOID setshow();			/* 0x29eca */
-
-EXTERN BYTE tmapa[];			/* 0x357f2 */
-EXTERN BYTE tmapb[];			/* 0x35802 */
-EXTERN BYTE simname[];			/* 0x38eb2 */
-EXTERN WORD omapx;			/* 0x38f16 */
-EXTERN WORD mapx;			/* 0x38f1a */
-EXTERN BYTE currow;			/* 0x390e2 */
-EXTERN BYTE curcol;			/* 0x39142 */
-EXTERN WORD prtkind;			/* 0x38f8e */
-EXTERN LONG mempool;			/* 0x390b2 */
-EXTERN WORD nxtscr;			/* 0x390bc */
-EXTERN WORD mapy;			/* 0x390d4 */
-EXTERN WORD omapy;			/* 0x39efc */
-EXTERN BYTE telmx[];			/* 0x30d82 -- teblock.c */
-EXTERN BYTE telmy[];			/* 0x30d88 -- teblock.c */
-EXTERN BYTE telmap[];			/* 0x30d8e -- teblock.c */
-EXTERN BYTE teltile[];			/* 0x30d94 -- teblock.c */
-EXTERN BYTE telblk[];			/* 0x30d9a -- teblock.c */
+#include "commons.h"
+#include "curpane.h"
+#include "dlglist.h"
+#include "dlgnul.h"
+#include "dlgpoll.h"
+#include "drwfld.h"
+#include "kbwait.h"
+#include "mapset.h"
+#include "mnubar.h"
+#include "omega.h"
+#include "optset.h"
+#include "pnltitl.h"
+#include "scrdiss.h"
+#include "tdraw.h"
+#include "teblock.h"
+#include "tedctl.h"
+#include "temode.h"
+#include "tepalet.h"
+#include "terscr.h"
+#include "terundo.h"
+#include "tlib.h"
+#include "tload.h"
+#include "tmlist.h"
+#include "tsave.h"
 
 /*
  * This file's own bss (c068 -G), in the image's order: 0x36492..0x36748.

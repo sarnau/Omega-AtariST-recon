@@ -8,10 +8,9 @@
  * Battlefield!" complaint right behind it) and both arms of 0x21d66.
  */
 #include "portab.h"
+#include "commons.h"
 #include "osbind.h"
-
-
-EXTERN BYTE fldmap[][64];			/* 0x39f0e */
+#include "rdfld.h"
 
 BOOLEAN rdfld(fh)
 WORD fh;

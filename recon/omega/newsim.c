@@ -1,12 +1,10 @@
 #include "portab.h"
-
-EXTERN VOID Tmouse();			/* 0x17970 */
-EXTERN VOID edsel();			/* 0x10ac2 */
-EXTERN BOOLEAN fileact();		/* 0x2caec */
-EXTERN BOOLEAN wrtdsn();		/* 0x2c822 */
-
-EXTERN BYTE simname[];			/* 0x38eb2 */
-EXTERN BYTE edchg;			/* 0x390ba -- the design is modified */
+#include "commons.h"
+#include "edsel.h"
+#include "fileact.h"
+#include "newsim.h"
+#include "tmouse.h"
+#include "wrtdsn.h"
 
 VOID newsim()
 {

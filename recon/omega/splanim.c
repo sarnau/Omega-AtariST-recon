@@ -8,19 +8,9 @@
  */
 
 #include "portab.h"
-
-EXTERN VOID Tdraw();			/* 0x17208 */
-
-EXTERN BYTE wavea[];			/* 0x34a20 -- sndload.c */
-EXTERN BYTE waveb[];			/* 0x34a2a */
-EXTERN BYTE wavec[];			/* 0x34a34 */
-EXTERN BYTE waved[];			/* 0x34a38 */
-EXTERN BYTE wavee[];			/* 0x34a40 */
-
-EXTERN WORD phasea;			/* 0x34a48 */
-EXTERN WORD phaseb;			/* 0x34a4a */
-EXTERN WORD phasec;			/* 0x34a4c */
-EXTERN WORD phased;			/* 0x34a4e */
+#include "sndload.h"
+#include "splanim.h"
+#include "tdraw.h"
 
 VOID
 splanim(step)

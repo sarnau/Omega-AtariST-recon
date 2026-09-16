@@ -50,8 +50,8 @@
  */
 #include "portab.h"
 #include "menu.h"
-
-EXTERN VOID Error();			/* 0x15be4 */
+#include "mnuset.h"
+#include "prntat.h"
 
 VOID mnuset(mn, item, tag, v)
 MENU *mn;

@@ -38,38 +38,31 @@
  * FLAGS: the base plus -W, the ext.w on (BYTE) -1, as in prnask.c.
  */
 #include "portab.h"
-
-EXTERN VOID getname();			/* 0x2ef2e -- base name of a path */
-EXTERN VOID scrcopy();			/* 0x29e16 -- shown page to the other */
-EXTERN VOID setshow();			/* 0x29eca -- pick the drawn page */
-EXTERN VOID Tdraw();			/* 0x17208 */
-EXTERN VOID pnltitl();			/* 0x2389e -- framed panel with a caption */
-EXTERN VOID dlgnew();			/* 0xd1c2 -- start a fresh item list */
-EXTERN VOID dlgadd();			/* 0xd1ea -- "To many dialog items" */
-EXTERN WORD dlgrun();			/* 0xd530 -- one pass of the dialog loop */
-EXTERN VOID scrflip();			/* 0x29d6c */
-EXTERN VOID tnkinfo();			/* 0x1d93a */
-
-EXTERN VOID setdrv();			/* 0x2494c */
-EXTERN VOID dskcurr();			/* 0x24928 */
-EXTERN VOID dirpath();			/* 0x24b40 */
-EXTERN VOID dskadd();			/* 0x24750 */
-EXTERN VOID dskpop();			/* 0x246ee */
-EXTERN VOID vidinit();			/* 0x28f96 */
-EXTERN VOID sndinit();			/* 0x15cd2 */
-EXTERN VOID mouinit();			/* 0x2b796 */
-EXTERN VOID timinit();			/* 0x2b078 */
-EXTERN VOID kbd_init();			/* 0x2bc7c */
-EXTERN VOID rndinit();			/* 0x15956 */
-EXTERN VOID txtcolr();			/* 0x15a40 */
-EXTERN VOID kbd_term();			/* 0x2bc84 */
-EXTERN VOID rndterm();			/* 0x1596a */
-EXTERN VOID timterm();			/* 0x2b08c */
-EXTERN VOID mouexit();			/* 0x2b7ac */
-EXTERN VOID sndterm();			/* 0x15d1a */
-EXTERN VOID scrquit();			/* 0x290ae */
-
-EXTERN BYTE selblk[];			/* 0x36bf8 -- the file selector's disk block */
+#include "curpane.h"
+#include "dirpath.h"
+#include "dlglist.h"
+#include "dskadd.h"
+#include "dskcurr.h"
+#include "dskpop.h"
+#include "fsinit.h"
+#include "kbd.h"
+#include "mouhide.h"
+#include "mouinit.h"
+#include "path.h"
+#include "pnltitl.h"
+#include "prntat.h"
+#include "rand.h"
+#include "savechg.h"
+#include "scrcopy.h"
+#include "scrdiss.h"
+#include "screxit.h"
+#include "scrflip.h"
+#include "setdrv.h"
+#include "sndidle.h"
+#include "tdraw.h"
+#include "timer.h"
+#include "txtprnt.h"
+#include "vidinit.h"
 
 WORD savechg(path)
 BYTE *path;

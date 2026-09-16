@@ -34,8 +34,8 @@
  * harmless, since only ' ' is counted.
  */
 #include "portab.h"
+#include "butskip.h"
 #include "string.h"
-
 
 WORD butskip(s)
 BYTE *s;

@@ -51,25 +51,19 @@
  * across that jmp's label or a case label stay word-sized).
  */
 #include "portab.h"
+#include "commons.h"
+#include "curpane.h"
+#include "dlgpoll.h"
+#include "dokey.h"
+#include "filesel.h"
+#include "keyget.h"
+#include "lstdraw.h"
+#include "mnusel.h"
 #include "roster.h"
+#include "savesim.h"
+#include "simset.h"
 #include "stdlib.h"
-
-EXTERN VOID DLItem();			/* 0xd890 -- send a message to a dialog item */
-EXTERN BOOLEAN selsave();		/* 0x154ae -- the Save file selector */
-EXTERN WORD curpane();			/* 0x1d92e -- the pane with the keyboard, always -1 */
-EXTERN WORD mnusel();			/* 0x2293a -- (menu << 8) + item, then clear */
-EXTERN VOID dokey();			/* 0x23832 -- the Omega menu */
-EXTERN VOID lstclik();			/* 0x26468 -- click handler of items 4..8 */
-EXTERN WORD tkscrol();			/* 0x26a00 -- scroll the pool, TRUE if it moved */
-EXTERN VOID scalexy();			/* 0x2be24 -- logical corner -> pixel corner */
-EXTERN BOOLEAN savesim();		/* 0x2c9f0 */
-
-EXTERN LIST lists[];			/* 0x348ea -- the three list panels */
-EXTERN BYTE panes[];			/* 0x34914 -- {2, 1, 0}: pane -> list */
-EXTERN BYTE simname[];			/* 0x38eb2 */
-EXTERN WORD nxtscr;			/* 0x390bc -- why the loop ended */
-EXTERN WORD curlist;			/* 0x390c6 -- the list shown */
-EXTERN WORD cursel;			/* 0x390c8 -- the highlighted line in it */
+#include "teamkey.h"
 
 WORD listkey(item, key)
 WORD item;

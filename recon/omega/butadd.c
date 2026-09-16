@@ -42,14 +42,11 @@
  * that label and stays short.  -Z makes the zero case compare like the rest.
  */
 #include "portab.h"
-
-EXTERN UWORD butword;			/* 0x36f22, the instruction being built */
-EXTERN WORD butmode;			/* 0x36f28, butword & 3, the operand tag */
-EXTERN BYTE butnum[];			/* 0x32ffa, the operand's digit text */
-EXTERN VOID butclr();			/* 0x1caa2, clear butword and butmode */
-EXTERN WORD butfld();			/* 0x1cad4, butword & 3 */
-EXTERN WORD butlevl();			/* 0x1ccda, how many fields are filled */
-EXTERN VOID ButDigit();			/* 0x1cdda, put one digit in a buffer */
+#include "butadd.h"
+#include "butdigit.h"
+#include "butinit.h"
+#include "butlevl.h"
+#include "buttop.h"
 
 static BYTE opdigs[] = "7016Z2543";	/* 0x33026 */
 

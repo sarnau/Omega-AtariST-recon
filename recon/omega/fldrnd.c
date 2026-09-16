@@ -36,14 +36,11 @@
  * and most likely a macro in a shared header.
  */
 #include "portab.h"
-
-EXTERN WORD rand();			/* 0x15972 */
-EXTERN BYTE fldok();			/* 0x21904 -- may this square take a tank? */
-EXTERN VOID INVSet();			/* 0x2ce54 -- the setter twin of INVGet */
-
-EXTERN BYTE fldmap[][64];		/* 0x39f0e -- 64 rows of 64 cells */
-EXTERN BYTE strty[];			/* 0x39033 */
-EXTERN BYTE strtx[];			/* 0x39035 */
+#include "commons.h"
+#include "fldok.h"
+#include "fldrnd.h"
+#include "invget.h"
+#include "rand.h"
 
 BYTE fldrnd(n)
 WORD n;

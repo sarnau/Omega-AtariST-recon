@@ -27,42 +27,18 @@
  * and the refined as68 -c.
  */
 #include "portab.h"
+#include "fillrec.h"
+#include "prntat.h"
+#include "scrback.h"
+#include "scrdiss.h"
+#include "scrlrec.h"
+#include "sndidle.h"
 #include "stdlib.h"
 #include "string.h"
-
-EXTERN VOID prntat();			/* 0x15ba8 -- printf at a position, in a colour */
-EXTERN VOID Error();			/* 0x15be4 */
-EXTERN VOID idle_tick();		/* 0x15dd0 */
-EXTERN VOID fillrec();			/* 0x29626 */
-EXTERN VOID scrlrec();			/* 0x29a5a */
-EXTERN VOID setshow();			/* 0x29eca -- pick the drawn page */
-EXTERN BYTE scrback();			/* 0x29f0c */
-EXTERN LONG timrd();			/* 0x2b094 */
-EXTERN VOID txtmore();			/* 0x03b60 */
-
-EXTERN BYTE txtfast;			/* 0x30ef4 -- txtpane.c */
-EXTERN LONG txttime;			/* 0x30ef6 -- txtpane.c */
-EXTERN WORD pntop;			/* 0x364cc */
-EXTERN WORD pncols;			/* 0x364ce */
-EXTERN WORD pnrows;			/* 0x364d0 */
-EXTERN WORD pncol;			/* 0x364d2 */
-EXTERN WORD pnrow;			/* 0x364d4 */
-EXTERN WORD pnlines;			/* 0x364da */
-EXTERN WORD pnleft;			/* 0x364dc */
-EXTERN WORD pnbg;			/* 0x364de */
-EXTERN WORD pnink;			/* 0x364e0 */
-
-EXTERN BYTE grpname[][14];		/* 0x364e4 */
-EXTERN BYTE *grpend;			/* 0x366a6 */
-EXTERN BYTE *grpaddr[];			/* 0x366aa */
-EXTERN BYTE grpslot[];			/* 0x36728 */
-EXTERN WORD grpnum;			/* 0x36746 */
-
-VOID txtpchk();
-VOID txtnl();
-LONG lmin();
-LONG lmax();
-BYTE *lalloc();
+#include "terscr.h"
+#include "timrd.h"
+#include "txtpane.h"
+#include "txtrule.h"
 
 VOID txtrule()
 {

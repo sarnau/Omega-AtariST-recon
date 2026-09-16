@@ -44,17 +44,17 @@
  *       so -W's promotion of a byte constant must not reach a condition.
  */
 #include "portab.h"
-
-EXTERN VOID setshow();			/* 0x29eca -- pick the drawn page */
-EXTERN WORD kbd_stat();			/* 0x2bc8c -- Bconstat(2), after a VBL poll */
-EXTERN WORD keyget();			/* 0x2bcb0 -- wait for a stroke and translate it */
-EXTERN WORD mnukey();			/* 0x23064 -- match a stroke to an item */
-EXTERN VOID mnuwid();			/* 0x22f64 -- lay the items out, width to +18 */
-EXTERN VOID mnudraw();			/* 0x22954 -- paint the menu */
-EXTERN WORD mouschk();			/* 0x2b962 -- take a pending click, else moupos */
-EXTERN WORD mnutrak();			/* 0x22d6a -- track the press, -1 while busy */
-EXTERN WORD mnuhit();			/* 0x22bda -- the item under a position */
-EXTERN VOID Tmouse();			/* 0x17970 -- set the cursor shape */
+#include "kbd.h"
+#include "keyget.h"
+#include "mnudraw.h"
+#include "mnuhit.h"
+#include "mnukey.h"
+#include "mnurun.h"
+#include "mnutrak.h"
+#include "mnuwid.h"
+#include "mouschk.h"
+#include "scrdiss.h"
+#include "tmouse.h"
 
 WORD mnurun(mp)
 BYTE *mp;

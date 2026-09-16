@@ -62,20 +62,12 @@
  * same array.
  */
 #include "portab.h"
+#include "commons.h"
+#include "endbatl.h"
+#include "invget.h"
+#include "operand.h"
 #include "stdlib.h"
 #include "string.h"
-
-EXTERN WORD INVGet();			/* 0x2cdde -- read a tank register */
-EXTERN VOID INVSet();			/* 0x2ce54 -- write a tank register */
-
-EXTERN WORD stalltm;			/* 0x392aa, passes since anything happened */
-EXTERN WORD tmlive[];			/* 0x392ac, live tanks per side */
-EXTERN WORD numlive;			/* 0x392b2, live tanks in all */
-EXTERN BYTE killist[];			/* 0x36eee, the dead in the order they died */
-EXTERN BYTE numtank;			/* 0x38f90, entries in the roster */
-EXTERN BYTE numbatl;			/* 0x38f92, battles fought so far */
-EXTERN BYTE tkteams[];			/* 0x3901b, team and place, a nibble each */
-EXTERN BYTE tkranks[][7];		/* 0x39037, times finished in each place */
 
 VOID endbatl()
 {

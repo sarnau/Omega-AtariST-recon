@@ -101,14 +101,10 @@
  * toolchain's build and recon/build, 0 differ.
  */
 #include "portab.h"
-
-EXTERN VOID butclr();			/* 0x1caa2 -- butword = butmode = 0 */
-EXTERN UWORD butfld();			/* 0x1cad4 -- butword & 3 */
-
-EXTERN UWORD butword;			/* 0x36f22, the instruction being built */
-EXTERN BYTE *synend;			/* 0x36f24, one past the token run */
-EXTERN WORD butmode;			/* 0x36f28, butword & 3, the live field */
-EXTERN BYTE *butdata;			/* 0x390aa, the BUTTONS.DAT image */
+#include "butinit.h"
+#include "butpick.h"
+#include "buttop.h"
+#include "commons.h"
 
 BYTE *butpick()
 {

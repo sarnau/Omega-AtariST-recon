@@ -14,6 +14,7 @@
  * The name is theirs, read out of those three files.
  */
 #include "portab.h"
+#include "curpane.h"
 
 WORD curpane()
 {

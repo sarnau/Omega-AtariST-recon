@@ -66,25 +66,21 @@
  *               corrections to say this, both inert without it.
  */
 #include "portab.h"
-#include "stdlib.h"
+#include "dohook.h"
+#include "fillrec.h"
 #include "menu.h"
-
-EXTERN MNUSTAT mnustat;		/* 0x36f44 -- mnunew.c */
-
-EXTERN VOID setshow();			/* 0x29eca -- pick the drawn page */
-EXTERN VOID scrcopy();			/* 0x29e16 -- shown page to the other */
-EXTERN VOID scrflip();			/* 0x29d6c */
-EXTERN VOID unscale();			/* 0x2c002 -- pixels to logical units */
-EXTERN WORD mnuwid();			/* 0x22f64 -- lay the items out, width back */
-EXTERN WORD scrhigh();			/* 0x2a01c -- screen height in pixels */
-EXTERN VOID fillrec();			/* 0x29626 -- clipped rectangle fill */
-EXTERN VOID mnudraw();			/* 0x22954 -- paint a dropped-down menu */
-EXTERN WORD mnutrak();			/* 0x22d6a -- track the press, -1 while busy */
-EXTERN VOID moupos();			/* 0x2bb2e -- where the pointer is now */
-EXTERN BYTE mouclik();			/* 0x2ba7e -- position, TRUE on a click */
-EXTERN VOID dohook();			/* 0x22d52 -- the menu system's poll hook */
-
-EXTERN MBAR mnubtab[];			/* 0x36f46 */
+#include "mnubtrk.h"
+#include "mnudraw.h"
+#include "mnunew.h"
+#include "mnutrak.h"
+#include "mnuwid.h"
+#include "mouclik.h"
+#include "scrcopy.h"
+#include "scrdiss.h"
+#include "scrflip.h"
+#include "scrsize.h"
+#include "stdlib.h"
+#include "unscale.h"
 
 WORD mnubtrk(y, x)
 WORD y;

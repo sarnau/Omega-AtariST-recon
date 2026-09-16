@@ -14,16 +14,15 @@
  * resolution.
  */
 #include "portab.h"
+#include "commons.h"
 #include "ctype.h"
+#include "kbd.h"
+#include "keyget.h"
 #include "osbind.h"
+#include "scrsize.h"
+#include "scrwide.h"
+#include "sndidle.h"
 #include "tosdefs.h"
-
-EXTERN VOID idle_tick();		/* 0x15dd0 */
-EXTERN WORD scrhigh();			/* 0x2a01c */
-EXTERN WORD scrwide();			/* 0x2a038 */
-EXTERN WORD kbd_stat();			/* 0x2bc8c */
-
-EXTERN BYTE iscolor;			/* 0x392a6 */
 
 WORD keyget()
 {

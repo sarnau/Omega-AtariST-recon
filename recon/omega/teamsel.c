@@ -14,39 +14,27 @@
  * is the same flag savesim.c needs for its fileact(..., (BYTE) -1).
  */
 #include "portab.h"
+#include "commons.h"
+#include "curpane.h"
+#include "dlglist.h"
+#include "dlgnul.h"
+#include "lstdraw.h"
 #include "menu.h"
+#include "mnubar.h"
+#include "mnuitem.h"
+#include "pnltitl.h"
 #include "roster.h"
-
-EXTERN VOID TLoad();			/* 0x164e2 */
-EXTERN VOID Tfree();			/* 0x167f4 */
-EXTERN VOID Tdraw();			/* 0x17208 */
-EXTERN VOID setshow();			/* 0x29eca -- pick the drawn page */
-EXTERN VOID scrflip();			/* 0x29d6c */
-EXTERN VOID pnltitl();			/* 0x2389e -- framed panel with a caption */
-EXTERN VOID mnubar();			/* 0x237a8 -- build the menu bar (varargs) */
-EXTERN VOID mnuitem();			/* 0x2271a -- "Invalid menu num (%d)" */
-EXTERN VOID dlgnew();			/* 0xd1c2 -- start a fresh item list */
-EXTERN VOID dlgadd();			/* 0xd1ea -- "To many dialog items" */
-EXTERN VOID dlgrun();			/* 0xd530 -- one pass of the dialog loop */
-EXTERN VOID lstdraw();			/* 0x26164 -- lstdraw.c: paint one list panel */
-EXTERN VOID selbar();			/* 0x26aba -- lstdraw.c */
-EXTERN VOID selupd();			/* 0x26c42 */
-EXTERN VOID simevnt();			/* 0x26fe6 -- sets nxtscr */
-EXTERN VOID tnkbutn();			/* 0x26afe -- the three buttons' handler */
-EXTERN WORD tkscrol();			/* 0x26a00 -- lstdraw.c */
-EXTERN VOID tmlist();			/* 0x27e00 */
-EXTERN VOID lstclik();			/* 0x26468 -- lstdraw.c: the five panes' click handler */
-EXTERN VOID listkey();			/* 0x26dd2 */
-EXTERN VOID tnkinfo();			/* 0x1d93a */
-EXTERN VOID dlgnul();			/* 0x22860 */
-
-EXTERN BYTE fldname;			/* 0x3902a -- "SMALL"/"HOUSTON"/"AUSTIN" */
-EXTERN WORD curlist;			/* 0x390c6 */
-EXTERN WORD cursel;			/* 0x390c8 */
-EXTERN WORD curteam;			/* 0x36fb4 */
-EXTERN WORD nxtscr;			/* 0x390bc -- why the loop ended */
-
-EXTERN LIST lists[];			/* 0x348ea */
+#include "scrdiss.h"
+#include "scrflip.h"
+#include "selupd.h"
+#include "simset.h"
+#include "tdraw.h"
+#include "teamkey.h"
+#include "teamsel.h"
+#include "tload.h"
+#include "tmlist.h"
+#include "tnkbutn.h"
+#include "tsave.h"
 
 WORD teamsel(n)
 WORD n;
@@ -65,7 +53,7 @@ WORD n;
 	setshow((BYTE) -1);
 	mnuitem(2, 2, MA_DISABLE);
 	mnuitem(2, 4, MA_DISABLE);
-	if (fldname == 0) {
+	if (fldname[0] == 0) {
 		mnuitem(2, 3, MA_DISABLE);
 		mnuitem(2, 5, MA_DISABLE);
 	}

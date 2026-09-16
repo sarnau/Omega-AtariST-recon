@@ -43,14 +43,11 @@
  * both.  -K is inert here.
  */
 #include "portab.h"
+#include "commons.h"
 #include "ctype.h"
+#include "simid.h"
 #include "stdio.h"
 #include "string.h"
-
-
-EXTERN BYTE numtank;			/* 0x38f90, entries in the roster */
-EXTERN BYTE numbatl;			/* 0x38f92, battles fought so far */
-EXTERN BYTE tanknam[][9];		/* 0x38f94, the roster */
 
 VOID simid(s)
 BYTE *s;

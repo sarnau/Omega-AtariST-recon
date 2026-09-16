@@ -16,14 +16,10 @@
  * sites in this function are the cmpi form.
  */
 #include "portab.h"
+#include "commons.h"
+#include "edinsdel.h"
 #include "osbind.h"
-
-EXTERN BOOLEAN wrtsrc();			/* 0x100a8 */
-
-EXTERN BYTE cybname[];			/* 0x38f66 */
-EXTERN BYTE cybpart[];			/* 0x38f6f */
-EXTERN BYTE cybspcl[];			/* 0x38f74 */
-EXTERN BYTE cybpass[];			/* 0x38f7d */
+#include "wrtdsn.h"
 
 BOOLEAN wrtdsn(fh)
 WORD fh;

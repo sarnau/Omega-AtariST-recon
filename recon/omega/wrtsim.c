@@ -7,10 +7,9 @@
  * count and the check are separate expressions in the source.
  */
 #include "portab.h"
+#include "commons.h"
 #include "osbind.h"
-
-
-EXTERN BYTE simcpu[];			/* 0x38f90 */
+#include "wrtsim.h"
 
 BOOLEAN wrtsim(fh)
 WORD fh;

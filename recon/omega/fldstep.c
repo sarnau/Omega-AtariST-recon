@@ -31,11 +31,8 @@
  * sndfx's literal, so no module linked after it can own them.
  */
 #include "portab.h"
-
-EXTERN WORD stplo[];			/* 0x338a0 -- lowest square, sndfx.c */
-EXTERN WORD stphi[];			/* 0x338a6 -- highest square, sndfx.c */
-EXTERN WORD stpdcol[];			/* 0x338ac -- column step, sndfx.c */
-EXTERN WORD stpdrow[];			/* 0x338bc -- row step, sndfx.c */
+#include "fldstep.h"
+#include "sndfx.h"
 
 BYTE fldstep(row, col, dir, nrow, ncol, lim)
 WORD row;

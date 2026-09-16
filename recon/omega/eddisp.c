@@ -84,26 +84,16 @@
  * right up to 0x32414.
  */
 #include "portab.h"
+#include "dupmode.h"
+#include "edcursor.h"
+#include "eddisp.h"
+#include "eddrwln.h"
 #include "editor.h"
-
-EXTERN WORD edcol();			/* 0x109f4 -- the point's display column */
-EXTERN WORD edtopln();			/* 0x10a62 -- the window's top line */
-EXTERN VOID edgoto();			/* 0x10b9c */
-EXTERN BOOLEAN ednextl();		/* 0x10d1e */
-EXTERN VOID edsetmk();			/* 0x10f62 -- save the point in marker n */
-EXTERN VOID edmark();			/* 0x10fc6 -- restore the point from marker n */
-EXTERN VOID eddrwln();			/* 0x12080 -- draw one window row */
-EXTERN WORD edscrln();			/* 0x124f6 */
-EXTERN VOID edhilit();			/* 0x12674 */
-EXTERN VOID edchide();			/* 0x1285a */
-EXTERN VOID edctick();			/* 0x12894 */
-EXTERN VOID Error();			/* 0x15be4 */
-EXTERN VOID scrlrec();			/* 0x29a5a */
-
-EXTERN WORD edline;			/* 0x36ba0 -- the point's line number */
-EXTERN BYTE *edcur;			/* 0x36ba2 -- the point */
-EXTERN struct edwin *edwin;		/* 0x36baa -- the current text window */
-EXTERN BYTE *edend;			/* 0x36bae -- end of the current text */
+#include "edmarks.h"
+#include "edsel.h"
+#include "edwin.h"
+#include "prntat.h"
+#include "scrlrec.h"
 
 VOID EdDisplay(all)
 BYTE all;

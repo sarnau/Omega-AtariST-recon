@@ -26,18 +26,13 @@
  * operand first, and the original loads the constant into d0 first.
  */
 #include "portab.h"
-
-EXTERN VOID prntat();			/* 0x15ba8 -- printf at a logical position */
-EXTERN VOID ctrtext();			/* 0x23a5e -- the same, centred in a width */
-EXTERN VOID fillrec();			/* 0x29626 */
-EXTERN VOID hilite();			/* 0x23a28 -- invert one list line */
-
-EXTERN BYTE tanknam[][9];		/* 0x38f94 -- the roster; [0] is the primary */
-EXTERN BYTE othname[][9];		/* 0x38f9d -- the other tanks' names */
-EXTERN BYTE fldname;			/* 0x3902a -- the battlefield's name */
-EXTERN WORD othtop;			/* 0x36fb8 -- first name shown in field 10 */
-EXTERN WORD curlist;			/* 0x390c6 */
-EXTERN WORD cursel;			/* 0x390c8 */
+#include "commons.h"
+#include "ctrtext.h"
+#include "fillrec.h"
+#include "hilite.h"
+#include "prntat.h"
+#include "simdraw.h"
+#include "simset.h"
 
 VOID simdraw(n)
 WORD n;
@@ -67,11 +62,11 @@ WORD n;
 		}
 		break;
 	case 11:
-		if (fldname == 0L)
+		if (fldname[0] == 0L)
 			ctrtext(8090, 8008, 60, 16, "<None>");
 		else {
 			fillrec(8090, 8008, 8094, 8068, 1);
-			prntat(8090, 8016, 16, &fldname);
+			prntat(8090, 8016, 16, fldname);
 		}
 		break;
 	}

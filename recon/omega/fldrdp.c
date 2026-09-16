@@ -46,9 +46,9 @@
  * byte match against the image, with nothing left masked.
  */
 #include "portab.h"
-
-EXTERN VOID fldrc();			/* 0x204d0 -- viewport pixel -> square */
-EXTERN VOID fldrdw();			/* 0x207d2 -- repaint one square as it stands */
+#include "fldrc.h"
+#include "fldrdp.h"
+#include "fldrdw.h"
 
 VOID fldrdp(y, x)
 WORD	y;

@@ -28,54 +28,41 @@
  * labels named in the .dc table).
  */
 #include "portab.h"
+#include "authscr.h"
+#include "batmenu.h"
+#include "btlscr.h"
+#include "chasscr.h"
+#include "commons.h"
+#include "dlglist.h"
+#include "dlgtone.h"
+#include "dsgscr.h"
+#include "dupscr.h"
+#include "editscr.h"
+#include "fileact.h"
+#include "fsinit.h"
+#include "ldfont.h"
+#include "login.h"
+#include "mainscr.h"
+#include "moudraw.h"
+#include "omega.h"
+#include "opening.h"
 #include "osbind.h"
+#include "posset.h"
+#include "prntat.h"
+#include "promo.h"
+#include "savechg.h"
+#include "simset.h"
+#include "sndfree.h"
+#include "sndidle.h"
+#include "sndload.h"
 #include "stdlib.h"
+#include "teamsel.h"
+#include "terscr.h"
+#include "tlib.h"
+#include "tload.h"
+#include "tmouse.h"
+#include "tsave.h"
 #include "user.h"
-
-EXTERN VOID sysinit();			/* 0x156ba */
-EXTERN VOID ldfont();			/* 0x29120 */
-EXTERN VOID Error();			/* 0x15be4 */
-EXTERN VOID grpinit();			/* 0x15e06 */
-EXTERN VOID dlginit();			/* 0x0d168 */
-EXTERN VOID opening();			/* 0x28da8 */
-EXTERN VOID Tsetmap();			/* 0x15fe6 */
-EXTERN VOID TLoad();			/* 0x164e2 */
-EXTERN VOID TPallette();			/* 0x17a80 */
-EXTERN VOID sndload();			/* 0x283aa */
-EXTERN VOID fileproc();			/* 0x2cc86 */
-EXTERN BOOLEAN fileio_read_disk_config();	/* 0x2cf84 */
-EXTERN VOID Tmouse();			/* 0x17970 */
-EXTERN VOID edbinit();			/* 0x0fd58 */
-EXTERN VOID fsinit();			/* 0x144a2 */
-EXTERN VOID moudraw();			/* 0x2b886 */
-EXTERN WORD login();			/* 0x14396 */
-EXTERN WORD mainscr();			/* 0x1ddba */
-EXTERN WORD evlscr();			/* 0x0514a */
-EXTERN WORD simset();			/* 0x24baa */
-EXTERN WORD teamsel();			/* 0x25e32 */
-EXTERN WORD dsgscr();			/* 0x08c82 */
-EXTERN WORD chasscr();			/* 0x0a08a */
-EXTERN WORD editscr();			/* 0x0fb94 */
-EXTERN WORD terscr();			/* 0x00ba6 */
-EXTERN WORD simscr();			/* 0x05162 */
-EXTERN WORD posset();			/* 0x17b0c */
-EXTERN WORD btlscr();			/* 0x08000 */
-EXTERN WORD dupscr();			/* 0x0e21c */
-EXTERN WORD authscr();			/* 0x005fe */
-EXTERN WORD vrfyscr();			/* 0x0061a */
-EXTERN WORD tstscr();			/* 0x05132 */
-EXTERN WORD promo();			/* 0x1f682 */
-EXTERN VOID edbdone();			/* 0x0feee */
-EXTERN VOID fsterm();			/* 0x144e6 */
-EXTERN VOID Tfree();			/* 0x167f4 */
-EXTERN VOID sndfree();			/* 0x20024 */
-EXTERN VOID dlgterm();			/* 0x0d186 */
-EXTERN VOID grpterm();			/* 0x15e20 */
-EXTERN VOID systerm();			/* 0x15706 */
-
-EXTERN LONG mempool;			/* 0x390b2 */
-EXTERN BYTE alwmap[];			/* 0x357e2 -- defined below */
-EXTERN BYTE tmapa[];			/* 0x357f2 -- defined below */
 
 WORD main(argc, argv)
 WORD argc;

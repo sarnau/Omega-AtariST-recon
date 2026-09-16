@@ -11,9 +11,8 @@
  * lstdraw() to size the panel.
  */
 #include "portab.h"
-
-EXTERN BYTE numtank;			/* 0x38f90, entries in tkteams */
-EXTERN BYTE tkteams[];			/* 0x3901b, the team owning each tank */
+#include "cntteam.h"
+#include "commons.h"
 
 WORD cntteam(t)
 WORD t;

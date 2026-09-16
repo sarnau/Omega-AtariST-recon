@@ -1,14 +1,10 @@
 #include "portab.h"
+#include "commons.h"
+#include "keyget.h"
+#include "scrrect.h"
+#include "scrsize.h"
+#include "scrwide.h"
 #include "stdlib.h"
-
-EXTERN WORD scrhigh();			/* 0x2a01c */
-EXTERN WORD scrwide();			/* 0x2a038 */
-EXTERN VOID scalexy();			/* 0x2be24 */
-
-EXTERN WORD cliptop;			/* 0x39144 */
-EXTERN WORD cliplft;			/* 0x38f86 */
-EXTERN WORD clipbot;			/* 0x38f1e */
-EXTERN WORD cliprgt;			/* 0x392a8 */
 
 VOID scrfull()
 {

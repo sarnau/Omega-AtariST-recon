@@ -1,14 +1,11 @@
 #include "portab.h"
+#include "commons.h"
+#include "moudraw.h"
+#include "mouhide.h"
+#include "mourimg.h"
 #include "osbind.h"
-
-EXTERN VOID mouhide();			/* 0x2b7e4 */
-EXTERN VOID mousave();			/* 0x2b8dc */
-EXTERN VOID mourimg();			/* 0x2b932 */
-EXTERN VOID moudraw();			/* 0x2b886 */
-
-EXTERN BYTE scrshow;			/* 0x36fbc */
-EXTERN LONG scrdraw;			/* 0x39270 */
-EXTERN LONG scralt;			/* 0x3afd4 */
+#include "scrflip.h"
+#include "scrinit.h"
 
 VOID scrswap()
 {

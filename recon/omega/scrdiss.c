@@ -20,14 +20,12 @@
  * would otherwise photograph the cursor into both pages.
  */
 #include "portab.h"
-
-EXTERN VOID mourest();			/* 0x2b16c */
-EXTERN VOID moudraw();			/* 0x2b886 */
-EXTERN VOID dissolv();			/* 0x2ab74 */
-
-EXTERN LONG scrdraw;			/* 0x39270 -- the page being drawn into */
-EXTERN LONG scralt;			/* 0x3afd4 -- the other page */
-EXTERN BYTE scrshow;			/* 0x36fbc -- scrdraw is the shown page */
+#include "commons.h"
+#include "gfxasm.h"
+#include "moudraw.h"
+#include "mouplot.h"
+#include "scrdiss.h"
+#include "scrinit.h"
 
 VOID scrdiss()
 {

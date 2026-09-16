@@ -36,26 +36,19 @@
  * -@globz -@idxstore -@scrcnst; as68 -j -k -q -r -m -g (all six inert).
  */
 #include "portab.h"
-
-EXTERN VOID preserr();			/* 0x00722 -- ptokinp.c's */
-EXTERN BYTE pcontin();			/* 0x00876 -- COINED */
-EXTERN BYTE *ptokstr();			/* 0x06a68 -- ptokstr.c */
-EXTERN BYTE *ptoktxt();			/* 0x06ba4 -- ptokstr.c */
-EXTERN VOID ptokfn();			/* 0x0799c -- pstep.c */
-EXTERN BOOLEAN rdsrc();			/* 0xff9e */
-EXTERN WORD EdInsChr();			/* 0x101a4 -- insert one character */
-EXTERN WORD edbufno();			/* 0x10a98 */
-EXTERN VOID edsel();			/* 0x10ac2 */
-EXTERN VOID edmark();			/* 0x10fc6 */
-EXTERN BOOLEAN fileact();		/* 0x2caec */
-EXTERN WORD numlab();			/* 0x2d0a4 -- cyberr.c */
-EXTERN VOID getdir();			/* 0x2eee0 */
-EXTERN VOID addext();			/* 0x2fb44 */
-
-EXTERN BYTE simname[];			/* 0x38eb2 */
-EXTERN BYTE *pcend;			/* 0x390ae */
-EXTERN WORD varofs[];			/* 0x3914a */
-EXTERN BYTE *pcbase;			/* 0x3afec */
+#include "commons.h"
+#include "cyberr.h"
+#include "edinsdel.h"
+#include "editscr.h"
+#include "edmarks.h"
+#include "edsel.h"
+#include "fileact.h"
+#include "fileio.h"
+#include "path.h"
+#include "plabfix.h"
+#include "prserr.h"
+#include "pstep.h"
+#include "ptokstr.h"
 
 VOID pinclud(tok)
 WORD *tok;

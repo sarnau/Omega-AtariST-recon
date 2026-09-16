@@ -43,8 +43,8 @@
  * Flags: the baseline, unchanged.
  */
 #include "portab.h"
-
-EXTERN BYTE fldmap[][64];		/* 0x39f0e -- bit 7 tank, bits 0..6 terrain */
+#include "commons.h"
+#include "fldclr.h"
 
 VOID fldclr()
 {

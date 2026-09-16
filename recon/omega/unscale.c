@@ -1,8 +1,7 @@
 #include "portab.h"
-
-EXTERN VOID scalexy();			/* 0x2be24 */
-
-EXTERN BYTE iscolor;			/* 0x392a6 */
+#include "commons.h"
+#include "keyget.h"
+#include "unscale.h"
 
 VOID unscale(y, x, y2, x2, ry, rx)
 WORD y;

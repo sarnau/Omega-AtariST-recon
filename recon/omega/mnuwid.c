@@ -35,11 +35,11 @@
  */
 #include "portab.h"
 #include "ctype.h"
+#include "menu.h"
+#include "mnuwid.h"
 #include "stdio.h"
 #include "stdlib.h"
 #include "string.h"
-#include "menu.h"
-
 
 WORD mnuwid(md)
 MENU *md;

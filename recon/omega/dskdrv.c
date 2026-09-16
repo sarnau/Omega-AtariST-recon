@@ -19,6 +19,7 @@
  */
 #include "portab.h"
 #include "disk.h"
+#include "dskdrv.h"
 
 WORD dskdrv(dk)
 DSK *dk;

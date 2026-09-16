@@ -53,8 +53,24 @@
  * two, before each compare chain).
  */
 #include "portab.h"
+#include "commons.h"
+#include "dlgpoll.h"
+#include "dokey.h"
+#include "drwbeg.h"
+#include "drwfld.h"
+#include "fldclr.h"
 #include "menu.h"
+#include "mnuitem.h"
+#include "mnusel.h"
 #include "string.h"
+#include "tdraw.h"
+#include "teblock.h"
+#include "tedctl.h"
+#include "tefile.h"
+#include "temode.h"
+#include "tepalet.h"
+#include "terscr.h"
+#include "terundo.h"
 
 /*
  * One cell of a 5x5 terrain block, given the block's first byte.  The
@@ -63,56 +79,6 @@
  * with a real block number and row).
  */
 #define BLKCELL(base, r, c)	(*((LONG) (c) + ((LONG) (r) * 5 + (base))))
-
-EXTERN VOID tepen();			/* 0x00fc0 -- PROVISIONAL, set teplop and option 16 */
-EXTERN VOID tesetmd();			/* 0x0100e -- PROVISIONAL, set temode */
-EXTERN VOID temnuf();			/* 0x01534 -- PROVISIONAL (terscr.c) */
-EXTERN VOID temnub();			/* 0x015c4 -- PROVISIONAL (terscr.c) */
-EXTERN VOID teplmnu();			/* 0x0163a -- PROVISIONAL, menu 4 items 6/7 */
-EXTERN WORD tesave();			/* 0x01680 -- PROVISIONAL, offer to save map (0) or blocks (1) */
-EXTERN VOID tefload();			/* 0x0178e -- tefile.c */
-EXTERN BYTE tefsave();			/* 0x01826 -- tefile.c */
-EXTERN VOID tefdel();			/* 0x01918 -- tefile.c */
-EXTERN VOID tefprt();			/* 0x01938 -- tefile.c */
-EXTERN VOID tesatvw();			/* 0x019f6 -- tefile.c */
-EXTERN VOID tefillm();			/* 0x01a30 -- tefile.c */
-EXTERN VOID tefills();			/* 0x01b16 -- tefile.c */
-EXTERN VOID teclrm();			/* 0x01bf6 -- tefile.c */
-EXTERN VOID tebload();			/* 0x01c24 -- tefile.c */
-EXTERN VOID tebsave();			/* 0x01ca0 -- tefile.c */
-EXTERN VOID tebdel();			/* 0x01cf0 -- tefile.c */
-EXTERN VOID tebclr();			/* 0x01d10 -- tefile.c */
-EXTERN VOID tecpclr();			/* 0x01dba -- tefile.c */
-EXTERN VOID telabls();			/* 0x02816 -- PROVISIONAL (terscr.c) */
-EXTERN VOID tecell();			/* 0x02862 -- PROVISIONAL (terscr.c) */
-EXTERN VOID tepalet();			/* 0x02c32 -- PROVISIONAL (terscr.c) */
-EXTERN VOID tereset();			/* 0x034d4 -- PROVISIONAL (terscr.c) */
-EXTERN VOID teuprep();			/* 0x035a0 -- terundo.c: record the mode, snapshot the map */
-EXTERN BYTE teundo();			/* 0x0360c -- terundo.c: Edit > Undo/Redo */
-EXTERN VOID DLItem();			/* 0x0d890 */
-EXTERN VOID Tdraw();			/* 0x17208 */
-EXTERN VOID fldclr();			/* 0x2041a -- clear bit 7 of all 4096 cells */
-EXTERN VOID drwbeg();			/* 0x20470 */
-EXTERN VOID drwfld();			/* 0x2059e */
-EXTERN VOID mnuitem();			/* 0x2271a */
-EXTERN WORD mnusel();			/* 0x2293a */
-EXTERN VOID dokey();			/* 0x23832 */
-
-EXTERN BYTE teptile;			/* 0x30c7e -- terscr.c, COINED */
-EXTERN BYTE tetile;			/* 0x3649a -- COINED */
-EXTERN BYTE temode;			/* 0x3649e -- terscr.c: 0 map, 1 blocks */
-EXTERN WORD tebsel;			/* 0x364a0 -- terscr.c */
-EXTERN WORD tefsel;			/* 0x364a2 -- terscr.c */
-EXTERN BYTE tebdirt;			/* 0x364a4 -- COINED */
-EXTERN BYTE teshblk;			/* 0x364a6 -- terscr.c */
-EXTERN BYTE tefdirt;			/* 0x364a8 -- COINED */
-EXTERN BYTE teuop;			/* 0x364aa -- terundo.c */
-EXTERN BYTE *blkbuf;			/* 0x364ac -- forty 25-byte terrain blocks */
-EXTERN BYTE teplop;			/* 0x364b6 -- terundo.c */
-EXTERN WORD nxtscr;			/* 0x390bc */
-EXTERN BYTE currow;			/* 0x390e2 -- viewport centre row */
-EXTERN BYTE curcol;			/* 0x39142 -- viewport centre column */
-EXTERN BYTE fldmap[][64];		/* 0x39f0e -- bit 7 tank, bits 0..6 terrain */
 
 VOID temodst(n, valp)
 WORD	n;

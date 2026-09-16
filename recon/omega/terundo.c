@@ -57,33 +57,15 @@
  *   -D  word-sized breaks across the table's labels
  */
 #include "portab.h"
+#include "commons.h"
+#include "dlgpoll.h"
+#include "drwfld.h"
 #include "menu.h"
-
-EXTERN VOID undocpy();			/* 0x03704 -- txtpane.c, undo copy of fldmap/blkbuf */
-EXTERN VOID DLItem();			/* 0x0d890 */
-EXTERN VOID drwfld();			/* 0x2059e */
-EXTERN VOID mnuitem();			/* 0x2271a */
-EXTERN VOID tepalet();			/* 0x02c32 -- terscr.c's PROVISIONAL name */
-
-EXTERN WORD mapx;			/* 0x38f1a -- viewport column, 0-based */
-EXTERN WORD mapy;			/* 0x390d4 -- viewport row, 0-based */
-EXTERN WORD omapx;			/* 0x38f16 -- write-only shadow of mapx */
-EXTERN WORD omapy;			/* 0x39efc -- write-only shadow of mapy */
-EXTERN BYTE currow;			/* 0x390e2 -- viewport centre row */
-EXTERN BYTE curcol;			/* 0x39142 -- viewport centre column */
-
-EXTERN BYTE teuplop;			/* 0x3649c -- COINED, teplop when recorded */
-EXTERN BYTE temode;			/* 0x3649e -- terscr.c's: 0 map, 1 blocks */
-EXTERN BYTE teshblk;			/* 0x364a6 -- terscr.c's: display blocks */
-EXTERN BYTE teuop;			/* 0x364aa -- COINED, last undoable op, +20 undone */
-EXTERN BYTE teumode;			/* 0x364b2 -- COINED, temode when recorded */
-EXTERN BYTE teredo;			/* 0x364b4 -- COINED, redo toggle */
-EXTERN BYTE teplop;			/* 0x364b6 -- COINED */
-EXTERN BYTE teulast;			/* 0x364c2 -- COINED, op teumark recorded */
-EXTERN WORD teuy;			/* 0x364c4 -- COINED, saved mapy */
-EXTERN WORD teux;			/* 0x364c6 -- COINED, saved mapx */
-EXTERN BYTE teucol;			/* 0x364c8 -- COINED, saved curcol */
-EXTERN BYTE teurow;			/* 0x364ca -- COINED, saved currow */
+#include "mnuitem.h"
+#include "tepalet.h"
+#include "terscr.h"
+#include "terundo.h"
+#include "txtpane.h"
 
 VOID teundmn()
 {

@@ -10,12 +10,11 @@
  * Flags: the newer-cluster set, as fsrepl.c.
  */
 #include "portab.h"
+#include "drvavail.h"
 #include "osbind.h"
-
+#include "snddo.h"
 
 #define NFLOPS	(*(WORD *)0x4a6)	/* how many floppies TOS found */
-
-EXTERN WORD nflops;			/* 0x38e68 -- defined in snddo.c's bss */
 
 VOID get_nflops()
 {

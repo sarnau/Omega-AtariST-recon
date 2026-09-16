@@ -16,10 +16,9 @@
  * was needed for.
  */
 #include "portab.h"
+#include "pcmdsrc.h"
 #include "string.h"
-
-
-EXTERN BYTE *cmdtab[];			/* 0x35a3c */
+#include "txtres.h"
 
 WORD bsrchcm(str)
 BYTE *str;

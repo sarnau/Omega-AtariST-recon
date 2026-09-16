@@ -24,30 +24,16 @@
  * Flags: -@idxstore -@bopidxl -@idxnest -@asgltoi -@idxthru -M (-U neutral).
  */
 #include "portab.h"
+#include "fileact.h"
+#include "grpkill.h"
+#include "grpmem.h"
 #include "osbind.h"
+#include "path.h"
+#include "prntat.h"
 #include "string.h"
+#include "terscr.h"
 
 #define NGROUPS	30
-
-EXTERN VOID getfilename();			/* 0x2efa6 -- path.c */
-EXTERN VOID Error();			/* 0x15be4 */
-EXTERN VOID fileproc();			/* 0x2cc86 */
-EXTERN BOOLEAN grppurg();		/* 0x0499e */
-EXTERN VOID grpdel();			/* 0x047d2 */
-
-EXTERN BYTE grpname[][14];		/* 0x364e4 */
-EXTERN BYTE grplru[];			/* 0x36688 */
-EXTERN BYTE *grpend;			/* 0x366a6 */
-EXTERN BYTE *grpaddr[];			/* 0x366aa */
-EXTERN BYTE grpslot[];			/* 0x36728 */
-EXTERN WORD grpnum;			/* 0x36746 */
-
-BOOLEAN grpresrv();
-BOOLEAN group_add_to_group_memory();
-BOOLEAN grpskip();
-VOID group_decr_slot_count();
-VOID grpdrop();
-BOOLEAN grpappf();
 
 VOID grpclear()
 {

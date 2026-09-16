@@ -35,24 +35,21 @@
  * been resolved straight to the end of the switch instead.
  */
 #include "portab.h"
+#include "catclik.h"
+#include "commons.h"
+#include "dlgpoll.h"
+#include "fixmenu.h"
+#include "fldbutn.h"
+#include "hilite.h"
+#include "mouclik.h"
+#include "numtnk.h"
+#include "setcat.h"
+#include "simclik.h"
+#include "simscrl.h"
+#include "simset.h"
 #include "stdlib.h"
-
-EXTERN VOID unscale();			/* 0x2c002 */
-EXTERN VOID DLItem();			/* 0x0d890 */
-EXTERN VOID hilite();			/* 0x23a28 */
-EXTERN VOID setcat();			/* 0x2596e */
-EXTERN VOID edcurs();			/* 0x14f4e */
-EXTERN VOID fldbutn();			/* 0x25676 -- fldbutn.c */
-EXTERN VOID simscrl();			/* 0x2524e */
-EXTERN WORD numtnk();			/* 0x252e6 */
-EXTERN VOID catclik();			/* 0x1493e */
-EXTERN VOID fixmenu();			/* 0x25d52 */
-EXTERN BYTE mouclik();			/* 0x2ba7e */
-
-EXTERN WORD curlist;			/* 0x390c6 */
-EXTERN WORD cursel;			/* 0x390c8 */
-EXTERN WORD othtop;			/* 0x36fb8 */
-EXTERN BYTE othname[][9];			/* 0x38f9d */
+#include "tnkpane.h"
+#include "unscale.h"
 
 VOID simclik(code, y, x)
 WORD code;

@@ -25,9 +25,9 @@
  * No string literals, no data.  Flags: the group baseline unchanged.
  */
 #include "portab.h"
-
-EXTERN LONG timrd();			/* 0x2b094 -- the 75 Hz tick count */
-EXTERN VOID idle_tick();		/* 0x15dd0 -- run the idle timer once */
+#include "delay.h"
+#include "sndidle.h"
+#include "timrd.h"
 
 VOID delay(n)
 LONG	n;

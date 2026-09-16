@@ -25,16 +25,12 @@
  * branch being short either way.
  */
 #include "portab.h"
+#include "commons.h"
+#include "deltank.h"
+#include "dlgpoll.h"
+#include "simclik.h"
 #include "string.h"
-
-EXTERN VOID DLItem();			/* 0x0d890 -- send a message to a dialog item */
-EXTERN VOID simclik();			/* 0x25320, make a dialog item current */
-EXTERN WORD tkslmax();			/* 0x24b84, scroll positions for the list */
-
-EXTERN BYTE tanknam[][9];		/* 0x38f94, the roster, [0] the primary */
-EXTERN BYTE othname[][9];		/* 0x38f9d, the same rows from [1] on */
-EXTERN BYTE numtank;			/* 0x38f90, entries in the roster */
-EXTERN WORD cursel;			/* 0x390c8, the highlighted line */
+#include "tkslmax.h"
 
 VOID deltank(n)
 WORD n;

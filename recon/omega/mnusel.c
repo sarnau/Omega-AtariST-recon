@@ -35,11 +35,11 @@
  * table at 0x36f46 (0x36f46 + 12 * 8 = 0x36fa6), whose own count and
  * flag bytes are at 0x36f44/0x36f45.  Adjacent commons like that come
  * from one module, and that module is mnunew/mnuadd's (0x2229e), not
- * this one -- so the declaration here is EXTERN.
+ * this one -- so the declarations come from mnunew.h.
  */
 #include "portab.h"
-
-EXTERN WORD mnupend;			/* 0x36fa6 -- (menu << 8) + item, 0 if none */
+#include "mnunew.h"
+#include "mnusel.h"
 
 WORD mnusel()
 {

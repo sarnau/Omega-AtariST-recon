@@ -42,11 +42,10 @@
  */
 #include "portab.h"
 #include "disk.h"
+#include "dksplit.h"
+#include "dskpop.h"
+#include "path.h"
 #include "string.h"
-
-EXTERN VOID getfilename();			/* 0x2efa6 */
-EXTERN VOID getdir();			/* 0x2eee0 */
-EXTERN VOID dskpop();			/* 0x246ee */
 
 VOID dksplit(dk)
 DSK *dk;

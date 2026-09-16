@@ -1,9 +1,7 @@
 #include "portab.h"
-
-EXTERN WORD *drwaddr();			/* 0x2a1b8 */
-
-EXTERN UWORD nplanes;			/* 0x3922c */
-EXTERN UWORD linewds;			/* 0x390ce */
+#include "bltread.h"
+#include "commons.h"
+#include "drwaddr.h"
 
 VOID bltread(dp, high, wide)
 UWORD *dp;

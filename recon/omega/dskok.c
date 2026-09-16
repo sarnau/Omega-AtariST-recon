@@ -27,12 +27,12 @@
 #include "portab.h"
 #include "ctype.h"
 #include "disk.h"
+#include "drvavail.h"
+#include "dskok.h"
+#include "fsrepl.h"
+#include "fsvalid.h"
 #include "string.h"
 #include "tosdefs.h"
-
-EXTERN VOID fs_replace_filename();			/* 0x2e5c4 */
-EXTERN WORD drive_is_available();			/* 0x2e660 */
-EXTERN WORD fs_validate_filename();			/* 0x2e6c2 */
 
 WORD dskok(dk)
 DSK *dk;

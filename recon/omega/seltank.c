@@ -21,15 +21,12 @@
  * weak evidence only.
  */
 #include "portab.h"
-
-EXTERN WORD INVGet();			/* 0x2cdde -- read a tank's register */
-EXTERN VOID mapset();			/* 0x21d16 */
-EXTERN WORD dspmode();			/* 0x202ca -- which battle view is up */
-EXTERN VOID drwdisp();			/* 0x2167c */
-
-EXTERN BYTE curtank;			/* 0x390da -- the tank the display follows */
-EXTERN BYTE currow;			/* 0x390e2 -- viewport centre row */
-EXTERN BYTE curcol;			/* 0x39142 -- viewport centre column */
+#include "commons.h"
+#include "drwdisp.h"
+#include "dspmode.h"
+#include "invget.h"
+#include "mapset.h"
+#include "seltank.h"
 
 VOID seltank(tank, redraw)
 WORD tank;

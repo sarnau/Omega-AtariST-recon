@@ -105,25 +105,17 @@
  * other flag in the line is inert here.
  */
 #include "portab.h"
+#include "commons.h"
+#include "operand.h"
+#include "prntat.h"
+#include "scnlock.h"
+#include "shwcode.h"
+#include "simexec.h"
+#include "simkill.h"
+#include "tnkdist.h"
+#include "tnkmove.h"
 #include "tnkrec.h"
-
-EXTERN VOID Error();			/* 0x15be4 -- report and carry on */
-EXTERN VOID shwcode();			/* 0xaf0e -- show the p-code line at a pc */
-EXTERN VOID usefuel();			/* 0x185b4 -- burn one unit of fuel */
-EXTERN VOID simkill();			/* 0x1b80e -- the end-of-pass death sweep */
-EXTERN BYTE scnlock();			/* 0x1b8e8 -- follow a held scanner lock */
-EXTERN BYTE tnkmove();			/* 0x1bb32 -- one step of a tank's move */
-EXTERN VOID tnkdist();			/* 0x1bfee -- recompute the scan distances */
-
-EXTERN VOID (*optab[])();		/* 0x32d2a -- the 108 opcode handlers */
-EXTERN struct tnkrec *tnkptr[];		/* 0x39230 -- each tank's block */
-EXTERN struct tnkrec *curtnk;		/* 0x36eea -- the tank now running */
-EXTERN BYTE *simpc;			/* 0x36efe -- its program counter */
-EXTERN WORD simcur;			/* 0x36f02 -- its number */
-EXTERN WORD stalltm;			/* 0x392aa -- passes since the battle began */
-EXTERN BYTE simflip;			/* 0x392b9 -- odd pass, only the quick run */
-EXTERN BYTE numtank;			/* 0x38f90 -- entries in the roster */
-EXTERN BYTE curtank;			/* 0x390da -- the tank the display follows */
+#include "usefuel.h"
 
 VOID simstop()
 {

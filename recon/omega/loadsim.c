@@ -14,15 +14,11 @@
  * number kept, which is what the rest of the screen reads.
  */
 #include "portab.h"
+#include "commons.h"
+#include "fileact.h"
+#include "loadsim.h"
+#include "rdsim.h"
 #include "string.h"
-
-EXTERN BOOLEAN fileact();			/* 0x2caec */
-EXTERN BOOLEAN rdsim();			/* 0x24f8c */
-
-EXTERN BYTE numtank;			/* 0x38f90, entries in tkteams -- simcpu[0] */
-EXTERN BYTE tkteams[];			/* 0x3901b, the team owning each tank */
-EXTERN BYTE simcpu[];			/* 0x38f90, the 272-byte simulation image */
-EXTERN BYTE simname[];			/* 0x38eb2, the name the selector filled in */
 
 VOID loadsim()
 {

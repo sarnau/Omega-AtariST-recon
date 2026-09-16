@@ -35,11 +35,10 @@
  * the object byte-identical at all 970 bytes.  See the report.
  */
 #include "portab.h"
-
-EXTERN BYTE *drwbyte();			/* 0x2a1cc */
-
-EXTERN UWORD nplanes;			/* 0x3922c */
-EXTERN UWORD linewds;			/* 0x390ce */
+#include "commons.h"
+#include "drwaddr.h"
+#include "rleplot.h"
+#include "skip.h"
 
 VOID rleplot(skip, rows, left, wide, mp, sp)
 WORD skip;

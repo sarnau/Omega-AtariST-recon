@@ -35,22 +35,17 @@
  * -@eqopnr; as68 -j -k -q -r -m -g -D; optimize -r -x -a.
  */
 #include "portab.h"
+#include "commons.h"
 #include "dialog.h"
-
-EXTERN WORD keymatch();			/* 0xbeec */
-EXTERN WORD dlgbtn();			/* 0xc48a */
-EXTERN WORD dlgradg();			/* 0xc8f6 */
-EXTERN WORD dlgradio();			/* 0xca56 */
-EXTERN WORD dlgchk();			/* 0xcc6e */
-EXTERN WORD dlgarea();			/* 0xcdf4 */
-EXTERN WORD txtitem();			/* 0xd046 */
-EXTERN WORD kbditem();			/* 0xd0f2 */
-EXTERN VOID prntat();			/* 0x15ba8 */
-EXTERN VOID Tdraw();			/* 0x17208 */
-EXTERN BYTE msclick();			/* 0x1c98e */
-EXTERN VOID scalrel();			/* 0x2c0ba */
-
-EXTERN struct dlgitem *dlgbase;		/* 0x390d6 */
+#include "dlgbtn.h"
+#include "dlglist.h"
+#include "dlgproc.h"
+#include "dlgradio.h"
+#include "msinput.h"
+#include "prntat.h"
+#include "scalrel.h"
+#include "tdraw.h"
+#include "varproc.h"
 
 WORD (*dlgtype[])() = {
 	dlgbtn, dlgradg, dlgradio, dlgchk, dlgarea, txtitem, kbditem

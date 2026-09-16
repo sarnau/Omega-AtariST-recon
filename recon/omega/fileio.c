@@ -9,9 +9,9 @@
  * the linker kept because they share the module.
  */
 #include "portab.h"
+#include "fileio.h"
 #include "osbind.h"
 #include "string.h"
-
 
 /*
  * Which separator this TOS answers with, 0x36386.  fsdrive.c and fsvalid.c
@@ -20,8 +20,6 @@
  * and directly in front of this file's string pool.
  */
 BYTE fs_sep = '\\';
-
-VOID appendsep();
 
 WORD fopensearch(filename, mode, type, resolved)
 BYTE *filename;

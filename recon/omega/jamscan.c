@@ -62,15 +62,12 @@
  * being no forward branch left to shorten and no switch.
  */
 #include "portab.h"
+#include "commons.h"
+#include "invget.h"
+#include "jamscan.h"
+#include "operand.h"
 #include "tnkrec.h"
-
-EXTERN VOID usefuel();			/* 0x185b4 -- three off the tank's clock */
-EXTERN WORD INVGet();			/* 0x2cdde -- read a tank's register */
-EXTERN VOID INVSet();			/* 0x2ce54 -- write a tank's register */
-
-EXTERN struct tnkrec *curtnk;		/* 0x36eea -- the tank now running */
-EXTERN WORD simcur;			/* 0x36f02 -- its number */
-EXTERN BYTE numtank;			/* 0x38f90 -- entries in the roster */
+#include "usefuel.h"
 
 VOID jamscan()
 {

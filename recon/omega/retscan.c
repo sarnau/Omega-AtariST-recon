@@ -34,32 +34,27 @@
  * the same three.
  */
 #include "portab.h"
+#include "ctrtext.h"
+#include "dlglist.h"
+#include "dlgpoll.h"
+#include "dlgtone.h"
+#include "drawbox.h"
+#include "dupmode.h"
+#include "edinsdel.h"
+#include "editscr.h"
+#include "edmarks.h"
+#include "edsel.h"
+#include "edshow.h"
+#include "fillrec.h"
+#include "iddisk.h"
+#include "imprint.h"
+#include "logdlg.h"
+#include "omega.h"
+#include "prntat.h"
+#include "retscan.h"
+#include "scanner.h"
 #include "string.h"
 #include "user.h"
-
-EXTERN VOID fillrec();			/* 0x29626 */
-EXTERN VOID prntat();			/* 0x15ba8 */
-EXTERN VOID ctrtext();			/* 0x23a5e */
-EXTERN VOID drawbox();			/* 0x23e18 */
-EXTERN VOID dlgmsg();			/* 0x12ee6 */
-EXTERN WORD dlgrun();			/* 0xd530 */
-EXTERN VOID DLItem();			/* 0xd890 */
-EXTERN VOID winset();			/* 0xfef6 */
-EXTERN VOID delrgn();			/* 0x104fe */
-EXTERN VOID edcopy();			/* 0x10852 */
-EXTERN VOID edsel();			/* 0x10ac2 */
-EXTERN VOID edmark();			/* 0x10fc6 */
-EXTERN VOID edfmt();			/* 0x11aba */
-EXTERN VOID btnbar();			/* 0x12fec */
-EXTERN BOOLEAN iddisk();		/* 0x1329e */
-EXTERN VOID imprint();			/* 0x13592 */
-EXTERN VOID scanner();			/* 0x13bda */
-EXTERN VOID idclear();			/* 0x13c86 */
-EXTERN WORD pwmask();			/* 0x12e78 */
-EXTERN VOID dtone();			/* 0x2cff2 */
-
-EXTERN USRREC usrrec;			/* 0x357ce -- omega.c */
-EXTERN WORD dlgres;			/* 0x36bec */
 
 BOOLEAN retscan(mode)
 WORD	mode;

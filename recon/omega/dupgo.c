@@ -21,43 +21,34 @@
  * FLAGS: baseline plus c068 -c -Z, c168 -W -Q, as68 without -k.
  */
 #include "portab.h"
-#include "string.h"
-#include "user.h"
 
-EXTERN VOID DLItem();			/* 0xd890 */
-EXTERN BOOLEAN rdcopy();		/* 0xd9f6 */
-EXTERN BOOLEAN wrcopy();		/* 0xda22 */
-EXTERN VOID dupmsg();			/* 0xdb5c */
-EXTERN VOID dupmode();			/* 0xdbd0 */
-EXTERN VOID dupwait();			/* 0xddc0 */
+/*
+ * edchar() returns a BYTE, but the calls here were compiled against
+ * a WORD declaration; EDCHAR_WORD keeps edinsdel.h from declaring it BYTE.
+ */
+#define EDCHAR_WORD
 EXTERN WORD edchar();			/* 0x10842 */
-EXTERN BOOLEAN ednextl();		/* 0x10d1e */
-EXTERN VOID edsetmk();			/* 0x10f62 */
-EXTERN VOID edmark();			/* 0x10fc6 */
-EXTERN WORD edmkpos();			/* 0x1102c */
-EXTERN VOID fsgetnm();			/* 0x14e8a */
-EXTERN WORD fsstep();			/* 0x14f66 */
-EXTERN VOID fldpath();			/* 0x1566a */
-EXTERN VOID kbwait();			/* 0x15792 */
-EXTERN WORD curpane();			/* 0x1d92e */
-EXTERN BOOLEAN fileact();		/* 0x2caec */
-EXTERN VOID beep();			/* 0x2cfac */
-EXTERN VOID error_illegal_cybertank();	/* 0x2d05c */
-EXTERN VOID fs_replace_filename();	/* 0x2e5c4 */
-EXTERN VOID getdir();			/* 0x2eee0 */
-EXTERN VOID getname();			/* 0x2ef2e */
-EXTERN VOID addext();			/* 0x2fb44 */
 
-EXTERN BYTE *dupexts[];			/* 0x320e6 */
-EXTERN USRREC usrrec;			/* 0x357ce -- omega.c */
-EXTERN WORD dupdest;			/* 0x36a8c */
-EXTERN BYTE duppath[];			/* 0x36a8e */
-EXTERN LONG dupnams;			/* 0x36ade */
-EXTERN WORD dupnsel;			/* 0x36ae4 */
-EXTERN BYTE dupmark;			/* 0x36ae6 */
-EXTERN WORD dupcat;			/* 0x36ae8 */
-EXTERN LONG mempool;			/* 0x390b2 */
-EXTERN BYTE hdmode;			/* 0x390d0 */
+#include "commons.h"
+#include "curpane.h"
+#include "cyberr.h"
+#include "dlgpoll.h"
+#include "dlgtone.h"
+#include "dupgo.h"
+#include "dupmode.h"
+#include "edinsdel.h"
+#include "edmarks.h"
+#include "fileact.h"
+#include "fileio.h"
+#include "fsrepl.h"
+#include "fsstep.h"
+#include "kbwait.h"
+#include "omega.h"
+#include "path.h"
+#include "savechg.h"
+#include "string.h"
+#include "tnkpane.h"
+#include "user.h"
 
 VOID dupgo()
 {

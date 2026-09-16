@@ -28,60 +28,42 @@
  * set) -Q -W -P -1; optimize -r -x -a; as68 -j -k -q -r -m -g -c.
  */
 #include "portab.h"
+#include "authscr.h"
+#include "btxres.h"
+#include "chksave.h"
+#include "commons.h"
+#include "credits.h"
+#include "curpane.h"
 #include "design.h"
+#include "dlglist.h"
+#include "dlgnul.h"
+#include "dlgpoll.h"
+#include "dokey.h"
+#include "dsgscr.h"
+#include "fileact.h"
+#include "fileio.h"
+#include "kbwait.h"
+#include "mainscr.h"
 #include "menu.h"
+#include "mnubar.h"
+#include "mnuitem.h"
+#include "mnuitms.h"
+#include "mnusel.h"
+#include "omega.h"
+#include "parsinit.h"
+#include "path.h"
+#include "pnltitl.h"
+#include "prserr.h"
+#include "scrdiss.h"
+#include "scrflip.h"
 #include "string.h"
+#include "tdraw.h"
+#include "tload.h"
+#include "tmlist.h"
+#include "tsave.h"
+#include "txtpane.h"
 #include "user.h"
-
-EXTERN WORD mnusel();			/* 0x2293a */
-EXTERN VOID dokey();			/* 0x23832 */
-EXTERN BOOLEAN chksave();		/* 0x2c910 */
-EXTERN VOID TLoad();			/* 0x164e2 */
-EXTERN VOID Tfree();			/* 0x167f4 */
-EXTERN VOID Tdraw();			/* 0x17208 */
-EXTERN VOID btx_load();			/* 0x2dc6c */
-EXTERN VOID btx_release();		/* 0x2dcd0 */
-EXTERN VOID fileproc();			/* 0x2cc86 */
-EXTERN BOOLEAN fileact();		/* 0x2caec */
-EXTERN VOID parsinit();			/* 0x2d79a */
-EXTERN VOID setshow();			/* 0x29eca */
-EXTERN VOID scrflip();			/* 0x29d6c */
-EXTERN VOID mnubar();			/* 0x237a8 */
-EXTERN VOID mnuitms();			/* 0x22778 */
-EXTERN VOID mnuitem();			/* 0x2271a */
-EXTERN VOID getname();			/* 0x2ef2e */
-EXTERN VOID pnltitl();			/* 0x2389e */
-EXTERN VOID dlgnew();			/* 0xd1c2 */
-EXTERN VOID dlgadd();			/* 0xd1ea */
-EXTERN VOID dlgdraw();			/* 0xd4b4 */
-EXTERN WORD dlgrun();			/* 0xd530 */
-EXTERN VOID dlgend();			/* 0xd86a */
-EXTERN VOID DLItem();			/* 0xd890 */
-EXTERN VOID txtopen();			/* 0x3750 */
-EXTERN VOID txtclos();			/* 0x37b4 */
-EXTERN VOID txtprt();			/* 0x3a9c */
-EXTERN VOID txtmsg();			/* 0x3b02 */
-EXTERN VOID txtnopg();			/* 0x3c48 */
-EXTERN VOID kbwait();			/* 0x15792 */
-EXTERN VOID addext();			/* 0x2fb44 */
-EXTERN VOID tnkinfo();			/* 0x1d93a */
-EXTERN VOID dlgnul();			/* 0x22860 */
-EXTERN VOID tmlist();			/* 0x27e00 */
-EXTERN BYTE parsprg();			/* 0x00884 -- PROVISIONAL */
-EXTERN BYTE rdsyntx();			/* 0x009f6 -- PROVISIONAL */
-EXTERN BYTE wrttnk();			/* 0x00a76 -- PROVISIONAL */
-EXTERN BYTE wrtsym();			/* 0x2d88a -- PROVISIONAL */
-
-EXTERN PART parts[];			/* 0x31340 */
-EXTERN PART spitem;			/* 0x314bc */
-EXTERN USRREC usrrec;			/* 0x357ce -- omega.c */
-EXTERN BYTE simname[];			/* 0x38eb2 */
-EXTERN BYTE cybpart[];			/* 0x38f6f */
-EXTERN BYTE cybspcl[];			/* 0x38f74 */
-EXTERN WORD prtkind;			/* 0x38f8e */
-EXTERN BYTE *pcend;			/* 0x390ae */
-EXTERN WORD nxtscr;			/* 0x390bc */
-EXTERN BYTE *pcbase;			/* 0x3afec */
+#include "wrtsym.h"
 
 /*
  * This file's own bss (c068 -G), in the image's order: 0x36488..0x36492.
@@ -90,8 +72,6 @@ BYTE prsok;			/* 0x36488 */
 BYTE pcontfl;			/* 0x3648a */
 BYTE prswarn;			/* 0x3648c */
 BYTE *prsline;			/* 0x3648e */
-
-BYTE crdchk();
 
 VOID authmnu()
 {

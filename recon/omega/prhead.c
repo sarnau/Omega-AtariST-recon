@@ -42,10 +42,10 @@
  * Flags: the region's base set, unchanged -- no named flag and no -W.
  */
 #include "portab.h"
-
-EXTERN VOID prnt();			/* 0x23fda -- printf one line to the printer */
-EXTERN VOID skip();			/* 0x24252 -- n + 1 blank lines */
-EXTERN VOID ctrline();			/* 0x241c2 -- printf one centred line */
+#include "ctrline.h"
+#include "prhead.h"
+#include "prnt.h"
+#include "skip.h"
 
 VOID prhead(title)
 BYTE *title;

@@ -33,21 +33,17 @@
  * && widened and compared) and -@bopvhk (8048 - strlen(s) * 2).
  */
 #include "portab.h"
+#include "commons.h"
 #include "design.h"
+#include "dlgpoll.h"
+#include "dsgscr.h"
+#include "dsnpage.h"
+#include "dsnpick.h"
+#include "fillrec.h"
+#include "omega.h"
+#include "prntat.h"
 #include "string.h"
 #include "user.h"
-
-EXTERN PART parts[];			/* 0x31340 */
-EXTERN WORD dsnlast;			/* 0x31530 */
-EXTERN USRREC usrrec;			/* 0x357ce -- omega.c */
-EXTERN WORD crdleft;			/* 0x3677e */
-EXTERN BYTE cybpart[];			/* 0x38f6f */
-EXTERN BYTE cybspcl[];			/* 0x38f74 */
-EXTERN VOID costshw();			/* 0xad62 */
-EXTERN VOID DLItem();			/* 0xd890 */
-EXTERN VOID dlgeach();			/* 0xd906 */
-EXTERN VOID prntat();			/* 0x15ba8 */
-EXTERN VOID fillrec();			/* 0x29626 */
 
 VOID
 dsnpage(page)

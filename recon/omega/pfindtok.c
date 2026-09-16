@@ -28,6 +28,8 @@
  *   -@relext  cmpi.w #1,d0 at 0x2d4ba, the re-promoted char (drop: 1 word).
  */
 #include "portab.h"
+#include "cyberr.h"
+#include "pfindtok.h"
 
 #define TK_ILLEGAL	0
 #define TK_ALPHA	1
@@ -35,8 +37,6 @@
 #define TK_COMPARE	3
 #define TK_SIGN		4
 #define TK_OTHER	5
-
-EXTERN BYTE gParserTokenTable[];	/* 0x3736c */
 
 WORD pfindtok(str, startp, len)
 BYTE *str;

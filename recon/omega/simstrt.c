@@ -92,49 +92,33 @@
  * add.l #1024,d0 would become move.w #1024,d3 / ext.l d3 / add.l d3,d0.
  */
 #include "portab.h"
+#include "clrtnks.h"
+#include "commons.h"
+#include "dlgtone.h"
+#include "fileact.h"
+#include "fileio.h"
+#include "fldset.h"
+#include "fsrepl.h"
+#include "kbwait.h"
+#include "ldfld.h"
+#include "ldtnk.h"
+#include "mainscr.h"
+#include "mnubar.h"
+#include "msgwait.h"
+#include "optinit.h"
+#include "optset.h"
 #include "osbind.h"
+#include "path.h"
+#include "rdnsyn.h"
+#include "rdsym.h"
+#include "scrdiss.h"
+#include "scrflip.h"
+#include "simid.h"
+#include "simstrt.h"
 #include "string.h"
+#include "tdraw.h"
 #include "tosdefs.h"
-
-EXTERN VOID setshow();			/* 0x29eca -- pick the drawn page */
-EXTERN VOID Tdraw();			/* 0x17208 */
-EXTERN VOID mnubar();			/* 0x237a8 -- build the menu bar (varargs) */
-EXTERN VOID scrflip();			/* 0x29d6c */
-EXTERN VOID txtopen();			/* 0x3750 -- open the scrolling text pane */
-EXTERN VOID txtprt();			/* 0x3a9c -- its printf, through "%r" */
-EXTERN VOID txtnopg();			/* 0x3c48 -- reset its page-break counter */
-EXTERN VOID simid();			/* 0x1e5b0 -- the OSI-nn-....-nnnn title */
-EXTERN VOID getdir();			/* 0x2eee0 -- the directory part of a path */
-EXTERN VOID fs_replace_filename();	/* 0x2e5c4 */
-EXTERN VOID addext();			/* 0x2fb44 */
-EXTERN VOID optinit();			/* 0x2026a -- reset the display options */
-EXTERN BYTE ldfld();			/* 0x21d66 -- load the battlefield */
-EXTERN VOID optset();			/* 0x202f4 -- set or clear option bits */
-EXTERN VOID fldset();			/* 0x208b6 -- set one square's terrain */
-EXTERN VOID fileproc();			/* 0x2cc86 -- the file walker */
-EXTERN BOOLEAN rdnsyn();		/* 0x2c996 -- NEW_SYN.DAT reader */
-EXTERN BOOLEAN fileact();		/* 0x2caec */
-EXTERN BOOLEAN rdsym();			/* 0x1e158 -- .SYM reader */
-EXTERN BOOLEAN ldtnk();			/* 0x1e1fc -- .TNK reader */
-EXTERN VOID beep();			/* 0x2cfac */
-EXTERN VOID kbwait();			/* 0x15792 -- drain, wait for a stroke, drain */
-EXTERN VOID msgwait();			/* 0x23b68 -- msgbox plus kbwait */
-EXTERN VOID clrtnks();			/* 0x2029e -- take every tank off the map */
-
-EXTERN BYTE fldname[];			/* 0x3902a -- the battlefield's name */
-EXTERN BYTE simname[];			/* 0x38eb2, the loaded design's file name */
-EXTERN BYTE tanknam[][9];		/* 0x38f94, the roster */
-EXTERN BYTE numtank;			/* 0x38f90, entries in the roster */
-EXTERN BYTE strty[];			/* 0x39033 -- the two teams' start rows */
-EXTERN BYTE strtx[];			/* 0x39035 -- and their start columns */
-EXTERN WORD prtkind;			/* 0x38f8e, which report is being printed */
-EXTERN WORD tnkfnd;			/* 0x36f2a, tanks located so far */
-EXTERN LONG mempool;			/* 0x390b2, the big work buffer */
-EXTERN struct tnkrec *tnkptr[];		/* 0x39230, where the next tank's code goes */
-EXTERN BYTE *nsyndat;			/* 0x39146, the NEW_SYN.DAT image */
-EXTERN BYTE *symtab;			/* 0x390a4, the tested tank's symbol table */
-EXTERN BYTE numlbl;			/* 0x392da, labels in it */
-EXTERN BYTE numvar;			/* 0x39276, variables in it */
+#include "txtpane.h"
 
 BYTE simstrt(kind)
 BYTE kind;

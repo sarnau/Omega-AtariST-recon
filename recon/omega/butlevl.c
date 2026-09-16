@@ -74,8 +74,8 @@
  * at 102/36 without it and 110/0 with it -- see the report.
  */
 #include "portab.h"
-
-EXTERN UWORD butword;			/* 0x36f22, the instruction being built */
+#include "butinit.h"
+#include "butlevl.h"
 
 WORD butlevl(word)
 UWORD word;

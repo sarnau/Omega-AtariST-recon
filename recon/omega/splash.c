@@ -28,24 +28,22 @@
  * on the stack; as68 -k turns the empty wait loop's branch into a nop.
  */
 #include "portab.h"
-
-EXTERN BOOLEAN kbchk();			/* 0x15732 */
-EXTERN VOID Tsetmap();			/* 0x15fe6 */
-EXTERN VOID TLoad();			/* 0x164e2 */
-EXTERN VOID Tfree();			/* 0x167f4 */
-EXTERN VOID Tdraw();			/* 0x17208 */
-EXTERN VOID Trect();			/* 0x1764e */
-EXTERN VOID TPallette();		/* 0x17a80 */
-EXTERN VOID splanim();			/* 0x284a6 */
-EXTERN VOID splchar();			/* 0x28934 */
-EXTERN VOID fillrec();			/* 0x29626 */
-EXTERN VOID scrflip();			/* 0x29d6c */
-EXTERN VOID scrcopy();			/* 0x29e16 */
-EXTERN VOID scrdiss();			/* 0x29e84 */
-EXTERN VOID setshow();			/* 0x29eca */
-EXTERN LONG timrd();			/* 0x2b094 */
-
-EXTERN BYTE splmap[];			/* 0x35822 */
+#include "fillrec.h"
+#include "kbwait.h"
+#include "omega.h"
+#include "scrcopy.h"
+#include "scrdiss.h"
+#include "scrflip.h"
+#include "splanim.h"
+#include "splash.h"
+#include "splchar.h"
+#include "tdraw.h"
+#include "timrd.h"
+#include "tlib.h"
+#include "tload.h"
+#include "tmouse.h"
+#include "trect.h"
+#include "tsave.h"
 
 VOID splash(quit)
 WORD quit;

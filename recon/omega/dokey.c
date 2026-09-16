@@ -1,9 +1,9 @@
 #include "portab.h"
-
-EXTERN VOID scrcopy();			/* 0x29e16 -- copy the shown page to the other */
-EXTERN VOID msgbox();			/* 0x23abc -- framed box of up to four lines */
-EXTERN VOID kbwait();			/* 0x15792 -- swallow, wait for a stroke, swallow */
-EXTERN VOID scrflip();			/* 0x29d6c */
+#include "dokey.h"
+#include "kbwait.h"
+#include "msgbox.h"
+#include "scrcopy.h"
+#include "scrflip.h"
 
 VOID dokey(key)
 WORD	key;

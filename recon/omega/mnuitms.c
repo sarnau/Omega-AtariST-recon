@@ -33,8 +33,8 @@
  * and not a coincidence of size.
  */
 #include "portab.h"
-
-EXTERN VOID mnuitem();			/* 0x2271a -- the singular form */
+#include "mnuitem.h"
+#include "mnuitms.h"
 
 VOID mnuitms(mn, first, last, tag, v1, v2)
 WORD mn;				/* menu number, 1-based */

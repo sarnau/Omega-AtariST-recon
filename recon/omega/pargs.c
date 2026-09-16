@@ -19,30 +19,17 @@
  * -@relzbop -X; as68 -D -c.
  */
 #include "portab.h"
+#include "commons.h"
+#include "pargs.h"
+#include "pchklab.h"
+#include "pisvlab.h"
+#include "plabela.h"
+#include "plabref.h"
+#include "prserr.h"
+#include "pstep.h"
+#include "ptokstr.h"
 #include "stdio.h"
 #include "string.h"
-
-EXTERN VOID preserr();		/* 0x00722 */
-EXTERN BYTE *ptokstr();			/* 0x06a68 */
-EXTERN BYTE *ptoktxt();			/* 0x06ba4 */
-EXTERN VOID pemit();			/* 0x06bec */
-EXTERN WORD pchkprm();			/* 0x06d4a */
-EXTERN WORD pxypair();			/* 0x06e06 */
-EXTERN WORD pcon64();			/* 0x06e60 */
-EXTERN WORD pvarnum();			/* 0x06e90 */
-EXTERN WORD pcond();			/* 0x06ed8 */
-EXTERN WORD pasgvar();			/* 0x06f7c */
-EXTERN WORD plabref();			/* 0x06fc0 */
-EXTERN WORD pifthen();			/* 0x0765c */
-EXTERN WORD plabeladd();		/* 0x2d0b2 */
-EXTERN WORD pchklab();			/* 0x2d14c */
-EXTERN WORD pisvlab();			/* 0x2d21a */
-
-EXTERN WORD pcount;			/* 0x36750 */
-EXTERN WORD perrcod;			/* 0x36760 */
-EXTERN BYTE *pcend;			/* 0x390ae */
-EXTERN WORD varofs[];			/* 0x3914a */
-EXTERN BYTE *pcbase;			/* 0x3afec */
 
 WORD pcon8(tok)
 WORD tok;

@@ -21,40 +21,21 @@
  * -@rightnr.
  */
 #include "portab.h"
+#include "commons.h"
+#include "drwfld.h"
+#include "fldrc.h"
+#include "fldrdw.h"
+#include "prntat.h"
 #include "stdlib.h"
+#include "tdraw.h"
+#include "teblock.h"
+#include "temode.h"
+#include "tepalpk.h"
+#include "terscr.h"
+#include "terundo.h"
 
 #define BLKCELL(base, r, c)	(*((LONG) (c) + ((LONG) (r) * 5 + (base))))
 #define BLOCK(n)		((LONG) (n) * 25 + blkbuf)
-
-EXTERN WORD notedge();			/* 0x02368 -- temode.c: row and col in 1..62 */
-EXTERN VOID teuprep();			/* 0x035a0 -- terundo.c: record the mode, snapshot the map */
-EXTERN VOID prntat();			/* 0x15ba8 */
-EXTERN VOID Tdraw();			/* 0x17208 */
-EXTERN VOID fldrc();			/* 0x204d0 -- viewport pixel -> square */
-EXTERN VOID drwfld();			/* 0x2059e */
-EXTERN VOID fldrdw();			/* 0x207d2 -- repaint one square as it stands */
-
-EXTERN BYTE teptile;			/* 0x30c7e -- temode.c: the tile the pen last laid */
-EXTERN BYTE *teinfnm[];			/* 0x30cba -- COINED, "MAP X" .. "BLOCK#" */
-EXTERN BYTE *teinfvl[];			/* 0x30cce -- COINED, &curcol .. &teblk1 */
-EXTERN BYTE te6496;			/* 0x36496 -- tedctl.c: the palette's top row */
-EXTERN BYTE tetile;			/* 0x3649a -- temode.c: the current tile */
-EXTERN BYTE temode;			/* 0x3649e -- terscr.c: 0 map, 1 blocks */
-EXTERN BYTE teshblk;			/* 0x364a6 -- terscr.c: display blocks */
-EXTERN BYTE tefdirt;			/* 0x364a8 -- temode.c: the map is dirty */
-EXTERN BYTE teuop;			/* 0x364aa -- terundo.c: last undoable op */
-EXTERN BYTE *blkbuf;			/* 0x364ac -- forty 25-byte terrain blocks */
-EXTERN BYTE teblkno;			/* 0x364b0 -- tedctl.c: the current block */
-EXTERN BYTE teplop;			/* 0x364b6 -- terundo.c: the editing tool */
-EXTERN BYTE teblk1;			/* 0x364be -- COINED, teblkno + 1, "BLOCK#" */
-EXTERN BYTE temapch;			/* 0x364c0 -- COINED, the square's terrain, "MAP#" */
-EXTERN WORD mapx;			/* 0x38f1a -- viewport column, 0-based */
-EXTERN WORD mapy;			/* 0x390d4 -- viewport row, 0-based */
-EXTERN BYTE currow;			/* 0x390e2 -- viewport centre row */
-EXTERN BYTE curcol;			/* 0x39142 -- viewport centre column */
-EXTERN BYTE fldmap[][64];		/* 0x39f0e -- bit 7 tank, bits 0..6 terrain */
-
-VOID tepalxy();
 
 WORD tepalpk(y, x)
 WORD	y;

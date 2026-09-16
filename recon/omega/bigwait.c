@@ -27,12 +27,12 @@
  * 74 bytes.
  */
 #include "portab.h"
-
-EXTERN VOID scrcopy();			/* 0x29e16 -- copy the shown page to the other */
-EXTERN VOID setshow();			/* 0x29eca -- pick the drawn page */
-EXTERN VOID msgbox();			/* 0x23abc -- framed box of up to four lines */
-EXTERN VOID kbwait();			/* 0x15792 -- drain, wait for a stroke, drain */
-EXTERN VOID scrflip();			/* 0x29d6c */
+#include "bigwait.h"
+#include "kbwait.h"
+#include "msgbox.h"
+#include "scrcopy.h"
+#include "scrdiss.h"
+#include "scrflip.h"
 
 VOID bigwait(l1, l2, l3, l4, l5, l6)
 BYTE	*l1;

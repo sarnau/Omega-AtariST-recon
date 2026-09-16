@@ -96,14 +96,11 @@
  * both with the flag off and with it on.
  */
 #include "portab.h"
+#include "commons.h"
+#include "mainscr.h"
+#include "msgwait.h"
 #include "osbind.h"
-
-EXTERN VOID msgwait();			/* 0x23b68 */
-
-EXTERN WORD tnkfnd;			/* 0x36f2a -- the tank the loaders are on */
-EXTERN struct tnkrec *tnkptr[];			/* 0x39230 -- where each tank's block starts */
-
-EXTERN struct tnkrec *tnkend[];			/* 0x39234 -- and where it ends */
+#include "rdtnk.h"
 
 BOOLEAN rdtnk(fh)
 WORD fh;

@@ -71,47 +71,18 @@
  * butnext.c's.
  */
 #include "portab.h"
+#include "commons.h"
+#include "cprot.h"
+#include "fillrec.h"
+#include "prntat.h"
+#include "shwcode.h"
 #include "string.h"
 #include "syntax.h"
-
-EXTERN VOID txtprt();			/* 0x3a9c -- its printf, through "%r" */
-EXTERN VOID txtnopg();			/* 0x3c48 -- reset its page-break counter */
-EXTERN VOID txtwipe();			/* 0x38e4 -- clear the scrolling text pane */
-EXTERN VOID varshow();			/* 0xb342 -- draw the register page's changed values */
-EXTERN VOID prntat();			/* 0x15ba8 */
-EXTERN VOID Error();			/* 0x15be4 */
-EXTERN VOID fillrec();			/* 0x29626 */
-EXTERN BYTE sysvar[];			/* 0x31adc, defined below -- system variable -> cmdtab index */
-EXTERN BYTE *cmdtab[];			/* 0x35a3c, the 172 command words */
-EXTERN BYTE varword[];			/* 0x35d54 -- system register -> cmdtab index */
-EXTERN BYTE lastval[];			/* 0x38f04 -- the value last drawn per item */
-EXTERN BYTE simrun;			/* 0x38f18 -- advance the battle one pass */
-EXTERN BYTE simstep;			/* 0x38f1c -- single-step mode is on */
-EXTERN BYTE *symtab;			/* 0x390a4 -- the symbol table */
-EXTERN BYTE curtank;			/* 0x390da -- the tank the display follows */
-EXTERN WORD varofs[];			/* 0x3914a -- one offset per variable */
-
-EXTERN BYTE *nsyndat;			/* 0x39146 -- the NEW_SYN.DAT image */
+#include "txtpane.h"
+#include "txtres.h"
+#include "varshow.h"
 
 #define syn	((struct syndat *) nsyndat)
-EXTERN BYTE numvar;			/* 0x39276, variables in it */
-EXTERN BYTE numlbl;			/* 0x392da -- labels in it */
-EXTERN WORD varpage;			/* 0x39f0c */
-
-EXTERN BYTE *lblpg0[];			/* 0x31ae2, defined below */
-EXTERN BYTE *lblpg1[];			/* 0x31af2 */
-EXTERN BYTE *lblpg2[];			/* 0x31b42 */
-EXTERN BYTE *lblpg3[];			/* 0x31b92 */
-EXTERN BYTE *lblpg4[];			/* 0x31bda */
-EXTERN BYTE *lblpg5[];			/* 0x31c1e */
-EXTERN BYTE varpg0[];			/* 0x31c2a, defined below */
-EXTERN BYTE varpg1[];			/* 0x31c2e */
-EXTERN BYTE varpg2[];			/* 0x31c42 */
-EXTERN BYTE varpg3[];			/* 0x31c56 */
-EXTERN BYTE varpg4[];			/* 0x31c68 */
-EXTERN BYTE varpg5[];			/* 0x31c7a */
-EXTERN BYTE varpg6[];			/* 0x31c8c */
-EXTERN BYTE varpg7[];			/* 0x31ca0 */
 
 WORD
 pcvar(off)

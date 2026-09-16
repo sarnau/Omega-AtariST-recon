@@ -18,27 +18,13 @@
  */
 #include "portab.h"
 #include "ctype.h"
+#include "fileio.h"
+#include "fsvalid.h"
 #include "osbind.h"
 #include "string.h"
 #include "tosdefs.h"
 
 #define E_FILENOTFOUND	(-18)		/* not one of TOSDEFS.H's codes */
-
-EXTERN BYTE fs_sep;			/* 0x36386 */
-
-/*
- * The GEMDOS disk transfer address.  d_time carries the date in its upper
- * half, and the two are read together as one long, so they are one field.
- * The name is not part of it: fs_fname follows the struct in bss and is the
- * DTA's own last fourteen bytes, which is what lets it be named on its own.
- */
-typedef struct {
-	BYTE d_reserved[21];
-	BYTE d_attrib;
-	LONG d_time;
-	LONG d_length;
-} DTA;
-
 
 BYTE fs_found = FALSE;
 

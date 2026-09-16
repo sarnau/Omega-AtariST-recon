@@ -38,23 +38,16 @@
  * fillrec.c called them lftmask and rgtmask while they were static there,
  * but those are tblit.c's names for its own pair at 0x32b0a.  It follows splash.c's "OMEGA" and precedes vidinit.c's
  * stkdone and ldfont.c's "FON", and opening.c, the one module in between,
- * uses none of it.  ldfont.c, drwchar.c, screxit.c and vidinit.c keep
- * EXTERNs; fillrec.c has to trade its two static tables for EXTERNs, since
+ * uses none of it.  ldfont.c, drwchar.c, screxit.c and vidinit.c read
+ * it through scrinit.h; fillrec.c has to trade its two static tables for these, since
  * its own .data would come after ldfont's.
  */
 #include "portab.h"
+#include "commons.h"
 #include "osbind.h"
+#include "scrinit.h"
+#include "scrrect.h"
 #include "string.h"
-
-EXTERN VOID scrfull();			/* 0x2c38e -- clip to the whole screen */
-
-EXTERN LONG drawadr;			/* 0x3af80 -- where the next draw lands */
-EXTERN LONG scrdraw;			/* 0x39270 -- the page being drawn into */
-EXTERN LONG scralt;				/* 0x3afd4 -- the other page */
-EXTERN BYTE ismono;				/* 0x38f8a -- high-resolution monochrome */
-EXTERN BYTE iscolor;			/* 0x392a6 -- low-resolution 4-plane */
-EXTERN UWORD nplanes;			/* 0x3922c -- bitplanes per screen */
-EXTERN UWORD linewds;			/* 0x390ce -- words per scan line */
 
 BYTE scrgem = 1;			/* 0x34abe -- the screen is TOS's */
 WORD lastclr = 0x100;			/* 0x34ac0 -- drwchar's last colour byte */
@@ -209,7 +202,7 @@ WORD flrmask[16] = {			/* 0x35304 -- fillrec's right edges */
 
 /*
  * The screen layer's bss, 0x36fbc..0x37012, laid out here in the image's
- * order by c068 -G; vidinit.c through drwmove.c keep EXTERNs.  No module
+ * order by c068 -G; vidinit.c through drwmove.c read it through scrinit.h.  No module
  * names the 32 bytes at 0x36fc6, and no assembly reaches them either.
  */
 BYTE scrshow;			/* 0x36fbc -- scrdraw is the shown page */

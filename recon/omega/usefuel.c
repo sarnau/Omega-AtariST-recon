@@ -51,36 +51,17 @@
  * c068 -j (the switch's jmp), as68 -x.
  */
 #include "portab.h"
+#include "cansee.h"
+#include "commons.h"
+#include "fldset.h"
+#include "invget.h"
+#include "operand.h"
+#include "prntat.h"
+#include "rand.h"
 #include "status.h"
 #include "stdlib.h"
 #include "tnkrec.h"
-
-EXTERN WORD rand();			/* 0x15972 -- 0..n-1 */
-EXTERN VOID Error();			/* 0x15be4 */
-EXTERN WORD tnkhere();			/* 0x18c3a -- the live tank on a square, or -1 */
-EXTERN VOID fldset();			/* 0x208b6 -- write one battlefield square */
-EXTERN WORD INVGet();			/* 0x2cdde -- read a tank's register */
-EXTERN VOID INVSet();			/* 0x2ce54 -- set a tank's register */
-
-EXTERN BYTE clsred[];			/* 0x32d0a -- damage shift by chassis class */
-EXTERN WORD cpuspd[];			/* 0x32eda -- what each CPU part is worth */
-EXTERN BYTE hitreg[];			/* 0x32ef0 -- the five registers a hit damages */
-EXTERN BYTE shldsft[];			/* 0x32f16 -- shield shift by weapon */
-EXTERN BYTE terrtyp[];			/* 0x32f1e -- terrain code to class */
-EXTERN BYTE hitdmg[][8];		/* 0x32f7e -- damage by row and weapon */
-EXTERN struct tnkrec *curtnk;		/* 0x36eea -- the tank being run */
-EXTERN BYTE killist[];			/* 0x36eee -- the dead in the order they died */
-EXTERN WORD simcur;			/* 0x36f02 -- its number */
-EXTERN WORD tkclock[];			/* 0x36f04 -- each tank's interpreter clock */
-EXTERN BYTE numtank;			/* 0x38f90 -- entries in the roster */
-EXTERN BYTE tkteams[];			/* 0x3901b -- team and place, a nibble each */
-EXTERN BYTE strty[];			/* 0x39033 -- the teams' start rows */
-EXTERN BYTE strtx[];			/* 0x39035 -- the teams' start columns */
-EXTERN struct tnkrec *tnkptr[];		/* 0x39230 -- each tank's block */
-EXTERN BYTE simstat[];			/* 0x392aa -- the status record */
-EXTERN WORD tmlive[];			/* 0x392ac -- live tanks per side */
-EXTERN WORD numlive;			/* 0x392b2 -- live tanks in all */
-EXTERN BYTE fldmap[][64];		/* 0x39f0e -- bit 7 tank, bits 0..6 terrain */
+#include "usefuel.h"
 
 #define ss	((struct sstat *) simstat)
 

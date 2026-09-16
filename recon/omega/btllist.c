@@ -22,42 +22,29 @@
  * the NEW -@reldefer and -@muldivr; c068 -j; as68 -x -c.
  */
 #include "portab.h"
+#include "btllist.h"
+#include "btlscr.h"
+#include "commons.h"
+#include "ctrtext.h"
+#include "dlgpoll.h"
+#include "dokey.h"
+#include "drwdisp.h"
+#include "fillrec.h"
+#include "hilite.h"
+#include "invget.h"
+#include "kbwait.h"
+#include "mapblnk.h"
+#include "mapdraw.h"
 #include "menu.h"
+#include "mnuitem.h"
+#include "mnusel.h"
+#include "mouclik.h"
+#include "moudraw.h"
+#include "mouplot.h"
+#include "optset.h"
+#include "seltank.h"
 #include "stdlib.h"
-
-EXTERN BOOLEAN saveqry();		/* 0x7e88 */
-EXTERN VOID posinfo();			/* 0x84e4 */
-EXTERN VOID DLItem();			/* 0xd890 */
-EXTERN WORD kbchk();			/* 0x15732 */
-EXTERN VOID abtwait();			/* 0x1575a */
-EXTERN VOID optset();			/* 0x202f4 */
-EXTERN VOID seltank();			/* 0x211ca */
-EXTERN VOID drwdisp();			/* 0x2167c */
-EXTERN VOID mapdraw();			/* 0x21dee */
-EXTERN VOID mapblnk();			/* 0x22066 */
-EXTERN VOID mnuitem();			/* 0x2271a */
-EXTERN WORD mnusel();			/* 0x2293a */
-EXTERN VOID dokey();			/* 0x23832 */
-EXTERN VOID hilite();			/* 0x23a28 */
-EXTERN VOID ctrtext();			/* 0x23a5e */
-EXTERN VOID fillrec();			/* 0x29626 */
-EXTERN VOID mourest();			/* 0x2b16c */
-EXTERN VOID moudraw();			/* 0x2b886 */
-EXTERN BYTE mouclik();			/* 0x2ba7e */
-EXTERN VOID unscale();			/* 0x2c002 */
-EXTERN WORD INVGet();			/* 0x2cdde */
-
-EXTERN WORD lsttop;			/* 0x36772 */
-EXTERN BYTE mnuopt6;			/* 0x36774 */
-EXTERN WORD prevtop;			/* 0x36776 */
-EXTERN BYTE mnuopt7;			/* 0x36778 */
-EXTERN BYTE tnkicon;			/* 0x3677a */
-EXTERN BYTE numtank;			/* 0x38f90 */
-EXTERN BYTE tanknam[][9];		/* 0x38f94 */
-EXTERN WORD nxtscr;			/* 0x390bc */
-EXTERN BYTE curtank;			/* 0x390da */
-EXTERN BYTE posrow[];			/* 0x392ba */
-EXTERN BYTE poscol[];			/* 0x392ca */
+#include "unscale.h"
 
 VOID drwlist()
 {

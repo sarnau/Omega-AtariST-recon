@@ -33,19 +33,17 @@
  * to confirm what icode.c's note on -Z could only assume.
  */
 #include "portab.h"
-
-EXTERN BYTE scrback();			/* 0x29f0c */
-EXTERN WORD pixshft();			/* 0x2a054 */
-EXTERN VOID setplan();			/* 0x2a08a */
-EXTERN VOID drwmove();			/* 0x2a0e6 */
-EXTERN VOID bltbcpy();			/* 0x2a39e */
-EXTERN VOID bltbmsk();			/* 0x2a424 */
-EXTERN VOID blt_mask();			/* 0x2aa34 */
-EXTERN VOID blt_copy();			/* 0x2aa9e */
-EXTERN BYTE *unrle();			/* 0x2ac86 */
-EXTERN VOID toplane();			/* 0x2acca */
-EXTERN VOID mouhide();			/* 0x2b7e4 */
-EXTERN VOID moudraw();			/* 0x2b886 */
+#include "bltbcpy.h"
+#include "bltbmsk.h"
+#include "drwmove.h"
+#include "gfxasm.h"
+#include "moudraw.h"
+#include "mouhide.h"
+#include "numplan.h"
+#include "scrback.h"
+#include "scrwide.h"
+#include "skip.h"
+#include "tplane.h"
 
 VOID Tplane(data, y, x, rowsz, rows, w, nplane, skip, mode)
 BYTE	*data;

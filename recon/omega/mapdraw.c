@@ -46,22 +46,20 @@
  * see the report.
  */
 #include "portab.h"
-
-EXTERN VOID fillrec();			/* 0x29626 -- fill a rectangle */
-EXTERN VOID prntat();			/* 0x15ba8 -- printf at a logical position */
-EXTERN LONG timrd();			/* 0x2b094 -- 75 Hz tick count */
-EXTERN VOID idle_tick();		/* 0x15dd0 -- run the idle timer once */
-EXTERN WORD optchk();			/* 0x202ac -- is this option bit set */
-EXTERN WORD vwtop();			/* 0x204b0 -- scanner window's top row */
-EXTERN WORD vwleft();			/* 0x20490 -- scanner window's left column */
-EXTERN VOID setclip();			/* 0x2c2ba -- set the clipping rectangle */
-EXTERN VOID drawbox();			/* 0x23e18 -- draw a rectangle outline */
-EXTERN VOID scrfull();			/* 0x2c38e -- clip to the whole screen */
-
-EXTERN BYTE fldmap[][64];		/* 0x39f0e -- bit 7 tank, bits 0..6 terrain */
-EXTERN BYTE terrcol[];			/* 0x337f6 -- terrain code to colour */
-EXTERN LONG blinktm;			/* 0x36f3c -- next tick the flasher flips */
-EXTERN BYTE blink;			/* 0x36f3a -- the flasher's phase */
+#include "commons.h"
+#include "drawbox.h"
+#include "fillrec.h"
+#include "mapdraw.h"
+#include "optchk.h"
+#include "prntat.h"
+#include "scrrect.h"
+#include "setclip.h"
+#include "sndfx.h"
+#include "sndidle.h"
+#include "timrd.h"
+#include "tnkcur.h"
+#include "vwleft.h"
+#include "vwtop.h"
 
 VOID mapdraw()
 {

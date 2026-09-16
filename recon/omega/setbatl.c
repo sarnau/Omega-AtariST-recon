@@ -13,8 +13,8 @@
  * .data: the three literals, 36 bytes at 0x3119c, directly after the
  * strings 0x5a92 pushes (0x31194, 0x31198) and directly before statdrw's
  * "%s-%d" at 0x311c0.  lampx/lampy are initialised tables at 0x31052 and
- * 0x31064, between gaugreg (0x3104c) and runsim's literals (0x31076); they
- * are declared EXTERN here because they sit outside this module's literals.
+ * 0x31064, between gaugreg (0x3104c) and runsim's literals (0x31076); this
+ * file reads them through runsim.h because they sit outside its literals.
  *
  * NAMES.  setbatl is batmenu.c's name for 0x5bba.  drwlamp, scnblip and
  * drwgaug are statdrw.c's names, kept.  COINED: nbatkey 0x5b20.  batladj
@@ -28,32 +28,24 @@
  * -q unless -@leftmd is added, and -@leftmd breaks drwlamp.
  */
 #include "portab.h"
+#include "commons.h"
+#include "curpane.h"
+#include "dlglist.h"
+#include "dlgpoll.h"
+#include "fillrec.h"
+#include "invget.h"
+#include "keyget.h"
+#include "pnltitl.h"
+#include "rdscan.h"
+#include "rstbatl.h"
+#include "runsim.h"
+#include "scrcopy.h"
+#include "scrdiss.h"
+#include "scrflip.h"
+#include "setbatl.h"
 #include "stdlib.h"
-
-EXTERN VOID batladj();			/* 0x05a92 */
-EXTERN VOID rstbatl();			/* 0x06632 */
-EXTERN VOID dlgnew();			/* 0xd1c2 */
-EXTERN VOID dlgadd();			/* 0xd1ea */
-EXTERN WORD dlgrun();			/* 0xd530 */
-EXTERN VOID DLItem();			/* 0xd890 */
-EXTERN VOID Tdraw();			/* 0x17208 */
-EXTERN VOID tnkinfo();			/* 0x1d93a */
-EXTERN VOID pnltitl();			/* 0x2389e */
-EXTERN VOID tmlist();			/* 0x27e00 */
-EXTERN VOID fillrec();			/* 0x29626 */
-EXTERN VOID scrflip();			/* 0x29d6c */
-EXTERN VOID scrcopy();			/* 0x29e16 */
-EXTERN VOID setshow();			/* 0x29eca */
-EXTERN VOID scalexy();			/* 0x2be24 */
-EXTERN VOID INVSet();			/* 0x2ce54 */
-
-EXTERN WORD lampx[];			/* 0x31052 */
-EXTERN WORD lampy[];			/* 0x31064 */
-EXTERN WORD batlsel;			/* 0x36748 */
-EXTERN BYTE numtank;			/* 0x38f90 */
-EXTERN WORD nbattle;			/* 0x390dc */
-EXTERN WORD batlcur;			/* 0x39134 */
-EXTERN WORD batltot;			/* 0x39140 */
+#include "tdraw.h"
+#include "tmlist.h"
 
 WORD nbatkey(item, key)
 WORD item, key;

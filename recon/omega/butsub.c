@@ -26,8 +26,8 @@
  * Flags: the group baseline plus -W.
  */
 #include "portab.h"
-
-EXTERN UWORD butword;			/* 0x36f22, the instruction being built */
+#include "butinit.h"
+#include "butsub.h"
 
 BOOLEAN butsub()
 {

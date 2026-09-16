@@ -49,17 +49,16 @@
  * up and dereferences them with no index at all.
  */
 #include "portab.h"
-
-EXTERN VOID Tdraw();			/* 0x17208 */
-EXTERN VOID fldxy();			/* 0x20518 */
-EXTERN WORD fldvis();			/* 0x20730 */
-EXTERN VOID fldset();			/* 0x208b6 */
-EXTERN VOID delay();			/* 0x2095a */
-EXTERN VOID shwtank();			/* 0x2174c */
-EXTERN WORD INVGet();			/* 0x2cdde */
-
-EXTERN BYTE terrtyp[];			/* 0x32f1e -- terrain code to class */
-EXTERN BYTE fldmap[][64];		/* 0x39f0e -- bit 7 tank, bits 0..6 terrain */
+#include "commons.h"
+#include "delay.h"
+#include "explode.h"
+#include "fldset.h"
+#include "fldvis.h"
+#include "fldxy.h"
+#include "invget.h"
+#include "operand.h"
+#include "shwtank.h"
+#include "tdraw.h"
 
 VOID explode(tank, crater)
 WORD	tank;

@@ -59,19 +59,13 @@
  * cmpi twin.  Measured: forced onto every module, 0 of 298 objects change.
  */
 #include "portab.h"
+#include "cansee.h"
+#include "commons.h"
+#include "dofire.h"
+#include "operand.h"
+#include "tnkfire.h"
 #include "tnkrec.h"
-EXTERN VOID usefuel();			/* 0x185b4 -- burn one unit of fuel */
-EXTERN VOID fldclip();			/* 0x18986 -- clamp a square to the board */
-EXTERN VOID stpline();			/* 0x18a36 -- one square along a line */
-EXTERN VOID tnkfire();			/* 0x20b44 -- draw the shot */
-EXTERN VOID hittnk();			/* 0x187ac -- PROVISIONAL: a round lands on a tank square */
-EXTERN VOID hitfld();			/* 0x188b0 -- PROVISIONAL: a round lands on terrain */
-EXTERN BYTE terrtyp[];			/* 0x32f1e -- terrain code to class */
-EXTERN WORD stalltm;			/* 0x392aa -- passes since anything happened */
-EXTERN BYTE fldmap[][64];		/* 0x39f0e -- bit 7 tank, bits 0..6 terrain */
-EXTERN WORD simcur;			/* 0x36f02 -- the tank being run, by number */
-
-EXTERN struct tnkrec *curtnk;		/* 0x36eea -- the tank being run */
+#include "usefuel.h"
 
 VOID dofire(row, col)
 WORD	row;

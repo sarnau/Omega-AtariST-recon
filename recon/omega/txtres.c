@@ -15,14 +15,12 @@
  * Flags: as fsdrive.c.
  */
 #include "portab.h"
+#include "grpmem.h"
 #include "osbind.h"
 #include "text.h"
+#include "txtres.h"
 
 #define TEXT_MAGIC	0x54455854L		/* 'TEXT' */
-
-EXTERN BOOLEAN group_add_to_group_memory();	/* 0x435a -- grpmem.c */
-EXTERN VOID group_decr_slot_count();			/* 0x04442 */
-EXTERN BOOLEAN grpappf();			/* 0x044f2 */
 
 BOOLEAN txt_header(fhandle)
 WORD fhandle;

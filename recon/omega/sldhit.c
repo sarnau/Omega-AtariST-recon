@@ -36,19 +36,18 @@
  * bytes at -19 and -20, not a word apart.
  */
 #include "portab.h"
+#include "commons.h"
 #include "dialog.h"
+#include "keyget.h"
+#include "msinput.h"
+#include "scalrel.h"
+#include "sldhit.h"
+#include "sldpos.h"
+#include "sldset.h"
 #include "slider.h"
-
-EXTERN VOID Tdraw();			/* 0x17208 -- paint resource image (grp, idx) at y, x */
-EXTERN VOID Trect();			/* 0x1764e -- where that image would land, in pixels */
-EXTERN VOID scalexy();			/* 0x2be24 -- logical corner -> pixel corner */
-EXTERN VOID scalrel();			/* 0x2c0ba -- logical origin + extent -> pixels */
-EXTERN LONG timrd();			/* 0x2b094 -- the 200 Hz clock, scaled */
-EXTERN WORD sldpos();			/* 0x27444 -- thumb pixel for a value */
-EXTERN VOID sldset();			/* 0x27762 -- clamp the value and redraw the thumb */
-EXTERN BYTE msclick();			/* 0x1c98e -- mouse position; TRUE when the click ends */
-
-EXTERN struct dlgitem *dlgbase;		/* 0x390d6 -- the dialog item array */
+#include "tdraw.h"
+#include "timrd.h"
+#include "trect.h"
 
 BYTE sldhit(sb, y, x, img, step)
 SLIDE *sb;

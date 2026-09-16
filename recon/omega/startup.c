@@ -22,9 +22,9 @@
  * them.  It is the one thing here the instructions do not show.
  */
 #include "portab.h"
+#include "omega.h"
+#include "startup.h"
 #include "string.h"
-
-EXTERN WORD main();			/* 0x2c536 */
 
 /*
  * alloc()'s bump pointer in gemdos.c, 0x36380.  Its four bytes sit between

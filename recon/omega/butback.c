@@ -38,13 +38,10 @@
  * puts the four at 80, 80, 56 and 36 and the one that shortens at 26.
  */
 #include "portab.h"
-
-EXTERN UWORD butword;			/* 0x36f22, the instruction being built */
-EXTERN WORD butmode;			/* 0x36f28, butword & 3, the operand tag */
-
-EXTERN WORD butlevl();			/* 0x1ccda, how many fields are filled */
-EXTERN WORD butfld();			/* 0x1cad4, butword & 3 */
-EXTERN VOID butclr();			/* 0x1caa2, clear butword and butmode */
+#include "butback.h"
+#include "butinit.h"
+#include "butlevl.h"
+#include "buttop.h"
 
 VOID butback()
 {

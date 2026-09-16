@@ -1,4 +1,6 @@
 #include "portab.h"
+#include "commons.h"
+#include "optchk.h"
 
 /*
  * optchk -- 0x202ac, 30 bytes.  Test a group of simulation option bits.
@@ -17,8 +19,6 @@
  * The compare loads the mask into d1 instead of naming 8(a6) in place; see
  * the flag note below.
  */
-
-EXTERN WORD optword;			/* 0x39278 -- the simulation option bits */
 
 WORD
 optchk(mask)

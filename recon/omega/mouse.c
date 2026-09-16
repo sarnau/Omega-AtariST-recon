@@ -9,19 +9,12 @@
  * pointer selects one of the two built-in shapes by screen resolution.
  */
 #include "portab.h"
+#include "commons.h"
+#include "kclick.h"
+#include "moudraw.h"
+#include "mouplot.h"
+#include "mouse.h"
 #include "string.h"
-
-EXTERN VOID mourest();			/* 0x2b16c */
-EXTERN VOID moudraw();			/* 0x2b886 */
-
-EXTERN BYTE gmleft;			/* 0x37338 */
-EXTERN BYTE gmright;			/* 0x3712c */
-EXTERN BYTE ismono;			/* 0x38f8a */
-EXTERN BYTE iscolor;			/* 0x392a6 */
-EXTERN BYTE gmouse[];			/* the installed cursor definition: two bytes of
-							   hotspot then the image, walked as words below */
-EXTERN WORD msarrow[];			/* 0x35546 */
-EXTERN WORD mshand[];			/* 0x3532a */
 
 BOOLEAN mouflag()
 {

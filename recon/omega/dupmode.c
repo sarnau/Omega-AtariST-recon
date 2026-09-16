@@ -30,36 +30,35 @@
  * FLAGS: base plus as68 -c, c068 -c -Z, c168 -M -Q.
  */
 #include "portab.h"
-#include "editor.h"
-#include "osbind.h"
 
-EXTERN VOID DLItem();			/* 0xd890 */
-EXTERN VOID dlgeach();			/* 0xd906 */
-EXTERN WORD EdInsChr();			/* 0x101a4 */
-EXTERN VOID eddelc();			/* 0x1043a */
+/*
+ * edchar() returns a BYTE, but the calls here were compiled against
+ * a WORD declaration; EDCHAR_WORD keeps edinsdel.h from declaring it BYTE.
+ */
+#define EDCHAR_WORD
 EXTERN WORD edchar();			/* 0x10842 */
-EXTERN VOID edmove();			/* 0x10c5e */
-EXTERN BOOLEAN ednextl();		/* 0x10d1e */
-EXTERN VOID edsetmk();			/* 0x10f62 */
-EXTERN VOID edmark();			/* 0x10fc6 */
-EXTERN WORD edmkpos();			/* 0x1102c */
-EXTERN VOID EdDisplay();		/* 0x110d2 */
-EXTERN BOOLEAN fsenter();		/* 0x14e22 */
-EXTERN VOID fsext();			/* 0x14f0c */
-EXTERN VOID prntat();			/* 0x15ba8 */
-EXTERN WORD mnusel();			/* 0x2293a */
-EXTERN VOID dokey();			/* 0x23832 */
-EXTERN VOID fillrec();			/* 0x29626 */
-EXTERN VOID beep();			/* 0x2cfac */
 
-EXTERN LONG mempool;			/* 0x390b2 */
-EXTERN WORD nxtscr;			/* 0x390bc */
+#include "commons.h"
+#include "dlgpoll.h"
+#include "dlgtone.h"
+#include "dokey.h"
+#include "dupmode.h"
+#include "eddisp.h"
+#include "edinsdel.h"
+#include "editor.h"
+#include "edmarks.h"
+#include "edsel.h"
+#include "fillrec.h"
+#include "mnusel.h"
+#include "osbind.h"
+#include "prntat.h"
+#include "tnkpane.h"
 
 /*
  * The bss run 0x36a8c..0x36bee, laid out here by c068 -G in the image's
  * order.  Its users are the 24 modules dupmode.c through idinfo.c (the
  * Duplicator, the button panel, search, the text editor, the ID screens);
- * this is the first of them in link order, and the others keep EXTERNs.
+ * this is the first of them in link order, and the others read it through dupmode.h.
  */
 WORD dupdest;			/* 0x36a8c */
 BYTE duppath[80];		/* 0x36a8e */
@@ -99,9 +98,6 @@ WORD edpane;			/* 0x36bea */
 WORD dlgres;			/* 0x36bec */
 
 BYTE *dupexts[] = { "DSN", "FLD", "CAP", "SIM", "TNK" };
-
-VOID dupmsg();
-VOID dupmode();
 
 BOOLEAN rdcopy(fd)
 WORD fd;

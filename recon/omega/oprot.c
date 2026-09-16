@@ -104,14 +104,12 @@
  * OPTFLAGS are inert here and are kept only because the region shares them.
  */
 #include "portab.h"
+#include "operand.h"
+#include "oprot.h"
 #include "tnkrec.h"
-
-EXTERN VOID usefuel();			/* 0x185b4 -- burn one unit of fuel */
-EXTERN VOID tnkrot();			/* 0x20f16 -- animate the turret round */
-EXTERN VOID tnkturn();			/* 0x20ff0 -- animate the chassis round */
-
-EXTERN struct tnkrec *curtnk;		/* 0x36eea -- the tank being run */
-EXTERN WORD simcur;			/* 0x36f02 -- its number */
+#include "tnkrot.h"
+#include "tnkturn.h"
+#include "usefuel.h"
 
 /*
  * Swing the scanner (and with it the gun) round to a heading.  The five

@@ -93,32 +93,19 @@
  * of ASFLAGS and OPTFLAGS.
  */
 #include "portab.h"
+#include "cansee.h"
+#include "clrdest.h"
+#include "commons.h"
+#include "fldset.h"
+#include "operand.h"
+#include "rand.h"
 #include "status.h"
+#include "tnkmov.h"
+#include "tnkmove.h"
 #include "tnkrec.h"
-
-EXTERN WORD rand();			/* 0x15972 -- 0..n-1 */
-EXTERN VOID usefuel();			/* 0x185b4 -- three off the tank's clock */
-EXTERN VOID tnkhurt();			/* 0x186e4 -- damage one tank register */
-EXTERN VOID stepto();			/* 0x189da -- one square toward a square */
-EXTERN WORD tnkhere();			/* 0x18c3a -- the live tank on a square, or -1 */
-EXTERN VOID clrdest();			/* 0x1bac6 -- make the destination the square */
-EXTERN VOID simsfx();			/* 0x1bb06 -- a noise, if the tank is on screen */
-EXTERN VOID fldset();			/* 0x208b6 -- write one battlefield square */
-EXTERN VOID tnkmov();			/* 0x2124a -- move the tank and repaint */
-
-EXTERN struct tnkrec *curtnk;		/* 0x36eea -- the tank now running */
-EXTERN WORD simcur;			/* 0x36f02 -- its number */
-EXTERN BYTE simstat[];			/* 0x392aa -- rdstat.c's name for the record */
+#include "usefuel.h"
 
 #define ss	((struct sstat *) simstat)
-
-EXTERN BYTE mvcost[];			/* 0x32cf2 -- cycles the body costs a move */
-EXTERN BYTE cpuadj[];			/* 0x32cfe -- what the CPU part takes off */
-EXTERN BYTE amphib[];			/* 0x32d14 -- may this body cross water */
-EXTERN BYTE terrtyp[];			/* 0x32f1e -- terrain code to class */
-EXTERN BYTE strty[];			/* 0x39033 -- the teams' start rows */
-EXTERN BYTE strtx[];			/* 0x39035 -- the teams' start columns */
-EXTERN BYTE fldmap[][64];		/* 0x39f0e -- bit 7 tank, bits 0..6 terrain */
 
 BYTE tnkmove()
 {

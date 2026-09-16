@@ -164,20 +164,13 @@
  * and none of them moves it.
  */
 #include "portab.h"
+#include "branch.h"
+#include "commons.h"
+#include "invget.h"
+#include "operand.h"
+#include "rand.h"
+#include "simthen.h"
 #include "tnkrec.h"
-
-EXTERN WORD dirto();			/* 0x158ca -- the eight-way heading test */
-EXTERN VOID branch();			/* 0x19b88 -- BRANCH TO, opcode 49 */
-EXTERN BYTE *simpc;			/* 0x36efe -- the p-code cursor */
-EXTERN WORD opval();			/* 0x18392 -- one p-code operand */
-EXTERN WORD INVGet();			/* 0x2cdde -- read a tank's register */
-EXTERN BYTE *simpc;			/* 0x36efe -- the tank's program counter */
-EXTERN WORD simcur;			/* 0x36f02 -- the running tank's number */
-EXTERN BYTE numtank;			/* 0x38f90 -- entries in the roster */
-EXTERN BYTE tkteams[];			/* 0x3901b -- team and place, a nibble each */
-EXTERN VOID simthen();			/* 0x19bcc -- take the THEN branch or skip it */
-
-EXTERN struct tnkrec *curtnk;		/* 0x36eea -- the tank now running */
 
 /*
  * Take the THEN branch, or step simpc past the two-byte branch target.

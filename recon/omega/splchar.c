@@ -1,13 +1,12 @@
 #include "portab.h"
-
-EXTERN WORD kbchk();			/* 0x15732 */
-EXTERN LONG timrd();			/* 0x2b094 */
-EXTERN VOID splanim();			/* 0x284a6 */
-EXTERN VOID Tdraw();			/* 0x17208 */
-EXTERN VOID sndfrq();			/* 0x2aece */
-EXTERN VOID scrflip();			/* 0x29d6c */
-
-EXTERN WORD splicon;			/* 0x34a50 */
+#include "kbwait.h"
+#include "scrflip.h"
+#include "sndfrq.h"
+#include "sndload.h"
+#include "splanim.h"
+#include "splchar.h"
+#include "tdraw.h"
+#include "timrd.h"
 
 VOID splchar(n, anim)
 WORD n;

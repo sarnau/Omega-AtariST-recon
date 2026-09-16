@@ -14,7 +14,7 @@
  */
 #include "portab.h"
 #include "ctype.h"
-
+#include "stricmp.h"
 
 BOOLEAN stricmp(s1, s2)
 BYTE *s1;

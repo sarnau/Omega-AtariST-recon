@@ -35,33 +35,25 @@
  * as in tnkpane.c.
  */
 #include "portab.h"
+#include "commons.h"
+#include "dupmode.h"
+#include "edmarks.h"
+#include "edsel.h"
+#include "fileact.h"
+#include "fileio.h"
+#include "fsrepl.h"
+#include "fsstep.h"
+#include "imprint.h"
+#include "logdlg.h"
+#include "omega.h"
 #include "osbind.h"
+#include "path.h"
+#include "prntat.h"
+#include "savechg.h"
+#include "strfind.h"
 #include "string.h"
+#include "tnkpane.h"
 #include "user.h"
-
-EXTERN VOID edcopy();			/* 0x10852 */
-EXTERN BOOLEAN ednextl();		/* 0x10d1e */
-EXTERN WORD edmkpos();			/* 0x1102c */
-EXTERN VOID dlgmsg();			/* 0x12ee6 */
-EXTERN VOID setdirs();			/* 0x14f3e */
-EXTERN VOID fsscan();			/* 0x15072 */
-EXTERN VOID seldrv();			/* 0x15636 */
-EXTERN VOID fldpath();			/* 0x1566a */
-EXTERN VOID seldir();			/* 0x1568a */
-EXTERN VOID Error();			/* 0x15be4 */
-EXTERN BOOLEAN fileact();		/* 0x2caec */
-EXTERN VOID fileproc();			/* 0x2cc86 */
-EXTERN VOID nullproc();			/* 0x2e49e */
-EXTERN VOID fs_replace_filename();	/* 0x2e5c4 */
-EXTERN VOID getdir();			/* 0x2eee0 */
-EXTERN VOID addext();			/* 0x2fb44 */
-EXTERN BOOLEAN rdcopy();		/* 0xd9f6 */
-EXTERN BOOLEAN wrcopy();		/* 0xda22 */
-
-EXTERN USRREC usrrec;			/* 0x357ce -- omega.c */
-EXTERN BYTE simname[];			/* 0x38eb2 */
-EXTERN BYTE hdmode;			/* 0x390d0 */
-EXTERN BYTE uidfile[];			/* 0x3af84 */
 
 BOOLEAN wrtuid(fh)
 WORD fh;

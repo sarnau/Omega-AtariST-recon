@@ -32,15 +32,10 @@
  * Flags: baseline plus c168 -9 -@bopidxl -@asgltoi -@idxstore -K -P.
  */
 #include "portab.h"
+#include "grpkill.h"
+#include "rand.h"
 #include "string.h"
-
-EXTERN WORD rand();			/* 0x15972 */
-
-EXTERN BYTE grpname[][14];		/* 0x364e4 */
-EXTERN BYTE grplru[];			/* 0x36688 */
-EXTERN BYTE *grpaddr[];			/* 0x366aa */
-EXTERN BYTE grpslot[];			/* 0x36728 */
-EXTERN WORD grpnum;			/* 0x36746 */
+#include "terscr.h"
 
 VOID lmove(src, dst, len)
 LONG src;

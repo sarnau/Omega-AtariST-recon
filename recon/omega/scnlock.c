@@ -115,18 +115,13 @@
  * -E -F -G -H -S -O -I, as68 -j -k -m -g, optimize -a.
  */
 #include "portab.h"
+#include "cansee.h"
+#include "commons.h"
+#include "invget.h"
+#include "operand.h"
+#include "scnlock.h"
 #include "tnkrec.h"
-
-EXTERN VOID unlscn();			/* 0x1b7dc -- drop the lock, charge 5 cycles */
-EXTERN BOOLEAN cansee();		/* 0x18b90 -- clear sight line, square to square */
-EXTERN WORD calcdir();			/* 0x18ca6 -- compass direction, square to square */
-EXTERN WORD INVGet();			/* 0x2cdde -- read a tank's register */
-
-EXTERN struct tnkrec *curtnk;		/* 0x36eea -- the tank now running */
-EXTERN WORD simcur;			/* 0x36f02 -- its number */
-EXTERN BYTE curtank;			/* 0x390da -- the tank the display follows */
-EXTERN WORD delrow;			/* 0x392b4 -- how far the view has to scroll */
-EXTERN WORD delcol;			/* 0x392b6 */
+#include "trnface.h"
 
 BOOLEAN scnlock()
 {

@@ -1,7 +1,7 @@
 #include "portab.h"
+#include "commons.h"
 #include "osbind.h"
-
-EXTERN BYTE *nsyndat;			/* 0x39146 */
+#include "rdnsyn.h"
 
 BOOLEAN rdnsyn(fhandle)
 WORD fhandle;

@@ -40,27 +40,20 @@
  * strchr's push that c168 otherwise drops.
  */
 #include "portab.h"
+#include "commons.h"
+#include "dlgtone.h"
+#include "dupmode.h"
+#include "edcmds.h"
+#include "edcursor.h"
+#include "edinsdel.h"
 #include "editor.h"
+#include "edshow.h"
+#include "edwin.h"
+#include "fillrec.h"
+#include "keyget.h"
+#include "scalrel.h"
 #include "string.h"
-
-EXTERN VOID edinvr();			/* 0x12490 -- XOR a block of character cells */
-EXTERN VOID eddelsl();			/* 0x11a7e -- delete the selection, if any */
-EXTERN WORD EdInsChr();			/* 0x101a4 -- insert one character */
-EXTERN WORD edempty();			/* 0x1082c */
-EXTERN VOID EdSaveUndo();		/* 0x918e -- snapshot for undo */
-EXTERN VOID EdShowPnt();		/* 0x11784 -- scroll the point into view */
-EXTERN VOID fillrec();			/* 0x29626 */
-EXTERN LONG timrd();			/* 0x2b094 */
-EXTERN VOID scalexy();			/* 0x2be24 */
-EXTERN VOID scalrel();			/* 0x2c0ba */
-EXTERN VOID beep();			/* 0x2cfac */
-
-EXTERN struct edwin *edwin;		/* 0x36baa -- the current text window */
-EXTERN BYTE edfilt;			/* 0x36be4 -- edfmt's input filter */
-EXTERN WORD edmaxln;			/* 0x36b22 -- edfmt's length limit */
-EXTERN LONG edbtime;			/* 0x36be6 -- next cursor blink tick */
-EXTERN BYTE edcmd;			/* 0x38f8c -- the edit command code */
-EXTERN BYTE edchg;			/* 0x390ba -- the program text is modified */
+#include "timrd.h"
 
 VOID edhilit(r1, c1, r2, c2)
 WORD r1, c1, r2, c2;

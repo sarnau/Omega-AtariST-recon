@@ -30,41 +30,27 @@
  * nowhere.  Forced on for every committed module, the flag changes none.
  */
 #include "portab.h"
-
-EXTERN VOID DLItem();			/* 0xd890 */
-EXTERN WORD align4();			/* 0xe55e */
-EXTERN VOID ttldraw();			/* 0xe570 */
-EXTERN WORD ttlhit();			/* 0xe5cc */
-EXTERN VOID ttlmark();			/* 0xe660 */
-EXTERN VOID Tdraw();			/* 0x17208 */
-EXTERN VOID butback();			/* 0x1cd48 */
-EXTERN VOID butadd();			/* 0x1ce1a */
-EXTERN BYTE *ButGetWd();		/* 0x1d1c0 */
-EXTERN WORD butskip();			/* 0x1d394 */
-EXTERN WORD synkind();			/* 0x1d6e4 */
-EXTERN BOOLEAN butsub();		/* 0x1d738 */
-EXTERN VOID butnext();			/* 0x1d7f2 */
-EXTERN VOID pnltitl();			/* 0x2389e */
-EXTERN VOID fillrec();			/* 0x29626 */
-EXTERN VOID scrflip();			/* 0x29d6c */
-EXTERN VOID scrcopy();			/* 0x29e16 */
-EXTERN VOID setshow();			/* 0x29eca */
-EXTERN WORD scrhigh();			/* 0x2a01c */
-EXTERN VOID scalexy();			/* 0x2be24 */
-EXTERN VOID unscale();			/* 0x2c002 */
-
-EXTERN BYTE edspcl;			/* 0x36aec */
-EXTERN WORD pnlncol;			/* 0x36b00 */
-EXTERN WORD butrows;			/* 0x36b02 */
-EXTERN WORD pnldx;			/* 0x36b04 */
-EXTERN WORD pnlx;			/* 0x36b06 */
-EXTERN WORD pnldy;			/* 0x36b18 */
-EXTERN WORD pnlbw;			/* 0x36b1a */
-EXTERN WORD pnly;			/* 0x36b1c */
-EXTERN WORD pnlnrow;			/* 0x36b20 */
-EXTERN WORD butwid;			/* 0x3927c */
-EXTERN WORD syntype;			/* 0x3927e */
-EXTERN WORD synarg;			/* 0x39280 */
+#include "butadd.h"
+#include "butback.h"
+#include "butgetwd.h"
+#include "butnext.h"
+#include "butpanl.h"
+#include "butskip.h"
+#include "butsub.h"
+#include "commons.h"
+#include "dlgpoll.h"
+#include "dupmode.h"
+#include "dupscr.h"
+#include "fillrec.h"
+#include "keyget.h"
+#include "pnltitl.h"
+#include "scrcopy.h"
+#include "scrdiss.h"
+#include "scrflip.h"
+#include "scrsize.h"
+#include "synkind.h"
+#include "tdraw.h"
+#include "unscale.h"
 
 VOID butpanl(flip)
 BYTE flip;

@@ -58,21 +58,18 @@
  * and 0x20740 in fldvis, and they are the only tst.w/seq pairs in it.
  */
 #include "portab.h"
-
-EXTERN WORD optchk();			/* 0x202ac -- are all these option bits set */
-EXTERN VOID drwbeg();			/* 0x20470 */
-EXTERN VOID drwshow();			/* 0x2044a */
-EXTERN VOID fillrec();			/* 0x29626 */
-EXTERN WORD vwtop();			/* 0x204b0 -- viewport's top row */
-EXTERN WORD vwleft();			/* 0x20490 -- viewport's left column */
-EXTERN WORD onmap();			/* 0x2037a -- is the square on the map */
-EXTERN VOID Tdraw();			/* 0x17208 */
-EXTERN VOID fldmark();			/* 0x20556 -- highlight one square */
-EXTERN VOID drwblk();			/* 0x2454 -- draw the current terrain block */
-
-EXTERN BYTE fldmap[][64];		/* 0x39f0e -- bit 7 tank, bits 0..6 terrain */
-EXTERN BYTE currow;			/* 0x390e2 -- viewport centre row */
-EXTERN BYTE curcol;			/* 0x39142 -- viewport centre column */
+#include "commons.h"
+#include "drwbeg.h"
+#include "drwfld.h"
+#include "drwshow.h"
+#include "fillrec.h"
+#include "fldmark.h"
+#include "onmap.h"
+#include "optchk.h"
+#include "tdraw.h"
+#include "teblock.h"
+#include "vwleft.h"
+#include "vwtop.h"
 
 VOID drwfld(blocks, show)
 WORD	blocks;

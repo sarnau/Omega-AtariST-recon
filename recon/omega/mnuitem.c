@@ -48,13 +48,10 @@
  */
 #include "portab.h"
 #include "menu.h"
-
-EXTERN MNUSTAT mnustat;		/* 0x36f44 -- mnunew.c */
-
-EXTERN VOID Error();			/* 0x15be4 -- report and carry on */
-EXTERN VOID mnuset();			/* 0x23210 -- the pointer-taking setter */
-
-EXTERN MBAR mnubtab[];			/* 0x36f46 -- the bar, twelve slots */
+#include "mnuitem.h"
+#include "mnunew.h"
+#include "mnuset.h"
+#include "prntat.h"
 
 VOID mnuitem(num, item, tag, vhi, vlo)
 WORD num;

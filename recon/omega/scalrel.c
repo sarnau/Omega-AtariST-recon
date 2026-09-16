@@ -7,10 +7,9 @@
  * low -- scalexy()'s coding, applied to a size.
  */
 #include "portab.h"
-
-EXTERN VOID scalexy();			/* 0x2be24 -- logical corner -> pixel corner */
-
-EXTERN BYTE iscolor;			/* 0x392a6 */
+#include "commons.h"
+#include "keyget.h"
+#include "scalrel.h"
 
 VOID scalrel(y, x, dy, dx, ry, rx)
 WORD y;

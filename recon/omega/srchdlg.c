@@ -31,49 +31,28 @@
  * FLAGS: c068 -s -c; c168 base plus -W -1 -M -K -@relvh -@bopnr.
  */
 #include "portab.h"
+#include "butgetwd.h"
+#include "commons.h"
+#include "curpane.h"
+#include "dlglist.h"
+#include "dlgnul.h"
+#include "dlgpoll.h"
+#include "dlgtone.h"
+#include "dupmode.h"
+#include "dupscr.h"
+#include "edarea.h"
+#include "eddisp.h"
+#include "edinsdel.h"
+#include "editscr.h"
+#include "edmarks.h"
+#include "edsel.h"
+#include "edshow.h"
+#include "pnltitl.h"
+#include "selmark.h"
+#include "srchdlg.h"
 #include "string.h"
-
-EXTERN VOID dlgnew();			/* 0xd1c2 */
-EXTERN VOID dlgadd();			/* 0xd1ea */
-EXTERN VOID dlgdraw();			/* 0xd4b4 */
-EXTERN VOID dlgend();			/* 0xd86a */
-EXTERN VOID DLItem();			/* 0xd890 */
-EXTERN WORD align4();			/* 0xe55e */
-EXTERN VOID ttldraw();			/* 0xe570 */
-EXTERN VOID ttlmark();			/* 0xe660 */
-EXTERN VOID winset();			/* 0xfef6 */
-EXTERN WORD EdInsStr();			/* 0x1025e */
-EXTERN VOID delrgn();			/* 0x104fe */
-EXTERN WORD edlines();			/* 0x10816 */
-EXTERN VOID edcopy();			/* 0x10852 */
-EXTERN WORD edtopln();			/* 0x10a62 */
-EXTERN VOID edsel();			/* 0x10ac2 */
-EXTERN BOOLEAN edmove();		/* 0x10c5e */
-EXTERN BOOLEAN edsrch();		/* 0x10e5c */
-EXTERN VOID edsetmk();			/* 0x10f62 */
-EXTERN VOID edmark();			/* 0x10fc6 */
-EXTERN VOID EdDisplay();		/* 0x110d2 */
-EXTERN VOID edfmt();			/* 0x11aba */
-EXTERN VOID EdScroll();			/* 0x1131a */
-EXTERN VOID edcursw();			/* 0x11706 */
-EXTERN VOID EdShowPnt();		/* 0x11784 */
-EXTERN WORD edarea();			/* 0x11ad2 */
-EXTERN VOID Tdraw();			/* 0x17208 */
-EXTERN BYTE *ButGetWd();		/* 0x1d1c0 */
-EXTERN WORD synkind();			/* 0x1d6e4 */
-EXTERN VOID tnkinfo();			/* 0x1d93a */
-EXTERN VOID dlgnul();			/* 0x22860 */
-EXTERN VOID pnltitl();			/* 0x2389e */
-EXTERN VOID selmark();			/* 0x239c6 */
-EXTERN VOID beep();			/* 0x2cfac */
-
-EXTERN WORD edscrl;			/* 0x36aea */
-EXTERN BYTE edspcl;			/* 0x36aec */
-EXTERN BYTE srchstr[];			/* 0x36b08 */
-EXTERN BYTE edfound;			/* 0x36b1e */
-EXTERN WORD pnlnrow;			/* 0x36b20 */
-EXTERN BYTE butbrch;			/* 0x390b8 */
-EXTERN BYTE titlbuf[];			/* 0x39282 */
+#include "synkind.h"
+#include "tdraw.h"
 
 VOID bartitl()
 {

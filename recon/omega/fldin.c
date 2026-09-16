@@ -41,6 +41,7 @@
  * committed isdigit() in isalpha.c does.
  */
 #include "portab.h"
+#include "fldin.h"
 
 WORD fldin(sy, sx)
 WORD	sy;			/* viewport pixel y */

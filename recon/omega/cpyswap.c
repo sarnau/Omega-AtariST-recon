@@ -7,8 +7,8 @@
  * dest, then written back over src.
  */
 #include "portab.h"
+#include "cpyswap.h"
 #include "string.h"
-
 
 VOID cpyswap(src, dest, len, swap)
 BYTE *src;

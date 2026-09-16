@@ -29,39 +29,29 @@
  * Flags: c168 base plus -@memarra -@eqopidx -@idx2dld (crdok.c's set).
  */
 #include "portab.h"
+#include "chasscr.h"
+#include "commons.h"
+#include "curpane.h"
 #include "design.h"
+#include "dlglist.h"
+#include "dlgnul.h"
+#include "dsgscr.h"
+#include "dsnpage.h"
+#include "dsnpick.h"
+#include "edcmds.h"
 #include "menu.h"
+#include "menucmd.h"
+#include "mnubar.h"
+#include "mnuitem.h"
+#include "mnuitms.h"
+#include "omega.h"
+#include "pnltitl.h"
+#include "scrdiss.h"
+#include "scrflip.h"
+#include "tdraw.h"
+#include "tload.h"
+#include "tsave.h"
 #include "user.h"
-
-EXTERN VOID TLoad();			/* 0x164e2 */
-EXTERN VOID Tfree();			/* 0x167f4 */
-EXTERN VOID Tdraw();			/* 0x17208 */
-EXTERN VOID setshow();			/* 0x29eca */
-EXTERN VOID scrflip();			/* 0x29d6c */
-EXTERN VOID pnltitl();			/* 0x2389e */
-EXTERN VOID mnubar();			/* 0x237a8 */
-EXTERN VOID mnuitem();			/* 0x2271a */
-EXTERN VOID mnuitms();			/* 0x22778 */
-EXTERN VOID edreset();			/* 0x914e */
-EXTERN VOID menucmd();			/* 0x9ad0 */
-EXTERN VOID dlgnew();			/* 0xd1c2 */
-EXTERN VOID dlgadd();			/* 0xd1ea */
-EXTERN VOID dlgdraw();			/* 0xd4b4 */
-EXTERN VOID dlgrun();			/* 0xd530 */
-EXTERN VOID tnkinfo();			/* 0x1d93a */
-EXTERN VOID dlgnul();			/* 0x22860 */
-EXTERN VOID dsnpage();			/* 0xa5a6 */
-EXTERN VOID crdline();			/* 0xaa9c */
-EXTERN VOID dsnpick();			/* 0xaae2 */
-
-EXTERN PART parts[];			/* 0x31340 */
-EXTERN PART spitem;			/* 0x314bc */
-EXTERN USRREC usrrec;			/* 0x357ce -- omega.c */
-EXTERN WORD crdleft;			/* 0x3677e */
-EXTERN BYTE cybname[];			/* 0x38f66 */
-EXTERN BYTE cybpart[];			/* 0x38f6f */
-EXTERN BYTE cybspcl[];			/* 0x38f74 */
-EXTERN WORD nxtscr;			/* 0x390bc */
 
 WORD chasscr(n)
 WORD n;

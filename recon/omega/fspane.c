@@ -24,43 +24,34 @@
  * Flags: baseline plus c168 -@addk -W -Q.  -@addk keeps `fsitem + 0'.
  */
 #include "portab.h"
-#include "menu.h"
-#include "stdlib.h"
 
-EXTERN VOID DLItem();			/* 0xd890 */
-EXTERN BOOLEAN DLGet();			/* 0xd95e */
-EXTERN VOID eddelc();			/* 0x1043a */
-EXTERN VOID delrgn();			/* 0x104fe */
-EXTERN VOID copyrgn();			/* 0x1067e */
-EXTERN WORD edlines();			/* 0x10816 */
+/*
+ * edchar() returns a BYTE, but the calls here were compiled against
+ * a WORD declaration; EDCHAR_WORD keeps edinsdel.h from declaring it BYTE.
+ */
+#define EDCHAR_WORD
 EXTERN WORD edchar();			/* 0x10842 */
-EXTERN VOID edsel();			/* 0x10ac2 */
-EXTERN VOID edgoto();			/* 0x10b9c */
-EXTERN VOID edmove();			/* 0x10c5e */
-EXTERN BOOLEAN ednextl();		/* 0x10d1e */
-EXTERN BOOLEAN edbol();			/* 0x10daa */
-EXTERN VOID edsetmk();			/* 0x10f62 */
-EXTERN VOID edmark();			/* 0x10fc6 */
-EXTERN VOID EdDisplay();		/* 0x110d2 */
-EXTERN VOID EdScroll();			/* 0x1131a */
-EXTERN VOID edcursw();			/* 0x11706 */
-EXTERN BOOLEAN fsenter();		/* 0x14e22 */
-EXTERN VOID fsscan();			/* 0x15072 */
-EXTERN VOID Tmouse();			/* 0x17970 */
-EXTERN VOID mnuset();			/* 0x23210 */
-EXTERN WORD dsknum();			/* 0x24b32 */
 
-EXTERN BYTE dskmenu[];			/* 0x32a08 */
-EXTERN WORD fscur;			/* 0x36bee */
-EXTERN WORD fsitem;			/* 0x36bf2 */
-EXTERN BYTE selblk[];			/* 0x36bf8 */
-EXTERN BYTE *fsfilt;			/* 0x36ccc */
-EXTERN WORD fsrows;			/* 0x36cd2 */
+#include "dlgpoll.h"
+#include "dsknum.h"
+#include "eddisp.h"
+#include "edinsdel.h"
+#include "edmarks.h"
+#include "edsel.h"
+#include "edshow.h"
+#include "fsinit.h"
+#include "fspane.h"
+#include "fsstep.h"
+#include "menu.h"
+#include "mnuset.h"
+#include "stdlib.h"
+#include "tmouse.h"
+#include "tnkpane.h"
 
 VOID fsreset()
 {
 	Tmouse(0, 3);
-	mnuset(dskmenu, 0, MA_COUNT, dsknum(selblk));
+	mnuset(&dskmenu, 0, MA_COUNT, dsknum(selblk));
 	DLItem(fsitem + 0, 36, 1);
 	edcursw(0);
 	fscur = 0;

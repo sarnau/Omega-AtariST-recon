@@ -1,0 +1,23 @@
+/*
+ * POSSET.H - what posset.c defines for the other modules.
+ */
+#ifndef POSSET_H
+#define POSSET_H
+
+EXTERN WORD posset();			/* 0x17b0c */
+EXTERN WORD poskey();			/* 0x17e72 */
+EXTERN VOID posgrid();			/* 0x17ebe */
+EXTERN VOID posclik();			/* 0x17fa4 */
+EXTERN VOID setteam();			/* 0x1814a */
+EXTERN VOID teamtxt();			/* 0x1821a */
+EXTERN VOID posmenu();			/* 0x182b8 */
+EXTERN WORD gridval[];			/* 0x32c1c */
+EXTERN WORD gridflg[];			/* 0x32c2e */
+EXTERN WORD gridx[];			/* 0x32c40 */
+EXTERN WORD gridy[];			/* 0x32c52 */
+EXTERN BYTE posdx[];			/* 0x32c64 */
+EXTERN BYTE posdy[];			/* 0x32c6c */
+EXTERN BYTE nopos[];			/* 0x32c74 */
+EXTERN BYTE posteam;			/* 0x36ee8 */
+
+#endif

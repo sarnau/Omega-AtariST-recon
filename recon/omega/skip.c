@@ -18,9 +18,8 @@
  * Without it the module is 26 bytes instead of 32.
  */
 #include "portab.h"
-
-EXTERN VOID prnt();			/* 0x23fda -- the report formatter; a null
-					   format is a bare end-of-line */
+#include "prnt.h"
+#include "skip.h"
 
 VOID skip(n)
 WORD n;					/* blank lines wanted, less one */

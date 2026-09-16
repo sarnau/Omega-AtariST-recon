@@ -74,13 +74,11 @@
  * stores to a register, so that one is inert here and is left off.
  */
 #include "portab.h"
+#include "operand.h"
+#include "oprot.h"
+#include "rand.h"
+#include "rotface.h"
 #include "tnkrec.h"
-
-EXTERN WORD dirto();			/* 0x158ca -- the eight-way heading test */
-EXTERN WORD opval();			/* 0x18392 -- one p-code operand */
-EXTERN VOID oprot();			/* 0x18d26 -- swing the scanner to a heading */
-
-EXTERN struct tnkrec *curtnk;		/* 0x36eea -- the tank now running */
 
 /*
  * Swing the scanner round to face a square.  Private to this file: the

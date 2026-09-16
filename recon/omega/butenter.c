@@ -102,18 +102,15 @@
  * no committed module passes it.
  */
 #include "portab.h"
+#include "butcatwd.h"
+#include "butenter.h"
+#include "commons.h"
+#include "edcmds.h"
+#include "edinsdel.h"
+#include "edshow.h"
 #include "menu.h"
+#include "mnuqry.h"
 #include "string.h"
-
-EXTERN WORD mnuqry();			/* 0x227ae -- read one menu item back */
-EXTERN VOID ButCatWord();		/* 0x1cfc0 -- one token onto the line */
-EXTERN VOID EdSaveUndo();		/* 0x918e -- snapshot for undo */
-EXTERN WORD EdInsStr();			/* 0x1025e -- insert at the selection */
-EXTERN VOID EdShowPnt();		/* 0x11784 -- scroll the point into view */
-
-EXTERN BYTE *nsyndat;			/* 0x39146 -- the NEW_SYN.DAT image */
-EXTERN BYTE edcmd;			/* 0x38f8c -- the edit command code */
-EXTERN BYTE edchg;			/* 0x390ba -- the program text is modified */
 
 VOID ButEnter(cmd)
 WORD cmd;

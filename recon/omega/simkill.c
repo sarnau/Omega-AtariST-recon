@@ -82,18 +82,11 @@
  * load-bearing; every ASFLAGS and OPTFLAGS flag is inert.
  */
 #include "portab.h"
+#include "commons.h"
+#include "explode.h"
+#include "operand.h"
+#include "simkill.h"
 #include "tnkrec.h"
-
-EXTERN VOID explode();			/* 0x213ca */
-
-EXTERN struct tnkrec *tnkptr[];		/* 0x39230, each tank's block */
-EXTERN struct tnkrec *curtnk;		/* 0x36eea, the running tank's block */
-EXTERN WORD simcur;			/* 0x36f02, the tank the simulator runs */
-EXTERN WORD tmlive[];			/* 0x392ac, live tanks per side */
-EXTERN WORD numlive;			/* 0x392b2, live tanks in all */
-EXTERN BYTE killist[];			/* 0x36eee, the dead in the order they died */
-EXTERN BYTE numtank;			/* 0x38f90, entries in the roster */
-EXTERN BYTE tkteams[];			/* 0x3901b, team and place, a nibble each */
 
 VOID simkill()
 {

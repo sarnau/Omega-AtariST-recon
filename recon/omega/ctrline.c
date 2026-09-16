@@ -19,10 +19,10 @@
  * it, which is what says the text is centred rather than indented.
  */
 #include "portab.h"
+#include "ctrline.h"
+#include "prnt.h"
 #include "stdio.h"
 #include "string.h"
-
-EXTERN VOID prnt();			/* 0x23fda, the paginating printer printf */
 
 VOID ctrline(fmt)
 BYTE *fmt;

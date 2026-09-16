@@ -16,14 +16,14 @@
  */
 #include "portab.h"
 #include "osbind.h"
-
-EXTERN VOID snd_playback();			/* 0x2e4a6 */
+#include "snddo.h"
+#include "sndplay2.h"
 
 /*
  * This file's own bss (c068 -G), in the image's order: 0x38e64..0x38e70.
  * sndplay2.s, linked just before this file, reads snd_data, snd_size and
  * snd_period by these names; drvavail.c's nflops sits among them in the
- * image, so it is defined here too and drvavail.c declares it EXTERN.
+ * image, so it is defined here too and drvavail.c reads it through snddo.h.
  */
 BYTE *snd_data;			/* 0x38e64 -- buffer the loop walks */
 WORD nflops;			/* 0x38e68 -- drvavail.c: floppies TOS found */

@@ -45,14 +45,9 @@
  * Flags: the baseline, unchanged.  No string literals.
  */
 #include "portab.h"
-
-EXTERN VOID tnkcur();			/* 0x2031a -- cache a tank's registers */
-EXTERN VOID drwtank();			/* 0x2178e -- paint it on the field */
-
-EXTERN WORD tnkrow;			/* 0x36f40 -- INVGet(t, 23) */
-EXTERN WORD tnkcol;			/* 0x36f36 -- INVGet(t, 22) */
-EXTERN WORD tnkhul;			/* 0x36f38 -- INVGet(t, 19) */
-EXTERN WORD tnkdir;			/* 0x36f42 -- INVGet(t, 62) */
+#include "drwtank.h"
+#include "shwtank.h"
+#include "tnkcur.h"
 
 VOID shwtank(t, bg)
 WORD	t;

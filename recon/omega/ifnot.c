@@ -129,11 +129,10 @@
  * merge.
  */
 #include "portab.h"
+#include "ifnot.h"
+#include "operand.h"
+#include "simthen.h"
 #include "tnkrec.h"
-
-EXTERN VOID simthen();			/* 0x19bcc -- take the THEN branch or skip it */
-
-EXTERN struct tnkrec *curtnk;		/* 0x36eea -- the tank now running */
 
 /*
  * IF SCANNER * IS NOT FUNCTIONAL THEN -- opcode 29.  Dead scanner, or no

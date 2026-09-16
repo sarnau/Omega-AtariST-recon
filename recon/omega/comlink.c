@@ -1,17 +1,11 @@
 #include "portab.h"
+#include "cansee.h"
+#include "comlink.h"
+#include "commons.h"
+#include "invget.h"
+#include "operand.h"
+#include "tnkdist.h"
 #include "tnkrec.h"
-
-EXTERN WORD INVGet();			/* 0x2cdde -- read a tank's register */
-EXTERN VOID INVSet();			/* 0x2ce54 -- write a tank's register */
-EXTERN WORD opval();			/* 0x18392 -- one p-code operand */
-EXTERN WORD calcdir();			/* 0x18ca6 -- compass direction, square to square */
-EXTERN VOID tnkdist();			/* 0x1bfee -- recompute the scan distances */
-
-EXTERN struct tnkrec *curtnk;		/* 0x36eea -- the tank now running */
-EXTERN WORD simcur;			/* 0x36f02 -- its number */
-EXTERN BYTE numtank;			/* 0x38f90 -- entries in the roster */
-EXTERN BYTE tkteams[];			/* 0x3901b -- team and place, a nibble each */
-EXTERN struct tnkrec *tnkptr[];		/* 0x39230 -- each tank's block */
 
 VOID comoff()
 {

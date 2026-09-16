@@ -35,27 +35,20 @@
  * is load-bearing: Error's `while (!kbchk()) ;' keeps its nop.
  */
 #include "portab.h"
+#include "commons.h"
+#include "cprot.h"
+#include "fillrec.h"
+#include "kbd.h"
+#include "kbwait.h"
+#include "kclick.h"
+#include "keyget.h"
 #include "osbind.h"
+#include "prntat.h"
+#include "savechg.h"
+#include "scrback.h"
+#include "scrdiss.h"
 #include "sound.h"
-
-EXTERN VOID txtcolr();			/* 0x15a40 -- pick the text colour */
-EXTERN VOID txtpos();			/* 0x15ab2 -- set the text cursor */
-EXTERN VOID txtprnt();			/* 0x15b70 -- format to the screen */
-EXTERN VOID systerm();			/* 0x15706 -- shut every subsystem down */
-EXTERN WORD kbchk();			/* 0x15732 */
-EXTERN VOID abtwait();			/* 0x1575a */
-EXTERN VOID fillrec();			/* 0x29626 */
-EXTERN VOID setshow();			/* 0x29eca */
-EXTERN BYTE scrback();			/* 0x29f0c */
-EXTERN VOID snd_silence();		/* 0x2ae3e */
-EXTERN WORD kbd_stat();			/* 0x2bc8c */
-EXTERN WORD keyget();			/* 0x2bcb0 */
-EXTERN VOID Bell();			/* 0x2c1b2 */
-
-EXTERN SNDSLOT sndslot[];		/* 0x38f20 */
-EXTERN LONG idleptr;			/* 0x390a0 */
-EXTERN BYTE clickon;			/* 0x39136 */
-EXTERN WORD planecnt;			/* 0x3922a */
+#include "txtprnt.h"
 
 VOID prntat(y, x, colour, fmt, args)
 WORD y;

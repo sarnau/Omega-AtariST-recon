@@ -40,19 +40,15 @@
  * -@idxtst compares a long immediate in place against an indexed element.
  */
 #include "portab.h"
+#include "commons.h"
+#include "grpmem.h"
 #include "osbind.h"
+#include "prntat.h"
 #include "string.h"
+#include "thuffrd.h"
 #include "tile.h"
-
-EXTERN BOOLEAN grpskip();		/* 0x043dc */
-EXTERN BOOLEAN grpappf();		/* 0x044f2 -- txtres.c's name */
-EXTERN BYTE *group_get_ptr();		/* 0x0458e -- btxres.c's name */
-EXTERN VOID Error();			/* 0x15be4 */
-EXTERN BYTE Thuffrd();			/* 0x16102 */
-
-EXTERN WORD tcurgrp;			/* 0x36ee0 */
-EXTERN TLBHDR tlbhdr[];			/* 0x390e4 */
-EXTERN LONG toffset[][97];		/* 0x392dc -- tlib.c's */
+#include "tlbread.h"
+#include "tlib.h"
 
 BYTE Tlbread(fd)
 WORD fd;

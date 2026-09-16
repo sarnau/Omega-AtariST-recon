@@ -40,12 +40,9 @@
  */
 #include "portab.h"
 #include "menu.h"
-
-EXTERN MNUSTAT mnustat;		/* 0x36f44 -- mnunew.c */
-
-EXTERN WORD mnukey();			/* 0x23064 -- offer the stroke to one menu */
-
-EXTERN MBAR mnubtab[];			/* 0x36f46 -- the bar itself */
+#include "mnubkey.h"
+#include "mnukey.h"
+#include "mnunew.h"
 
 WORD mnubkey(key)
 WORD key;

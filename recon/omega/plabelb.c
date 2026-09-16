@@ -12,6 +12,7 @@
  * original re-establishes the flags with the tst.b alone.
  */
 #include "portab.h"
+#include "plabelb.h"
 
 BOOLEAN plabelb(inputStr, size, token)
 BYTE *inputStr;

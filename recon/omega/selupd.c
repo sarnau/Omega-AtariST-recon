@@ -23,14 +23,11 @@
  * handed to DLItem is worked out in a register and pushed once.
  */
 #include "portab.h"
-
-EXTERN VOID DLItem();			/* 0x0d890 -- send a message to a dialog item */
-EXTERN WORD cntteam();			/* 0x26d8e, tanks belonging to a team */
-
-EXTERN WORD curlist;			/* 0x390c6, the list shown; 0 = pool */
-EXTERN WORD cursel;			/* 0x390c8, the highlighted line in it */
-EXTERN WORD curteam;			/* 0x36fb4, the team being edited */
-EXTERN WORD dstteam;				/* 0x36fba -- where the action button moves a tank to */
+#include "cntteam.h"
+#include "commons.h"
+#include "dlgpoll.h"
+#include "selupd.h"
+#include "simset.h"
 
 VOID selupd()
 {

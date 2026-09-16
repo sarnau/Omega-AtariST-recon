@@ -65,12 +65,11 @@
  * -@leaidx and -@memarra are inert here and left off.
  */
 #include "portab.h"
+#include "cansee.h"
+#include "commons.h"
+#include "invget.h"
+#include "operand.h"
 #include "stdlib.h"
-EXTERN WORD INVGet();			/* 0x2cdde -- read a tank's register */
-EXTERN BYTE numtank;			/* 0x38f90 -- entries in the roster */
-EXTERN BYTE terrtyp[];			/* 0x32f1e -- terrain code to class */
-EXTERN BYTE fldmap[][64];			/* 0x39f0e */
-
 
 VOID fldclip(row, col)
 WORD *row;

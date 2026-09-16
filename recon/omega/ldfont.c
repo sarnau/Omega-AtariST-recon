@@ -20,14 +20,12 @@
  * argument pushed as a word does, and the two sit in one module here.
  */
 #include "portab.h"
+#include "fileact.h"
+#include "fileio.h"
+#include "ldfont.h"
 #include "osbind.h"
+#include "scrinit.h"
 #include "string.h"
-
-EXTERN VOID addext();			/* 0x2fb44 */
-EXTERN VOID fileproc();			/* 0x2cc86 */
-
-EXTERN BYTE fontdat[];			/* 0x34ac2, 128 chars of 16 bytes */
-EXTERN BYTE fontext;			/* 0x352e2, the upper 32 were read */
 
 BYTE rdfont(fhandle)
 WORD fhandle;

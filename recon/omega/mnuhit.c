@@ -57,8 +57,8 @@
  */
 #include "portab.h"
 #include "menu.h"
-
-EXTERN VOID unscale();			/* 0x2c002 -- pixel point -> logical offset */
+#include "mnuhit.h"
+#include "unscale.h"
 
 WORD mnuhit(mn, y, x, row)
 MENU *mn;

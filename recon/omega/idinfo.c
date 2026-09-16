@@ -30,31 +30,27 @@
  * frame) and c168 -W -1.
  */
 #include "portab.h"
+#include "commons.h"
+#include "ctrtext.h"
+#include "dlglist.h"
+#include "dlgpoll.h"
+#include "drawbox.h"
+#include "dupmode.h"
+#include "edbswap.h"
+#include "edinsdel.h"
+#include "editscr.h"
+#include "edmarks.h"
+#include "edsel.h"
+#include "edshow.h"
+#include "fillrec.h"
+#include "iddisk.h"
+#include "idinfo.h"
+#include "imprint.h"
+#include "logdlg.h"
+#include "omega.h"
+#include "prntat.h"
+#include "retscan.h"
 #include "user.h"
-
-EXTERN WORD dlgrun();			/* 0xd530 */
-EXTERN VOID DLItem();			/* 0xd890 */
-EXTERN VOID winset();			/* 0xfef6 */
-EXTERN VOID delrgn();			/* 0x104fe */
-EXTERN VOID edcopy();			/* 0x10852 -- copy the selected edit text out, n chars max */
-EXTERN VOID edsel();			/* 0x10ac2 */
-EXTERN VOID edmark();			/* 0x10fc6 */
-EXTERN VOID edblink();			/* 0x11670 -- cursor blink on/off for the current window */
-EXTERN VOID edfmt();			/* 0x11aba */
-EXTERN VOID paneswp();			/* 0x12c7a -- flip edpane 2<->3, swap items 4 and 5 */
-EXTERN WORD edidle();			/* 0x12de2 -- dlgrun idle callback: item 1 enabled iff text */
-EXTERN VOID btnbar();			/* 0x12fec -- load a button-bar preset into items 1..3 */
-EXTERN WORD iddisk();			/* 0x1329e -- "Insert an ID disk"; 0 on Cancel */
-EXTERN BYTE retscan();			/* 0x13cc2 -- "Look into retinal scanner"; 0 on Cancel */
-EXTERN VOID prntat();			/* 0x15ba8 */
-EXTERN VOID ctrtext();			/* 0x23a5e */
-EXTERN VOID drawbox();			/* 0x23e18 */
-EXTERN VOID fillrec();			/* 0x29626 */
-
-EXTERN USRREC usrrec;			/* 0x357ce -- omega.c */
-EXTERN WORD edpane;			/* 0x36bea -- the text window in use, 2 or 3 */
-EXTERN WORD dlgres;			/* 0x36bec -- the last dlgrun() result */
-EXTERN BYTE hdmode;			/* 0x390d0 -- hard-drive mode: no ID disk to insert */
 
 BYTE idinfo()
 {

@@ -10,12 +10,11 @@
  * test store and then tst.w rather than branch on the store's own flags.
  */
 #include "portab.h"
+#include "pchklab.h"
+#include "pisvlab.h"
+#include "plabela.h"
 #include "string.h"
-
-EXTERN BYTE *cmdtab[];			/* 0x35a3c */
-
-EXTERN WORD pisvlab();			/* 0x2d21a */
-EXTERN WORD plabeladd();			/* 0x2d0b2 */
+#include "txtres.h"
 
 WORD pchklab(index)
 WORD index;

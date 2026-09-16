@@ -29,15 +29,10 @@
  * differ.  The sne / tst.b pair occurs six times in the image.
  */
 #include "portab.h"
-
-EXTERN WORD kbstat();			/* 0x1c9cc -- a key is waiting */
-EXTERN BOOLEAN mouchk();		/* 0x1c9be -- a click is waiting */
-EXTERN WORD joychk();			/* 0x1c9e8 -- joystick, a stub */
-EXTERN WORD kbget();			/* 0x1c9da -- take a key */
-EXTERN WORD getmous();			/* 0x1c96c -- take a click */
-EXTERN VOID idle_tick();		/* 0x15dd0 -- run the idle timer once */
-EXTERN LONG timrd();			/* 0x2b094 -- the tick count */
-EXTERN WORD sndbusy();			/* 0x15d68 -- counts non-null longs in a 5 x 14-byte table at 0x38f20 */
+#include "kbwait.h"
+#include "msinput.h"
+#include "sndidle.h"
+#include "timrd.h"
 
 WORD kbchk()
 {

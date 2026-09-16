@@ -1,10 +1,10 @@
 #include "portab.h"
-
-EXTERN VOID scrcopy();			/* 0x29e16 -- copy the shown page to the other */
-EXTERN VOID setshow();			/* 0x29eca -- pick the drawn page */
-EXTERN VOID msgbox();			/* 0x23abc -- framed box of up to four lines */
-EXTERN VOID kbwait();			/* 0x15792 -- swallow, wait for a stroke, swallow */
-EXTERN VOID scrflip();			/* 0x29d6c */
+#include "kbwait.h"
+#include "msgbox.h"
+#include "msgwait.h"
+#include "scrcopy.h"
+#include "scrdiss.h"
+#include "scrflip.h"
 
 VOID msgwait(line1, line2, line3, line4)
 BYTE	*line1;

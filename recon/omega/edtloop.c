@@ -20,51 +20,31 @@
  * -Q -W).  -@bopnrv works in place of -@bopnr.
  */
 #include "portab.h"
+#include "butadd.h"
+#include "butinit.h"
+#include "butnext.h"
+#include "butpanl.h"
+#include "commons.h"
+#include "curpane.h"
+#include "dlglist.h"
+#include "dlgnul.h"
+#include "dlgpoll.h"
+#include "dupmode.h"
+#include "dupscr.h"
+#include "edarea.h"
+#include "edcmds.h"
+#include "edinsdel.h"
+#include "editscr.h"
+#include "edmarks.h"
+#include "edsel.h"
+#include "edshow.h"
+#include "edsrdlg.h"
+#include "edtloop.h"
+#include "menucmd.h"
+#include "srchdlg.h"
 #include "string.h"
-
-EXTERN VOID edreset();			/* 0x914e */
-EXTERN VOID menucmd();			/* 0x9ad0 */
-EXTERN VOID dlgnew();			/* 0xd1c2 */
-EXTERN VOID dlgadd();			/* 0xd1ea */
-EXTERN WORD dlgrun();			/* 0xd530 */
-EXTERN VOID dlgend();			/* 0xd86a */
-EXTERN VOID DLItem();			/* 0xd890 */
-EXTERN WORD align4();			/* 0xe55e */
-EXTERN VOID butpanl();			/* 0xe704 */
-EXTERN WORD butproc();			/* 0xe9da */
-EXTERN VOID bartitl();			/* 0xec30 */
-EXTERN WORD brchsel();			/* 0xecfe */
-EXTERN WORD edvscrl();			/* 0xed56 */
-EXTERN WORD srcidle();			/* 0xedda */
-EXTERN VOID edsrdlg();			/* 0xf544 */
-EXTERN VOID winset();			/* 0xfef6 */
-EXTERN VOID delrgn();			/* 0x104fe */
-EXTERN VOID edcopy();			/* 0x10852 */
-EXTERN WORD edtopln();			/* 0x10a62 */
-EXTERN VOID edsel();			/* 0x10ac2 */
-EXTERN VOID edmark();			/* 0x10fc6 */
-EXTERN VOID EdShowPnt();		/* 0x11784 */
-EXTERN VOID edfmt();			/* 0x11aba */
-EXTERN WORD edarea();			/* 0x11ad2 */
-EXTERN WORD edaidle();			/* 0x1206a */
-EXTERN VOID butclr();			/* 0x1caa2 */
-EXTERN VOID butadd();			/* 0x1ce1a */
-EXTERN WORD synkind();			/* 0x1d6e4 */
-EXTERN VOID butnext();			/* 0x1d7f2 */
-EXTERN VOID tnkinfo();			/* 0x1d93a */
-EXTERN VOID dlgnul();			/* 0x22860 */
-EXTERN VOID tmlist();			/* 0x27e00 */
-
-EXTERN BYTE butnum[];			/* 0x32ffa */
-EXTERN WORD edscrl;			/* 0x36aea */
-EXTERN BYTE edspcl;			/* 0x36aec */
-EXTERN BYTE edshpnt;			/* 0x36afe */
-EXTERN WORD pnlnrow;			/* 0x36b20 */
-EXTERN BYTE butthen;			/* 0x38f88 */
-EXTERN WORD prtkind;			/* 0x38f8e */
-EXTERN WORD nxtscr;			/* 0x390bc */
-EXTERN WORD syntype;			/* 0x3927e */
-EXTERN BYTE titlbuf[];			/* 0x39282 */
+#include "synkind.h"
+#include "tmlist.h"
 
 VOID oprdlg()
 {

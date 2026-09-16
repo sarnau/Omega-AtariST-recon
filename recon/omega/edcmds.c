@@ -28,46 +28,25 @@
  * FLAGS: c068 -s -c; c168 base plus -W -1 -K.
  */
 #include "portab.h"
+#include "commons.h"
+#include "cyberr.h"
+#include "dlgtone.h"
+#include "dsgscr.h"
+#include "edbswap.h"
+#include "edcmds.h"
+#include "edinsdel.h"
+#include "editscr.h"
+#include "edmarks.h"
+#include "edsel.h"
+#include "edshow.h"
+#include "fileact.h"
+#include "newsim.h"
+#include "omega.h"
 #include "osbind.h"
+#include "path.h"
+#include "prtline.h"
 #include "string.h"
 #include "user.h"
-
-EXTERN VOID undomnu();			/* 0x8f30 */
-EXTERN BOOLEAN rdsrc();		/* 0xff9e */
-EXTERN VOID delrgn();			/* 0x104fe */
-EXTERN BOOLEAN copyrgn();		/* 0x1067e */
-EXTERN VOID edcopy();			/* 0x10852 */
-EXTERN BOOLEAN edselon();		/* 0x10a78 */
-EXTERN VOID edsel();			/* 0x10ac2 */
-EXTERN VOID ednextp();			/* 0x10d72 */
-EXTERN VOID edsetmk();			/* 0x10f62 */
-EXTERN VOID edmark();			/* 0x10fc6 */
-EXTERN WORD edmkpos();			/* 0x1102c */
-EXTERN VOID edcursw();			/* 0x11706 */
-EXTERN VOID EdShowPnt();		/* 0x11784 */
-EXTERN VOID edwrap();			/* 0x11848 */
-EXTERN VOID eddelsl();			/* 0x11a7e */
-EXTERN VOID EdBuffSwap();		/* 0x12ac0 */
-EXTERN VOID prtline();			/* 0x246be */
-EXTERN VOID newsim();			/* 0x2c8c2 */
-EXTERN BOOLEAN fileact();		/* 0x2caec */
-EXTERN VOID beep();			/* 0x2cfac */
-EXTERN VOID error_illegal_cybertank();	/* 0x2d05c */
-EXTERN VOID getname();			/* 0x2ef2e */
-
-EXTERN BYTE dsgpath[];			/* 0x312f0 */
-EXTERN BYTE undocmd;			/* 0x31508 */
-EXTERN BYTE redoflg;			/* 0x3677c */
-EXTERN BYTE redocmd;			/* 0x36780 */
-EXTERN USRREC usrrec;			/* 0x357ce -- omega.c */
-EXTERN BYTE simname[];			/* 0x38eb2 */
-EXTERN BYTE cybname[];			/* 0x38f66 */
-EXTERN BYTE cybpart[];			/* 0x38f6f */
-EXTERN BYTE cybspcl[];			/* 0x38f74 */
-EXTERN BYTE cybpass[];			/* 0x38f7d */
-EXTERN BYTE edcmd;			/* 0x38f8c */
-EXTERN WORD prtkind;			/* 0x38f8e */
-EXTERN BYTE edchg;			/* 0x390ba */
 
 VOID edreset()
 {

@@ -91,15 +91,12 @@
  * objects build byte-identical with the widened gate.
  */
 #include "portab.h"
+#include "butcatwd.h"
+#include "butgetwd.h"
+#include "butinit.h"
+#include "commons.h"
 #include "string.h"
-
-EXTERN VOID ButCatWord();		/* 0x1cfc0 -- one token onto the label */
-
-EXTERN BYTE *synptr;			/* 0x392a2, current run of syntax bytes */
-EXTERN BYTE *synend;			/* 0x36f24, one past the syntax table */
-EXTERN BYTE *cmdtab[];			/* 0x35a3c, the 172 command words */
-
-EXTERN BYTE butbuf[];			/* 0x3afd8, the label ButGetWd returns -- commons.s */
+#include "txtres.h"
 
 BYTE *ButGetWd(off)
 WORD off;

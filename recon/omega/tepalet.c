@@ -64,33 +64,23 @@
  * its branch to the epilogue is the nop before unlk (0x2d1c, 0x2f32).
  */
 #include "portab.h"
+#include "commons.h"
+#include "dlgtone.h"
+#include "drwbeg.h"
+#include "drwfld.h"
+#include "drwshow.h"
+#include "fillrec.h"
+#include "fldclr.h"
+#include "fldmark.h"
+#include "fldrc.h"
 #include "string.h"
-
-EXTERN VOID Tdraw();			/* 0x17208 */
-EXTERN VOID drwbeg();			/* 0x20470 */
-EXTERN VOID drwshow();			/* 0x2044a */
-EXTERN VOID fillrec();			/* 0x29626 */
-EXTERN VOID drwfld();			/* 0x2059e */
-EXTERN VOID fldclr();			/* 0x2041a -- clear bit 7 of all 4096 cells */
-EXTERN VOID fldrc();			/* 0x204d0 -- viewport pixel -> square */
-EXTERN VOID fldmark();			/* 0x20556 -- highlight one square */
-EXTERN VOID beep();			/* 0x2cfac */
-EXTERN WORD notedge();			/* 0x02368 -- temode.c: row and col in 1..62 */
-EXTERN VOID drwblk();			/* 0x02454 -- draw the current terrain block */
-EXTERN VOID tecell();			/* 0x02862 -- PROVISIONAL (terscr.c) */
-EXTERN VOID tetilsl();			/* 0x02b4a -- PROVISIONAL (tedctl.c), select a tile (old, new) */
-EXTERN VOID teuprep();			/* 0x035a0 -- terundo.c: record the mode, snapshot the map */
-
-EXTERN BYTE fldmap[][64];		/* 0x39f0e -- bit 7 tank (here: marked), bits 0..6 terrain */
-EXTERN BYTE te6496;			/* 0x36496 -- tedctl.c: the palette's top row */
-EXTERN BYTE tetile;			/* 0x3649a -- temode.c: the current tile */
-EXTERN BYTE temode;			/* 0x3649e -- terscr.c: 0 map, 1 blocks */
-EXTERN BYTE tebdirt;			/* 0x364a4 -- temode.c: blocks changed */
-EXTERN BYTE teshblk;			/* 0x364a6 -- terscr.c: display blocks */
-EXTERN BYTE teuop;			/* 0x364aa -- terundo.c: last undoable op */
-EXTERN BYTE *blkbuf;			/* 0x364ac -- forty 25-byte terrain blocks */
-EXTERN BYTE teblkno;			/* 0x364b0 -- tedctl.c: the current block */
-EXTERN BYTE teplop;			/* 0x364b6 -- terundo.c: the editing tool */
+#include "tdraw.h"
+#include "teblock.h"
+#include "temode.h"
+#include "tepalet.h"
+#include "tepalpk.h"
+#include "terscr.h"
+#include "terundo.h"
 
 /*
  * One cell of a 5x5 terrain block, given the block's first byte -- temode.c's

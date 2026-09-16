@@ -1,9 +1,7 @@
 #include "portab.h"
-
-EXTERN VOID moudsp();			/* 0x2b0c6 */
-
-EXTERN WORD gmdrawn;			/* 0x3733a */
-EXTERN BYTE gmimage[];			/* 0x3702c */
+#include "kclick.h"
+#include "mouplot.h"
+#include "mourimg.h"
 
 VOID mourimg(mp)
 WORD *mp;

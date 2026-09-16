@@ -61,10 +61,9 @@
  * 0x30b90-byte text, at 0x20762.
  */
 #include "portab.h"
-
-EXTERN WORD INVGet();			/* 0x2cdde -- read a tank's register */
-
-EXTERN BYTE numtank;			/* 0x38f90, entries in the roster */
+#include "commons.h"
+#include "invget.h"
+#include "tnkat.h"
 
 WORD tnkat(y, x)
 WORD	y;

@@ -155,14 +155,10 @@
  * to matter) and adding as68 -x.
  */
 #include "portab.h"
+#include "ifrange.h"
+#include "operand.h"
+#include "simthen.h"
 #include "tnkrec.h"
-
-EXTERN VOID simthen();			/* 0x19bcc -- take the THEN branch, or skip it */
-EXTERN WORD opval();			/* 0x18392 -- one p-code operand */
-EXTERN WORD oprel();			/* 0x18504 -- apply one relational operator */
-
-EXTERN struct tnkrec *curtnk;		/* 0x36eea -- the tank now running */
-EXTERN BYTE *simpc;			/* 0x36efe -- its program counter */
 
 /*
  * IF * ENEMY TANK * IS BEYOND * WEAPON RANGE THEN -- opcode 72.

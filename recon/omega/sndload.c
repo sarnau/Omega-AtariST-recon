@@ -19,8 +19,8 @@
  * globals stand at its head.  The users keep EXTERNs.
  */
 #include "portab.h"
-
-EXTERN VOID grpload();			/* 0x04556 */
+#include "grpmem.h"
+#include "sndload.h"
 
 BYTE wavea[10] = {			/* 0x34a20 */
 	0x15, 0x15, 0x15, 0x15, 0x14, 0x13, 0x14, 0x15, 0x15, 0x15

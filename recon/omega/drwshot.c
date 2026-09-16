@@ -44,10 +44,9 @@
  * Neither appears in any committed module.  Flags: the baseline, unchanged.
  */
 #include "portab.h"
-
-EXTERN VOID Tdraw();			/* 0x17208 */
-
-EXTERN WORD shotpic[];			/* 0x33856 -- defined in sndfx.c */
+#include "drwshot.h"
+#include "sndfx.h"
+#include "tdraw.h"
 
 VOID drwshot(y, x, kind, step)
 WORD	y;

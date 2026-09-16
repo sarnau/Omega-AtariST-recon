@@ -38,27 +38,18 @@
  * committed objects compared before and after: none differ.
  */
 #include "portab.h"
+#include "commons.h"
+#include "grpmem.h"
+#include "sndidle.h"
+#include "sndmute.h"
+#include "sndoff.h"
 #include "sound.h"
+#include "timer.h"
+#include "tlib.h"
+#include "tsave.h"
+#include "txtrule.h"
 
 #define NSLOT	5
-
-EXTERN VOID snd_all_off();		/* 0x2ae5c */
-EXTERN VOID snd_keyclick_off();		/* 0x2ae7a */
-EXTERN VOID snd_mute_all();		/* 0x2ae8c */
-EXTERN LONG rhz200();			/* 0x2b03a */
-EXTERN VOID Tnoclip();			/* 0x15fa4 */
-EXTERN VOID Tdrop();			/* 0x1680c */
-EXTERN VOID grpsetup();			/* 0x040ae */
-EXTERN VOID grpclear();			/* 0x04170 */
-
-EXTERN SNDSLOT sndslot[];		/* 0x38f20 */
-EXTERN WORD planecnt;			/* 0x3922a */
-EXTERN BYTE clickon;			/* 0x39136 */
-EXTERN LONG idleptr;			/* 0x390a0 */
-
-VOID sndstop();
-WORD sndbusy();
-VOID idletim();
 
 VOID sndterm()
 {

@@ -86,28 +86,14 @@
  * -P/-@scrcnst shapes solved here.
  */
 #include "portab.h"
+#include "dupmode.h"
 #include "editor.h"
+#include "edmarks.h"
+#include "edsel.h"
+#include "edwin.h"
+#include "prntat.h"
 #include "stdlib.h"
 #include "string.h"
-
-BYTE edmove();				/* 0x10c5e -- defined below */
-
-EXTERN BOOLEAN ednextl();		/* 0x10d1e */
-EXTERN BOOLEAN edbol();			/* 0x10daa */
-EXTERN VOID edlnbeg();			/* 0x10e28 -- back to the line's start */
-EXTERN VOID edsetmk();			/* 0x10f62 -- save the point in marker n */
-EXTERN VOID edmark();			/* 0x10fc6 -- restore the point from marker n */
-EXTERN WORD ednlcnt();			/* 0x12430 -- newlines in (s, n) */
-EXTERN VOID Error();			/* 0x15be4 */
-
-EXTERN struct edbuf *edbufp;		/* 0x36b24 -- the current edit buffer */
-EXTERN struct edbuf edbufs[];		/* 0x36b28 -- the edit buffers */
-EXTERN WORD edline;			/* 0x36ba0 -- the point's line number */
-EXTERN BYTE *edcur;			/* 0x36ba2 -- the point */
-EXTERN BYTE *edbase;			/* 0x36ba6 -- start of the current text */
-EXTERN struct edwin *edwin;		/* 0x36baa -- the current text window */
-EXTERN BYTE *edend;			/* 0x36bae -- end of the current text */
-EXTERN struct edwin edwins[];		/* 0x36bb4 -- the two text windows */
 
 BYTE edcopy(dst, n)
 BYTE *dst;

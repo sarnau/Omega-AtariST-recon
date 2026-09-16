@@ -1,8 +1,8 @@
 #include "portab.h"
-
-EXTERN BYTE scrback();			/* 0x29f0c */
-EXTERN VOID scrcopy();			/* 0x29e16 */
-EXTERN VOID setshow();			/* 0x29eca */
+#include "drwbeg.h"
+#include "scrback.h"
+#include "scrcopy.h"
+#include "scrdiss.h"
 
 VOID drwbeg()
 {

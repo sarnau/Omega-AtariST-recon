@@ -21,36 +21,26 @@
  * `default: ;' and the braced `{ break; }' are what the bytes need.
  */
 #include "portab.h"
+#include "batmenu.h"
+#include "commons.h"
+#include "dlgpoll.h"
+#include "dokey.h"
+#include "drwdisp.h"
+#include "fileact.h"
+#include "filesel.h"
 #include "menu.h"
+#include "mnuitem.h"
+#include "mnuqry.h"
+#include "mnusel.h"
+#include "optchk.h"
+#include "optset.h"
+#include "rstbatl.h"
+#include "runsim.h"
+#include "seltank.h"
+#include "setbatl.h"
+#include "shwcode.h"
+#include "statdrw.h"
 #include "string.h"
-
-EXTERN WORD runsim();			/* 0x4a62 */
-EXTERN VOID setbatl();			/* 0x5bba */
-EXTERN VOID statdrw();			/* 0x6024 */
-EXTERN VOID rstbatl();			/* 0x6632 */
-EXTERN BYTE wrtbatl();			/* 0x67b4 */
-EXTERN VOID varlbls();			/* 0xb1d0 */
-EXTERN VOID dlgeach();			/* 0xd906 */
-EXTERN BOOLEAN selsave();		/* 0x154ae */
-EXTERN WORD optchk();			/* 0x202ac */
-EXTERN VOID optset();			/* 0x202f4 */
-EXTERN VOID seltank();			/* 0x211ca */
-EXTERN VOID drwdisp();			/* 0x2167c */
-EXTERN VOID mnuitem();			/* 0x2271a */
-EXTERN WORD mnuqry();			/* 0x227ae */
-EXTERN WORD mnusel();			/* 0x2293a */
-EXTERN VOID dokey();			/* 0x23832 */
-EXTERN BOOLEAN fileact();		/* 0x2caec */
-
-EXTERN BYTE simname[];			/* 0x38eb2 */
-EXTERN BYTE simrun;			/* 0x38f18 */
-EXTERN BYTE simstep;			/* 0x38f1c */
-EXTERN WORD prtkind;			/* 0x38f8e */
-EXTERN WORD nxtscr;			/* 0x390bc */
-EXTERN BYTE curtank;			/* 0x390da */
-EXTERN WORD savpage;			/* 0x390e0 */
-EXTERN WORD simmode;			/* 0x3927a */
-EXTERN WORD varpage;			/* 0x39f0c */
 
 WORD tstscr(n)
 WORD n;

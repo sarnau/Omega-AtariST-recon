@@ -36,15 +36,11 @@
  * FLAGS: the base, with c068 -j and as68 -x for the switch's jmp default.
  */
 #include "portab.h"
-
-EXTERN WORD drwchar();			/* 0x29172 -- plot a glyph, return its advance */
-EXTERN VOID scalexy();			/* 0x2be24 -- logical to physical pixels */
-EXTERN VOID doprnt();			/* 0x30156 -- the formatter */
-
-EXTERN BYTE txtgray;			/* 0x36cd4 */
-EXTERN WORD txtclr;			/* 0x36cd6 */
-EXTERN WORD txtx;			/* 0x36cd8 */
-EXTERN WORD txty;			/* 0x36cda */
+#include "doprint.h"
+#include "drwchar.h"
+#include "keyget.h"
+#include "rand.h"
+#include "txtprnt.h"
 
 VOID txtcolr(c)
 WORD c;

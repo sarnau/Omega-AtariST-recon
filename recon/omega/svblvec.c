@@ -13,9 +13,8 @@
  * decrement left behind.
  */
 #include "portab.h"
-
-EXTERN WORD mvslot;				/* 0x3702a -- VBL slot setvbl() asked for */
-EXTERN LONG mvfunc;				/* 0x37020 -- handler to install */
+#include "kclick.h"
+#include "svblvec.h"
 
 WORD svblvec()
 {

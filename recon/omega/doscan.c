@@ -35,28 +35,15 @@
  * ext.w into this file's `while ((BYTE) -1)'.
  */
 #include "portab.h"
+#include "cansee.h"
+#include "commons.h"
+#include "doscan.h"
+#include "drwstep.h"
+#include "operand.h"
 #include "stdlib.h"
 #include "tnkrec.h"
-
-EXTERN WORD opval();			/* 0x18392 -- one p-code operand */
-EXTERN VOID usefuel();			/* 0x185b4 -- burn one unit of fuel */
-EXTERN VOID fldclip();			/* 0x18986 -- clamp a square to the board */
-EXTERN BOOLEAN cansee();		/* 0x18b90 -- line of sight */
-EXTERN WORD tnkhere();			/* 0x18c3a -- the tank on a square */
-EXTERN VOID tnkrot();			/* 0x20f16 -- animate the turret round */
-EXTERN VOID drwstep();			/* 0x21110 -- the step animation */
-
-EXTERN BYTE terrtyp[];			/* 0x32f1e -- terrain code to class */
-EXTERN struct tnkrec *curtnk;		/* 0x36eea -- the tank being run */
-EXTERN WORD simcur;			/* 0x36f02 -- its number */
-EXTERN BYTE tkteams[];			/* 0x3901b, team and place, a nibble each */
-EXTERN BYTE strty[];			/* 0x39033 -- the two teams' start rows */
-EXTERN BYTE strtx[];			/* 0x39035 -- and their start columns */
-EXTERN BYTE *scantbl;			/* 0x390ca -- scantbl.dat, read into the pool */
-EXTERN BYTE curtank;			/* 0x390da -- the tank the display follows */
-EXTERN WORD delrow;			/* 0x392b4 */
-EXTERN WORD delcol;			/* 0x392b6 */
-EXTERN BYTE fldmap[][64];		/* 0x39f0e */
+#include "tnkrot.h"
+#include "usefuel.h"
 
 VOID doscan(what, lastreg)
 WORD	what;

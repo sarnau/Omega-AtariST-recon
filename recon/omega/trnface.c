@@ -80,12 +80,10 @@
  * flag and every OPTFLAGS flag is inert here.
  */
 #include "portab.h"
+#include "operand.h"
 #include "tnkrec.h"
-
-EXTERN WORD opval();			/* 0x18392 -- one p-code operand */
-EXTERN VOID turnxy();			/* 0x1b708 -- swing the chassis to face a square */
-
-EXTERN struct tnkrec *curtnk;		/* 0x36eea -- the tank now running */
+#include "trnface.h"
+#include "turntnk.h"
 
 VOID trnehq()
 {

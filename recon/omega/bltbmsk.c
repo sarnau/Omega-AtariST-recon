@@ -35,11 +35,10 @@
  */
 
 #include "portab.h"
-
-EXTERN BYTE *drwbyte();			/* 0x2a1cc */
-
-EXTERN UWORD nplanes;			/* 0x3922c -- words between plane-mates */
-EXTERN UWORD linewds;			/* 0x390ce -- words per scan line */
+#include "bltbmsk.h"
+#include "commons.h"
+#include "drwaddr.h"
+#include "skip.h"
 
 VOID bltbmsk(image, mask, high, wide, skip)
 register BYTE *image;

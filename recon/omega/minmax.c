@@ -11,6 +11,7 @@
  * -x that duplicate would survive.  The original has one branch per body.
  */
 #include "portab.h"
+#include "minmax.h"
 
 WORD abs(val)
 WORD val;

@@ -39,14 +39,13 @@
  * that -k gives getmous its lea 10(sp),sp stack pop.
  */
 #include "portab.h"
-
-EXTERN WORD mouschk();			/* 0x2b962 -- take a pending click, else moupos */
-EXTERN BYTE mouclik();			/* 0x2ba7e -- position, TRUE on a click */
-EXTERN VOID moupos();			/* 0x2bb2e -- where the pointer is now */
-EXTERN BOOLEAN mouflag();		/* 0x2bb5e -- a click flag is unconsumed */
-EXTERN WORD kbd_stat();			/* 0x2bc8c -- Bconstat(2) after a VBL poll */
-EXTERN WORD keyget();			/* 0x2bcb0 -- wait for a stroke, translate it */
-EXTERN WORD stubc();			/* 0x2c512 -- return (0); */
+#include "kbd.h"
+#include "keyget.h"
+#include "mouclik.h"
+#include "mouschk.h"
+#include "mouse.h"
+#include "msinput.h"
+#include "scrsave.h"
 
 WORD getmous(mask, yp, xp)
 BYTE mask;

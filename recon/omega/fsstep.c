@@ -45,26 +45,17 @@
  * above.  Weak evidence only.
  */
 #include "portab.h"
-
-EXTERN VOID DLItem();			/* 0xd890 -- "DLItem index %d/%d invalid" */
-EXTERN VOID winset();			/* 0xfef6 -- "Invalid window %d"; -1 = off */
-EXTERN VOID delrgn();			/* 0x104fe */
-EXTERN WORD edlines();			/* 0x10816 -- lines in the current buffer */
-EXTERN VOID edsel();			/* 0x10ac2 -- make buffer n current */
-EXTERN VOID edmark();			/* 0x10fc6 -- "Invalid mark %d for PtoM" */
-EXTERN VOID EdScroll();			/* 0x1131a -- "No window in EdScroll" */
-EXTERN VOID fsadd();			/* 0x1458c -- dirscan's callback, one line */
-EXTERN VOID fspick();			/* 0x14786 -- select line n */
-EXTERN VOID fsopen();			/* 0x147f0 -- open the selected line */
-EXTERN WORD curpane();			/* 0x1d92e */
-EXTERN VOID dirscan();			/* 0x249b2 */
-
-EXTERN WORD fscur;			/* 0x36bee -- selected line */
-EXTERN WORD fstop;			/* 0x36bf0 -- first line shown */
-EXTERN WORD fsitem;			/* 0x36bf2 -- the pane's base dialog item */
-EXTERN BYTE selblk[];			/* 0x36bf8 -- the selector's disk block */
-EXTERN BYTE *fsfilt;			/* 0x36ccc -- extension filter, 0L for all */
-EXTERN WORD fsrows;			/* 0x36cd2 -- rows visible */
+#include "curpane.h"
+#include "dirscan.h"
+#include "dlgpoll.h"
+#include "eddisp.h"
+#include "edinsdel.h"
+#include "editscr.h"
+#include "edmarks.h"
+#include "edsel.h"
+#include "fsinit.h"
+#include "fspane.h"
+#include "fsstep.h"
 
 WORD fsstep(item, dir)
 WORD item;

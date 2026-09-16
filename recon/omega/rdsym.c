@@ -47,13 +47,9 @@
  *        that "rdsym at 0x1e158 renders the same sum the same way".
  */
 #include "portab.h"
+#include "commons.h"
 #include "osbind.h"
-
-
-EXTERN BYTE *symtab;			/* 0x390a4 -- the symbol table */
-EXTERN WORD varofs[];			/* 0x3914a -- one offset per variable */
-EXTERN BYTE numvar;			/* 0x39276 -- variables in the table */
-EXTERN BYTE numlbl;			/* 0x392da -- labels in it */
+#include "rdsym.h"
 
 BOOLEAN rdsym(fh)
 WORD fh;

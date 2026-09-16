@@ -1,8 +1,7 @@
 #include "portab.h"
 #include "osbind.h"
-
-
-EXTERN BYTE scrshow;			/* 0x36fbc -- which screen is the back buffer */
+#include "scrback.h"
+#include "scrinit.h"
 
 /*
  * scrback() -- the back-buffer flag.

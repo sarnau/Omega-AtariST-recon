@@ -14,15 +14,12 @@
  * baseline; as68 -j -k -q -r -m -c (the case bodies keep word branches).
  */
 #include "portab.h"
-
-EXTERN VOID getname();			/* 0x2ef2e */
-EXTERN WORD savechg();			/* 0x154d0 */
-EXTERN VOID newsim();			/* 0x2c8c2 */
-EXTERN VOID capsave();			/* 0x9a02 */
-
-EXTERN BYTE simname[];			/* 0x38eb2 */
-EXTERN WORD prtkind;			/* 0x38f8e */
-EXTERN BYTE edchg;			/* 0x390ba */
+#include "chksave.h"
+#include "commons.h"
+#include "dsnprnt.h"
+#include "newsim.h"
+#include "path.h"
+#include "savechg.h"
 
 BOOLEAN chksave()
 {

@@ -40,19 +40,18 @@
  * tmouse.c's reason for the same flag.
  */
 #include "portab.h"
+#include "drwmove.h"
+#include "drwpat.h"
+#include "keyget.h"
+#include "moudraw.h"
+#include "mouhide.h"
+#include "numplan.h"
+#include "scrback.h"
+#include "scrwide.h"
 #include "stdlib.h"
+#include "tfill.h"
 #include "tile.h"
-
-EXTERN VOID scalexy();			/* 0x2be24 */
-EXTERN BYTE *Tlocate();			/* 0x15e76 */
-EXTERN BYTE scrback();			/* 0x29f0c */
-EXTERN VOID mouhide();			/* 0x2b7e4 */
-EXTERN VOID setplan();			/* 0x2a08a */
-EXTERN VOID drwmove();			/* 0x2a0e6 */
-EXTERN WORD pixshft();			/* 0x2a054 */
-EXTERN VOID drwpat();			/* 0x2a316 */
-EXTERN WORD numplan();			/* 0x2a060 */
-EXTERN VOID moudraw();			/* 0x2b886 */
+#include "tlib.h"
 
 VOID Tfill(y1, x1, y2, x2, group, tile)
 WORD y1;

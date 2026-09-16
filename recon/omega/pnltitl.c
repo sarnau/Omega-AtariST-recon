@@ -24,12 +24,12 @@
  * Flags: -K for the cmpi.w against d0 that tests scrhigh().
  */
 #include "portab.h"
-
-EXTERN VOID scalexy();			/* 0x2be24 */
-EXTERN WORD scrhigh();			/* 0x2a01c */
-EXTERN VOID fillrec();			/* 0x29626 */
-EXTERN VOID Tdraw();			/* 0x17208 */
-EXTERN VOID ctrtext();			/* 0x23a5e */
+#include "ctrtext.h"
+#include "fillrec.h"
+#include "keyget.h"
+#include "pnltitl.h"
+#include "scrsize.h"
+#include "tdraw.h"
 
 VOID pnltitl(y, x, w, fmt, args)
 WORD y;

@@ -1,10 +1,9 @@
 #include "portab.h"
+#include "commons.h"
 #include "osbind.h"
-
-EXTERN VOID setpal();			/* 0x29f42 -- 16 palette words from RGB triples */
-EXTERN VOID scrflip();			/* 0x29d6c -- show the other screen buffer */
-
-EXTERN BYTE ismono;				/* 0x38f8a -- high-resolution monochrome screen */
+#include "scrflip.h"
+#include "scrsize.h"
+#include "setpal.h"
 
 VOID newpal(pal, speed)
 BYTE *pal;

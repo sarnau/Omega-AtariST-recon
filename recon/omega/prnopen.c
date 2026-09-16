@@ -2,12 +2,12 @@
  * PRNOPEN.C - start a printer report, at 0x23ea8.
  */
 #include "portab.h"
-
-EXTERN VOID prninit();			/* 0x2fc82 */
+#include "prnopen.h"
+#include "strlib.h"
 
 /*
  * The printer report's bss, 0x36fa8..0x36fb4, laid out here in the image's
- * order by c068 -G; prnclos.c through prtline.c keep EXTERNs.
+ * order by c068 -G; prnclos.c through prtline.c read it through prnopen.h.
  */
 BYTE *prttitl;			/* 0x36fa8 -- the report's title */
 BYTE prthdr;			/* 0x36fac -- print a running head */

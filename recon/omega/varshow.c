@@ -37,25 +37,12 @@
  * varproc.c's.
  */
 #include "portab.h"
+#include "commons.h"
+#include "invget.h"
+#include "prntat.h"
+#include "shwcode.h"
 #include "tnkrec.h"
-
-EXTERN WORD INVGet();			/* 0x2cdde -- read a tank's register */
-EXTERN VOID prntat();			/* 0x15ba8 -- printf at a logical position */
-EXTERN WORD pcvar();			/* 0x0ade6 -- the variable a code offset lies in */
-
-EXTERN BYTE *varlist[];			/* 0x31a9a -- one item list per display mode */
-EXTERN BYTE lblreg1[];			/* 0x31c8e */
-EXTERN BYTE lblreg2[];			/* 0x31ca2 */
-EXTERN BYTE lastval[];			/* 0x38f04 -- the value last drawn per item */
-EXTERN BYTE numtank;			/* 0x38f90 -- entries in the roster */
-EXTERN BYTE tanknam[][9];		/* 0x38f94 -- the roster */
-EXTERN BYTE *symtab;			/* 0x390a4 -- the symbol table */
-EXTERN BYTE curtank;			/* 0x390da -- the tank the display follows */
-EXTERN WORD varofs[];			/* 0x3914a -- one offset per variable */
-EXTERN WORD varend[];			/* 0x3914c */
-EXTERN struct tnkrec *tnkptr[];		/* 0x39230 -- each tank's block */
-EXTERN BYTE numlbl;			/* 0x392da -- labels in it */
-EXTERN WORD varpage;			/* 0x39f0c */
+#include "varshow.h"
 
 VOID varshow(full)
 BYTE full;

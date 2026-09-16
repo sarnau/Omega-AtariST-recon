@@ -18,10 +18,9 @@
  * entry for the same reason.
  */
 #include "portab.h"
+#include "commons.h"
 #include "osbind.h"
-
-
-EXTERN BYTE simstat[];			/* 0x392aa */
+#include "rdstat.h"
 
 BOOLEAN rdstat(fh)
 WORD fh;

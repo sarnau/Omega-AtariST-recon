@@ -1,15 +1,7 @@
 #include "portab.h"
-
-EXTERN WORD cliptop;			/* 0x39144 */
-EXTERN WORD cliplft;			/* 0x38f86 */
-EXTERN WORD clipbot;			/* 0x38f1e */
-EXTERN WORD cliprgt;			/* 0x392a8 */
-
-EXTERN WORD svtop;			/* 0x3735a */
-EXTERN WORD svlft;			/* 0x37346 */
-EXTERN WORD svbot;			/* 0x37132 */
-EXTERN WORD svrgt;			/* 0x3733c */
-
+#include "commons.h"
+#include "kclick.h"
+#include "scrsave.h"
 
 VOID savrect()
 {
@@ -19,7 +11,6 @@ VOID savrect()
 	svrgt = cliprgt;
 }
 
-
 VOID resrect()
 {
 	cliptop = svtop;
@@ -28,29 +19,24 @@ VOID resrect()
 	cliprgt = svrgt;
 }
 
-
 WORD stuba()
 {
 	return (0);
 }
 
-
 VOID stubn()
 {
 }
-
 
 WORD stubb()
 {
 	return (0);
 }
 
-
 WORD stubc()
 {
 	return (0);
 }
-
 
 WORD stubcl(p, q)
 WORD *p;

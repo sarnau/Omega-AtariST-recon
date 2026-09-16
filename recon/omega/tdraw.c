@@ -41,16 +41,12 @@
  * register.  Every committed module rebuilds identically with all three.
  */
 #include "portab.h"
+#include "keyget.h"
+#include "scrwide.h"
+#include "tdraw.h"
+#include "tdrawn.h"
 #include "tile.h"
-
-EXTERN BYTE *Tlocate();			/* 0x15e76 -- (group, tile, &hdr): copy the header, return the data */
-EXTERN VOID Tdrawn();			/* 0x16fe6 -- (y, x, &hdr, data, tile) */
-EXTERN VOID Tdraw8();			/* 0x1703a -- (y, x, &hdr, data, group) */
-EXTERN VOID Tdraw13();			/* 0x170c0 -- (y, x, &hdr, data, group) */
-EXTERN VOID scalexy();			/* 0x2be24 -- logical corner -> pixel corner */
-EXTERN WORD pixshft();			/* 0x2a054 */
-
-EXTERN BYTE pixmask[];			/* 0x32b4a -- 1, 3, 7, 15 */
+#include "tlib.h"
 
 VOID Tdrawp(y, x, group, tile)
 WORD	y;

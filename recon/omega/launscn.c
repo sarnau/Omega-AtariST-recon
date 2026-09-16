@@ -76,19 +76,13 @@
  * flag in the group is inert here and kept only because the region shares it.
  */
 #include "portab.h"
+#include "commons.h"
+#include "invget.h"
+#include "launscn.h"
+#include "operand.h"
 #include "stdlib.h"
 #include "tnkrec.h"
-
-EXTERN VOID usefuel();			/* 0x185b4 -- burn one unit of fuel */
-EXTERN WORD INVGet();			/* 0x2cdde -- read a tank's register */
-
-EXTERN struct tnkrec *curtnk;		/* 0x36eea -- the tank now running */
-EXTERN WORD simcur;			/* 0x36f02 -- its number */
-EXTERN BYTE numtank;			/* 0x38f90 -- entries in the roster */
-EXTERN BYTE tkteams[];			/* 0x3901b -- team and place, a nibble each */
-EXTERN BYTE curtank;			/* 0x390da -- the tank the display follows */
-EXTERN WORD delrow;			/* 0x392b4 -- how far the view has to scroll */
-EXTERN WORD delcol;			/* 0x392b6 */
+#include "usefuel.h"
 
 VOID launscn()
 {

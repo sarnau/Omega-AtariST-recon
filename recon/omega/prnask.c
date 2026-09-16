@@ -32,17 +32,15 @@
  * pushes literals the same way, does need it.
  */
 #include "portab.h"
-
-EXTERN VOID scrcopy();			/* 0x29e16 -- shown page to the other */
-EXTERN VOID setshow();			/* 0x29eca -- pick the drawn page */
-EXTERN VOID Tdraw();			/* 0x17208 */
-EXTERN VOID pnltitl();			/* 0x2389e -- framed panel with a caption */
-EXTERN VOID dlgnew();			/* 0xd1c2 -- start a fresh item list */
-EXTERN VOID dlgadd();			/* 0xd1ea -- "To many dialog items" */
-EXTERN VOID abtwait();			/* 0x1575a -- swallow a pending stroke */
-EXTERN WORD dlgrun();			/* 0xd530 -- one pass of the dialog loop */
-EXTERN VOID scrflip();			/* 0x29d6c */
-EXTERN VOID tnkinfo();			/* 0x1d93a */
+#include "curpane.h"
+#include "dlglist.h"
+#include "kbwait.h"
+#include "pnltitl.h"
+#include "prnask.h"
+#include "scrcopy.h"
+#include "scrdiss.h"
+#include "scrflip.h"
+#include "tdraw.h"
 
 WORD prnask(what)
 BYTE *what;

@@ -50,23 +50,18 @@
  * are inert here, so neither is set.
  */
 #include "portab.h"
-
-EXTERN WORD INVGet();			/* 0x2cdde -- read tank register */
-EXTERN VOID INVSet();			/* 0x2ce54 -- write tank register */
-EXTERN WORD fldstep();			/* 0x21a3c -- one compass step, clamped */
-EXTERN WORD fldok();			/* 0x21904 -- may this tank enter it */
-EXTERN VOID ctlbump();			/* 0x10d0 -- nudge one control axis */
-EXTERN WORD dspmode();			/* 0x202ca -- which view is up */
-EXTERN VOID drwshow();			/* 0x2044a -- show the drawn page */
-EXTERN VOID drwtnks();			/* 0x21896 -- every tank in view */
-EXTERN VOID drwstrt();			/* 0x2220a -- both start markers */
-EXTERN VOID shwtank();			/* 0x2174c -- one tank */
-EXTERN VOID beep();			/* 0x2cfac -- the refusal tone */
-
-EXTERN BYTE fldmap[][64];		/* 0x39f0e -- bit 7 tank, bits 0..6 terrain */
-EXTERN BYTE curtank;			/* 0x390da -- the tank the display follows */
-EXTERN BYTE currow;			/* 0x390e2 -- its row */
-EXTERN BYTE curcol;			/* 0x39142 -- its column */
+#include "commons.h"
+#include "dlgtone.h"
+#include "drwshow.h"
+#include "drwstrt.h"
+#include "drwtnks.h"
+#include "dspmode.h"
+#include "fldok.h"
+#include "fldstep.h"
+#include "invget.h"
+#include "shwtank.h"
+#include "tedctl.h"
+#include "tnkstep.h"
 
 VOID tnkstep(dir)
 WORD	dir;

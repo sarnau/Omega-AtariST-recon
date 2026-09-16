@@ -30,43 +30,27 @@
  * are inert on dupscr and align4.
  */
 #include "portab.h"
+#include "commons.h"
+#include "curpane.h"
+#include "dlglist.h"
+#include "dlgnul.h"
+#include "dlgpoll.h"
+#include "dupgo.h"
+#include "dupmode.h"
+#include "dupscr.h"
+#include "fillrec.h"
+#include "keyget.h"
+#include "mnubar.h"
+#include "pnltitl.h"
+#include "scrdiss.h"
+#include "scrflip.h"
+#include "scrsize.h"
 #include "string.h"
-
-EXTERN VOID TLoad();			/* 0x164e2 */
-EXTERN VOID Tfree();			/* 0x167f4 */
-EXTERN VOID Tdraw();			/* 0x17208 */
-EXTERN VOID setshow();			/* 0x29eca -- pick the drawn page */
-EXTERN VOID scrflip();			/* 0x29d6c */
-EXTERN VOID pnltitl();			/* 0x2389e -- framed panel with a caption */
-EXTERN VOID mnubar();			/* 0x237a8 -- build the menu bar (varargs) */
-EXTERN VOID dlgnew();			/* 0xd1c2 -- start a fresh item list */
-EXTERN VOID dlgadd();			/* 0xd1ea -- "To many dialog items" */
-EXTERN VOID dlgdraw();			/* 0xd4b4 -- draw every item once */
-EXTERN VOID dlgrun();			/* 0xd530 -- one pass of the dialog loop */
-EXTERN VOID dlgend();			/* 0xd86a -- message 6 to every item */
-EXTERN VOID tnkpane();			/* 0x14cc4 -- the scrolling list pane */
-EXTERN VOID tnkinfo();			/* 0x1d93a */
-EXTERN VOID dlgnul();			/* 0x22860 */
-EXTERN VOID catbtn();			/* 0xda4e */
-EXTERN VOID dupmenu();			/* 0xdaa6 */
-EXTERN VOID dupsel();			/* 0xdaec */
-EXTERN VOID dupmode();			/* 0xdbd0 */
-EXTERN VOID dupclr();			/* 0xdd22 */
-EXTERN VOID dupgo();			/* 0xdde4 */
-EXTERN VOID dupidle();			/* 0xe142 */
-EXTERN VOID duplist();			/* 0xe1b2 */
-EXTERN VOID unscale();			/* 0x2c002 */
-EXTERN VOID scalexy();			/* 0x2be24 */
-EXTERN WORD scrhigh();			/* 0x2a01c */
-EXTERN VOID fillrec();			/* 0x29626 */
-
-EXTERN WORD dupdest;			/* 0x36a8c */
-EXTERN LONG dupnams;			/* 0x36ade -- 9-byte names; dupgo.c indexes it as a LONG */
-EXTERN BYTE dupmark;			/* 0x36ae6 */
-EXTERN WORD butrows;			/* 0x36b02 */
-EXTERN WORD nxtscr;			/* 0x390bc -- why the loop ended */
-EXTERN BYTE titlbuf[];			/* 0x39282 -- the title the editor draws */
-EXTERN BYTE fldmap[];			/* 0x39f0e */
+#include "tdraw.h"
+#include "tload.h"
+#include "tnkpane.h"
+#include "tsave.h"
+#include "unscale.h"
 
 WORD dupscr(n)
 WORD n;

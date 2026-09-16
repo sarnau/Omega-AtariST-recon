@@ -56,13 +56,40 @@
  * forced onto every committed module: 0 objects change.
  */
 #include "portab.h"
+#include "commons.h"
+#include "ctrtext.h"
+#include "curpane.h"
+#include "dlglist.h"
+#include "dlgnul.h"
+#include "dlgpoll.h"
+#include "dlgtone.h"
+#include "dokey.h"
+#include "drwfld.h"
+#include "drwshow.h"
+#include "drwstrt.h"
+#include "fileio.h"
+#include "filesel.h"
+#include "fillrec.h"
+#include "fldrnd.h"
+#include "ldfld.h"
+#include "mapset.h"
 #include "menu.h"
-WORD poskey();
-VOID posgrid();
-VOID posclik();
-VOID setteam();
-VOID teamtxt();
-VOID posmenu();
+#include "mnubar.h"
+#include "mnuitem.h"
+#include "mnusel.h"
+#include "msgwait.h"
+#include "omega.h"
+#include "optset.h"
+#include "posset.h"
+#include "savechg.h"
+#include "savesim.h"
+#include "scrdiss.h"
+#include "tdraw.h"
+#include "tedctl.h"
+#include "tlib.h"
+#include "tload.h"
+#include "tsave.h"
+
 WORD gridval[] = {264, 257, 258, 259, 260, 261, 262, 263, 256};
 WORD gridflg[] = {26, 2, 30, 6, 28, 8, 32, 4, 10};
 WORD gridx[] = {117, 126, 126, 126, 117, 108, 108, 108, 117};
@@ -70,43 +97,6 @@ WORD gridy[] = {36, 36, 42, 49, 49, 49, 42, 36, 42};
 BYTE posdx[] = {0, 1, 1, 1, 0, -1, -1, -1};
 BYTE posdy[] = {-1, -1, 0, 1, 1, 1, 0, -1};
 BYTE nopos[] = {'=', '>', '?', '@', 'A', 'B', 'C', 'D', 'H', 'I', 'J', 'K', 'R', 'S', 'U', 'V', 'W', 'X', '\\', '^'};
-
-
-
-EXTERN VOID TLoad();			/* 0x164e2 */
-EXTERN VOID Tfree();			/* 0x167f4 */
-EXTERN VOID Tdraw();			/* 0x17208 */
-EXTERN VOID Tsetmap();			/* 0x15fe6 */
-EXTERN VOID fldpath();			/* 0x1566a */
-EXTERN VOID optset();			/* 0x202f4 */
-EXTERN VOID addext();			/* 0x2fb44 */
-EXTERN BYTE ldfld();			/* 0x21d66 */
-EXTERN BYTE fldrnd();			/* 0x21540 */
-EXTERN VOID beep();			/* 0x2cfac */
-EXTERN VOID msgwait();			/* 0x23b68 */
-EXTERN VOID setshow();			/* 0x29eca */
-EXTERN VOID mnubar();			/* 0x237a8 */
-EXTERN VOID mnuitem();			/* 0x2271a */
-EXTERN VOID dlgnew();			/* 0x0d1c2 */
-EXTERN VOID dlgadd();			/* 0x0d1ea */
-EXTERN VOID dlgrun();			/* 0x0d530 */
-EXTERN VOID dlgend();			/* 0x0d86a */
-EXTERN VOID DLItem();			/* 0x0d890 */
-EXTERN VOID mapset();			/* 0x21d16 */
-EXTERN VOID drwfld();			/* 0x2059e */
-EXTERN VOID drwstrt();			/* 0x2220a */
-EXTERN VOID dlgnul();			/* 0x22860 -- dlgnul.c */
-EXTERN VOID tnkinfo();			/* 0x1d93a */
-
-EXTERN BYTE tmapa[];			/* 0x357f2 */
-EXTERN BYTE tmapb[];			/* 0x35802 */
-EXTERN BYTE fldname[];			/* 0x3902a */
-EXTERN BYTE strty[];			/* 0x39033 */
-EXTERN BYTE strtx[];			/* 0x39035 */
-EXTERN WORD nxtscr;			/* 0x390bc */
-EXTERN BYTE currow;			/* 0x390e2 */
-EXTERN BYTE curcol;			/* 0x39142 */
-EXTERN WORD optword;			/* 0x39278 */
 
 /*
  * This file's own bss (c068 -G), in the image's order: 0x36ee8..0x36eea.
@@ -178,21 +168,6 @@ WORD n;
 	return (nxtscr);
 }
 
-
-
-EXTERN VOID dlgadd();			/* 0x0d1ea */
-EXTERN VOID ctlbump();			/* 0x010d0 */
-EXTERN VOID drwshow();			/* 0x2044a */
-EXTERN VOID drwstrt();			/* 0x2220a */
-EXTERN VOID beep();			/* 0x2cfac */
-
-EXTERN BYTE posteam;			/* 0x36ee8 */
-EXTERN BYTE strty[];			/* 0x39033 */
-EXTERN BYTE strtx[];			/* 0x39035 */
-EXTERN BYTE currow;			/* 0x390e2 */
-EXTERN BYTE curcol;			/* 0x39142 */
-EXTERN BYTE fldmap[][64];			/* 0x39f0e */
-
 WORD poskey(item, key)
 WORD	item;
 WORD	key;
@@ -251,29 +226,6 @@ WORD	item;
 	drwstrt();
 	teamtxt();
 }
-
-
-
-
-EXTERN VOID DLItem();			/* 0x0d890 */
-EXTERN BOOLEAN selsave();			/* 0x154ae */
-EXTERN VOID drwfld();			/* 0x2059e */
-EXTERN VOID mapset();			/* 0x21d16 */
-EXTERN VOID drwstrt();			/* 0x2220a */
-EXTERN WORD mnusel();			/* 0x2293a */
-EXTERN VOID dokey();			/* 0x23832 */
-EXTERN VOID ctrtext();			/* 0x23a5e */
-EXTERN VOID fillrec();			/* 0x29626 */
-EXTERN BOOLEAN savesim();			/* 0x2c9f0 */
-
-EXTERN BYTE posteam;			/* 0x36ee8 */
-EXTERN BYTE simname[];			/* 0x38eb2 */
-EXTERN BYTE strty[];			/* 0x39033 */
-EXTERN BYTE strtx[];			/* 0x39035 */
-EXTERN WORD nxtscr;			/* 0x390bc */
-EXTERN BYTE currow;			/* 0x390e2 */
-EXTERN BYTE curcol;			/* 0x39142 */
-
 
 VOID setteam(item)
 WORD item;

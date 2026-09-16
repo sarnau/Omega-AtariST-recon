@@ -87,11 +87,10 @@
  * which has no branch left to shorten -- and all of OPTFLAGS.
  */
 #include "portab.h"
+#include "lokscan.h"
+#include "operand.h"
 #include "tnkrec.h"
-
-EXTERN VOID usefuel();			/* 0x185b4 -- burn one unit of fuel */
-
-EXTERN struct tnkrec *curtnk;		/* 0x36eea -- the tank now running */
+#include "usefuel.h"
 
 /*
  * LOCK <the> SCANNER -- opcode 24.

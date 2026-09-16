@@ -33,9 +33,9 @@
  */
 #include "portab.h"
 #include "disk.h"
+#include "dskpop.h"
+#include "path.h"
 #include "string.h"
-
-EXTERN VOID getdir();			/* 0x2eee0 */
 
 VOID dskpop(dk)
 DSK *dk;

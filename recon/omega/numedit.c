@@ -20,14 +20,15 @@
  * while varproc.c above needs -W -- a flag conflict at 0xbb34.
  */
 #include "portab.h"
-
-EXTERN VOID prntat();			/* 0x15ba8 */
-EXTERN VOID fillrec();			/* 0x29626 */
-EXTERN LONG timrd();			/* 0x2b094 */
-EXTERN VOID mourest();			/* 0x2b16c */
-EXTERN VOID moudraw();			/* 0x2b886 */
-EXTERN WORD kbd_stat();			/* 0x2bc8c */
-EXTERN WORD keyget();			/* 0x2bcb0 */
+#include "fillrec.h"
+#include "kbd.h"
+#include "keyget.h"
+#include "moudraw.h"
+#include "mouplot.h"
+#include "numedit.h"
+#include "prntat.h"
+#include "timrd.h"
+#include "tnkcur.h"
 
 BYTE
 numedit(y, x, pval, lo, hi)

@@ -26,26 +26,21 @@
  * word-sized).
  */
 #include "portab.h"
+#include "commons.h"
+#include "curpane.h"
+#include "dlgpoll.h"
+#include "dokey.h"
+#include "filesel.h"
+#include "fsstep.h"
+#include "keyget.h"
+#include "loadsim.h"
+#include "mnusel.h"
+#include "savesim.h"
+#include "simclik.h"
+#include "simmenu.h"
+#include "simscrl.h"
+#include "simset.h"
 #include "stdlib.h"
-
-EXTERN WORD mnusel();			/* 0x2293a -- (menu << 8) + item, then clear */
-EXTERN VOID dokey();			/* 0x23832 -- the Omega menu's About box */
-EXTERN BOOLEAN selopen();		/* 0x15428 -- the Open file selector */
-EXTERN BOOLEAN selsave();		/* 0x154ae */
-EXTERN VOID loadsim();			/* 0x24fb4 */
-EXTERN BOOLEAN savesim();		/* 0x2c9f0 */
-EXTERN WORD curpane();			/* 0x1d92e */
-EXTERN WORD fsstep();			/* 0x14f66 */
-EXTERN BYTE simscrl();			/* 0x2524e -- scroll the Other Tanks list, false at an end */
-EXTERN VOID DLItem();			/* 0xd890 */
-EXTERN VOID scalexy();			/* 0x2be24 -- logical corner -> pixel corner */
-EXTERN VOID simclik();			/* 0x25320 */
-
-EXTERN BYTE simname[];			/* 0x38eb2 */
-EXTERN WORD nxtscr;			/* 0x390bc -- why the loop ended */
-EXTERN WORD othtop;			/* 0x36fb8, first Other Tanks row shown */
-EXTERN WORD curlist;			/* 0x390c6 */
-EXTERN WORD cursel;			/* 0x390c8 */
 
 VOID simmenu()
 {

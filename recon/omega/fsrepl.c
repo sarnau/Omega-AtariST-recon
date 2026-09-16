@@ -12,8 +12,8 @@
  * Flags: the newer-cluster set, as strfind.c.
  */
 #include "portab.h"
+#include "fsrepl.h"
 #include "string.h"
-
 
 VOID fs_replace_filename(path, name)
 register BYTE *path;

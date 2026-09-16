@@ -18,9 +18,9 @@
  * Flags: teamsel.c's set, less -W, plus -@peaptr.  See the note there.
  */
 #include "portab.h"
+#include "dirpath.h"
+#include "fsrepl.h"
 #include "string.h"
-
-EXTERN VOID fs_replace_filename();			/* 0x2e5c4 */
 
 struct dirlist {
 	WORD dl_num;

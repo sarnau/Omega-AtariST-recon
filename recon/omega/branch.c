@@ -66,20 +66,14 @@
  * the stock compiler's.
  */
 #include "portab.h"
+#include "branch.h"
+#include "dofire.h"
+#include "doscan.h"
+#include "operand.h"
+#include "rand.h"
 #include "stdlib.h"
 #include "string.h"
 #include "tnkrec.h"
-EXTERN WORD rand();			/* 0x15972 -- 0..n-1, fldrnd.c */
-EXTERN WORD oplab();			/* 0x1844a -- one p-code label operand */
-EXTERN BYTE *simpc;			/* 0x36efe -- its program counter */
-EXTERN VOID doscan();			/* 0x18e22 -- sweep for a thing, answer in four registers */
-EXTERN VOID dofire();			/* 0x19484 -- put a round on a square (row, column) */
-EXTERN WORD simdcol[];			/* 0x32ef6 -- column step per compass point */
-EXTERN WORD simdrow[];			/* 0x32f06 -- row step per compass point */
-EXTERN WORD opval();			/* 0x18392 -- one p-code operand */
-EXTERN struct tnkrec *curtnk;		/* 0x36eea -- the tank now running */
-EXTERN WORD simdcol[];			/* 0x32ef6 -- column step per compass point */
-EXTERN WORD simdrow[];			/* 0x32f06 -- row step per compass point */
 
 /*
  * Push simpc and jump -- the other half of repops.c's opret.

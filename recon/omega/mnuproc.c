@@ -41,22 +41,21 @@
  * as68 -x.  NOT -@right: `c < md->mn_wide << 2' keeps c first.
  */
 #include "portab.h"
+#include "commons.h"
 #include "dialog.h"
+#include "dlgproc.h"
 #include "menu.h"
+#include "mnudraw.h"
+#include "mnukey.h"
+#include "mnuline.h"
+#include "mnuproc.h"
+#include "mnuset.h"
+#include "mnutrak.h"
+#include "mnuwid.h"
+#include "scrcopy.h"
+#include "scrflip.h"
 #include "stdio.h"
-
-EXTERN WORD dlgproc();			/* 0xc124 -- the default item procedure */
-EXTERN VOID mnudraw();			/* 0x22954 -- paint the menu */
-EXTERN WORD mnutrak();			/* 0x22d6a -- track the press, -1 while busy */
-EXTERN WORD mnuwid();			/* 0x22f64 -- lay the items out, width to +18 */
-EXTERN WORD mnukey();			/* 0x23064 -- match a stroke to an item */
-EXTERN WORD mnuget();			/* 0x23348 -- one attribute of a menu */
-EXTERN VOID mnuline();			/* 0x23474 -- draw one menu line */
-EXTERN VOID scrflip();			/* 0x29d6c */
-EXTERN VOID scrcopy();			/* 0x29e16 */
-EXTERN VOID unscale();			/* 0x2c002 -- pixels to logical units */
-
-EXTERN struct dlgitem *dlgbase;		/* 0x390d6 -- the item array */
+#include "unscale.h"
 
 WORD mnuproc(item, action, y, x)
 struct dlgitem *item;

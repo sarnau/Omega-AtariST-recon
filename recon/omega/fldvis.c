@@ -14,9 +14,9 @@
  * 0x2100c, 0x21152 (drwstep), 0x21376, 0x2139a, 0x2147e (explode).
  */
 #include "portab.h"
-
-EXTERN WORD optchk();			/* 0x202ac */
-EXTERN WORD inview();			/* 0x203b4 */
+#include "fldvis.h"
+#include "inview.h"
+#include "optchk.h"
 
 WORD fldvis(y, x)
 WORD y;

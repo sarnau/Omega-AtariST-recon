@@ -35,21 +35,13 @@
  * committed module with each flag forced on, they change none.
  */
 #include "portab.h"
+#include "commons.h"
 #include "design.h"
-
-EXTERN VOID crdline();			/* 0xaa9c -- the design's credit line */
-EXTERN VOID DLItem();			/* 0xd890 */
-EXTERN VOID dlgeach();			/* 0xd906 */
-EXTERN BOOLEAN DLGet();			/* 0xd95e */
-EXTERN VOID prntat();			/* 0x15ba8 */
-EXTERN PART parts[];			/* 0x31340 -- the five required choices */
-EXTERN PART spitem;				/* 0x314bc -- "Special Items" */
-EXTERN WORD crdleft;				/* 0x3677e -- credits left for the design */
-EXTERN BYTE cybpart[];			/* 0x38f6f -- the design's five choices */
-EXTERN BYTE cybspcl[];			/* 0x38f74 -- its nine special-item flags */
-EXTERN BYTE edchg;				/* 0x390ba -- the design is modified */
-
-VOID costshw();
+#include "dlgpoll.h"
+#include "dsgscr.h"
+#include "dsnpage.h"
+#include "dsnpick.h"
+#include "prntat.h"
 
 VOID
 dsnpick(idx)

@@ -25,9 +25,9 @@
  * function has no `!', and the stock flag set reproduces all 102 bytes.
  */
 #include "portab.h"
-
-EXTERN WORD vwtop();			/* 0x204b0 -- viewport's top row */
-EXTERN WORD vwleft();			/* 0x20490 -- viewport's left column */
+#include "inview.h"
+#include "vwleft.h"
+#include "vwtop.h"
 
 WORD inview(row, col)
 WORD row;

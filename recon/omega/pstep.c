@@ -36,24 +36,15 @@
  * -U (c068), -@globz, -@asgind and -@mdefer are NEW.
  */
 #include "portab.h"
+#include "commons.h"
+#include "fsrepl.h"
+#include "pargs.h"
+#include "plabref.h"
+#include "prserr.h"
+#include "pstep.h"
+#include "ptokstr.h"
 #include "string.h"
-
-EXTERN VOID preserr();			/* 0x00722 -- ptokinp.c's */
-EXTERN BYTE *ptoktxt();			/* 0x06ba4 */
-EXTERN WORD pxypair();			/* 0x06e06 */
-EXTERN WORD plabref();			/* 0x06fc0 -- plabref.c */
-EXTERN BOOLEAN pisarg();		/* 0x07236 -- pargs.c */
-EXTERN WORD parg();			/* 0x07264 -- pargs.c */
-EXTERN WORD pmatch();			/* 0x07336 -- pargs.c */
-EXTERN VOID fs_replace_filename();	/* 0x2e5c4 */
-
-EXTERN BYTE *cmdtab[];			/* 0x35a3c, the 172 command words */
-EXTERN UBYTE *psyndat;			/* 0x3674a -- the syntax bytes */
-EXTERN WORD ptokcnt;			/* 0x3674e -- tokens taken on this line */
-EXTERN WORD *psynofs;			/* 0x3675c -- entry offsets into psyndat */
-EXTERN WORD perrcod;			/* 0x36760 */
-EXTERN BYTE *symtab;			/* 0x390a4 -- the symbol table */
-EXTERN BYTE gCurLbl[];			/* 0x39efe -- ptokinp.c's */
+#include "txtres.h"
 
 WORD psynfnd(idx, toks, offp)
 WORD idx;

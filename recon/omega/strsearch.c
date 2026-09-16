@@ -9,7 +9,7 @@
  */
 #include "portab.h"
 #include "string.h"
-
+#include "strsearch.h"
 
 BYTE *strchr(s, c)
 BYTE *s;

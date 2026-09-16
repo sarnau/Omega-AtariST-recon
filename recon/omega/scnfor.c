@@ -92,11 +92,10 @@
  * every ASFLAGS flag and the other OPTFLAGS flags are inert here.
  */
 #include "portab.h"
+#include "doscan.h"
+#include "operand.h"
+#include "scnfor.h"
 #include "tnkrec.h"
-
-EXTERN VOID doscan();			/* 0x18e22 -- sweep for a thing, answer in four registers */
-
-EXTERN struct tnkrec *curtnk;		/* 0x36eea -- the tank now running */
 
 VOID scnehq()
 {

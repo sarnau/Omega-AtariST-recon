@@ -21,56 +21,41 @@
  * before it is pushed).
  */
 #include "portab.h"
+#include "batlset.h"
+#include "batmenu.h"
+#include "commons.h"
+#include "curpane.h"
+#include "dlglist.h"
+#include "dlgnul.h"
+#include "dlgtone.h"
+#include "drwdisp.h"
+#include "fileact.h"
+#include "mainscr.h"
 #include "menu.h"
+#include "mnubar.h"
+#include "mnuitem.h"
+#include "mnuitms.h"
+#include "msgwait.h"
+#include "omega.h"
+#include "optchk.h"
+#include "pgstep.h"
+#include "pnltitl.h"
+#include "rdscan.h"
+#include "rstbatl.h"
+#include "runsim.h"
+#include "scrdiss.h"
+#include "shwcode.h"
+#include "simchar.h"
+#include "simexec.h"
+#include "statdrw.h"
 #include "string.h"
-
-EXTERN VOID txtopen();			/* 0x3750 -- open the scrolling text pane */
-EXTERN VOID txtwrap();			/* 0x3806 -- indent after a wrapped line */
-EXTERN VOID batmenu();			/* 0x517a -- the screen's menu handler */
-EXTERN WORD pgstep();			/* 0x5636 -- Next/Prev variable page */
-EXTERN WORD simchar();			/* 0x56f0 -- the screen's key handler */
-EXTERN WORD simidle();			/* 0x5936 -- the dialog idle step */
-EXTERN WORD rdscan();			/* 0x5a5a -- read scantbl.dat */
-EXTERN VOID statdrw();			/* 0x6024 */
-EXTERN VOID rstbatl();			/* 0x6632 */
-EXTERN VOID varlbls();			/* 0xb1d0 */
-EXTERN WORD varproc();			/* 0xbb34 -- varproc.c: the register list's item procedure */
-EXTERN VOID dlgnew();			/* 0xd1c2 */
-EXTERN VOID dlgadd();			/* 0xd1ea */
-EXTERN WORD dlgrun();			/* 0xd530 */
-EXTERN VOID Tsetmap();			/* 0x15fe6 */
-EXTERN VOID TLoad();			/* 0x164e2 */
-EXTERN VOID Tfree();			/* 0x167f4 */
-EXTERN VOID Tdraw();			/* 0x17208 */
-EXTERN VOID posclr();			/* 0x1c0f6 */
-EXTERN VOID batlset();			/* 0x1c120 */
-EXTERN VOID simstop();			/* 0x1c48e */
-EXTERN VOID tnkinfo();			/* 0x1d93a */
-EXTERN WORD optchk();			/* 0x202ac */
-EXTERN VOID drwdisp();			/* 0x2167c */
-EXTERN VOID mnuitem();			/* 0x2271a */
-EXTERN VOID mnuitms();			/* 0x22778 */
-EXTERN VOID dlgnul();			/* 0x22860 */
-EXTERN VOID mnubar();			/* 0x237a8 */
-EXTERN VOID pnltitl();			/* 0x2389e */
-EXTERN VOID msgwait();			/* 0x23b68 */
-EXTERN VOID setshow();			/* 0x29eca */
-EXTERN VOID fileproc();			/* 0x2cc86 */
-EXTERN VOID beep();			/* 0x2cfac */
-
-EXTERN BYTE tmapa[];			/* 0x357f2 */
-EXTERN BYTE tmapb[];			/* 0x35802 */
-EXTERN BYTE lastval[];			/* 0x38f04 */
-EXTERN BYTE simrun;			/* 0x38f18 */
-EXTERN BYTE simstep;			/* 0x38f1c */
-EXTERN WORD prtkind;			/* 0x38f8e */
-EXTERN WORD nxtscr;			/* 0x390bc */
-EXTERN WORD nbattle;			/* 0x390dc */
-EXTERN WORD batlcur;			/* 0x39134 */
-EXTERN WORD batltot;			/* 0x39140 */
-EXTERN WORD simmode;			/* 0x3927a */
-EXTERN BYTE posrow[];			/* 0x392ba */
-EXTERN WORD varpage;			/* 0x39f0c */
+#include "tdraw.h"
+#include "tlib.h"
+#include "tload.h"
+#include "tnkdist.h"
+#include "tsave.h"
+#include "txtpane.h"
+#include "varproc.h"
 
 /*
  * 0x3104c..0x31075, in front of this file's literals: the battle-status

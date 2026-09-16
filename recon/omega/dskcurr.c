@@ -33,9 +33,9 @@
  */
 #include "portab.h"
 #include "disk.h"
-
-EXTERN VOID fs_current_path();			/* 0x2eb6c */
-EXTERN VOID dksplit();			/* 0x2483e */
+#include "dksplit.h"
+#include "dskcurr.h"
+#include "fsvalid.h"
 
 VOID dskcurr(dk)
 DSK *dk;

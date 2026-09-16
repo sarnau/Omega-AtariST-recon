@@ -1,10 +1,10 @@
 #include "portab.h"
+#include "copyprot.h"
+#include "cprot.h"
+#include "kclick.h"
 #include "osbind.h"
+#include "parse.h"
 #include "stdio.h"
-
-EXTERN LONG COPYPROT_ENTRY();			/* 0x2deca */
-EXTERN VOID conout();			/* 0x30006 */
-EXTERN BYTE gCopyProtCheckDone;			/* 0x3574e */
 
 LONG Random()
 {

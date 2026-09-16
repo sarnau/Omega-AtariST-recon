@@ -73,30 +73,23 @@
  * -@bopnrv and -@adrnr; the report records both.
  */
 #include "portab.h"
+#include "commons.h"
+#include "ctrline.h"
+#include "fileact.h"
+#include "filesel.h"
+#include "prhead.h"
+#include "prnask.h"
+#include "prnclos.h"
+#include "prncovr.h"
+#include "prnopen.h"
+#include "prnsim.h"
+#include "prnt.h"
+#include "rdsim2.h"
+#include "simid.h"
+#include "skip.h"
 #include "stdio.h"
 #include "stdlib.h"
 #include "string.h"
-
-EXTERN BOOLEAN selopen();		/* 0x15428 -- the Open file selector */
-EXTERN BOOLEAN fileact();		/* 0x2caec */
-EXTERN BOOLEAN rdsim2();		/* 0x1e130 -- fileact's read callback */
-EXTERN BOOLEAN prnask();		/* 0x23ce4 -- "OK to Print <what>?" */
-EXTERN VOID simid();			/* 0x1e5b0 -- the OSI-nn-....-nnnn title */
-EXTERN VOID prnopen();			/* 0x23ea8 */
-EXTERN VOID prncovr();			/* 0x24272 -- the report's cover page */
-EXTERN VOID prhead();			/* 0x2466e */
-EXTERN VOID prnt();			/* 0x23fda */
-EXTERN VOID skip();			/* 0x24252 */
-EXTERN VOID ctrline();			/* 0x241c2 */
-EXTERN VOID prnclos();			/* 0x23edc */
-
-EXTERN WORD prtkind;			/* 0x38f8e, which report is being printed */
-EXTERN BYTE numtank;			/* 0x38f90, entries in the roster */
-EXTERN BYTE numbatl;			/* 0x38f92, battles fought so far */
-EXTERN BYTE tanknam[][9];		/* 0x38f94, the roster */
-EXTERN BYTE tkteams[];			/* 0x3901b, team and place, a nibble each */
-EXTERN BYTE tkranks[][7];		/* 0x39037, times finished in each place */
-EXTERN BYTE simname[];			/* 0x38eb2, the name the selector filled in */
 
 VOID prnsim()
 {

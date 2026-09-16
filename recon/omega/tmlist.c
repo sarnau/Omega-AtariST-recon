@@ -33,17 +33,28 @@
  * against memory; as68 -x keeps the break before the default word-sized.
  */
 #include "portab.h"
-#include "dialog.h"
 
-EXTERN WORD dlgproc();			/* 0xc124 */
-EXTERN VOID Tdraw();			/* 0x17208 */
-EXTERN WORD sldpos();			/* 0x27444 */
-EXTERN VOID slddraw();			/* 0x27546 */
-EXTERN VOID sldset();			/* 0x27762 */
+/*
+ * sldhit() and slddrag() return a BYTE, but the calls here were compiled
+ * against WORD declarations; SLDHIT_WORD and SLDDRAG_WORD keep sldhit.h and
+ * slddrag.h from declaring them BYTE.
+ */
+#define SLDHIT_WORD
 EXTERN WORD sldhit();			/* 0x277fc */
+#define SLDDRAG_WORD
 EXTERN WORD slddrag();			/* 0x27aa8 */
-EXTERN VOID unscale();			/* 0x2c002 */
-EXTERN VOID scalrel();			/* 0x2c0ba */
+
+#include "dialog.h"
+#include "dlgproc.h"
+#include "scalrel.h"
+#include "slddrag.h"
+#include "slddraw.h"
+#include "sldhit.h"
+#include "sldpos.h"
+#include "sldset.h"
+#include "tdraw.h"
+#include "tmlist.h"
+#include "unscale.h"
 
 WORD tmlist(item, action, v)
 struct dlgitem *item;

@@ -52,24 +52,16 @@
  * text-buffer code, until something decides it.
  */
 #include "portab.h"
+#include "cpyswap.h"
+#include "dlgpoll.h"
+#include "dlgtone.h"
+#include "dupmode.h"
+#include "edbswap.h"
 #include "editor.h"
-
-EXTERN VOID DLItem();			/* 0xd890 */
-EXTERN VOID edsel();			/* 0x10ac2 */
-EXTERN VOID edsetmk();			/* 0x10f62 -- save the point in marker n */
-EXTERN VOID edmark();			/* 0x10fc6 -- restore the point from marker n */
-EXTERN VOID edblink();			/* 0x11670 */
-EXTERN VOID Error();			/* 0x15be4 */
-EXTERN VOID cpyswap();			/* 0x2cee4 */
-EXTERN VOID beep();			/* 0x2cfac */
-
-EXTERN struct edbuf *edbufp;		/* 0x36b24 -- the current edit buffer */
-EXTERN struct edbuf edbufs[];		/* 0x36b28 -- the edit buffers */
-EXTERN BYTE *edcur;			/* 0x36ba2 -- the point */
-EXTERN BYTE *edbase;			/* 0x36ba6 -- start of the current text */
-EXTERN BYTE *edend;			/* 0x36bae -- end of the current text */
-EXTERN struct edwin edwins[];		/* 0x36bb4 -- the two text windows */
-EXTERN WORD edpane;			/* 0x36bea -- the text window in use, 2 or 3 */
+#include "edmarks.h"
+#include "edsel.h"
+#include "edshow.h"
+#include "prntat.h"
 
 WORD
 wordwid(p)

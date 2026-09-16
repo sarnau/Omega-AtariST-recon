@@ -11,19 +11,17 @@
  * simeval (0x33918), after simtxt.
  */
 #include "portab.h"
-
-EXTERN WORD dspmode();			/* 0x202ca */
-EXTERN VOID drwfld();			/* 0x2059e */
-EXTERN VOID drwtnks();			/* 0x21896 */
-EXTERN VOID drwbeg();			/* 0x20470 */
-EXTERN VOID drwshow();			/* 0x2044a */
-EXTERN VOID mapdraw();			/* 0x21dee */
-EXTERN VOID fillrec();			/* 0x29626 */
-EXTERN VOID ctrtext();			/* 0x23a5e */
-
-EXTERN WORD simmode;			/* 0x3927a */
-
-EXTERN BYTE *simtxt[];			/* 0x3387c -- defined in sndfx.c */
+#include "commons.h"
+#include "ctrtext.h"
+#include "drwbeg.h"
+#include "drwdisp.h"
+#include "drwfld.h"
+#include "drwshow.h"
+#include "drwtnks.h"
+#include "dspmode.h"
+#include "fillrec.h"
+#include "mapdraw.h"
+#include "sndfx.h"
 
 BYTE simsim[] = "SIMULATION";		/* 0x338fe */
 BYTE simin[] = "IN";			/* 0x3390a */

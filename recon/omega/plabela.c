@@ -13,15 +13,14 @@
  * Flags: as txtres.c.
  */
 #include "portab.h"
+#include "commons.h"
+#include "cyberr.h"
+#include "plabela.h"
 #include "stdlib.h"
 #include "string.h"
 
 #define	MAXLABELS	112
 #define	LABELSIZE	14
-
-EXTERN WORD	nlabels;		/* 0x373ec -- cyberr.c's */
-EXTERN BYTE	*symtab;		/* 0x390a4 -- the symbol table */
-
 
 WORD plabeladd(str, len)
 BYTE *str;

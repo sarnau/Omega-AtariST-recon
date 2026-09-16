@@ -82,21 +82,16 @@
  * as are optimize's -x and -a, and optimize keeps -r.
  */
 #include "portab.h"
+#include "butenter.h"
+#include "butinit.h"
+#include "butmaxl.h"
+#include "butnext.h"
+#include "butpick.h"
+#include "buttitle.h"
+#include "commons.h"
 #include "syntax.h"
 
-EXTERN BYTE *butpick();			/* 0x1cae6 -- the selected record */
-EXTERN VOID butclr();			/* 0x1caa2 -- start a fresh instruction */
-EXTERN VOID ButEnter();			/* 0x1d58e -- put the command in the program */
-EXTERN VOID ButTitle();			/* 0x1d3fc -- rebuild the title line */
-EXTERN VOID ButMaxLen();		/* 0x1d756 -- measure the word buttons */
-
-EXTERN BYTE *nsyndat;			/* 0x39146, the NEW_SYN.DAT image */
-
 #define syn	((struct syndat *) nsyndat)
-EXTERN BYTE *synend;			/* 0x36f24, one past the token run */
-EXTERN BYTE *synptr;			/* 0x392a2, the token run */
-EXTERN WORD syntype;			/* 0x3927e, the record's type byte */
-EXTERN WORD synarg;			/* 0x39280, and its argument byte */
 
 VOID butnext(fresh)
 BYTE fresh;

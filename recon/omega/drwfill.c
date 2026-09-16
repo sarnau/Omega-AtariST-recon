@@ -1,9 +1,7 @@
 #include "portab.h"
-
-EXTERN WORD *drwaddr();			/* 0x2a1b8 */
-
-EXTERN UWORD nplanes;			/* 0x3922c -- words between plane-mates */
-EXTERN UWORD linewds;			/* 0x390ce -- words per scan line */
+#include "commons.h"
+#include "drwaddr.h"
+#include "drwfill.h"
 
 VOID drwfill(rows, nbytes, value)
 register WORD rows;

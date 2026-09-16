@@ -37,18 +37,14 @@
  * -U landed with pstep.c, whose agent found the same three chains independently.
  */
 #include "portab.h"
+#include "commons.h"
+#include "pisvlab.h"
+#include "plabela.h"
+#include "prserr.h"
+#include "ptokstr.h"
 #include "stdio.h"
 #include "string.h"
-
-EXTERN WORD pisvlab();			/* 0x2d21a */
-EXTERN WORD plabeladd();		/* 0x2d0b2 */
-EXTERN VOID preserr();			/* 0x00722 */
-
-EXTERN BYTE *cmdtab[];			/* 0x35a3c, the 172 command words */
-EXTERN BYTE varword[];			/* 0x35d54 -- system register -> cmdtab index */
-EXTERN BYTE *symtab;			/* 0x390a4 -- the symbol table */
-EXTERN BYTE numlbl;			/* 0x392da */
-EXTERN BYTE varmap[];			/* 0x3af0e -- label -> user variable, < 0 unused */
+#include "txtres.h"
 
 /*
  * This file's own bss (c068 -G), in the image's order: 0x3674a..0x36770.

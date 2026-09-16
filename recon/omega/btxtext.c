@@ -21,11 +21,11 @@
  *   -@ptrbase  buf goes straight to a0 for buf[len] (drop: 7 words, +2 bytes).
  */
 #include "portab.h"
+#include "btxtext.h"
+#include "grpmem.h"
+#include "prntat.h"
 #include "string.h"
 #include "text.h"
-
-EXTERN BYTE *group_get_ptr();		/* 0x0458e -- btxres.c's name */
-EXTERN VOID Error();			/* 0x15be4 -- fatal alert */
 
 VOID btx_text(group, id, buf)
 WORD group;

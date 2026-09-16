@@ -53,20 +53,16 @@
  * which is weak evidence either way.
  */
 #include "portab.h"
+#include "commons.h"
+#include "fileact.h"
+#include "fileio.h"
+#include "grpmem.h"
 #include "osbind.h"
+#include "prntat.h"
 #include "string.h"
 #include "tile.h"
-
-EXTERN BYTE *group_get_ptr();		/* 0x0458e -- btxres.c's name */
-EXTERN VOID grpfree();			/* 0x04450 */
-EXTERN VOID grpdrop();			/* 0x04468 */
-EXTERN VOID Error();			/* 0x15be4 */
-EXTERN VOID fileproc();			/* 0x2cc86 */
-EXTERN VOID addext();			/* 0x2fb44 */
-
-EXTERN WORD tsavgrp;			/* 0x36ee2 -- the group TSave hands to Twrite */
-EXTERN TLBHDR tlbhdr[];			/* 0x390e4 */
-EXTERN LONG toffset[][97];		/* 0x392dc */
+#include "tlib.h"
+#include "tsave.h"
 
 BYTE Twrite(fd)
 WORD	fd;

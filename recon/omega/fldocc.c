@@ -45,8 +45,8 @@
  * macro in a shared header.
  */
 #include "portab.h"
-
-EXTERN BYTE fldmap[][64];		/* 0x39f0e -- 64 rows of 64 cells */
+#include "commons.h"
+#include "fldocc.h"
 
 VOID fldocc(row, col)
 WORD row;

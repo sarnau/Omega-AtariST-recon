@@ -28,27 +28,13 @@
  * -@asgcc is for `if (hid = scrshow)'.  c068 takes -c: hid lives at -1.
  */
 #include "portab.h"
-
-EXTERN VOID mouhide();			/* 0x2b7e4 */
-EXTERN VOID moudraw();			/* 0x2b886 */
-EXTERN UWORD dblbits();			/* 0x2a8aa */
-EXTERN VOID plnmask();			/* 0x295c4 */
-
-EXTERN BYTE fontdat[];			/* 0x34ac2 */
-EXTERN BYTE fontext;			/* 0x352e2 */
-EXTERN BYTE ismono;			/* 0x38f8a */
-EXTERN BYTE iscolor;			/* 0x392a6 */
-EXTERN BYTE scrshow;			/* 0x36fbc */
-EXTERN LONG scrdraw;			/* 0x39270 */
-EXTERN WORD lastclr;			/* 0x34ac0 */
-EXTERN UWORD mask0;			/* 0x36fbe */
-EXTERN UWORD mask1;			/* 0x36fc0 */
-EXTERN BYTE mask2;			/* 0x36fc2 */
-EXTERN BYTE mask3;			/* 0x36fc4 */
-EXTERN UWORD xorv0;			/* 0x36fe8 */
-EXTERN UWORD xorv1;			/* 0x36fea */
-EXTERN BYTE xorv2;			/* 0x36fec */
-EXTERN BYTE xorv3;			/* 0x36fee */
+#include "commons.h"
+#include "drwchar.h"
+#include "gfxasm.h"
+#include "moudraw.h"
+#include "mouhide.h"
+#include "plnmask.h"
+#include "scrinit.h"
 
 WORD drwchar(y, x, c, colors, gray)
 WORD y;

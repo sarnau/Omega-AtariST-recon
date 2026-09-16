@@ -67,126 +67,38 @@
  *             `w >= (WORD)(p - q)' is cmp.w with no ext.l on w.
  */
 #include "portab.h"
+#include "asgops.h"
+#include "branch.h"
+#include "comlink.h"
+#include "commons.h"
+#include "fireops.h"
+#include "ifkey.h"
+#include "ifnot.h"
+#include "ifobj.h"
+#include "ifobstr.h"
+#include "ifops.h"
+#include "ifrange.h"
+#include "ifscan.h"
+#include "jamscan.h"
+#include "launscn.h"
+#include "lokscan.h"
+#include "movshld.h"
+#include "operand.h"
+#include "prntat.h"
+#include "repops.h"
+#include "rotface.h"
+#include "rotscn.h"
+#include "scnfor.h"
+#include "shlddwn.h"
+#include "simthen.h"
 #include "tnkrec.h"
-
-EXTERN VOID Error();			/* 0x15be4 -- report and carry on */
-
-/* the opcode handlers optab names, in address order */
-EXTERN VOID algntnk();			/* 0x19682 -- fireops.c */
-EXTERN VOID algnscn();			/* 0x196a4 -- fireops.c */
-EXTERN VOID opbeep();			/* 0x196c6 -- fireops.c */
-EXTERN VOID opbreak();			/* 0x196e6 -- fireops.c */
-EXTERN VOID comclr();			/* 0x1972c -- fireops.c */
-EXTERN VOID comcpy();			/* 0x1976c -- fireops.c */
-EXTERN VOID detobs();			/* 0x197fa -- fireops.c */
-EXTERN VOID detscn();			/* 0x19812 -- fireops.c */
-EXTERN VOID dettnk();			/* 0x1982a -- fireops.c */
-EXTERN VOID firehq();			/* 0x19842 -- fireops.c */
-EXTERN VOID firobj();			/* 0x19876 -- fireops.c */
-EXTERN VOID firobs();			/* 0x198aa -- fireops.c */
-EXTERN VOID firscn();			/* 0x198de -- fireops.c */
-EXTERN VOID firetnk();			/* 0x19952 -- fireops.c */
-EXTERN VOID firetdr();			/* 0x19986 -- fireops.c */
-EXTERN VOID firexy();			/* 0x199fa -- fireops.c */
-EXTERN VOID getdist();			/* 0x19a20 -- fireops.c */
-EXTERN VOID getrand();			/* 0x19a96 -- fireops.c */
-EXTERN VOID getrndt();			/* 0x19aba -- fireops.c */
-EXTERN VOID opdo();			/* 0x19b70 -- branch.c */
-EXTERN VOID branch();			/* 0x19b88 -- branch.c */
-EXTERN VOID alignsc();			/* 0x19cac -- simthen.c */
-EXTERN VOID alyact();			/* 0x19ce0 -- simthen.c */
-EXTERN VOID alyinac();			/* 0x19d90 -- simthen.c */
-EXTERN VOID ehqfnd();			/* 0x19e40 -- simthen.c */
-EXTERN VOID ehqnear();			/* 0x19e62 -- simthen.c */
-EXTERN VOID ehqnfnd();			/* 0x19ea2 -- simthen.c */
-EXTERN VOID ehqbeyd();			/* 0x19ec8 -- simthen.c */
-EXTERN VOID facehq();			/* 0x19f0a -- simthen.c */
-EXTERN VOID facenm();			/* 0x19f3e -- simthen.c */
-EXTERN VOID facexy();			/* 0x19f72 -- simthen.c */
-EXTERN VOID hasfuel();			/* 0x19f98 -- simthen.c */
-EXTERN VOID haskit();			/* 0x19fb4 -- simthen.c */
-EXTERN VOID nalign();			/* 0x19fd6 -- simthen.c */
-EXTERN VOID nfacehq();			/* 0x1a00a -- simthen.c */
-EXTERN VOID nfacenm();			/* 0x1a03e -- simthen.c */
-EXTERN VOID nfacexy();			/* 0x1a072 -- simthen.c */
-EXTERN VOID nofuel();			/* 0x1a098 -- simthen.c */
-EXTERN VOID nokit();			/* 0x1a0b4 -- simthen.c */
-EXTERN VOID notobst();			/* 0x1a0da -- simthen.c */
-EXTERN VOID remunav();			/* 0x1a106 -- simthen.c */
-EXTERN VOID notscan();			/* 0x1a12c -- simthen.c */
-EXTERN VOID nscnfnc();			/* 0x1a1a6 -- ifnot.c */
-EXTERN VOID nenmfnd();			/* 0x1a1e8 -- ifnot.c */
-EXTERN VOID ntrdfnc();			/* 0x1a20e -- ifnot.c */
-EXTERN VOID nwpnok();			/* 0x1a23a -- ifnot.c */
-EXTERN VOID objehq();			/* 0x1a268 -- ifobj.c */
-EXTERN VOID objfnd();			/* 0x1a302 -- ifobj.c */
-EXTERN VOID objally();			/* 0x1a324 -- ifobj.c */
-EXTERN VOID objnear();			/* 0x1a3ba -- ifobj.c */
-EXTERN VOID objnfnd();			/* 0x1a3fa -- ifobj.c */
-EXTERN VOID objbeyd();			/* 0x1a420 -- ifobj.c */
-EXTERN VOID obsenhq();			/* 0x1a462 -- ifobj.c */
-EXTERN VOID obsally();			/* 0x1a4fc -- ifobj.c */
-EXTERN VOID obstrct();			/* 0x1a592 -- ifobstr.c */
-EXTERN VOID remavl();			/* 0x1a5be -- ifobstr.c */
-EXTERN VOID scnlckd();			/* 0x1a5e0 -- ifobstr.c */
-EXTERN VOID scanned();			/* 0x1a634 -- ifscan.c */
-EXTERN VOID scnfunc();			/* 0x1a6a8 -- ifscan.c */
-EXTERN VOID scnunlk();			/* 0x1a6e8 -- ifscan.c */
-EXTERN VOID shlddwn();			/* 0x1a740 -- shlddwn.c */
-EXTERN VOID shldup();			/* 0x1a766 -- shlddwn.c */
-EXTERN VOID enmfnd();			/* 0x1a788 -- shlddwn.c */
-EXTERN VOID enmnear();			/* 0x1a7aa -- shlddwn.c */
-EXTERN VOID enmbeyd();			/* 0x1a7ea -- ifrange.c */
-EXTERN VOID trdfunc();			/* 0x1a82c -- ifrange.c */
-EXTERN VOID ifrel();			/* 0x1a858 -- ifrange.c */
-EXTERN VOID ifadd();			/* 0x1a8a2 -- ifops.c */
-EXTERN VOID ifsub();			/* 0x1a8fa -- ifops.c */
-EXTERN VOID wpnok();			/* 0x1a956 -- ifops.c */
-EXTERN VOID jamscan();			/* 0x1a982 -- jamscan.c */
-EXTERN VOID launscn();			/* 0x1aa02 -- launscn.c */
-EXTERN VOID opasgn();			/* 0x1ac64 -- asgops.c */
-EXTERN VOID opadd();			/* 0x1ac94 -- asgops.c */
-EXTERN VOID opsub();			/* 0x1acd2 -- asgops.c */
-EXTERN VOID lokscan();			/* 0x1ad14 -- lokscan.c */
-EXTERN VOID lowshld();			/* 0x1ae46 -- movshld.c */
-EXTERN VOID movback();			/* 0x1af3e -- movshld.c */
-EXTERN VOID movfwd();			/* 0x1af6e -- movshld.c */
-EXTERN VOID raishld();			/* 0x1af98 -- movshld.c */
-EXTERN VOID keypres();			/* 0x1afe2 -- ifkey.c */
-EXTERN VOID keyeq();			/* 0x1affc -- ifkey.c */
-EXTERN VOID reparmr();			/* 0x1b118 -- repops.c */
-EXTERN VOID repintl();			/* 0x1b12c -- repops.c */
-EXTERN VOID repscan();			/* 0x1b140 -- repops.c */
-EXTERN VOID reptred();			/* 0x1b154 -- repops.c */
-EXTERN VOID repweap();			/* 0x1b168 -- repops.c */
-EXTERN VOID opret();			/* 0x1b17c -- repops.c */
-EXTERN VOID opresum();			/* 0x1b1ba -- rotscn.c */
-EXTERN VOID rotlft();			/* 0x1b1e6 -- rotscn.c */
-EXTERN VOID rotrgt();			/* 0x1b212 -- rotscn.c */
-EXTERN VOID rotdir();			/* 0x1b23e -- rotscn.c */
-EXTERN VOID rotenm();			/* 0x1b29c -- rotface.c */
-EXTERN VOID rottoxy();			/* 0x1b2d0 -- rotface.c */
-EXTERN VOID scnehq();			/* 0x1b2f6 -- scnfor.c */
-EXTERN VOID scnobj();			/* 0x1b30e -- scnfor.c */
-EXTERN VOID scnenm();			/* 0x1b326 -- scnfor.c */
-EXTERN VOID selfdst();			/* 0x1b33e -- scnfor.c */
-EXTERN VOID comoff();			/* 0x1b366 -- comlink.c */
-EXTERN VOID comon();			/* 0x1b38c -- comlink.c */
-EXTERN VOID transmit();		/* 0x1b3b4 -- comlink.c */
-EXTERN VOID turnlft();			/* 0x1b698 -- turntnk.c */
-EXTERN VOID turnrgt();			/* 0x1b6c4 -- turntnk.c */
-EXTERN VOID turndir();			/* 0x1b6f0 -- turntnk.c */
-EXTERN VOID trnehq();			/* 0x1b74e -- trnface.c */
-EXTERN VOID trnenm();			/* 0x1b782 -- trnface.c */
-EXTERN VOID trntoxy();			/* 0x1b7b6 -- trnface.c */
-EXTERN VOID unlscn();			/* 0x1b7dc -- trnface.c */
-
-EXTERN struct tnkrec *tnkend[];		/* 0x39234 -- and the byte past it */
+#include "trnface.h"
+#include "turntnk.h"
 
 /*
  * This file's own bss (c068 -G), in the image's order: 0x36eea..0x36f22.
  * The run's other users (every simulator module
- * through endbatl.c) keep EXTERN declarations.
+ * through endbatl.c) read it through operand.h.
  */
 struct tnkrec *curtnk;			/* 0x36eea -- the tank now running */
 BYTE killist[16];			/* 0x36eee -- the dead in the order they died */

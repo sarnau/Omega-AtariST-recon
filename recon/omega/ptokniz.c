@@ -18,18 +18,16 @@
  */
 #include "portab.h"
 #include "ctype.h"
+#include "pascnum.h"
+#include "pcmdsrc.h"
+#include "pcmdval.h"
+#include "pisvlab.h"
+#include "plabela.h"
+#include "plabelb.h"
+#include "prserr.h"
+#include "ptokniz.h"
 #include "string.h"
-
-EXTERN WORD bsrchcm();			/* 0x2d518 */
-EXTERN WORD pcmdval();			/* 0x2d27c */
-EXTERN WORD plabelb();			/* 0x2d330 */
-EXTERN WORD parsnum();			/* 0x2d2b2 */
-EXTERN WORD pisvlab();			/* 0x2d21a */
-EXTERN WORD plabeladd();			/* 0x2d0b2 */
-EXTERN VOID preserr();			/* 0x00722 */
-
-EXTERN BYTE gcmdlst[];			/* 0x35cec */
-EXTERN BYTE varword[];			/* 0x35d54 */
+#include "txtres.h"
 
 VOID ptokniz(str, len, tokid, tokoff, islstrt)
 BYTE *str;

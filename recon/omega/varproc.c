@@ -27,23 +27,20 @@
  * (0x39f0c), and numedit (0xb974).
  */
 #include "portab.h"
+#include "commons.h"
 #include "ctype.h"
-
-EXTERN VOID varrange();			/* 0xb8fa */
-EXTERN VOID prntat();			/* 0x15ba8 */
-EXTERN VOID tnkturn();			/* 0x20ff0 */
-EXTERN VOID tnkmov();			/* 0x2124a */
-EXTERN BYTE fldok();			/* 0x21904 */
-EXTERN VOID fillrec();			/* 0x29626 */
-EXTERN VOID unscale();			/* 0x2c002 */
-EXTERN WORD INVGet();			/* 0x2cdde */
-EXTERN VOID INVSet();			/* 0x2ce54 */
-EXTERN VOID beep();			/* 0x2cfac */
-EXTERN BYTE *varlist[];			/* 0x31a9a */
-EXTERN BYTE curtank;			/* 0x390da */
-EXTERN WORD varpage;			/* 0x39f0c */
-
-EXTERN BYTE numedit();			/* 0xb974 */
+#include "dlgtone.h"
+#include "fillrec.h"
+#include "fldok.h"
+#include "invget.h"
+#include "numedit.h"
+#include "prntat.h"
+#include "shwcode.h"
+#include "tnkmov.h"
+#include "tnkturn.h"
+#include "unscale.h"
+#include "varproc.h"
+#include "varshow.h"
 
 WORD
 varproc(msg, y, x)

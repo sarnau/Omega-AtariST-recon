@@ -106,47 +106,34 @@
  * and the literal above and the literal below both belong to other files.
  */
 #include "portab.h"
+#include "butinit.h"
+#include "butnext.h"
+#include "butpanl.h"
+#include "commons.h"
+#include "dupmode.h"
+#include "edinsdel.h"
 #include "editor.h"
+#include "editscr.h"
+#include "edmarks.h"
+#include "edsel.h"
+#include "edshow.h"
+#include "edtloop.h"
+#include "kbwait.h"
+#include "mainscr.h"
 #include "menu.h"
+#include "mnubar.h"
+#include "mnuitem.h"
+#include "mnuitms.h"
 #include "osbind.h"
+#include "path.h"
+#include "pnltitl.h"
+#include "prntat.h"
+#include "scrdiss.h"
+#include "scrflip.h"
 #include "string.h"
-
-EXTERN VOID butpanl();			/* 0xe704 -- the syntax button panel */
-EXTERN VOID edtloop();			/* 0xfa16 -- the editor's dialog loop */
-EXTERN WORD EdInsStr();			/* 0x1025e */
-EXTERN VOID delrgn();			/* 0x104fe */
-EXTERN VOID edsel();			/* 0x10ac2 -- make buffer n current */
-EXTERN VOID edsetmk();			/* 0x10f62 -- save the point in marker n */
-EXTERN VOID edmark();			/* 0x10fc6 -- restore the point from marker n */
-EXTERN VOID edfmt();			/* 0x11aba */
-EXTERN VOID abtwait();			/* 0x1575a -- swallow a pending stroke */
-EXTERN VOID Error();			/* 0x15be4 */
-EXTERN VOID TLoad();			/* 0x164e2 */
-EXTERN VOID Tfree();			/* 0x167f4 */
-EXTERN VOID Tdraw();			/* 0x17208 */
-EXTERN VOID ButInit();			/* 0x1ca24 */
-EXTERN VOID butnext();			/* 0x1d7f2 */
-EXTERN VOID mnuitem();			/* 0x2271a */
-EXTERN VOID mnuitms();			/* 0x22778 -- the range form */
-EXTERN VOID mnubar();			/* 0x237a8 -- build the menu bar (varargs) */
-EXTERN VOID pnltitl();			/* 0x2389e -- framed panel with a caption */
-EXTERN VOID scrflip();			/* 0x29d6c */
-EXTERN VOID setshow();			/* 0x29eca -- pick the drawn page */
-EXTERN VOID getname();			/* 0x2ef2e, base name of a path */
-
-EXTERN BYTE edspcl;			/* 0x36aec -- a special command is running */
-EXTERN BYTE edshpnt;			/* 0x36afe -- scroll the point into view on entry */
-EXTERN struct edbuf *edbufp;		/* 0x36b24 -- the current edit buffer */
-EXTERN struct edbuf edbufs[];		/* 0x36b28 -- the four edit buffers */
-EXTERN struct edwin *edwin;		/* 0x36baa */
-EXTERN WORD edsvsiz;			/* 0x36bb2 -- 0x0fe3e's saved capacity */
-EXTERN struct edwin edwins[];		/* 0x36bb4 -- the two text windows */
-EXTERN BYTE *edsvtxt;			/* 0x36be0 -- 0x0fe3e's saved text */
-EXTERN BYTE simname[];			/* 0x38eb2, the loaded design's file name */
-EXTERN BYTE cybname[];			/* 0x38f66, the prototype design's name */
-EXTERN WORD prtkind;			/* 0x38f8e */
-EXTERN LONG mempool;			/* 0x390b2 -- the 15376-byte Malloc pool */
-EXTERN WORD nxtscr;			/* 0x390bc -- why the loop ended */
+#include "tdraw.h"
+#include "tload.h"
+#include "tsave.h"
 
 WORD editscr(prev)
 WORD prev;

@@ -1,8 +1,8 @@
 #include "portab.h"
+#include "kbd.h"
 #include "osbind.h"
+#include "sndidle.h"
 #include "tosdefs.h"
-
-EXTERN VOID idle_tick();			/* 0x15dd0 */
 
 VOID kbd_init()
 {

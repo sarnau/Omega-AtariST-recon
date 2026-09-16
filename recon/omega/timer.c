@@ -16,13 +16,10 @@
  * Flags: the baseline set.
  */
 #include "portab.h"
+#include "kclick.h"
 #include "osbind.h"
-
-EXTERN LONG shz200();			/* 0x2b02e */
-
-EXTERN BYTE vblidle;			/* 0x3574c -- the VBL is inside the idle timer */
-
-EXTERN LONG ghz200;			/* 0x37362 -- the tick count startup latched */
+#include "sndnote.h"
+#include "timer.h"
 
 LONG rhz200()
 {

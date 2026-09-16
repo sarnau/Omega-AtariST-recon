@@ -72,33 +72,30 @@
  * The three new ones are -@eqopidx, -@bopvhl and -@rightnr; see the report.
  */
 #include "portab.h"
+#include "delay.h"
+#include "drwline.h"
+#include "drwshot.h"
+#include "flddir.h"
+#include "fldin.h"
+#include "fldrdp.h"
+#include "fldrdw.h"
+#include "fldvis.h"
+#include "fldxy.h"
+#include "invget.h"
+#include "inview.h"
+#include "optchk.h"
+#include "prntat.h"
+#include "scrcopy.h"
+#include "scrdiss.h"
+#include "scrflip.h"
+#include "scrrect.h"
+#include "setclip.h"
+#include "sndfx.h"
 #include "stdlib.h"
-
-EXTERN WORD optchk();			/* 0x202ac */
-EXTERN VOID setclip();			/* 0x2c2ba */
-EXTERN WORD INVGet();			/* 0x2cdde */
-EXTERN WORD flddir();			/* 0x20a52 */
-EXTERN VOID tnkrot();			/* 0x20f16 */
-EXTERN VOID Error();			/* 0x15be4 */
-EXTERN VOID fldxy();			/* 0x20518 */
-EXTERN VOID scrcopy();			/* 0x29e16 */
-EXTERN WORD inview();			/* 0x203b4 */
-EXTERN VOID drwline();			/* 0x1d9c8 */
-EXTERN WORD sndfx();			/* 0x20080 */
-EXTERN VOID delay();			/* 0x2095a */
-EXTERN VOID scrflip();			/* 0x29d6c */
-EXTERN LONG timrd();			/* 0x2b094 */
-EXTERN WORD fldin();			/* 0x20984 */
-EXTERN VOID setshow();			/* 0x29eca */
-EXTERN VOID drwshot();			/* 0x209c2 */
-EXTERN VOID fldrdp();			/* 0x20ac2 */
-EXTERN WORD fldvis();			/* 0x20730 */
-EXTERN VOID Tdraw();			/* 0x17208 */
-EXTERN VOID fldrdw();			/* 0x207d2 */
-EXTERN VOID scrfull();			/* 0x2c38e */
-
-EXTERN WORD shtdcol[];			/* 0x3385c -- defined in sndfx.c */
-EXTERN WORD shtdrow[];			/* 0x3386c -- defined in sndfx.c */
+#include "tdraw.h"
+#include "timrd.h"
+#include "tnkfire.h"
+#include "tnkrot.h"
 
 VOID tnkfire(tank, row, col, kind)
 WORD	tank;

@@ -2,8 +2,8 @@
  * HILITE.C - invert one list line, at 0x23a28.
  */
 #include "portab.h"
-
-EXTERN VOID fillrec();			/* 0x29626 */
+#include "fillrec.h"
+#include "hilite.h"
 
 VOID hilite(y, x, w)
 WORD y, x, w;

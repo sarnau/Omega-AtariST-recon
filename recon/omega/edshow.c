@@ -48,33 +48,19 @@
  * OMEGA.PRG has no add.w (sp)+,Dn anywhere.
  */
 #include "portab.h"
+#include "commons.h"
+#include "dupmode.h"
+#include "edbswap.h"
+#include "edcursor.h"
+#include "eddisp.h"
+#include "edinsdel.h"
 #include "editor.h"
+#include "edmarks.h"
+#include "edsel.h"
+#include "edshow.h"
+#include "edwin.h"
+#include "prntat.h"
 #include "stdlib.h"
-
-EXTERN WORD EdInsChr();			/* 0x101a4 */
-EXTERN VOID eddelc();			/* 0x1043a */
-EXTERN VOID delrgn();			/* 0x104fe */
-EXTERN WORD edtopln();			/* 0x10a62 */
-EXTERN BOOLEAN edselon();		/* 0x10a78 */
-EXTERN BOOLEAN edbol();			/* 0x10daa */
-EXTERN VOID edlnbeg();			/* 0x10e28 */
-EXTERN VOID edsetmk();			/* 0x10f62 */
-EXTERN VOID edmark();			/* 0x10fc6 */
-EXTERN WORD edmkpos();			/* 0x1102c */
-EXTERN VOID EdScroll();			/* 0x1131a */
-EXTERN VOID EdGetSPos();		/* 0x1257a */
-EXTERN VOID edhilit();			/* 0x12674 */
-EXTERN VOID edchide();			/* 0x1285a */
-EXTERN WORD wordwid();			/* 0x12a46 */
-EXTERN VOID Error();			/* 0x15be4 */
-
-EXTERN WORD edmaxln;			/* 0x36b22 */
-EXTERN WORD edline;			/* 0x36ba0 */
-EXTERN BYTE *edcur;			/* 0x36ba2 */
-EXTERN struct edwin *edwin;		/* 0x36baa */
-EXTERN BYTE *edend;			/* 0x36bae */
-EXTERN BYTE edfilt;			/* 0x36be4 */
-EXTERN BYTE edchg;			/* 0x390ba */
 
 VOID edblink(on)
 BYTE on;

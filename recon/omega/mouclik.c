@@ -10,19 +10,9 @@
  * position in place.
  */
 #include "portab.h"
-
-EXTERN WORD mouscry();			/* 0x2b6c8 */
-EXTERN WORD mouscrx();			/* 0x2b6a8 */
-
-EXTERN BYTE gmclick;			/* 0x37018 */
-EXTERN BYTE gmldbl;			/* 0x37024 */
-EXTERN BYTE gmrdbl;			/* 0x3701a */
-EXTERN WORD gmldy;			/* 0x37340 */
-EXTERN WORD gmldx;			/* 0x3733e */
-EXTERN WORD gmrdy;			/* 0x37344 */
-EXTERN WORD gmrdx;			/* 0x37342 */
-EXTERN WORD gmousey;			/* 0x37028 */
-EXTERN WORD gmousex;			/* 0x3736a */
+#include "kclick.h"
+#include "mouclik.h"
+#include "mouvbl.h"
 
 BYTE mouclik(yp, xp)
 WORD *yp;

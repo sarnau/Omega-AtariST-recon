@@ -35,42 +35,26 @@
  * -@bopidxl (sub.l 0(a0,d1.w),d0 for tnkend[t] - tnkptr[t]).
  */
 #include "portab.h"
+#include "batlset.h"
+#include "commons.h"
+#include "fileio.h"
+#include "fldset.h"
+#include "fsrepl.h"
+#include "ldfld.h"
 #include "menu.h"
+#include "mnuqry.h"
+#include "omega.h"
+#include "optchk.h"
+#include "optset.h"
 #include "osbind.h"
+#include "path.h"
+#include "rstbatl.h"
+#include "simval.h"
 #include "string.h"
 #include "tnkrec.h"
+#include "txtpane.h"
 #include "user.h"
-
-EXTERN VOID addext();			/* 0x2fb44 */
-EXTERN VOID getdir();			/* 0x2eee0 -- the directory part of a path */
-EXTERN VOID fs_replace_filename();	/* 0x2e5c4 */
-EXTERN BYTE ldfld();			/* 0x21d66 -- load the battlefield */
-EXTERN WORD optchk();			/* 0x202ac -- are these option bits set */
-EXTERN VOID optset();			/* 0x202f4 -- set or clear option bits */
-EXTERN VOID fldset();			/* 0x208b6 -- set one square's terrain */
-EXTERN VOID batlset();			/* 0x1c120 */
-EXTERN WORD mnuqry();			/* 0x227ae -- read one menu item's property */
-EXTERN VOID simval();			/* 0x1c8e6 */
-EXTERN VOID txtwipe();			/* 0x38e4 -- clear the scrolling text pane */
-EXTERN BOOLEAN wrtstat();		/* 0x1c944 -- write the 48-byte status record */
-
-EXTERN WORD simmode;			/* 0x3927a */
-EXTERN BYTE fldname[];			/* 0x3902a -- the battlefield's name */
-EXTERN BYTE simname[];			/* 0x38eb2 */
-EXTERN BYTE strty[];			/* 0x39033 -- the two teams' start rows */
-EXTERN BYTE strtx[];			/* 0x39035 -- and their start columns */
-EXTERN BYTE simrun;			/* 0x38f18 -- advance the battle one pass */
-EXTERN BYTE simstep;			/* 0x38f1c -- single-step mode is on */
-EXTERN WORD varpage;			/* 0x39f0c */
-EXTERN struct tnkrec *tnkptr[];		/* 0x39230 -- each tank's block */
-EXTERN struct tnkrec *tnkend[];		/* 0x39234 -- and the byte past it */
-EXTERN BYTE numtank;			/* 0x38f90 -- entries in the roster */
-EXTERN BYTE simcpu[272];		/* 0x38f90 -- the simulation image */
-EXTERN BYTE fldmap[][64];		/* 0x39f0e -- the 64x64 battlefield */
-EXTERN WORD batltot;			/* 0x39140 -- battles in the run */
-EXTERN WORD batlcur;			/* 0x39134 -- the battle now under way */
-EXTERN BYTE curtank;			/* 0x390da -- the tank the display follows */
-EXTERN USRREC usrrec;			/* 0x357ce -- omega.c */
+#include "wrtstat.h"
 
 VOID rstbatl()
 {

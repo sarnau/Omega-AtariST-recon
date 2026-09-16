@@ -2,8 +2,8 @@
  * DRAWBOX.C - draw a rectangle outline, at 0x23e18.
  */
 #include "portab.h"
-
-EXTERN VOID fillrec();			/* 0x29626 */
+#include "drawbox.h"
+#include "fillrec.h"
 
 VOID drawbox(top, left, bottom, right, color)
 WORD top, left, bottom, right, color;
