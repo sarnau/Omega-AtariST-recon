@@ -540,7 +540,22 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 
 		case EXLR:
 		case EXLRN:
-			outextend(ltp, rtp->t_type, c == EXLR ? freg : nreg);
+			/*
+			 * -@relzaext: canon types every char assignment INT, so the
+			 * extend never fires for ct_relzasg's left operand and the
+			 * ext.w had to come from -@asgext -- which also widens a
+			 * chained `c1 = c2 = k'.  Widen from the destination here.
+			 * teclik's if ((t = palpick(r, c)) >= 0) at 0x1424 is move.b
+			 * d0,-5(a6) / ext.w d0 / cmp.w #0,d0, in the same file as
+			 * teinit's move.b #1,d0 / move.b d0,_curcol / move.b d0,_currow.
+			 */
+			if (relzaextflag && !asgextflag && skp->sk_def == ct_relzasg
+				&& ltp->t_op == ASSIGN
+				&& BASETYPE(ltp->t_left->t_type) == CHAR
+				&& BASETYPE(rtp->t_type) != CHAR)
+				oprintf("ext.w R%d\n", c == EXLR ? freg : nreg);
+			else
+				outextend(ltp, rtp->t_type, c == EXLR ? freg : nreg);
 			break;
 
 		case LEFT:
@@ -653,9 +668,16 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 				 * older revision pairs, and the corpus confirms it -- so this is
 				 * off by default and only the newer-cluster modules pass it.
 				 */
+				/*
+				 * -@idxown: a load that lands in CR indexes from CR itself.
+				 * ctlbump's delta = val - *ctlold[idx] at 0x11f0 is move.w
+				 * -6(a6),d1 / asl.w #2,d1 / lea _ctlold,a0 / movea.l
+				 * 0(a0,d1.w),a0 / move.w (a0),d1.
+				 */
 				if (idxfreeflag && Bflag && arcount == 0 && !a0live
 					&& !ISAREG(reg))
-					idxfreereg = DREG(nreg);
+					idxfreereg = (idxownflag && !(flag & S_NEXT))
+						? DREG(freg) : DREG(nreg);
 				reg = (Bflag && arcount == 0 && !a0live) ? AREG(0) : AREG(reg);
 				/*
 				 * -U: an address that has to be added up is arithmetic, and
@@ -1119,6 +1141,28 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 				if (!vnoextw)
 				vextdrop();
 				vmaskdefer = 1;
+			} else if (skp->sk_def == ct_mulhard && c == RIGHT)
+			{
+				/*
+				 * -@mulhard: the left operand is live in CR across the
+				 * divisor's call.  Spill it long, deliver the call's result
+				 * into the register above NR, bring CR back, and divide the
+				 * dividend in NR by it.
+				 */
+				struct tnode *rr;
+
+				oprintf("move.l R%d,-(sp)\n", DREG(freg));
+				stacksize++;
+				sreg = scodegen(p->t_right, FORREG, DREG(nreg + 1));
+				stacksize--;
+				vextdrop();
+				if (DREG(sreg) != DREG(nreg + 1))
+					oprintf("move.l R%d,R%d\n", DREG(sreg), DREG(nreg + 1));
+				oprintf("move.l (sp)+,R%d\n", DREG(freg));
+				rr = tnalloc(p->t_op, p->t_type, p->t_su, 0, p->t_left,
+							 snalloc(p->t_right->t_type, REGISTER,
+									 (int32_t) DREG(nreg + 1), SU_REG, 0));
+				sreg = codegen(rr, FORREG, DREG(nreg));
 			} else if (skp->sk_def == ct_reldefh && c == RIGHT)
 			{
 				/*
@@ -2081,6 +2125,13 @@ PP(int reg;)								/* register to use */
 				 && (rtp->t_right->t_op == CALL || rtp->t_right->t_op == NACALL)
 				 && ADDRESSABLE(rtp->t_left)))
 			continue;			/* -@muldivr: k * (x / f()) */
+		if (skp->sk_def == ct_mulhard
+			&& !(mulhardflag && bop && !ADDRESSABLE(ltp) && !hascall(ltp)
+				 && !LONGORPTR(ltp->t_type) && !LONGORPTR(rtp->t_type)
+				 && (rtp->t_op == DIV || rtp->t_op == MOD)
+				 && (rtp->t_right->t_op == CALL || rtp->t_right->t_op == NACALL)
+				 && ADDRESSABLE(rtp->t_left)))
+			continue;			/* -@mulhard: hard left, calling divisor */
 		if (skp->sk_def == ct_reldefer
 			&& !(reldeferflag && bop && RELOP(op)
 				 && BASETYPE(ltp->t_type) == CHAR && ADDRESSABLE(ltp)

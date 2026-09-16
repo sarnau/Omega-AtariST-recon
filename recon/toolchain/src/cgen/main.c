@@ -216,6 +216,9 @@ short andnegflag; /* -@andneg: &= on a char keeps a constant below -128 unmasked
 short submemflag; /* -@submem: ct_bopsub for a pointer's member-array address */
 short reldeferflag; /* -@reldefer: a char left operand of a relational widens after the right */
 short reldefhflag; /* -@reldefh: -@reldefer against a call assigned to a word */
+short mulhardflag; /* -@mulhard: hard left times x / f(), left first, spilled over the call */
+short relzaextflag; /* -@relzaext: ct_relzasg widens from the char destination */
+short idxownflag; /* -@idxown: -@idxfree indexes a load into CR from CR */
 short muldivrflag; /* -@muldivr: k * (x / f()) keeps the call in CR and divides in NR */
 short vextccflag; /* -@vextcc: -@vextop inside a -v char condition only */
 short lmulidxflag; /* -@lmulidx: p[(LONG) i * k + d] clears d(An,Dn.l) */
@@ -375,6 +378,9 @@ static struct namedflag {
 	{ "reldefer", &reldeferflag },
 	{ "reldefh", &reldefhflag },
 	{ "muldivr", &muldivrflag },
+	{ "mulhard", &mulhardflag },
+	{ "relzaext", &relzaextflag },
+	{ "idxown", &idxownflag },
 	{ "relzasg", &relzasgflag },
 	{ "lmulidx", &lmulidxflag },
 	{ NULL, NULL }

@@ -2663,6 +2663,28 @@ static char const ctmul03r[] = {
 };
 const char *const ct_muldivr = ctmul03r;
 
+/*
+ * -@mulhard: ctmul03 for a hard left operand against a divide whose divisor
+ * is a call.  ctmul04 stacks the right operand and multiplies from (sp)+,
+ * which the image never does; the original loads the left first, keeps it
+ * over the call with move.l d0,-(sp) / move.l (sp)+,d0, and divides in NR.
+ * ctlbump's ctlstep[idx] * (delta / abs(delta)) at 0x115c: move.w
+ * 0(a0,d0.w),d0 / move.l d0,-(sp) / move.w 10(a6),-(sp) / jsr abs / addq.l
+ * #2,sp / move.l d0,d2 / move.l (sp)+,d0 / move.w 10(a6),d1 / ext.l d1 /
+ * divs d2,d1 / muls d1,d0.  The RIGHT arm is rendered by hand in smatch.c.
+ */
+static char const ctmul03h[] = {
+	LEFT, 0,
+	RIGHT, S_NEXT,
+	OP, ' ', NR, ',', CR, '\n',
+	0,
+	0,
+	0,
+	0,
+	0
+};
+const char *const ct_mulhard = ctmul03h;
+
 static struct skeleton const fr_mult[] = {
 	{ SU_ANY | T_CHAR, SU_ZERO | T_ANY, ctbop00 },
 	{ SU_ANY | T_INT, SU_ZERO | T_ANY, ctbop01 },
@@ -2672,6 +2694,7 @@ static struct skeleton const fr_mult[] = {
 	{ SU_ANY | T_ANY, SU_EASY | T_ANY, ctmul03 },
 	{ SU_ADDR | T_ANY, SU_ANY | T_ANY, ctmul03r },
 	{ SU_ADDR | T_ANY, SU_ANY | T_ANY, ctmul03v },
+	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctmul03h },
 	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctmul04 },
 	/*
 	 * -z: the helper row goes above ctmul05..07, which all end in POP8.

@@ -301,6 +301,10 @@ extern short muldivrflag; /* -@muldivr */
 extern const char *const ct_reldefer; /* -@reldefer */
 extern const char *const ct_reldefh; /* -@reldefh */
 extern const char *const ct_muldivr; /* -@muldivr */
+extern const char *const ct_mulhard; /* -@mulhard */
+extern short mulhardflag; /* -@mulhard */
+extern short relzaextflag; /* -@relzaext */
+extern short idxownflag; /* -@idxown */
 extern short relzasgflag; /* -@relzasg */
 extern short lmulidxflag; /* -@lmulidx */
 #define ISLMULIDX(q)	(lmulidxflag && (q)->t_op == ADD \

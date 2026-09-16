@@ -7,7 +7,7 @@
  *   0x178e  tefload  152  Battlefield > Load: offer to save a dirty map,
  *                         pick a .FLD, read it (rdfld), clear the tank bits
  *   0x1826  tefsave  242  Battlefield > Save: refuse unless thirty squares
- *                         can take a tank; pick a name, write it (tewrfld)
+ *                         can take a tank; pick a name, write it (tefldwr)
  *   0x1918  tefdel    32  Battlefield > Delete
  *   0x1938  tefprt   190  Battlefield > Print: the 64x64 map, one line a row
  *   0x19f6  tesatvw   58  Battlefield > Satellite View: the whole map until
@@ -18,8 +18,8 @@
  *   0x1b16  tefills  224  Battlefield > Fill Screen (undo op 4): the nine by
  *                         nine viewport, interior squares only
  *   0x1bf6  teclrm    46  Battlefield > Clear Map: tefillm(-1) with tile 0
- *   0x1c24  tebload  124  Block > Load (.BLK, terdblk)
- *   0x1ca0  tebsave   80  Block > Save (tewrblk)
+ *   0x1c24  tebload  124  Block > Load (.BLK, teblkrd)
+ *   0x1ca0  tebsave   80  Block > Save (teblkwr)
  *   0x1cf0  tebdel    32  Block > Delete
  *   0x1d10  tebclr   170  Block > Clear Block (undo op 9): the current
  *                         25-byte block set to -1
@@ -36,10 +36,9 @@
  *
  * NAMES.  COINED here, replacing temode.c's PROVISIONAL m2i1..m3i6:
  * tefload, tefsave, tefdel, tefprt, tesatvw, tefillm, tefills, teclrm,
- * tebload, tebsave, tebdel, tebclr, tecpclr.  COINED for externs:
- * terdblk 0x16f2 / tewrfld 0x1726 / tewrblk 0x175a (the fileact callbacks:
- * Fread/Fwrite of blkbuf's 1000 bytes and fldmap's 4096), teblk 0x364b0
- * (the current block, drwfld.c's "byte at 0x364b0"), teprchr 0x30c1c (the
+ * tebload, tebsave, tebdel, tebclr, tecpclr.  The fileact callbacks
+ * teblkrd 0x16f2 / tefldwr 0x1726 / teblkwr 0x175a and teblkno 0x364b0 are
+ * tedctl.c's.  COINED for externs: teprchr 0x30c1c (the
  * print character for each terrain code, in the editor's table block).
  * Everything else is its committed declarer's.
  *
@@ -67,10 +66,10 @@
 #define BLKCELL(base, r, c)	(*((LONG) (c) + ((LONG) (r) * 5 + (base))))
 #define BLOCK(n)		((LONG) (n) * 25 + blkbuf)
 
-EXTERN WORD tesave();			/* 0x01680 -- PROVISIONAL (temode.c), offer to save map (0) or blocks (1) */
-EXTERN BOOLEAN terdblk();		/* 0x016f2 -- COINED, read the 1000 block bytes */
-EXTERN BOOLEAN tewrfld();		/* 0x01726 -- COINED, write the 4096-byte map */
-EXTERN BOOLEAN tewrblk();		/* 0x0175a -- COINED, write the 1000 block bytes */
+EXTERN WORD tesave();			/* 0x01680 -- tedctl.c: offer to save map (0) or blocks (1) */
+EXTERN BOOLEAN teblkrd();		/* 0x016f2 -- tedctl.c: read the 1000 block bytes */
+EXTERN BOOLEAN tefldwr();		/* 0x01726 -- tedctl.c: write the 4096-byte map */
+EXTERN BOOLEAN teblkwr();		/* 0x0175a -- tedctl.c: write the 1000 block bytes */
 EXTERN VOID tepalet();			/* 0x02c32 -- PROVISIONAL (terscr.c) */
 EXTERN VOID teuprep();			/* 0x035a0 -- terundo.c: record the mode, snapshot the map */
 EXTERN VOID DLItem();			/* 0x0d890 */
@@ -106,7 +105,7 @@ EXTERN BYTE teshblk;			/* 0x364a6 -- terscr.c */
 EXTERN BYTE tefdirt;			/* 0x364a8 -- temode.c */
 EXTERN BYTE teuop;			/* 0x364aa -- terundo.c */
 EXTERN BYTE *blkbuf;			/* 0x364ac -- forty 25-byte terrain blocks */
-EXTERN BYTE teblk;			/* 0x364b0 -- COINED, the current block */
+EXTERN BYTE teblkno;			/* 0x364b0 -- tedctl.c, the current block */
 EXTERN BYTE teplop;			/* 0x364b6 -- terundo.c */
 EXTERN WORD otebsel;			/* 0x364b8 -- terscr.c */
 EXTERN BYTE simname[];			/* 0x38eb2 */
@@ -157,7 +156,7 @@ BYTE tefsave()
 	}
 	if (selsave("FLD", name)) {
 		strcpy(simname, name);
-		if (fileact(2, name, 4, tewrfld, (BYTE) -1))
+		if (fileact(2, name, 4, tefldwr, (BYTE) -1))
 			tefdirt = 0;
 	}
 	return ((BYTE) -1);
@@ -260,9 +259,9 @@ VOID tebload()
 		return;
 	}
 	if (selopen("BLK", name)) {
-		if (fileact(2, name, 0, terdblk, (BYTE) -1)) {
+		if (fileact(2, name, 0, teblkrd, (BYTE) -1)) {
 			tebdirt = 0;
-			teblk = 0;
+			teblkno = 0;
 			tebsel = otebsel = 0;
 		}
 	}
@@ -274,7 +273,7 @@ VOID tebsave()
 
 	nxtscr = -1;
 	if (selsave("BLK", name)) {
-		if (fileact(2, name, 4, tewrblk, (BYTE) -1))
+		if (fileact(2, name, 4, teblkwr, (BYTE) -1))
 			tebdirt = 0;
 	}
 }
@@ -292,7 +291,7 @@ VOID tebclr()
 	blank = 0 == teplop;
 	teuop = 9;
 	teuprep();
-	memset(&BLKCELL(BLOCK(teblk), 0, 0), 25, -1);
+	memset(&BLKCELL(BLOCK(teblkno), 0, 0), 25, -1);
 	tepalet(blank);
 	if (teplop == 1)
 		drwfld(teshblk, (BYTE) -1);
