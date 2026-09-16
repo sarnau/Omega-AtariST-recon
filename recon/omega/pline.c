@@ -39,6 +39,7 @@
 #include "pstep.h"
 #include "ptokstr.h"
 #include "string.h"
+#include "tokens.h"
 
 WORD pstmt(tok, dst)
 WORD *tok;
@@ -46,13 +47,13 @@ BYTE *dst;
 {
 	WORD res, code, len, idx, nidx;
 
-	if ((*tok & 0xff00) == 0x4000) {
+	if ((*tok & 0xff00) == TC_LABDEF) {
 		pdeflab(tok);
 		if (tok[1])
 			preserr(11, 0, 0L);
 		return (0);
 	}
-	if (*tok == 89) {
+	if (*tok == W_INCLUDE) {
 		pinclud(tok);
 		return (0);
 	}

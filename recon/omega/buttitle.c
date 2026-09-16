@@ -57,6 +57,7 @@
 #include "menu.h"
 #include "mnuqry.h"
 #include "string.h"
+#include "tokens.h"
 
 VOID ButTitle(cmd)
 BYTE *cmd;
@@ -78,7 +79,7 @@ BYTE *cmd;
 			i--;
 		i++;
 		for (; cmd + i < synend; i++) {
-			if ((cmd[i] & 255) == 0xAB) {
+			if ((cmd[i] & 255) == SY_OPTIONAL) {
 				if (mnuqry(3, 10, MA_CHECK) && !toolong) {
 					i++;
 					ButCatWord(buf, 60, cmd[i] & 255);

@@ -112,6 +112,7 @@
 #include "menu.h"
 #include "mnuqry.h"
 #include "string.h"
+#include "tokens.h"
 
 VOID ButEnter(cmd)
 WORD cmd;
@@ -122,7 +123,7 @@ WORD cmd;
 	strcpy(line, "");
 	for (i = *(WORD *) (nsyndat + cmd * 2);
 	     i < *(WORD *) (nsyndat + cmd * 2 + 2); i++) {
-		if ((*(nsyndat + 218 + i) & 255) == 0xAB) {
+		if ((*(nsyndat + 218 + i) & 255) == SY_OPTIONAL) {
 			if (mnuqry(3, 10, MA_CHECK)) {
 				i++;
 				ButCatWord(line, 160, *(nsyndat + 218 + i) & 255);

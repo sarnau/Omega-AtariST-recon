@@ -15,7 +15,7 @@ EXTERN BYTE *varlist[];			/* 0x31a9a -- one item list per display mode */
 EXTERN BYTE lblxloc[];			/* 0x31aba */
 EXTERN BYTE lblyloc[];			/* 0x31ac6 */
 EXTERN BYTE lbldir[];			/* 0x31ad2 */
-EXTERN BYTE sysvar[];			/* 0x31adc -- system variable -> cmdtab index */
+EXTERN BYTE relword[];			/* 0x31adc -- comparison code -> its word */
 EXTERN BYTE *lblpg0[];			/* 0x31ae2 */
 EXTERN BYTE *lblpg1[];			/* 0x31af2 */
 EXTERN BYTE *lblpg2[];			/* 0x31b42 */

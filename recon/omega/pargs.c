@@ -30,6 +30,7 @@
 #include "ptokstr.h"
 #include "stdio.h"
 #include "string.h"
+#include "tokens.h"
 
 WORD pcon8(tok)
 WORD tok;
@@ -56,10 +57,10 @@ WORD tok;
 {
 	BYTE *p;
 
-	if ((tok & 0xff00) == 0xb000 && (tok & 0x80)) {
+	if ((tok & 0xff00) == TC_VALUE && (tok & 0x80)) {
 		pemit(tok & 0xff);
 		return ((BYTE) -1);
-	} else if ((UWORD) tok < 171) {
+	} else if ((UWORD) tok < NTOKEN) {
 		if (strlen(p = ptokstr(tok)) == 1) {
 			pemit(*p & 0xff);
 			return ((BYTE) -1);
@@ -71,7 +72,7 @@ WORD tok;
 BOOLEAN pisarg(c)
 BYTE c;
 {
-	return ((c & 0xff) >= 172 && (c & 0xff) < 181);
+	return ((c & 0xff) >= SY_CONST8 && (c & 0xff) < SY_THENLAB);
 }
 
 WORD parg(tok, kind, tl)
@@ -80,21 +81,21 @@ BYTE kind;
 WORD *tl;
 {
 	switch (kind & 0xff) {
-	case 0xb2:
+	case SY_VAR:
 		return (pvar(tok));
-	case 0xaf:
+	case SY_LABEL:
 		return (plabref(tok, 0));
-	case 0xb1:
+	case SY_ASSIGN:
 		return (pasgvar(tok));
-	case 0xb3:
+	case SY_COND:
 		return (pcond(tok));
-	case 0xac:
+	case SY_CONST8:
 		return (pcon8(tok));
-	case 0xb0:
+	case SY_VARNUM:
 		return (pvarnum(tok, tl));
-	case 0xad:
+	case SY_CONST64:
 		return (pcon64(tok));
-	case 0xb4:
+	case SY_KEY:
 		return (pkey(tok));
 	}
 }
@@ -109,10 +110,10 @@ WORD *b;
 	if (*tl == (*tk & 0xff))
 		return ((BYTE) -1);
 	switch (*tk & 0xff) {
-	case 0xed:
+	case SY_END:
 		*b = 0;
 		return ((BYTE) -1);
-	case 0xec:
+	case SY_XYPAIR:
 		if (pxypair(tl)) {
 			*b = 2;
 			return ((BYTE) -1);
@@ -122,32 +123,32 @@ WORD *b;
 		else
 			preserr(6, 0, 0L);
 		return (0);
-	case 0xb5:
-		if (*tl != 0x98 || (*b = pifthen(tl)) == 0) {
+	case SY_THENLAB:
+		if (*tl != W_THEN || (*b = pifthen(tl)) == 0) {
 			preserr(4, 0, ptoktxt(tl));
 			perrcod = 1;
 			return (0);
 		} else
 			return (*b);
-	case 0xab:
+	case SY_OPTIONAL:
 		if (*tl != (tk[1] & 0xff))
 			*b = 0;
 		*a = 2;
 		return ((BYTE) -1);
-	case 0xfa:
+	case SY_OPTSKIP:
 		if (*tl != (tk[1] & 0xff)) {
 			*b = 0;
 			*a = 3;
 		} else
 			*a = 2;
 		return ((BYTE) -1);
-	case 0xac:
-	case 0xad:
-	case 0xaf:
-	case 0xb0:
-	case 0xb1:
-	case 0xb2:
-	case 0xb4:
+	case SY_CONST8:
+	case SY_CONST64:
+	case SY_LABEL:
+	case SY_VARNUM:
+	case SY_ASSIGN:
+	case SY_VAR:
+	case SY_KEY:
 		if (parg(*tl, *tk & 0xff, tl))
 			return ((BYTE) -1);
 		else {

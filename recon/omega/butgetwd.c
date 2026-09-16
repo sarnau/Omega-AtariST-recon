@@ -96,6 +96,7 @@
 #include "butinit.h"
 #include "commons.h"
 #include "string.h"
+#include "tokens.h"
 #include "txtres.h"
 
 BYTE *ButGetWd(off)
@@ -115,7 +116,7 @@ WORD off;
 	}
 	else if (synptr + off >= synend || (synptr[off] & 0xFF) == 0xFE ||
 		 synptr + off - 1L >= synend || (synptr[off-1] & 0xFF) == 0xFE ||
-		 (synptr[off] & 0xFF) > 171 || (synptr[off] & 0xFF) < 0)
+		 (synptr[off] & 0xFF) > SY_OPTIONAL || (synptr[off] & 0xFF) < 0)
 		strcpy(butbuf, "");
 	else
 		ButCatWord(butbuf, 20, synptr[off] & 0xFF);

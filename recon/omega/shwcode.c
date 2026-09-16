@@ -53,7 +53,7 @@
  * FLAGS: c068 -s -c -j; c168 the base -p -v -i -b -k -y -z -h -C -q -B -E
  * -F -G -H -S -O -R -I plus -Y -@scridx -@ptrbase -W -Q -P
  * -@globptr -@lmulidx -@idxnest; as68 -j -k -q -r -m -g -x; optimize
- * -r -x -a.  -@idxnest is NEW (cmdtab[sysvar[..]] is added up while
+ * -r -x -a.  -@idxnest is NEW (cmdtab[relword[..]] is added up while
  * cmdtab[*p] indexes).  -@lmulidx is varshow.c's (symtab[(LONG) i * 14 +
  * 13] = 0).  -x: the case-175 break is a word bra that spans the default
  * label the c068 -j jmp names.  Standalone, pcvar/shwvar need only -Y and
@@ -63,7 +63,7 @@
  * flag conflict, so probably a file boundary.  The reverse test was not run.
  *
  * COINED: pcvar (0xade6), shwvar (0xae52), varlbls (0xb1d0), txtwipe
- * (0x38e4), lbllist (0x31a70), sysvar (0x31adc), lbldash (0x31a5e),
+ * (0x38e4), lbllist (0x31a70), relword (0x31adc), lbldash (0x31a5e),
  * lbldist (0x31a90), lblxloc (0x31aba), lblyloc (0x31ac6), lbldir
  * (0x31ad2), lblpg0..lblpg5 (0x31ae2..0x31c1e), varpg0..varpg7
  * (0x31c2a..0x31ca0).  lastval, varshow, lblreg1 and lblreg2 are
@@ -79,6 +79,7 @@
 #include "string.h"
 #include "syntax.h"
 #include "tnkrec.h"
+#include "tokens.h"
 #include "txtpane.h"
 #include "txtres.h"
 #include "varshow.h"
@@ -134,30 +135,30 @@ BYTE *pc;
 	end = syn->txt + *(syn->ofs + (*pc & 255) + 1);
 	pc++;
 	for (first = -1; p < end; p++) {
-		if (!first && (*p & 255) != 0xAB)
+		if (!first && (*p & 255) != SY_OPTIONAL)
 			txtprt(" ");
 		else
 			first = 0;
 		switch (*p & 255) {
-		case 171:
+		case SY_OPTIONAL:
 			p++;
 			break;
-		case 172:
-		case 173:
-		case 176:
-		case 177:
-		case 178:
+		case SY_CONST8:
+		case SY_CONST64:
+		case SY_VARNUM:
+		case SY_ASSIGN:
+		case SY_VAR:
 			shwvar(*pc++ & 255);
 			break;
-		case 179:
-			txtprt("%s", cmdtab[sysvar[*pc++ & 255] & 255]);
+		case SY_COND:
+			txtprt("%s", cmdtab[relword[*pc++ & 255] & 255]);
 			break;
-		case 180:
+		case SY_KEY:
 			txtprt("%c", *pc++ & 255 & 127);
 			break;
-		case 152:
+		case W_THEN:
 			txtprt("THEN %s ", (*pc & 255 & 128) ? "DO" : "BRANCH TO");
-		case 175:
+		case SY_LABEL:
 			val = (*pc++ & 255 & 255) << 8;
 			val += *pc++ & 255 & 255;
 			val &= 0x3FFF;
@@ -194,7 +195,9 @@ BYTE lblxloc[] = "X Location";		/* 0x31aba */
 BYTE lblyloc[] = "Y Location";		/* 0x31ac6 */
 BYTE lbldir[] = "Direction";		/* 0x31ad2 */
 
-BYTE sysvar[] = { 6, 5, 3, 7, 8, 4 };	/* 0x31adc -- system variable -> cmdtab index */
+BYTE relword[] = {			/* 0x31adc -- comparison code 0..5 -> its word */
+	W_EQ, W_NE, W_LT, W_GT, W_GE, W_LE
+};
 
 BYTE *lblpg0[] = {			/* 0x31ae2 */
 	"Tank:", "Lbl :", lbldash, 0L

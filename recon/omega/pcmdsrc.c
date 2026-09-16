@@ -18,6 +18,7 @@
 #include "portab.h"
 #include "pcmdsrc.h"
 #include "string.h"
+#include "tokens.h"
 #include "txtres.h"
 
 WORD bsrchcm(str)
@@ -26,7 +27,7 @@ BYTE *str;
 	WORD lo, mid, hi, rc;
 
 	lo = 0;
-	hi = 171;
+	hi = NTOKEN;
 	while (lo < hi) {
 		mid = (lo + hi) >> 1;
 		rc = strcmp(cmdtab[mid], str);
@@ -37,7 +38,7 @@ BYTE *str;
 		else
 			return (mid);
 	}
-	if (lo >= 171 || strcmp(cmdtab[lo], str))
+	if (lo >= NTOKEN || strcmp(cmdtab[lo], str))
 		return (-1);
 	return (lo);
 }

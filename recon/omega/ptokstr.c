@@ -44,6 +44,8 @@
 #include "ptokstr.h"
 #include "stdio.h"
 #include "string.h"
+#include "tnkrec.h"
+#include "tokens.h"
 #include "txtres.h"
 
 /*
@@ -61,20 +63,20 @@ BYTE *
 ptokstr(tok)
 UWORD tok;
 {
-	if (tok < 171)
+	if (tok < NTOKEN)
 		return (cmdtab[tok]);
 	tokbuf[0] = 0;
 	switch (tok & 0xff00) {
-	case 0x2000:
+	case TC_SYSVAR:
 		sprintf(tokbuf, "'%s'", cmdtab[tok & 255]);
 		break;
-	case 0x4000:
+	case TC_LABDEF:
 		sprintf(tokbuf, "'%s'", (LONG) (tok & 255) * 14 + symtab);
 		break;
-	case 0x8000:
+	case TC_NAME:
 		sprintf(tokbuf, "'%s'", (LONG) (tok & 255) * 14 + symtab);
 		break;
-	case 0xb000:
+	case TC_VALUE:
 		sprintf(tokbuf, "%d", tok & 255);
 		break;
 	default:
@@ -108,22 +110,22 @@ UWORD tok;
 	BYTE name[2];
 
 	idx = tok & 255;
-	if ((tok & 0xff00) == 0xb000 && (tok & 128)) {
+	if ((tok & 0xff00) == TC_VALUE && (tok & 128)) {
 		name[0] = tok & 127;
 		name[1] = 0;
 		if ((lbl = pisvlab(name)) < 0)
 			lbl = plabeladd(name, 1);
-		tok = lbl | 0x8000;
+		tok = lbl | TC_NAME;
 		idx = lbl;
 	}
-	if ((tok & 0xff00) == 0x8000) {
+	if ((tok & 0xff00) == TC_NAME) {
 		if (varmap[idx] < 0) {
 			if ((varmap[idx] = numlbl++) >= 32)
 				preserr(3, (BYTE) -1, (LONG) idx * 14 + symtab);
 		}
 		code = varmap[idx] | 128;
-	} else if ((tok & 0xff00) == 0x2000)
-		code = memchr(varword, 59, idx) + 176;
+	} else if ((tok & 0xff00) == TC_SYSVAR)
+		code = memchr(varword, NSYSVAR, idx) + (128 | VAR_SYS);
 	else
 		code = idx;
 	pcode[pcount++] = code;
@@ -137,7 +139,7 @@ UWORD max;
 	BYTE name[2];
 	BYTE err;
 
-	if ((tok & 0xff00) == 0xb000 && (tok & 128)) {
+	if ((tok & 0xff00) == TC_VALUE && (tok & 128)) {
 		name[0] = tok & 127;
 		name[1] = 0;
 		if (pisvlab(name) < 0)
@@ -145,9 +147,10 @@ UWORD max;
 		return (0);
 	}
 	err = 0;
-	if ((tok & 0xff00) != 0x2000 && (tok & 0xff00) != 0x8000 && (tok & 0xff00) != 0xb000)
+	if ((tok & 0xff00) != TC_SYSVAR && (tok & 0xff00) != TC_NAME
+	    && (tok & 0xff00) != TC_VALUE)
 		err = 7;
-	else if ((tok & 0xff00) == 0xb000 && (tok & 255) >= max)
+	else if ((tok & 0xff00) == TC_VALUE && (tok & 255) >= max)
 		err = 9;
 	return ((BYTE) (perrcod = err));
 }
@@ -196,22 +199,22 @@ UWORD tok;
 	if ((tok & 0xff00) != 0)
 		return (0);
 	switch (tok & 255) {
-	case 6:
+	case W_EQ:
 		op = 0;
 		break;
-	case 5:
+	case W_NE:
 		op = 1;
 		break;
-	case 3:
+	case W_LT:
 		op = 2;
 		break;
-	case 7:
+	case W_GT:
 		op = 3;
 		break;
-	case 8:
+	case W_GE:
 		op = 4;
 		break;
-	case 4:
+	case W_LE:
 		op = 5;
 		break;
 	default:
@@ -225,7 +228,8 @@ BYTE
 pasgvar(tok)
 UWORD tok;
 {
-	if ((tok & 0xff00) == 0x8000 || ((tok & 0xff00) == 0xb000 && (tok & 128))) {
+	if ((tok & 0xff00) == TC_NAME
+	    || ((tok & 0xff00) == TC_VALUE && (tok & 128))) {
 		pemit(tok);
 		return ((BYTE) -1);
 	}

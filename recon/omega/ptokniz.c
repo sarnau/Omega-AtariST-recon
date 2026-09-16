@@ -27,6 +27,8 @@
 #include "prserr.h"
 #include "ptokniz.h"
 #include "string.h"
+#include "tnkrec.h"
+#include "tokens.h"
 #include "txtres.h"
 
 VOID ptokniz(str, len, tokid, tokoff, islstrt)
@@ -53,22 +55,22 @@ BYTE islstrt;
 		*p = toupper(*p);
 	if (!islstrt) {
 		if ((idx = bsrchcm(buf)) >= 0) {
-			if (pcmdval(idx, gcmdlst, 104) >= 0)
-				*tokid = 0x0000;
-			else if (pcmdval(idx, varword, 59) >= 0)
-				*tokid = 0x2000;
+			if (pcmdval(idx, gcmdlst, NCMDWORD) >= 0)
+				*tokid = TC_WORD;
+			else if (pcmdval(idx, varword, NSYSVAR) >= 0)
+				*tokid = TC_SYSVAR;
 			else if (plabelb(buf, len, &idx))
-				*tokid = 0xB000;
+				*tokid = TC_VALUE;
 			else
 				goto dolabel;
 		} else {
 			if (parsnum(buf, &idx) || plabelb(buf, len, &idx))
-				*tokid = 0xB000;
+				*tokid = TC_VALUE;
 			else {
 dolabel:
 				if ((idx = pisvlab(buf)) < 0)
 					idx = plabeladd(buf, len);
-				*tokid = 0x8000;
+				*tokid = TC_NAME;
 				if (ovfl)
 					preserr(4, 0, buf, 0);
 			}
@@ -76,7 +78,7 @@ dolabel:
 	} else {
 		if ((idx = pisvlab(buf)) < 0)
 			idx = plabeladd(buf, len);
-		*tokid = 0x4000;
+		*tokid = TC_LABDEF;
 		if (ovfl)
 			preserr(12, 0, buf, 0);
 	}

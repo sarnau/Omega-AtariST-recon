@@ -49,6 +49,7 @@
 #include "prserr.h"
 #include "pstep.h"
 #include "ptokstr.h"
+#include "tokens.h"
 
 VOID pinclud(tok)
 WORD *tok;
@@ -107,7 +108,7 @@ WORD pundef()
 	for (i = 0; i < n && pcontin(); i++) {
 		val = varofs[i];
 		if (val >= 4000) {
-			preserr(10, 0, ptokstr(0x8000 + i));
+			preserr(10, 0, ptokstr(TC_NAME + i));
 			ok = 0;
 		}
 	}

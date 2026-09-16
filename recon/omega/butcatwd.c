@@ -140,6 +140,7 @@
 #include "mnuqry.h"
 #include "prntat.h"
 #include "string.h"
+#include "tokens.h"
 #include "txtres.h"
 
 VOID ButCatWord(buf, size, tok)
@@ -151,9 +152,9 @@ BYTE tok;
 	BYTE num[3];
 
 	toolong = FALSE;
-	if ((tok & 255) > 182 || (tok & 255) == 181 || (tok & 255) < 0)
+	if ((tok & 255) > 182 || (tok & 255) == SY_THENLAB || (tok & 255) < 0)
 		;
-	else if ((tok & 255) > 171) {
+	else if ((tok & 255) > SY_OPTIONAL) {
 		if (strlen(buf) + strlen(butnum) < (size & 255)) {
 			strcat(buf, butnum);
 			butnum[0] = '\0';
@@ -168,7 +169,7 @@ BYTE tok;
 	} else {
 		if (strlen(buf) + strlen(cmdtab[tok & 255]) < (size & 255)) {
 			strcat(buf, cmdtab[tok & 255]);
-			if ((tok & 255) == 152 && butthen) {
+			if ((tok & 255) == W_THEN && butthen) {
 				if (!butbrch)
 					strcat(buf, " DO");
 				else if (mnuqry(3, 10, MA_CHECK))

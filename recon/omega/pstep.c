@@ -44,6 +44,7 @@
 #include "pstep.h"
 #include "ptokstr.h"
 #include "string.h"
+#include "tokens.h"
 #include "txtres.h"
 
 WORD psynfnd(idx, toks, offp)
@@ -62,11 +63,11 @@ WORD *offp;
 		*offp = off;
 		p = psyndat + off;
 		switch (*p & 0xFF) {
-		case 0xED:
+		case SY_END:
 			return (p[1] & 0xFF);
-		case 0xEE:
+		case SY_PCODE:
 			return (*p & 0xFF);
-		case 0xEC:
+		case SY_XYPAIR:
 			if (pxypair(toks))
 				return (p[1] & 0xFF);
 			else
@@ -85,27 +86,27 @@ WORD *offp;
 				return (p[1] & 0xFF);
 		}
 	}
-	return (0xEB);
+	return (SY_NOMATCH);
 }
 
 WORD pifthen(toks)
 WORD *toks;
 {
 	toks++;
-	if (*toks == 0x25) {
-		if (toks[1] == 0x99) {
+	if (*toks == W_BRANCH) {
+		if (toks[1] == W_TO) {
 			if (plabref(toks[2], 0))
 				return (4);
 			else
 				return (0);
 		} else
 			return (0);
-	} else if (*toks == 0x55) {
+	} else if (*toks == W_GOTO) {
 		if (plabref(toks[1], 0))
 			return (3);
 		else
 			return (0);
-	} else if (*toks == 0x54 || *toks == 0x3E) {
+	} else if (*toks == W_GOSUB || *toks == W_DO) {
 		if (plabref(toks[1], (BYTE) -1))
 			return (3);
 		else
@@ -157,10 +158,10 @@ WORD *kind;
 
 	tok = psynfnd(idx, toks, &off);
 	switch (*(psyndat + off) & 0xFF) {
-	case 0xEC:
+	case SY_XYPAIR:
 		*kind = 2;
 		break;
-	case 0xED:
+	case SY_END:
 		*kind = 0;
 		break;
 	default:
@@ -169,7 +170,7 @@ WORD *kind;
 	}
 	*code = 0;
 	switch (tok) {
-	case 0xEB:
+	case SY_NOMATCH:
 		if (!ptokcnt)
 			preserr(2, 0, ptoktxt(toks), gCurLbl);
 		else if (perrcod)
@@ -178,7 +179,7 @@ WORD *kind;
 			preserr(4, 0, ptoktxt(toks));
 		*stat = -1;
 		return (-1);
-	case 0xEE:
+	case SY_PCODE:
 		len = *(psynofs + idx + 1) - off - 2;
 		if (!(idx = pseq(toks, off + 2, len))) {
 			*stat = 0;
@@ -208,15 +209,15 @@ UWORD tok;
 
 	buf[0] = 0;
 	switch (tok & 0xFF00) {
-	case 0:
-	case 0x2000:
+	case TC_WORD:
+	case TC_SYSVAR:
 		memmove_src2dest(cmdtab[tok & 0xFF], buf, 8);
 		break;
-	case 0x4000:
-	case 0x8000:
+	case TC_LABDEF:
+	case TC_NAME:
 		memmove_src2dest((tok & 0xFF) * 14L + symtab, buf, 8);
 		break;
-	case 0xB000:
+	case TC_VALUE:
 		if (tok & 0x80) {
 			buf[0] = tok & 0x7F;
 			buf[1] = 0;

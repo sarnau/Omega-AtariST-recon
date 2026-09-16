@@ -33,6 +33,7 @@
 #include "ptokstr.h"
 #include "stdio.h"
 #include "string.h"
+#include "tokens.h"
 
 WORD plabref(tok, flag)
 WORD tok;
@@ -42,9 +43,9 @@ BYTE flag;
 	WORD hi;
 	BYTE buf[4];
 
-	if ((tok & 0xff00) == 0 || (tok & 0xff00) == 0x2000)
-		tok = 0x8000 + pchklab(tok & 0xff);
-	if ((tok & 0xff00) == 0xb000) {
+	if ((tok & 0xff00) == TC_WORD || (tok & 0xff00) == TC_SYSVAR)
+		tok = TC_NAME + pchklab(tok & 0xff);
+	if ((tok & 0xff00) == TC_VALUE) {
 		if (tok & 0x80) {
 			buf[0] = tok & 0x7f;
 			buf[1] = 0;
@@ -52,9 +53,9 @@ BYTE flag;
 			sprintf(buf, "%d", tok & 0x7f);
 		if ((val = pisvlab(buf)) < 0)
 			val = plabeladd(buf, 1);
-		tok = val | 0x8000;
+		tok = val | TC_NAME;
 	}
-	if ((tok & 0xff00) == 0x8000) {
+	if ((tok & 0xff00) == TC_NAME) {
 		val = varofs[tok & 0xff];
 		if (flag) {
 			if (val < 0 || val >= 4000)

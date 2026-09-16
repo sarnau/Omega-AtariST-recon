@@ -25,6 +25,7 @@
 #include "ptokinp.h"
 #include "ptokniz.h"
 #include "string.h"
+#include "tokens.h"
 
 WORD ptokinp(str, len, tokenList)
 BYTE *str;
@@ -57,7 +58,7 @@ WORD *tokenList;
 		if (tokenStart)
 			isLineStart = FALSE;
 		ptokniz(str, tokenLen, &tokenId, &tokenOffset, isLineStart);
-		if (isLineStart && tokenId == 0x4000)
+		if (isLineStart && tokenId == TC_LABDEF)
 			memmove_src2dest(str, gCurLbl, tokenLen + 1);
 		str += tokenLen;
 		*tokenList++ = tokenId + tokenOffset;
