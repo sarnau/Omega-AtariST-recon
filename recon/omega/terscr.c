@@ -210,7 +210,9 @@ BYTE tectlup = 0;			/* 0x30c80 -- route ctlbump's value through DLItem */
 WORD tectmax[] = {			/* 0x30c82 */
 	TE_NMAPPOS - 1, TE_NMAPPOS - 1, TE_NTILEROW - 1, TE_NBLOCK - 1
 };
-WORD tectstp[] = { 9, 9, 4, 1 };	/* 0x30c8a */
+WORD tectstp[] = {			/* 0x30c8a -- the pages */
+	TE_MAPVIEW, TE_MAPVIEW, TE_PALVIEW, TE_BLKVIEW
+};
 WORD *tectold[] = { &omapx, &omapy, &otefsel, &otebsel };	/* 0x30c92 */
 WORD *tectvar[] = { &mapx, &mapy, &tefsel, &tebsel };	/* 0x30ca2 */
 BYTE *tesvnam[] = { "Battlefield", "Blocks" };	/* 0x30cb2 */

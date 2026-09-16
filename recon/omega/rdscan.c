@@ -29,6 +29,7 @@
 #include "osbind.h"
 #include "prntat.h"
 #include "rdscan.h"
+#include "setbatl.h"
 #include "slider.h"
 #include "stdlib.h"
 
@@ -51,10 +52,10 @@ WORD item;
 WORD delta;
 {
 	if (delta == SL_PAGEFWD)
-		delta = 5;
+		delta = SB_PAGE;
 	else if (delta == SL_PAGEBACK)
-		delta = -5;
-	batlsel = max(0, min(99, batlsel + delta));
-	prntat(AT_MID(-5), AT_MID(-4), -2, batlsel >= 99 ? "\030\031" : "%2d",
-	       batlsel + 1);
+		delta = -SB_PAGE;
+	batlsel = max(0, min(SB_NBATTLE - 1, batlsel + delta));
+	prntat(AT_MID(-5), AT_MID(-4), -2,
+	       batlsel >= SB_NBATTLE - 1 ? "\030\031" : "%2d", batlsel + 1);
 }

@@ -115,7 +115,7 @@ VOID edtloop()
 {
 	edreset();
 	do {
-		winset(0, 0, AT(13), AT(8), 14, 34);
+		winset(0, 0, AT(13), AT(8), ED_ROWS, ED_COLS);
 		if (edshpnt) {
 			EdShowPnt();
 			edshpnt = 0;

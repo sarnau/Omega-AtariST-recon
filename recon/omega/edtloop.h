@@ -20,11 +20,13 @@
 #define OD_BRPANEL	7	/* after the Branch-To areas */
 
 /*
- * Their sizes: the program list's scroll bar, the editor's text area (the
- * operand dialog's panel covers the same), the button panel, the operand
+ * Their sizes: the program list's scroll bar, the editor's text window and
+ * text area (the operand dialog's panel covers the same), the button panel, the operand
  * field, a Branch-To area and the operand dialog's title.
  */
 #define ED_LISTLEN	43
+#define ED_ROWS		14	/* its lines; a page is one fewer */
+#define ED_COLS		34
 #define ED_TEXTH	57
 #define ED_TEXTW	138
 #define OD_FIELDH	5

@@ -93,9 +93,9 @@ WORD item;
 WORD n;
 {
 	if (n == SL_PAGEFWD)
-		n = 13;
+		n = ED_ROWS - 1;
 	else if (n == SL_PAGEBACK)
-		n = -13;
+		n = -(ED_ROWS - 1);
 	if (edscrl + n > edlines())
 		n = edlines() - edscrl;
 	else if (edscrl + n < 0)

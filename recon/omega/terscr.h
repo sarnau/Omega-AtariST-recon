@@ -26,6 +26,9 @@
 #define TE_NTILEROW	24		/* terrain palette rows */
 #define TE_NBLOCK	40		/* blocks */
 #define TE_MAPH		72		/* the map */
+#define TE_MAPVIEW	9		/* squares it shows each way: a page */
+#define TE_PALVIEW	4		/* palette rows shown */
+#define TE_BLKVIEW	1		/* blocks shown */
 #define TE_MAPW		72
 #define TE_PALTILESW	44		/* the palette with terrain tiles */
 #define TE_PALBLOCKW	48		/* the palette with a block */

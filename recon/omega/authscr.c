@@ -144,7 +144,7 @@ BYTE save;
 		       DI_BUTTON, AT_FAR(-13), AT_MID(8), "Design",
 		       DA_COLOR, INK_LABEL, DS_EXIT, DS_DISABLED, DA_END);
 		dlgdraw(0);
-		txtopen(AT(13), AT(8), 14, 34, 1);
+		txtopen(AT(13), AT(8), ED_ROWS, ED_COLS, 1);
 		txtprt("\n\n\n\n\n\n\n\n\n\n\n\n\n");
 		txtnopg();
 		if (first) {
