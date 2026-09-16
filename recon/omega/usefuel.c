@@ -15,8 +15,9 @@
  *              of killist[], numlive down.
  *   tnkhurt(tank, reg, amt)  damages one register of one tank: the amount
  *              is shifted right by the chassis class table, randomised to
- *              1..amt, added to the register and capped at 100.  17 or 25
- *              reaching 100 sets register 61 (gone) if it is still clear.
+ *              1..amt, added to the register and capped at 100.
+ *              R_INTDAMAGE or R_ARMORDAMAGE reaching 100 sets R_ISDEAD if it
+ *              is still clear.
  *   hittnk(row, col)  a round lands on a tank square.  The weapon's five
  *              rows of hitdmg[] are applied to registers 17 25 24 28 4 in
  *              turn, each shifted right by shldsft[weapon] when the target

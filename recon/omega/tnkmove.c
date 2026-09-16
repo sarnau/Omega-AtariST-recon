@@ -17,10 +17,10 @@
  * otherwise one square's worth of stepping, terrain and damage.
  *
  *   - equal pairs return 0, "destination reached".
- *   - var 24 at 100 or more, or no engine part (tr_part[2] == 0), and the
- *     move is abandoned: clrdest() stops the tank and the answer is 0.
- *     24 is the mobility counter tnkhurt() drives up; 17 and 25 are the
- *     two that kill outright at 100.
+ *   - R_TREADDAMAGE at 100 or more, or no engine part (tr_part[2] == 0), and
+ *     the move is abandoned: clrdest() stops the tank and the answer is 0.
+ *     R_TREADDAMAGE is the mobility counter tnkhurt() drives up;
+ *     R_INTDAMAGE and R_ARMORDAMAGE are the two that kill outright at 100.
  *   - stepto() (0x189da) moves row and col one square each toward the
  *     destination pair, by address, one axis at a time.
  *   - the move costs two usefuel() calls (0x185b4, three off the tank's
@@ -131,13 +131,13 @@ BYTE tnkmove()
 	curtnk->tr_wait = 40 + mvcost[curtnk->tr_part[0]] + cpuadj[curtnk->tr_part[2]];
 	t = fldmap[row][col];
 	if (t & 0x80) {
-		tnkhurt(simcur, 25, 3);
-		tnkhurt(simcur, 17, 2);
-		tnkhurt(simcur, 24, 1);
+		tnkhurt(simcur, R_ARMORDAMAGE, 3);
+		tnkhurt(simcur, R_INTDAMAGE, 2);
+		tnkhurt(simcur, R_TREADDAMAGE, 1);
 		tank = tnkhere(row, col);
-		tnkhurt(tank, 25, 7);
-		tnkhurt(tank, 17, 4);
-		tnkhurt(tank, 24, 2);
+		tnkhurt(tank, R_ARMORDAMAGE, 7);
+		tnkhurt(tank, R_INTDAMAGE, 4);
+		tnkhurt(tank, R_TREADDAMAGE, 2);
 		clrdest();
 		return (0);
 	}
@@ -148,16 +148,16 @@ BYTE tnkmove()
 		break;
 	case 2:
 		if (!amphib[curtnk->tr_part[0]]) {
-			tnkhurt(simcur, 25, 2);
-			tnkhurt(simcur, 17, 25);
-			tnkhurt(simcur, 24, 4);
+			tnkhurt(simcur, R_ARMORDAMAGE, 2);
+			tnkhurt(simcur, R_INTDAMAGE, 25);
+			tnkhurt(simcur, R_TREADDAMAGE, 4);
 		}
 		break;
 	case 4:
 		simsfx(3);
-		tnkhurt(simcur, 25, 5);
-		tnkhurt(simcur, 17, 2);
-		tnkhurt(simcur, 24, 3);
+		tnkhurt(simcur, R_ARMORDAMAGE, 5);
+		tnkhurt(simcur, R_INTDAMAGE, 2);
+		tnkhurt(simcur, R_TREADDAMAGE, 3);
 		if (rand(4)) {
 			clrdest();
 			return (0);
@@ -166,9 +166,9 @@ BYTE tnkmove()
 		break;
 	case 5:
 		simsfx(3);
-		tnkhurt(simcur, 25, 3);
-		tnkhurt(simcur, 17, 2);
-		tnkhurt(simcur, 24, 2);
+		tnkhurt(simcur, R_ARMORDAMAGE, 3);
+		tnkhurt(simcur, R_INTDAMAGE, 2);
+		tnkhurt(simcur, R_TREADDAMAGE, 2);
 		if (rand(4)) {
 			clrdest();
 			return (0);
@@ -184,11 +184,11 @@ BYTE tnkmove()
 		break;
 	case 6:
 		simsfx(3);
-		tnkhurt(simcur, 25, 9);
-		tnkhurt(simcur, 17, 7);
-		tnkhurt(simcur, 24, 6);
-		tnkhurt(simcur, 4, 3);
-		tnkhurt(simcur, 28, 3);
+		tnkhurt(simcur, R_ARMORDAMAGE, 9);
+		tnkhurt(simcur, R_INTDAMAGE, 7);
+		tnkhurt(simcur, R_TREADDAMAGE, 6);
+		tnkhurt(simcur, R_SCANDAMAGE, 3);
+		tnkhurt(simcur, R_WEAPDAMAGE, 3);
 		clrdest();
 		return (0);
 	}
