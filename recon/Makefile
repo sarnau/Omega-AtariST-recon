@@ -87,7 +87,7 @@ NATIVE     = as/as68 cgen/c168 cpp/cp68 link68/link68 link68/relmod \
 HOSTWARN  := -w -Wno-error=implicit-function-declaration \
              -Wno-error=int-conversion -Wno-error=incompatible-pointer-types
 
-.PHONY: all verify compare corpus omega names clean toolchain tools tools-clean
+.PHONY: all verify compare corpus omega names omega-prg clean toolchain tools tools-clean
 all: verify
 
 # Fail early and clearly if the toolchain folder is not where we think.
@@ -3000,6 +3000,12 @@ names: $(OMEGA_OBJS)
 	@python3 $(TOOLS)/omega_verify.py "$(OPRG)" $(OMEGA_OBJS) | \
 	   awk '/found at/ {print $$1, $$2, $$NF}' > $(BUILD)/ranges.txt
 	@python3 $(TOOLS)/namecheck.py $(OSRC) $(BUILD)/ranges.txt
+
+# Link the whole of OMEGA.PRG and compare it with the original, region by
+# region.  Needs build/ranges.txt, so it runs names first.  Fails until the
+# program is byte-identical.
+omega-prg: names
+	@python3 $(TOOLS)/omega_prg.py --build $(BUILD) --out $(BUILD)/omega.prg
 
 clean:
 	@rm -rf $(BUILD)
