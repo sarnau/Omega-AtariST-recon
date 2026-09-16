@@ -113,7 +113,7 @@ WORD x;
 
 	if (action == -2) {
 		if (butsub() && ttlhit(y, x))
-			return (100);
+			return (BN_TITLE);
 		unscale(pnly, align4(pnlx), y, x, &y, &x);
 		for (r = ry = 0; r < pnlnrow; r++, ry += pnldy)
 			for (c = cx = 0; c < pnlncol; c++, cx += pnldx)
@@ -121,7 +121,7 @@ WORD x;
 				    && x < align4(cx + pnlbw))
 					return (r * pnlncol + c + 1);
 	} else if (action == -3) {
-		if (y == 100)
+		if (y == BN_TITLE)
 			ttlmark();
 		else {
 			ry = pnly + (y - 1) / pnlncol * pnldy;
@@ -133,14 +133,14 @@ WORD x;
 			fillrec(px, py, ry + 5, cx + pnlbw, 129);
 		}
 	} else if (action == -4) {
-		if (y == 100)
+		if (y == BN_TITLE)
 			butback();
 		else
 			butadd(y);
-		if (y == 12)
+		if (y == BN_SEARCH)
 			edspcl = (BYTE) -1;
 		butnext((BYTE) -1);
-		if (synkind() || y == 12)
+		if (synkind() || y == BN_SEARCH)
 			DLItem(4, 20);
 		butpanl((BYTE) -1);
 	}

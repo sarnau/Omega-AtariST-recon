@@ -47,4 +47,27 @@
 #define BW_ADDLO	0x84a0		/* between these two a button value is */
 #define BW_ADDHI	0x84ba		/*   added to butword, not shifted in */
 
+/*
+ * butmode, the field counter: what the panel on screen collects.
+ */
+#define BM_NUMBER	1		/* the 2 x 4 pad: 1..7, then VAR */
+#define BM_DIR		2		/* the 3 x 3 compass pad, VAR in the middle */
+#define BM_VAR		3		/* a variable page */
+
+/*
+ * A button's value, its 1-based position on the panel (butpanl).  On the
+ * number pad buttons 1..BN_NUMMAX give their own value and BN_NUMVAR is
+ * VAR.  On the compass pad a direction is typed as a digit (butadd.c's
+ * opdigs, NW N NE / W - E / SW S SE) and folded in as BN_CONST;
+ * BN_DIRVAR, the middle, is VAR and is folded in as BN_DIRVARREC.
+ */
+#define BN_CONST	1		/* the record that takes the typed value */
+#define BN_NUMMAX	7		/* the highest number-pad value */
+#define BN_NUMVAR	8		/* the number pad's VAR */
+#define BN_DIRVAR	5		/* the compass pad's VAR, its middle */
+#define BN_DIRVARREC	9		/* the record the compass VAR leads to */
+#define BN_DIRLAST	10		/* the highest compass value butadd accepts */
+#define BN_SEARCH	12		/* the top panel's SEARCH */
+#define BN_TITLE	100		/* the panel's title: back one level */
+
 #endif

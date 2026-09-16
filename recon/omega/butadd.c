@@ -55,19 +55,19 @@ VOID butadd(n)
 WORD n;
 {
 	switch (butmode) {
-	case 1:
-		if (n >= 1 && n <= 7)
+	case BM_NUMBER:
+		if (n >= 1 && n <= BN_NUMMAX)
 			ButDigit(butnum, n);
-		else if (n == 8) {
+		else if (n == BN_NUMVAR) {
 			break;
 		}
 		break;
-	case 2:
-		if (n >= 1 && n <= 10 && n != 5) {
+	case BM_DIR:
+		if (n >= 1 && n <= BN_DIRLAST && n != BN_DIRVAR) {
 			ButDigit(butnum, opdigs[n - 1] - '0');
-			n = 1;
-		} else if (n == 5) {
-			n = 9;
+			n = BN_CONST;
+		} else if (n == BN_DIRVAR) {
+			n = BN_DIRVARREC;
 			ButDigit(butnum, n);
 		}
 		break;

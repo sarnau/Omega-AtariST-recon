@@ -24,6 +24,7 @@
 #include "butinit.h"
 #include "butnext.h"
 #include "butpanl.h"
+#include "buttons.h"
 #include "commons.h"
 #include "curpane.h"
 #include "dlglist.h"
@@ -80,12 +81,12 @@ VOID oprdlg()
 	edcopy(butnum, 15);
 	edsel(0);
 	if (r == 3) {
-		if (syntype == 70) {
+		if (syntype == BT_TEMPLATE) {
 			butthen = (BYTE) -1;
-			syntype = 252;
+			syntype = BT_CMD;
 			butnext(0);
 		} else {
-			butadd(1);
+			butadd(BN_CONST);
 			butnext((BYTE) -1);
 		}
 		butpanl((BYTE) -1);
