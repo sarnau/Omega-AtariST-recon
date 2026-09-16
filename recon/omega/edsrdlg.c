@@ -21,6 +21,7 @@
 #include "butnext.h"
 #include "butpanl.h"
 #include "commons.h"
+#include "dialog.h"
 #include "dlglist.h"
 #include "dlgpoll.h"
 #include "dupmode.h"
@@ -45,12 +46,12 @@ VOID edrpset()
 {
 	BYTE	title[32];
 
-	DLItem(4, 39, "Skip");
-	DLItem(3, 17);
-	DLItem(3, 25);
-	DLItem(6, 25);
-	DLItem(7, 25);
-	DLItem(5, 17);
+	DLItem(4, DA_TEXT, "Skip");
+	DLItem(3, DS_HIDDEN);
+	DLItem(3, DC_HIDDEN);
+	DLItem(6, DC_HIDDEN);
+	DLItem(7, DC_HIDDEN);
+	DLItem(5, DS_HIDDEN);
 	Tdraw(8000, 8000, 1, 4);
 	dlgdraw((BYTE) -1);
 	Tdraw(9982, 12000, 0, 47);

@@ -26,6 +26,7 @@
 #include "portab.h"
 #include "commons.h"
 #include "deltank.h"
+#include "dialog.h"
 #include "dlgpoll.h"
 #include "simclik.h"
 #include "string.h"
@@ -44,5 +45,5 @@ WORD n;
 		simclik(6, -1);
 	if ((&simcpu.tanknam[1])[cursel][0] == 0)
 		cursel--;
-	DLItem(13, 36, tkslmax());
+	DLItem(13, DA_W, tkslmax());
 }

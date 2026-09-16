@@ -70,16 +70,16 @@ union {
 	WORD	end;
 	BYTE	across;
 
-	across = (item->di_flag & 64) ? (BYTE) -1 : 0;
+	across = (item->di_flag & DF_ALT) ? (BYTE) -1 : 0;
 	switch (action) {
-	case 0:
+	case DM_INIT:
 		if (*item->di_var < 0)
 			*item->di_var = 0;
 		else if (*item->di_var >= item->di_w)
 			*item->di_var = item->di_w;
 		break;
-	case 1:
-		item->di_flag |= 128;
+	case DM_DRAW:
+		item->di_flag |= DF_DRAWN;
 		if (across) {
 			Tdraw(item->di_y, item->di_x - 6, 0, 32);
 			Tdraw(item->di_y, item->di_x + item->di_h + 2, 0, 30);
@@ -89,13 +89,13 @@ union {
 		}
 		sldset(item, -1);
 		break;
-	case 2:
+	case DM_HIT:
 		unscale(item->di_y, item->di_x, v.w.y, v.w.x, &r, &c);
 		if (across)
 			return (r >= 0 && r < 4 && c >= -6 && c < item->di_h + 10);
 		else
 			return (r >= -6 && r < item->di_h + 10 && c >= 2 && c < 6);
-	case 3:
+	case DM_PRESS:
 		unscale(item->di_y, item->di_x, v.w.y, v.w.x, &r, &c);
 		if (across) {
 			if (c < 0)
@@ -126,23 +126,23 @@ union {
 		else if (v.w.y >= end)
 			return ((BYTE) sldhit(item, end, r + item->di_h + 4, -1, 2));
 		return ((BYTE) slddrag(item, pos - v.w.y));
-	case 4:
-	case 5:
+	case DM_RUN:
+	case DM_KEY:
 		break;
-	case 32:
+	case DA_VALUE:
 		r = *item->di_var;
 		if (v.w.y != r) {
 			*item->di_var = v.w.y;
 			sldset(item, r);
 		}
 		break;
-	case 35:
+	case DA_VAR:
 		r = *item->di_var;
 		item->di_var = v.l;
 		if (r != *item->di_var)
 			sldset(item, r);
 		break;
-	case 36:
+	case DA_W:
 		if (v.w.y < 0)
 			v.w.y = 0;
 		if (item->di_w != v.w.y) {

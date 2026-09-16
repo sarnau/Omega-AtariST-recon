@@ -60,22 +60,22 @@ WORD shape;
 	WORD	base;
 	WORD	ink;
 
-	item->di_flag |= 128;
-	if (item->di_flag & 2) {
+	item->di_flag |= DF_DRAWN;
+	if (item->di_flag & DF_HIDDEN) {
 		return;
 	}
-	if (item->di_flag & 1)
+	if (item->di_flag & DF_DISABLED)
 		base = 2;
 	else {
-		base = (item->di_flag & 8) ? 3 : 0;
-		if (item->di_flag & 4)
+		base = (item->di_flag & DF_HILITE) ? 3 : 0;
+		if (item->di_flag & DF_ON)
 			base++;
 	}
 	if (item->di_img >= 0)
 		Tdraw(item->di_y, item->di_x, item->di_img ? item->di_img >> 7 : 0,
 		    (item->di_img ? item->di_img & 127 : shape) + base);
 	if (item->di_text) {
-		if (item->di_flag & 1) {
+		if (item->di_flag & DF_DISABLED) {
 			if (item->di_color)
 				ink = 9 | (item->di_color & 240);
 			else
@@ -107,103 +107,105 @@ union {
 	BYTE	in;
 
 	switch (msg) {
-	case 1:
-		item->di_flag |= 128;
+	case DM_DRAW:
+		item->di_flag |= DF_DRAWN;
 		break;
-	case 3:
+	case DM_PRESS:
 		hl = (BYTE) -1;
-		(*item->di_proc)(item, 19);
-		(*item->di_proc)(item, 1);
-		(*item->di_proc)(item, 7);
+		(*item->di_proc)(item, DS_HILITE);
+		(*item->di_proc)(item, DM_DRAW);
+		(*item->di_proc)(item, DM_HOLD);
 		do {
 			up = msclick(&my, &mx);
-			in = (*item->di_proc)(item, 2, my, mx) ? (BYTE) -1 : 0;
+			in = (*item->di_proc)(item, DM_HIT, my, mx)
+			    ? (BYTE) -1 : 0;
 			if (hl != in) {
 				hl = in;
-				(*item->di_proc)(item, hl ? 19 : 27);
-				(*item->di_proc)(item, 1);
+				(*item->di_proc)(item,
+				    hl ? DS_HILITE : DC_HILITE);
+				(*item->di_proc)(item, DM_DRAW);
 			}
 			if (hl && !up)
-				(*item->di_proc)(item, 7);
+				(*item->di_proc)(item, DM_HOLD);
 		} while (!up);
-		(*item->di_proc)(item, 27);
+		(*item->di_proc)(item, DC_HILITE);
 		return (hl);
-	case 5:
-		if (item->di_flag & 3)
+	case DM_KEY:
+		if (item->di_flag & (DF_DISABLED | DF_HIDDEN))
 			return (0);
 		return (keymatch(item->di_29, v.w.hi) || keymatch(item->di_30, v.w.hi));
-	case 4:
+	case DM_RUN:
 		if (item->di_call)
 			(*item->di_call)((WORD) (item - dlgbase));
 		break;
-	case 16:
-	case 17:
-	case 18:
-	case 19:
-	case 20:
-	case 21:
-	case 22:
+	case DS_DISABLED:
+	case DS_HIDDEN:
+	case DS_ON:
+	case DS_HILITE:
+	case DS_EXIT:
+	case DS_CLOSE:
+	case DS_ALT:
 		old = item->di_flag;
-		item->di_flag |= 1 << (msg - 16);
+		item->di_flag |= 1 << (msg - DS_BASE);
 		if (item->di_flag != old)
-			item->di_flag &= ~128;
+			item->di_flag &= ~DF_DRAWN;
 		break;
-	case 24:
-	case 25:
-	case 26:
-	case 27:
-	case 30:
+	case DC_DISABLED:
+	case DC_HIDDEN:
+	case DC_ON:
+	case DC_HILITE:
+	case DC_ALT:
 		old = item->di_flag;
-		item->di_flag &= ~(1 << (msg - 24));
+		item->di_flag &= ~(1 << (msg - DC_BASE));
 		if (item->di_flag != old)
-			item->di_flag &= ~128;
+			item->di_flag &= ~DF_DRAWN;
 		break;
-	case 32:
+	case DA_KEY:
 		item->di_29 = v.w.hi;
 		break;
-	case 33:
+	case DA_KEY2:
 		item->di_30 = v.w.hi;
 		break;
-	case 34:
+	case DA_CALL:
 		item->di_call = v.l;
 		break;
-	case 35:
+	case DA_VAR:
 		item->di_var = v.l;
 		break;
-	case 36:
+	case DA_W:
 		item->di_w = v.w.hi;
 		break;
-	case 37:
+	case DA_IMG:
 		if (item->di_img != v.w.hi) {
 			item->di_img = v.w.hi;
-			item->di_flag &= ~128;
+			item->di_flag &= ~DF_DRAWN;
 		}
 		break;
-	case 38:
+	case DA_COLOR:
 		if (item->di_color != v.w.hi) {
 			item->di_color = v.w.hi;
-			item->di_flag &= ~128;
+			item->di_flag &= ~DF_DRAWN;
 		}
 		break;
-	case 39:
+	case DA_TEXT:
 		item->di_text = v.l;
-		item->di_flag &= ~128;
+		item->di_flag &= ~DF_DRAWN;
 		break;
-	case 40:
+	case DA_POS:
 		item->di_y = v.w.hi;
 		item->di_x = v.w.lo;
-		item->di_flag &= ~128;
+		item->di_flag &= ~DF_DRAWN;
 		break;
-	case 41:
+	case DA_CURSOR:
 		item->di_20 = v.w.hi;
 		break;
-	case 42:
+	case DA_H:
 		item->di_h = v.w.hi;
 		break;
-	case 43:
+	case DA_TYPE:
 		item->di_proc = dlgtype[v.w.hi - 1];
 		break;
-	case 44:
+	case DA_PROC:
 		item->di_proc = v.l;
 		break;
 	default:

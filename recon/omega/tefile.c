@@ -59,6 +59,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "dialog.h"
 #include "dlgpoll.h"
 #include "drwfld.h"
 #include "fileact.h"
@@ -192,8 +193,8 @@ BYTE	clear;
 			fldmap[y][x] = tetile;
 	if (clear) {
 		currow = curcol = 1;
-		DLItem(2, 32, 0);
-		DLItem(3, 32, 0);
+		DLItem(2, DA_VALUE, 0);
+		DLItem(3, DA_VALUE, 0);
 		omapx = omapy = 0;
 	}
 	if (nxtscr >= 0)

@@ -46,6 +46,7 @@
  */
 #include "portab.h"
 #include "curpane.h"
+#include "dialog.h"
 #include "dirscan.h"
 #include "dlgpoll.h"
 #include "eddisp.h"
@@ -63,13 +64,13 @@ WORD dir;
 {
 	if (dir < 0 && fscur > 0) {
 		if (fscur <= fstop) {
-			DLItem(fsitem + 2, 32, fstop - 1);
+			DLItem(fsitem + 2, DA_VALUE, fstop - 1);
 			EdScroll(-1);
 		}
 		fspick(fscur - 1);
 	} else if (dir > 0 && fscur < edlines() - 1) {
 		if (fscur >= fstop + fsrows - 1) {
-			DLItem(fsitem + 2, 32, fstop + 1);
+			DLItem(fsitem + 2, DA_VALUE, fstop + 1);
 			EdScroll(1);
 		}
 		fspick(fscur + 1);

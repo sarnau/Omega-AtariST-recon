@@ -85,6 +85,7 @@
 #include "btxres.h"
 #include "commons.h"
 #include "curpane.h"
+#include "dialog.h"
 #include "dlglist.h"
 #include "dlgnul.h"
 #include "dlgpoll.h"
@@ -133,7 +134,8 @@ WORD n;
 			mnuitms(2, 2, 3, MA_DISABLE);
 		scrflip();
 		dlgnew();
-		dlgadd(8, dlgnul, 20, 8, tnkinfo, 0);
+		dlgadd(DI_PROC, dlgnul, DS_EXIT,
+		       DI_PROC, tnkinfo, DA_END);
 		if (first) {
 			first = 0;
 			txtopen(8014, 8008, 20, 36, 1);

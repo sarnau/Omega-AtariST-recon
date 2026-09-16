@@ -34,6 +34,7 @@
 #include "butgetwd.h"
 #include "commons.h"
 #include "curpane.h"
+#include "dialog.h"
 #include "dlglist.h"
 #include "dlgnul.h"
 #include "dlgpoll.h"
@@ -103,8 +104,8 @@ WORD n;
 WORD srcidle()
 {
 	EdDisplay(0);
-	DLItem(2, 36, edlines() + 1);
-	DLItem(2, 32, edtopln());
+	DLItem(2, DA_W, edlines() + 1);
+	DLItem(2, DA_VALUE, edtopln());
 	return (-1);
 }
 
@@ -149,12 +150,12 @@ VOID srchdo()
 	edsel(0);
 	edcursw(0);
 	if (edspcl = edfind(srchstr)) {
-		DLItem(4, 39, "Next");
-		DLItem(5, 24);
+		DLItem(4, DA_TEXT, "Next");
+		DLItem(5, DC_DISABLED);
 		dlgdraw(0);
 	} else {
-		DLItem(4, 39, "Search");
-		DLItem(5, 16);
+		DLItem(4, DA_TEXT, "Search");
+		DLItem(5, DS_DISABLED);
 		dlgdraw(0);
 	}
 	EdShowPnt();
@@ -183,13 +184,20 @@ VOID srchdlg()
 	} else
 		edcursw(0);
 	dlgnew();
-	dlgadd(8, dlgnul, 20, 8, tnkinfo, 8, edarea, 40, 9982, 12000, 42, 5,
-	       36, 50, 1, 9990, 8116, "Done", 20, 37, 42, 38, 209, 1, 9990,
-	       8084, "Search", 20, 37, 42, 38, 209, 32, 64, 0);
-	dlgadd(1, 9990, 8020, "Replace With", 20, 38, 209, 16,
-	       1, 9990, 8052, "Do One", 20, 37, 42, 38, 209, 17,
-	       1, 9990, 8020, "Do All", 20, 37, 42, 38, 209, 17, 0);
-	dlgadd(5, 9973, align4(12000 - (strlen(titlbuf) * 4 + 8) / 2), 6,
-	       strlen(titlbuf) * 4 + 8, 34, ttlclik, 22, 20, 5, 8013,
-	       8006, 57, 138, 20, 0);
+	dlgadd(DI_PROC, dlgnul, DS_EXIT,
+	       DI_PROC, tnkinfo,
+	       DI_PROC, edarea, DA_POS, 9982, 12000, DA_H, 5, DA_W, 50,
+	       DI_BUTTON, 9990, 8116, "Done", DS_EXIT, DA_IMG, 42,
+	       DA_COLOR, 209,
+	       DI_BUTTON, 9990, 8084, "Search", DS_EXIT, DA_IMG, 42,
+	       DA_COLOR, 209, DA_KEY, 64, DA_END);
+	dlgadd(DI_BUTTON, 9990, 8020, "Replace With", DS_EXIT, DA_COLOR, 209,
+	       DS_DISABLED,
+	       DI_BUTTON, 9990, 8052, "Do One", DS_EXIT, DA_IMG, 42,
+	       DA_COLOR, 209, DS_HIDDEN,
+	       DI_BUTTON, 9990, 8020, "Do All", DS_EXIT, DA_IMG, 42,
+	       DA_COLOR, 209, DS_HIDDEN, DA_END);
+	dlgadd(DI_AREA, 9973, align4(12000 - (strlen(titlbuf) * 4 + 8) / 2), 6,
+	       strlen(titlbuf) * 4 + 8, DA_CALL, ttlclik, DS_ALT, DS_EXIT,
+	       DI_AREA, 8013, 8006, 57, 138, DS_EXIT, DA_END);
 }

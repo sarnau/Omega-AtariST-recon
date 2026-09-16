@@ -23,6 +23,7 @@
 #include "portab.h"
 #include "batmenu.h"
 #include "commons.h"
+#include "dialog.h"
 #include "dlgpoll.h"
 #include "dokey.h"
 #include "drwdisp.h"
@@ -142,7 +143,7 @@ VOID batmenu()
 				varpage = 0;
 			} else if (!varpage)
 				varpage = savpage;
-			dlgeach(3, 4, varpage ? 24 : 16);
+			dlgeach(3, 4, varpage ? DC_DISABLED : DS_DISABLED);
 			varlbls();
 			break;
 		case 54:

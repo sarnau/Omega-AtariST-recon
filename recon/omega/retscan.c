@@ -35,6 +35,7 @@
  */
 #include "portab.h"
 #include "ctrtext.h"
+#include "dialog.h"
 #include "dlglist.h"
 #include "dlgpoll.h"
 #include "dlgtone.h"
@@ -105,13 +106,13 @@ BOOLEAN chkpass()
 	edsel(3);
 	edmark(0);
 	delrgn(1);
-	DLItem(4, 40, 8049, 8040);
+	DLItem(4, DA_POS, 8049, 8040);
 	winset(0, 3, 8049, 8040, 1, 9);
-	DLItem(4, 25);
+	DLItem(4, DC_HIDDEN);
 	dlgres = dlgrun(0L, pwmask);
 	if (dlgres == 2)
 		return 0;
-	DLItem(4, 17);
+	DLItem(4, DS_HIDDEN);
 	winset(0, -1);
 	edmark(0);
 	edcopy(pass, 8);

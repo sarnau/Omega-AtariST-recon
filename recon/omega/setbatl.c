@@ -30,6 +30,7 @@
 #include "portab.h"
 #include "commons.h"
 #include "curpane.h"
+#include "dialog.h"
 #include "dlglist.h"
 #include "dlgpoll.h"
 #include "fillrec.h"
@@ -52,9 +53,9 @@ WORD nbatkey(item, key)
 WORD item, key;
 {
 	if ((key == 260 || key == '-' || key == '_') && batlsel > 0)
-		DLItem(4, 32, batlsel - 1);
+		DLItem(4, DA_VALUE, batlsel - 1);
 	else if ((key == 264 || key == '+' || key == '=') && batlsel < 99)
-		DLItem(4, 32, batlsel + 1);
+		DLItem(4, DA_VALUE, batlsel + 1);
 	else
 		return (0);
 	batladj(0, 0);
@@ -74,12 +75,14 @@ VOID setbatl()
 	batlsel = batltot - 1;
 	batladj(0, 0);
 	dlgnew();
-	dlgadd(8, tnkinfo, 7, nbatkey,
-	       1, 12009, 11958, "Cancel", 37, 42, 38, 209, 21, 32, 35,
-	       1, 12009, 12022, "OK", 37, 42, 38, 209, 21, 32, 111, 33,
-	       64, 8, tmlist, 40, 12002, 11970, 42, 56, 36, 100, 35, &batlsel,
-	       34, batladj, 22,
-	       0);
+	dlgadd(DI_PROC, tnkinfo,
+	       DI_KEY, nbatkey,
+	       DI_BUTTON, 12009, 11958, "Cancel", DA_IMG, 42, DA_COLOR, 209,
+	       DS_CLOSE, DA_KEY, 35,
+	       DI_BUTTON, 12009, 12022, "OK", DA_IMG, 42, DA_COLOR, 209,
+	       DS_CLOSE, DA_KEY, 111, DA_KEY2, 64,
+	       DI_PROC, tmlist, DA_POS, 12002, 11970, DA_H, 56, DA_W, 100,
+	       DA_VAR, &batlsel, DA_CALL, batladj, DS_ALT, DA_END);
 	if (dlgrun(0L, 0L) == 3) {
 		batlcur = 0;
 		nbattle = batltot = batlsel + 1;

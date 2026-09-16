@@ -35,6 +35,7 @@
 #include "portab.h"
 #include "commons.h"
 #include "design.h"
+#include "dialog.h"
 #include "dlgpoll.h"
 #include "dsgscr.h"
 #include "dsnpage.h"
@@ -51,12 +52,12 @@ WORD	page;
 {
 	WORD	i;
 
-	DLItem(7, 17);
-	DLItem(7, 24);
-	dlgeach(8, 18, 43, 3);
-	dlgeach(8, 18, 26);
-	DLItem(dsnlast, 24);
-	DLItem(page, 16);
+	DLItem(7, DS_HIDDEN);
+	DLItem(7, DC_DISABLED);
+	dlgeach(8, 18, DA_TYPE, 3);
+	dlgeach(8, 18, DC_ON);
+	DLItem(dsnlast, DC_DISABLED);
+	DLItem(page, DS_DISABLED);
 	fillrec(8020, 8008, 8076, 8080, 1);
 	if (page == 6) {
 		for (i = 0; i < 5; i++) {
@@ -68,23 +69,27 @@ WORD	page;
 		prntat(8025, 8016, 22, parts[page].pt_abbr);
 		prntat(8025, 8064, 22, "Cost");
 		if (page != 5) {
-			DLItem(7, 4, cybdsgn.cybpart[page] + 1);
+			DLItem(7, DM_RUN, cybdsgn.cybpart[page] + 1);
 			for (i = 0; i < parts[page].pt_cnt; i++) {
-				DLItem(7 + i + 1, 39, parts[page].pt_name[i]);
-				DLItem(7 + i + 1, 42, 16 - strlen(parts[page].pt_name[i]));
+				DLItem(7 + i + 1, DA_TEXT,
+				    parts[page].pt_name[i]);
+				DLItem(7 + i + 1, DA_H,
+				    16 - strlen(parts[page].pt_name[i]));
 				costshw(page, i, crdleft + parts[page].pt_cost[cybdsgn.cybpart[page]] - parts[page].pt_cost[i] < 0 && i && cybdsgn.cybpart[page] != i);
 			}
-			dlgeach(8, 7 + parts[page].pt_cnt, 25);
+			dlgeach(8, 7 + parts[page].pt_cnt, DC_HIDDEN);
 		} else {
-			dlgeach(8, 18, 43, 4);
+			dlgeach(8, 18, DA_TYPE, 4);
 			for (i = 0; i < parts[page].pt_cnt; i++) {
-				DLItem(7 + i + 1, 39, parts[page].pt_name[i]);
-				DLItem(7 + i + 1, 42, 16 - strlen(parts[page].pt_name[i]));
+				DLItem(7 + i + 1, DA_TEXT,
+				    parts[page].pt_name[i]);
+				DLItem(7 + i + 1, DA_H,
+				    16 - strlen(parts[page].pt_name[i]));
 				if (cybdsgn.cybspcl[i])
-					DLItem(7 + i + 1, 18);
+					DLItem(7 + i + 1, DS_ON);
 				costshw(page, i, crdleft - parts[page].pt_cost[i] < 0 && cybdsgn.cybspcl[i] == 0);
 			}
-			dlgeach(8, 7 + parts[page].pt_cnt, 25);
+			dlgeach(8, 7 + parts[page].pt_cnt, DC_HIDDEN);
 		}
 	}
 	dsnlast = page;

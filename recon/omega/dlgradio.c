@@ -53,11 +53,11 @@ WORD x;
 	WORD	n;
 
 	switch (action) {
-	case 1:
+	case DM_DRAW:
 		dlgbox(item, 16);
 		break;
-	case 2:
-		if (item->di_flag & 3)
+	case DM_HIT:
+		if (item->di_flag & (DF_DISABLED | DF_HIDDEN))
 			return (0);
 		if (item->di_img) {
 			Trect(item->di_y, item->di_x, item->di_img >> 7,
@@ -74,10 +74,11 @@ WORD x;
 			n = 0;
 		scalrel(r, c, 4004, 4008 + ((n + item->di_h) << 2), &r, &c);
 		return (y < r && x < c);
-	case 4:
-		for (n = 0, p = item; p->di_proc != dlgtype[1]; p--)
+	case DM_RUN:
+		for (n = 0, p = item; p->di_proc != dlgtype[DI_RADIOGRP - 1];
+		     p--)
 			n++;
-		dlgradg(p, 4, n);
+		dlgradg(p, DM_RUN, n);
 		if (item->di_call)
 			(*item->di_call)((WORD) (item - dlgbase));
 		break;
@@ -94,31 +95,31 @@ WORD y;
 WORD x;
 {
 	switch (action) {
-	case 0:
+	case DM_INIT:
 		if (item->di_var)
-			dlgchk(item, *item->di_var ? 18 : 26);
+			dlgchk(item, *item->di_var ? DS_ON : DC_ON);
 		break;
-	case 1:
+	case DM_DRAW:
 		dlgbox(item, 21);
 		break;
-	case 2:
-		return (dlgradio(item, 2, y, x));
-	case 4:
-		item->di_flag ^= 4;
-		item->di_flag &= ~128;
+	case DM_HIT:
+		return (dlgradio(item, DM_HIT, y, x));
+	case DM_RUN:
+		item->di_flag ^= DF_ON;
+		item->di_flag &= ~DF_DRAWN;
 		if (item->di_var)
-			*item->di_var = (item->di_flag & 4) ? 1 : 0;
+			*item->di_var = (item->di_flag & DF_ON) ? 1 : 0;
 		if (item->di_call)
 			(*item->di_call)((WORD) (item - dlgbase));
 		break;
-	case 18:
-		item->di_flag |= 4;
-		item->di_flag &= ~128;
+	case DS_ON:
+		item->di_flag |= DF_ON;
+		item->di_flag &= ~DF_DRAWN;
 		if (item->di_var)
 			*item->di_var = 1;
 		break;
-	case 26:
-		item->di_flag &= ~132;
+	case DC_ON:
+		item->di_flag &= ~(DF_ON | DF_DRAWN);
 		if (item->di_var)
 			*item->di_var = 0;
 		break;
@@ -142,20 +143,20 @@ WORD x;
 	BYTE	now;
 
 	switch (action) {
-	case 2:
-		if (item->di_flag & 3)
+	case DM_HIT:
+		if (item->di_flag & (DF_DISABLED | DF_HIDDEN))
 			return (0);
 		unscale(item->di_y, item->di_x, y, x, &r, &c);
 		if (r >= 0 && r < item->di_h && c >= 0 && c < item->di_w) {
-			if ((item->di_flag & 64) && item->di_call &&
+			if ((item->di_flag & DF_ALT) && item->di_call &&
 			    !(*item->di_call)(-2, y, x)) {
 				break;
 			}
 			return ((BYTE) -1);
 		}
 		break;
-	case 3:
-		if (!(item->di_flag & 64))
+	case DM_PRESS:
+		if (!(item->di_flag & DF_ALT))
 			return ((BYTE) -1);
 		on = 0;
 		r = y;
@@ -178,7 +179,7 @@ WORD x;
 		if (on && item->di_call)
 			(*item->di_call)(-4, sel);
 		return (on);
-	case 4:
+	case DM_RUN:
 		if (item->di_call)
 			(*item->di_call)((WORD) (item - dlgbase), y, x);
 		break;

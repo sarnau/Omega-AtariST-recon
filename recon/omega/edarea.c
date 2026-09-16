@@ -111,8 +111,8 @@ WORD x;
 	BYTE	down;
 
 	switch (action) {
-	case 5:
-		if (item->di_flag & 3)
+	case DM_KEY:
+		if (item->di_flag & (DF_DISABLED | DF_HIDDEN))
 			return (0);
 		if (y >= ' ' && y <= '~')
 			return ((BYTE) edtype(y));
@@ -216,12 +216,12 @@ WORD x;
 			}
 		EdShowPnt();
 		return ((BYTE) -1);
-	case 2:
-		if (item->di_flag & 3)
+	case DM_HIT:
+		if (item->di_flag & (DF_DISABLED | DF_HIDDEN))
 			return (0);
 		unscale(item->di_y, item->di_x, y, x, &r, &c);
 		return (r >= 0 && r < item->di_h && c >= 0 && c < item->di_w);
-	case 3:
+	case DM_PRESS:
 		unscale(item->di_y, item->di_x, y, x, &pr, &pc);
 		if (!edfilt && !buttop()) {
 			butclr();

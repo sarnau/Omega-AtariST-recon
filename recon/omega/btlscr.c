@@ -52,6 +52,7 @@
 #include "commons.h"
 #include "ctrtext.h"
 #include "curpane.h"
+#include "dialog.h"
 #include "dlglist.h"
 #include "dlgnul.h"
 #include "dlgpoll.h"
@@ -104,10 +105,11 @@ BOOLEAN saveqry()
 	pnltitl(11982, 11952, 96, "and restart, OR Resume");
 	pnltitl(11988, 11952, 96, "the current battle.");
 	dlgnew();
-	dlgadd(8, tnkinfo,
-	       1, 11998, 12020, "Resume", 37, 42, 38, 209, 21, 32, 114,
-	       1, 11998, 11956, "Save", 37, 42, 38, 209, 21, 32, 115,
-	       0);
+	dlgadd(DI_PROC, tnkinfo,
+	       DI_BUTTON, 11998, 12020, "Resume", DA_IMG, 42, DA_COLOR, 209,
+	       DS_CLOSE, DA_KEY, 114,
+	       DI_BUTTON, 11998, 11956, "Save", DA_IMG, 42, DA_COLOR, 209,
+	       DS_CLOSE, DA_KEY, 115, DA_END);
 	item = dlgrun(0L, 0L);
 	scrflip();
 	return (item - 1);
@@ -141,12 +143,14 @@ WORD n;
 	mnuitem(2, 6, MA_DISABLE);
 	mnuitem(2, 8, MA_DISABLE);
 	dlgnew();
-	dlgadd(8, dlgnul, 20, 8, tnkinfo, 0);
-	dlgadd(7, pedkey, 0);
+	dlgadd(DI_PROC, dlgnul, DS_EXIT,
+	       DI_PROC, tnkinfo, DA_END);
+	dlgadd(DI_KEY, pedkey, DA_END);
 	posgrid((BYTE) -1, posdir);
-	dlgadd(8, tmlist, 40, 8074, 8153, 42, 11, 36, max(simcpu.numtank - 5 + 1, 0),
-	       35, &lsttop, 34, lstscrl,
-	       5, 8069, 8086, 25, 68, 34, tnkclik, 0);
+	dlgadd(DI_PROC, tmlist, DA_POS, 8074, 8153, DA_H, 11,
+	       DA_W, max(simcpu.numtank - 5 + 1, 0), DA_VAR, &lsttop,
+	       DA_CALL, lstscrl,
+	       DI_AREA, 8069, 8086, 25, 68, DA_CALL, tnkclik, DA_END);
 	btlopts();
 	mnuopt7 = mnuqry(2, 7, MA_CHECK);
 	optmenu();
@@ -216,7 +220,7 @@ WORD key;
 			picktank(t);
 			newtop = lsttop;
 			lsttop = oldtop;
-			DLItem(12, 32, newtop);
+			DLItem(12, DA_VALUE, newtop);
 		}
 	}
 	if (!done)

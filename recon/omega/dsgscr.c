@@ -43,6 +43,7 @@
 #include "ctrtext.h"
 #include "curpane.h"
 #include "design.h"
+#include "dialog.h"
 #include "dlglist.h"
 #include "dlgnul.h"
 #include "dlgpoll.h"
@@ -151,7 +152,8 @@ WORD n;
 		scrflip();
 		do {
 			dlgnew();
-			dlgadd(8, dlgnul, 20, 8, tnkinfo, 0);
+			dlgadd(DI_PROC, dlgnul, DS_EXIT,
+			       DI_PROC, tnkinfo, DA_END);
 			if (prtkind == 1) {
 				nxtscr = 9;
 				dlgdraw(0);

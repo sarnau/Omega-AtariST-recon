@@ -1,5 +1,6 @@
 #include "portab.h"
 #include "commons.h"
+#include "dialog.h"
 #include "dlgpoll.h"
 #include "fixmenu.h"
 #include "menu.h"
@@ -20,7 +21,7 @@ VOID fixmenu()
 		}
 	}
 	if (curlist == 6 && curfld == 10 && numtnk() == 14)
-		DLItem(7, 16);
+		DLItem(7, DS_DISABLED);
 	else
-		DLItem(7, 24);
+		DLItem(7, DC_DISABLED);
 }

@@ -26,6 +26,7 @@
 #include "btlscr.h"
 #include "commons.h"
 #include "ctrtext.h"
+#include "dialog.h"
 #include "dlgpoll.h"
 #include "dokey.h"
 #include "drwdisp.h"
@@ -90,7 +91,7 @@ WORD c;
 		}
 		top = lsttop;
 		lsttop = oldtop;
-		DLItem(12, 32, top);
+		DLItem(12, DA_VALUE, top);
 		t = lsttop + (row - 8069 - 1) / 5;
 		if (t != curtank && t < simcpu.numtank)
 			picktank(t);

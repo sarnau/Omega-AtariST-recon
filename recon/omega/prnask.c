@@ -33,6 +33,7 @@
  */
 #include "portab.h"
 #include "curpane.h"
+#include "dialog.h"
 #include "dlglist.h"
 #include "kbwait.h"
 #include "pnltitl.h"
@@ -54,10 +55,11 @@ BYTE *what;
 	pnltitl(11997, 11956, 56, "Print");
 	pnltitl(12006, 11956, 56, "%s?", what);
 	dlgnew();
-	dlgadd(8, tnkinfo,
-	       1, 12003, 12020, "Cancel", 37, 42, 38, 209, 21, 32, 35,
-	       1, 11993, 12020, "Print", 37, 42, 38, 209, 21, 32, 112, 33, 64,
-	       0);
+	dlgadd(DI_PROC, tnkinfo,
+	       DI_BUTTON, 12003, 12020, "Cancel", DA_IMG, 42, DA_COLOR, 209,
+	       DS_CLOSE, DA_KEY, 35,
+	       DI_BUTTON, 11993, 12020, "Print", DA_IMG, 42, DA_COLOR, 209,
+	       DS_CLOSE, DA_KEY, 112, DA_KEY2, 64, DA_END);
 	abtwait();
 	item = dlgrun(0L, 0L);
 	scrflip();

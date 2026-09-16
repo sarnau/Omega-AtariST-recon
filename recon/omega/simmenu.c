@@ -28,6 +28,7 @@
 #include "portab.h"
 #include "commons.h"
 #include "curpane.h"
+#include "dialog.h"
 #include "dlgpoll.h"
 #include "dokey.h"
 #include "filesel.h"
@@ -114,7 +115,7 @@ WORD key;
 			}
 			ntop = othtop;
 			othtop = top;
-			DLItem(13, 32, ntop);
+			DLItem(13, DA_VALUE, ntop);
 		} else
 			dy = 2;
 		dy = max(dy, 0);

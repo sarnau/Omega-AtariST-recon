@@ -71,7 +71,7 @@ WORD x;
 
 	md = (MENU *) item->di_var;	/* a pop-up keeps its menu in di_var */
 	switch (action) {
-	case 0:
+	case DM_INIT:
 		md->mn_flags |= MN_ATTACHED;
 		if (item->di_w < 1 || item->di_w > mnuget(md, 0, MA_COUNT))
 			item->di_w = 1;
@@ -79,8 +79,8 @@ WORD x;
 		    ((md->mn_flags & MN_TALL) ? 5 : 4);
 		md->mn_x = item->di_x;
 		break;
-	case 1:
-		item->di_flag |= 128;
+	case DM_DRAW:
+		item->di_flag |= DF_DRAWN;
 		mi = md->mn_item + item->di_w - 1;
 		if (mi->mi_text)
 			sprintf(buf, mi->mi_text, mi->mi_val);
@@ -91,11 +91,11 @@ WORD x;
 		mnuline(item->di_y, item->di_x, md->mn_wide, buf, mi->mi_key,
 			mi->mi_flag, md->mn_img, md->mn_flags);
 		break;
-	case 2:
+	case DM_HIT:
 		unscale(item->di_y, item->di_x, y, x, &r, &c);
 		return (r >= 0 && r < ((md->mn_flags & MN_TALL) ? 5 : 4) && c >= 0 &&
 			c < md->mn_wide << 2);
-	case 3:
+	case DM_PRESS:
 		scrcopy();
 		mnudraw(md);
 		while ((r = mnutrak(md)) < 0)
@@ -106,23 +106,23 @@ WORD x;
 			return ((BYTE) -1);
 		}
 		break;
-	case 4:
+	case DM_RUN:
 		md->mn_y = item->di_y - (item->di_w - 1) *
 		    ((md->mn_flags & MN_TALL) ? 5 : 4);
 		if (item->di_call)
 			(*item->di_call)((WORD) (item - dlgbase), item->di_w);
-		item->di_flag &= ~128;
+		item->di_flag &= ~DF_DRAWN;
 		break;
-	case 5:
+	case DM_KEY:
 		r = mnukey(md, y);
 		if (r > 0)
 			item->di_w = r;
 		return (r > 0);
-	case 36:
+	case DA_W:
 		item->di_w = y;
 		md->mn_y = item->di_y - (item->di_w - 1) *
 		    ((md->mn_flags & MN_TALL) ? 5 : 4);
-		item->di_flag &= ~128;
+		item->di_flag &= ~DF_DRAWN;
 		break;
 	default:
 		return (dlgproc(item, action, y, x));

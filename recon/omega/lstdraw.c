@@ -32,6 +32,7 @@
 #include "cntteam.h"
 #include "commons.h"
 #include "ctrtext.h"
+#include "dialog.h"
 #include "dlgpoll.h"
 #include "fillrec.h"
 #include "hilite.h"
@@ -145,7 +146,7 @@ WORD y;
 				if (b == 4) {
 					k = lists[t].l_top;
 					lists[t].l_top = o;
-					DLItem(3, 32, k);
+					DLItem(3, DA_VALUE, k);
 				}
 				s = min(s, cntteam(t) - 1);
 				if (s != cursel) {

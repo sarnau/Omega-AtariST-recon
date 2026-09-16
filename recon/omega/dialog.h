@@ -10,6 +10,88 @@
 #ifndef DIALOG_H
 #define DIALOG_H
 
+#define NDLGITEM	24		/* dlgitems[]: the most items a dialog has */
+
+/*
+ * The messages an item procedure takes, (*di_proc)(item, msg, ...).  The
+ * tags below are messages too: DLItem() and dlgeach() pass them on, and
+ * dlgproc() carries them out.
+ */
+#define DM_INIT		0		/* sync with the variable, before drawing */
+#define DM_DRAW		1		/* draw the item */
+#define DM_HIT		2		/* (y, x): is the point on it? */
+#define DM_PRESS	3		/* track a press; true if released on it */
+#define DM_RUN		4		/* it was chosen: call di_call */
+#define DM_KEY		5		/* (key): is it the item's key? */
+#define DM_END		6		/* the dialog is closing */
+#define DM_HOLD		7		/* still held: a repeating button fires */
+
+/*
+ * dlgadd()'s tags that open an item, in dlgtype[] order; DI_PROC takes the
+ * procedure itself.  The values after the tag: DI_RADIOGRP (h), DI_AREA
+ * (y, x, h, w), DI_KEY (call), DI_PROC (proc), the rest (y, x, text).
+ */
+#define DI_BUTTON	1		/* dlgbtn */
+#define DI_RADIOGRP	2		/* dlgradg, heads the radio buttons after it */
+#define DI_RADIO	3		/* dlgradio */
+#define DI_CHECK	4		/* dlgchk, a check box */
+#define DI_AREA		5		/* dlgarea, a plain click area */
+#define DI_TEXT		6		/* txtitem, a label */
+#define DI_KEY		7		/* kbditem, keys for its callback */
+#define DI_PROC		8		/* an item with its own procedure */
+
+/*
+ * di_flag's bits.  DS_ tags set one (DS_BASE + bit), DC_ tags clear one
+ * (DC_BASE + bit).
+ */
+#define DF_DISABLED	0x01		/* greyed, takes no clicks or keys */
+#define DF_HIDDEN	0x02		/* not drawn, takes no clicks or keys */
+#define DF_ON		0x04		/* ticked, chosen, or a repeating button */
+#define DF_HILITE	0x08		/* drawn highlighted */
+#define DF_EXIT		0x10		/* choosing it returns from dlgrun() */
+#define DF_CLOSE	0x20		/* and ends the dialog */
+#define DF_ALT		0x40		/* the item's variant: a button's label at
+					   di_x, a list laid out across, a radio
+					   button that calls on every change */
+#define DF_DRAWN	0x80		/* drawn and unchanged since */
+
+#define DS_BASE		16
+#define DS_DISABLED	16
+#define DS_HIDDEN	17
+#define DS_ON		18
+#define DS_HILITE	19
+#define DS_EXIT		20
+#define DS_CLOSE	21
+#define DS_ALT		22
+
+#define DC_BASE		24
+#define DC_DISABLED	24
+#define DC_HIDDEN	25
+#define DC_ON		26
+#define DC_HILITE	27
+#define DC_ALT		30
+
+/*
+ * The field tags.  The base procedure stores the value; an item type that
+ * knows better reads some of them its own way.
+ */
+#define DA_END		0		/* ends dlgadd()'s list */
+#define DA_KEY		32		/* di_29, a key byte that chooses the item */
+#define DA_VALUE	32		/* a list's or slider's position (tmlist) */
+#define DA_KEY2		33		/* di_30, a second key byte */
+#define DA_CALL		34		/* di_call, called when it is chosen */
+#define DA_VAR		35		/* di_var, the variable it shows */
+#define DA_W		36		/* di_w: an area's width, a list's range,
+					   a pop-up's choice */
+#define DA_IMG		37		/* di_img, its tile */
+#define DA_COLOR	38		/* di_color, its text colour */
+#define DA_TEXT		39		/* di_text, its label */
+#define DA_POS		40		/* di_y and di_x */
+#define DA_CURSOR	41		/* di_20, the pointer tile over it */
+#define DA_H		42		/* di_h, its height */
+#define DA_TYPE		43		/* the procedure dlgtype[v - 1] */
+#define DA_PROC		44		/* the procedure itself */
+
 struct dlgitem {
 	WORD	(*di_proc)();		/* +0 the item's procedure, one of dlgtype[] */
 	WORD	(*di_call)();		/* +4 called when the item's value changes */

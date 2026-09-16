@@ -39,6 +39,7 @@
  */
 #include "portab.h"
 #include "curpane.h"
+#include "dialog.h"
 #include "dirpath.h"
 #include "dlglist.h"
 #include "dskadd.h"
@@ -78,11 +79,13 @@ BYTE *path;
 	pnltitl(11997, 11956, 56, "to");
 	pnltitl(12003, 11956, 56, "%s?", name);
 	dlgnew();
-	dlgadd(8, tnkinfo,
-	       1, 12008, 12020, "Cancel", 37, 42, 38, 209, 21, 32, 35,
-	       1, 11988, 12020, "Yes", 37, 42, 38, 209, 21, 32, 121, 33, 64,
-	       1, 11998, 12020, "No", 37, 42, 38, 209, 21, 32, 110,
-	       0);
+	dlgadd(DI_PROC, tnkinfo,
+	       DI_BUTTON, 12008, 12020, "Cancel", DA_IMG, 42, DA_COLOR, 209,
+	       DS_CLOSE, DA_KEY, 35,
+	       DI_BUTTON, 11988, 12020, "Yes", DA_IMG, 42, DA_COLOR, 209,
+	       DS_CLOSE, DA_KEY, 121, DA_KEY2, 64,
+	       DI_BUTTON, 11998, 12020, "No", DA_IMG, 42, DA_COLOR, 209,
+	       DS_CLOSE, DA_KEY, 110, DA_END);
 	item = dlgrun(0L, 0L);
 	scrflip();
 	return (item - 1);

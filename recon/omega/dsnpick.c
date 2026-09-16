@@ -38,6 +38,7 @@
 #include "portab.h"
 #include "commons.h"
 #include "design.h"
+#include "dialog.h"
 #include "dlgpoll.h"
 #include "dsgscr.h"
 #include "dsnpage.h"
@@ -53,7 +54,7 @@ WORD idx;
 
 	idx = idx - 8;
 	for (i = 0; i < 6; i++)
-		if (DLGet(i, 16))
+		if (DLGet(i, DS_DISABLED))
 			sel = i;
 	if (sel != 5) {
 		if (cybdsgn.cybpart[sel] == idx) {
@@ -65,17 +66,18 @@ WORD idx;
 		cybdsgn.cybpart[sel] = idx;
 		edchg = -1;
 	} else {
-		if (DLGet(idx + 7 + 1, 18))
+		if (DLGet(idx + 7 + 1, DS_ON))
 			crdleft = crdleft - parts[5].pt_cost[idx];
 		else
 			crdleft = crdleft + parts[5].pt_cost[idx];
-		cybdsgn.cybspcl[idx] = DLGet(idx + 7 + 1, 18);
+		cybdsgn.cybspcl[idx] = DLGet(idx + 7 + 1, DS_ON);
 		edchg = -1;
-		DLItem(7, 17);
-		DLItem(7, 24);
+		DLItem(7, DS_HIDDEN);
+		DLItem(7, DC_DISABLED);
 		for (i = 0; i < parts[sel].pt_cnt; i++)
-			costshw(sel, i, crdleft - parts[sel].pt_cost[i] < 0 && !DLGet(7 + i + 1, 18));
-		dlgeach(8, 7 + parts[sel].pt_cnt, 25);
+			costshw(sel, i, crdleft - parts[sel].pt_cost[i] < 0
+			    && !DLGet(7 + i + 1, DS_ON));
+		dlgeach(8, 7 + parts[sel].pt_cnt, DC_HIDDEN);
 	}
 	crdline();
 }
@@ -86,6 +88,6 @@ WORD sel;
 WORD row;
 BYTE over;
 {
-	DLItem(8 + row, over ? 16 : 24);
+	DLItem(8 + row, over ? DS_DISABLED : DC_DISABLED);
 	prntat(8031 + 4 * row, 8064, over ? 25 : 16, "%4d", parts[sel].pt_cost[row]);
 }

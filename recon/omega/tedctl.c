@@ -49,6 +49,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "dialog.h"
 #include "dlgpoll.h"
 #include "dlgtone.h"
 #include "fldclr.h"
@@ -121,7 +122,7 @@ WORD	delta;
 	val = min(val, tectmax[idx]);
 	val = max(val, 0);
 	if (tectlup && opt)
-		DLItem(which, 32, val);
+		DLItem(which, DA_VALUE, val);
 	else
 		*tectvar[idx] = val;
 	delta = val - *tectold[idx];
@@ -178,7 +179,8 @@ WORD	y;
 		} else if (which == 6) {
 			if (temode == 0) {
 				if ((t = tepalpk(r, c)) >= 0) {
-					DLItem(4, 32, tefsel + (t / 4 - tetile / 4));
+					DLItem(4, DA_VALUE,
+					    tefsel + (t / 4 - tetile / 4));
 					tetilsl(tetile, t);
 					otefsel = tefsel;
 				} else

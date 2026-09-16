@@ -73,11 +73,11 @@ WORD x;
 	WORD	hl;
 
 	switch (action) {
-	case 1:
-		item->di_flag |= 0x80;
-		if (item->di_flag & 2)
+	case DM_DRAW:
+		item->di_flag |= DF_DRAWN;
+		if (item->di_flag & DF_HIDDEN)
 			return (0);
-		if (item->di_flag & 9)
+		if (item->di_flag & (DF_DISABLED | DF_HILITE))
 			hl = 1;
 		else
 			hl = 0;
@@ -86,7 +86,7 @@ WORD x;
 			    item->di_img ? item->di_img >> 7 : 0,
 			    (item->di_img ? item->di_img & 127 : 14) + hl);
 		if (item->di_text) {
-			if ((item->di_flag & 0x40) || item->di_img < 0)
+			if ((item->di_flag & DF_ALT) || item->di_img < 0)
 				c = item->di_x;
 			else {
 				Trect(item->di_y, item->di_x,
@@ -100,7 +100,7 @@ WORD x;
 				    &r, &c);
 			}
 			scalexy(item->di_y, c, &r, &c);
-			if (item->di_flag & 1) {
+			if (item->di_flag & DF_DISABLED) {
 				if (item->di_color) {
 					if (item->di_h)
 						c2 = item->di_h;
@@ -121,28 +121,28 @@ WORD x;
 			prntat(r + hl, c, c2, item->di_text);
 		}
 		break;
-	case 2:
-		if (item->di_flag & 3)
+	case DM_HIT:
+		if (item->di_flag & (DF_DISABLED | DF_HIDDEN))
 			return (0);
 		Trect(item->di_y, item->di_x,
 		    item->di_img ? item->di_img >> 7 : 0,
 		    item->di_img ? item->di_img & 127 : 14,
 		    &r, &c, &r2, &c2);
 		return (r <= y && y < r2 && c <= x && x < c2);
-	case 3:
-		if (item->di_flag & 4)
+	case DM_PRESS:
+		if (item->di_flag & DF_ON)
 			btntime = timrd();
 		if (!(r = dlgproc(item, action, y, x)))
 			btntime = 0;
 		return (r);
-	case 7:
+	case DM_HOLD:
 		if (btntime && btntime <= timrd()) {
 			btntime = timrd() + 12;
 			if (item->di_call)
 				(*item->di_call)((WORD) (item - dlgbase));
 		}
 		break;
-	case 4:
+	case DM_RUN:
 		if (btntime) {
 			btntime = 0;
 			break;
@@ -162,14 +162,14 @@ WORD x;
 	WORD	i;
 
 	switch (action) {
-	case 0:
+	case DM_INIT:
 		if (item->di_var)
 			i = *item->di_var;
 		else
 			i = 1;
-		dlgradg(item, 4, i);
+		dlgradg(item, DM_RUN, i);
 		break;
-	case 4:
+	case DM_RUN:
 		if (y != item->di_w) {
 			if (item->di_w)
 				dlgradio(&item[item->di_w], 26);
@@ -182,18 +182,18 @@ WORD x;
 		if (item->di_call)
 			(*item->di_call)((WORD) (item - dlgbase));
 		break;
-	case 16:
-	case 17:
-	case 18:
-	case 19:
-	case 20:
-	case 21:
-	case 22:
-	case 24:
-	case 25:
-	case 26:
-	case 27:
-	case 30:
+	case DS_DISABLED:
+	case DS_HIDDEN:
+	case DS_ON:
+	case DS_HILITE:
+	case DS_EXIT:
+	case DS_CLOSE:
+	case DS_ALT:
+	case DC_DISABLED:
+	case DC_HIDDEN:
+	case DC_ON:
+	case DC_HILITE:
+	case DC_ALT:
 		for (i = 1; i <= item->di_h; i++)
 			dlgradio(&item[i], action);
 	default:

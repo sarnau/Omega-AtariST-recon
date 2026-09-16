@@ -34,6 +34,7 @@
 #include "commons.h"
 #include "curpane.h"
 #include "design.h"
+#include "dialog.h"
 #include "dlglist.h"
 #include "dlgnul.h"
 #include "dsgscr.h"
@@ -83,29 +84,37 @@ WORD n;
 		mnuitem(4, 7, MA_DISABLE);
 		mnuitms(4, 3, 5, MA_DISABLE);
 		dlgnew();
-		dlgadd(1, 8023, 12012, parts[0].pt_title, 34, dsnpage, 22, 38, 209, 42, 210,
-		       1, 8032, 12012, parts[1].pt_title, 34, dsnpage, 22, 38, 209, 42, 210,
-		       1, 8041, 12012, parts[2].pt_title, 34, dsnpage, 22, 38, 209, 42, 210,
-		       1, 8050, 12012, parts[3].pt_title, 34, dsnpage, 22, 38, 209, 42, 210,
-		       0);
-		dlgadd(1, 8059, 12012, parts[4].pt_title, 34, dsnpage, 22, 38, 209, 42, 210,
-		       1, 8068, 12012, parts[5].pt_title, 34, dsnpage, 22, 38, 209, 42, 210,
-		       1, 8014, 12012, "Specifications", 34, dsnpage, 22, 38, 209, 42, 210,
-		       0);
-		dlgadd(2, 11,
-		       3, 8031, 8010, 0L, 34, dsnpick, 17,
-		       3, 8035, 8010, 0L, 34, dsnpick, 17,
-		       3, 8039, 8010, 0L, 34, dsnpick, 17,
-		       3, 8043, 8010, 0L, 34, dsnpick, 17,
-		       3, 8047, 8010, 0L, 34, dsnpick, 17,
-		       0);
-		dlgadd(3, 8051, 8010, 0L, 34, dsnpick, 17,
-		       3, 8055, 8010, 0L, 34, dsnpick, 17,
-		       3, 8059, 8010, 0L, 34, dsnpick, 17,
-		       3, 8063, 8010, 0L, 34, dsnpick, 17,
-		       3, 8067, 8010, 0L, 34, dsnpick, 17,
-		       3, 8071, 8010, 0L, 34, dsnpick, 17,
-		       8, dlgnul, 20, 8, tnkinfo, 0);
+		dlgadd(DI_BUTTON, 8023, 12012, parts[0].pt_title,
+		       DA_CALL, dsnpage, DS_ALT, DA_COLOR, 209, DA_H, 210,
+		       DI_BUTTON, 8032, 12012, parts[1].pt_title,
+		       DA_CALL, dsnpage, DS_ALT, DA_COLOR, 209, DA_H, 210,
+		       DI_BUTTON, 8041, 12012, parts[2].pt_title,
+		       DA_CALL, dsnpage, DS_ALT, DA_COLOR, 209, DA_H, 210,
+		       DI_BUTTON, 8050, 12012, parts[3].pt_title,
+		       DA_CALL, dsnpage, DS_ALT, DA_COLOR, 209, DA_H, 210,
+		       DA_END);
+		dlgadd(DI_BUTTON, 8059, 12012, parts[4].pt_title,
+		       DA_CALL, dsnpage, DS_ALT, DA_COLOR, 209, DA_H, 210,
+		       DI_BUTTON, 8068, 12012, parts[5].pt_title,
+		       DA_CALL, dsnpage, DS_ALT, DA_COLOR, 209, DA_H, 210,
+		       DI_BUTTON, 8014, 12012, "Specifications",
+		       DA_CALL, dsnpage, DS_ALT, DA_COLOR, 209, DA_H, 210,
+		       DA_END);
+		dlgadd(DI_RADIOGRP, 11,
+		       DI_RADIO, 8031, 8010, 0L, DA_CALL, dsnpick, DS_HIDDEN,
+		       DI_RADIO, 8035, 8010, 0L, DA_CALL, dsnpick, DS_HIDDEN,
+		       DI_RADIO, 8039, 8010, 0L, DA_CALL, dsnpick, DS_HIDDEN,
+		       DI_RADIO, 8043, 8010, 0L, DA_CALL, dsnpick, DS_HIDDEN,
+		       DI_RADIO, 8047, 8010, 0L, DA_CALL, dsnpick, DS_HIDDEN,
+		       DA_END);
+		dlgadd(DI_RADIO, 8051, 8010, 0L, DA_CALL, dsnpick, DS_HIDDEN,
+		       DI_RADIO, 8055, 8010, 0L, DA_CALL, dsnpick, DS_HIDDEN,
+		       DI_RADIO, 8059, 8010, 0L, DA_CALL, dsnpick, DS_HIDDEN,
+		       DI_RADIO, 8063, 8010, 0L, DA_CALL, dsnpick, DS_HIDDEN,
+		       DI_RADIO, 8067, 8010, 0L, DA_CALL, dsnpick, DS_HIDDEN,
+		       DI_RADIO, 8071, 8010, 0L, DA_CALL, dsnpick, DS_HIDDEN,
+		       DI_PROC, dlgnul, DS_EXIT,
+		       DI_PROC, tnkinfo, DA_END);
 		pnltitl(8010, 8012, 64, cybdsgn.cybname);
 		pnltitl(8081, 8012, 64, "CREDITS");
 		crdline();

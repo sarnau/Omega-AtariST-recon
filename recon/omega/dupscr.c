@@ -32,6 +32,7 @@
 #include "portab.h"
 #include "commons.h"
 #include "curpane.h"
+#include "dialog.h"
 #include "dlglist.h"
 #include "dlgnul.h"
 #include "dlgpoll.h"
@@ -67,18 +68,27 @@ WORD n;
 		pnltitl(9966, 8012, 60, "Information");
 		mnubar(2, 0, 14);
 		dlgnew();
-		dlgadd(8, dlgnul, 20, 8, tnkinfo, 7, duplist, 0);
+		dlgadd(DI_PROC, dlgnul, DS_EXIT,
+		       DI_PROC, tnkinfo,
+		       DI_KEY, duplist, DA_END);
 		tnkpane(8022, 8008, 9964, 12016, 8036, 11996, 8031, 8016, 6, 3);
-		dlgadd(1, 9973, 12012, "Select", 22, 38, 209, 34, dupsel,
-		       1, 9981, 12012, "Destination", 22, 38, 209, 34, dupgo,
-		       1, 9989, 12012, "Clear", 22, 38, 209, 34, dupclr,
-		       1, 8021, 12012, "Tank Designs", 32, 100, 22, 38, 209, 42, 210, 16, 34, catbtn,
-		       0);
-		dlgadd(1, 8029, 12012, "Battlefields", 32, 98, 22, 38, 209, 42, 210, 34, catbtn,
-		       1, 8037, 12012, "Capsules", 32, 99, 22, 38, 209, 42, 210, 34, catbtn,
-		       1, 8045, 12012, "Sim. Designs", 32, 115, 22, 38, 209, 42, 210, 34, catbtn,
-		       1, 8053, 12012, "Tanks", 32, 116, 22, 38, 209, 42, 210, 34, catbtn,
-		       0);
+		dlgadd(DI_BUTTON, 9973, 12012, "Select", DS_ALT, DA_COLOR, 209,
+		       DA_CALL, dupsel,
+		       DI_BUTTON, 9981, 12012, "Destination", DS_ALT,
+		       DA_COLOR, 209, DA_CALL, dupgo,
+		       DI_BUTTON, 9989, 12012, "Clear", DS_ALT, DA_COLOR, 209,
+		       DA_CALL, dupclr,
+		       DI_BUTTON, 8021, 12012, "Tank Designs", DA_KEY, 100,
+		       DS_ALT, DA_COLOR, 209, DA_H, 210, DS_DISABLED,
+		       DA_CALL, catbtn, DA_END);
+		dlgadd(DI_BUTTON, 8029, 12012, "Battlefields", DA_KEY, 98,
+		       DS_ALT, DA_COLOR, 209, DA_H, 210, DA_CALL, catbtn,
+		       DI_BUTTON, 8037, 12012, "Capsules", DA_KEY, 99, DS_ALT,
+		       DA_COLOR, 209, DA_H, 210, DA_CALL, catbtn,
+		       DI_BUTTON, 8045, 12012, "Sim. Designs", DA_KEY, 115,
+		       DS_ALT, DA_COLOR, 209, DA_H, 210, DA_CALL, catbtn,
+		       DI_BUTTON, 8053, 12012, "Tanks", DA_KEY, 116, DS_ALT,
+		       DA_COLOR, 209, DA_H, 210, DA_CALL, catbtn, DA_END);
 		dupmark = 0;
 		dupmode(0);
 		dlgdraw(0);

@@ -59,6 +59,7 @@
 #include "commons.h"
 #include "ctrtext.h"
 #include "curpane.h"
+#include "dialog.h"
 #include "dlglist.h"
 #include "dlgnul.h"
 #include "dlgpoll.h"
@@ -134,12 +135,15 @@ WORD n;
 			mnuitem(2, 3, MA_DISABLE);
 			mnuitem(2, 4, MA_DISABLE);
 			dlgnew();
-			dlgadd(8, dlgnul, 20, 8, tnkinfo, 0);
-			dlgadd(7, poskey, 0);
+			dlgadd(DI_PROC, dlgnul, DS_EXIT,
+			       DI_PROC, tnkinfo, DA_END);
+			dlgadd(DI_KEY, poskey, DA_END);
 			posgrid(0, posclik);
-			dlgadd(1, 8068, 8092, "Team 1", 38, 209, 42, 210, 32, 49, 34, setteam,
-			       1, 8081, 8092, "Team 2", 38, 209, 42, 210, 32, 50, 34, setteam,
-			       0);
+			dlgadd(DI_BUTTON, 8068, 8092, "Team 1", DA_COLOR, 209,
+			       DA_H, 210, DA_KEY, 49, DA_CALL, setteam,
+			       DI_BUTTON, 8081, 8092, "Team 2", DA_COLOR, 209,
+			       DA_H, 210, DA_KEY, 50, DA_CALL, setteam,
+			       DA_END);
 			if (first) {
 				posteam = 0;
 				currow = simcpu.strty[posteam];
@@ -147,7 +151,7 @@ WORD n;
 				mapset(curcol - 1, currow - 1);
 				first = 0;
 			}
-			DLItem(11 + posteam, 16);
+			DLItem(11 + posteam, DS_DISABLED);
 			teamtxt();
 			drwfld(0, (BYTE) -1);
 			drwstrt();
@@ -186,9 +190,11 @@ LONG	proc;
 	WORD	i;
 
 	for (i = 1; i <= (all ? 9 : 8); i++)
-		dlgadd(1, 8000 + gridy[i - 1], 8000 + gridx[i - 1], 0L,
-		       37, gridflg[i - 1] + ((i / 2 == (i + 1) / 2 || i == 9) ? 256 : 0),
-		       38, 209, 32, gridval[i - 1], 34, proc, 18, 0);
+		dlgadd(DI_BUTTON, 8000 + gridy[i - 1], 8000 + gridx[i - 1], 0L,
+		       DA_IMG,
+		       gridflg[i - 1] + ((i / 2 == (i + 1) / 2 || i == 9) ? 256 : 0),
+		       DA_COLOR, 209, DA_KEY, gridval[i - 1], DA_CALL, proc,
+		       DS_ON, DA_END);
 }
 
 VOID posclik(item)
@@ -233,9 +239,9 @@ WORD item;
 	WORD	team;
 
 	if ((team = item - 11) != posteam) {
-		DLItem(11 + posteam, 24);
+		DLItem(11 + posteam, DC_DISABLED);
 		posteam = team;
-		DLItem(11 + posteam, 16);
+		DLItem(11 + posteam, DS_DISABLED);
 		teamtxt();
 		currow = simcpu.strty[posteam];
 		curcol = simcpu.strtx[posteam];

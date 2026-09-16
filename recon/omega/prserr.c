@@ -39,6 +39,7 @@
 #include "authscr.h"
 #include "btxtext.h"
 #include "commons.h"
+#include "dialog.h"
 #include "dlglist.h"
 #include "dlgpoll.h"
 #include "edmarks.h"
@@ -72,10 +73,10 @@ BYTE *str;
 		prsok = 0;
 		return;
 	}
-	DLItem(3, 24);
-	DLItem(4, 24);
-	DLItem(3, 39, "Continue");
-	DLItem(4, 39, "Cancel");
+	DLItem(3, DC_DISABLED);
+	DLItem(4, DC_DISABLED);
+	DLItem(3, DA_TEXT, "Continue");
+	DLItem(4, DA_TEXT, "Cancel");
 	while (!(k = dlgrun(0L, 0L)))
 		authmnu();
 	txtnopg();
@@ -83,10 +84,10 @@ BYTE *str;
 		pcontfl = prsok = 0;
 	else
 		prswarn = -1;
-	DLItem(3, 16);
-	DLItem(4, 16);
-	DLItem(3, 39, "ECM");
-	DLItem(4, 39, "Design");
+	DLItem(3, DS_DISABLED);
+	DLItem(4, DS_DISABLED);
+	DLItem(3, DA_TEXT, "ECM");
+	DLItem(4, DA_TEXT, "Design");
 	dlgdraw(0);
 }
 

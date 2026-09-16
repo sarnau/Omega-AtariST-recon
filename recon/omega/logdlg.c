@@ -43,6 +43,7 @@
 #include "portab.h"
 #include "ctrtext.h"
 #include "curpane.h"
+#include "dialog.h"
 #include "dlglist.h"
 #include "dlgpoll.h"
 #include "dupmode.h"
@@ -68,13 +69,13 @@ WORD x;
 WORD y;
 {
 	switch (action) {
-	case 5:
-		if ((item[28] & 3) == 0 && x == 9) {
+	case DM_KEY:
+		if ((item[28] & (DF_DISABLED | DF_HIDDEN)) == 0 && x == 9) {
 			paneswp();
 			return ((BYTE) -1);
 		}
 		break;
-	case 3:
+	case DM_PRESS:
 		edsel(5 - edpane);
 		if (edarea(item, action, x, y)) {
 			edsel(edpane);
@@ -94,11 +95,11 @@ WORD edidle()
 	edsel(5 - edpane);
 	EdDisplay(0);
 	if (edpane == 3)
-		DLItem(1, edempty() ? 24 : 16);
+		DLItem(1, edempty() ? DC_DISABLED : DS_DISABLED);
 	edsel(edpane);
 	EdDisplay(0);
 	if (edpane == 2)
-		DLItem(1, edempty() ? 24 : 16);
+		DLItem(1, edempty() ? DC_DISABLED : DS_DISABLED);
 	return (-1);
 }
 
@@ -151,18 +152,18 @@ BYTE *btntab[][3] = {
 VOID btnbar(n)
 WORD n;
 {
-	dlgeach(1, 3, 17);
-	dlgeach(1, 3, 24);
-	DLItem(1, 39, btntab[n][0]);
-	DLItem(2, 39, btntab[n][1]);
+	dlgeach(1, 3, DS_HIDDEN);
+	dlgeach(1, 3, DC_DISABLED);
+	DLItem(1, DA_TEXT, btntab[n][0]);
+	DLItem(2, DA_TEXT, btntab[n][1]);
 	if (!btntab[n][1])
-		DLItem(2, 16);
-	DLItem(3, 39, btntab[n][2]);
+		DLItem(2, DS_DISABLED);
+	DLItem(3, DA_TEXT, btntab[n][2]);
 	if (!btntab[n][2])
-		DLItem(3, 16);
-	dlgeach(1, 3, 25);
-	DLItem(3, 32, n ? 0 : 81);
-	DLItem(3, 33, n ? 0 : 17);
+		DLItem(3, DS_DISABLED);
+	dlgeach(1, 3, DC_HIDDEN);
+	DLItem(3, DA_KEY, n ? 0 : 81);
+	DLItem(3, DA_KEY2, n ? 0 : 17);
 }
 
 /* logdraw's dialog key handler: true for key 17 */
@@ -180,13 +181,16 @@ VOID logdraw()
 	Tdraw(8000, 8000, 1, 0);
 	ctrtext(8081, 8057, 50, 16, "off");
 	dlgnew();
-	dlgadd(8, tnkinfo,
-	       1, 8031, 8124, 0L, 20, 22, 38, 209, 37, 42, 32, 64,
-	       1, 8040, 8124, 0L, 20, 22, 38, 209, 37, 42,
-	       1, 8049, 8124, 0L, 20, 22, 38, 209, 37, 42,
-	       8, edarea, 42, 4, 36, 38, 17,
-	       8, logedit, 42, 4, 36, 38, 17,
-	       7, logkey, 20, 17, 0);
+	dlgadd(DI_PROC, tnkinfo,
+	       DI_BUTTON, 8031, 8124, 0L, DS_EXIT, DS_ALT, DA_COLOR, 209,
+	       DA_IMG, 42, DA_KEY, 64,
+	       DI_BUTTON, 8040, 8124, 0L, DS_EXIT, DS_ALT, DA_COLOR, 209,
+	       DA_IMG, 42,
+	       DI_BUTTON, 8049, 8124, 0L, DS_EXIT, DS_ALT, DA_COLOR, 209,
+	       DA_IMG, 42,
+	       DI_PROC, edarea, DA_H, 4, DA_W, 38, DS_HIDDEN,
+	       DI_PROC, logedit, DA_H, 4, DA_W, 38, DS_HIDDEN,
+	       DI_KEY, logkey, DS_EXIT, DS_HIDDEN, DA_END);
 	dlgdraw((BYTE) -1);
 	scrflip();
 	setshow((BYTE) -1);

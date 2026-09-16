@@ -58,18 +58,19 @@ WORD dlgpoll()
 	setshow((BYTE) -1);
 	dlgdraw(0);
 	k = getmous(7, &y, &x);
-	for (i = 0, p = dlgbase; i < ndlg && !(*p->di_proc)(p, 2, y, x); i++, p++)
+	for (i = 0, p = dlgbase;
+	     i < ndlg && !(*p->di_proc)(p, DM_HIT, y, x); i++, p++)
 		;
 	if (k) {
 		if (i < ndlg) {
-			if ((*p->di_proc)(p, 3, y, x)) {
-				(*p->di_proc)(p, 4, y, x);
-				if (p->di_flag & 0x30) {
-					if (p->di_flag & 0x20)
+			if ((*p->di_proc)(p, DM_PRESS, y, x)) {
+				(*p->di_proc)(p, DM_RUN, y, x);
+				if (p->di_flag & (DF_EXIT | DF_CLOSE)) {
+					if (p->di_flag & DF_CLOSE)
 						dlgend();
 					return (i);
 				}
-				p->di_flag &= ~0x80;
+				p->di_flag &= ~DF_DRAWN;
 			}
 		} else
 			Bell();
@@ -87,12 +88,13 @@ WORD dlgpoll()
 		moudef(0L);
 	if (kbstat()) {
 		k = kbget();
-		for (i = 0, p = dlgbase; i < ndlg && !(*p->di_proc)(p, 5, k); i++, p++)
+		for (i = 0, p = dlgbase;
+		     i < ndlg && !(*p->di_proc)(p, DM_KEY, k); i++, p++)
 			;
 		if (i < ndlg) {
-			(*p->di_proc)(p, 4, -1);
-			if (p->di_flag & 0x30) {
-				if (p->di_flag & 0x20)
+			(*p->di_proc)(p, DM_RUN, -1);
+			if (p->di_flag & (DF_EXIT | DF_CLOSE)) {
+				if (p->di_flag & DF_CLOSE)
 					dlgend();
 				return (i);
 			}
@@ -111,7 +113,8 @@ WORD dlghit()
 	WORD	k;
 
 	mspos(&y, &x);
-	for (i = 0, p = dlgbase; i < ndlg && !(*p->di_proc)(p, 2, y, x); i++, p++)
+	for (i = 0, p = dlgbase;
+	     i < ndlg && !(*p->di_proc)(p, DM_HIT, y, x); i++, p++)
 		;
 	if (i < ndlg) {
 		if (p->di_20)
@@ -131,7 +134,7 @@ WORD dlghit()
 
 VOID dlgend()
 {
-	dlgeach(0, ndlg - 1, 6);
+	dlgeach(0, ndlg - 1, DM_END);
 	dlglive = 0;
 }
 
@@ -168,15 +171,16 @@ WORD idx;
 WORD tag;
 {
 	switch (tag) {
-	case 16:
-	case 17:
-	case 18:
-	case 19:
-	case 20:
-	case 21:
-	case 22:
-		return (((dlgbase + idx)->di_flag & (1 << (tag - 16))) ? (BYTE) -1 : 0);
-	case 36:
+	case DS_DISABLED:
+	case DS_HIDDEN:
+	case DS_ON:
+	case DS_HILITE:
+	case DS_EXIT:
+	case DS_CLOSE:
+	case DS_ALT:
+		return (((dlgbase + idx)->di_flag & (1 << (tag - DS_BASE)))
+		    ? (BYTE) -1 : 0);
+	case DA_W:
 		return ((dlgbase + idx)->di_w);
 	}
 	return (0);

@@ -22,6 +22,7 @@
  * Flags: baseline plus c168 -M -Q.
  */
 #include "portab.h"
+#include "dialog.h"
 #include "dlgpoll.h"
 #include "dlgtone.h"
 #include "dskdrv.h"
@@ -54,7 +55,7 @@ WORD drive;
 		fsreset();
 	} else {
 		beep();
-		DLItem(item, 36, dskdrv(selblk) + 1);
+		DLItem(item, DA_W, dskdrv(selblk) + 1);
 	}
 }
 
@@ -71,7 +72,7 @@ WORD fskey()
 {
 	edsel(3);
 	EdDisplay(0);
-	DLItem(fsitem + 4, edempty() ? 24 : 16);
+	DLItem(fsitem + 4, edempty() ? DC_DISABLED : DS_DISABLED);
 	edsel(2);
 	return (-1);
 }

@@ -29,6 +29,7 @@
  * -j -k -q -r -m -g -x (the jmp's label is not shortened across).
  */
 #include "portab.h"
+#include "dialog.h"
 #include "dlgnul.h"
 #include "dlgproc.h"
 #include "menu.h"
@@ -47,13 +48,13 @@ WORD x;
 	WORD	px;
 
 	switch (msg) {
-	case 2:
+	case DM_HIT:
 		unscale(8000, 8000, y, x, &py, &px);
 		return (py < ((mnustat.flag & MN_TALL) ? 5 : 4));
-	case 3:
+	case DM_PRESS:
 		mnupend = mnubtrk(y, x);
 		return (mnupend > 0);
-	case 5:
+	case DM_KEY:
 		mnupend = mnubkey(y);
 		return (mnupend > 0);
 	default:

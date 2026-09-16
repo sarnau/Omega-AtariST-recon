@@ -32,6 +32,7 @@
 #include "commons.h"
 #include "ctrtext.h"
 #include "curpane.h"
+#include "dialog.h"
 #include "dlglist.h"
 #include "dlgnul.h"
 #include "dlgpoll.h"
@@ -99,17 +100,21 @@ WORD n;
 	mnubar(2, 0, 5);
 	fixmenu();
 	dlgnew();
-	dlgadd(8, dlgnul, 20, 8, tnkinfo, 7, dlgkey, 0);
+	dlgadd(DI_PROC, dlgnul, DS_EXIT,
+	       DI_PROC, tnkinfo,
+	       DI_KEY, dlgkey, DA_END);
 	tnkpane(8020, 8084, 8065, 8096, 8034, 8148, 8029, 8088, 6, 3);
-	DLItem(6, 34, simclik);
-	dlgadd(1, 8075, 8092, 0L, 34, fldbutn, 22, 38, 209,
-	       1, 8084, 8092, 0L, 34, fldbutn, 22, 38, 209,
-	       5, 8031, 8008, 6, 60, 34, setcat, 0);
-	dlgadd(5, 8048, 8008, 6, 60, 34, setcat,
-	       5, 8081, 8008, 6, 60, 34, setcat,
-	       5, 8057, 8008, 20, 62, 34, simclik,
-	       8, tmlist, 40, 8062, 8072, 42, 7, 36, tkslmax(), 35, &othtop,
-	       34, simscrl, 0);
+	DLItem(6, DA_CALL, simclik);
+	dlgadd(DI_BUTTON, 8075, 8092, 0L, DA_CALL, fldbutn, DS_ALT,
+	       DA_COLOR, 209,
+	       DI_BUTTON, 8084, 8092, 0L, DA_CALL, fldbutn, DS_ALT,
+	       DA_COLOR, 209,
+	       DI_AREA, 8031, 8008, 6, 60, DA_CALL, setcat, DA_END);
+	dlgadd(DI_AREA, 8048, 8008, 6, 60, DA_CALL, setcat,
+	       DI_AREA, 8081, 8008, 6, 60, DA_CALL, setcat,
+	       DI_AREA, 8057, 8008, 20, 62, DA_CALL, simclik,
+	       DI_PROC, tmlist, DA_POS, 8062, 8072, DA_H, 7, DA_W, tkslmax(),
+	       DA_VAR, &othtop, DA_CALL, simscrl, DA_END);
 	ctrtext(8019, 8008, 60, 16, usrrec.ur_name);
 	ctrtext(8023, 8008, 60, 16, "%s", gtclear());
 	for (i = 9; i <= 11; i++)
@@ -119,8 +124,8 @@ WORD n;
 	lsttitl(9);
 	curlist = 6;
 	cursel = 0;
-	DLItem(7, 39, "Select");
-	DLItem(8, 39, "Category");
+	DLItem(7, DA_TEXT, "Select");
+	DLItem(8, DA_TEXT, "Category");
 	dlgdraw(0);
 	scrflip();
 	setshow((BYTE) -1);

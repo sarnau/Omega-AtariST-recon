@@ -39,6 +39,7 @@
 #include "butsub.h"
 #include "buttons.h"
 #include "commons.h"
+#include "dialog.h"
 #include "dlgpoll.h"
 #include "dupmode.h"
 #include "dupscr.h"
@@ -141,7 +142,7 @@ WORD x;
 			edspcl = (BYTE) -1;
 		butnext((BYTE) -1);
 		if (synkind() || y == BN_SEARCH)
-			DLItem(4, 20);
+			DLItem(4, DS_EXIT);
 		butpanl((BYTE) -1);
 	}
 	return (0);

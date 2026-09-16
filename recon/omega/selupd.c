@@ -25,6 +25,7 @@
 #include "portab.h"
 #include "cntteam.h"
 #include "commons.h"
+#include "dialog.h"
 #include "dlgpoll.h"
 #include "selupd.h"
 #include "simset.h"
@@ -38,22 +39,22 @@ VOID selupd()
 		cursel = 0;
 	}
 	if (curlist == 0) {
-		DLItem(0, 39, "Select Tank");
+		DLItem(0, DA_TEXT, "Select Tank");
 		dstteam = curteam;
 	} else {
-		DLItem(0, 39, "De-Select Tank");
+		DLItem(0, DA_TEXT, "De-Select Tank");
 		dstteam = 0;
 	}
 	if (curlist == 0 && (cntteam(0) == 0 || cntteam(dstteam) == 7))
-		DLItem(0, 16);
+		DLItem(0, DS_DISABLED);
 	else
-		DLItem(0, 24);
+		DLItem(0, DC_DISABLED);
 	if (cntteam(curteam) == 0)
-		DLItem(2, 16);
+		DLItem(2, DS_DISABLED);
 	else
-		DLItem(2, 24);
+		DLItem(2, DC_DISABLED);
 	n = cntteam(curlist);
 	if (cursel > n - 1)
 		cursel = n - 1;
-	DLItem(3, 36, cntteam(0) - 9 > 0 ? cntteam(0) - 9 + 1 : 1);
+	DLItem(3, DA_W, cntteam(0) - 9 > 0 ? cntteam(0) - 9 + 1 : 1);
 }

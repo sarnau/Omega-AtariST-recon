@@ -58,6 +58,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "dialog.h"
 #include "dlgpoll.h"
 #include "drwfld.h"
 #include "menu.h"
@@ -170,8 +171,8 @@ BYTE swap;
 	if (swap) {
 		currow = row;
 		curcol = col;
-		DLItem(2, 32, x);
-		DLItem(3, 32, y);
+		DLItem(2, DA_VALUE, x);
+		DLItem(3, DA_VALUE, y);
 	}
 }
 

@@ -39,6 +39,7 @@
 #include "portab.h"
 #include "catclik.h"
 #include "commons.h"
+#include "dialog.h"
 #include "dlgpoll.h"
 #include "fixmenu.h"
 #include "fldbutn.h"
@@ -80,7 +81,7 @@ WORD x;
 				hilite(8057 + (cursel - othtop) * 4, 8010, 52);
 			else {
 				curlist = 12;
-				DLItem(7, 39, "De-Select");
+				DLItem(7, DA_TEXT, "De-Select");
 				setcat(10);
 				edcurs(0);
 			}
@@ -104,7 +105,7 @@ WORD x;
 				}
 				ntop = othtop;
 				othtop = top;
-				DLItem(13, 32, ntop);
+				DLItem(13, DA_VALUE, ntop);
 				sel = min(sel, numtnk() - 1);
 				if (sel != cursel) {
 					if (cursel >= othtop && cursel < othtop + 5)
@@ -118,7 +119,7 @@ WORD x;
 	case 6:
 		if (curlist != 6) {
 			curlist = 6;
-			DLItem(7, 39, "Select");
+			DLItem(7, DA_TEXT, "Select");
 			edcurs((BYTE) -1);
 			hilite(8057 + (cursel - othtop) * 4, 8010, 52);
 		}

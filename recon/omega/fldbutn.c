@@ -30,6 +30,7 @@
 #include "portab.h"
 #include "commons.h"
 #include "deltank.h"
+#include "dialog.h"
 #include "dlgpoll.h"
 #include "fixmenu.h"
 #include "fldbutn.h"
@@ -91,9 +92,9 @@ BYTE *name;
 			if (simcpu.tanknam[i][0] == 0) {
 				strcpy(simcpu.tanknam[i], name);
 				simcpu.numtank++;
-				DLItem(13, 36, i - 5 > 0 ? i - 5 + 1 : 1);
+				DLItem(13, DA_W, i - 5 > 0 ? i - 5 + 1 : 1);
 				if (i > othtop + 5)
-					DLItem(13, 32, i - 5);
+					DLItem(13, DA_VALUE, i - 5);
 				i = 15;
 			}
 		break;

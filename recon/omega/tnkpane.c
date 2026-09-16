@@ -36,6 +36,7 @@
  */
 #include "portab.h"
 
+#include "dialog.h"
 /*
  * edchar() returns a BYTE, but the calls here were compiled against
  * a WORD declaration; EDCHAR_WORD keeps edinsdel.h from declaring it BYTE.
@@ -80,14 +81,17 @@ WORD item;
 	fsx = lx;
 	fsitem = item;
 	drvmenu.mn_item = drvnams;
-	dlgadd(8, mnuproc, 35, &dskmenu, 40, py, px, 34, fsclimb, 42, 16,
-	       8, mnuproc, 35, &drvmenu, 40, dy, dx, 34, fsdisk, 42, 10,
-	       8, tmlist, 40, sy, sx, 42, 11, 35, &fstop, 34, fsscrl,
-	       5, ly, lx, rows * 4, 60, 34, catclik, 0);
+	dlgadd(DI_PROC, mnuproc, DA_VAR, &dskmenu, DA_POS, py, px,
+	       DA_CALL, fsclimb, DA_H, 16,
+	       DI_PROC, mnuproc, DA_VAR, &drvmenu, DA_POS, dy, dx,
+	       DA_CALL, fsdisk, DA_H, 10,
+	       DI_PROC, tmlist, DA_POS, sy, sx, DA_H, 11, DA_VAR, &fstop,
+	       DA_CALL, fsscrl,
+	       DI_AREA, ly, lx, rows * 4, 60, DA_CALL, catclik, DA_END);
 	edsel(2);
 	winset(0, 2, ly, lx, fsrows, 14);
 	edblink(0);
-	DLItem(fsitem + 1, 36, dskdrv(selblk) + 1);
+	DLItem(fsitem + 1, DA_W, dskdrv(selblk) + 1);
 	fsfilt = 0L;
 }
 

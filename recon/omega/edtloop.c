@@ -27,6 +27,7 @@
 #include "buttons.h"
 #include "commons.h"
 #include "curpane.h"
+#include "dialog.h"
 #include "dlglist.h"
 #include "dlgnul.h"
 #include "dlgpoll.h"
@@ -48,18 +49,17 @@
 #include "tmlist.h"
 
 /*
- * The dialogs' item numbers, in the order dlgadd() creates them.  The
- * editor's: dlgnul, the tank-info pane, the program list, the edit area and
- * the button panel.  The operand dialog's: dlgnul, the tank-info pane, the
- * operand field, OK, for a branching statement (synkind() 2) the two
- * Branch-To buttons, then the title button and the panel.  dlgrun() returns
- * the item that ended the dialog.
+ * The dialogs' item numbers, counted from 0 in the order dlgadd() creates
+ * them.  The editor's: dlgnul, the tank-info pane, the program list, the
+ * edit area and the button panel.  The operand dialog's: dlgnul, the
+ * tank-info pane, the operand field, OK, for a branching statement
+ * (synkind() 2) the two Branch-To areas, then the title and the panel.
+ * dlgrun() returns the item that ended the dialog.
  */
-#define ED_INFO		2		/* the tank-info pane, in both */
-#define OD_EDIT		3		/* the operand field: Return takes it */
-#define OD_OK		4		/* OK */
-#define OD_TITLE	5		/* the title button: back one level */
-#define OD_BRTITLE	7		/* the same behind the Branch-To buttons */
+#define ED_LIST		2		/* the editor's program list */
+#define OD_OK		3		/* OK: take the operand */
+#define OD_PANEL	5		/* the button panel: start again */
+#define OD_BRPANEL	7		/* after the Branch-To areas */
 
 VOID oprdlg()
 {
@@ -78,15 +78,17 @@ VOID oprdlg()
 	bartitl();
 	winset(1, 3, 9982, 12000, 1, 12);
 	dlgnew();
-	dlgadd(8, dlgnul, 20, 8, tnkinfo,
-	       8, edarea, 40, 9982, 12000, 42, 5, 36, 50,
-	       1, 9990, 9955, "OK", 20, 37, 42, 32, 64, 38, 209, 0);
+	dlgadd(DI_PROC, dlgnul, DS_EXIT,
+	       DI_PROC, tnkinfo,
+	       DI_PROC, edarea, DA_POS, 9982, 12000, DA_H, 5, DA_W, 50,
+	       DI_BUTTON, 9990, 9955, "OK", DS_EXIT, DA_IMG, 42, DA_KEY, 64,
+	       DA_COLOR, 209, DA_END);
 	if (synkind() == 2)
-		dlgadd(5, 9979, 8024, 6, 44, 34, brchsel,
-		       5, 9985, 8028, 6, 44, 34, brchsel, 0);
-	dlgadd(5, 9973, align4(12000 - (strlen(titlbuf) * 4 + 8) / 2),
-	       6, strlen(titlbuf) * 4 + 8, 34, butproc, 22, 20,
-	       5, 8013, 8006, 57, 138, 20, 0);
+		dlgadd(DI_AREA, 9979, 8024, 6, 44, DA_CALL, brchsel,
+		       DI_AREA, 9985, 8028, 6, 44, DA_CALL, brchsel, DA_END);
+	dlgadd(DI_AREA, 9973, align4(12000 - (strlen(titlbuf) * 4 + 8) / 2), 6,
+	       strlen(titlbuf) * 4 + 8, DA_CALL, butproc, DS_ALT, DS_EXIT,
+	       DI_AREA, 8013, 8006, 57, 138, DS_EXIT, DA_END);
 	nxtscr = 0;
 	while (!nxtscr && !(r = dlgrun(0L, edaidle)))
 		menucmd(9);
@@ -94,7 +96,7 @@ VOID oprdlg()
 	edmark(0);
 	edcopy(butnum, 15);
 	edsel(0);
-	if (r == OD_EDIT) {
+	if (r == OD_OK) {
 		if (syntype == BT_TEMPLATE) {
 			butthen = (BYTE) -1;
 			syntype = BT_CMD;
@@ -105,8 +107,8 @@ VOID oprdlg()
 		}
 		butpanl((BYTE) -1);
 	}
-	if (synkind() == 2 && r == OD_BRTITLE
-	    || synkind() != 2 && r == OD_TITLE) {
+	if (synkind() == 2 && r == OD_BRPANEL
+	    || synkind() != 2 && r == OD_PANEL) {
 		butclr();
 		butnext((BYTE) -1);
 		butpanl((BYTE) -1);
@@ -127,21 +129,24 @@ VOID edtloop()
 		}
 		edscrl = 0;
 		dlgnew();
-		dlgadd(8, dlgnul, 20, 8, tnkinfo,
-		       8, tmlist, 40, 8018, 9988, 42, 43, 36, edtopln(),
-		       35, &edscrl, 34, edvscrl,
-		       8, edarea, 40, 8013, 8008, 42, 57, 36, 138,
-		       5, 9973, 8000, 27, 160, 34, butproc, 22, 0);
+		dlgadd(DI_PROC, dlgnul, DS_EXIT,
+		       DI_PROC, tnkinfo,
+		       DI_PROC, tmlist, DA_POS, 8018, 9988, DA_H, 43,
+		       DA_W, edtopln(), DA_VAR, &edscrl, DA_CALL, edvscrl,
+		       DI_PROC, edarea, DA_POS, 8013, 8008, DA_H, 57,
+		       DA_W, 138,
+		       DI_AREA, 9973, 8000, 27, 160, DA_CALL, butproc, DS_ALT,
+		       DA_END);
 		nxtscr = 0;
 		while (!nxtscr) {
 			if (dlgrun(0L, srcidle)) {
-				DLItem(ED_INFO, 32, 0);
+				DLItem(ED_LIST, DA_VALUE, 0);
 				if (edspcl)
 					edsrdlg();
 				else
 					oprdlg();
 			}
-			DLItem(ED_INFO, 32, 0);
+			DLItem(ED_LIST, DA_VALUE, 0);
 			menucmd(9);
 		}
 		dlgend();

@@ -55,9 +55,9 @@ WORD y;
 WORD x;
 {
 	switch (msg) {
-	case 1:
-		item->di_flag |= 0x80;
-		if (item->di_flag & 2)
+	case DM_DRAW:
+		item->di_flag |= DF_DRAWN;
+		if (item->di_flag & DF_HIDDEN)
 			return (0);
 		prntat(item->di_y, item->di_x, item->di_color ? item->di_color : -2,
 		       item->di_text, item->di_h);
@@ -74,9 +74,10 @@ WORD msg;
 WORD y;
 WORD x;
 {
-	if (msg == 5 && item->di_call && !(item->di_flag & 3)) {
+	if (msg == DM_KEY && item->di_call
+	    && !(item->di_flag & (DF_DISABLED | DF_HIDDEN))) {
 		return ((*item->di_call)((WORD) (item - dlgbase), y));
-	} else if (msg == 4)
+	} else if (msg == DM_RUN)
 		return (0);
 	return (dlgproc(item, msg, y, x));
 }
@@ -95,7 +96,7 @@ VOID dlgstart()
 {
 	dlgnew();
 	dlglive = dlgdrwn = (BYTE) -1;
-	dlgeach(0, ndlg - 1, 0);
+	dlgeach(0, ndlg - 1, DM_INIT);
 }
 
 VOID dlgnew()
@@ -116,33 +117,33 @@ WORD tag;
 	item = dlgbase + ndlg - 1;
 	while ((BYTE) -1) {
 		switch (tag = *ap++) {
-		case 1:
-		case 2:
-		case 3:
-		case 4:
-		case 5:
-		case 6:
-		case 7:
-		case 8:
-			if (ndlg >= 24) {
+		case DI_BUTTON:
+		case DI_RADIOGRP:
+		case DI_RADIO:
+		case DI_CHECK:
+		case DI_AREA:
+		case DI_TEXT:
+		case DI_KEY:
+		case DI_PROC:
+			if (ndlg >= NDLGITEM) {
 				Error("To many dialog items");
 				return;
 			}
 			ndlg++;
 			item++;
 			memset(item, 32, 0);
-			if (tag == 8)
+			if (tag == DI_PROC)
 				item->di_proc = *((LONG *) ap)++;
 			else {
 				item->di_proc = dlgtype[tag - 1];
-				if (tag == 2)
+				if (tag == DI_RADIOGRP)
 					item->di_h = *ap++;
-				else if (tag == 7)
+				else if (tag == DI_KEY)
 					item->di_call = *((LONG *) ap)++;
 				else {
 					item->di_y = *ap++;
 					item->di_x = *ap++;
-					if (tag == 5) {
+					if (tag == DI_AREA) {
 						item->di_h = *ap++;
 						item->di_w = *ap++;
 					} else
@@ -150,57 +151,57 @@ WORD tag;
 				}
 			}
 			break;
-		case 16:
-		case 17:
-		case 18:
-		case 19:
-		case 20:
-		case 21:
-		case 22:
-			item->di_flag |= 1 << (tag - 16);
+		case DS_DISABLED:
+		case DS_HIDDEN:
+		case DS_ON:
+		case DS_HILITE:
+		case DS_EXIT:
+		case DS_CLOSE:
+		case DS_ALT:
+			item->di_flag |= 1 << (tag - DS_BASE);
 			break;
-		case 24:
-		case 25:
-		case 26:
-		case 27:
-		case 30:
-			item->di_flag &= ~(1 << (tag - 16));
+		case DC_DISABLED:
+		case DC_HIDDEN:
+		case DC_ON:
+		case DC_HILITE:
+		case DC_ALT:
+			item->di_flag &= ~(1 << (tag - DS_BASE));
 			break;
-		case 32:
+		case DA_KEY:
 			item->di_29 = *ap++;
 			break;
-		case 33:
+		case DA_KEY2:
 			item->di_30 = *ap++;
 			break;
-		case 34:
+		case DA_CALL:
 			item->di_call = *((LONG *) ap)++;
 			break;
-		case 35:
+		case DA_VAR:
 			item->di_var = *((LONG *) ap)++;
 			break;
-		case 36:
+		case DA_W:
 			item->di_w = *ap++;
 			break;
-		case 37:
+		case DA_IMG:
 			item->di_img = *ap++;
 			break;
-		case 38:
+		case DA_COLOR:
 			item->di_color = *ap++;
 			break;
-		case 39:
+		case DA_TEXT:
 			item->di_text = *((LONG *) ap)++;
 			break;
-		case 40:
+		case DA_POS:
 			item->di_y = *ap++;
 			item->di_x = *ap++;
 			break;
-		case 41:
+		case DA_CURSOR:
 			item->di_20 = *ap++;
 			break;
-		case 42:
+		case DA_H:
 			item->di_h = *ap++;
 			break;
-		case 0:
+		case DA_END:
 			return;
 		default:
 			;
@@ -215,12 +216,12 @@ BYTE all;
 	WORD i;
 
 	if (!dlgdrwn) {
-		dlgeach(0, ndlg - 1, 0);
+		dlgeach(0, ndlg - 1, DM_INIT);
 		dlgdrwn = (BYTE) -1;
 	}
 	for (i = 0, item = dlgbase; i < ndlg; i++, item++)
-		if (all || !(item->di_flag & 0x80))
-			(*item->di_proc)(item, 1);
+		if (all || !(item->di_flag & DF_DRAWN))
+			(*item->di_proc)(item, DM_DRAW);
 }
 
 WORD dlgrun(arg, idle)
@@ -232,7 +233,7 @@ WORD (*idle)();
 	if (!dlglive)
 		dlgstart(arg);
 	else if (!dlgdrwn) {
-		dlgeach(0, ndlg - 1, 0);
+		dlgeach(0, ndlg - 1, DM_INIT);
 		dlgdrwn = (BYTE) -1;
 	}
 	while ((BYTE) -1) {

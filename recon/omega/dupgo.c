@@ -22,6 +22,7 @@
  */
 #include "portab.h"
 
+#include "dialog.h"
 /*
  * edchar() returns a BYTE, but the calls here were compiled against
  * a WORD declaration; EDCHAR_WORD keeps edinsdel.h from declaring it BYTE.
@@ -127,7 +128,7 @@ WORD dupidle()
 	sel = !dupdest && (BYTE) edchar() == 127;
 	if (dupmark != sel) {
 		dupmark = sel;
-		DLItem(7, 39, dupmark ? "De-Select" : "Select");
+		DLItem(7, DA_TEXT, dupmark ? "De-Select" : "Select");
 	}
 	return (-1);
 }

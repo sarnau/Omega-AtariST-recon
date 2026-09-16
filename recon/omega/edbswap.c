@@ -53,6 +53,7 @@
  */
 #include "portab.h"
 #include "cpyswap.h"
+#include "dialog.h"
 #include "dlgpoll.h"
 #include "dlgtone.h"
 #include "dupmode.h"
@@ -108,8 +109,8 @@ paneswp()
 {
 	edblink(0);
 	edpane = 5 - edpane;
-	DLItem(edpane == 2 ? 4 : 5, 40, 8046, 8012);
-	DLItem(edpane == 2 ? 5 : 4, 40, 8046, 8064);
+	DLItem(edpane == 2 ? 4 : 5, DA_POS, 8046, 8012);
+	DLItem(edpane == 2 ? 5 : 4, DA_POS, 8046, 8064);
 	edsel(edpane);
 	edblink((BYTE) -1);
 }

@@ -33,6 +33,7 @@
  */
 #include "portab.h"
 #include "catclik.h"
+#include "dialog.h"
 #include "dlgpoll.h"
 #include "dlgtone.h"
 #include "edinsdel.h"
@@ -77,7 +78,8 @@ WORD x;
 						fsscrl(item, -1);
 						ntop = fstop;
 						fstop = otop;
-						DLItem(fsitem + 2, 32, ntop);
+						DLItem(fsitem + 2, DA_VALUE,
+						    ntop);
 					}
 					y = 0;
 				} else {
@@ -92,7 +94,8 @@ WORD x;
 							fsscrl(item, 1);
 							ntop = fstop;
 							fstop = otop;
-							DLItem(fsitem + 2, 32, ntop);
+							DLItem(fsitem + 2,
+							    DA_VALUE, ntop);
 						}
 						y = fsrows - 1;
 					}

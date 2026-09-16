@@ -16,6 +16,7 @@
 #include "portab.h"
 #include "commons.h"
 #include "curpane.h"
+#include "dialog.h"
 #include "dlglist.h"
 #include "dlgnul.h"
 #include "lstdraw.h"
@@ -58,17 +59,22 @@ WORD n;
 		mnuitem(2, 5, MA_DISABLE);
 	}
 	dlgnew();
-	dlgadd(1, 8067, 8088, "Select Tank", 34, tnkbutn, 22, 38, 209,
-	       1, 8076, 8088, "Switch Team", 34, tnkbutn, 22, 38, 209,
-	       1, 8085, 8088, "Init Team", 34, tnkbutn, 22, 38, 209,
-	       8, tmlist, 40, 8025, 8148, 42, 23, 36, 1, 35, &lists[0].l_top,
-	       34, tkscrol, 0);
-	dlgadd(5, 8020, 8084, 36, 62, 34, lstclik,
-	       5, 8020, 8012, 28, 62, 34, lstclik,
-	       5, 8065, 8012, 28, 62, 34, lstclik,
-	       5, 8011, 8012, 8, 60, 34, lstclik,
-	       5, 8056, 8012, 8, 60, 34, lstclik,
-	       8, dlgnul, 20, 8, tnkinfo, 7, listkey, 0);
+	dlgadd(DI_BUTTON, 8067, 8088, "Select Tank", DA_CALL, tnkbutn, DS_ALT,
+	       DA_COLOR, 209,
+	       DI_BUTTON, 8076, 8088, "Switch Team", DA_CALL, tnkbutn, DS_ALT,
+	       DA_COLOR, 209,
+	       DI_BUTTON, 8085, 8088, "Init Team", DA_CALL, tnkbutn, DS_ALT,
+	       DA_COLOR, 209,
+	       DI_PROC, tmlist, DA_POS, 8025, 8148, DA_H, 23, DA_W, 1,
+	       DA_VAR, &lists[0].l_top, DA_CALL, tkscrol, DA_END);
+	dlgadd(DI_AREA, 8020, 8084, 36, 62, DA_CALL, lstclik,
+	       DI_AREA, 8020, 8012, 28, 62, DA_CALL, lstclik,
+	       DI_AREA, 8065, 8012, 28, 62, DA_CALL, lstclik,
+	       DI_AREA, 8011, 8012, 8, 60, DA_CALL, lstclik,
+	       DI_AREA, 8056, 8012, 8, 60, DA_CALL, lstclik,
+	       DI_PROC, dlgnul, DS_EXIT,
+	       DI_PROC, tnkinfo,
+	       DI_KEY, listkey, DA_END);
 	curlist = 0;
 	cursel = 0;
 	for (i = 0; i <= 2; i++)

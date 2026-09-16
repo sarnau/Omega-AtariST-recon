@@ -25,6 +25,7 @@
 #include "batmenu.h"
 #include "commons.h"
 #include "curpane.h"
+#include "dialog.h"
 #include "dlglist.h"
 #include "dlgnul.h"
 #include "dlgtone.h"
@@ -153,13 +154,16 @@ WORD scr, mode;
 		statdrw();
 		drwdisp();
 		dlgnew();
-		dlgadd(8, dlgnul, 20, 8, tnkinfo, 7, simchar, 0);
+		dlgadd(DI_PROC, dlgnul, DS_EXIT,
+		       DI_PROC, tnkinfo,
+		       DI_KEY, simchar, DA_END);
 		if (mode == 3)
-			dlgadd(1, 9994, 9928, "Next", 37, 42, 38, 209, 34, pgstep,
-			       32, 91,
-			       1, 9994, 9968, "Prev", 37, 42, 38, 209, 34, pgstep,
-			       32, 93,
-			       5, 8014, 12008, 76, 65, 22, 34, varproc, 0);
+			dlgadd(DI_BUTTON, 9994, 9928, "Next", DA_IMG, 42,
+			       DA_COLOR, 209, DA_CALL, pgstep, DA_KEY, 91,
+			       DI_BUTTON, 9994, 9968, "Prev", DA_IMG, 42,
+			       DA_COLOR, 209, DA_CALL, pgstep, DA_KEY, 93,
+			       DI_AREA, 8014, 12008, 76, 65, DS_ALT,
+			       DA_CALL, varproc, DA_END);
 		nxtscr = 0;
 		while (!nxtscr) {
 			dlgrun(0L, simidle);

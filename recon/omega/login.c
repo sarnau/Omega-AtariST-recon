@@ -34,6 +34,7 @@
  */
 #include "portab.h"
 
+#include "dialog.h"
 /*
  * idinfo() returns a BYTE, but the calls here were compiled against
  * a WORD declaration; IDINFO_WORD keeps idinfo.h from declaring it BYTE.
@@ -74,9 +75,9 @@ WORD prev;
 		    "  disk into any access\n", "  slot and press Verify.\n",
 		    " Recruits: Either press\n", "  New or Orient.");
 		btnbar(0);
-		DLItem(6, 25);
+		DLItem(6, DC_HIDDEN);
 		item = dlgrun(0L, 0L);
-		DLItem(6, 17);
+		DLItem(6, DS_HIDDEN);
 		switch (item) {
 		case 1:
 			res = (BYTE) chkpass();

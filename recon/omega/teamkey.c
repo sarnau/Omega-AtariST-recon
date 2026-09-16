@@ -53,6 +53,7 @@
 #include "portab.h"
 #include "commons.h"
 #include "curpane.h"
+#include "dialog.h"
 #include "dlgpoll.h"
 #include "dokey.h"
 #include "filesel.h"
@@ -113,7 +114,7 @@ WORD key;
 		if (n == 0) {
 			ntop = lists[n].l_top;
 			lists[n].l_top = top;
-			DLItem(3, 32, ntop);
+			DLItem(3, DA_VALUE, ntop);
 		}
 	} else
 		pos = 2;

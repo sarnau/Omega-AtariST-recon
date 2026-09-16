@@ -36,6 +36,7 @@
 #include "credits.h"
 #include "curpane.h"
 #include "design.h"
+#include "dialog.h"
 #include "dlglist.h"
 #include "dlgnul.h"
 #include "dlgpoll.h"
@@ -132,10 +133,14 @@ BYTE save;
 		scrflip();
 		setshow((BYTE) -1);
 		dlgnew();
-		dlgadd(8, dlgnul, 20, 8, tnkinfo, 8, tmlist, 40, 8018, 9988,
-			42, 43, 36, 0, 35, &x,
-			1, 9987, 11936, "ECM", 38, 209, 20, 16,
-			1, 9987, 12008, "Design", 38, 209, 20, 16, 0);
+		dlgadd(DI_PROC, dlgnul, DS_EXIT,
+		       DI_PROC, tnkinfo,
+		       DI_PROC, tmlist, DA_POS, 8018, 9988, DA_H, 43, DA_W, 0,
+		       DA_VAR, &x,
+		       DI_BUTTON, 9987, 11936, "ECM", DA_COLOR, 209, DS_EXIT,
+		       DS_DISABLED,
+		       DI_BUTTON, 9987, 12008, "Design", DA_COLOR, 209,
+		       DS_EXIT, DS_DISABLED, DA_END);
 		dlgdraw(0);
 		txtopen(8013, 8008, 14, 34, 1);
 		txtprt("\n\n\n\n\n\n\n\n\n\n\n\n\n");
@@ -175,8 +180,8 @@ BYTE save;
 			}
 		}
 		first = 0;
-		DLItem(3, 24);
-		DLItem(4, 24);
+		DLItem(3, DC_DISABLED);
+		DLItem(4, DC_DISABLED);
 		mnuitms(2, 5, 6, MA_ENABLE);
 		mnuitem(2, 10, MA_ENABLE);
 		nxtscr = 0;

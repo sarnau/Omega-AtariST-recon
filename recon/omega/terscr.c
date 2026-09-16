@@ -32,6 +32,7 @@
 #include "portab.h"
 #include "commons.h"
 #include "curpane.h"
+#include "dialog.h"
 #include "dlglist.h"
 #include "dlgnul.h"
 #include "dlgpoll.h"
@@ -157,15 +158,19 @@ WORD n;
 		else
 			temnub();
 		dlgnew();
-		dlgadd(8, dlgnul, 20, 8, tnkinfo,
-			8, tmlist, 40, 8090, 8014, 42, 56, 36, 62, 35, &mapx, 34, ctlbump,
-			22, 8, tmlist, 40, 8018, 8084, 42, 58, 36, 62, 35, &mapy, 34,
-			ctlbump, 0);
-		dlgadd(8, tmlist, 40, 8055, 8148, 42, 30, 36,
-			temode == 0 ? 24 : 40, 35,
-			temode == 0 ? &tefsel : &tebsel, 34, ctlbump,
-			5, 8013, 8008, 72, 72, 34, teclik, 32, 32,
-			5, 8050, 8100, 44, 44, 34, teclik, 0);
+		dlgadd(DI_PROC, dlgnul, DS_EXIT,
+		       DI_PROC, tnkinfo,
+		       DI_PROC, tmlist, DA_POS, 8090, 8014, DA_H, 56, DA_W, 62,
+		       DA_VAR, &mapx, DA_CALL, ctlbump, DS_ALT,
+		       DI_PROC, tmlist, DA_POS, 8018, 8084, DA_H, 58, DA_W, 62,
+		       DA_VAR, &mapy, DA_CALL, ctlbump, DA_END);
+		dlgadd(DI_PROC, tmlist, DA_POS, 8055, 8148, DA_H, 30,
+		       DA_W, temode == 0 ? 24 : 40,
+		       DA_VAR, temode == 0 ? &tefsel : &tebsel,
+		       DA_CALL, ctlbump,
+		       DI_AREA, 8013, 8008, 72, 72, DA_CALL, teclik,
+		       DA_KEY, 32,
+		       DI_AREA, 8050, 8100, 44, 44, DA_CALL, teclik, DA_END);
 		drwfld(teshblk, 0);
 		telabls();
 		tecell();

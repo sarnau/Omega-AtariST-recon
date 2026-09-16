@@ -32,6 +32,7 @@
 #include "portab.h"
 #include "commons.h"
 #include "ctrtext.h"
+#include "dialog.h"
 #include "dlglist.h"
 #include "dlgpoll.h"
 #include "drawbox.h"
@@ -76,12 +77,12 @@ BYTE idinfo()
 	winset(0, 2, 8046, 8012, 1, 9);
 	edmark(0);
 	delrgn(1);
-	DLItem(4, 40, 8046, 8012);
-	DLItem(4, 25);
-	DLItem(5, 40, 8046, 8064);
-	DLItem(5, 25);
+	DLItem(4, DA_POS, 8046, 8012);
+	DLItem(4, DC_HIDDEN);
+	DLItem(5, DA_POS, 8046, 8064);
+	DLItem(5, DC_HIDDEN);
 	edpane = 2;
-	DLItem(1, 16);
+	DLItem(1, DS_DISABLED);
 	done = 0;
 	while (!done) {
 		dlgres = dlgrun(0L, edidle);
@@ -92,9 +93,9 @@ BYTE idinfo()
 	}
 	if (dlgres == 2)
 		return (0);
-	DLItem(1, 24);
-	DLItem(4, 17);
-	DLItem(5, 17);
+	DLItem(1, DC_DISABLED);
+	DLItem(4, DS_HIDDEN);
+	DLItem(5, DS_HIDDEN);
 	winset(0, -1);
 	winset(1, -1);
 	edsel(2);

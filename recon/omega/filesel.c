@@ -15,6 +15,7 @@
  */
 #include "portab.h"
 #include "curpane.h"
+#include "dialog.h"
 #include "dlglist.h"
 #include "dlgpoll.h"
 #include "edinsdel.h"
@@ -50,17 +51,21 @@ BYTE mode;
 	setshow(0);
 	Tdraw(12000, 12000, 5, mode ? 0 : 1);
 	dlgnew();
-	dlgadd(8, tnkinfo, 7, fslist, 0);
+	dlgadd(DI_PROC, tnkinfo,
+	       DI_KEY, fslist, DA_END);
 	tnkpane(11982, 11948, 11982, 12024, 11996, 12012, mode ? 11991 : 11990,
 		11952, mode ? 6 : 3, 2);
 	drvmenu.mn_item = fsdrvs;
-	DLItem(3, 42, 8);
-	dlgadd(1, 12006, 12028, mode ? (mode == 2 ? "Delete" : "Open") : "Save",
-	       37, 42, 38, 209, 32, 64, 34, fsbutn,
-	       1, 11996, 12028, "Cancel", 37, 42, 38, 209, 21, 32, 35, 0);
+	DLItem(3, DA_H, 8);
+	dlgadd(DI_BUTTON, 12006, 12028,
+	       mode ? (mode == 2 ? "Delete" : "Open") : "Save", DA_IMG, 42,
+	       DA_COLOR, 209, DA_KEY, 64, DA_CALL, fsbutn,
+	       DI_BUTTON, 11996, 12028, "Cancel", DA_IMG, 42, DA_COLOR, 209,
+	       DS_CLOSE, DA_KEY, 35, DA_END);
 	if (!mode) {
 		edfmt((BYTE) -1, 8);
-		dlgadd(8, fsedit, 40, 12013, 11952, 42, 4, 36, 58, 0);
+		dlgadd(DI_PROC, fsedit, DA_POS, 12013, 11952, DA_H, 4,
+		       DA_W, 58, DA_END);
 		pnltitl(12005, 11948, 60, "Save As:");
 		Tdraw(12013, 11948, 0, 47);
 	}

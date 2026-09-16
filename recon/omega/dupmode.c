@@ -31,6 +31,7 @@
  */
 #include "portab.h"
 
+#include "dialog.h"
 /*
  * edchar() returns a BYTE, but the calls here were compiled against
  * a WORD declaration; EDCHAR_WORD keeps edinsdel.h from declaring it BYTE.
@@ -114,8 +115,8 @@ WORD fd;
 VOID catbtn(item)
 WORD item;
 {
-	DLItem(10 + dupcat, 24);
-	DLItem(item, 16);
+	DLItem(10 + dupcat, DC_DISABLED);
+	DLItem(item, DS_DISABLED);
 	dupcat = item - 10;
 	fsext(dupexts[dupcat]);
 }
@@ -173,11 +174,11 @@ WORD dest;
 	if (dupdest == dest) {
 		return;
 	}
-	dlgeach(10, 14, dest ? 16 : 24);
+	dlgeach(10, 14, dest ? DS_DISABLED : DC_DISABLED);
 	if (!dest)
-		DLItem(10 + dupcat, 16);
-	DLItem(8, 39, dest ? "Copy" : "Destination");
-	DLItem(9, 39, dest ? "Cancel" : "Clear");
+		DLItem(10 + dupcat, DS_DISABLED);
+	DLItem(8, DA_TEXT, dest ? "Copy" : "Destination");
+	DLItem(9, DA_TEXT, dest ? "Cancel" : "Clear");
 	prntat(8012, 8020, -2, dupdest ? "  Source   " : "Destination");
 	if (dest)
 		dupmsg("Please use Drive", "and File menus to", "select the DEST.");
