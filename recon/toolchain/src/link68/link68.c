@@ -94,7 +94,7 @@ static const char *ilibname;
 
 static const char *outfname;			/* points to name of current output file */
 
-#define NFILE	256						/* max # files we can process */
+#define NFILE	1024						/* max # files we can process: OMEGA.PRG links 429 */
 static struct symtab *fsymp[NFILE];		/* points to first symbol for each .o file */
 static struct symtab **firstsym;		/* points to entry in fsymp */
 static struct symtab *symptr;

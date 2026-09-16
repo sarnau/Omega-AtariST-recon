@@ -565,7 +565,13 @@ PP(struct symbol *sp;)						/* pointer to symbol to init */
 		if (initdebug)
 			fprintf(stderr, "%s sc %X attrib %X\n", sp->s_symbol, sp->s_sc, sp->s_attrib);
 #endif
-		if (sp->s_sc == EXTERNAL)
+		if (sp->s_sc == EXTERNAL && gbssflag)
+		{
+			OUTBSS();					/* -G: a defined global in this file's bss */
+			OUTDLAB(sp->s_symbol);
+			OUTRESMEM(isize);
+			OUTTEXT();
+		} else if (sp->s_sc == EXTERNAL)
 			OUTCOMMON(sp->s_symbol, isize);
 		else if (sp->s_sc == DEXTERN)	/* explicitly EXTERN */
 			sp->s_sc = EXTERNAL;

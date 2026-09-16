@@ -1632,7 +1632,7 @@ $(BUILD)/edarea.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 
 # authscr.c 0x74: the Authorizing and Verifying screens that run the AI parser,
 # and crdchk, crdok.c's budget test on the design being authorised.
-$(BUILD)/authscr.o: CP := -c
+$(BUILD)/authscr.o: CP := -c -G
 $(BUILD)/authscr.o: ASFLAGS := -j -k -q -r $(AS_M) -g -c
 $(BUILD)/authscr.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -@memarra -@eqopidx -@idx2dld -Q -W -P -1
 
@@ -1640,6 +1640,7 @@ $(BUILD)/authscr.o: CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -
 # the SYNTAX.DAT reader and .TNK writer.  terscr.c 0xba6: screen 12, the
 # terrain editor -- the data order puts a file start at 0xba6.
 $(BUILD)/prserr.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -K -1 -@notcc -@usizeof -V -@bconst
+$(BUILD)/terscr.o:  CP := -G
 $(BUILD)/terscr.o:  CG := $(S) -p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I -W -Q
 
 # tedctl.c 0xfc0: the terrain editor's mode setters, control nudger, click

@@ -87,7 +87,6 @@ EXTERN BYTE wrtsym();			/* 0x2d88a -- PROVISIONAL */
 EXTERN PART parts[];			/* 0x31340 */
 EXTERN PART spitem;			/* 0x314bc */
 EXTERN USRREC usrrec;			/* 0x357ce -- omega.c */
-EXTERN BYTE pcontfl;			/* 0x3648a -- PROVISIONAL */
 EXTERN BYTE simname[];			/* 0x38eb2 */
 EXTERN BYTE cybpart[];			/* 0x38f6f */
 EXTERN BYTE cybspcl[];			/* 0x38f74 */
@@ -95,6 +94,14 @@ EXTERN WORD prtkind;			/* 0x38f8e */
 EXTERN BYTE *pcend;			/* 0x390ae */
 EXTERN WORD nxtscr;			/* 0x390bc */
 EXTERN BYTE *pcbase;			/* 0x3afec */
+
+/*
+ * This file's own bss (c068 -G), in the image's order: 0x36488..0x36492.
+ */
+BYTE prsok;			/* 0x36488 */
+BYTE pcontfl;			/* 0x3648a */
+BYTE prswarn;			/* 0x3648c */
+BYTE *prsline;			/* 0x3648e */
 
 BYTE crdchk();
 

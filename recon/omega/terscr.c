@@ -58,15 +58,6 @@ EXTERN VOID setshow();			/* 0x29eca */
 EXTERN BYTE tefirst;			/* 0x30c7c -- COINED */
 EXTERN BYTE tmapa[];			/* 0x357f2 */
 EXTERN BYTE tmapb[];			/* 0x35802 */
-EXTERN BYTE *undomap;			/* 0x36492 */
-EXTERN WORD otefsel;			/* 0x36498 -- COINED */
-EXTERN BYTE temode;			/* 0x3649e -- COINED */
-EXTERN WORD tebsel;			/* 0x364a0 -- COINED */
-EXTERN WORD tefsel;			/* 0x364a2 -- COINED */
-EXTERN BYTE teshblk;			/* 0x364a6 -- COINED */
-EXTERN BYTE *blkbuf;			/* 0x364ac */
-EXTERN WORD otebsel;			/* 0x364b8 -- COINED */
-EXTERN BYTE *undoblk;			/* 0x364ba */
 EXTERN BYTE simname[];			/* 0x38eb2 */
 EXTERN WORD omapx;			/* 0x38f16 */
 EXTERN WORD mapx;			/* 0x38f1a */
@@ -75,6 +66,55 @@ EXTERN LONG mempool;			/* 0x390b2 */
 EXTERN WORD nxtscr;			/* 0x390bc */
 EXTERN WORD mapy;			/* 0x390d4 */
 EXTERN WORD omapy;			/* 0x39efc */
+
+/*
+ * This file's own bss (c068 -G), in the image's order: 0x36492..0x36748.
+ */
+BYTE *undomap;			/* 0x36492 */
+BYTE te6496;			/* 0x36496 */
+WORD otefsel;			/* 0x36498 */
+BYTE tetile;			/* 0x3649a */
+BYTE teuplop;			/* 0x3649c */
+BYTE temode;			/* 0x3649e */
+WORD tebsel;			/* 0x364a0 */
+WORD tefsel;			/* 0x364a2 */
+BYTE tebdirt;			/* 0x364a4 */
+BYTE teshblk;			/* 0x364a6 */
+BYTE tefdirt;			/* 0x364a8 */
+BYTE teuop;			/* 0x364aa */
+BYTE *blkbuf;			/* 0x364ac */
+BYTE teblkno;			/* 0x364b0 */
+BYTE teumode;			/* 0x364b2 */
+BYTE teredo;			/* 0x364b4 */
+BYTE teplop;			/* 0x364b6 */
+WORD otebsel;			/* 0x364b8 */
+BYTE *undoblk;			/* 0x364ba */
+BYTE teblk1;			/* 0x364be */
+BYTE temapch;			/* 0x364c0 */
+BYTE teulast;			/* 0x364c2 */
+WORD teuy;			/* 0x364c4 */
+WORD teux;			/* 0x364c6 */
+BYTE teucol;			/* 0x364c8 */
+BYTE teurow;			/* 0x364ca */
+WORD pntop;			/* 0x364cc */
+WORD pncols;			/* 0x364ce */
+WORD pnrows;			/* 0x364d0 */
+WORD pncol;			/* 0x364d2 */
+WORD pnrow;			/* 0x364d4 */
+WORD pnwrap;			/* 0x364d6 */
+WORD pnorows;			/* 0x364d8 */
+WORD pnlines;			/* 0x364da */
+WORD pnleft;			/* 0x364dc */
+WORD pnbg;			/* 0x364de */
+WORD pnink;			/* 0x364e0 */
+WORD pnlog;			/* 0x364e2 */
+BYTE grpname[30][14];			/* 0x364e4 */
+BYTE grplru[30];			/* 0x36688 */
+BYTE *grpend;			/* 0x366a6 */
+BYTE *grpaddr[31];			/* 0x366aa */
+WORD wrslot;			/* 0x36726 */
+BYTE grpslot[30];			/* 0x36728 */
+WORD grpnum;			/* 0x36746 */
 
 WORD terscr(n)
 WORD n;

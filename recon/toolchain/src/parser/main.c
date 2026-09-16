@@ -80,6 +80,7 @@ short tflag2;					/* -T: Origin's word-offset jump table */
 short swstrflag;				/* -L: that table goes in the string file */
 short usortflag;				/* -U: case values sort as unsigned words */
 short bsearchflag;				/* -B: Origin's searched word table */
+short gbssflag;					/* -G: a global without an initialiser goes in this file's bss */
 short rflag;					/* -R: a fourth register pointer reaches a2 */
 char swfunc[SSIZE];				/* the function outswitch is inside */
 short naregs;					/* keeps track of ptr registers alloc'd */
@@ -311,6 +312,13 @@ PP(char **argv;)							/* argument pointers */
 			case 'B':					/* a sparse switch searches a word */
 				bsearchflag++;			/* table through the library helper */
 				continue;				/* at 0x30a52 */
+
+			case 'G':					/* OMEGA.PRG's bss is each file's own, in
+										   link order, ahead of the commons: a
+										   global defined without an initialiser
+										   is laid out here, not left to link68 */
+				gbssflag++;
+				continue;
 
 			case 'R':					/* a fourth register pointer gets a2, */
 				rflag++;				/* where the shipped table stops at a3 */
