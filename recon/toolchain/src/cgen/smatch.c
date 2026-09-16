@@ -2155,6 +2155,18 @@ PP(int reg;)								/* register to use */
 				 && rtp->t_right->t_su == SU_VHARD
 				 && DREG(reg) == DREG(0)))
 			continue;			/* -@addzvh: k + (k + hard) */
+		if (skp->sk_def == ct_idxl3
+			&& !(idxl3flag && bop && op == ADD && LONGORPTR(tp->t_type)
+				 && (ltp->t_op == INT2L || ltp->t_op == CLONG)
+				 && rtp->t_op == ADD && LONGORPTR(rtp->t_type)
+				 && (rtp->t_left->t_op == LMULT || rtp->t_left->t_op == CLONG)
+				 && rtp->t_right->t_su == SU_VHARD))
+			continue;			/* -@idxl3: c + (r * k + hard) */
+		if (skp->sk_def == ct_pstext
+			&& !(pstextflag && (op == POSTINC || op == POSTDEC)
+				 && BASETYPE(ltp->t_type) == CHAR
+				 && BASETYPE(tp->t_type) == INT && cookie != FOREFF))
+			continue;			/* -@pstext: widen a char x++ used as a word */
 		if (skp->sk_def == ct_bopreg && !qflag)
 			continue;			/* two hard operands, kept in registers */
 		if (skp->sk_def == ct_bopregl

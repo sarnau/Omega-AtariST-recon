@@ -254,6 +254,10 @@ extern short eqscrlflag; /* -@eqscrl */
 extern short memvalflag; /* -@memval */
 extern short bopindlflag; /* -@bopindl */
 extern short vextopflag; /* -@vextop */
+extern short pstextflag; /* -@pstext */
+extern short idxl3flag; /* -@idxl3 */
+extern const char *const ct_pstext; /* -@pstext */
+extern const char *const ct_idxl3; /* -@idxl3 */
 extern short cvtcharflag;
 extern short cvtbopflag;
 extern short idx2dmrflag; /* -@idx2dmr */

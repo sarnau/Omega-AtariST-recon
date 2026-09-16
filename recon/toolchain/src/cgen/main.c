@@ -183,6 +183,8 @@ short adrmemflag; /* -@adrmem: ct_bopaddr declines a pointer's member array as a
 short idxfreeflag; /* -@idxfree: an address sub-tree indexes from the caller's free data register */
 short memvalflag; /* -@memval: p->member as a value is a lea off an address register */
 short bopindlflag; /* -@bopindl: ct_bopindr's long twin */
+short idxl3flag; /* -@idxl3: c + (r * k + hard) keeps the inner sum in NR, no spill */
+short pstextflag; /* -@pstext: a char x++ used as a word is widened after the increment */
 short vextopflag; /* -@vextop: a dropped char widening is the sub-tree's last, not its first */
 short scrbidxflag; /* -@scrbidx: a promoted indexed byte goes to the scratch */
 short cvtcharflag; /* -@cvtchar: a char right operand widens after the left operand, not at its load */
@@ -336,6 +338,8 @@ static struct namedflag {
 	{ "relmask", &relmaskflag },
 	{ "ptrbase", &ptrbaseflag },
 	{ "vextop", &vextopflag },
+	{ "pstext", &pstextflag },
+	{ "idxl3", &idxl3flag },
 	{ "cvtchar", &cvtcharflag },
 	{ "cvtbop", &cvtbopflag },
 	{ "idx2dmr", &idx2dmrflag },

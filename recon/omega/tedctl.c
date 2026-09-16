@@ -41,8 +41,8 @@
  * tefldwr, teblkwr; data tectlup 0x30c80 (route ctlbump's value through
  * DLItem), tectmax, tectstp, tectold, tectvar, tesvnam, teblkno 0x364b0
  * (drwfld.c's block index), te6496 0x36496.  PROVISIONAL callees: te25d8,
- * tepaint 0x2704 (mapset.c's map-edit paint), temapsc, tepalpk, tetilsl,
- * tepalsc, te2f38, tetilpl.
+ * tepaint 0x2704 (mapset.c's map-edit paint), temapsc, tepalpk, tetilsl.
+ * tepalsc, tecpblk and temark are tepalet.c's.
  *
  * FLAGS: c068 -s -c -S; c168 base plus -W -K -@bconst -1 -@usizeof -Q
  * -@right -@rightnr -@relzasg -@ccbconst -@idxfree and the new -@mulhard,
@@ -72,8 +72,8 @@ EXTERN VOID temapsc();			/* 0x028f8 -- PROVISIONAL, scroll the map */
 EXTERN BYTE tepalpk();			/* 0x02a70 -- PROVISIONAL, palette entry at (r, c) or < 0 */
 EXTERN VOID tetilsl();			/* 0x02b4a -- PROVISIONAL, select a tile (old, new) */
 EXTERN VOID tepalsc();			/* 0x02d22 -- PROVISIONAL, scroll the palette */
-EXTERN VOID te2f38();			/* 0x02f38 -- PROVISIONAL */
-EXTERN VOID tetilpl();			/* 0x030d6 -- PROVISIONAL, lay a tile at (r, c) */
+EXTERN VOID tecpblk();			/* 0x02f38 -- tepalet.c: copy the marked squares into the block */
+EXTERN VOID temark();			/* 0x030d6 -- tepalet.c: toggle the mark under a point */
 EXTERN VOID teuprep();			/* 0x035a0 -- terundo.c */
 
 EXTERN BYTE tefirst;			/* 0x30c7c -- terscr.c */
@@ -180,7 +180,7 @@ WORD	y;
 			if (teplop == 1)
 				te25d8();
 			else
-				te2f38();
+				tecpblk();
 		}
 	} else {
 		unscale(8000, 8000, x, y, &r, &c);
@@ -207,7 +207,7 @@ WORD	y;
 			} else if (teplop == 1)
 				te25d8();
 			else
-				tetilpl(r, c);
+				temark(r, c);
 		} else if (which == 6) {
 			if (temode == 0) {
 				if ((t = tepalpk(r, c)) >= 0) {
@@ -217,7 +217,7 @@ WORD	y;
 				} else
 					beep();
 			} else if (teplop == 0)
-				te2f38();
+				tecpblk();
 		}
 	}
 }

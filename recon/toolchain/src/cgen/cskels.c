@@ -274,7 +274,25 @@ static char const ctpst04[] = {
 	0
 };
 
+/*
+ * -@pstext: a char x++ whose value is used as a word.  canon types every
+ * binop int, so the postfix node carries INT over a char operand and ctpst01
+ * hands back the byte unwidened -- the upper half of CR is whatever was
+ * there.  The original widens after the increment: move.b -3(a6),d0 /
+ * addq.b #1,-3(a6) / ext.w d0 / move.w d0,-(sp) at 0x2c66, Tdraw's glyph
+ * argument in the terrain editor's palette.
+ */
+static char const ctpst01e[] = {
+	MOV, TLEFT, ' ', LADDR, ',', CR, '\n',
+	OP, TLEFT, ' ', RADDR, ',', LADDR, '\n',
+	EXTW, ' ', CR, '\n',
+	0
+};
+
+const char *const ct_pstext = ctpst01e;
+
 static struct skeleton const fr_postop[] = {
+	{ SU_ADDR | T_CHAR, SU_ANY | T_ANY, ctpst01e },
 	{ SU_ANY | T_FLOAT | T_INDR, SU_ANY | T_ANY, ctpst03 },
 	{ SU_ANY | T_FLOAT, SU_ANY | T_ANY, ctpst02 },
 	{ SU_ADDR | T_ANY, SU_ANY | T_ANY, ctpst01 },
@@ -1713,6 +1731,26 @@ static char const ctaddzv[] = {
 const char *const ct_addzvh = ctaddzv;
 
 /*
+ * -@idxl3: ctaddzv's body where the two outer operands are not constants --
+ * BLKCELL(BLOCK(n), r, c) with a real row and column, (LONG) c + ((LONG) r *
+ * 5 + ((LONG) n * 25 + blkbuf)).  The row product goes into NR, the block
+ * address is worked out in CR (lmul leaves NR alone), CR is added to NR, the
+ * column is loaded into CR and NR added to it.  Stored through, with the
+ * value in d0: move.b -1(a6),d2 / ... / lmul into d2 / lmul into d1 / add.l
+ * _blkbuf,d1 / add.l d1,d2 / move.b -2(a6),d1 / ... / ext.l d1 / add.l
+ * d2,d1 / movea.l d1,a0 / move.b d0,(a0) at 0x2fb8, tecpblk's block copy.
+ */
+static char const ctaddzv3[] = {
+	RLNR,
+	RRCR,
+	OP, TEITHER, ' ', CR, ',', NR, '\n',
+	LEFT, 0,
+	OP, TEITHER, ' ', NR, ',', CR, '\n',
+	0, 0, 0, 0, 0, 0, 0, 0, 0	/* distinct body: identical ones would merge */
+};
+const char *const ct_idxl3 = ctaddzv3;
+
+/*
  * -X: the same register form for a word compare whose right operand is a
  * call.  The left operand must be SU_EASY or lower.  This skeleton parks the
  * call's result in NR and then compiles the left, and nothing tells the
@@ -2334,6 +2372,7 @@ static struct skeleton const fr_add[] = {
 	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctbop06vn },
 	{ SU_ANY | T_ANY, SU_ANY | T_ANY, ctbop06n },
 	{ SU_CONST | T_LONG, SU_ANY | T_LONG, ctaddzv },
+	{ SU_ANY | T_LONG, SU_ANY | T_LONG, ctaddzv3 },
 	{ SU_EASY | T_LONG, SU_ANY | T_LONG, ctbop06cl },
 	{ SU_EASY | T_LONG, SU_ANY | T_ANY, ctbop06c },
 	/*
