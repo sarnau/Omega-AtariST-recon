@@ -33,13 +33,7 @@
  * word-sized.
  */
 #include "portab.h"
-
-typedef struct {
-	LONG	mi_text;
-	WORD	mi_val;
-	BYTE	mi_key;
-	BYTE	mi_flag;
-} MITEM;
+#include "menu.h"
 
 EXTERN VOID TLoad();			/* 0x164e2 */
 EXTERN VOID Tfree();			/* 0x167f4 */

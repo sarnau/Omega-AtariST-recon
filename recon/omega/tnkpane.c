@@ -35,25 +35,7 @@
  * Flags: baseline plus c168 -V (buf + 2 is a lea, move.l and addq.l).
  */
 #include "portab.h"
-
-typedef struct {
-	LONG	mi_text;
-	WORD	mi_val;
-	BYTE	mi_key;
-	BYTE	mi_flag;
-} MITEM;			/* a menu item, eight bytes (fsinit.c) */
-
-typedef struct {
-	LONG	mn_text;		/* 0  the title */
-	MITEM	*mn_item;		/* 4 */
-	WORD	mn_ypos;		/* 8 */
-	WORD	mn_xpos;		/* 10 */
-	BYTE	mn_nitem;		/* 12 */
-	BYTE	mn_flag;		/* 13 */
-	WORD	mn_ncol;		/* 14 */
-	WORD	mn_high;		/* 16 */
-	WORD	mn_pad;			/* 18 */
-} MENU;				/* a menu descriptor, twenty bytes (fsinit.c) */
+#include "menu.h"
 
 EXTERN VOID dlgadd();			/* 0xd1ea */
 EXTERN VOID DLItem();			/* 0xd890 */

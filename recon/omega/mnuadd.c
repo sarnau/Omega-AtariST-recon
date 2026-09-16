@@ -33,10 +33,9 @@
  * is set unconditionally on every descriptor that reaches the bar; 0x23068
  * and 0x230fe test it to tell a bar menu from a free-standing popup.
  *
- * mnuget.c reads the descriptor's offset 8 as mn_nline and offset 10 as
- * mn_xpos.  Offset 10 gets the slot's x here, which agrees, but offset 8 gets
- * the 8004 that the flag bit nudges by one, so it is the drop-down's y, not a
- * line count, and it is named mn_ypos below.
+ * Offset 8 of the descriptor was once read as a line count.  It gets the
+ * 8004 that the flag bit nudges by one, so it is the drop-down's y: mn_y in
+ * menu.h, beside mn_x at offset 10, which gets the slot's x here.
  *
  * Flags: the baseline plus -@idxstore and -@bopidx.  -@idxstore is the
  * eight-byte-slot store -- mnubtab[mnucnt].mb_menu = mn writes through
@@ -50,33 +49,13 @@
  * to this module either way.
  */
 #include "portab.h"
+#include "menu.h"
 
 typedef struct {
 	BYTE	cnt;			/* menus on the bar */
 	BYTE	flag;			/* 0x10: the bar is five units high */
 } MNUSTAT;
 EXTERN MNUSTAT mnustat;		/* 0x36f44 -- mnunew.c */
-
-/* An item, eight bytes; see mnuget.c.  Only the array type is needed here. */
-typedef struct {
-	LONG	mi_text;			/* 0  the label */
-	WORD	mi_val;				/* 4 */
-	BYTE	mi_key;				/* 6  shortcut character */
-	BYTE	mi_flag;			/* 7 */
-} MITEM;
-
-/* The descriptor, twenty bytes; see mnset.c and mnuget.c. */
-typedef struct {
-	LONG	mn_text;			/* 0  the title, measured below */
-	MITEM	*mn_item;			/* 4 */
-	WORD	mn_ypos;			/* 8  where the menu drops down */
-	WORD	mn_xpos;			/* 10 the slot's x, copied in below */
-	BYTE	mn_nitem;			/* 12 */
-	BYTE	mn_flag;			/* 13 bit 4 in, bit 2 out */
-	WORD	mn_ncol;			/* 14 */
-	WORD	mn_high;			/* 16 */
-	WORD	mn_wide;			/* 18 */
-} MENU;
 
 /* One slot of the bar, eight bytes: asl.w #3 on the menu count indexes it. */
 typedef struct {
@@ -99,19 +78,19 @@ MENU *mn;
 		Error("Too many menus");
 		return;
 	}
-	if (mn->mn_flag & 16)
+	if (mn->mn_flags & 16)
 		mnustat.flag |= 16;
-	mn->mn_flag |= 4;
+	mn->mn_flags |= 4;
 	mnubtab[mnustat.cnt].mb_menu = mn;
 	if (mnustat.cnt)
 		x = mnubtab[mnustat.cnt - 1].mb_xpos + mnubtab[mnustat.cnt - 1].mb_wide + 4;
 	else
 		x = 8008;
 	mnubtab[mnustat.cnt].mb_xpos = x;
-	mn->mn_ypos = 8004;
+	mn->mn_y = 8004;
 	if (mnustat.flag & 16)
-		mn->mn_ypos++;
-	mn->mn_xpos = x;
+		mn->mn_y++;
+	mn->mn_x = x;
 	mnubtab[mnustat.cnt].mb_wide = strlen(mn->mn_text) * 4 + 8;
 	mnustat.cnt++;
 }

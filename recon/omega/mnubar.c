@@ -48,32 +48,13 @@
  * addq.l #2,d0 -- which is the shape -V exists for.
  */
 #include "portab.h"
+#include "menu.h"
 
 EXTERN VOID mnunew();			/* 0x2229e -- start an empty menu bar */
 EXTERN VOID mnuadd();			/* 0x222b2 -- "Too many menus" */
 EXTERN VOID mnuitms();			/* 0x22778 -- one message to a run of items */
 EXTERN WORD mnuqry();			/* 0x227ae -- "Invalid menu num (%d)", reads back */
 EXTERN VOID mnubdrw();			/* 0x22682 -- paint the assembled bar */
-
-
-typedef struct {
-	BYTE	*mi_text;			/* the line, printf format */
-	WORD	mi_val;				/* its one argument */
-	BYTE	mi_key;				/* keyboard equivalent, 0 for none */
-	BYTE	mi_flag;			/* 0x80 on the (- rules; 0x04 the tick */
-} MITEM;
-
-typedef struct {
-	BYTE	*md_titl;			/* the menu bar caption */
-	MITEM	*md_item;			/* the entry array */
-	WORD	md_y;
-	WORD	md_x;
-	BYTE	md_nitem;			/* how many entries */
-	BYTE	md_flags;			/* 0x10 raised */
-	WORD	md_mark;
-	WORD	md_top;
-	WORD	md_wid;
-} MENU;
 
 EXTERN BYTE	dsk0[];			/* 0x33e94 */
 EXTERN BYTE	dsk1[];			/* 0x33ea0 */

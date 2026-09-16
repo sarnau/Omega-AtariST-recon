@@ -49,27 +49,7 @@
  * -L puts the jump table after the literal; without it .data differs.
  */
 #include "portab.h"
-
-/* An item, eight bytes (mnuadd.c). */
-typedef struct {
-	LONG	mi_text;			/* 0  the label, tag 39 */
-	WORD	mi_val;				/* 4  tag 42 */
-	BYTE	mi_key;				/* 6  accelerator, tag 32 */
-	BYTE	mi_flag;			/* 7  tags 16..23 set, 24..31 clear */
-} MITEM;
-
-/* The descriptor, twenty bytes (mnuadd.c). */
-typedef struct {
-	LONG	mn_text;			/* 0  the title, tag 39 */
-	MITEM	*mn_item;			/* 4 */
-	WORD	mn_ypos;			/* 8 */
-	WORD	mn_xpos;			/* 10 attribute 40 */
-	BYTE	mn_nitem;			/* 12 tag 36 */
-	BYTE	mn_flag;			/* 13 */
-	WORD	mn_ncol;			/* 14 */
-	WORD	mn_high;			/* 16 */
-	WORD	mn_wide;			/* 18 tag 45 */
-} MENU;
+#include "menu.h"
 
 EXTERN VOID Error();			/* 0x15be4 */
 
@@ -87,7 +67,7 @@ union {
 	if (!item) {
 		switch (tag) {
 		case 39:
-			mn->mn_text = v.l;
+			mn->mn_text = (BYTE *) v.l;
 			break;
 		case 36:
 			mn->mn_nitem = v.w.hi;
@@ -121,7 +101,7 @@ union {
 			ip->mi_val = v.w.hi;
 			break;
 		case 39:
-			ip->mi_text = v.l;
+			ip->mi_text = (BYTE *) v.l;
 			break;
 		default:
 			;
@@ -142,9 +122,9 @@ WORD attr;
 		case 17:
 		case 19:
 		case 20:
-			return ((mn->mn_flag & (1 << (attr - 16))) ? (BYTE) -1 : 0);
+			return ((mn->mn_flags & (1 << (attr - 16))) ? (BYTE) -1 : 0);
 		case 40:
-			return (mn->mn_xpos);
+			return (mn->mn_x);
 		case 45:
 			return (mn->mn_wide << 2);
 		case 36:

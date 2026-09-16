@@ -66,6 +66,7 @@
  *               corrections to say this, both inert without it.
  */
 #include "portab.h"
+#include "menu.h"
 
 typedef struct {
 	BYTE	cnt;			/* menus on the bar */
@@ -86,22 +87,6 @@ EXTERN WORD mnutrak();			/* 0x22d6a -- track the press, -1 while busy */
 EXTERN VOID moupos();			/* 0x2bb2e -- where the pointer is now */
 EXTERN BYTE mouclik();			/* 0x2ba7e -- position, TRUE on a click */
 EXTERN VOID dohook();			/* 0x22d52 -- the menu system's poll hook */
-
-/*
- * The menu descriptor, named as mnuwid.c names it; only md_x is touched
- * here.  mnuadd sets md_y, and the corner is finished off below.
- */
-typedef struct {
-	LONG	md_titl;			/* the menu bar caption */
-	LONG	md_item;			/* the entry array */
-	WORD	md_y;				/* where the menu is placed */
-	WORD	md_x;
-	BYTE	md_nitem;			/* how many entries */
-	BYTE	md_flags;
-	WORD	md_mark;
-	WORD	md_pad16;
-	WORD	md_wid;				/* the width, cached by mnuwid */
-} MENU;
 
 /*
  * One slot of the live menu bar, eight bytes, as mnuadd fills it.
@@ -145,7 +130,7 @@ WORD x;
 				}
 				if (i >= 0) {
 					mp = mnubtab[i].mb_menu;
-					mp->md_x = min(mnubtab[i].mb_x, 8160 - mnuwid(mp) * 4);
+					mp->mn_x = min(mnubtab[i].mb_x, 8160 - mnuwid(mp) * 4);
 					sel = 0;
 					fillrec(0 + (scrhigh() >= 300 ? 2 : 1),
 						mnubtab[i].mb_x + sel,

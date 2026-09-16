@@ -56,34 +56,7 @@
  * rather than -8, exactly as mnutrak needs it for its own.
  */
 #include "portab.h"
-
-/*
- * One menu entry, eight bytes.  Only the flag byte is read here; the names
- * are mnuwid's, which reads all four.
- */
-typedef struct {
-	LONG	mi_fmt;				/* 0  printf format for the line */
-	WORD	mi_val;				/* 4  its one argument */
-	BYTE	mi_key;				/* 6  keyboard equivalent */
-	BYTE	mi_flag;			/* 7  0x02: no entry at all; 0x81: not pickable */
-} MITEM;
-
-/*
- * The menu descriptor, twenty bytes.  The field names are mnutrak's, which is
- * the caller that supplies this one; the rest is padding of the right width.
- */
-typedef struct {
-	WORD	mn_pad0;
-	WORD	mn_pad2;
-	MITEM	*mn_item;			/* 4  the entries */
-	WORD	mn_pad8;
-	WORD	mn_x;				/* 10 logical corner: x */
-	BYTE	mn_cnt;				/* 12 entries in mn_item */
-	BYTE	mn_flags;			/* 13 0x10: rows are five units high, not four */
-	WORD	mn_pad14;
-	WORD	mn_y;				/* 16 logical corner: y */
-	WORD	mn_wide;			/* 18 width in characters */
-} MENU;
+#include "menu.h"
 
 EXTERN VOID unscale();			/* 0x2c002 -- pixel point -> logical offset */
 
@@ -99,14 +72,14 @@ WORD *row;						/* out: the row's own offset, -1 for none */
 	BYTE	in;					/* the point is inside the menu's box */
 
 	wide = mn->mn_wide * 4;
-	unscale(mn->mn_y, mn->mn_x, y, x, &y, &x);
+	unscale(mn->mn_top, mn->mn_x, y, x, &y, &x);
 	in = y >= 0 && x >= 0 && x < wide;
 	if (in) {
 		if (mn->mn_flags & 0x10)
 			y = y / 5;
 		else
 			y = y >> 2;
-		for (i = n = 0; n <= y && i < mn->mn_cnt; i++) {
+		for (i = n = 0; n <= y && i < mn->mn_nitem; i++) {
 			if (!(mn->mn_item[i].mi_flag & 2))
 				n++;
 		}

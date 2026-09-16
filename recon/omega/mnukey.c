@@ -19,7 +19,7 @@
  * to the line painter at 0x22aee, which is how the shortcut gets marked in
  * the drawn menu.
  *
- * Bit 2 of mn_flag is the placed/pop-up bit the dialog item's class
+ * Bit 2 of mn_flags is the placed/pop-up bit the dialog item's class
  * procedure at 0x270ac sets when it parks the menu.  While it is clear the
  * menu owns the whole keyboard: ESC and ` leave it, and a key that matches
  * nothing is answered with the failure tone at 0x1584a.  A placed menu does
@@ -38,39 +38,13 @@
  * through to the increment, which is what an && gives.
  */
 #include "portab.h"
+#include "menu.h"
 
 #define MN_PLACED	0x04			/* the menu is parked under a dialog item */
 
 EXTERN WORD isupper();			/* 0x2f44c */
 EXTERN WORD tolower();			/* 0x2f46e */
 EXTERN VOID bonk();				/* 0x1584a -- the refusal tone */
-
-/*
- * One menu entry, eight bytes: a format string and the value it formats,
- * then the shortcut letter and the entry's own flags.
- */
-typedef struct {
-	LONG	mi_fmt;				/* printf format, or NULL for a blank line */
-	WORD	mi_val;				/* its one argument */
-	BYTE	mi_key;				/* shortcut letter; upper case means control */
-	BYTE	mi_flag;			/* 0x02: the entry is passed over */
-} MITEM;
-
-/*
- * The menu itself.  Only the fields this module touches are named, the rest
- * is padding of the right width.
- */
-typedef struct {
-	LONG	mn_pad0;
-	MITEM	*mn_item;			/* the entry array, one-based to the caller */
-	WORD	mn_y;				/* where the menu is placed */
-	WORD	mn_x;
-	BYTE	mn_cnt;				/* entries in the array */
-	BYTE	mn_flag;			/* 0x04: placed;  0x10: the taller line */
-	WORD	mn_pad14;
-	WORD	mn_pad16;
-	WORD	mn_wid;
-} MENU;
 
 WORD mnukey(mn, key)
 MENU *mn;
@@ -79,16 +53,16 @@ WORD key;
 	WORD	i;
 	WORD	c;
 
-	if (!(mn->mn_flag & MN_PLACED) && (key == 27 || key == '`'))
+	if (!(mn->mn_flags & MN_PLACED) && (key == 27 || key == '`'))
 		return (0);
-	for (i = 0; i < mn->mn_cnt; i++) {
+	for (i = 0; i < mn->mn_nitem; i++) {
 		c = mn->mn_item[i].mi_key;
 		if (isupper(c))
 			c &= 31;
 		if (c && tolower(key) == c)
 			return (i + 1);
 	}
-	if (!(mn->mn_flag & MN_PLACED))
+	if (!(mn->mn_flags & MN_PLACED))
 		bonk();
 	return (-1);
 }

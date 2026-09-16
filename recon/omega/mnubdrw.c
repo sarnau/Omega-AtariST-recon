@@ -43,6 +43,7 @@
  * short in both and the loop's backward blt is at -136, past short range.
  */
 #include "portab.h"
+#include "menu.h"
 
 typedef struct {
 	BYTE	cnt;			/* menus on the bar */
@@ -51,23 +52,6 @@ typedef struct {
 EXTERN MNUSTAT mnustat;		/* 0x36f44 -- mnunew.c */
 
 EXTERN VOID mnuline();			/* 0x23474 -- draw one menu or panel line */
-
-/*
- * The menu descriptor, twenty bytes; the layout is omega/mnuget.c's.  Only
- * the title, the flag byte and the icon word are touched here.  Offset 14 is
- * the icon: mnuline hands it to Tdraw as (img >> 7, img & 127).
- */
-typedef struct {
-	LONG	mn_text;			/* 0  the title */
-	LONG	mn_item;			/* 4  the item list */
-	WORD	mn_nline;			/* 8 */
-	WORD	mn_xpos;			/* 10 */
-	BYTE	mn_nitem;			/* 12 */
-	BYTE	mn_flag;			/* 13 bit 0 enabled, bit 1 centred */
-	WORD	mn_img;				/* 14 icon pair, or zero */
-	WORD	mn_high;			/* 16 */
-	WORD	mn_wide;			/* 18 */
-} MENU;
 
 /*
  * One slot of the live bar, eight bytes: the stride is asl.w #3 at 0x22690,
@@ -90,7 +74,7 @@ VOID mnubdrw()
 	for (i = 0; i < mnustat.cnt; i++) {
 		mn = mnubtab[i].mb_menu;
 		mnuline(8000, mnubtab[i].mb_x, mnubtab[i].mb_wide >> 2,
-			mn->mn_text, 0, mn->mn_flag & 1, mn->mn_img,
-			mn->mn_flag | 2);
+			mn->mn_text, 0, mn->mn_flags & 1, mn->mn_img,
+			mn->mn_flags | 2);
 	}
 }

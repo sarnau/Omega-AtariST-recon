@@ -13,7 +13,7 @@
  * item's +8 is the MENU it shows, di_w (+24) the selected entry (one-based)
  * and di_h (+22) the least width.
  *
- *    0  set up: mark the menu as a pop-up (md_flags bit 2), clamp the
+ *    0  set up: mark the menu as a pop-up (mn_flags bit 2), clamp the
  *       selection to 1..count -- mnuget(md, 0, 36) is the entry count, as
  *       in mnubar.c -- and hang the menu so the selected line sits on the
  *       item: y - (sel - 1) * pitch, the pitch being 5 for a raised menu
@@ -37,10 +37,11 @@
  * -@andneg (andi.b #$ff7f), -@relvh, -@relpchr (cmpi.w #1,24(a0) in
  * place), -@rightvh with -@rightnr (the pitch product goes first, its ?: in
  * d0), and -@rightsc, NEW: -@rightvh must not take a pointer's scaled
- * subscript first -- `md->md_item + item->di_w - 1' loads md_item first.
- * as68 -x.  NOT -@right: `c < md->md_wid << 2' keeps c first.
+ * subscript first -- `md->mn_item + item->di_w - 1' loads mn_item first.
+ * as68 -x.  NOT -@right: `c < md->mn_wide << 2' keeps c first.
  */
 #include "portab.h"
+#include "menu.h"
 
 EXTERN WORD dlgproc();			/* 0xc124 -- the default item procedure */
 EXTERN VOID mnudraw();			/* 0x22954 -- paint the menu */
@@ -53,25 +54,6 @@ EXTERN VOID scrflip();			/* 0x29d6c */
 EXTERN VOID scrcopy();			/* 0x29e16 */
 EXTERN VOID unscale();			/* 0x2c002 -- pixels to logical units */
 EXTERN VOID sprintf();			/* 0x300e4 */
-
-typedef struct {
-	LONG	mi_fmt;				/* printf format for the line, 0 for a gap */
-	WORD	mi_val;				/* its one argument */
-	BYTE	mi_key;				/* keyboard equivalent, 0 for none */
-	BYTE	mi_flag;			/* 0x02: not a real entry */
-} MITEM;
-
-typedef struct {
-	LONG	md_titl;			/* the menu bar caption */
-	MITEM	*md_item;			/* the entry array */
-	WORD	md_y;				/* where the menu is placed */
-	WORD	md_x;
-	BYTE	md_nitem;			/* how many entries */
-	BYTE	md_flags;			/* 0x04 pop-up, 0x08 shift, 0x10 raised */
-	WORD	md_mark;			/* the two-column mark gutter */
-	WORD	md_top;				/* the first item's row, for mnuhit() */
-	WORD	md_wid;				/* the width mnuwid() cached */
-} MENU;
 
 struct dlgitem {
 	LONG	di_proc;		/* +0 */
@@ -105,29 +87,29 @@ WORD x;
 	md = item->di_menu;
 	switch (action) {
 	case 0:
-		md->md_flags |= 4;
+		md->mn_flags |= 4;
 		if (item->di_w < 1 || item->di_w > mnuget(md, 0, 36))
 			item->di_w = 1;
-		md->md_y = item->di_y - (item->di_w - 1) *
-		    ((md->md_flags & 16) ? 5 : 4);
-		md->md_x = item->di_x;
+		md->mn_y = item->di_y - (item->di_w - 1) *
+		    ((md->mn_flags & 16) ? 5 : 4);
+		md->mn_x = item->di_x;
 		break;
 	case 1:
 		item->di_flag |= 128;
-		mi = md->md_item + item->di_w - 1;
-		if (mi->mi_fmt)
-			sprintf(buf, mi->mi_fmt, mi->mi_val);
+		mi = md->mn_item + item->di_w - 1;
+		if (mi->mi_text)
+			sprintf(buf, mi->mi_text, mi->mi_val);
 		else
 			buf[0] = 0;
 		if (mnuwid(md) < item->di_h)
-			md->md_wid = item->di_h;
-		mnuline(item->di_y, item->di_x, md->md_wid, buf, mi->mi_key,
-			mi->mi_flag, md->md_mark, md->md_flags);
+			md->mn_wide = item->di_h;
+		mnuline(item->di_y, item->di_x, md->mn_wide, buf, mi->mi_key,
+			mi->mi_flag, md->mn_img, md->mn_flags);
 		break;
 	case 2:
 		unscale(item->di_y, item->di_x, y, x, &r, &c);
-		return (r >= 0 && r < ((md->md_flags & 16) ? 5 : 4) && c >= 0 &&
-			c < md->md_wid << 2);
+		return (r >= 0 && r < ((md->mn_flags & 16) ? 5 : 4) && c >= 0 &&
+			c < md->mn_wide << 2);
 	case 3:
 		scrcopy();
 		mnudraw(md);
@@ -140,8 +122,8 @@ WORD x;
 		}
 		break;
 	case 4:
-		md->md_y = item->di_y - (item->di_w - 1) *
-		    ((md->md_flags & 16) ? 5 : 4);
+		md->mn_y = item->di_y - (item->di_w - 1) *
+		    ((md->mn_flags & 16) ? 5 : 4);
 		if (item->di_call)
 			(*item->di_call)((WORD) (item - dlgbase), item->di_w);
 		item->di_flag &= ~128;
@@ -153,8 +135,8 @@ WORD x;
 		return (r > 0);
 	case 36:
 		item->di_w = y;
-		md->md_y = item->di_y - (item->di_w - 1) *
-		    ((md->md_flags & 16) ? 5 : 4);
+		md->mn_y = item->di_y - (item->di_w - 1) *
+		    ((md->mn_flags & 16) ? 5 : 4);
 		item->di_flag &= ~128;
 		break;
 	default:

@@ -44,24 +44,7 @@
  * -17 rather than -18.
  */
 #include "portab.h"
-
-/*
- * A dropped-down menu.  Only the fields this module touches are named; the
- * rest is padding of the right width.  mn_x is written by the bar tracker
- * just before the drop, which is why the menu carries it at all.
- */
-typedef struct {
-	WORD	mn_pad0;
-	WORD	mn_pad2;
-	LONG	mn_item;			/* the items, eight bytes each */
-	WORD	mn_pad8;
-	WORD	mn_x;				/* logical corner: x */
-	BYTE	mn_cnt;				/* items in mn_item */
-	BYTE	mn_flags;			/* 0x10: rows are five units high, not four */
-	WORD	mn_pad14;
-	WORD	mn_y;				/* logical corner: y */
-	WORD	mn_wide;			/* width in characters */
-} MENU;
+#include "menu.h"
 
 EXTERN BYTE mouclik();			/* 0x2ba7e -- mouse position; TRUE when the click ends */
 EXTERN WORD mnuhit();			/* 0x22bda -- item under the pointer, and its row */
@@ -84,7 +67,7 @@ MENU *mn;
 	WORD ind;					/* inset, always zero */
 	BYTE hit;					/* the button has come up */
 
-	y0 = mn->mn_y;
+	y0 = mn->mn_top;
 	wide = mn->mn_wide * 4;
 	last = -1;
 	ind = 0;
