@@ -16,6 +16,7 @@
 #include "portab.h"
 #include "ctype.h"
 #include "osbind.h"
+#include "tosdefs.h"
 
 EXTERN VOID idle_tick();		/* 0x15dd0 */
 EXTERN WORD scrhigh();			/* 0x2a01c */
@@ -32,7 +33,7 @@ WORD keyget()
 
 	while (!kbd_stat())
 		idle_tick();
-	k = Bconin(2);
+	k = Bconin(CON);
 	ch = k & 0xffffL;
 	sc = k >> 8 >> 8;
 	if (!ch)

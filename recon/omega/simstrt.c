@@ -94,6 +94,7 @@
 #include "portab.h"
 #include "osbind.h"
 #include "string.h"
+#include "tosdefs.h"
 
 EXTERN VOID setshow();			/* 0x29eca -- pick the drawn page */
 EXTERN VOID Tdraw();			/* 0x17208 */
@@ -216,7 +217,7 @@ BYTE kind;
 			return (FALSE);
 		if (!kind && !tnkfnd) {
 			addext(fname, "SYM", (BYTE) -1);
-			if ((i = Fopen(fname, 0)) < 0) {
+			if ((i = Fopen(fname, RMODE_RD)) < 0) {
 				msgwait("Not a user", "designed tank.", 0L,
 					"Any stroke to cancel.");
 				return (FALSE);

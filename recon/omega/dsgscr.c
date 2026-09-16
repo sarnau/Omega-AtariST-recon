@@ -41,6 +41,7 @@
 #include "portab.h"
 #include "osbind.h"
 #include "string.h"
+#include "tosdefs.h"
 
 typedef struct {
 	BYTE	ur_clr;			/* the clearance level, 1..10 */
@@ -142,7 +143,7 @@ WORD n;
 	WORD	fd;
 
 	if (dsgpath[0]) {
-		if ((fd = Fopen(dsgpath, 0)) >= 0) {
+		if ((fd = Fopen(dsgpath, RMODE_RD)) >= 0) {
 			Fclose(fd);
 			strcpy(simname, dsgpath);
 			if (edopen())

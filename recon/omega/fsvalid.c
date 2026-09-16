@@ -20,8 +20,9 @@
 #include "ctype.h"
 #include "osbind.h"
 #include "string.h"
+#include "tosdefs.h"
 
-#define E_FILENOTFOUND	(-18)
+#define E_FILENOTFOUND	(-18)		/* not one of TOSDEFS.H's codes */
 
 EXTERN BYTE fs_sep;			/* 0x36386 */
 
@@ -38,8 +39,6 @@ typedef struct {
 	LONG d_length;
 } DTA;
 
-#define FA_LABEL	0x08
-#define FA_SUBDIR	0x10
 
 BYTE fs_found = FALSE;
 
@@ -109,7 +108,7 @@ VOID fs_add_dot()
 {
 	BYTE *p;
 
-	if (fs_dta.d_attrib & (FA_LABEL | FA_SUBDIR)) {
+	if (fs_dta.d_attrib & (F_VOLUME | F_SUBDIR)) {
 		return;
 	}
 	p = strchr(fs_fname, '.');

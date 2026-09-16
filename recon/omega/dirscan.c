@@ -19,7 +19,7 @@
  * call site fixes the three arguments as block, filter, callback.
  *
  * The walk itself is the fs_ family from fsvalid.c: the path with "*.*"
- * appended is handed to fs_validate_filename with FA_SUBDIR so directories
+ * appended is handed to fs_validate_filename with F_SUBDIR so directories
  * come back alongside files, fs_next_filename yields each name and
  * fs_attribute classifies it.  "." and ".." are dropped; a file is passed on
  * only when its extension matches the filter, and every file is passed on
@@ -38,8 +38,8 @@
  */
 #include "portab.h"
 #include "string.h"
+#include "tosdefs.h"
 
-#define FA_SUBDIR	0x10
 
 EXTERN VOID fs_replace_filename();			/* 0x2e5c4 */
 EXTERN WORD fs_validate_filename();			/* 0x2e6c2 */
@@ -68,9 +68,9 @@ WORD (*fn)();					/* VOID (*)() is not accepted here */
 
 	strcpy(path, dk->dk_path);
 	fs_replace_filename(path, "*.*");
-	fs_validate_filename(path, FA_SUBDIR);
+	fs_validate_filename(path, F_SUBDIR);
 	while (name = fs_next_filename()) {
-		isdir = fs_attribute() & FA_SUBDIR;
+		isdir = fs_attribute() & F_SUBDIR;
 		if (isdir) {
 			if (*name == '.' && (!name[1] || (name[1] == '.' && !name[2]))) {
 				continue;

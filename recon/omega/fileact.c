@@ -27,6 +27,7 @@
 #include "portab.h"
 #include "osbind.h"
 #include "string.h"
+#include "tosdefs.h"
 
 EXTERN VOID scrcopy();			/* 0x29e16 */
 EXTERN VOID getfilename();		/* 0x2efa6 */
@@ -59,7 +60,7 @@ BYTE retry;
 		if (mode == 4)
 			fh = Fcreate(name, 512);
 		else
-			fh = Fopen(name, mode == 2 ? 2 : 0);
+			fh = Fopen(name, mode == 2 ? RMODE_RW : RMODE_RD);
 		if (fh < 0) {
 			if (!retry)
 				return (FALSE);

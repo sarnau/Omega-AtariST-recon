@@ -18,7 +18,7 @@
  * The question is asked of "path\*.*", not of the path: a drive letter is
  * checked against drive_is_available() first, because Fsfirst on an absent
  * floppy would put up TOS's own alert, and then the wildcard is handed to
- * fs_validate_filename() with FA_SUBDIR.  An empty directory answers -33, so
+ * fs_validate_filename() with F_SUBDIR.  An empty directory answers -33 (EFILNF), so
  * that reads as success along with a hit; anything else is a real failure.
  *
  * Flags: dirpath.c's set -- teamsel.c's less -W, plus -@peaptr for the
@@ -27,9 +27,8 @@
 #include "portab.h"
 #include "ctype.h"
 #include "string.h"
+#include "tosdefs.h"
 
-#define E_FILENOTFOUND	(-33)
-#define FA_SUBDIR	0x10
 
 EXTERN VOID fs_replace_filename();			/* 0x2e5c4 */
 EXTERN WORD drive_is_available();			/* 0x2e660 */
@@ -54,6 +53,6 @@ DSK *dk;
 	fs_replace_filename(path, "*.*");
 	if (path[1] == ':' && !drive_is_available(toupper(path[0]) - 'A'))
 		return (0);
-	rc = fs_validate_filename(path, FA_SUBDIR);
-	return (rc >= 0 || rc == E_FILENOTFOUND);
+	rc = fs_validate_filename(path, F_SUBDIR);
+	return (rc >= 0 || rc == (WORD) EFILNF);
 }

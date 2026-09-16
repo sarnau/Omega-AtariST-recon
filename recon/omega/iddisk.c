@@ -36,6 +36,7 @@
 #include "portab.h"
 #include "osbind.h"
 #include "string.h"
+#include "tosdefs.h"
 
 typedef struct {
 	BYTE	ur_clr;			/* the clearance level, 1..10 */
@@ -82,7 +83,7 @@ WORD mode;
 				setdirs(0);
 			}
 			if (ok = selopen("UID", simname)) {
-				if ((fd = Fopen(simname, 0)) >= 0)
+				if ((fd = Fopen(simname, RMODE_RD)) >= 0)
 					ok = (BYTE) -1;
 				else
 					ok = 0;
@@ -97,7 +98,7 @@ WORD mode;
 				}
 				seldrv(drv);
 				fldpath("USER.UID", simname);
-				if ((fd = Fopen(simname, 0)) >= 0)
+				if ((fd = Fopen(simname, RMODE_RD)) >= 0)
 					ok = (BYTE) -1;
 			}
 			if (!ok)
