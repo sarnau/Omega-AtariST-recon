@@ -11,6 +11,19 @@
 #define PS_GRIDLAST	10
 #define PS_TEAM		11	/* Team 1; PS_TEAM + 1 is Team 2 */
 
+/*
+ * The compass buttons' tiles, gridflg[].  The four straight ones are set
+ * 0's scroll bar arrows (IMG_UP, ...); the diagonals and the centre are
+ * POSIT.TLB's, which the screens load as set POSIT_SET, and posgrid() adds
+ * the set to them.
+ */
+#define POSIT_SET	2
+#define PT_NE		2	/* north-east */
+#define PT_NW		4
+#define PT_SE		6
+#define PT_SW		8
+#define PT_CENTRE	10	/* the centre: keypad 5 */
+
 EXTERN WORD posset();			/* 0x17b0c */
 EXTERN WORD poskey();			/* 0x17e72 */
 EXTERN VOID posgrid();			/* 0x17ebe */

@@ -97,7 +97,10 @@
 WORD gridval[] = {
 	K_UP, K_KP9, K_RIGHT, K_KP3, K_DOWN, K_KP1, K_LEFT, K_KP7, K_KP5
 };
-WORD gridflg[] = {26, 2, 30, 6, 28, 8, 32, 4, 10};
+WORD gridflg[] = {
+	IMG_UP, PT_NE, IMG_RIGHT, PT_SE, IMG_DOWN, PT_SW, IMG_LEFT, PT_NW,
+	PT_CENTRE
+};
 WORD gridx[] = {117, 126, 126, 126, 117, 108, 108, 108, 117};
 WORD gridy[] = {36, 36, 42, 49, 49, 49, 42, 36, 42};
 BYTE posdx[] = {0, 1, 1, 1, 0, -1, -1, -1};
@@ -120,7 +123,7 @@ WORD n;
 	Tsetmap(tmapb);
 	TLoad(1, "TERRAIN", 3);
 	Tsetmap(tmapa);
-	TLoad(1, "POSIT", 2);
+	TLoad(1, "POSIT", POSIT_SET);
 	optword = 0;
 	optset(32, (BYTE) -1);
 	fldpath(simcpu.fldname, fname);
@@ -198,7 +201,8 @@ LONG	proc;
 	for (i = 1; i <= (all ? 9 : 8); i++)
 		dlgadd(DI_BUTTON, AT(gridy[i - 1]), AT(gridx[i - 1]), 0L,
 		       DA_IMG, gridflg[i - 1]
-		       + ((i / 2 == (i + 1) / 2 || i == 9) ? IMG(2, 0) : 0),
+		       + ((i / 2 == (i + 1) / 2 || i == 9)
+			  ? IMG(POSIT_SET, 0) : 0),
 		       DA_COLOR, INK_LABEL, DA_KEY, gridval[i - 1],
 		       DA_CALL, proc, DS_ON, DA_END);
 }

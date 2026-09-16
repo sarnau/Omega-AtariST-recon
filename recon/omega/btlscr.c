@@ -133,7 +133,7 @@ WORD n;
 	Tsetmap(tmapb);
 	TLoad(1, "TERRAIN", 3);
 	Tsetmap(tmapa);
-	TLoad(1, "POSIT", 2);
+	TLoad(1, "POSIT", POSIT_SET);
 	TLoad(1, "TANKS", 4);
 	setshow(0);
 	Tdraw(AT(0), AT(0), 0, 41);
