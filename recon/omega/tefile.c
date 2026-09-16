@@ -210,8 +210,8 @@ VOID tefills()
 
 	teuop = 4;
 	teuprep();
-	for (y = top = vwtop(); y < top + 9; y++)
-		for (x = left = vwleft(); x < left + 9; x++)
+	for (y = top = vwtop(); y < top + MAPVIEW; y++)
+		for (x = left = vwleft(); x < left + MAPVIEW; x++)
 			if (y >= 1 && y < 63 && x >= 1 && x < 63)
 				fldmap[y][x] = tetile;
 	drwfld(teshblk, (BYTE) -1);

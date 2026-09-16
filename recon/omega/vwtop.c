@@ -8,5 +8,5 @@
 
 WORD vwtop()
 {
-	return (max(currow - 4, -3));
+	return (max(currow - MAPVIEW / 2, -3));
 }

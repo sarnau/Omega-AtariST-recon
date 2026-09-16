@@ -15,9 +15,9 @@
  * x from 8008 in steps of 8 -- is exactly what fldxy() computes for
  * (vwtop() + j, vwleft() + i), since fldxy adds one to the row before
  * scaling.  The loop bounds are inview()'s (0x203b4) two halves written out:
- * vwtop() <= row < vwtop() + 9 and vwleft() <= col < vwleft() + 9, with
- * vwtop()/vwleft() (0x204b0, 0x20490) both max(n - 4, -3) of the followed
- * tank's square.  The window overhangs the map at the edges, so every
+ * vwtop() <= row < vwtop() + MAPVIEW and likewise for col, with
+ * vwtop()/vwleft() (0x204b0, 0x20490) both max(n - MAPVIEW / 2, -3) of the
+ * followed tank's square.  The window overhangs the map at the edges, so every
  * square is put through the bounds test at 0x2037a -- row and col both
  * 0..63 -- before fldmap[][] is touched.  Bit 7 of the cell is the "a tank
  * stands here" flag, so the glyph is the low seven bits, drawn in colour 3
@@ -90,8 +90,10 @@ BYTE	show;
 	mode = optchk(8);
 	drwbeg();
 	fillrec(AT(13), AT(8), AT(85), AT(80), 0);
-	for (row = trow = vwtop(), y = AT(21); row < trow + 9; row++, y += 8)
-		for (col = lcol = vwleft(), x = AT(8); col < lcol + 9; col++, x += 8)
+	for (row = trow = vwtop(), y = AT(21); row < trow + MAPVIEW;
+	     row++, y += 8)
+		for (col = lcol = vwleft(), x = AT(8); col < lcol + MAPVIEW;
+		     col++, x += 8)
 			if (onmap(row, col)) {
 				c = fldmap[row][col];
 				Tdraw(y, x, 3, c & 0x7f);

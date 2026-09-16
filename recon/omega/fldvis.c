@@ -4,8 +4,8 @@
  * optchk() (0x202ac) ands its mask against the option word at 0x39278 and
  * says whether every bit of the mask is set; bit 1 is the one that restricts
  * the player to the scanner window.  inview() (0x203b4) is the four-sided
- * range test row >= vwtop() && row < vwtop() + 9 && col >= vwleft() &&
- * col < vwleft() + 9.
+ * range test row >= vwtop() && row < vwtop() + MAPVIEW && col >= vwleft()
+ * && col < vwleft() + MAPVIEW.
  *
  * The connective is && and the left operand is negated: the object tests
  * optchk's result, sets the byte with seq and branches past the inview call

@@ -41,6 +41,6 @@ WORD x;
 WORD *prow;
 WORD *pcol;
 {
-	*prow = currow - 4 + (y - AT(13)) / 8;
-	*pcol = curcol - 4 + (x - AT(8)) / 8;
+	*prow = currow - MAPVIEW / 2 + (y - AT(13)) / 8;
+	*pcol = curcol - MAPVIEW / 2 + (x - AT(8)) / 8;
 }

@@ -8,5 +8,5 @@
 
 WORD vwleft()
 {
-	return (max(curcol - 4, -3));
+	return (max(curcol - MAPVIEW / 2, -3));
 }

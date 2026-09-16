@@ -8,11 +8,11 @@
  * 0x20750 (fldvis), 0x20c8c, 0x20c9e, 0x218b8, 0x22250.
  *
  * The body is the four-sided range test committed fldvis.c describes,
- * row >= vwtop() && row < vwtop() + 9 && col >= vwleft() &&
- * col < vwleft() + 9, and the object confirms the connective: every one of
- * the four operands ends in the same sge/slt, tst.b d0, beq-to-the-end
- * chain and the value falls out of and.w #1,d0, exactly the shape onmap()
- * (0x2037a) has for its own four-way &&.
+ * row >= vwtop() && row < vwtop() + MAPVIEW && col >= vwleft() &&
+ * col < vwleft() + MAPVIEW (9), and the object confirms the connective:
+ * every one of the four operands ends in the same sge/slt, tst.b d0,
+ * beq-to-the-end chain and the value falls out of and.w #1,d0, exactly the
+ * shape onmap() (0x2037a) has for its own four-way &&.
  *
  * vwtop() (0x204b0) and vwleft() (0x20490) are called ONCE each, not once
  * per operand: link a6,#-4 gives two words, vwtop's result is kept at -2 and
@@ -25,6 +25,7 @@
  * function has no `!', and the stock flag set reproduces all 102 bytes.
  */
 #include "portab.h"
+#include "commons.h"
 #include "inview.h"
 #include "vwleft.h"
 #include "vwtop.h"
@@ -38,5 +39,6 @@ WORD col;
 
 	trow = vwtop();
 	lcol = vwleft();
-	return (row >= trow && row < trow + 9 && col >= lcol && col < lcol + 9);
+	return (row >= trow && row < trow + MAPVIEW && col >= lcol
+	    && col < lcol + MAPVIEW);
 }

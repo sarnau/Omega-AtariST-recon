@@ -32,6 +32,12 @@ struct cybdsgn {
  */
 #define NTANK		15
 
+/*
+ * The map view shows MAPVIEW squares each way, centred on currow, curcol:
+ * vwtop() and vwleft() are the centre less MAPVIEW / 2.
+ */
+#define MAPVIEW		9
+
 struct simcpu {
 	BYTE	numtank;		/* +0   entries in tkteams */
 	BYTE	sc_pad1;
