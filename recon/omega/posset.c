@@ -141,10 +141,10 @@ WORD n;
 			dlgadd(DI_KEY, poskey, DA_END);
 			posgrid(0, posclik);
 			dlgadd(DI_BUTTON, 8068, 8092, "Team 1",
-			       DA_COLOR, INK_LABEL, DA_H, INK_LABELOFF,
+			       DA_COLOR, INK_LABEL, DA_H, INK_CHOSEN,
 			       DA_KEY, '1', DA_CALL, setteam,
 			       DI_BUTTON, 8081, 8092, "Team 2",
-			       DA_COLOR, INK_LABEL, DA_H, INK_LABELOFF,
+			       DA_COLOR, INK_LABEL, DA_H, INK_CHOSEN,
 			       DA_KEY, '2', DA_CALL, setteam, DA_END);
 			if (first) {
 				posteam = 0;

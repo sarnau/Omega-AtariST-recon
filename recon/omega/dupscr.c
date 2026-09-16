@@ -80,19 +80,19 @@ WORD n;
 		       DI_BUTTON, 9989, 12012, "Clear", DS_ALT,
 		       DA_COLOR, INK_LABEL, DA_CALL, dupclr,
 		       DI_BUTTON, 8021, 12012, "Tank Designs", DA_KEY, 'd',
-		       DS_ALT, DA_COLOR, INK_LABEL, DA_H, INK_LABELOFF,
+		       DS_ALT, DA_COLOR, INK_LABEL, DA_H, INK_CHOSEN,
 		       DS_DISABLED, DA_CALL, catbtn, DA_END);
 		dlgadd(DI_BUTTON, 8029, 12012, "Battlefields", DA_KEY, 'b',
-		       DS_ALT, DA_COLOR, INK_LABEL, DA_H, INK_LABELOFF,
+		       DS_ALT, DA_COLOR, INK_LABEL, DA_H, INK_CHOSEN,
 		       DA_CALL, catbtn,
 		       DI_BUTTON, 8037, 12012, "Capsules", DA_KEY, 'c', DS_ALT,
-		       DA_COLOR, INK_LABEL, DA_H, INK_LABELOFF,
+		       DA_COLOR, INK_LABEL, DA_H, INK_CHOSEN,
 		       DA_CALL, catbtn,
 		       DI_BUTTON, 8045, 12012, "Sim. Designs", DA_KEY, 's',
-		       DS_ALT, DA_COLOR, INK_LABEL, DA_H, INK_LABELOFF,
+		       DS_ALT, DA_COLOR, INK_LABEL, DA_H, INK_CHOSEN,
 		       DA_CALL, catbtn,
 		       DI_BUTTON, 8053, 12012, "Tanks", DA_KEY, 't', DS_ALT,
-		       DA_COLOR, INK_LABEL, DA_H, INK_LABELOFF,
+		       DA_COLOR, INK_LABEL, DA_H, INK_CHOSEN,
 		       DA_CALL, catbtn, DA_END);
 		dupmark = 0;
 		dupmode(0);

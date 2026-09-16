@@ -108,14 +108,18 @@
 #define IMG_LIT		3		/* highlighted */
 
 /*
- * di_color, a label's colour: foreground and background, as txtcolr()
- * takes them.  A button keeps its disabled colour in di_h.
+ * di_color, a label's colour: the glyph's colour in the low nibble and the
+ * background's in the high one (plnmask), as txtcolr() takes them.  A
+ * button keeps the colour for its disabled state in di_h; the screens
+ * disable the button of the current choice -- the page, the category, the
+ * team -- so that one is drawn pressed and in INK_CHOSEN.  The colours are
+ * ALWAYS.TLB's palette: 1 white, 2 dark red, 9 grey, 13 the buttons' teal.
  */
 #define INK(fg, bg)	((bg) << 4 | (fg))
 #define INK_BG		0xf0		/* the background half */
-#define INK_LABEL	INK(1, 13)	/* the buttons' label, 209 */
-#define INK_LABELOFF	INK(2, 13)	/* the same, disabled (DA_H) */
-#define INK_DIMMED	INK(9, 1)	/* a disabled label with no colour */
+#define INK_LABEL	INK(1, 13)	/* white on the button: 209 */
+#define INK_CHOSEN	INK(2, 13)	/* red on it: the choice, 210 */
+#define INK_DIMMED	INK(9, 1)	/* grey on white: disabled */
 
 /*
  * The key codes of DA_KEY and DA_KEY2, as keymatch() reads them; any other
@@ -136,7 +140,8 @@ struct dlgitem {
 	WORD	di_y;			/* +16 */
 	WORD	di_x;			/* +18 */
 	WORD	di_20;			/* +20 */
-	WORD	di_h;			/* +22 rows * 4; a pop-up's least width */
+	WORD	di_h;			/* +22 rows * 4; a pop-up's least width;
+					   a button's disabled colour */
 	WORD	di_w;			/* +24 a pop-up's selected entry */
 	WORD	di_img;			/* +26 */
 	BYTE	di_flag;		/* +28 bit 0 or 1 disables the item */
