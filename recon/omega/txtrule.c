@@ -41,8 +41,8 @@ EXTERN WORD min();			/* 0x30840 */
 EXTERN VOID memset();			/* 0x308d4 -- memset(p, n, c) */
 EXTERN VOID txtmore();			/* 0x03b60 */
 
-EXTERN BYTE txtfast;			/* 0x30ef4 */
-EXTERN LONG txttime;			/* 0x30ef6 */
+EXTERN BYTE txtfast;			/* 0x30ef4 -- txtpane.c */
+EXTERN LONG txttime;			/* 0x30ef6 -- txtpane.c */
 EXTERN WORD pntop;			/* 0x364cc */
 EXTERN WORD pncols;			/* 0x364ce */
 EXTERN WORD pnrows;			/* 0x364d0 */

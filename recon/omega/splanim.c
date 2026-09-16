@@ -1,21 +1,26 @@
 /*
  * SPLANIM.C - one frame of the animated splash screen, at 0x284a6.
+ *
+ * DATA: none of its own.  The five wave tables and the four phase counters
+ * lie at 0x34a20..0x34a50, in front of sndload.c's strings, so they are
+ * defined at the head of sndload.c, the first module of the title-sequence
+ * run; this module keeps EXTERNs.
  */
 
 #include "portab.h"
 
 EXTERN VOID Tdraw();			/* 0x17208 */
 
-BYTE wavea[10] = { 0x15, 0x15, 0x15, 0x15, 0x14, 0x13, 0x14, 0x15, 0x15, 0x15 };
-BYTE waveb[10] = { 0x20, 0x1f, 0x1e, 0x1d, 0x1c, 0x21, 0x1c, 0x1d, 0x1e, 0x1f };
-BYTE wavec[4]  = { 0x37, 0x38, 0x39, 0x38 };
-BYTE waved[8]  = { 0x3e, 0x3a, 0x3b, 0x3c, 0x3d, 0x3c, 0x3b, 0x3a };
-BYTE wavee[8]  = { 0x44, 0x45, 0x46, 0x47, 0x46, 0x45, 0x44, 0x4f };
+EXTERN BYTE wavea[];			/* 0x34a20 -- sndload.c */
+EXTERN BYTE waveb[];			/* 0x34a2a */
+EXTERN BYTE wavec[];			/* 0x34a34 */
+EXTERN BYTE waved[];			/* 0x34a38 */
+EXTERN BYTE wavee[];			/* 0x34a40 */
 
-WORD phasea = 0;
-WORD phaseb = 0;
-WORD phasec = 0;
-WORD phased = 0;
+EXTERN WORD phasea;			/* 0x34a48 */
+EXTERN WORD phaseb;			/* 0x34a4a */
+EXTERN WORD phasec;			/* 0x34a4c */
+EXTERN WORD phased;			/* 0x34a4e */
 
 VOID
 splanim(step)

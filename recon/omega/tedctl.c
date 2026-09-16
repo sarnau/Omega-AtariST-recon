@@ -28,8 +28,7 @@
  * is also a longword (terscr's dlgadd) and has jsr callers in tnkstep.c
  * and 0x180d2/0x18100; teclik is a longword only.
  *
- * The tables 0x30c7c..0x30ce1 belong to the editor's file (terscr.c) and
- * are declared here: tectmax {61,61,23,39}, tectstp {9,9,4,1}, tectold
+ * The tables 0x30c7c..0x30ce1 are defined in terscr.c and declared here: tectmax {61,61,23,39}, tectstp {9,9,4,1}, tectold
  * {omapx, omapy, otefsel, otebsel}, tectvar {mapx, mapy, tefsel, tebsel},
  * tesvnam {"Battlefield", "Blocks"}.  fldmap is declared [64][64] because
  * tefldwr compares Fwrite's count with sizeof(fldmap): c068 -S makes it
@@ -77,8 +76,8 @@ EXTERN VOID temark();			/* 0x030d6 -- tepalet.c: toggle the mark under a point *
 EXTERN VOID teuprep();			/* 0x035a0 -- terundo.c */
 
 EXTERN BYTE tefirst;			/* 0x30c7c -- terscr.c */
-EXTERN BYTE teptile;			/* 0x30c7e -- temode.c */
-EXTERN BYTE tectlup;			/* 0x30c80 -- COINED */
+EXTERN BYTE teptile;			/* 0x30c7e -- terscr.c */
+EXTERN BYTE tectlup;			/* 0x30c80 -- COINED, terscr.c */
 EXTERN WORD tectmax[];			/* 0x30c82 */
 EXTERN WORD tectstp[];			/* 0x30c8a */
 EXTERN WORD *tectold[];			/* 0x30c92 */

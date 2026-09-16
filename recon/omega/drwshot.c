@@ -37,6 +37,9 @@
  * unambiguous, so the extra argument is in the original source, not in my
  * reading of it -- harmless in K&R C and presumably a leftover.
  *
+ * shotpic is defined in sndfx.c: it sits in the battlefield file's table
+ * run at 0x337ea..0x338cc, ahead of sndfx's literal (see sndfx.c).
+ *
  * Names coined here: drwshot for the function and shotpic for the table.
  * Neither appears in any committed module.  Flags: the baseline, unchanged.
  */
@@ -44,7 +47,7 @@
 
 EXTERN VOID Tdraw();			/* 0x17208 */
 
-WORD	shotpic[3] = { 0, 1, 3 };	/* 0x33856 */
+EXTERN WORD shotpic[];			/* 0x33856 -- defined in sndfx.c */
 
 VOID drwshot(y, x, kind, step)
 WORD	y;

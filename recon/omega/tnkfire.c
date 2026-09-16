@@ -57,10 +57,12 @@
  * bytes further on than a file holding only this function would put it.
  * Those hundred bytes are the char *[4] table at 0x3387c, noenter at
  * 0x3388c, fldstep's four tables at 0x338a0, and "no sound effect %d" at
- * 0x338ce.  Alcyon emits a file's initialised statics first and its string
+ * 0x338cc.  Alcyon emits a file's initialised statics first and its string
  * literals after them, so the real source file holds sndfx (0x20080, whose
  * literal comes first), this function, and fldstep (0x21a3c), among others:
  * the battlefield engine is one large file, not one file per function.
+ * The two delta tables are therefore defined in sndfx.c with the rest of
+ * that file's tables, and declared EXTERN here.
  *
  * Flags: the baseline, plus -M, -W, -@right and three that are new.  -M is
  * the tst.w d0 after the store in `if ((dir = flddir(...)) >= 0)': an
@@ -96,8 +98,8 @@ EXTERN VOID Tdraw();			/* 0x17208 */
 EXTERN VOID fldrdw();			/* 0x207d2 */
 EXTERN VOID scrfull();			/* 0x2c38e */
 
-static WORD shtdcol[8] = { 0, 4, 4, 4, 0, -4, -4, -4 };
-static WORD shtdrow[8] = { -4, -4, 0, 4, 4, 4, 0, -4 };
+EXTERN WORD shtdcol[];			/* 0x3385c -- defined in sndfx.c */
+EXTERN WORD shtdrow[];			/* 0x3386c -- defined in sndfx.c */
 
 VOID tnkfire(tank, row, col, kind)
 WORD	tank;

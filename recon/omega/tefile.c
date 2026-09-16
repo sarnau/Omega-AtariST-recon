@@ -97,7 +97,7 @@ EXTERN BOOLEAN fileact();		/* 0x2caec */
 EXTERN VOID strcpy();			/* 0x2fd3e */
 EXTERN VOID memset();			/* 0x308d4 */
 
-EXTERN BYTE teprchr[];			/* 0x30c1c -- COINED, print character per terrain code */
+EXTERN BYTE teprchr[];			/* 0x30c1c -- COINED, terscr.c: print character per terrain code */
 EXTERN BYTE tetile;			/* 0x3649a -- temode.c */
 EXTERN WORD tebsel;			/* 0x364a0 -- terscr.c */
 EXTERN BYTE tebdirt;			/* 0x364a4 -- temode.c */

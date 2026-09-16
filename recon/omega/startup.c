@@ -26,6 +26,13 @@
 EXTERN VOID strlower();			/* 0x2f4ba */
 EXTERN WORD main();			/* 0x2c536 */
 
+/*
+ * alloc()'s bump pointer in gemdos.c, 0x36380.  Its four bytes sit between
+ * path.c's "." and this file's "C", so it is defined here, in front of the
+ * string pool; gemdos.c, linked after this file, cannot own it.
+ */
+BYTE *_allocTop = 0L;
+
 VOID _STARTUP(cmdline, len)
 BYTE *cmdline;
 WORD len;

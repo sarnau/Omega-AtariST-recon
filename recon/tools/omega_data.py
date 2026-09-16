@@ -79,6 +79,18 @@ def strong(build, rows, out, tl):
             if fl & 0x2000 and fl & 0x0200:
                 amap.setdefault(st[i:i + 8].split(b"\0")[0].decode("latin1"),
                                 int(base, 16) + v)
+    # data a table points at: each placed module's own data globals, whose
+    # symbol value is an offset into its data
+    for n, at, size, _ in out:
+        if n == "GAP" or at is None:
+            continue
+        d = (build / f"{n}.o").read_bytes()
+        _, otl, odl, _, osl = struct.unpack(">HIIII", d[:18])
+        st = d[28 + otl + odl:28 + otl + odl + osl]
+        for i in range(0, len(st), 14):
+            fl, v = struct.unpack(">HI", st[i + 8:i + 14])
+            if fl & 0x2000 and fl & 0x0400:
+                amap.setdefault(st[i:i + 8].split(b"\0")[0].decode("latin1"), tl + at + v)
     img, _, _, _ = image()
     bad = nbss = 0
     for n, at, size, _ in out:

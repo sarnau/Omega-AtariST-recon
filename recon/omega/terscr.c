@@ -9,8 +9,11 @@
  * exit tesavck.  Returns nxtscr.
  *
  * Probably the first function of the terrain editor's file, which runs on
- * to txtpane.c's undocpy 0x3704 and owns the tables at 0x30c1c..0x30ce1;
- * this source does not carry them.
+ * to txtpane.c's undocpy 0x3704.  It defines the editor's table block
+ * 0x30c1c..0x30ce1 after terscr(), so that tesvnam's "Battlefield" and
+ * "Blocks" pool after this function's three literals (0x30cf8, 0x30d04).
+ * teinfnm's five labels lie after tefile.c's literals (0x30d82), outside
+ * this module's pool, so they are teblock.c's named arrays.
  *
  * NAMES.  COINED: terscr; PROVISIONAL for the file's other functions (their
  * definer decides): teinit 0x105c, teclik 0x12ac, temnuf 0x1534, temnub
@@ -18,7 +21,11 @@
  * tecell 0x2862, tepalet 0x2c32, tereset 0x34d4; data tefirst 0x30c7c,
  * temode 0x3649e (0 map, 1 blocks), tefsel 0x364a2 / tebsel 0x364a0 with
  * their write-only shadows otefsel 0x36498 / otebsel 0x364b8 (mapset.c),
- * teshblk 0x364a6 (drwfld.c's display-blocks flag).
+ * teshblk 0x364a6 (drwfld.c's display-blocks flag).  The table names are
+ * the COINED ones of their users: teprchr 0x30c1c (tefile.c), teptile
+ * 0x30c7e (temode.c), tectlup, tectmax, tectstp, tectold, tectvar, tesvnam
+ * 0x30c80..0x30cb2 (tedctl.c), teinfnm, teinfvl 0x30cba, 0x30cce
+ * (teblock.c); telmx .. telblk 0x30d82.. are teblock.c's.
  *
  * FLAGS: c068 -s; c168 base plus -W -Q; as68 -j -k -q -r -m -g (-q needed).
  */
@@ -55,17 +62,23 @@ EXTERN VOID pnltitl();			/* 0x2389e */
 EXTERN VOID tmlist();			/* 0x27e00 */
 EXTERN VOID setshow();			/* 0x29eca */
 
-EXTERN BYTE tefirst;			/* 0x30c7c -- COINED */
 EXTERN BYTE tmapa[];			/* 0x357f2 */
 EXTERN BYTE tmapb[];			/* 0x35802 */
 EXTERN BYTE simname[];			/* 0x38eb2 */
 EXTERN WORD omapx;			/* 0x38f16 */
 EXTERN WORD mapx;			/* 0x38f1a */
+EXTERN BYTE currow;			/* 0x390e2 */
+EXTERN BYTE curcol;			/* 0x39142 */
 EXTERN WORD prtkind;			/* 0x38f8e */
 EXTERN LONG mempool;			/* 0x390b2 */
 EXTERN WORD nxtscr;			/* 0x390bc */
 EXTERN WORD mapy;			/* 0x390d4 */
 EXTERN WORD omapy;			/* 0x39efc */
+EXTERN BYTE telmx[];			/* 0x30d82 -- teblock.c */
+EXTERN BYTE telmy[];			/* 0x30d88 -- teblock.c */
+EXTERN BYTE telmap[];			/* 0x30d8e -- teblock.c */
+EXTERN BYTE teltile[];			/* 0x30d94 -- teblock.c */
+EXTERN BYTE telblk[];			/* 0x30d9a -- teblock.c */
 
 /*
  * This file's own bss (c068 -G), in the image's order: 0x36492..0x36748.
@@ -115,6 +128,22 @@ BYTE *grpaddr[31];			/* 0x366aa */
 WORD wrslot;			/* 0x36726 */
 BYTE grpslot[30];			/* 0x36728 */
 WORD grpnum;			/* 0x36746 */
+
+/*
+ * The editor's table block, 0x30c1c..0x30ce1: its first two entries here,
+ * the rest after terscr(), behind this function's literals.
+ */
+BYTE teprchr[96] = {			/* 0x30c1c -- print character per terrain code */
+	' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ',
+	' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ',
+	' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ',
+	' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', '=', '=', '=', '=',
+	'=', '=', '=', '=', '=', '.', '+', ' ', ' ', ' ', ' ', ' ',
+	' ', '#', '#', '#', '#', '#', '#', '#', '#', '.', '=', '=',
+	'#', '#', '#', '#', '+', ':', '.', 'X', 'X', 'X', '*', 'X',
+	'X', '#', '#', '#', '^', ':', ' ', ' ', '#', '+', ' ', ' '
+};
+BYTE tefirst = -1;			/* 0x30c7c */
 
 WORD terscr(n)
 WORD n;
@@ -190,3 +219,13 @@ WORD n;
 	optset(4, 0);
 	return (nxtscr);
 }
+
+BYTE teptile = 0;			/* 0x30c7e -- the tile the pen last laid */
+BYTE tectlup = 0;			/* 0x30c80 -- route ctlbump's value through DLItem */
+WORD tectmax[] = { 61, 61, 23, 39 };	/* 0x30c82 */
+WORD tectstp[] = { 9, 9, 4, 1 };	/* 0x30c8a */
+WORD *tectold[] = { &omapx, &omapy, &otefsel, &otebsel };	/* 0x30c92 */
+WORD *tectvar[] = { &mapx, &mapy, &tefsel, &tebsel };	/* 0x30ca2 */
+BYTE *tesvnam[] = { "Battlefield", "Blocks" };	/* 0x30cb2 */
+BYTE *teinfnm[] = { telmx, telmy, telmap, teltile, telblk };	/* 0x30cba */
+BYTE *teinfvl[] = { &curcol, &currow, &temapch, &tetile, &teblk1 };	/* 0x30cce */

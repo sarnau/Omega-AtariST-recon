@@ -70,6 +70,36 @@
  * reduced (98) -- the displacement is inside the byte range, so the widening
  * is not a measurement the current as68 can reproduce.
  *
+ * THE BATTLEFIELD FILE'S TABLES.  The image's data runs straight from
+ * prnsim's last literal (0x337ea) through eleven initialised tables to this
+ * module's "no sound effect %d" at 0x338cc, and only then come the literals
+ * of tnkfire (0x338e0), drwdisp (0x338fe), drwtank and mapdraw.  Alcyon
+ * emits a file's initialised data first and its string pool last, so the
+ * tables are the head of one large battlefield source file whose first
+ * literal is this function's (tnkfire.c makes the same argument).  Split
+ * one function per module, the tables have to come out of an object linked
+ * no later than this one, so they are defined here, in the image's order,
+ * and their users -- fldok, mapcell, mapdraw, drwshot, tnkfire, drwdisp and
+ * fldstep, all later in this file's text -- declare them EXTERN.  rdstat.c
+ * and sndfree.c lie between prnsim and here as well and would give the same
+ * bytes; nothing in the image separates the three, and this is the module
+ * the pool boundary names.  tnkfire's and fldstep's tables were static in
+ * their own modules and are global now for that reason; their names are
+ * kept.  simtxt points at four strings that sit in drwdisp's part of the
+ * pool, after tnkfire's literal, so they cannot be literals here: drwdisp.c
+ * defines them as named arrays and simtxt names those.
+ *
+ *   nostart 0x337ea  12  fldok.c      terrcol 0x337f6  96  mapcell/mapdraw
+ *   shotpic 0x33856   6  drwshot.c    shtdcol 0x3385c  16  tnkfire.c
+ *   shtdrow 0x3386c  16  tnkfire.c    simtxt  0x3387c  16  drwdisp.c
+ *   noenter 0x3388c  20  fldok.c      stplo   0x338a0   6  fldstep.c
+ *   stphi   0x338a6   6  fldstep.c    stpdcol 0x338ac  16  fldstep.c
+ *   stpdrow 0x338bc  16  fldstep.c
+ *
+ * terrcol is 96 bytes: shotpic follows it directly.  noenter is a char
+ * list because the twenty bytes carry no NUL and a string initialiser of
+ * exactly that length draws c068's truncation warning.
+ *
  * Flags: the battlefield-engine baseline plus c168 -Q and c068 -j -Z.
  */
 #include "portab.h"
@@ -79,6 +109,45 @@ EXTERN VOID play_sound_effect();	/* 0x2f15e -- sndplay.c */
 EXTERN VOID Error();			/* 0x15be4 */
 
 EXTERN WORD simmode;			/* 0x3927a */
+
+EXTERN BYTE simsim[];			/* 0x338fe -- drwdisp.c */
+EXTERN BYTE simin[];			/* 0x3390a -- drwdisp.c */
+EXTERN BYTE simprog[];			/* 0x3390e -- drwdisp.c */
+EXTERN BYTE simeval[];			/* 0x33918 -- drwdisp.c */
+
+/*
+ * The battlefield engine's tables, 0x337ea..0x338cc, in the image's order.
+ * See THE BATTLEFIELD FILE'S TABLES above.
+ */
+BYTE nostart[12] = ",-./01234FG";	/* 0x337ea -- fldok.c */
+
+BYTE terrcol[96] = {			/* 0x337f6 -- mapcell.c, mapdraw.c */
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 6, 6, 6,
+	6, 6, 6, 6, 6, 12, 5, 0, 0, 0, 0, 0, 0, 1, 1, 1,
+	1, 1, 1, 1, 1, 12, 6, 6, 1, 1, 1, 1, 5, 12, 12, 2,
+	5, 2, 0, 0, 0, 1, 1, 1, 1, 12, 0, 0, 1, 5, 1, 0
+};
+
+WORD shotpic[3] = { 0, 1, 3 };		/* 0x33856 -- drwshot.c */
+
+WORD shtdcol[8] = { 0, 4, 4, 4, 0, -4, -4, -4 };	/* 0x3385c -- tnkfire.c */
+WORD shtdrow[8] = { -4, -4, 0, 4, 4, 4, 0, -4 };	/* 0x3386c -- tnkfire.c */
+
+BYTE *simtxt[4] = {			/* 0x3387c -- drwdisp.c */
+	simsim, simin, simprog, simeval
+};
+
+BYTE noenter[20] = {			/* 0x3388c -- fldok.c */
+	'=', '>', '?', '@', 'A', 'B', 'C', 'D', 'H', 'I',
+	'J', 'K', 'R', 'S', 'U', 'V', 'W', 'X', '\\', '^'
+};
+
+WORD stplo[3] = { -127, 0, 1 };		/* 0x338a0 -- fldstep.c */
+WORD stphi[3] = { 128, 63, 63 };	/* 0x338a6 -- fldstep.c */
+WORD stpdcol[8] = { 0, 1, 1, 1, 0, -1, -1, -1 };	/* 0x338ac -- fldstep.c */
+WORD stpdrow[8] = { -1, -1, 0, 1, 1, 1, 0, -1 };	/* 0x338bc -- fldstep.c */
 
 BYTE sndfx(n)
 WORD n;

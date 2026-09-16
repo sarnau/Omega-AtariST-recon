@@ -25,13 +25,17 @@
  * tank with lim 2 and, on success, clears the "a tank stands here" bit out
  * of the square it left.  The argument order is the module's own -- row
  * first, then column, the same way tnkat(), inview() and fldxy() take it.
+ *
+ * The four tables are defined in sndfx.c, at the head of the battlefield
+ * file's table run 0x337ea..0x338cc (see sndfx.c): they lie ahead of
+ * sndfx's literal, so no module linked after it can own them.
  */
 #include "portab.h"
 
-static WORD stplo[3] = { -127, 0, 1 };		/* 0x338a0 -- lowest square */
-static WORD stphi[3] = { 128, 63, 63 };		/* 0x338a6 -- highest square */
-static WORD stpdcol[8] = { 0, 1, 1, 1, 0, -1, -1, -1 };	/* 0x338ac */
-static WORD stpdrow[8] = { -1, -1, 0, 1, 1, 1, 0, -1 };	/* 0x338bc */
+EXTERN WORD stplo[];			/* 0x338a0 -- lowest square, sndfx.c */
+EXTERN WORD stphi[];			/* 0x338a6 -- highest square, sndfx.c */
+EXTERN WORD stpdcol[];			/* 0x338ac -- column step, sndfx.c */
+EXTERN WORD stpdrow[];			/* 0x338bc -- row step, sndfx.c */
 
 BYTE fldstep(row, col, dir, nrow, ncol, lim)
 WORD row;

@@ -11,7 +11,6 @@
 EXTERN LONG trap();			/* 0x00044 -- crunts1.s: GEMDOS, trap #1 */
 EXTERN BYTE *strchr();			/* 0x2fd8a */
 EXTERN WORD tolower();			/* 0x2f46e */
-EXTERN BYTE _ungot;			/* 0x36396 -- a character has been pushed back */
 EXTERN WORD min();			/* 0x30840 */
 EXTERN VOID doprnt();			/* the formatter, 0x30156 */
 EXTERN VOID putchar();			/* its console output hook, 0x307f8 */
@@ -23,6 +22,11 @@ EXTERN VOID strcpy();			/* 0x2fd3e */
  */
 WORD _ungotc;			/* 0x38eac -- the pushed-back character */
 BYTE *_sbufp;			/* 0x38eae -- where sprintf is currently writing */
+
+/*
+ * This file's own data: 0x36396, after fileio.c's string pool.
+ */
+BYTE _ungot = 0;			/* 0x36396 -- a character has been pushed back */
 
 WORD kbhit();
 VOID tick();

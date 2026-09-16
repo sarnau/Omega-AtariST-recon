@@ -47,6 +47,12 @@
  * take the L suffix for the reason simstrt.c gives: a plain 1024 would
  * route through d3.
  *
+ * butnum (0x32ffa, butcatwd.c's name) is defined here: 16 bytes holding
+ * "0", the image's data from simexec's last literal to this module's ""
+ * at 0x3300a.  Its users are the but* modules and edtloop.c (edcopy(butnum,
+ * 15), so 15 characters and the NUL); simctl..msinput between simexec and
+ * here have nothing to do with it.  The but* file begins here.
+ *
  * Flags: the group baseline, unchanged.  Only -p, -k (c168), -s (c068)
  * and -a (optimize) are load-bearing here; every other baseline flag is
  * inert for this module, measured by dropping each one in turn.
@@ -62,6 +68,8 @@ EXTERN BYTE *nsyndat;			/* 0x39146 -- the NEW_SYN.DAT image */
 EXTERN BYTE *butdata;			/* 0x390aa -- the BUTTONS.DAT image */
 EXTERN BYTE titlbuf[];			/* 0x39282 -- the title the editor draws */
 EXTERN BYTE fldmap[];			/* 0x39f0e -- the battlefield, borrowed */
+
+BYTE butnum[16] = "0";			/* 0x32ffa -- the pending operand */
 
 /*
  * This file's own bss (c068 -G), in the image's order: 0x36f22..0x36f2a.

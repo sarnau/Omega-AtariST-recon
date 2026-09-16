@@ -24,9 +24,8 @@
  * CALLERS (jsr scan plus a longword scan of text+data): temodst only from
  * temapmd/teblkmd; the six menu-4 handlers only from temenu; tesavck
  * (0xf62), temenu (0xf4c) and teblkin (0xbde) only from terscr.c.  No string
- * literals, no .data of its own: 0x30c7e (teptile, initialised 0xff) sits in
- * the table block at 0x30c1c..0x30ce1 that terscr.c says the editor's file
- * owns, and is declared here.
+ * literals, no .data of its own: 0x30c7e (teptile, initialised 0) sits in
+ * the table block at 0x30c1c..0x30ce1 that terscr.c defines.
  *
  * NAMES.  Defined here, adopted from terscr.c's PROVISIONAL list: tesavck,
  * temenu, teblkin.  COINED: temodst, temapmd, teblkmd, teplot, tepenon,
@@ -98,7 +97,7 @@ EXTERN WORD mnusel();			/* 0x2293a */
 EXTERN VOID dokey();			/* 0x23832 */
 EXTERN VOID memset();			/* 0x308d4 */
 
-EXTERN BYTE teptile;			/* 0x30c7e -- COINED, initialised -1 */
+EXTERN BYTE teptile;			/* 0x30c7e -- terscr.c, COINED */
 EXTERN BYTE tetile;			/* 0x3649a -- COINED */
 EXTERN BYTE temode;			/* 0x3649e -- terscr.c: 0 map, 1 blocks */
 EXTERN WORD tebsel;			/* 0x364a0 -- terscr.c */

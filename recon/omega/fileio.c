@@ -15,7 +15,14 @@ EXTERN WORD Fopen();			/* 0x2f744 */
 EXTERN VOID strcpy();			/* 0x2fd3e */
 EXTERN VOID strcat();			/* 0x2fcc8 */
 EXTERN WORD strlen();			/* 0x2fd64 */
-EXTERN BYTE fs_sep;			/* 0x36386 -- fsdrive.c's: the separator appendsep() appends */
+
+/*
+ * Which separator this TOS answers with, 0x36386.  fsdrive.c and fsvalid.c
+ * set it the first time one is seen; appendsep() writes it.  It is defined
+ * here, not in fsdrive.c: its byte sits after path.c's and startup.c's data
+ * and directly in front of this file's string pool.
+ */
+BYTE fs_sep = '\\';
 
 VOID appendsep();
 

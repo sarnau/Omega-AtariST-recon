@@ -13,8 +13,16 @@
  *
  * The literal order in .data is the proof of the statement order: the eight
  * strings land at 0x34918, 0x34920, 0x3492a, 0x34938, 0x34944, 0x34950,
- * 0x34954 and 0x3495c, i.e. at module offsets 0, 8, 0x12, 0x20, 0x2c, 0x38,
- * 0x3c and 0x44, which is exactly what this file emits.
+ * 0x34954 and 0x3495c, i.e. at string-pool offsets 0, 8, 0x12, 0x20, 0x2c,
+ * 0x38, 0x3c and 0x44, which is exactly what this file emits.
+ *
+ * DATA.  The pool is preceded by the two roster-screen tables that open this
+ * file's .data: lists[] at 0x348ea, the three 14-byte LIST rows teamsel.c
+ * describes, and panes[] = {2, 1, 0} at 0x34914 (teamkey.c's COINED name).
+ * They sit between dskok.c's "*.*" and the first string here, so the sim
+ * setup file is the one that defines them; teamsel.c, lstdraw.c, tnkbutn.c
+ * and teamkey.c keep their EXTERNs.  The fourth byte of panes is the pad in
+ * front of the WORD-aligned strings.
  *
  * -W: setshow((BYTE) -1) keeps the ext.w that -b would otherwise drop, the
  * same flag teamsel.c and savesim.c need.  teamsel.c's -@pea is not wanted
@@ -73,6 +81,27 @@ WORD curteam;			/* 0x36fb4 -- the team being edited */
 WORD curfld;			/* 0x36fb6 -- 9..11 */
 WORD othtop;			/* 0x36fb8 -- first Other Tanks row shown */
 WORD dstteam;			/* 0x36fba -- where the action button moves a tank to */
+
+/*
+ * One of the three list panels, fourteen bytes a row -- teamsel.c's LIST.
+ */
+typedef struct {
+	WORD	l_rows;				/* slots across; l_w is l_rows * 4 */
+	WORD	l_max;				/* most entries the list may hold */
+	WORD	l_x;				/* logical corner */
+	WORD	l_y;
+	WORD	l_w;				/* pixel size */
+	WORD	l_h;
+	WORD	l_top;				/* first entry shown */
+} LIST;
+
+LIST lists[3] = {			/* 0x348ea */
+	{ 9, 15, 8020, 8084, 36, 60, 0 },	/* the tank pool */
+	{ 7, 7, 8020, 8012, 28, 60, 0 },	/* team 1 */
+	{ 7, 7, 8065, 8012, 28, 60, 0 }		/* team 2 */
+};
+
+BYTE panes[] = { 2, 1, 0 };		/* 0x34914 -- pane -> list */
 
 WORD simset(n)
 WORD n;

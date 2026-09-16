@@ -1,7 +1,8 @@
 /*
  * DSGSCR.C - the design screen and the Undo menu item, at 0x08c82..0x0914e
- * (1228 bytes).  Two link a6 frames, no tail gap; literals "mainscr"
- * through "Undo Insert" at 0x317e4, in source order.
+ * (1228 bytes).  Two link a6 frames, no tail gap.  1502 bytes of .data at
+ * 0x312f0: the design module's tables, then their literals, then this
+ * file's literals "mainscr" through "Undo Insert" at 0x317e4, in source order.
  *
  *   0x08c82  dsgscr   686  the Design Control Module screen (screen 7)
  *   0x08f30  undomnu  542  label menu 3 item 1 from the last edit command
@@ -18,9 +19,22 @@
  * "Undo Cut/Paste/Typing/Clear/Select", "Redo" or "Undo Insert".  It is
  * called only from edreset 0x914e and EdSaveUndo 0x918e, just above.
  *
+ * DATA.  The tables at 0x312f0..0x31532 are the design screens' shared
+ * state: dsgpath (the design to open), parts and spitem (the six chassis
+ * descriptors), undocmd, hexdig and serbuf (the serial number), dsnlast.
+ * Their literals, "Tank Class" .. "Accelerator" and the empty "" slots, are
+ * pooled at 0x31532, directly ahead of "mainscr": so they are defined at the
+ * top of this file, before any function.  btllist.c between btlscr's data
+ * and these has no .data, but nothing there uses them; their users are this
+ * file, edcmds.c, dsnprnt.c, menucmd.c, chasscr.c, dsnpage.c and dsnpick.c.
+ * dsgpath's 80 bytes are all zero, the size to parts.  PART's string
+ * members are BYTE * here: c068 does not initialise a LONG from a literal.
+ *
  * NAMES.  COINED: dsgscr ("mainscr" is taken by mainscr.c), undomnu.  edopen
  * 0x9522, redoflg 0x3677c and redocmd 0x36780 are edcmds.c's, the module
- * that writes them.
+ * that writes them.  The tables keep their users' names: dsgpath, undocmd
+ * (edcmds.c), parts, spitem (crdok.c, chasscr.c), hexdig, serbuf (dsnprnt.c),
+ * dsnlast (dsnpage.c).
  *
  * FLAGS: c068 -s -Z; c168 base plus -M -Q; as68 -j -k -q -r -m -g -c.
  */
@@ -31,6 +45,15 @@ typedef struct {
 	BYTE	ur_name[9];		/* the employee name, "Fred" */
 	BYTE	ur_pass[10];		/* the password */
 } USRREC;			/* the 20 bytes on the user ID disk */
+
+typedef struct {
+	BYTE	*pt_title;			/* 0  "Tank Class", "Special Items" */
+	BYTE	*pt_abbr;			/* 4  the one-line caption */
+	BYTE	pt_cnt;				/* 8  live entries in pt_name and pt_cost */
+	BYTE	pt_pad9;
+	BYTE	*pt_name[11];		/* 10 "None", "Cougar X", ... */
+	WORD	pt_cost[11];		/* 54 what each one costs in credits */
+} PART;
 
 EXTERN VOID edreset();			/* 0x914e */
 EXTERN WORD edopen();			/* 0x9522 */
@@ -57,7 +80,6 @@ EXTERN WORD Fopen();			/* 0x2f744 */
 EXTERN WORD Fclose();			/* 0x2f80a */
 EXTERN VOID strcpy();			/* 0x2fd3e */
 
-EXTERN BYTE dsgpath[];			/* 0x312f0 */
 EXTERN USRREC usrrec;			/* 0x357ce -- omega.c */
 EXTERN BYTE simname[];			/* 0x38eb2 */
 EXTERN BYTE cybname[];			/* 0x38f66 */
@@ -71,6 +93,49 @@ EXTERN WORD nxtscr;			/* 0x390bc */
 BYTE redoflg;			/* 0x3677c */
 WORD crdleft;			/* 0x3677e -- chasscr.c's name */
 BYTE redocmd;			/* 0x36780 */
+
+/*
+ * This file's initialised data, 0x312f0..0x31532, ahead of its literals.
+ */
+BYTE dsgpath[80] = { 0 };		/* 0x312f0 */
+PART parts[5] = {			/* 0x31340 */
+	"Tank Class", "Name", 11, 0,
+		"None", "Cougar X", "Sherman M7", "Olympia \026\027",
+		"Bradley M4", "Mercury", "Centaur", "Challenger",
+		"M5 Turtle", "Britannia", "Bentley",
+		0, 200, 350, 500, 650, 750, 825, 975, 1100, 1500, 2000,
+	"Fuel Cells", "Quantity", 8, 0,
+		"None", "100 units", "200 units", "300 units",
+		"400 units", "500 units", "600 units", "700 units",
+		"", "", "",
+		0, 20, 60, 100, 140, 180, 250, 300, 0, 0, 0,
+	"Drive System", "Type", 11, 0,
+		"None", "Light", "Standard", "Heavy",
+		"Turbo", "Dual-Turbo", "Gyro", "Flux",
+		"Fission", "Fusion", "Ion",
+		0, 150, 275, 400, 525, 700, 900, 1200, 1500, 2000, 2500,
+	"Weapon Type", "Type", 9, 0,
+		"None", "Piercing", "Explosive", "HEAT",
+		"Laser", "Turbo Laser", "Gauss Gun", "Plasma Gun",
+		"Nuke", "", "",
+		0, 175, 250, 475, 675, 750, 900, 1300, 1800, 0, 0,
+	"Scanner", "Range", 11, 0,
+		"None", "20 Hm - 30\036", "20 Hm - 45\036", "20 Hm - 60\036",
+		"35 Hm - 30\036", "35 Hm - 45\036", "35 Hm - 60\036", "50 Hm - 30\036",
+		"50 Hm - 45\036", "50 Hm - 60\036", "50 Hm - 90\036",
+		0, 100, 150, 225, 300, 375, 500, 650, 750, 850, 1000
+};
+PART spitem = {				/* 0x314bc */
+	"Special Items", "Name", 9, 0,
+		"Energy Miser", "Comm-Link", "Repair Kit", "Scanner Lock",
+		"Listener", "Jammer", "Launcher", "Shield",
+		"Accelerator", "", "",
+		250, 325, 375, 450, 500, 750, 800, 1450, 1975, 0, 0
+};
+BYTE undocmd = 0;			/* 0x31508 -- edcmds.c's */
+BYTE hexdig[] = "0123456789ABCDEF";	/* 0x3150a -- dsnprnt.c's */
+BYTE serbuf[] = "OSI-*****-*****-***";	/* 0x3151c -- dsnprnt.c's */
+WORD dsnlast = 6;			/* 0x31530 -- dsnpage.c's */
 
 WORD dsgscr(n)
 WORD n;

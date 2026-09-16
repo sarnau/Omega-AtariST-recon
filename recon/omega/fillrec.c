@@ -8,13 +8,17 @@
  * replace, so 129 is the XOR highlight the roster and slider code draws with.
  *
  * The two tables at 0x352e4 and 0x35304 are the edge masks, sixteen words
- * each and referenced from nowhere else in the image, so they are this
- * module's own: lftmask[n] has bits n..15 set, rgtmask[n] bits 0..n-1.  The
- * span is then a left part word, nwords whole words and a right part word,
- * and xoff is the distance from the left word to the first whole one -- 16,
- * or 0 when the left mask is solid and the word joins the middle run.  A span
- * inside one word has a negative nwords: the two masks are intersected, the
- * right one is dropped and the middle run is empty.
+ * each and referenced from nowhere else in the image.  They are defined
+ * in scrinit.c all the same: they lie in front of ldfont.c's "FON", and
+ * this module's .data would come after it.  COINED: fllmask and flrmask
+ * (they were static lftmask and rgtmask here, tblit.c's names for
+ * 0x32b0a). fllmask[n] has bits n..15 set, flrmask[n] bits 0..n-1.  The
+ * span is then a left part word, nwords whole words and a right part
+ * word, and xoff is the distance from the left word to the first whole
+ * one -- 16, or 0 when the left mask is solid and the word joins the
+ * middle run.  A span inside one word has a negative nwords: the two
+ * masks are intersected, the right one is dropped and the middle run is
+ * empty.
  *
  * In a screen mode with fewer than four planes a colour whose bits all fall
  * off the end would draw nothing, so it is folded back onto the planes that
@@ -60,15 +64,8 @@ EXTERN WORD cliplft;			/* 0x38f86 */
 EXTERN WORD clipbot;			/* 0x38f1e */
 EXTERN WORD cliprgt;			/* 0x392a8 */
 
-static WORD lftmask[16] = {
-	0xffff, 0x7fff, 0x3fff, 0x1fff, 0x0fff, 0x07ff, 0x03ff, 0x01ff,
-	0x00ff, 0x007f, 0x003f, 0x001f, 0x000f, 0x0007, 0x0003, 0x0001
-};
-
-static WORD rgtmask[16] = {
-	0x0000, 0x8000, 0xc000, 0xe000, 0xf000, 0xf800, 0xfc00, 0xfe00,
-	0xff00, 0xff80, 0xffc0, 0xffe0, 0xfff0, 0xfff8, 0xfffc, 0xfffe
-};
+EXTERN WORD fllmask[];			/* 0x352e4 -- scrinit.c */
+EXTERN WORD flrmask[];			/* 0x35304 -- scrinit.c */
 
 VOID fillrec(y1, x1, y2, x2, colour)
 WORD y1;
@@ -99,8 +96,8 @@ BYTE colour;
 	{
 		return;
 	}
-	lmask = lftmask[x1 & 15];
-	rmask = rgtmask[x2 & 15];
+	lmask = fllmask[x1 & 15];
+	rmask = flrmask[x2 & 15];
 	nwords = (x2 >> 4) - (x1 >> 4) - 1;
 	x1 &= ~15;
 	x2 &= ~15;

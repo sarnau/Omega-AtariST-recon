@@ -16,12 +16,7 @@ EXTERN LONG trap();			/* 0x00044 -- crunts1.s: GEMDOS, trap #1 */
 EXTERN WORD toupper();			/* 0x2f494 */
 EXTERN BYTE *strchr();			/* 0x2fd8a */
 EXTERN VOID strcpy();			/* 0x2fd3e */
-
-/*
- * Which separator this TOS answers with.  Set the first time one is seen and
- * used for every one written afterwards.
- */
-BYTE fs_sep = '\\';
+EXTERN BYTE fs_sep;			/* 0x36386 -- fileio.c's: the separator this TOS answers with */
 
 BOOLEAN fs_set_path(path)
 BYTE *path;

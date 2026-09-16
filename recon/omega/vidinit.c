@@ -27,6 +27,10 @@
  * in this half of the image, and -F is the flag that makes the newer cluster
  * above 0x2f3e0 compare a pointer as a signed long; with it on, stkmain's test
  * assembles to ble rather than bls.
+ *
+ * DATA.  stkdone is this module's own: its one byte (and the pad) lies at
+ * 0x35324, after the screen layer's tables in scrinit.c and before ldfont.c's
+ * "FON".  scrgem stays scrinit.c's.
  */
 #include "portab.h"
 
@@ -37,7 +41,8 @@ EXTERN VOID scrinit();			/* 0x28de0 */
 EXTERN WORD main();			/* 0x2c536 */
 
 EXTERN BYTE scrgem;			/* 0x34abe - TRUE while the desktop is up */
-EXTERN BYTE stkdone;			/* 0x35324 - the stack has been moved once */
+
+BYTE stkdone = 0;			/* 0x35324 - the stack has been moved once */
 
 VOID stkmain(stklim, argc, argv)
 BYTE *stklim;

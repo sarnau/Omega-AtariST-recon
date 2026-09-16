@@ -75,3 +75,10 @@ L2e526:
 	movem.l (SP)+,D4-D7/A3-A5
 	unlk    A6
 	rts     
+
+* The 3 x 16 table of YM register values the loop indexes by nibble:
+* one row per channel, 0x36348 in the image.
+	.data
+Lg36348:	.dc.b	$00,$00,$02,$02,$02,$00,$04,$06,$08,$08,$00,$0a,$0c,$0d,$0e,$0f
+	.dc.b	$00,$04,$06,$08,$08,$00,$0a,$0c,$0d,$0e,$0f,$0f,$0f,$0f,$0f,$0f
+	.dc.b	$00,$0a,$0c,$0d,$0e,$0f,$0f,$0f,$0f,$0f,$0f,$0f,$0f,$0f,$0f,$0f

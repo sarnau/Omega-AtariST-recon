@@ -1,8 +1,9 @@
 /*
  * TXTPANE.C - the simulator's scrolling text pane, at 0x3704..0x3c56.
  *
- * Thirteen link a6 frames, 1362 bytes, no tail gap, and 92 bytes of .data
- * at 0x30efa..0x30f55 ("Read zero len...", "%r", "String too long" twice,
+ * Thirteen link a6 frames, 1362 bytes, no tail gap, and .data at
+ * 0x30ef4..0x30f55: txtfast and txttime, then the 92 bytes of literals at
+ * 0x30efa ("Read zero len...", "%r", "String too long" twice,
  * "--more--") -- exactly what this file emits, in this order.
  *
  *   0x3704  undocpy   76  editor undo: cpyswap fldmap/undomap and
@@ -68,6 +69,15 @@ EXTERN WORD pnleft;			/* 0x364dc -- pane left, logical */
 EXTERN WORD pnbg;			/* 0x364de -- paper colour */
 EXTERN WORD pnink;			/* 0x364e0 -- ink colour, prntat's */
 EXTERN WORD pnlog;			/* 0x364e2 -- log file handle, -1 none */
+
+/*
+ * 0x30ef4..0x30ef9, in front of this file's literals: txtrule.c's text
+ * delay (txtnl 0x3da4 is the only user).  Initialised data comes first in
+ * a file's .data, so they are defined here, not in txtrule.c, whose own
+ * literal follows this file's at 0x30f56.
+ */
+BYTE txtfast = 0;			/* 0x30ef4 -- COINED (txtrule.c): pace the output */
+LONG txttime = 0;			/* 0x30ef6 -- COINED (txtrule.c): time of the last line */
 
 VOID undocpy(swap)
 BYTE swap;

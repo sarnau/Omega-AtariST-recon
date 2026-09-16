@@ -27,8 +27,8 @@
  * column line.
  *
  * Names: prnt, prnwait, skip and the four counters are coined; the module
- * has no strings that name them.  "prnt" is the report's own word -- see
- * the error message below.  Error at 0x15be4 is the library's developer
+ * has no strings that name them; the error message below says "print",
+ * the image's own text at 0x344b8 (not "prnt").  Error at 0x15be4 is the library's developer
  * alert, called from 56 sites and formatting through "Error: %r".
  *
  * Flags: the usual set for this cluster plus -K (cmpi against a computed
@@ -74,7 +74,7 @@ WORD args;
 	if (fmt) {
 		sprintf(line, "%r", fmt, &args);
 		if (strlen(line) > 80) {
-			Error("String to long on prnt %d", strlen(line));
+			Error("String to long on print %d", strlen(line));
 			line[30] = 0;
 			Error("'%s'", line);
 			line[60] = 0;

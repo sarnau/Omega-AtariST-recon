@@ -12,7 +12,8 @@
  * CSM_menu_handler, CTM_select_var_page, SIM_keyboard_handler,
  * SIM_dialog_idle, CTM_varpage_edit_callback, fileio_read_scantbl_dat.
  *
- * .data: the 130 bytes of literals land at 0x31076..0x310f8.  "SIP" and
+ * .data: gaugreg, lampx and lampy at 0x3104c (statdrw.c's and setbatl.c's
+ * names), then the 130 bytes of literals at 0x31076..0x310f8.  "SIP" and
  * "EIP" follow at 0x310f8 and are not this function's, so the source file
  * most likely continues past 0x5132.
  *
@@ -69,6 +70,17 @@ EXTERN WORD batltot;			/* 0x39140 */
 EXTERN WORD simmode;			/* 0x3927a */
 EXTERN BYTE posrow[];			/* 0x392ba */
 EXTERN WORD varpage;			/* 0x39f0c */
+
+/*
+ * 0x3104c..0x31075, in front of this file's literals: the battle-status
+ * panel's tables, used by statdrw.c (drwgaug's registers, 0x60b6) and
+ * setbatl.c (drwlamp's offsets, 0x5dc4, 0x5dde).  Those files link after
+ * this one, and the bytes sit between grpwcb.c's literals and runsim's,
+ * so this file -- which runs on past 0x5132 -- defines them.
+ */
+BYTE gaugreg[] = { 0x12, 0x11, 0x19, 0x18, 0x04, 0x1c };	/* 0x3104c */
+WORD lampx[] = { 0, 3, 3, 3, 0, -3, -3, -3, 0 };		/* 0x31052 */
+WORD lampy[] = { 0, -3, 0, 3, 3, 3, 0, -3, -3 };		/* 0x31064 */
 
 WORD runsim(scr, mode)
 WORD scr, mode;

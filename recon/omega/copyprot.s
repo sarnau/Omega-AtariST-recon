@@ -423,6 +423,42 @@ L2e456:
 	bsr.w   L2e2d6
 	rts     
 
+* The copy protection's own data: 0x3629c..0x36348 in the image, the start
+* of the data this file's text names by address.  Lg3629c and Lg3629e are
+* two word variables; Lg362a0, Lg36302 and Lg3630f are the tables the
+* routines above walk, carried as bytes (the $55,$55 after Lg362a0's
+* sixteen six-byte records and the $00 closing Lg3630f are kept with them).
+	.data
+Lg3629c:	.dc.b	$00,$00
+Lg3629e:	.dc.b	$00,$00
+Lg362a0:	.dc.b	$01,$03,$3f,$0f,$ff,$ff
+	.dc.b	$02,$06,$7c,$1f,$ff,$ff
+	.dc.b	$04,$0c,$f8,$3f,$ff,$ff
+	.dc.b	$08,$19,$f0,$7f,$ff,$ff
+	.dc.b	$10,$33,$e0,$ff,$ff,$ff
+	.dc.b	$20,$67,$c1,$ff,$ff,$ff
+	.dc.b	$40,$cf,$83,$ff,$ff,$ff
+	.dc.b	$80,$81,$9f,$07,$ff,$ff
+	.dc.b	$5e,$5c,$40,$b0,$00,$00
+	.dc.b	$bc,$b8,$81,$60,$00,$00
+	.dc.b	$97,$10,$2c,$00,$00,$00
+	.dc.b	$2f,$2e,$20,$58,$00,$00
+	.dc.b	$e5,$c4,$0b,$00,$00,$00
+	.dc.b	$cb,$88,$16,$00,$00,$00
+	.dc.b	$79,$71,$02,$c0,$00,$00
+	.dc.b	$f2,$e2,$05,$80,$00,$00
+	.dc.b	$55,$55
+Lg36302:	.dc.b	$00,$00,$01,$01,$01,$02,$04,$08
+	.dc.b	$80,$40,$20,$10,$00
+Lg3630f:	.dc.b	$03,$04,$01,$02,$03,$02,$01,$01
+	.dc.b	$03,$02,$01,$02,$03,$01,$03,$02
+	.dc.b	$03,$01,$02,$01,$01,$03,$02,$04
+	.dc.b	$02,$02,$03,$01,$03,$02,$04,$01
+	.dc.b	$07,$01,$02,$05,$01,$03,$02,$04
+	.dc.b	$01,$03,$02,$01,$05,$02,$03,$01
+	.dc.b	$03,$01,$01,$03,$02,$04,$02,$02
+	.dc.b	$00
+
 * The copy protection's own bss: 0x373ee..0x38e64 in the image.  These were
 * externals resolved at their absolute addresses; defining them here makes the
 * references local, and as68 lays them out in order.  Lg37415..Lg37417 are the

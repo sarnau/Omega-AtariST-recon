@@ -14,6 +14,9 @@
  *   0x28f8  temapsc  376  move the cursor count squares; with the pen in
  *                         map mode lay the tile on each (undo op 6)
  *
+ * .data: the five label arrays telmx .. telblk (0x30d82, see below), then
+ * "%03d".
+ *
  * FILE BOUNDARIES.  Built with tepalpk.c's three functions as one file,
  * the range needs c168 -q for tepalpk; temode.c below cannot take -q (4
  * mismatches), and tepalet.c above breaks under tepalpk's -@rightvh.  Split
@@ -51,9 +54,20 @@ EXTERN VOID fldrdw();			/* 0x207d2 -- repaint one square as it stands */
 EXTERN WORD max();			/* 0x30824 */
 EXTERN WORD min();			/* 0x30840 */
 
-EXTERN BYTE teptile;			/* 0x30c7e -- temode.c: the tile the pen last laid */
-EXTERN BYTE *teinfnm[];			/* 0x30cba -- COINED, "MAP X" .. "BLOCK#" */
-EXTERN BYTE *teinfvl[];			/* 0x30cce -- COINED, &curcol .. &teblk1 */
+/*
+ * The five info labels teinfnm points at (terscr.c), 0x30d82..0x30da1:
+ * named arrays, because they lie after tefile.c's literals and before this
+ * file's "%03d", where no literal of terscr.c's can be.  COINED.
+ */
+BYTE telmx[] = "MAP X";			/* 0x30d82 */
+BYTE telmy[] = "MAP Y";			/* 0x30d88 */
+BYTE telmap[] = "MAP#";			/* 0x30d8e */
+BYTE teltile[] = "TILE#";		/* 0x30d94 */
+BYTE telblk[] = "BLOCK#";		/* 0x30d9a */
+
+EXTERN BYTE teptile;			/* 0x30c7e -- terscr.c: the tile the pen last laid */
+EXTERN BYTE *teinfnm[];			/* 0x30cba -- terscr.c: telmx .. telblk */
+EXTERN BYTE *teinfvl[];			/* 0x30cce -- terscr.c: &curcol .. &teblk1 */
 EXTERN BYTE te6496;			/* 0x36496 -- tedctl.c: the palette's top row */
 EXTERN BYTE tetile;			/* 0x3649a -- temode.c: the current tile */
 EXTERN BYTE temode;			/* 0x3649e -- terscr.c: 0 map, 1 blocks */
