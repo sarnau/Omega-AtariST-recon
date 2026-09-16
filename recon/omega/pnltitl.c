@@ -25,11 +25,11 @@
  */
 #include "portab.h"
 
-EXTERN VOID scalexy();
-EXTERN WORD scrhigh();
-EXTERN VOID fillrec();
-EXTERN VOID Tdraw();
-EXTERN VOID ctrtext();
+EXTERN VOID scalexy();			/* 0x2be24 */
+EXTERN WORD scrhigh();			/* 0x2a01c */
+EXTERN VOID fillrec();			/* 0x29626 */
+EXTERN VOID Tdraw();			/* 0x17208 */
+EXTERN VOID ctrtext();			/* 0x23a5e */
 
 VOID pnltitl(y, x, w, fmt, args)
 WORD y;

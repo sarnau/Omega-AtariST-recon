@@ -18,7 +18,7 @@ typedef struct {
 	WORD	sl_pad30;
 } SLIDE;
 
-EXTERN VOID scalexy();
+EXTERN VOID scalexy();			/* 0x2be24 */
 EXTERN VOID scalrel();			/* 0x2c0ba -- scalrel.c */
 
 WORD sldpos(sb, val)

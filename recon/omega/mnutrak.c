@@ -63,13 +63,13 @@ typedef struct {
 	WORD	mn_wide;			/* width in characters */
 } MENU;
 
-EXTERN BYTE mouclik();			/* mouse position; TRUE when the click ends */
-EXTERN WORD mnuhit();			/* item under the pointer, and its row */
-EXTERN VOID scalexy();			/* logical corner -> pixel corner */
-EXTERN WORD scrhigh();			/* screen height in pixels */
-EXTERN VOID fillrec();			/* clipped rectangle fill */
-EXTERN VOID Tmouse();			/* pick the pointer's shape */
-EXTERN VOID dohook();			/* the menu system's per-poll hook */
+EXTERN BYTE mouclik();			/* 0x2ba7e -- mouse position; TRUE when the click ends */
+EXTERN WORD mnuhit();			/* 0x22bda -- item under the pointer, and its row */
+EXTERN VOID scalexy();			/* 0x2be24 -- logical corner -> pixel corner */
+EXTERN WORD scrhigh();			/* 0x2a01c -- screen height in pixels */
+EXTERN VOID fillrec();			/* 0x29626 -- clipped rectangle fill */
+EXTERN VOID Tmouse();			/* 0x17970 -- pick the pointer's shape */
+EXTERN VOID dohook();			/* 0x22d52 -- the menu system's per-poll hook */
 
 WORD mnutrak(mn)
 MENU *mn;

@@ -15,17 +15,17 @@ typedef struct {
 	WORD	l_top;				/* first entry shown */
 } LIST;
 
-EXTERN WORD cntteam();
-EXTERN VOID lstdraw();
-EXTERN VOID lstclik();
-EXTERN VOID selupd();
+EXTERN WORD cntteam();			/* 0x26d8e */
+EXTERN VOID lstdraw();			/* 0x26164 */
+EXTERN VOID lstclik();			/* 0x26468 */
+EXTERN VOID selupd();			/* 0x26c42 */
 
-EXTERN LIST lists[];
-EXTERN BYTE tkteams[];
-EXTERN WORD curteam;
-EXTERN WORD dstteam;
-EXTERN WORD curlist;
-EXTERN WORD cursel;
+EXTERN LIST lists[];			/* 0x348ea */
+EXTERN BYTE tkteams[];			/* 0x3901b */
+EXTERN WORD curteam;			/* 0x36fb4 */
+EXTERN WORD dstteam;			/* 0x36fba */
+EXTERN WORD curlist;			/* 0x390c6 */
+EXTERN WORD cursel;			/* 0x390c8 */
 
 VOID tnkbutn(b)
 WORD b;

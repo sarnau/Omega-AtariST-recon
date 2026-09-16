@@ -9,9 +9,9 @@
  */
 #include "portab.h"
 
-EXTERN WORD Fread();
+EXTERN WORD Fread();			/* 0x2f7c6 */
 
-EXTERN BYTE fldmap[][64];
+EXTERN BYTE fldmap[][64];			/* 0x39f0e */
 
 BOOLEAN rdfld(fh)
 WORD fh;

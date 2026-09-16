@@ -15,14 +15,14 @@
  */
 #include "portab.h"
 
-EXTERN WORD Fread();
-EXTERN LONG timrd();
-EXTERN VOID sndfrq();
-EXTERN VOID abtwait();
-EXTERN WORD kbchk();
-EXTERN VOID snd_mute_all();
+EXTERN WORD Fread();			/* 0x2f7c6 */
+EXTERN LONG timrd();			/* 0x2b094 */
+EXTERN VOID sndfrq();			/* 0x2aece */
+EXTERN VOID abtwait();			/* 0x1575a */
+EXTERN WORD kbchk();			/* 0x15732 */
+EXTERN VOID snd_mute_all();			/* 0x2ae8c */
 
-EXTERN BYTE gHardDriveMode;
+EXTERN BYTE hdmode;			/* 0x390d0 */
 
 BYTE func_return_n1()
 {
@@ -32,7 +32,7 @@ BYTE func_return_n1()
 BOOLEAN fileio_read_disk_config(fhandle)
 WORD fhandle;
 {
-	return (Fread(fhandle, &gHardDriveMode, 1) == 1);
+	return (Fread(fhandle, &hdmode, 1) == 1);
 }
 
 VOID beep()

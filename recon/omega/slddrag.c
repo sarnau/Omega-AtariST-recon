@@ -67,12 +67,12 @@ typedef struct {
 	WORD	sl_pad30;
 } SLIDE;
 
-EXTERN VOID scalexy();			/* logical corner -> pixel corner */
-EXTERN WORD sldpos();			/* thumb pixel for a value */
-EXTERN VOID slddraw();			/* erase the thumb at one pixel, paint another */
-EXTERN BYTE msclick();			/* mouse position; TRUE when the click ends */
-EXTERN WORD min();
-EXTERN WORD max();
+EXTERN VOID scalexy();			/* 0x2be24 -- logical corner -> pixel corner */
+EXTERN WORD sldpos();			/* 0x27444 -- thumb pixel for a value */
+EXTERN VOID slddraw();			/* 0x27546 -- erase the thumb at one pixel, paint another */
+EXTERN BYTE msclick();			/* 0x1c98e -- mouse position; TRUE when the click ends */
+EXTERN WORD min();			/* 0x30840 */
+EXTERN WORD max();			/* 0x30824 */
 
 /*
  * A slider is a dialog item: SLIDE is its view of the 32-byte struct dlgitem

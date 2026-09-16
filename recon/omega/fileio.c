@@ -11,11 +11,11 @@
 #include "portab.h"
 
 EXTERN LONG trap();			/* 0x00044 -- crunts1.s: GEMDOS, trap #1 */
-EXTERN WORD Fopen();
-EXTERN VOID strcpy();
-EXTERN VOID strcat();
-EXTERN WORD strlen();
-EXTERN BYTE _pathsep;			/* the separator appendsep() appends */
+EXTERN WORD Fopen();			/* 0x2f744 */
+EXTERN VOID strcpy();			/* 0x2fd3e */
+EXTERN VOID strcat();			/* 0x2fcc8 */
+EXTERN WORD strlen();			/* 0x2fd64 */
+EXTERN BYTE fs_sep;			/* 0x36386 -- fsdrive.c's: the separator appendsep() appends */
 
 VOID appendsep();
 
@@ -103,7 +103,7 @@ BYTE *path;
 	p = path + strlen(path) - 1;
 	if (*p != '/' && *p != '\\') {
 		p++;
-		*p = _pathsep;
+		*p = fs_sep;
 		p++;
 		*p = '\0';
 	}

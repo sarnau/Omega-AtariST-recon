@@ -33,8 +33,8 @@
  */
 #include "portab.h"
 
-EXTERN VOID fs_current_path();
-EXTERN VOID dksplit();
+EXTERN VOID fs_current_path();			/* 0x2eb6c */
+EXTERN VOID dksplit();			/* 0x2483e */
 
 /*
  * The dialog's disk block, as in DSKDRV.C: a word count, a 79-byte path and

@@ -15,9 +15,9 @@
  */
 #include "portab.h"
 
-EXTERN VOID memset();
-EXTERN BOOLEAN fileact();
-EXTERN BOOLEAN rdsim();
+EXTERN VOID memset();			/* 0x308d4 */
+EXTERN BOOLEAN fileact();			/* 0x2caec */
+EXTERN BOOLEAN rdsim();			/* 0x24f8c */
 
 EXTERN BYTE numtank;			/* 0x38f90, entries in tkteams -- simcpu[0] */
 EXTERN BYTE tkteams[];			/* 0x3901b, the team owning each tank */

@@ -17,11 +17,11 @@
 #include "portab.h"
 
 EXTERN LONG trap14();			/* 0x00064 -- crunts1.s: XBIOS, trap #14 */
-EXTERN VOID snd_playback();
+EXTERN VOID snd_playback();			/* 0x2e4a6 */
 
-EXTERN BYTE *snd_data;			/* buffer the loop walks */
-EXTERN ULONG snd_size;			/* how many bytes of it */
-EXTERN BYTE snd_period;			/* timer value the loop waits on */
+EXTERN BYTE *snd_data;			/* 0x38e64 -- buffer the loop walks */
+EXTERN ULONG snd_size;			/* 0x38e6a -- how many bytes of it */
+EXTERN BYTE snd_period;			/* 0x38e6e -- timer value the loop waits on */
 
 VOID snd_do_playback(data, size, speed, count)
 BYTE *data;

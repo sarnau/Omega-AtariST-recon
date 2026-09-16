@@ -27,10 +27,10 @@
 
 #include "portab.h"
 
-EXTERN BYTE *drwbyte();
+EXTERN BYTE *drwbyte();			/* 0x2a1cc */
 
-EXTERN UWORD nplanes;			/* words between plane-mates */
-EXTERN UWORD linewds;			/* words per scan line */
+EXTERN UWORD nplanes;			/* 0x3922c -- words between plane-mates */
+EXTERN UWORD linewds;			/* 0x390ce -- words per scan line */
 
 VOID bltbcpy(image, high, wide, skip)
 register BYTE *image;

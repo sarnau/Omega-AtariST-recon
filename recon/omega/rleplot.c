@@ -36,10 +36,10 @@
  */
 #include "portab.h"
 
-EXTERN BYTE *drwbyte();
+EXTERN BYTE *drwbyte();			/* 0x2a1cc */
 
-EXTERN UWORD nplanes;
-EXTERN UWORD linewds;
+EXTERN UWORD nplanes;			/* 0x3922c */
+EXTERN UWORD linewds;			/* 0x390ce */
 
 VOID rleplot(skip, rows, left, wide, mp, sp)
 WORD skip;

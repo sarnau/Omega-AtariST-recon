@@ -28,10 +28,10 @@
  */
 #include "portab.h"
 
-EXTERN VOID memmove_src2dest();
-EXTERN VOID strcpy();
-EXTERN VOID fs_internal_replace_filename();
-EXTERN WORD toupper();
+EXTERN VOID memmove_src2dest();			/* 0x30894 */
+EXTERN VOID strcpy();			/* 0x2fd3e */
+EXTERN VOID fs_internal_replace_filename();			/* 0x2e638 */
+EXTERN WORD toupper();			/* 0x2f494 */
 
 /*
  * The dialog's disk block, as dskdrv.c has it.

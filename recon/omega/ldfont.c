@@ -21,10 +21,10 @@
  */
 #include "portab.h"
 
-EXTERN WORD Fread();
-EXTERN VOID strcpy();
-EXTERN VOID addext();
-EXTERN VOID fileproc();
+EXTERN WORD Fread();			/* 0x2f7c6 */
+EXTERN VOID strcpy();			/* 0x2fd3e */
+EXTERN VOID addext();			/* 0x2fb44 */
+EXTERN VOID fileproc();			/* 0x2cc86 */
 
 EXTERN BYTE fontdat[];			/* 0x34ac2, 128 chars of 16 bytes */
 EXTERN BYTE fontext;			/* 0x352e2, the upper 32 were read */

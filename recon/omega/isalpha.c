@@ -14,8 +14,8 @@
  */
 #include "portab.h"
 
-EXTERN WORD isupper();
-EXTERN WORD islower();
+EXTERN WORD isupper();			/* 0x2f44c */
+EXTERN WORD islower();			/* 0x2f42a */
 
 WORD isalpha(c)
 WORD c;

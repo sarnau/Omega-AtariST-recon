@@ -109,13 +109,13 @@ typedef struct {
 	BYTE count;
 } SNDENT;
 
-EXTERN BYTE *group_get_ptr();
-EXTERN VOID memmove_src2dest();
-EXTERN VOID snd_mute_all();
-EXTERN VOID snd_keyclick_off();
-EXTERN VOID snd_set_register();
-EXTERN VOID snd_do_playback();
-EXTERN WORD kbchk();
+EXTERN BYTE *group_get_ptr();			/* 0x0458e */
+EXTERN VOID memmove_src2dest();			/* 0x30894 */
+EXTERN VOID snd_mute_all();			/* 0x2ae8c */
+EXTERN VOID snd_keyclick_off();			/* 0x2ae7a */
+EXTERN VOID snd_set_register();			/* 0x2ade4 */
+EXTERN VOID snd_do_playback();			/* 0x2e546 */
+EXTERN WORD kbchk();			/* 0x15732 */
 
 VOID play_sound_effect(count)
 WORD count;

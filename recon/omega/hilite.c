@@ -3,7 +3,7 @@
  */
 #include "portab.h"
 
-EXTERN VOID fillrec();
+EXTERN VOID fillrec();			/* 0x29626 */
 
 VOID hilite(y, x, w)
 WORD y, x, w;

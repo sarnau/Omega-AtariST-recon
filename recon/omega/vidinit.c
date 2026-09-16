@@ -31,10 +31,10 @@
 #include "portab.h"
 
 EXTERN LONG trap14();			/* 0x00064 -- crunts1.s: XBIOS, trap #14 */
-EXTERN VOID Pterm();
-EXTERN VOID chkorig();
-EXTERN VOID scrinit();
-EXTERN WORD main();
+EXTERN VOID Pterm();			/* 0x2f72c */
+EXTERN VOID chkorig();			/* 0x2c1c6 */
+EXTERN VOID scrinit();			/* 0x28de0 */
+EXTERN WORD main();			/* 0x2c536 */
 
 EXTERN BYTE scrgem;			/* 0x34abe - TRUE while the desktop is up */
 EXTERN BYTE stkdone;			/* 0x35324 - the stack has been moved once */

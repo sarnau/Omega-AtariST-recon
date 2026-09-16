@@ -9,7 +9,7 @@
  */
 #include "portab.h"
 
-EXTERN WORD memchr();
+EXTERN WORD memchr();			/* 0x308fe */
 
 BYTE *strchr(s, c)
 BYTE *s;

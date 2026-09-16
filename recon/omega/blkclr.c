@@ -16,11 +16,11 @@
  */
 #include "portab.h"
 
-EXTERN WORD *drwaddr();
+EXTERN WORD *drwaddr();			/* 0x2a1b8 */
 
-EXTERN BYTE ismono;
-EXTERN BYTE iscolor;
-EXTERN UWORD linewds;
+EXTERN BYTE ismono;			/* 0x38f8a */
+EXTERN BYTE iscolor;			/* 0x392a6 */
+EXTERN UWORD linewds;			/* 0x390ce */
 
 VOID blkclr(high, wide)
 register WORD high;

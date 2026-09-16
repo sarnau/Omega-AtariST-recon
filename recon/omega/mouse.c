@@ -10,18 +10,18 @@
  */
 #include "portab.h"
 
-EXTERN VOID memmove_src2dest();
-EXTERN VOID mourest();
-EXTERN VOID moudraw();
+EXTERN VOID memmove_src2dest();			/* 0x30894 */
+EXTERN VOID mourest();			/* 0x2b16c */
+EXTERN VOID moudraw();			/* 0x2b886 */
 
-EXTERN BYTE gmleft;
-EXTERN BYTE gmright;
-EXTERN BYTE ismono;
-EXTERN BYTE iscolor;
+EXTERN BYTE gmleft;			/* 0x37338 */
+EXTERN BYTE gmright;			/* 0x3712c */
+EXTERN BYTE ismono;			/* 0x38f8a */
+EXTERN BYTE iscolor;			/* 0x392a6 */
 EXTERN BYTE gmouse[];			/* the installed cursor definition: two bytes of
 							   hotspot then the image, walked as words below */
-EXTERN WORD msarrow[];
-EXTERN WORD mshand[];
+EXTERN WORD msarrow[];			/* 0x35546 */
+EXTERN WORD mshand[];			/* 0x3532a */
 
 BOOLEAN mouflag()
 {

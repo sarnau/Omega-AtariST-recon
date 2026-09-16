@@ -1,7 +1,7 @@
 #include "portab.h"
 
-EXTERN WORD Fread();
-EXTERN BYTE *nsyndat;
+EXTERN WORD Fread();			/* 0x2f7c6 */
+EXTERN BYTE *nsyndat;			/* 0x39146 */
 
 BOOLEAN rdnsyn(fhandle)
 WORD fhandle;

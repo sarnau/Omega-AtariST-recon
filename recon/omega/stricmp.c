@@ -14,7 +14,7 @@
  */
 #include "portab.h"
 
-EXTERN WORD tolower();
+EXTERN WORD tolower();			/* 0x2f46e */
 
 BOOLEAN stricmp(s1, s2)
 BYTE *s1;

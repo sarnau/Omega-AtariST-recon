@@ -3,7 +3,7 @@
  */
 #include "portab.h"
 
-EXTERN WORD prnline;
+EXTERN WORD prnline;			/* 0x36fb2 */
 
 VOID skip();
 

@@ -19,9 +19,9 @@
  */
 #include "portab.h"
 
-EXTERN WORD Fread();
+EXTERN WORD Fread();			/* 0x2f7c6 */
 
-EXTERN BYTE simstat[];
+EXTERN BYTE simstat[];			/* 0x392aa */
 
 BOOLEAN rdstat(fh)
 WORD fh;

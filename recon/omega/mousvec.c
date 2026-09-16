@@ -1,26 +1,26 @@
 #include "portab.h"
 
-EXTERN WORD gmousex;
-EXTERN WORD gmousey;
-EXTERN BYTE gmbutn;
-EXTERN BYTE gmleft;
-EXTERN BYTE gmright;
-EXTERN BYTE gmldown;
-EXTERN BYTE gmrdown;
-EXTERN BYTE gmldbl;
-EXTERN BYTE gmrdbl;
-EXTERN WORD gmlpx;
-EXTERN WORD gmlpy;
-EXTERN WORD gmrpx;
-EXTERN WORD gmrpy;
-EXTERN WORD gmlrx;
-EXTERN WORD gmlry;
-EXTERN WORD gmrrx;
-EXTERN WORD gmrry;
-EXTERN WORD gmldx;
-EXTERN WORD gmldy;
-EXTERN WORD gmrdx;
-EXTERN WORD gmrdy;
+EXTERN WORD gmousex;			/* 0x3736a */
+EXTERN WORD gmousey;			/* 0x37028 */
+EXTERN BYTE gmbutn;			/* 0x3701c */
+EXTERN BYTE gmleft;			/* 0x37338 */
+EXTERN BYTE gmright;			/* 0x3712c */
+EXTERN BYTE gmldown;			/* 0x3701e */
+EXTERN BYTE gmrdown;			/* 0x37014 */
+EXTERN BYTE gmldbl;			/* 0x37024 */
+EXTERN BYTE gmrdbl;			/* 0x3701a */
+EXTERN WORD gmlpx;			/* 0x37354 */
+EXTERN WORD gmlpy;			/* 0x37356 */
+EXTERN WORD gmrpx;			/* 0x37360 */
+EXTERN WORD gmrpy;			/* 0x37366 */
+EXTERN WORD gmlrx;			/* 0x37348 */
+EXTERN WORD gmlry;			/* 0x3734a */
+EXTERN WORD gmrrx;			/* 0x37350 */
+EXTERN WORD gmrry;			/* 0x37352 */
+EXTERN WORD gmldx;			/* 0x3733e */
+EXTERN WORD gmldy;			/* 0x37340 */
+EXTERN WORD gmrdx;			/* 0x37342 */
+EXTERN WORD gmrdy;			/* 0x37344 */
 
 VOID mousvec(p)
 BYTE *p;

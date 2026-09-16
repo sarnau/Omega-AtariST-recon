@@ -23,10 +23,10 @@
  */
 #include "portab.h"
 
-EXTERN VOID endpage();
-EXTERN VOID prnt();
+EXTERN VOID endpage();			/* 0x23ef0 */
+EXTERN VOID prnt();			/* 0x23fda */
 
-EXTERN WORD prnline;
+EXTERN WORD prnline;			/* 0x36fb2 */
 
 VOID prtline(fmt, args)
 BYTE *fmt;

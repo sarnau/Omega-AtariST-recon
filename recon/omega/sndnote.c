@@ -17,10 +17,10 @@
  */
 #include "portab.h"
 
-EXTERN VOID sndfrq();
-EXTERN WORD max();
+EXTERN VOID sndfrq();			/* 0x2aece */
+EXTERN WORD max();			/* 0x30824 */
 
-EXTERN WORD notefrq[];
+EXTERN WORD notefrq[];			/* 0x3552e */
 
 VOID sndnote(chan, note, vol)
 BYTE chan;

@@ -127,7 +127,7 @@ WORD colour;
 
 EXTERN VOID scalexy();			/* 0x2be24 -- logical corner -> pixel corner */
 
-EXTERN WORD abs();
+EXTERN WORD abs();			/* 0x3080a */
 
 VOID drwline(y1, x1, y2, x2, color)
 WORD	y1;

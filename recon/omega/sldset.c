@@ -47,8 +47,8 @@ typedef struct {
 	WORD	sl_pad30;
 } SLIDE;
 
-EXTERN WORD sldpos();			/* thumb pixel for a value */
-EXTERN VOID slddraw();			/* erase the thumb at one pixel, paint another */
+EXTERN WORD sldpos();			/* 0x27444 -- thumb pixel for a value */
+EXTERN VOID slddraw();			/* 0x27546 -- erase the thumb at one pixel, paint another */
 
 VOID sldset(sb, old)
 SLIDE *sb;

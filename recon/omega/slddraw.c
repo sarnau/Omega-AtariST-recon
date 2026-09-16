@@ -54,11 +54,11 @@ typedef struct {
 	WORD	sl_pad30;
 } SLIDE;
 
-EXTERN VOID Tdraw();			/* paint resource image (grp, idx) at y, x */
-EXTERN VOID scalexy();			/* logical corner -> pixel corner */
+EXTERN VOID Tdraw();			/* 0x17208 -- paint resource image (grp, idx) at y, x */
+EXTERN VOID scalexy();			/* 0x2be24 -- logical corner -> pixel corner */
 EXTERN VOID scalrel();			/* 0x2c0ba -- logical origin + extent -> pixels */
-EXTERN WORD scrhigh();			/* screen height in pixels */
-EXTERN WORD scrwide();			/* screen width in pixels */
+EXTERN WORD scrhigh();			/* 0x2a01c -- screen height in pixels */
+EXTERN WORD scrwide();			/* 0x2a038 -- screen width in pixels */
 
 VOID slddraw(sb, from, to)
 SLIDE *sb;

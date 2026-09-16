@@ -17,20 +17,20 @@
  */
 #include "portab.h"
 
-EXTERN WORD Fwrite();
-EXTERN BOOLEAN wrtsrc();
+EXTERN WORD Fwrite();			/* 0x2f7e8 */
+EXTERN BOOLEAN wrtsrc();			/* 0x100a8 */
 
-EXTERN BYTE dsnname[];
-EXTERN BYTE dsninfo[];
-EXTERN BYTE dsnitem[];
-EXTERN BYTE dsnfile[];
+EXTERN BYTE cybname[];			/* 0x38f66 */
+EXTERN BYTE cybpart[];			/* 0x38f6f */
+EXTERN BYTE cybspcl[];			/* 0x38f74 */
+EXTERN BYTE cybpass[];			/* 0x38f7d */
 
 BOOLEAN wrtdsn(fh)
 WORD fh;
 {
-	return (Fwrite(fh, dsnname, 9) == 9
-		&& Fwrite(fh, dsninfo, 5) == 5
-		&& Fwrite(fh, dsnitem, 9) == 9
-		&& Fwrite(fh, dsnfile, 9) == 9
+	return (Fwrite(fh, cybname, 9) == 9
+		&& Fwrite(fh, cybpart, 5) == 5
+		&& Fwrite(fh, cybspcl, 9) == 9
+		&& Fwrite(fh, cybpass, 9) == 9
 		&& wrtsrc(fh));
 }

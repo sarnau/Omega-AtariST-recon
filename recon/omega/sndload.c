@@ -12,7 +12,7 @@
  */
 #include "portab.h"
 
-EXTERN VOID grpload();
+EXTERN VOID grpload();			/* 0x04556 */
 
 VOID sndload()
 {

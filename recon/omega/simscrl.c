@@ -23,10 +23,10 @@
  */
 #include "portab.h"
 
-EXTERN WORD numtnk();			/* how many tanks the sim list holds */
-EXTERN VOID simdraw();			/* repaint one panel of the sim screen */
+EXTERN WORD numtnk();			/* 0x252e6 -- how many tanks the sim list holds */
+EXTERN VOID simdraw();			/* 0x25022 -- repaint one panel of the sim screen */
 
-EXTERN WORD othtop;			/* first entry the Other Tanks panel shows */
+EXTERN WORD othtop;			/* 0x36fb8 -- first entry the Other Tanks panel shows */
 
 BYTE simscrl(id, step)
 WORD id;

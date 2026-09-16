@@ -25,10 +25,10 @@ typedef struct {
 	WORD th_count;
 } TEXTHDR;
 
-EXTERN WORD Fread();
+EXTERN WORD Fread();			/* 0x2f7c6 */
 EXTERN BOOLEAN group_add_to_group_memory();	/* 0x435a -- grpmem.c */
-EXTERN VOID group_decr_slot_count();
-EXTERN BOOLEAN grpappf();
+EXTERN VOID group_decr_slot_count();			/* 0x04442 */
+EXTERN BOOLEAN grpappf();			/* 0x044f2 */
 
 BOOLEAN txt_header(fhandle)
 WORD fhandle;

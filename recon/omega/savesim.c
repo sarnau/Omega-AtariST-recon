@@ -15,15 +15,15 @@
  */
 #include "portab.h"
 
-EXTERN VOID memset();
-EXTERN BOOLEAN fileact();
-EXTERN BOOLEAN wrtsim();
+EXTERN VOID memset();			/* 0x308d4 */
+EXTERN BOOLEAN fileact();			/* 0x2caec */
+EXTERN BOOLEAN wrtsim();			/* 0x2c9c8 */
 
-EXTERN BYTE numtank;
-EXTERN BYTE tkteams[];
-EXTERN BYTE tkranks[];
-EXTERN BYTE numbatl;
-EXTERN BYTE simname[];
+EXTERN BYTE numtank;			/* 0x38f90 */
+EXTERN BYTE tkteams[];			/* 0x3901b */
+EXTERN BYTE tkranks[];			/* 0x39037 */
+EXTERN BYTE numbatl;			/* 0x38f92 */
+EXTERN BYTE simname[];			/* 0x38eb2 */
 
 BOOLEAN savesim()
 {

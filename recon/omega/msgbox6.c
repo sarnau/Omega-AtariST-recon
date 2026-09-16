@@ -1,8 +1,8 @@
 #include "portab.h"
 
-EXTERN VOID Tdraw();
-EXTERN VOID pnltitl();
-EXTERN VOID Tmouse();
+EXTERN VOID Tdraw();			/* 0x17208 */
+EXTERN VOID pnltitl();			/* 0x2389e */
+EXTERN VOID Tmouse();			/* 0x17970 */
 
 VOID msgbox6(s1, s2, s3, s4, s5, s6)
 BYTE *s1;

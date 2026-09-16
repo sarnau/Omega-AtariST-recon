@@ -1,14 +1,14 @@
 #include "portab.h"
 
-EXTERN WORD cliptop;
-EXTERN WORD cliplft;
-EXTERN WORD clipbot;
-EXTERN WORD cliprgt;
+EXTERN WORD cliptop;			/* 0x39144 */
+EXTERN WORD cliplft;			/* 0x38f86 */
+EXTERN WORD clipbot;			/* 0x38f1e */
+EXTERN WORD cliprgt;			/* 0x392a8 */
 
-EXTERN WORD svtop;
-EXTERN WORD svlft;
-EXTERN WORD svbot;
-EXTERN WORD svrgt;
+EXTERN WORD svtop;			/* 0x3735a */
+EXTERN WORD svlft;			/* 0x37346 */
+EXTERN WORD svbot;			/* 0x37132 */
+EXTERN WORD svrgt;			/* 0x3733c */
 
 
 VOID savrect()

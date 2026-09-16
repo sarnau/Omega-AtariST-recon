@@ -11,11 +11,11 @@
  */
 #include "portab.h"
 
-EXTERN BYTE *gCmdList[];
+EXTERN BYTE *cmdtab[];			/* 0x35a3c */
 
-EXTERN WORD pisvlab();
-EXTERN WORD plabeladd();
-EXTERN WORD strlen();
+EXTERN WORD pisvlab();			/* 0x2d21a */
+EXTERN WORD plabeladd();			/* 0x2d0b2 */
+EXTERN WORD strlen();			/* 0x2fd64 */
 
 WORD pchklab(index)
 WORD index;
@@ -23,7 +23,7 @@ WORD index;
 	WORD rc;
 	BYTE *p;
 
-	p = gCmdList[index];
+	p = cmdtab[index];
 	if ((rc = pisvlab(p)) < 0)
 		return (plabeladd(p, strlen(p)));
 	return (rc);

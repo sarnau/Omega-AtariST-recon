@@ -33,8 +33,8 @@
  */
 #include "portab.h"
 
-EXTERN VOID memmove_src2dest();
-EXTERN VOID getdir();
+EXTERN VOID memmove_src2dest();			/* 0x30894 */
+EXTERN VOID getdir();			/* 0x2eee0 */
 
 typedef struct {
 	WORD	dk_nitem;			/* components below, 1 for the drive alone */

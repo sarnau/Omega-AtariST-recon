@@ -8,9 +8,9 @@
  */
 #include "portab.h"
 
-EXTERN WORD Fwrite();
+EXTERN WORD Fwrite();			/* 0x2f7e8 */
 
-EXTERN BYTE simcpu[];
+EXTERN BYTE simcpu[];			/* 0x38f90 */
 
 BOOLEAN wrtsim(fh)
 WORD fh;

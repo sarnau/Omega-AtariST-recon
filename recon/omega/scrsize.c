@@ -1,10 +1,10 @@
 #include "portab.h"
 
 EXTERN LONG trap14();			/* 0x00064 -- crunts1.s: XBIOS, trap #14 */
-EXTERN VOID setpal();			/* 16 palette words from RGB triples */
-EXTERN VOID scrflip();			/* show the other screen buffer */
+EXTERN VOID setpal();			/* 0x29f42 -- 16 palette words from RGB triples */
+EXTERN VOID scrflip();			/* 0x29d6c -- show the other screen buffer */
 
-EXTERN BYTE ismono;				/* high-resolution monochrome screen */
+EXTERN BYTE ismono;				/* 0x38f8a -- high-resolution monochrome screen */
 
 VOID newpal(pal, speed)
 BYTE *pal;

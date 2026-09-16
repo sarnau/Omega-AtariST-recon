@@ -13,9 +13,9 @@
 #include "portab.h"
 
 EXTERN LONG trap();			/* 0x00044 -- crunts1.s: GEMDOS, trap #1 */
-EXTERN WORD toupper();
-EXTERN BYTE *strchr();
-EXTERN VOID strcpy();
+EXTERN WORD toupper();			/* 0x2f494 */
+EXTERN BYTE *strchr();			/* 0x2fd8a */
+EXTERN VOID strcpy();			/* 0x2fd3e */
 
 /*
  * Which separator this TOS answers with.  Set the first time one is seen and

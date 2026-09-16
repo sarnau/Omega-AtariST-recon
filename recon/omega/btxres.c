@@ -25,14 +25,14 @@ typedef struct {
 	WORD th_count;
 } TEXTHDR;
 
-EXTERN VOID strcpy();
-EXTERN VOID addext();
-EXTERN BOOLEAN grpresrv();
-EXTERN VOID fileproc();
-EXTERN BOOLEAN txt_resource();
+EXTERN VOID strcpy();			/* 0x2fd3e */
+EXTERN VOID addext();			/* 0x2fb44 */
+EXTERN BOOLEAN grpresrv();			/* 0x04182 */
+EXTERN VOID fileproc();			/* 0x2cc86 */
+EXTERN BOOLEAN txt_resource();			/* 0x2de9c */
 EXTERN VOID grpfree();			/* 0x4450 -- grpmem.c */
-EXTERN BYTE *group_get_ptr();
-EXTERN VOID memmove_src2dest();
+EXTERN BYTE *group_get_ptr();			/* 0x0458e */
+EXTERN VOID memmove_src2dest();			/* 0x30894 */
 
 VOID stub1()
 {

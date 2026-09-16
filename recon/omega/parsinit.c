@@ -24,10 +24,10 @@
 #define TK_SIGN		4
 #define TK_OTHER	5
 
-EXTERN BYTE gParserTokenTable[];
-EXTERN VOID pvarsetup();
-EXTERN VOID memset();
-EXTERN WORD chkalldf();
+EXTERN BYTE gParserTokenTable[];			/* 0x3736c */
+EXTERN VOID pvarsetup();			/* 0x2d19a */
+EXTERN VOID memset();			/* 0x308d4 */
+EXTERN WORD pundef();			/* 0x07caa -- plabfix.c */
 
 VOID parsinit()
 {
@@ -49,5 +49,5 @@ VOID parsinit()
 
 WORD chklbls()
 {
-	return (chkalldf());
+	return (pundef());
 }

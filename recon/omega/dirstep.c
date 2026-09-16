@@ -27,7 +27,7 @@
  */
 #include "portab.h"
 
-EXTERN WORD abs();
+EXTERN WORD abs();			/* 0x3080a */
 
 WORD dirstep(cur, dir)
 WORD cur;

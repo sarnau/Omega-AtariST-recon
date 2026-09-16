@@ -59,7 +59,7 @@ typedef struct {
 	WORD	l_top;				/* first entry shown */
 } LIST;
 
-EXTERN LIST lists[];
+EXTERN LIST lists[];			/* 0x348ea */
 
 WORD teamsel(n)
 WORD n;

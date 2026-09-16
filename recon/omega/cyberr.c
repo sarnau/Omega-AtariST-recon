@@ -16,11 +16,11 @@
  */
 #include "portab.h"
 
-EXTERN VOID scrcopy();
-EXTERN VOID setshow();
-EXTERN VOID msgbox();
-EXTERN VOID dtone();
-EXTERN VOID scrflip();
+EXTERN VOID scrcopy();			/* 0x29e16 */
+EXTERN VOID setshow();			/* 0x29eca */
+EXTERN VOID msgbox();			/* 0x23abc */
+EXTERN VOID dtone();			/* 0x2cff2 */
+EXTERN VOID scrflip();			/* 0x29d6c */
 
 EXTERN WORD nlabels;			/* 0x373ec -- the parser's label count */
 

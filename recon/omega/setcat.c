@@ -1,11 +1,11 @@
 #include "portab.h"
 
 EXTERN VOID fldbar();			/* 0x2591a -- fldbar.c */
-EXTERN VOID lsttitl();
-EXTERN VOID simclik();
-EXTERN VOID fixmenu();
+EXTERN VOID lsttitl();			/* 0x259d6 */
+EXTERN VOID simclik();			/* 0x25320 */
+EXTERN VOID fixmenu();			/* 0x25d52 */
 
-EXTERN WORD curfld;
+EXTERN WORD curfld;			/* 0x36fb6 */
 
 VOID setcat(cat)
 WORD cat;

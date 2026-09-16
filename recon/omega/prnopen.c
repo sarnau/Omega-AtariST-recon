@@ -3,13 +3,13 @@
  */
 #include "portab.h"
 
-EXTERN VOID prninit();
+EXTERN VOID prninit();			/* 0x2fc82 */
 
-EXTERN BYTE *prttitl;
-EXTERN BYTE prthdr;
-EXTERN BYTE prnquit;
-EXTERN WORD prtpage;
-EXTERN WORD prnline;
+EXTERN BYTE *prttitl;			/* 0x36fa8 */
+EXTERN BYTE prthdr;			/* 0x36fac */
+EXTERN BYTE prnquit;			/* 0x36fae */
+EXTERN WORD prtpage;			/* 0x36fb0 */
+EXTERN WORD prnline;			/* 0x36fb2 */
 
 VOID prnopen(hdr, titl)
 BYTE hdr;

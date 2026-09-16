@@ -15,18 +15,18 @@
 #include "portab.h"
 
 EXTERN LONG trap14();			/* 0x00064 -- crunts1.s: XBIOS, trap #14 */
-EXTERN WORD svblvec();			/* the Supexec half of setvbl() */
-EXTERN VOID scalexy();			/* logical corner -> pixel corner */
-EXTERN WORD scrhigh();			/* screen height in pixels */
-EXTERN WORD scrwide();			/* screen width in pixels */
+EXTERN WORD svblvec();			/* 0x2c22a -- the Supexec half of setvbl() */
+EXTERN VOID scalexy();			/* 0x2be24 -- logical corner -> pixel corner */
+EXTERN WORD scrhigh();			/* 0x2a01c -- screen height in pixels */
+EXTERN WORD scrwide();			/* 0x2a038 -- screen width in pixels */
 
-EXTERN WORD mvslot;				/* VBL slot svblvec() writes */
-EXTERN LONG mvfunc;				/* handler svblvec() installs */
+EXTERN WORD mvslot;				/* 0x3702a -- VBL slot svblvec() writes */
+EXTERN LONG mvfunc;				/* 0x37020 -- handler svblvec() installs */
 
-EXTERN WORD cliptop;
-EXTERN WORD cliplft;
-EXTERN WORD clipbot;
-EXTERN WORD cliprgt;
+EXTERN WORD cliptop;			/* 0x39144 */
+EXTERN WORD cliplft;			/* 0x38f86 */
+EXTERN WORD clipbot;			/* 0x38f1e */
+EXTERN WORD cliprgt;			/* 0x392a8 */
 
 WORD setvbl(slot, fn)
 WORD slot;

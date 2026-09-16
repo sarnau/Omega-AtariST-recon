@@ -71,30 +71,30 @@
  */
 #include "portab.h"
 
-EXTERN WORD optchk();
-EXTERN VOID setclip();
-EXTERN WORD INVGet();
-EXTERN WORD flddir();
-EXTERN VOID tnkrot();
-EXTERN VOID Error();
-EXTERN VOID fldxy();
-EXTERN VOID scrcopy();
-EXTERN WORD inview();
-EXTERN VOID drwline();
-EXTERN WORD sndfx();
-EXTERN VOID delay();
-EXTERN VOID scrflip();
-EXTERN WORD abs();
-EXTERN WORD max();
-EXTERN LONG timrd();
-EXTERN WORD fldin();
-EXTERN VOID setshow();
-EXTERN VOID drwshot();
-EXTERN VOID fldrdp();
-EXTERN WORD fldvis();
-EXTERN VOID Tdraw();
-EXTERN VOID fldrdw();
-EXTERN VOID scrfull();
+EXTERN WORD optchk();			/* 0x202ac */
+EXTERN VOID setclip();			/* 0x2c2ba */
+EXTERN WORD INVGet();			/* 0x2cdde */
+EXTERN WORD flddir();			/* 0x20a52 */
+EXTERN VOID tnkrot();			/* 0x20f16 */
+EXTERN VOID Error();			/* 0x15be4 */
+EXTERN VOID fldxy();			/* 0x20518 */
+EXTERN VOID scrcopy();			/* 0x29e16 */
+EXTERN WORD inview();			/* 0x203b4 */
+EXTERN VOID drwline();			/* 0x1d9c8 */
+EXTERN WORD sndfx();			/* 0x20080 */
+EXTERN VOID delay();			/* 0x2095a */
+EXTERN VOID scrflip();			/* 0x29d6c */
+EXTERN WORD abs();			/* 0x3080a */
+EXTERN WORD max();			/* 0x30824 */
+EXTERN LONG timrd();			/* 0x2b094 */
+EXTERN WORD fldin();			/* 0x20984 */
+EXTERN VOID setshow();			/* 0x29eca */
+EXTERN VOID drwshot();			/* 0x209c2 */
+EXTERN VOID fldrdp();			/* 0x20ac2 */
+EXTERN WORD fldvis();			/* 0x20730 */
+EXTERN VOID Tdraw();			/* 0x17208 */
+EXTERN VOID fldrdw();			/* 0x207d2 */
+EXTERN VOID scrfull();			/* 0x2c38e */
 
 static WORD shtdcol[8] = { 0, 4, 4, 4, 0, -4, -4, -4 };
 static WORD shtdrow[8] = { -4, -4, 0, 4, 4, 4, 0, -4 };

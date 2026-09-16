@@ -3,9 +3,9 @@
  */
 #include "portab.h"
 
-EXTERN WORD max();
+EXTERN WORD max();			/* 0x30824 */
 
-EXTERN BYTE currow;
+EXTERN BYTE currow;			/* 0x390e2 */
 
 WORD vwtop()
 {

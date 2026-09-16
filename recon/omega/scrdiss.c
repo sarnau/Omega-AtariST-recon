@@ -21,9 +21,9 @@
  */
 #include "portab.h"
 
-EXTERN VOID mourest();
-EXTERN VOID moudraw();
-EXTERN VOID dissolv();
+EXTERN VOID mourest();			/* 0x2b16c */
+EXTERN VOID moudraw();			/* 0x2b886 */
+EXTERN VOID dissolv();			/* 0x2ab74 */
 
 EXTERN LONG scrdraw;			/* 0x39270 -- the page being drawn into */
 EXTERN LONG scralt;			/* 0x3afd4 -- the other page */

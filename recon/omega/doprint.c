@@ -25,8 +25,8 @@
  */
 #include "portab.h"
 
-EXTERN WORD isdigit();
-EXTERN WORD tolower();
+EXTERN WORD isdigit();			/* 0x2f408 */
+EXTERN WORD tolower();			/* 0x2f46e */
 
 VOID putnum();
 VOID putlnum();

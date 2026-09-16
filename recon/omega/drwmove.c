@@ -1,10 +1,10 @@
 #include "portab.h"
 
-EXTERN BYTE ismono;
-EXTERN BYTE iscolor;
-EXTERN LONG scrdraw;
-EXTERN WORD curplan;
-EXTERN LONG drawadr;
+EXTERN BYTE ismono;			/* 0x38f8a */
+EXTERN BYTE iscolor;			/* 0x392a6 */
+EXTERN LONG scrdraw;			/* 0x39270 */
+EXTERN WORD curplan;			/* 0x36fe6 */
+EXTERN LONG drawadr;			/* 0x3af80 */
 
 VOID drwmove(y, x)
 WORD y;

@@ -11,8 +11,8 @@
  */
 #include "portab.h"
 
-EXTERN WORD atoi();
-EXTERN WORD isdigit();
+EXTERN WORD atoi();			/* 0x2fc16 */
+EXTERN WORD isdigit();			/* 0x2f408 */
 
 BOOLEAN parsnum(str, valptr)
 BYTE *str;

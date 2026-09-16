@@ -22,7 +22,7 @@
  */
 #include "portab.h"
 
-EXTERN VOID snd_set_register();
+EXTERN VOID snd_set_register();			/* 0x2ade4 */
 
 VOID sndfrq(chan, freq, vol)
 BYTE chan;				/* 0..2 tone, 3 noise */

@@ -21,18 +21,18 @@
  */
 #include "portab.h"
 
-EXTERN VOID mourest();
-EXTERN WORD setvbl();
+EXTERN VOID mourest();			/* 0x2b16c */
+EXTERN WORD setvbl();			/* 0x2c290 */
 
-EXTERN BYTE gmouok;				/* the mouse handler is installed */
-EXTERN BYTE ismono;				/* high-resolution monochrome screen */
-EXTERN LONG *kbdvbas;			/* Kbdvbase(), whose [4] is kb_mousevec */
-EXTERN LONG oldmvec;			/* the kb_mousevec we replaced */
-EXTERN WORD mvsaved;				/* the VBL slot the handler went into */
-EXTERN WORD gmdrawn;				/* cursor-on-screen nesting count */
-EXTERN WORD gmhide;			/* draws to swallow before showing again */
-EXTERN WORD gmsavey;				/* screen y the cursor was drawn at */
-EXTERN WORD gmsavex;				/* screen x the cursor was drawn at */
+EXTERN BYTE gmouok;				/* 0x3574a -- the mouse handler is installed */
+EXTERN BYTE ismono;				/* 0x38f8a -- high-resolution monochrome screen */
+EXTERN LONG *kbdvbas;			/* 0x3734c -- Kbdvbase(), whose [4] is kb_mousevec */
+EXTERN LONG oldmvec;			/* 0x3735c -- the kb_mousevec we replaced */
+EXTERN WORD mvsaved;				/* 0x3712e -- the VBL slot the handler went into */
+EXTERN WORD gmdrawn;				/* 0x3733a -- cursor-on-screen nesting count */
+EXTERN WORD gmhide;			/* 0x37016 -- draws to swallow before showing again */
+EXTERN WORD gmsavey;				/* 0x37012 -- screen y the cursor was drawn at */
+EXTERN WORD gmsavex;				/* 0x37358 -- screen x the cursor was drawn at */
 
 VOID mouexit()
 {

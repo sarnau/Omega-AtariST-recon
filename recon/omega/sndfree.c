@@ -14,7 +14,7 @@
  */
 #include "portab.h"
 
-EXTERN VOID grpfree();
+EXTERN VOID grpfree();			/* 0x04450 */
 
 VOID sndfree()
 {

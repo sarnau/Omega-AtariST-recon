@@ -19,8 +19,8 @@
  */
 #include "portab.h"
 
-EXTERN VOID strcpy();
-EXTERN VOID fs_replace_filename();
+EXTERN VOID strcpy();			/* 0x2fd3e */
+EXTERN VOID fs_replace_filename();			/* 0x2e5c4 */
 
 struct dirlist {
 	WORD dl_num;

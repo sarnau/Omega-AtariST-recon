@@ -1,10 +1,10 @@
 #include "portab.h"
 
-EXTERN BYTE ismono;
-EXTERN BYTE iscolor;
+EXTERN BYTE ismono;			/* 0x38f8a */
+EXTERN BYTE iscolor;			/* 0x392a6 */
 
-EXTERN WORD curplan;
-EXTERN LONG drawadr;
+EXTERN WORD curplan;			/* 0x36fe6 */
+EXTERN LONG drawadr;			/* 0x3af80 */
 
 WORD numplan()
 {

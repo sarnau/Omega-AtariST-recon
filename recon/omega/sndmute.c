@@ -15,8 +15,8 @@
  */
 #include "portab.h"
 
-EXTERN VOID snd_set_register();
-EXTERN VOID set_keyclick();
+EXTERN VOID snd_set_register();			/* 0x2ade4 */
+EXTERN VOID set_keyclick();			/* 0x2ada2 */
 
 VOID snd_mute_all()
 {

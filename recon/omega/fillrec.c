@@ -41,24 +41,24 @@
  */
 #include "portab.h"
 
-EXTERN VOID scalexy();			/* logical corner -> pixel corner */
-EXTERN VOID mouhide();			/* lift the cursor off a rectangle */
-EXTERN VOID moudraw();			/* and put it back */
-EXTERN WORD numplan();			/* planes in the current mode */
-EXTERN VOID setplan();
-EXTERN VOID drwmove();			/* drawadr = (y, x) */
-EXTERN VOID boxfill();			/* one plane, read and write */
-EXTERN VOID blkclr();			/* every plane, cleared */
-EXTERN VOID drwfill();			/* one plane, stored */
+EXTERN VOID scalexy();			/* 0x2be24 -- logical corner -> pixel corner */
+EXTERN VOID mouhide();			/* 0x2b7e4 -- lift the cursor off a rectangle */
+EXTERN VOID moudraw();			/* 0x2b886 -- and put it back */
+EXTERN WORD numplan();			/* 0x2a060 -- planes in the current mode */
+EXTERN VOID setplan();			/* 0x2a08a */
+EXTERN VOID drwmove();			/* 0x2a0e6 -- drawadr = (y, x) */
+EXTERN VOID boxfill();			/* 0x2aafc -- one plane, read and write */
+EXTERN VOID blkclr();			/* 0x2a248 -- every plane, cleared */
+EXTERN VOID drwfill();			/* 0x2a2ae -- one plane, stored */
 
-EXTERN BYTE ismono;
-EXTERN BYTE iscolor;
+EXTERN BYTE ismono;			/* 0x38f8a */
+EXTERN BYTE iscolor;			/* 0x392a6 */
 EXTERN BYTE scrshow;			/* 0x36fbc -- scrdraw is the shown page */
 
-EXTERN WORD cliptop;
-EXTERN WORD cliplft;
-EXTERN WORD clipbot;
-EXTERN WORD cliprgt;
+EXTERN WORD cliptop;			/* 0x39144 */
+EXTERN WORD cliplft;			/* 0x38f86 */
+EXTERN WORD clipbot;			/* 0x38f1e */
+EXTERN WORD cliprgt;			/* 0x392a8 */
 
 static WORD lftmask[16] = {
 	0xffff, 0x7fff, 0x3fff, 0x1fff, 0x0fff, 0x07ff, 0x03ff, 0x01ff,

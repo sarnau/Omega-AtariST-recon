@@ -20,12 +20,12 @@
  */
 #include "portab.h"
 
-EXTERN WORD pfindtok();
-EXTERN VOID ptokniz();
-EXTERN VOID memmove_src2dest();
-EXTERN VOID preserr();
+EXTERN WORD pfindtok();			/* 0x2d37e */
+EXTERN VOID ptokniz();			/* 0x2d5ba */
+EXTERN VOID memmove_src2dest();			/* 0x30894 */
+EXTERN VOID preserr();			/* 0x00722 */
 
-EXTERN BYTE gCurLbl[];
+EXTERN BYTE gCurLbl[];			/* 0x39efe */
 
 WORD ptokinp(str, len, tokenList)
 BYTE *str;

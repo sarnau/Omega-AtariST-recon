@@ -60,14 +60,14 @@ typedef struct {
 	WORD	sl_pad30;
 } SLIDE;
 
-EXTERN VOID Tdraw();			/* paint resource image (grp, idx) at y, x */
-EXTERN VOID Trect();			/* where that image would land, in pixels */
-EXTERN VOID scalexy();			/* logical corner -> pixel corner */
+EXTERN VOID Tdraw();			/* 0x17208 -- paint resource image (grp, idx) at y, x */
+EXTERN VOID Trect();			/* 0x1764e -- where that image would land, in pixels */
+EXTERN VOID scalexy();			/* 0x2be24 -- logical corner -> pixel corner */
 EXTERN VOID scalrel();			/* 0x2c0ba -- logical origin + extent -> pixels */
-EXTERN LONG timrd();			/* the 200 Hz clock, scaled */
-EXTERN WORD sldpos();			/* thumb pixel for a value */
-EXTERN VOID sldset();			/* clamp the value and redraw the thumb */
-EXTERN BYTE msclick();			/* mouse position; TRUE when the click ends */
+EXTERN LONG timrd();			/* 0x2b094 -- the 200 Hz clock, scaled */
+EXTERN WORD sldpos();			/* 0x27444 -- thumb pixel for a value */
+EXTERN VOID sldset();			/* 0x27762 -- clamp the value and redraw the thumb */
+EXTERN BYTE msclick();			/* 0x1c98e -- mouse position; TRUE when the click ends */
 
 /*
  * A slider is a dialog item: SLIDE is its view of the 32-byte struct dlgitem

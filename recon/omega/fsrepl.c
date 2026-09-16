@@ -13,8 +13,8 @@
  */
 #include "portab.h"
 
-EXTERN VOID strcpy();
-EXTERN WORD strlen();
+EXTERN VOID strcpy();			/* 0x2fd3e */
+EXTERN WORD strlen();			/* 0x2fd64 */
 
 VOID fs_replace_filename(path, name)
 register BYTE *path;

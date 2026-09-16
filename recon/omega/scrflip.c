@@ -1,14 +1,14 @@
 #include "portab.h"
 
 EXTERN LONG trap14();			/* 0x00064 -- crunts1.s: XBIOS, trap #14 */
-EXTERN VOID mouhide();
-EXTERN VOID mousave();
-EXTERN VOID mourimg();
-EXTERN VOID moudraw();
+EXTERN VOID mouhide();			/* 0x2b7e4 */
+EXTERN VOID mousave();			/* 0x2b8dc */
+EXTERN VOID mourimg();			/* 0x2b932 */
+EXTERN VOID moudraw();			/* 0x2b886 */
 
-EXTERN BYTE scrshow;
-EXTERN LONG scrdraw;
-EXTERN LONG scralt;
+EXTERN BYTE scrshow;			/* 0x36fbc */
+EXTERN LONG scrdraw;			/* 0x39270 */
+EXTERN LONG scralt;			/* 0x3afd4 */
 
 VOID scrswap()
 {

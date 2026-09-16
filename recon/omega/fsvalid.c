@@ -20,14 +20,14 @@
 
 #define E_FILENOTFOUND	(-18)
 
-EXTERN VOID strcpy();
-EXTERN VOID strcat();
-EXTERN BYTE *strchr();
-EXTERN WORD toupper();
+EXTERN VOID strcpy();			/* 0x2fd3e */
+EXTERN VOID strcat();			/* 0x2fcc8 */
+EXTERN BYTE *strchr();			/* 0x2fd8a */
+EXTERN WORD toupper();			/* 0x2f494 */
 EXTERN LONG trap();			/* 0x00044 -- crunts1.s: GEMDOS, trap #1 */
-EXTERN WORD strlen();
-EXTERN VOID memmove_src2dest();
-EXTERN BYTE fs_sep;
+EXTERN WORD strlen();			/* 0x2fd64 */
+EXTERN VOID memmove_src2dest();			/* 0x30894 */
+EXTERN BYTE fs_sep;			/* 0x36386 */
 
 /*
  * The GEMDOS disk transfer address.  d_time carries the date in its upper

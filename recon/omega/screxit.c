@@ -25,7 +25,7 @@
 #include "portab.h"
 
 EXTERN WORD trap14();			/* 0x00064 -- crunts1.s: XBIOS, trap #14 */
-EXTERN VOID memset();
+EXTERN VOID memset();			/* 0x308d4 */
 
 EXTERN LONG scrdraw;			/* 0x39270 -- the page being drawn into */
 EXTERN LONG scralt;			/* 0x3afd4 -- the other page */

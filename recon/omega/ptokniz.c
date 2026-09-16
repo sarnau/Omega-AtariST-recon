@@ -18,18 +18,18 @@
  */
 #include "portab.h"
 
-EXTERN VOID memmove_src2dest();
-EXTERN WORD toupper();
-EXTERN WORD bsrchcm();
-EXTERN WORD pcmdval();
-EXTERN WORD plabelb();
-EXTERN WORD parsnum();
-EXTERN WORD pisvlab();
-EXTERN WORD plabeladd();
-EXTERN VOID preserr();
+EXTERN VOID memmove_src2dest();			/* 0x30894 */
+EXTERN WORD toupper();			/* 0x2f494 */
+EXTERN WORD bsrchcm();			/* 0x2d518 */
+EXTERN WORD pcmdval();			/* 0x2d27c */
+EXTERN WORD plabelb();			/* 0x2d330 */
+EXTERN WORD parsnum();			/* 0x2d2b2 */
+EXTERN WORD pisvlab();			/* 0x2d21a */
+EXTERN WORD plabeladd();			/* 0x2d0b2 */
+EXTERN VOID preserr();			/* 0x00722 */
 
-EXTERN BYTE gcmdlst[];
-EXTERN BYTE gsyslst[];
+EXTERN BYTE gcmdlst[];			/* 0x35cec */
+EXTERN BYTE varword[];			/* 0x35d54 */
 
 VOID ptokniz(str, len, tokid, tokoff, islstrt)
 BYTE *str;
@@ -57,7 +57,7 @@ BYTE islstrt;
 		if ((idx = bsrchcm(buf)) >= 0) {
 			if (pcmdval(idx, gcmdlst, 104) >= 0)
 				*tokid = 0x0000;
-			else if (pcmdval(idx, gsyslst, 59) >= 0)
+			else if (pcmdval(idx, varword, 59) >= 0)
 				*tokid = 0x2000;
 			else if (plabelb(buf, len, &idx))
 				*tokid = 0xB000;

@@ -17,10 +17,10 @@
  */
 #include "portab.h"
 
-EXTERN LONG shz200();
+EXTERN LONG shz200();			/* 0x2b02e */
 EXTERN LONG trap14();			/* 0x00064 -- crunts1.s: XBIOS, trap #14 */
 
-EXTERN BYTE vblidle;			/* the VBL is inside the idle timer */
+EXTERN BYTE vblidle;			/* 0x3574c -- the VBL is inside the idle timer */
 
 LONG ghz200;				/* the tick count startup latched */
 

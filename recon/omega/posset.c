@@ -72,41 +72,41 @@ BYTE nopos[] = {'=', '>', '?', '@', 'A', 'B', 'C', 'D', 'H', 'I', 'J', 'K', 'R',
 
 
 
-EXTERN VOID TLoad();			
-EXTERN VOID Tfree();			
-EXTERN VOID Tdraw();			
-EXTERN VOID Tsetmap();			
-EXTERN VOID fldpath();			
-EXTERN VOID optset();			
-EXTERN VOID addext();			
-EXTERN BYTE ldfld();			
-EXTERN BYTE fldrnd();			
-EXTERN VOID beep();			
-EXTERN VOID msgwait();			
-EXTERN VOID setshow();			
-EXTERN VOID mnubar();			
-EXTERN VOID mnuitem();			
-EXTERN VOID dlgnew();			
-EXTERN VOID dlgadd();			
-EXTERN VOID dlgrun();			
-EXTERN VOID dlgend();			
-EXTERN VOID DLItem();			
-EXTERN VOID mapset();			
-EXTERN VOID drwfld();			
-EXTERN VOID drwstrt();			
+EXTERN VOID TLoad();			/* 0x164e2 */
+EXTERN VOID Tfree();			/* 0x167f4 */
+EXTERN VOID Tdraw();			/* 0x17208 */
+EXTERN VOID Tsetmap();			/* 0x15fe6 */
+EXTERN VOID fldpath();			/* 0x1566a */
+EXTERN VOID optset();			/* 0x202f4 */
+EXTERN VOID addext();			/* 0x2fb44 */
+EXTERN BYTE ldfld();			/* 0x21d66 */
+EXTERN BYTE fldrnd();			/* 0x21540 */
+EXTERN VOID beep();			/* 0x2cfac */
+EXTERN VOID msgwait();			/* 0x23b68 */
+EXTERN VOID setshow();			/* 0x29eca */
+EXTERN VOID mnubar();			/* 0x237a8 */
+EXTERN VOID mnuitem();			/* 0x2271a */
+EXTERN VOID dlgnew();			/* 0x0d1c2 */
+EXTERN VOID dlgadd();			/* 0x0d1ea */
+EXTERN VOID dlgrun();			/* 0x0d530 */
+EXTERN VOID dlgend();			/* 0x0d86a */
+EXTERN VOID DLItem();			/* 0x0d890 */
+EXTERN VOID mapset();			/* 0x21d16 */
+EXTERN VOID drwfld();			/* 0x2059e */
+EXTERN VOID drwstrt();			/* 0x2220a */
 EXTERN VOID dlgnul();			/* 0x22860 -- dlgnul.c */
-EXTERN VOID tnkinfo();			
+EXTERN VOID tnkinfo();			/* 0x1d93a */
 
-EXTERN BYTE tmapa[];			
-EXTERN BYTE tmapb[];			
-EXTERN BYTE posteam;			
-EXTERN BYTE fldname[];			
-EXTERN BYTE strty[];			
-EXTERN BYTE strtx[];			
-EXTERN WORD nxtscr;			
-EXTERN BYTE currow;			
-EXTERN BYTE curcol;			
-EXTERN WORD optword;			
+EXTERN BYTE tmapa[];			/* 0x357f2 */
+EXTERN BYTE tmapb[];			/* 0x35802 */
+EXTERN BYTE posteam;			/* 0x36ee8 */
+EXTERN BYTE fldname[];			/* 0x3902a */
+EXTERN BYTE strty[];			/* 0x39033 */
+EXTERN BYTE strtx[];			/* 0x39035 */
+EXTERN WORD nxtscr;			/* 0x390bc */
+EXTERN BYTE currow;			/* 0x390e2 */
+EXTERN BYTE curcol;			/* 0x39142 */
+EXTERN WORD optword;			/* 0x39278 */
 
 WORD posset(n)
 WORD n;
@@ -175,18 +175,18 @@ WORD n;
 
 
 
-EXTERN VOID dlgadd();			
-EXTERN VOID ctlbump();			
-EXTERN VOID drwshow();			
-EXTERN VOID drwstrt();			
-EXTERN VOID beep();			
+EXTERN VOID dlgadd();			/* 0x0d1ea */
+EXTERN VOID ctlbump();			/* 0x010d0 */
+EXTERN VOID drwshow();			/* 0x2044a */
+EXTERN VOID drwstrt();			/* 0x2220a */
+EXTERN VOID beep();			/* 0x2cfac */
 
-EXTERN BYTE posteam;			
-EXTERN BYTE strty[];			
-EXTERN BYTE strtx[];			
-EXTERN BYTE currow;			
-EXTERN BYTE curcol;			
-EXTERN BYTE fldmap[][64];		
+EXTERN BYTE posteam;			/* 0x36ee8 */
+EXTERN BYTE strty[];			/* 0x39033 */
+EXTERN BYTE strtx[];			/* 0x39035 */
+EXTERN BYTE currow;			/* 0x390e2 */
+EXTERN BYTE curcol;			/* 0x39142 */
+EXTERN BYTE fldmap[][64];			/* 0x39f0e */
 
 WORD poskey(item, key)
 WORD	item;
@@ -250,24 +250,24 @@ WORD	item;
 
 
 
-EXTERN VOID DLItem();			
-EXTERN BOOLEAN selsave();		
-EXTERN VOID drwfld();			
-EXTERN VOID mapset();			
-EXTERN VOID drwstrt();			
-EXTERN WORD mnusel();			
-EXTERN VOID dokey();			
-EXTERN VOID ctrtext();			
-EXTERN VOID fillrec();			
-EXTERN BOOLEAN savesim();		
+EXTERN VOID DLItem();			/* 0x0d890 */
+EXTERN BOOLEAN selsave();			/* 0x154ae */
+EXTERN VOID drwfld();			/* 0x2059e */
+EXTERN VOID mapset();			/* 0x21d16 */
+EXTERN VOID drwstrt();			/* 0x2220a */
+EXTERN WORD mnusel();			/* 0x2293a */
+EXTERN VOID dokey();			/* 0x23832 */
+EXTERN VOID ctrtext();			/* 0x23a5e */
+EXTERN VOID fillrec();			/* 0x29626 */
+EXTERN BOOLEAN savesim();			/* 0x2c9f0 */
 
-EXTERN BYTE posteam;			
-EXTERN BYTE simname[];			
-EXTERN BYTE strty[];			
-EXTERN BYTE strtx[];			
-EXTERN WORD nxtscr;			
-EXTERN BYTE currow;			
-EXTERN BYTE curcol;			
+EXTERN BYTE posteam;			/* 0x36ee8 */
+EXTERN BYTE simname[];			/* 0x38eb2 */
+EXTERN BYTE strty[];			/* 0x39033 */
+EXTERN BYTE strtx[];			/* 0x39035 */
+EXTERN WORD nxtscr;			/* 0x390bc */
+EXTERN BYTE currow;			/* 0x390e2 */
+EXTERN BYTE curcol;			/* 0x39142 */
 
 
 VOID setteam(item)

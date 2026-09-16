@@ -31,7 +31,7 @@
 #include "portab.h"
 
 EXTERN LONG trap14();			/* 0x00064 -- crunts1.s: XBIOS, trap #14 */
-EXTERN VOID memset();
+EXTERN VOID memset();			/* 0x308d4 */
 EXTERN VOID scrfull();			/* 0x2c38e -- clip to the whole screen */
 
 EXTERN WORD curplan;			/* 0x36fe6 -- the plane being drawn into */

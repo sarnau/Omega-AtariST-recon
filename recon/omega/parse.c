@@ -9,16 +9,16 @@
 #include "portab.h"
 
 EXTERN LONG trap();			/* 0x00044 -- crunts1.s: GEMDOS, trap #1 */
-EXTERN BYTE *strchr();
-EXTERN WORD tolower();
-EXTERN BYTE _ungot;			/* a character has been pushed back */
-EXTERN WORD _ungotc;			/* and this is it */
-EXTERN WORD min();
+EXTERN BYTE *strchr();			/* 0x2fd8a */
+EXTERN WORD tolower();			/* 0x2f46e */
+EXTERN BYTE _ungot;			/* 0x36396 -- a character has been pushed back */
+EXTERN WORD _ungotc;			/* 0x38eac -- and this is it */
+EXTERN WORD min();			/* 0x30840 */
 EXTERN VOID doprnt();			/* the formatter, 0x30156 */
 EXTERN VOID putchar();			/* its console output hook, 0x307f8 */
-EXTERN BYTE *_sbufp;			/* where sprintf is currently writing */
-EXTERN VOID PTPut();
-EXTERN VOID strcpy();
+EXTERN BYTE *_sbufp;			/* 0x38eae -- where sprintf is currently writing */
+EXTERN VOID PTPut();			/* 0x307a2 */
+EXTERN VOID strcpy();			/* 0x2fd3e */
 
 WORD kbhit();
 VOID tick();

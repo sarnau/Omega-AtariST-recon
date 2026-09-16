@@ -42,10 +42,10 @@
  */
 #include "portab.h"
 
-EXTERN VOID strcpy();
-EXTERN VOID getfilename();
-EXTERN VOID getdir();
-EXTERN VOID dskpop();
+EXTERN VOID strcpy();			/* 0x2fd3e */
+EXTERN VOID getfilename();			/* 0x2efa6 */
+EXTERN VOID getdir();			/* 0x2eee0 */
+EXTERN VOID dskpop();			/* 0x246ee */
 
 /*
  * The dialog's disk block, as dskdrv.c has it: a word count, the path, and

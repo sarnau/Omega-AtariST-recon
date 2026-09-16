@@ -11,18 +11,18 @@
  */
 #include "portab.h"
 
-EXTERN WORD mouscry();
-EXTERN WORD mouscrx();
+EXTERN WORD mouscry();			/* 0x2b6c8 */
+EXTERN WORD mouscrx();			/* 0x2b6a8 */
 
-EXTERN BYTE gmclick;
-EXTERN BYTE gmldbl;
-EXTERN BYTE gmrdbl;
-EXTERN WORD gmldy;
-EXTERN WORD gmldx;
-EXTERN WORD gmrdy;
-EXTERN WORD gmrdx;
-EXTERN WORD gmousey;
-EXTERN WORD gmousex;
+EXTERN BYTE gmclick;			/* 0x37018 */
+EXTERN BYTE gmldbl;			/* 0x37024 */
+EXTERN BYTE gmrdbl;			/* 0x3701a */
+EXTERN WORD gmldy;			/* 0x37340 */
+EXTERN WORD gmldx;			/* 0x3733e */
+EXTERN WORD gmrdy;			/* 0x37344 */
+EXTERN WORD gmrdx;			/* 0x37342 */
+EXTERN WORD gmousey;			/* 0x37028 */
+EXTERN WORD gmousex;			/* 0x3736a */
 
 BYTE mouclik(yp, xp)
 WORD *yp;

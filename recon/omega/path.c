@@ -46,10 +46,10 @@
  */
 #include "portab.h"
 
-EXTERN VOID strcpy();
-EXTERN VOID strcat();
-EXTERN VOID appendsep();
-EXTERN BYTE *strchr();
+EXTERN VOID strcpy();			/* 0x2fd3e */
+EXTERN VOID strcat();			/* 0x2fcc8 */
+EXTERN VOID appendsep();			/* 0x2fbcc */
+EXTERN BYTE *strchr();			/* 0x2fd8a */
 
 BYTE *basename();
 WORD haspath();

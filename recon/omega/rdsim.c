@@ -14,9 +14,9 @@
  */
 #include "portab.h"
 
-EXTERN WORD Fread();
+EXTERN WORD Fread();			/* 0x2f7c6 */
 
-EXTERN BYTE simcpu[];
+EXTERN BYTE simcpu[];			/* 0x38f90 */
 
 BOOLEAN rdsim(fh)
 WORD fh;

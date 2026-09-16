@@ -69,7 +69,7 @@ EXTERN WORD abs();			/* 0x3080a */
 EXTERN WORD INVGet();			/* 0x2cdde -- read a tank's register */
 EXTERN BYTE numtank;			/* 0x38f90 -- entries in the roster */
 EXTERN BYTE terrtyp[];			/* 0x32f1e -- terrain code to class */
-EXTERN BYTE fldmap[][64];		
+EXTERN BYTE fldmap[][64];			/* 0x39f0e */
 
 
 VOID fldclip(row, col)

@@ -1,13 +1,13 @@
 #include "portab.h"
 
-EXTERN WORD kbchk();
-EXTERN LONG timrd();
-EXTERN VOID splanim();
-EXTERN VOID Tdraw();
-EXTERN VOID sndfrq();
-EXTERN VOID scrflip();
+EXTERN WORD kbchk();			/* 0x15732 */
+EXTERN LONG timrd();			/* 0x2b094 */
+EXTERN VOID splanim();			/* 0x284a6 */
+EXTERN VOID Tdraw();			/* 0x17208 */
+EXTERN VOID sndfrq();			/* 0x2aece */
+EXTERN VOID scrflip();			/* 0x29d6c */
 
-EXTERN WORD splicon;
+EXTERN WORD splicon;			/* 0x34a50 */
 
 VOID splchar(n, anim)
 WORD n;

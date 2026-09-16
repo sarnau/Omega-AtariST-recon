@@ -1,15 +1,15 @@
 #include "portab.h"
 
-EXTERN WORD scrhigh();
-EXTERN WORD scrwide();
-EXTERN VOID scalexy();
-EXTERN WORD max();
-EXTERN WORD min();
+EXTERN WORD scrhigh();			/* 0x2a01c */
+EXTERN WORD scrwide();			/* 0x2a038 */
+EXTERN VOID scalexy();			/* 0x2be24 */
+EXTERN WORD max();			/* 0x30824 */
+EXTERN WORD min();			/* 0x30840 */
 
-EXTERN WORD cliptop;
-EXTERN WORD cliplft;
-EXTERN WORD clipbot;
-EXTERN WORD cliprgt;
+EXTERN WORD cliptop;			/* 0x39144 */
+EXTERN WORD cliplft;			/* 0x38f86 */
+EXTERN WORD clipbot;			/* 0x38f1e */
+EXTERN WORD cliprgt;			/* 0x392a8 */
 
 VOID scrfull()
 {

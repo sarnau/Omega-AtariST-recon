@@ -179,7 +179,7 @@ EXTERN WORD opval();			/* 0x18392 -- one p-code operand */
 EXTERN WORD abs();			/* 0x3080a */
 EXTERN WORD max();			/* 0x30824 */
 EXTERN WORD simdcol[];			/* 0x32ef6 -- column step per compass point */
-EXTERN WORD simdrow[];			
+EXTERN WORD simdrow[];			/* 0x32f06 */
 
 
 EXTERN VOID oprot();			/* 0x18d26 -- swing the scanner to a heading */

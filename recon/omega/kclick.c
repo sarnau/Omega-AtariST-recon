@@ -40,10 +40,10 @@
 #define CONTERM	(*(BYTE *)0x484L)	/* $484 bit 0 is the keyboard click */
 
 EXTERN VOID sndwreg();			/* the supervisor-mode YM write, 0x2ab5c */
-EXTERN VOID snd_mute_all();
+EXTERN VOID snd_mute_all();			/* 0x2ae8c */
 EXTERN LONG trap14();			/* 0x00064 -- crunts1.s: XBIOS, trap #14 */
 
-EXTERN BYTE vblidle;			/* the VBL is inside the idle timer */
+EXTERN BYTE vblidle;			/* 0x3574c -- the VBL is inside the idle timer */
 
 BYTE kclkflg;				/* what set_keyclick was last asked for */
 

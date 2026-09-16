@@ -1,6 +1,6 @@
 #include "portab.h"
 
-EXTERN BYTE iscolor;			/* low-resolution 4-plane colour screen */
+EXTERN BYTE iscolor;			/* 0x392a6 -- low-resolution 4-plane colour screen */
 
 /*
  * Screen width in pixels: 320 in low resolution, 640 otherwise.

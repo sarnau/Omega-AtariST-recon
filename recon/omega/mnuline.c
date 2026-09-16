@@ -41,7 +41,7 @@
 
 EXTERN VOID prntat();			/* 0x15ba8 -- printf at a logical position */
 EXTERN VOID fillrec();			/* 0x29626 */
-EXTERN VOID scalexy();			/* logical corner -> pixel corner */
+EXTERN VOID scalexy();			/* 0x2be24 -- logical corner -> pixel corner */
 EXTERN VOID Tdraw();			/* 0x17208 -- resource image (grp, idx) */
 EXTERN WORD scrhigh();			/* 0x2a01c */
 EXTERN WORD strlen();			/* 0x2fd64 */

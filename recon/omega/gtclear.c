@@ -18,7 +18,7 @@ typedef struct {
 } USRREC;			/* the 20 bytes on the user ID disk */
 
 EXTERN USRREC usrrec;			/* 0x357ce -- omega.c */
-EXTERN BYTE *clrtab[];
+EXTERN BYTE *clrtab[];			/* 0x357a2 */
 
 BYTE *gtclear()
 {

@@ -14,8 +14,8 @@
  */
 #include "portab.h"
 
-EXTERN WORD mvslot;				/* VBL slot setvbl() asked for */
-EXTERN LONG mvfunc;				/* handler to install */
+EXTERN WORD mvslot;				/* 0x3702a -- VBL slot setvbl() asked for */
+EXTERN LONG mvfunc;				/* 0x37020 -- handler to install */
 
 WORD svblvec()
 {

@@ -10,7 +10,7 @@
  */
 #include "portab.h"
 
-EXTERN WORD memchr();
+EXTERN WORD memchr();			/* 0x308fe */
 
 WORD pcmdval(ch, str, len)
 UWORD ch;

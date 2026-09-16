@@ -2,7 +2,7 @@
 
 EXTERN LONG trap14();			/* 0x00064 -- crunts1.s: XBIOS, trap #14 */
 
-EXTERN BYTE scrshow;			/* which screen is the back buffer */
+EXTERN BYTE scrshow;			/* 0x36fbc -- which screen is the back buffer */
 
 /*
  * scrback() -- the back-buffer flag.

@@ -23,8 +23,8 @@
  */
 #include "portab.h"
 
-EXTERN VOID strlower();
-EXTERN WORD main();
+EXTERN VOID strlower();			/* 0x2f4ba */
+EXTERN WORD main();			/* 0x2c536 */
 
 VOID _STARTUP(cmdline, len)
 BYTE *cmdline;
