@@ -23,7 +23,7 @@
  *     names;
  *   - reads the file's 128-byte header, copies hdr[2..6] into tr_part and
  *     hdr[7..15] into tr_spcl -- 5 and 9 bytes, the exact lengths of those
- *     two members in rdbatl.c's tnkrec, which is what says the copies are
+ *     two members in tnkrec.h, which is what says the copies are
  *     the part and special-item choices and not two runs of bytes;
  *   - takes the program length out of hdr[16..17], a LITTLE-endian word put
  *     together one byte at a time, less the 128-byte header -- the identical
@@ -53,11 +53,11 @@
  * NOTHING IS COINED HERE.  ldtnk is simstrt.c's; tnkfnd, mempool, tnkptr and
  * tnkend are rdbatl.c's and rdtnk.c's; tanknam is deltank.c's; msgwait,
  * Fread and memmove_src2dest come from rdtnk.c, rdbatl.c and ctrline.c.  The
- * struct is rdbatl.c's tnkrec unchanged -- this module only needs tr_part,
+ * struct is tnkrec.h's -- this module only needs tr_part,
  * tr_spcl, tr_reg and tr_mem, and the offsets 9, 14, 70 and 168 the image
  * uses are exactly where rdbatl put them.  tr_reg[40] is the one member
  * reference whose meaning is inherited rather than shown: the image clears
- * the byte at tk + 110 and rdbatl.c's layout makes that register 40.
+ * the byte at tk + 110 and tnkrec.h's layout makes that register 40.
  *
  * PINNING IS NOT REQUIRED.  74 of the object's 347 words are masked by the
  * relocation stream; scanning the whole text for the remaining skeleton finds
@@ -113,25 +113,11 @@
  * too.  The bytes are certain; this spelling of them is the only one found.
  */
 #include "portab.h"
+#include "tnkrec.h"
 
 EXTERN VOID msgwait();			/* 0x23b68 */
 EXTERN WORD Fread();			/* 0x2f7c6 */
 EXTERN VOID memmove_src2dest();		/* 0x30894 -- ctrline.c */
-
-/*
- * The cybertank record, 170 bytes -- rdbatl.c's, unchanged.
- */
-struct tnkrec {
-	BYTE	tr_pad0[9];		/* 0 */
-	BYTE	tr_part[5];		/* 9 -- one index into parts[i] per choice */
-	BYTE	tr_spcl[9];		/* 14 -- one flag per special item */
-	BYTE	tr_pad23[9];		/* 23 */
-	LONG	tr_pc;			/* 32 */
-	LONG	tr_seg[8];		/* 36 */
-	BYTE	tr_pad[2];		/* 68 */
-	BYTE	tr_reg[98];		/* 70 -- INVGet's register file */
-	BYTE	tr_mem[2];		/* 168 -- the code and data area */
-};
 
 EXTERN WORD tnkfnd;			/* 0x36f2a -- the tank the loaders are on */
 EXTERN BYTE tanknam[][9];		/* 0x38f94 -- the roster */

@@ -62,24 +62,11 @@
  * being no forward branch left to shorten and no switch.
  */
 #include "portab.h"
+#include "tnkrec.h"
 
 EXTERN VOID usefuel();			/* 0x185b4 -- three off the tank's clock */
 EXTERN WORD INVGet();			/* 0x2cdde -- read a tank's register */
 EXTERN VOID INVSet();			/* 0x2ce54 -- write a tank's register */
-
-/* The cybertank record, as rdbatl.c, repair.c and comlink.c have it. */
-struct tnkrec {
-	BYTE	tr_pad0[9];		/* 0 */
-	BYTE	tr_part[5];		/* 9 -- one index into parts[i] per choice */
-	BYTE	tr_spcl[9];		/* 14 -- one flag per special item */
-	BYTE	tr_pad23[9];		/* 23 */
-	LONG	tr_pc;			/* 32 */
-	LONG	tr_seg[8];		/* 36 */
-	BYTE	tr_wait;		/* 68 -- cycles still owed for this opcode */
-	BYTE	tr_depth;		/* 69 */
-	BYTE	tr_reg[98];		/* 70 -- the OCPL variables */
-	BYTE	tr_mem[2];		/* 168 -- the code and data area */
-};
 
 EXTERN struct tnkrec *curtnk;		/* 0x36eea -- the tank now running */
 EXTERN WORD simcur;			/* 0x36f02 -- its number */

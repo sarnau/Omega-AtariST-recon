@@ -54,6 +54,7 @@
  * shape ct_bopidx2 already names.
  */
 #include "portab.h"
+#include "tnkrec.h"
 
 typedef struct {
 	BYTE	ur_clr;			/* the clearance level, 1..10 */
@@ -76,21 +77,10 @@ typedef struct {
 } PART;
 
 /*
- * The tank state block, as rdbatl.c lays it out: the five choices and the
+ * The tank state block (tnkrec.h): the five choices and the
  * nine special-item switches lie next to each other at 9 and 14, inside what
  * the reader calls the record's head.
  */
-struct tnkrec {
-	BYTE	tr_pad0[9];		/* 0 */
-	BYTE	tr_part[5];		/* 9 -- one index into parts[i] per choice */
-	BYTE	tr_spcl[9];		/* 14 -- one flag per special item */
-	BYTE	tr_pad23[9];		/* 23 */
-	LONG	tr_pc;			/* 32 */
-	LONG	tr_seg[8];		/* 36 */
-	BYTE	tr_pad[2];		/* 68 */
-	BYTE	tr_reg[98];		/* 70 -- INVGet's register file */
-	BYTE	tr_mem[2];		/* 168 -- the code and data area */
-};
 
 EXTERN PART parts[];			/* 0x31340 -- the five required choices */
 EXTERN PART spitem;				/* 0x314bc -- "Special Items", the nine flags */

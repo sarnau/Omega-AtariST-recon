@@ -3018,3 +3018,6 @@ clean:
 $(OMEGA_OBJS) $(OBJS): $(ALCYON)/bin/c168 $(ALCYON)/bin/c068 $(ALCYON)/bin/as68 \
                        $(ALCYON)/bin/cp68 $(ALCYON)/bin/optimize
 
+
+# The shared headers in omega/ (tnkrec.h) are part of every C module's input.
+$(OMEGA_CObj) $(OMEGA_OBJS): $(wildcard $(OSRC)/*.h)

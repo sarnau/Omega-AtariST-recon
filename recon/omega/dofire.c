@@ -59,6 +59,7 @@
  * cmpi twin.  Measured: forced onto every module, 0 of 298 objects change.
  */
 #include "portab.h"
+#include "tnkrec.h"
 EXTERN VOID usefuel();			/* 0x185b4 -- burn one unit of fuel */
 EXTERN VOID fldclip();			/* 0x18986 -- clamp a square to the board */
 EXTERN VOID stpline();			/* 0x18a36 -- one square along a line */
@@ -69,19 +70,6 @@ EXTERN BYTE terrtyp[];			/* 0x32f1e -- terrain code to class */
 EXTERN WORD stalltm;			/* 0x392aa -- passes since anything happened */
 EXTERN BYTE fldmap[][64];		/* 0x39f0e -- bit 7 tank, bits 0..6 terrain */
 EXTERN WORD simcur;			/* 0x36f02 -- the tank being run, by number */
-
-struct tnkrec {
-	BYTE	tr_pad0[9];		/* 0 */
-	BYTE	tr_part[5];		/* 9 */
-	BYTE	tr_spcl[9];		/* 14 */
-	BYTE	tr_pad23[9];		/* 23 */
-	LONG	tr_pc;			/* 32 */
-	LONG	tr_seg[8];		/* 36 */
-	BYTE	tr_wait;		/* 68 */
-	BYTE	tr_depth;		/* 69 */
-	BYTE	tr_reg[98];		/* 70 */
-	BYTE	tr_mem[2];		/* 168 */
-};
 
 EXTERN struct tnkrec *curtnk;		/* 0x36eea -- the tank being run */
 

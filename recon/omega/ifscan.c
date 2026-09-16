@@ -116,24 +116,10 @@
  * width-sensitive: dropping as68 -r changes nothing.
  */
 #include "portab.h"
+#include "tnkrec.h"
 
 EXTERN VOID simthen();			/* 0x19bcc -- take the THEN branch or skip it */
 EXTERN WORD INVGet();			/* 0x2cdde -- read a tank's register */
-
-/*
- * The cybertank record, 170 bytes -- rdbatl.c's, unchanged.
- */
-struct tnkrec {
-	BYTE	tr_pad0[9];		/* 0 */
-	BYTE	tr_part[5];		/* 9 -- one index into parts[i] per choice */
-	BYTE	tr_spcl[9];		/* 14 -- one flag per special item */
-	BYTE	tr_pad23[9];		/* 23 */
-	LONG	tr_pc;			/* 32 */
-	LONG	tr_seg[8];		/* 36 */
-	BYTE	tr_pad[2];		/* 68 */
-	BYTE	tr_reg[98];		/* 70 -- INVGet's register file */
-	BYTE	tr_mem[2];		/* 168 -- the code and data area */
-};
 
 EXTERN struct tnkrec *curtnk;		/* 0x36eea -- the tank now running */
 EXTERN WORD simcur;			/* 0x36f02 -- its number */

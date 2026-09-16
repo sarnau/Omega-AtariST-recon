@@ -62,14 +62,12 @@
  * and every ASFLAGS and OPTFLAGS flag, is inert in this module.
  */
 #include "portab.h"
+#include "tnkrec.h"
 
 EXTERN WORD dspmode();			/* 0x202ca -- which battle view is up */
 EXTERN VOID sndfx();			/* 0x20080 -- play one sound effect */
 
-EXTERN struct tnkrec {
-	BYTE	tr_pad0[70];
-	BYTE	tr_reg[98];		/* 70 -- the OCPL variables, as rdbatl.c has it */
-} *curtnk;				/* 0x36eea -- the running tank's block */
+EXTERN struct tnkrec *curtnk;		/* 0x36eea -- the running tank's block */
 EXTERN WORD simcur;			/* 0x36f02 -- its tank number */
 EXTERN BYTE curtank;			/* 0x390da -- the tank the display follows */
 

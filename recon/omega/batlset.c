@@ -57,6 +57,7 @@
  * The module emits no .data at all, so it owns none of 0x3300c..0x3306f.
  */
 #include "portab.h"
+#include "tnkrec.h"
 
 EXTERN VOID memset();			/* 0x308d4 -- memset(p, n, c) */
 EXTERN VOID INVSet();			/* 0x2ce54 -- set one tank register */
@@ -64,25 +65,6 @@ EXTERN BYTE fldrnd();			/* 0x21540 -- a random free square */
 EXTERN VOID fldocc();			/* 0x221e4 -- mark a square occupied */
 EXTERN VOID clrdest();			/* 0x1bac6 -- registers 23/22 into 21/20 */
 EXTERN VOID seltank();			/* 0x211ca -- make this tank the followed one */
-
-/*
- * The cybertank record, 170 bytes, as rdbatl.c has it.  The two bytes at
- * 68 and 69 are scalars here, not padding: 68 is the wait counter the
- * battle loop decrements at 0x1c51e and the opcodes load with move.b
- * #n,68(a0), and 69 is the call depth 0x19b28 bumps and 0x1b192 drops.
- */
-struct tnkrec {
-	BYTE	tr_pad0[9];		/* 0 */
-	BYTE	tr_part[5];		/* 9 -- one index into parts[i] per choice */
-	BYTE	tr_spcl[9];		/* 14 -- one flag per special item */
-	BYTE	tr_pad23[9];		/* 23 */
-	LONG	tr_pc;			/* 32 */
-	LONG	tr_seg[8];		/* 36 */
-	BYTE	tr_wait;		/* 68 */
-	BYTE	tr_depth;		/* 69 */
-	BYTE	tr_reg[98];		/* 70 -- INVGet's register file */
-	BYTE	tr_mem[2];		/* 168 -- the code and data area */
-};
 
 /*
  * The 48-byte simulation status record at 0x392aa, the one rdstat.c

@@ -84,24 +84,11 @@
  * no branch left to shorten.
  */
 #include "portab.h"
+#include "tnkrec.h"
 
 EXTERN WORD rand();			/* 0x15972 -- 0..n-1 */
 EXTERN VOID usefuel();			/* 0x185b4 -- three off the tank's clock */
 EXTERN WORD max();			/* 0x30824 */
-
-/* The cybertank record, as rdbatl.c, tnkmove.c and simexec.c have it. */
-struct tnkrec {
-	BYTE	tr_pad0[9];		/* 0 */
-	BYTE	tr_part[5];		/* 9 -- one index into parts[i] per choice */
-	BYTE	tr_spcl[9];		/* 14 -- one flag per special item */
-	BYTE	tr_pad23[9];		/* 23 */
-	LONG	tr_pc;			/* 32 */
-	LONG	tr_seg[8];		/* 36 */
-	BYTE	tr_wait;		/* 68 -- cycles still owed for this opcode */
-	BYTE	tr_depth;		/* 69 */
-	BYTE	tr_reg[98];		/* 70 -- the OCPL variables */
-	BYTE	tr_mem[2];		/* 168 -- the code and data area */
-};
 
 EXTERN struct tnkrec *curtnk;		/* 0x36eea -- the tank now running */
 

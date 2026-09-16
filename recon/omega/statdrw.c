@@ -32,6 +32,7 @@
  * 0x6226, 0x641a and 0x6482, the only four such sites in the image.
  */
 #include "portab.h"
+#include "tnkrec.h"
 
 EXTERN VOID drwlamp();			/* 0x05d80 */
 EXTERN VOID scnblip();			/* 0x05e1a */
@@ -41,18 +42,6 @@ EXTERN VOID prntat();			/* 0x15ba8 */
 EXTERN WORD simval();			/* 0x1c8e6 */
 EXTERN VOID pnltitl();			/* 0x2389e */
 EXTERN WORD INVGet();			/* 0x2cdde */
-
-struct tnkrec {
-	BYTE	tr_pad0[9];		/* 0 */
-	BYTE	tr_part[5];		/* 9 */
-	BYTE	tr_spcl[9];		/* 14 -- one flag per special item */
-	BYTE	tr_pad23[9];		/* 23 */
-	LONG	tr_pc;			/* 32 */
-	LONG	tr_seg[8];		/* 36 */
-	BYTE	tr_pad[2];		/* 68 */
-	BYTE	tr_reg[98];		/* 70 */
-	BYTE	tr_mem[2];		/* 168 */
-};
 
 EXTERN BYTE gaugreg[];			/* 0x3104c -- the six gauges' registers */
 EXTERN BYTE lastval[];			/* 0x38f04 */

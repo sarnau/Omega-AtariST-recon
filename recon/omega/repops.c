@@ -64,7 +64,7 @@
  *          those are "the operand fetch" and "the turn body".
  * NOT coined: curtnk 0x36eea is batlset.c's and simpc 0x36efe is
  * simexec.c's (BYTE *, spelled as that file defines it); struct tnkrec is
- * batlset.c's with simexec.c's BYTE *tr_pc and tr_wait, unchanged.
+ * tnkrec.h's.
  *   repair 0x1b06a is PROVISIONAL and names something outside this
  *          module: 50 bytes of the REPAIR body, `if (tr_reg[37] &&
  *          tr_reg[k]) { tr_reg[37]--; tr_reg[k] = max(tr_reg[k] -
@@ -108,24 +108,9 @@
  * as68 -x, and optimize's -x and -a.
  */
 #include "portab.h"
+#include "tnkrec.h"
 
 EXTERN VOID repair();			/* 0x1b06a -- spend a kit on one system */
-
-/*
- * The cybertank record, batlset.c's, with simexec.c's tr_pc and tr_wait.
- */
-struct tnkrec {
-	BYTE	tr_pad0[9];		/* 0 */
-	BYTE	tr_part[5];		/* 9 -- one index into parts[i] per choice */
-	BYTE	tr_spcl[9];		/* 14 -- one flag per special item */
-	BYTE	tr_pad23[9];		/* 23 */
-	BYTE	*tr_pc;			/* 32 -- where this tank's program stands */
-	LONG	tr_seg[8];		/* 36 -- the DO return stack */
-	BYTE	tr_wait;		/* 68 -- cycles still owed for the last opcode */
-	BYTE	tr_depth;		/* 69 -- how deep the DO nesting goes */
-	BYTE	tr_reg[98];		/* 70 -- INVGet's register file */
-	BYTE	tr_mem[2];		/* 168 -- the code and data area */
-};
 
 EXTERN struct tnkrec *curtnk;		/* 0x36eea -- the tank now running */
 EXTERN BYTE *simpc;			/* 0x36efe -- its program counter */

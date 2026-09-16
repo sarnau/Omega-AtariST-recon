@@ -1,27 +1,10 @@
 #include "portab.h"
+#include "tnkrec.h"
 
 EXTERN WORD Fread();			/* 0x2f7c6 */
 EXTERN VOID optinit();			/* 0x2026a -- reset the display options */
 EXTERN BOOLEAN rdstat();		/* 0x1fffc -- read the 48-byte status record */
 EXTERN VOID seltank();			/* 0x211ca -- make this tank the followed one */
-
-/*
- * The cybertank record, 170 bytes.  INVGet (0x2cdde) reads register n as
- * tr_reg[n], so the register file is the byte array at offset 70; tr_pc and
- * the eight tr_seg entries are the pointers into tr_mem that the save file
- * holds as offsets.
- */
-struct tnkrec {
-	BYTE	tr_pad0[9];		/* 0 */
-	BYTE	tr_part[5];		/* 9 -- one index into parts[i] per choice */
-	BYTE	tr_spcl[9];		/* 14 -- one flag per special item */
-	BYTE	tr_pad23[9];		/* 23 */
-	LONG	tr_pc;			/* 32 */
-	LONG	tr_seg[8];		/* 36 */
-	BYTE	tr_pad[2];		/* 68 */
-	BYTE	tr_reg[98];		/* 70 -- INVGet's register file */
-	BYTE	tr_mem[2];		/* 168 -- the code and data area */
-};
 
 EXTERN LONG mempool;			/* 0x390b2 -- the 15376-byte Malloc pool */
 EXTERN struct tnkrec *tnkptr[];		/* 0x39230 -- each tank's block */

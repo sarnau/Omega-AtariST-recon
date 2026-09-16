@@ -51,6 +51,7 @@
  * c068 -j (the switch's jmp), as68 -x.
  */
 #include "portab.h"
+#include "tnkrec.h"
 
 EXTERN WORD rand();			/* 0x15972 -- 0..n-1 */
 EXTERN VOID Error();			/* 0x15be4 */
@@ -59,20 +60,6 @@ EXTERN VOID fldset();			/* 0x208b6 -- write one battlefield square */
 EXTERN WORD INVGet();			/* 0x2cdde -- read a tank's register */
 EXTERN VOID INVSet();			/* 0x2ce54 -- set a tank's register */
 EXTERN WORD min();			/* 0x30840 */
-
-/* The cybertank record, as rdbatl.c, simexec.c and batlset.c have it. */
-struct tnkrec {
-	BYTE	tr_pad0[9];		/* 0 */
-	BYTE	tr_part[5];		/* 9 -- one index into parts[i] per choice */
-	BYTE	tr_spcl[9];		/* 14 -- one flag per special item */
-	BYTE	tr_pad23[9];		/* 23 */
-	LONG	tr_pc;			/* 32 */
-	LONG	tr_seg[8];		/* 36 */
-	BYTE	tr_wait;		/* 68 */
-	BYTE	tr_depth;		/* 69 */
-	BYTE	tr_reg[98];		/* 70 -- the OCPL variables */
-	BYTE	tr_mem[2];		/* 168 */
-};
 
 /* The head of the 48-byte simulation status record, as batlset.c has it. */
 struct sstat {

@@ -16,22 +16,11 @@
  * (wrong code).
  */
 #include "portab.h"
+#include "tnkrec.h"
 
 EXTERN VOID Error();			/* 0x15be4 */
 EXTERN WORD max();			/* 0x30824 */
 EXTERN WORD min();			/* 0x30840 */
-
-struct tnkrec {
-	BYTE	tr_pad0[9];		/* 0 */
-	BYTE	tr_part[5];		/* 9 */
-	BYTE	tr_spcl[9];		/* 14 */
-	BYTE	tr_pad23[9];		/* 23 */
-	LONG	tr_pc;			/* 32 */
-	LONG	tr_seg[8];		/* 36 */
-	BYTE	tr_pad[2];		/* 68 */
-	BYTE	tr_reg[98];		/* 70 */
-	BYTE	tr_mem[2];		/* 168 */
-};
 
 EXTERN BYTE numtank;			/* 0x38f90 */
 EXTERN struct tnkrec *tnkptr[];		/* 0x39230 */

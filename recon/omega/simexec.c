@@ -95,10 +95,9 @@
  * struct with named members would compile to the same absolute addresses, so
  * whichever way that record is finally modelled these two can follow it.
  *
- * struct tnkrec is rdbatl.c's, with two changes this module forces and
- * rdbatl.c does not contradict: tr_pc is a BYTE * here because that is what
- * the fetch does with it, and the first byte of rdbatl's tr_pad[2] at 68 is
- * the per-opcode cycle counter, so it is named.
+ * struct tnkrec is tnkrec.h's.  The fetch goes through tr_pc, so this module
+ * casts it to BYTE * and back; the byte at 68, tr_wait, is the per-opcode
+ * cycle counter.
  *
  * Flags: the baseline plus -@leaidx, -@memarra and -@eqopcr, with -c on c068.
  * -@eqopcr is new -- see the report.  Dropping any of -p -v -k -h -C -E, the
@@ -106,19 +105,7 @@
  * other flag in the line is inert here.
  */
 #include "portab.h"
-
-struct tnkrec {
-	BYTE	tr_pad0[9];		/* 0 */
-	BYTE	tr_part[5];		/* 9 -- one index into parts[i] per choice */
-	BYTE	tr_spcl[9];		/* 14 -- one flag per special item */
-	BYTE	tr_pad23[9];		/* 23 */
-	BYTE	*tr_pc;			/* 32 -- where this tank's program stands */
-	LONG	tr_seg[8];		/* 36 */
-	BYTE	tr_wait;		/* 68 -- cycles still owed for the last opcode */
-	BYTE	tr_pad69;		/* 69 */
-	BYTE	tr_reg[98];		/* 70 -- INVGet's register file */
-	BYTE	tr_mem[2];		/* 168 -- the code and data area */
-};
+#include "tnkrec.h"
 
 EXTERN VOID Error();			/* 0x15be4 -- report and carry on */
 EXTERN VOID shwcode();			/* 0xaf0e -- show the p-code line at a pc */
@@ -163,7 +150,7 @@ BYTE trace;
 				flag = -1;
 				if (curtnk->tr_reg[23] == curtnk->tr_reg[21]
 					&& curtnk->tr_reg[22] == curtnk->tr_reg[20]) {
-					simpc = curtnk->tr_pc;
+					simpc = (BYTE *) curtnk->tr_pc;
 					if (trace && simcur == curtank)
 						shwcode(simpc);
 					op = *simpc++;
@@ -173,7 +160,7 @@ BYTE trace;
 							(WORD) (simpc - curtnk->tr_mem));
 					else
 						(*optab[op])();
-					curtnk->tr_pc = simpc;
+					curtnk->tr_pc = (LONG) simpc;
 				}
 				if (curtnk->tr_reg[60])
 					usefuel();

@@ -164,6 +164,7 @@
  * and none of them moves it.
  */
 #include "portab.h"
+#include "tnkrec.h"
 
 EXTERN WORD dirto();			/* 0x158ca -- the eight-way heading test */
 EXTERN VOID branch();			/* 0x19b88 -- BRANCH TO, opcode 49 */
@@ -175,22 +176,6 @@ EXTERN WORD simcur;			/* 0x36f02 -- the running tank's number */
 EXTERN BYTE numtank;			/* 0x38f90 -- entries in the roster */
 EXTERN BYTE tkteams[];			/* 0x3901b -- team and place, a nibble each */
 EXTERN VOID simthen();			/* 0x19bcc -- take the THEN branch or skip it */
-
-/*
- * The cybertank record, 170 bytes -- rdbatl.c's / trnface.c's, verbatim.
- */
-struct tnkrec {
-	BYTE	tr_pad0[9];		/* 0 */
-	BYTE	tr_part[5];		/* 9 -- one index into parts[i] per choice */
-	BYTE	tr_spcl[9];		/* 14 -- one flag per special item */
-	BYTE	tr_pad23[9];		/* 23 */
-	LONG	tr_pc;			/* 32 */
-	LONG	tr_seg[8];		/* 36 */
-	BYTE	tr_wait;		/* 68 -- cycles still owed for this opcode */
-	BYTE	tr_depth;		/* 69 -- GOSUB nesting */
-	BYTE	tr_reg[98];		/* 70 -- INVGet's register file */
-	BYTE	tr_mem[2];		/* 168 -- the code and data area */
-};
 
 EXTERN struct tnkrec *curtnk;		/* 0x36eea -- the tank now running */
 

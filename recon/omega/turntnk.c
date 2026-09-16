@@ -92,27 +92,13 @@
  * it compiled in and off, and also with it forced on for every module.
  */
 #include "portab.h"
+#include "tnkrec.h"
 
 EXTERN WORD dirto();			/* 0x158ca -- the eight-way heading test */
 EXTERN WORD opval();			/* 0x18392 -- fetch one operand */
 EXTERN VOID opturn();			/* 0x18da0 -- swing the chassis to a heading */
 
-/*
- * The cybertank record, batlset.c's, unchanged.  Only tr_reg is touched
- * here: 19 is the hull heading, 22 the column and 23 the row.
- */
-struct tnkrec {
-	BYTE	tr_pad0[9];		/* 0 */
-	BYTE	tr_part[5];		/* 9 -- one index into parts[i] per choice */
-	BYTE	tr_spcl[9];		/* 14 -- one flag per special item */
-	BYTE	tr_pad23[9];		/* 23 */
-	LONG	tr_pc;			/* 32 */
-	LONG	tr_seg[8];		/* 36 */
-	BYTE	tr_wait;		/* 68 */
-	BYTE	tr_depth;		/* 69 */
-	BYTE	tr_reg[98];		/* 70 -- INVGet's register file */
-	BYTE	tr_mem[2];		/* 168 -- the code and data area */
-};
+/* struct tnkrec (tnkrec.h): only tr_reg is touched here: 19 is the hull heading, 22 the column and 23 the row. */
 
 EXTERN struct tnkrec *curtnk;		/* 0x36eea -- the tank being run */
 

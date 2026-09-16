@@ -70,7 +70,7 @@
  *                    so it is called only from here -- though it is ALSO optab slot 25, UNLOCK
  *                    SCANNER, which trnface.c reconstructs under that name; it belongs to
  *                    whichever file owns 0x1b7dc.  It is `if (tr_spcl[3])
- *                    { tr_reg[59] = 0; tr_pad[0] = 5; }', the same special-item
+ *                    { tr_reg[59] = 0; tr_wait = 5; }', the same special-item
  *                    gate the lock opcode opens with.  clrdest.c's clr-prefix.
  *   cansee  0x18b90  clear line of sight between two squares: it steps from
  *                    the first square toward the second through 0x18a36,
@@ -115,26 +115,12 @@
  * -E -F -G -H -S -O -I, as68 -j -k -m -g, optimize -a.
  */
 #include "portab.h"
+#include "tnkrec.h"
 
 EXTERN VOID unlscn();			/* 0x1b7dc -- drop the lock, charge 5 cycles */
 EXTERN BOOLEAN cansee();		/* 0x18b90 -- clear sight line, square to square */
 EXTERN WORD calcdir();			/* 0x18ca6 -- compass direction, square to square */
 EXTERN WORD INVGet();			/* 0x2cdde -- read a tank's register */
-
-/*
- * The cybertank record, 170 bytes -- rdbatl.c's, unchanged.
- */
-struct tnkrec {
-	BYTE	tr_pad0[9];		/* 0 */
-	BYTE	tr_part[5];		/* 9 -- one index into parts[i] per choice */
-	BYTE	tr_spcl[9];		/* 14 -- one flag per special item */
-	BYTE	tr_pad23[9];		/* 23 */
-	LONG	tr_pc;			/* 32 */
-	LONG	tr_seg[8];		/* 36 */
-	BYTE	tr_pad[2];		/* 68 */
-	BYTE	tr_reg[98];		/* 70 -- INVGet's register file */
-	BYTE	tr_mem[2];		/* 168 -- the code and data area */
-};
 
 EXTERN struct tnkrec *curtnk;		/* 0x36eea -- the tank now running */
 EXTERN WORD simcur;			/* 0x36f02 -- its number */

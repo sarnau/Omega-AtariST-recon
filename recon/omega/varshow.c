@@ -37,22 +37,11 @@
  * varproc.c's.
  */
 #include "portab.h"
+#include "tnkrec.h"
 
 EXTERN WORD INVGet();			/* 0x2cdde -- read a tank's register */
 EXTERN VOID prntat();			/* 0x15ba8 -- printf at a logical position */
 EXTERN WORD pcvar();			/* 0x0ade6 -- the variable a code offset lies in */
-
-struct tnkrec {
-	BYTE	tr_pad0[9];		/* 0 */
-	BYTE	tr_part[5];		/* 9 */
-	BYTE	tr_spcl[9];		/* 14 -- one flag per special item */
-	BYTE	tr_pad23[9];		/* 23 */
-	LONG	tr_pc;			/* 32 */
-	LONG	tr_seg[8];		/* 36 */
-	BYTE	tr_pad[2];		/* 68 */
-	BYTE	tr_reg[98];		/* 70 */
-	BYTE	tr_mem[2];		/* 168 */
-};
 
 EXTERN BYTE *varlist[];			/* 0x31a9a -- one item list per display mode */
 EXTERN BYTE lblreg1[];			/* 0x31c8e */

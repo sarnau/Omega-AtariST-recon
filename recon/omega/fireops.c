@@ -167,6 +167,7 @@
  * none of the forward-branch-width machinery applies to it.
  */
 #include "portab.h"
+#include "tnkrec.h"
 EXTERN WORD rand();			/* 0x15972 -- 0..n-1, fldrnd.c */
 EXTERN WORD oplab();			/* 0x1844a -- one p-code label operand */
 EXTERN VOID memmove_src2dest();		/* 0x30894 -- mem.c */
@@ -181,28 +182,12 @@ EXTERN WORD max();			/* 0x30824 */
 EXTERN WORD simdcol[];			/* 0x32ef6 -- column step per compass point */
 EXTERN WORD simdrow[];			/* 0x32f06 */
 
-
 EXTERN VOID oprot();			/* 0x18d26 -- swing the scanner to a heading */
 EXTERN VOID opturn();			/* 0x18da0 -- swing the chassis to a heading */
 EXTERN VOID beep();			/* 0x2cfac -- the refusal tone */
 EXTERN VOID mnuitem();			/* 0x2271a -- set one property of one menu item */
 
-/*
- * The cybertank record, turntnk.c's, unchanged.  Only tr_reg is touched
- * here: 1 is the scanner heading and 19 the hull heading.
- */
-struct tnkrec {
-	BYTE	tr_pad0[9];		/* 0 */
-	BYTE	tr_part[5];		/* 9 -- one index into parts[i] per choice */
-	BYTE	tr_spcl[9];		/* 14 -- one flag per special item */
-	BYTE	tr_pad23[9];		/* 23 */
-	LONG	tr_pc;			/* 32 */
-	LONG	tr_seg[8];		/* 36 */
-	BYTE	tr_wait;		/* 68 */
-	BYTE	tr_depth;		/* 69 */
-	BYTE	tr_reg[98];		/* 70 -- INVGet's register file */
-	BYTE	tr_mem[2];		/* 168 -- the code and data area */
-};
+/* struct tnkrec (tnkrec.h): only tr_reg is touched here: 1 is the scanner heading and 19 the hull heading. */
 
 EXTERN struct tnkrec *curtnk;		/* 0x36eea -- the tank being run */
 EXTERN WORD simcur;			/* 0x36f02 -- its number */
@@ -250,7 +235,6 @@ VOID opbreak()
 	}
 }
 /* 0x32f06 -- row step per compass point */
-
 
 VOID comclr()
 {

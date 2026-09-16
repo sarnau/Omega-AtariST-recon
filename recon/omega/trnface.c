@@ -80,26 +80,10 @@
  * flag and every OPTFLAGS flag is inert here.
  */
 #include "portab.h"
+#include "tnkrec.h"
 
 EXTERN WORD opval();			/* 0x18392 -- one p-code operand */
 EXTERN VOID turnxy();			/* 0x1b708 -- swing the chassis to face a square */
-
-/*
- * The cybertank record, 170 bytes -- rdbatl.c's, with simexec.c's split of
- * the two bytes at 68 into the cycle counter and the call depth.
- */
-struct tnkrec {
-	BYTE	tr_pad0[9];		/* 0 */
-	BYTE	tr_part[5];		/* 9 -- one index into parts[i] per choice */
-	BYTE	tr_spcl[9];		/* 14 -- one flag per special item */
-	BYTE	tr_pad23[9];		/* 23 */
-	LONG	tr_pc;			/* 32 */
-	LONG	tr_seg[8];		/* 36 */
-	BYTE	tr_wait;		/* 68 -- cycles still owed for this opcode */
-	BYTE	tr_depth;		/* 69 -- GOSUB nesting */
-	BYTE	tr_reg[98];		/* 70 -- INVGet's register file */
-	BYTE	tr_mem[2];		/* 168 -- the code and data area */
-};
 
 EXTERN struct tnkrec *curtnk;		/* 0x36eea -- the tank now running */
 

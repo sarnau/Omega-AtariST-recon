@@ -35,6 +35,7 @@
  * -@bopidxl (sub.l 0(a0,d1.w),d0 for tnkend[t] - tnkptr[t]).
  */
 #include "portab.h"
+#include "tnkrec.h"
 
 typedef struct {
 	BYTE	ur_clr;			/* the clearance level, 1..10 */
@@ -56,18 +57,6 @@ EXTERN VOID simval();			/* 0x1c8e6 */
 EXTERN VOID txtwipe();			/* 0x38e4 -- clear the scrolling text pane */
 EXTERN WORD Fwrite();			/* 0x2f7e8 */
 EXTERN BOOLEAN wrtstat();		/* 0x1c944 -- write the 48-byte status record */
-
-struct tnkrec {
-	BYTE	tr_pad0[9];		/* 0 */
-	BYTE	tr_part[5];		/* 9 -- one index into parts[i] per choice */
-	BYTE	tr_spcl[9];		/* 14 -- one flag per special item */
-	BYTE	tr_pad23[9];		/* 23 */
-	LONG	tr_pc;			/* 32 */
-	LONG	tr_seg[8];		/* 36 */
-	BYTE	tr_pad[2];		/* 68 */
-	BYTE	tr_reg[98];		/* 70 -- INVGet's register file */
-	BYTE	tr_mem[2];		/* 168 -- the code and data area */
-};
 
 EXTERN WORD simmode;			/* 0x3927a */
 EXTERN BYTE fldname[];			/* 0x3902a -- the battlefield's name */
