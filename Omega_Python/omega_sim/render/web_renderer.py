@@ -10,7 +10,8 @@ is preserved for the desktop SDL2 build; this module is what
 Tile data lives in ``game_data.tiles`` as PIL ``Image`` objects with
 ``x_offset`` / ``y_offset`` attributes (the per-tile anchor offsets
 parsed out of the TLB element header). We composite those directly,
-mirroring the SDL2 renderer's blit math at decomp 13197-13201:
+mirroring the SDL2 renderer's blit math, which is Tdrawp/Tdrawn's
+(tdraw.c:63, tdrawn.c):
 
     paste_x = draw_x - x_offset
     paste_y = draw_y - y_offset

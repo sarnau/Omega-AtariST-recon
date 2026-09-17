@@ -67,9 +67,11 @@ def op_if_being_scanned(state, tank):
 def _scanner_is_unlocked(tank):
     """True if the scanner cannot currently hold a lock.
 
-    Mirrors the shared predicate inside SIM_OPCODE_1A/1B (decomp lines
-    14941 / 14997): a destroyed scanner, a missing scanner, or an empty
-    LOCKEDSTATE all count as "unlocked", regardless of stale state.
+    scnunlk() (ifscan.c:162-167) spells it out and scnlckd()
+    (ifobstr.c:161-166) is its negation: a destroyed scanner, a missing
+    scanner, or an empty R_SCANLOCK all count as "unlocked", regardless
+    of stale state. The C keeps them as two separate functions; this
+    helper is shared so the two stay in step.
     """
     return (tank.get_var('SCANDAMAGE') > 99
             or tank.scanner == 0
@@ -171,9 +173,9 @@ def op_if_shield_down(state, tank):
 def op_if_movement_obstructed(state, tank):
     """Opcode 39: If movement is obstructed then branch.
 
-    Mirrors SIM_OPCODE_27 in OMEGA.PRG (decomp line 14923):
+    obstrct() (ifobstr.c:143-146):
 
-        SIM_OPCODE_IF(OBSTACLEDIST == 1);
+        simthen(curtnk->tr_reg[R_OBSTACLEDIST] == 1);
 
     The result is read from OBSTACLEDIST, which the previous DETECT
     OBSTRUCTION opcode wrote. CCL scripts pair DETECT + IF MOVEMENT
@@ -185,7 +187,7 @@ def op_if_movement_obstructed(state, tank):
 def op_if_movement_not_obstructed(state, tank):
     """Opcode 40: If movement is not obstructed then branch.
 
-    Mirrors SIM_OPCODE_28 (decomp line 14696): OBSTACLEDIST != 1.
+    notobst() (simthen.c:406-409): OBSTACLEDIST != 1.
     """
     do_branch(tank, tank.get_var('OBSTACLEDIST') != 1)
 
@@ -238,13 +240,12 @@ def op_if_obstruction_ally_hq(state, tank):
 def op_if_enemy_found(state, tank):
     """Opcode 59: If enemy tank was found (by scan) then branch.
 
-    Mirrors SIM_OPCODE_3B in OMEGA.PRG (decomp line 15033):
-    ``SIM_OPCODE_IF(ENEMYTYPE)``. The check is on the ENEMYTYPE
-    system variable (sysvar slot 0x0C), NOT on ENEMYDIST. ENEMYDIST
-    can be zero even when the scan found an enemy at distance 0
-    (theoretical edge case), and ENEMYTYPE is what SIM_tank_scan
-    actually clears+sets to track 'has the latest scan found an
-    enemy?'.
+    enmfnd() (shlddwn.c:141-144): ``simthen(tr_reg[R_ENEMYTYPE])``.
+    The check is on R_ENEMYTYPE (register 12), NOT on ENEMYDIST.
+    ENEMYDIST can be zero even when the scan found an enemy at
+    distance 0 (theoretical edge case), and R_ENEMYTYPE is what
+    doscan() clears (doscan.c:75) and then sets to ``tank + FT_TANK``
+    (doscan.c:134) to track 'has the latest scan found an enemy?'.
     """
     do_branch(tank, tank.get_var('ENEMYTYPE') != 0)
 
@@ -252,7 +253,7 @@ def op_if_enemy_found(state, tank):
 def op_if_enemy_not_found(state, tank):
     """Opcode 60: If enemy tank was not found then branch.
 
-    Mirrors SIM_OPCODE_3C (decomp line 14755): ``ENEMYTYPE == 0``.
+    nenmfnd() (ifnot.c:150-153): ``R_ENEMYTYPE == 0``.
     """
     do_branch(tank, tank.get_var('ENEMYTYPE') == 0)
 
@@ -260,7 +261,7 @@ def op_if_enemy_not_found(state, tank):
 def op_if_object_found(state, tank):
     """Opcode 63: If closest object was found (by scan) then branch.
 
-    Mirrors SIM_OPCODE_3F (decomp line 14809): ``OBJTYPE != 0``.
+    objfnd() (ifobj.c:136-139): ``simthen(tr_reg[R_OBJTYPE])``.
     """
     do_branch(tank, tank.get_var('OBJTYPE') != 0)
 
@@ -268,7 +269,7 @@ def op_if_object_found(state, tank):
 def op_if_object_not_found(state, tank):
     """Opcode 70: If closest object was not found then branch.
 
-    Mirrors SIM_OPCODE_46 (decomp line 14855): ``OBJTYPE == 0``.
+    objnfnd() (ifobj.c:166-169): ``R_OBJTYPE == 0``.
     """
     do_branch(tank, tank.get_var('OBJTYPE') == 0)
 
@@ -276,10 +277,9 @@ def op_if_object_not_found(state, tank):
 def op_if_enemy_hq_found(state, tank):
     """Opcode 65: If enemy HQ was found (by scan) then branch.
 
-    Mirrors SIM_OPCODE_41 (decomp line 14541): ``ENEMYHQX != 0``.
-    Note ENEMY HQ has no TYPE variable; the canonical check is on
-    the X coordinate, which is always non-zero when an HQ has been
-    located on the battlefield.
+    ehqfnd() (simthen.c:271-274): ``simthen(tr_reg[R_ENEMYHQX])``.
+    ENEMY HQ has no TYPE register — as the C's own note puts it, "the
+    triple has no found latch, so a non-zero column is the sighting".
     """
     do_branch(tank, tank.get_var('ENEMYHQX') != 0)
 
@@ -287,7 +287,7 @@ def op_if_enemy_hq_found(state, tank):
 def op_if_enemy_hq_not_found(state, tank):
     """Opcode 68: If enemy HQ was not found then branch.
 
-    Mirrors SIM_OPCODE_44 (decomp line 14565): ``ENEMYHQX == 0``.
+    ehqnfnd() (simthen.c:287-290): ``R_ENEMYHQX == 0``.
     """
     do_branch(tank, tank.get_var('ENEMYHQX') == 0)
 

@@ -98,20 +98,23 @@ def op_scan_for_enemy_hq_xy(state, tank):
 def _turn_scanner(state, tank, new_dir):
     """Set SCANDIR with the canonical preconditions and fuel burn.
 
-    Mirrors ``SIM_turn_scanner`` from OMEGA.PRG (decomp ~line 14050):
+    ``oprot()`` (oprot.c:120-132):
 
-        neededCPUCycles = 16   # always set, even if the rotation fails
-        if (WEAPDAMAGE < 100 && weapon != None && FUELLEVEL > 0):
-            burn_fuel_cycle()
-            SCANDIR = dir & 7
+        tr_wait = CY_ROTATE;            /* 16, always, even on refusal */
+        if (tr_reg[R_WEAPDAMAGE] < DMG_MAX && tr_part[PART_WEAPON]
+            && tr_reg[R_FUELLEVEL]) {
+            dir &= DIR_MASK;
+            usefuel();
+            tnkrot(simcur, dir);
+            tr_reg[R_SCANDIR] = dir;
+        }
 
-    The scanner is mounted on the gun in the OMEGA chassis, so it
-    requires a functional WEAPON (not a functional scanner) to
-    rotate. A destroyed weapon, no weapon, or empty fuel tank will
-    silently leave SCANDIR unchanged but still pay the 16-cycle
-    "attempted-rotation" cost. Used by every ROTATE/ALIGN SCANNER
-    opcode below so the fuel + precondition logic isn't duplicated
-    six times.
+    What oprot swings is the turret, which carries the gun, so it
+    gates on the WEAPON and not on the scanner: a destroyed weapon, no
+    weapon, or an empty fuel tank silently leaves SCANDIR unchanged
+    but still pays the 16-cycle "attempted-rotation" cost. Used by
+    every ROTATE/ALIGN SCANNER opcode below so the fuel + precondition
+    logic isn't duplicated six times.
     """
     tank.needed_cycles = 16
     if (tank.get_var('WEAPDAMAGE') >= 100
@@ -231,14 +234,15 @@ def op_lock_scanner(state, tank):
 def op_unlock_scanner(state, tank):
     """Opcode 25: Unlock scanner.
 
-    Mirrors SIM_OPCODE_19_UNLOCK from OMEGA.PRG (decomp ~line 15400):
+    unlscn() (trnface.c:106-112):
 
-        if (specialItems.ScannerLock):
-            LOCKEDSTATE = 0
-            neededCPUCycles = 5
+        if (tr_spcl[SI_LOCK]) {
+            tr_reg[R_SCANLOCK] = 0;
+            tr_wait = CY_LOCK;          /* 5 */
+        }
 
     Requires the Scanner Lock special item — without it the lock
-    cannot be cleared (matches the binary's gate). An earlier impl
+    cannot be cleared. An earlier impl
     cleared LOCKEDSTATE unconditionally, which let tanks without
     Scanner Lock free-drop locks they shouldn't have been able to
     set in the first place.

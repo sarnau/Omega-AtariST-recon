@@ -1,21 +1,22 @@
 # config.py — OMEGA Battle Simulator Data Tables
 #
 # All values extracted from the Atari ST binary (OMEGA.PRG) and verified
-# against the game manual and Ghidra decompilations.
+# against the game manual and the byte-identical C reconstruction in
+# recon/omega/. Most of the interpreter's tables live in operand.c.
 
 # ================================================================
 # BATTLEFIELD TILE-TO-TYPE MAPPING
 # ================================================================
 # Maps terrain tile index (0-95) from TERRAIN.TLB to object type (0-6).
-# Extracted from cSimCPU_BattlefieldTile2Type at 0x42f1e.
-# Object types per Appendix 3:
-#   0 = No object (open ground)
-#   1 = Roads, grass, etc.
-#   2 = Water
-#   3 = Damaged cybertanks, squashed trees (rubble/craters)
-#   4 = Trees (destructible, blocks scanner LOS)
-#   5 = Houses, HQ (destructible, blocks scanner LOS)
-#   6 = Buildings, barriers (indestructible, blocks scanner LOS)
+# operand.c:253 terrtyp[] (0x32f1e); the classes are tile.h's TT_*.
+# Object types per Appendix 3, with tile.h's own name for each class:
+#   0 = TT_ROAD    open road
+#   1 = TT_GROUND  grass, verges, rubble
+#   2 = TT_WATER   only amphibious hulls cross it
+#   3 = TT_DEBRIS  fire and wreckage; from here up a square stops shots
+#   4 = TT_TREES   knocked flat to TR_STUMPS; from here up it blocks sight
+#   5 = TT_HOUSE   houses and the HQ, knocked down to TR_CRATER
+#   6 = TT_WALL    walls and large buildings (indestructible)
 TILE_TO_TYPE = [
     0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1,  # tiles  0-15
     1, 0, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,  # tiles 16-31
@@ -39,11 +40,12 @@ OBJECT_TYPE_TANK_FLAG = 0x80
 # ================================================================
 # HIT DAMAGE TABLE
 # ================================================================
-# cSimCPU_HitDamageTable at 0x42f7e: 5 damage types × 8 weapon types.
+# operand.c:279 hitdmg[][8] (0x32f7e): 5 damage types × 8 weapon types.
 # Layout: [damage_type][weapon_index], where weapon_index = weapon - 1.
-# Weapons: 1=Piercing, 2=Explosive, 3=HEAT, 4=Laser, 5=TurboLaser,
-#           6=Gauss, 7=Plasma, 8=Nuke
-# Damage types (rows): armor, internal, treads, scanner, weapon
+# Weapons (tnkrec.h WP_*): 1=Piercing, 2=Explosive, 3=HEAT, 4=Laser,
+#           5=TurboLaser, 6=Gauss, 7=Plasma, 8=Nuke
+# Rows are operand.c:247 hitreg[] (0x32ef0) in order: R_INTDAMAGE,
+# R_ARMORDAMAGE, R_TREADDAMAGE, R_WEAPDAMAGE, R_SCANDAMAGE.
 HIT_DAMAGE_RAW = [
     10, 15, 18, 23, 28, 15, 40, 61,  # internal damage
      8, 10, 23, 28, 40, 56, 23, 61,  # armor damage
@@ -53,7 +55,7 @@ HIT_DAMAGE_RAW = [
 ]
 
 # Reshaped as dict: HIT_DAMAGE[weapon_type] = [internal, armor, treads,
-# weapon, scanner], the order of hitreg[] (operand.c) that hittnk() applies.
+# weapon, scanner], the hitreg[] order hittnk() applies (usefuel.c:119-124).
 HIT_DAMAGE = {}
 for w in range(8):
     HIT_DAMAGE[w + 1] = [HIT_DAMAGE_RAW[row * 8 + w] for row in range(5)]
@@ -70,9 +72,9 @@ for w in range(8):
 # ================================================================
 # SHIELD PROTECTION
 # ================================================================
-# cSimCPU_WeaponShieldProtecionShift at 0x42f16: right-shift applied to
-# max damage when target has shield up. Higher = more protection.
-# Indexed by weapon - 1.
+# operand.c:252 shldsft[] (0x32f16): right-shift applied to max damage
+# when the target has its shield up (usefuel.c:121-122). Higher = more
+# protection. Indexed by weapon - 1.
 SHIELD_PROTECTION_SHIFT = [3, 3, 3, 2, 2, 1, 1, 1]
 # Piercing/Explosive/HEAT: >>3 (87.5% reduction)
 # Laser/Turbo Laser: >>2 (75% reduction)
@@ -96,11 +98,12 @@ TANK_CLASS_COSTS = [0, 200, 350, 500, 650, 750, 825, 975, 1100, 1500, 2000]
 # mvcost/amphib tables around it.
 TANK_CLASS_DAMAGE_REDUCTION = [0, 0, 0, 2, 0, 2, 1, 2, 1, 1]
 
-# cSimCPU_TankClassCanSwim at 0x42d14: amphibious flag
+# operand.c:125 amphib[] (0x32d14): may this body cross water
+# (tnkmove.c:153). Eleven entries, indexed by ``class`` directly.
 TANK_CLASS_CAN_SWIM = [0, 0, 1, 0, 0, 1, 0, 0, 1, 1, 1]
 
-# cSimCPU_TankClassToCPUCycles at 0x42cf2: extra movement CPU cycles
-# Added to base 40 + drive weight to determine movement cost
+# operand.c:116 mvcost[] (0x32cf2): cycles the body costs a move, added
+# to CY_MOVE (40) and the drive's cpuadj (tnkmove.c:133-134).
 TANK_CLASS_CPU_CYCLES = [0, 5, 10, 0, 5, 5, 0, 10, 5, 5, 0]
 
 # ================================================================
@@ -112,17 +115,20 @@ DRIVE_NAMES = [
 ]
 DRIVE_COSTS = [0, 150, 275, 400, 525, 700, 900, 1200, 1500, 2000, 2500]
 
-# cSimCPU_TankDriveSystemWeightTable at 0x42eda
-# Used in movement cycle cost calculation
+# operand.c:244 cpuspd[] (0x32eda): NOT a movement cost. It is what the
+# drive (the C calls it the CPU part) is worth as an interpreter-clock
+# refill — tkclock[], batlset.c:101 for the initial fill and
+# usefuel.c:75 for the refill — so it paces how often a tank burns a
+# unit of fuel. WORDs, one per part 0..10.
 DRIVE_WEIGHTS = [0, 159, 116, 95, 116, 159, 95, 116, 159, 116, 159]
 
-# Per-drive CPU-cycle modifier added to the movement cost, mirroring
-# canonical omega.py line 628:
-#   neededCPUCycles += [0,8,4,0,-3,-6,-7,-10,-13,-17,-20,0][driveSystem]
-# Slower drives (Light/Standard) cost MORE cycles per tile than a
-# tankless zero; faster drives (Turbo .. Ion) subtract cycles so the
-# tank moves more often. Indexed 0..10 matching DRIVE_NAMES; the
-# trailing 0 entry handles an out-of-range value without crashing.
+# operand.c:119 cpuadj[] (0x32cfe): what the drive part takes off the
+# movement cost, tnkmove.c:133-134
+#   tr_wait = CY_MOVE + mvcost[class] + cpuadj[drive]
+# Slower drives (Light/Standard) cost MORE cycles per tile; faster
+# drives (Turbo .. Ion) subtract cycles so the tank moves more often.
+# The C table is eleven BYTEs plus an alignment pad; the trailing 0
+# here stands in for that pad so an out-of-range part cannot crash.
 DRIVE_CPU_CYCLES = [0, 8, 4, 0, -3, -6, -7, -10, -13, -17, -20, 0]
 
 # Drive speed ratings (from manual): 1=slowest, 5=fastest
@@ -137,13 +143,14 @@ WEAPON_NAMES = [
 ]
 WEAPON_COSTS = [0, 175, 250, 475, 675, 750, 900, 1300, 1800]
 
-# Firing cycle costs (from SIM_tank_fire_weapon decompilation)
+# Firing cycle costs, dofire.c:90-109 (tnkrec.h CY_* constants)
 WEAPON_FIRE_CYCLES = [0, 50, 50, 50, 30, 30, 40, 40, 50]
-# Piercing/Explosive/HEAT/Nuke = 50 (slow)
-# Laser/Turbo Laser = 30 (fast)
-# Gauss/Plasma = 40 (average)
+# Piercing/Explosive/HEAT/Nuke = CY_SHELL 50 (slow)
+# Laser/Turbo Laser = CY_BEAM 30 (fast)
+# Gauss/Plasma = CY_GAUSS 40 (average)
 
-# Maximum firing range in hectometers
+# Maximum firing range in hectometers. dofire.c:113 enforces it with the
+# walk itself (at most four stpline steps), not with a refusal.
 WEAPON_MAX_RANGE = 4
 
 # ================================================================
@@ -170,7 +177,7 @@ SPECIAL_NAMES = [
 ]
 SPECIAL_COSTS = [250, 325, 375, 450, 500, 750, 800, 1450, 1975]
 
-# Special item indices
+# Special item indices — tnkrec.h SI_*, the tr_spcl[] flag order
 SPECIAL_ENERGY_MISER = 0
 SPECIAL_COMMLINK = 1
 SPECIAL_REPAIR_KIT = 2
@@ -190,14 +197,15 @@ FUEL_CELL_NAMES = [
 ]
 FUEL_CELL_COSTS = [0, 20, 60, 100, 140, 180, 250, 300]
 
-# Initial fuel = fuelCells * 10 (from SIM_startup)
+# Initial fuel = fuelCells * 10, batlset.c:100
+#   curtnk->tr_reg[R_FUELLEVEL] = curtnk->tr_part[PART_FUEL] * 10
 # FuelLevel range: 0 (empty) to 100 (full)
 
 # ================================================================
 # DIRECTION TABLES
 # ================================================================
 # 8 standard directions: 0=N, 1=NE, 2=E, 3=SE, 4=S, 5=SW, 6=W, 7=NW
-# cSimCPU_TankDir2YOffset at 0x42f06, cSimCPU_TankDir2XOffset at 0x42ef6
+# (commons.h DIR_N .. DIR_NW)
 DIR_NAMES = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
 
 # SCANTBL.DAT direction rows are in the same clockwise order as
@@ -208,16 +216,19 @@ DIR_NAMES = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
 # is only used for human display in the script and does not affect
 # the binary semantics.
 SCANTBL_DIR_MAP = (0, 1, 2, 3, 4, 5, 6, 7)
+# operand.c:250-251 simdrow[] (0x32f06) and simdcol[] (0x32ef6): the row
+# and column step per compass point (movshld.c setdest, fireops.c:301).
 DIR_DY = [-1, -1, 0, 1, 1, 1, 0, -1]
 DIR_DX = [0, 1, 1, 1, 0, -1, -1, -1]
 
 # ================================================================
 # SYSTEM VARIABLES
 # ================================================================
-# Layout taken from the canonical TANK_SIMULATOR_VARS struct in
-# OMEGA.PRG.1.h (line 538) — the slot-by-slot order matters because
-# the p-code disassembler reads byte ``0x80 + N`` for ``N >= 0x30``
-# as ``SYSTEM_VARIABLES[N - 0x30]``. Earlier revisions had two
+# Layout taken from tnkrec.h's R_* register numbers (tr_reg[], the OCPL
+# variables) — the slot-by-slot order matters because the p-code
+# disassembler reads byte ``0x80 + N`` for ``N >= 0x30`` as
+# ``SYSTEM_VARIABLES[N - 0x30]``; the C's own split is
+# ``VAR_SYS`` (48) in operand.c:295-301 opval(). Earlier revisions had two
 # scrambled slots (0x02/0x03 swapped, 0x0C named LOCKEDSTATE instead
 # of ENEMYTYPE, 0x1B/0x28 mislabeled) which made several CCL
 # conditionals always return false — most visibly,
@@ -244,14 +255,15 @@ SYSVAR = {
     0x33: 'COPYDIR',        0x34: 'COPYENEMYX',     0x35: 'COPYENEMYY',
     0x36: 'COPYENEMYDIST',  0x37: 'COPYENEMYDIR',   0x38: 'COPYCODE',
     0x39: 'ALLYHQX',        0x3A: 'ALLYHQY',        0x3B: 'LOCKEDSTATE',
-    # The struct has additional system variables past 0x3B that the
-    # VM uses internally but the p-code byte stream cannot directly
-    # address (the encoding only handles indices < 0x3C). They live
-    # in the same vars[] array, accessed via the named API only.
-    0x3C: 'SHIELDUP',
-    0x3D: 'ISDEAD',
+    # 0x3B is tnkrec.h R_SCANLOCK. NSYSVAR is 59, so 0x00..0x3A are the
+    # registers a program can NAME (txtres.c varword[]); from here up
+    # they are the simulator's own state, written only by the engine.
+    # They are in the same tr_reg[] file and this impl reaches them by
+    # name only, like the C does.
+    0x3C: 'SHIELDUP',       # R_SHIELDUP
+    0x3D: 'ISDEAD',         # R_ISDEAD: DEAD_NO / DEAD_HIT / DEAD_GONE
     0x3E: 'GUNDIR',         # R_DRAWDIR
-    0x3F: 'SCANMODE',
+    0x3F: 'SCANMODE',       # R_SCANMODE: doscan()'s SK_* kind
 }
 # Reverse lookup so ``TankState.get_var('FUELLEVEL')`` is an O(1) dict
 # hit instead of a 64-entry linear scan over SYSVAR.items() every time.
@@ -294,15 +306,15 @@ TILE_SIZE = 16
 BATTLEFIELD_SIZE = 64  # 64×64 tiles
 
 # ================================================================
-# TILE CONSTANTS (from disassembly of SIM_tank_damage_battlefield_tile
-# and SIM_tank_process_move)
+# TILE CONSTANTS — tile.h's TR_* codes, written by hitfld()
+# (usefuel.c:127-154) and tnkmove() (tnkmove.c:159-187)
 # ================================================================
-TILE_WATER_DEEP = 52         # 0x34 — replacement when bridge is destroyed
-TILE_STUMPS = 80             # 0x50 — TR_STUMPS (tile.h), a tree a tank crushed (tnkmove.c:168)
-TILE_CRATER = 79             # 0x4f — general destruction crater
-TILE_BLAST = 81              # 0x51 — TR_BLAST (tile.h), wreck a destroyed tank leaves (explode.c)
-TILE_HQ_PYRAMID = 83         # 0x53 — team headquarters tile
-TILE_DAMAGED_HQ = 84         # 0x54 — destroyed headquarters
+TILE_WATER_DEEP = 52         # 0x34 — what a destroyed bridge becomes (usefuel.c:145-147)
+TILE_STUMPS = 80             # 0x50 — TR_STUMPS, a tree a tank crushed (tnkmove.c:168)
+TILE_CRATER = 79             # 0x4f — TR_CRATER, hitfld's default (usefuel.c:150)
+TILE_BLAST = 81              # 0x51 — TR_BLAST, wreck a destroyed tank leaves (explode.c)
+TILE_HQ_PYRAMID = 83         # 0x53 — TR_HQ, a team's headquarters
+TILE_DAMAGED_HQ = 84         # 0x54 — TR_HQRUIN (usefuel.c:138-143)
 
 # status.h: passes without a move step or a shot that end a battle.
 STALL_MAX = 5120
@@ -312,10 +324,11 @@ TILE_BRIDGE_EW = 91          # 0x5b — east-west bridge
 # ================================================================
 # TANK SPRITE INDICES (in TANKS.TLB)
 # ================================================================
-# TANKS.TLB indices 24..43 are per-weapon animation frames keyed by
-# sub-pixel screen position, NOT directional sprites — see the
-# SpriteIndexTest docstring in tests/test_visual_events.py for the
-# canonical formula. Our renderer can't do per-pixel projectile
-# animation, so every visual event uses index 44 (the non-directional
-# explosion sprite). Only this single index is referenced.
+# TANKS.TLB indices 24..43 are TNK_SHOT (tile.h) plus drwshot()'s pic:
+# four banks of five shapes, the bank picked by the sub-pixel ``x & 3``
+# and the shape by the shot kind and the step's parity
+# (drwshot.c:59-67). They are NOT directional sprites. Our renderer
+# can't do per-pixel projectile animation, so every visual event uses
+# index 44 — TNK_BLAST, the non-directional explosion tnkfire.c:179
+# draws at the target. Only this single index is referenced.
 SPRITE_EXPLOSION = 44
