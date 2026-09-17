@@ -34,6 +34,22 @@
 #define TE_NMAPPOS	62		/* map positions on either axis */
 #define TE_NTILEROW	24		/* terrain palette rows */
 #define TE_NBLOCK	40		/* blocks */
+
+/*
+ * The undoable operations teuop records, named after the Edit menu's
+ * "Undo ..." labels; UO_UNDONE is added once the operation is undone, and
+ * the menu then offers to redo it.
+ */
+#define UO_NONE		0
+#define UO_FILLMAP	2
+#define UO_CLEARMAP	3
+#define UO_FILLSCR	4
+#define UO_TILEPLOP	5
+#define UO_PEN		6	/* Pen Down: the map pen's run of tiles */
+#define UO_BLOCKPLOP	7
+#define UO_CLEARBLK	9
+#define UO_COPYBLK	10
+#define UO_UNDONE	20
 #define TE_MAPH		72		/* the map */
 #define TE_PALVIEW	4		/* palette rows shown */
 #define TE_BLKVIEW	1		/* blocks shown */

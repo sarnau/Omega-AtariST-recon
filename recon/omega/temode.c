@@ -105,7 +105,9 @@ WORD	*valp;
 VOID temapmd()
 {
 	if (temode == 1) {
-		if (teuop == 9 || teuop == 10 || teuop == 29 || teuop == 30)
+		if (teuop == UO_CLEARBLK || teuop == UO_COPYBLK
+		    || teuop == UO_UNDONE + UO_CLEARBLK
+		    || teuop == UO_UNDONE + UO_COPYBLK)
 			tereset();
 		tesetmd(0);
 		temodst(TE_NTILEROW, &tefsel);
@@ -129,8 +131,8 @@ VOID teblkmd()
 VOID teplot()
 {
 	if (teplop == 1) {
-		if (tetile != teptile || teuop == 26) {
-			teuop = 6;
+		if (tetile != teptile || teuop == UO_UNDONE + UO_PEN) {
+			teuop = UO_PEN;
 			teuprep();
 			teptile = tetile;
 		}

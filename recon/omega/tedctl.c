@@ -161,8 +161,10 @@ WORD	y;
 			if (temode == 0) {
 				if (teplop == 1) {
 					while ((BYTE) -1) {
-						if (tetile != teptile || teuop == 26) {
-							teuop = 6;
+						if (tetile != teptile
+						    || teuop
+						    == UO_UNDONE + UO_PEN) {
+							teuop = UO_PEN;
 							teuprep();
 							teptile = tetile;
 						}

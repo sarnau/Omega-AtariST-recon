@@ -199,7 +199,7 @@ VOID tecpblk()
 	if (!e.tm_n) {
 		return;
 	}
-	teuop = 10;
+	teuop = UO_COPYBLK;
 	teuprep();
 	memset(&BLKCELL(BLOCK(teblkno), 0, 0), 25, -1);
 	for (i = e.tm_row; i < e.tm_row + e.tm_rows; i++)

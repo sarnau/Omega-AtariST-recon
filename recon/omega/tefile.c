@@ -184,9 +184,9 @@ BYTE	clear;
 	BYTE	x;
 
 	if (!clear)
-		teuop = 2;
+		teuop = UO_FILLMAP;
 	else
-		teuop = 3;
+		teuop = UO_CLEARMAP;
 	teuprep();
 	for (y = 1; y < MAPLAST; y++)
 		for (x = 1; x < MAPLAST; x++)
@@ -208,7 +208,7 @@ VOID tefills()
 	BYTE	y;
 	BYTE	x;
 
-	teuop = 4;
+	teuop = UO_FILLSCR;
 	teuprep();
 	for (y = top = vwtop(); y < top + MAPVIEW; y++)
 		for (x = left = vwleft(); x < left + MAPVIEW; x++)
@@ -267,7 +267,7 @@ VOID tebclr()
 	BYTE	blank;
 
 	blank = 0 == teplop;
-	teuop = 9;
+	teuop = UO_CLEARBLK;
 	teuprep();
 	memset(&BLKCELL(BLOCK(teblkno), 0, 0), 25, -1);
 	tepalet(blank);
