@@ -38,10 +38,10 @@ VOID drwdisp()
 	WORD mode;
 
 	mode = dspmode();
-	if (mode == 0) {
+	if (mode == DV_CLOSE) {
 		drwfld(0, (BYTE) -1);
 		drwtnks();
-	} else if (mode == SM_SIM) {
+	} else if (mode == DV_FIGURES) {
 		drwbeg();
 		fillrec(AT(13), AT(8), AT(85), AT(80), CLR_BLACK);
 		for (i = 0, y = AT(39); i < 3; i++, y += 8)

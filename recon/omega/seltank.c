@@ -37,6 +37,6 @@ BYTE redraw;
 	currow = INVGet(curtank, R_TANKY);
 	curcol = INVGet(curtank, R_TANKX);
 	mapset(curcol - 1, currow - 1);
-	if (redraw && dspmode() == 0)
+	if (redraw && dspmode() == DV_CLOSE)
 		drwdisp();
 }

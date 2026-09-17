@@ -103,7 +103,7 @@ WORD fh;
 	q = edbase;
 	while ((BYTE) -1) {
 		if (*q == '\n') {
-			if (q < edend && q[1] == 1) {
+			if (q < edend && q[1] == ED_WRAP) {
 				*p++ = ' ';
 				q += 2;
 			} else {
@@ -197,14 +197,14 @@ BOOLEAN eddelc()
 
 	if (edcur >= edend)
 		return 0;
-	if (*edcur == 1) {
-		if (edcur > edbase && edcur[-1] == 1)
+	if (*edcur == ED_WRAP) {
+		if (edcur > edbase && edcur[-1] == ED_WRAP)
 			edmove(-1);
 		if (edcur > edbase && edcur[-1] == '\n')
 			edmove(-1);
 	}
 	r = delchr();
-	while (r && edcur < edend && *edcur == 1)
+	while (r && edcur < edend && *edcur == ED_WRAP)
 		delchr();
 	return ((BYTE) -1);
 }

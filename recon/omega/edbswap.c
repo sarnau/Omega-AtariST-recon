@@ -73,7 +73,7 @@ BYTE *p;
 	WORD n;
 
 	for (n = 0; p < edend && *p != ' ' && *p != '\n'; p++) {
-		if (*edcur == 9 || *edcur == 1)
+		if (*edcur == 9 || *edcur == ED_WRAP)
 			n += 4 - n % 4 - 1;
 		n++;
 	}

@@ -97,7 +97,7 @@ WORD row, ncols;
 			break;
 		}
 		edcur++;
-		if (ch == 9 || ch == 1) {
+		if (ch == 9 || ch == ED_WRAP) {
 			do {
 				*p++ = ' ';
 				col++;

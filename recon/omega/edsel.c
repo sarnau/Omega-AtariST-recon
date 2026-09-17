@@ -108,7 +108,8 @@ WORD n;
 	len = memchr(edcur, (WORD) (edend - edcur), 10);
 	cnt = min(n, len);
 	memmove_src2dest(edcur, dst, cnt);
-	if (len <= n && edcur + len < edend - 1 && *(edcur + len + 1) == 1) {
+	if (len <= n && edcur + len < edend - 1
+	    && *(edcur + len + 1) == ED_WRAP) {
 		if (len < n) {
 			ednextl();
 			edmove(2);
@@ -122,7 +123,7 @@ WORD n;
 		dst[cnt] = 0;
 	}
 	for (p = dst, col = 0; col < cnt; col++, p++)
-		if (*p == 9 || *p == 1) {
+		if (*p == 9 || *p == ED_WRAP) {
 			*p = ' ';
 			for (col++; col % 4 != 0; col++, p++)
 				memmove_src2dest(p, p + 1, n - col - 1);
@@ -139,7 +140,7 @@ WORD edcol()
 	p = edcur;
 	edlnbeg();
 	for (col = 0; edcur < p; col++, edcur++)
-		if (*edcur == 9 || *edcur == 1)
+		if (*edcur == 9 || *edcur == ED_WRAP)
 			col += 4 - col % 4 - 1;
 	return col;
 }

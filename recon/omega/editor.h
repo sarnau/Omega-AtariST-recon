@@ -50,6 +50,12 @@
 #define EDLEN_FIELD	12
 #define EDLEN_NAME	8
 
+/*
+ * A re-wrapped line breaks with a newline and two ED_WRAP bytes, each shown
+ * as a four-column gap like a tab.
+ */
+#define ED_WRAP		1
+
 struct edmark {
 	WORD mk_pos;
 	WORD mk_line;
