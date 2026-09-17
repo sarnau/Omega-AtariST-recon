@@ -155,7 +155,7 @@ all 216 runs. The Python call sites are `combat.fire_weapon`,
   `test_energy_miser_doubles_the_weight`), `test_special_items.py`
   (`test_fuel_cycle_weight_doubled`, `test_without_energy_miser_normal_weight`,
   `test_fuel_burns_slower_with_miser`).
-- Running dry: `test_ghidra_verification_fixes.py`
+- Running dry: `test_regressions_fuel_move_repair.py`
   (`test_fuel_drain_to_zero_does_not_set_isdead`,
   `test_fuel_drain_to_zero_drops_shield`), `opcodes/test_helpers.py`
   (`test_burn_fuel_on_empty_tank_leaves_shield`,
@@ -166,11 +166,11 @@ all 216 runs. The Python call sites are `combat.fire_weapon`,
   (`test_winner_needs_fuel`).
 - Shield drain: `opcodes/test_vm.py` (`test_run_one_tick_burns_fuel_for_shield`).
 - Calls per opcode: `test_fuel_burn_audit.py` (scanner rotation and its three
-  skip cases, scan, lock, and the no-fuel opcodes), `test_ghidra_verification_fixes.py`
+  skip cases, scan, lock, and the no-fuel opcodes), `test_regressions_fuel_move_repair.py`
   (`test_turn_burns_one_fuel_cycle`, `test_turn_skips_when_fuel_empty`,
   `test_repair_burns_two_fuel_cycles`, `test_raise_shield_burns_fuel`,
   `test_raise_shield_requires_fuel_above_zero`, `test_lower_shield_burns_fuel`),
-  `test_additional_verification_fixes.py` (`test_jam_burns_fuel`),
+  `test_regressions_random_lock_commlink.py` (`test_jam_burns_fuel`),
   `test_manual_compliance.py` (`test_detect_burns_fuel`,
   `test_detect_runs_with_empty_fuel`), `test_c_move_combat.py`
   (`test_wait_and_fuel`), `test_c_scan_cond.py` (`test_gates_and_fuel`),

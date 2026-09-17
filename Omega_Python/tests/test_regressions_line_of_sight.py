@@ -1,25 +1,14 @@
-"""Regression tests for the 2026-05 Ghidra boolean-inversion audit.
+"""Regressions for line of sight and what stops a shot.
 
-Ghidra's m68k decompiler mis-renders functions whose return value is
-used as a boolean — it drops or inverts the result. Three engine
-behaviors were verified directly against the OMEGA.PRG raw assembly and
-corrected here; this file pins them so the code can't drift back to the
-decompiler-faithful (but binary-wrong) form.
+Each test pins a rule of recon/omega/ (the byte-identical C
+reconstruction, the only reference):
 
-1. Tree/HQ collision BOUNCES 3/4 of the time and crushes through only
-   when ``rand_value(4) == 0`` (raw asm 0x2bdfe `beq crush`). The
-   decompiler renders it `if (!collided) bounce` (1/4). Pinned in
-   tests/opcodes/test_movement.py and test_ghidra_verification_fixes.py.
-
-2. SCAN FOR ENEMY TANK / ENEMY HQ only reports a target with a CLEAR
-   line of sight (``SIM_tank_check_line_of_sight`` at 0x28b90 returns
-   TRUE when the ray reaches the target, FALSE when a tank or a tile of
-   type >= TREE blocks it). The decompiler inverts the caller's branch
-   (`!bVar6`), which would report only blocked targets.
-
-3. FIRE WEAPON stops the projectile at tiles of type >= CRATER (the
-   ``OBJECT_TYPE_CRATER - 1 < type`` idiom, asm-confirmed in both
-   SIM_tank_fire_weapon and SIM_tank_scan). Craters provide cover.
+1. cansee() (cansee.c:160-182) is clear when the ray reaches the
+   target, and blocked by a tank or a tile of class TT_TREES or above.
+2. SCAN FOR ENEMY TANK and ENEMY HQ report a target only with a clear
+   line of sight (doscan.c:130,152).
+3. A shot stops at a tile of class TT_DEBRIS or above, so a crater is
+   cover (dofire.c:116).
 """
 
 import os

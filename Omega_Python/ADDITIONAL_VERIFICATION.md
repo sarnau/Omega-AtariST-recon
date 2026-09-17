@@ -80,7 +80,7 @@ switch is `TankState.commlink`, and `SimState.commlink_enabled` is a view of
 it. `SimState.broadcast_codes` and `SimState.nearest_ally_with_commlink()`
 are leftovers of the pull model. No handler uses them.
 
-Tests: `test_additional_verification_fixes.py::CommLinkPushModelTest`,
+Tests: `test_regressions_random_lock_commlink.py::CommLinkPushModelTest`,
 `test_commlink_hq.py::CommLinkTest`, `test_scout_striker_commlink.py`.
 `disk/USER/SCOUT.CCL` sends `TRANSMIT CODE 1 TO TEAM` after its scans,
 which the push model requires.
@@ -100,7 +100,7 @@ and settled on `randint(1, 100)`. The game never produces 100.
 
 **Python.** `control.op_get_random`: `rng.rand(99) + 1`. `rng.rand` is the
 game's LCG and `rand()` (`sim/rng.py`). Tests:
-`test_additional_verification_fixes.py::test_get_random_range_is_1_to_99`
+`test_regressions_random_lock_commlink.py::test_get_random_range_is_1_to_99`
 and `test_get_random_50_50_split_is_balanced`, `test_c_foundations.py::RandTest`.
 
 ## 9. GET RANDOM TO N gives 1..N
@@ -117,7 +117,7 @@ unchanged, but 0..N and 1..N have different numbers of outcomes.
 
 **Python.** `control.op_get_random_to`: `rng.rand(n) + 1`, where `rng.rand`
 takes `n` as a signed C WORD. Tests:
-`test_additional_verification_fixes.py::test_get_random_to_range_is_1_to_n`,
+`test_regressions_random_lock_commlink.py::test_get_random_to_range_is_1_to_n`,
 `test_c_battle_loop.py::test_random_to_a_negative_register_is_one`.
 
 ## 10. UNLOCK needs the Scanner Lock
@@ -231,7 +231,7 @@ See [FUEL_AUDIT.md](FUEL_AUDIT.md).
 
 **Python.** `burn_fuel` never writes `ISDEAD`. `vm._process_deaths` has the
 `FUELLEVEL` gate. Tests:
-`test_ghidra_verification_fixes.py::test_fuel_drain_to_zero_does_not_set_isdead`,
+`test_regressions_fuel_move_repair.py::test_fuel_drain_to_zero_does_not_set_isdead`,
 `test_c_foundations.py::test_killed_later_is_not_booked_twice`,
 `test_c_battle_loop.py::test_out_of_fuel_tank_is_out_but_not_destroyed`.
 

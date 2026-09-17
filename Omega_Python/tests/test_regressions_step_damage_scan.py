@@ -1,8 +1,9 @@
-"""Regression tests for the Ghidra audit fixes (slice 7).
+"""Regressions for stepping, damage and the scan sweep.
 
-Each test verifies a specific behavior change against the original
-game's source as captured in ``Omega Game Code/OMEGA.PRG.1.c``. Each
-test docstring cites the relevant decompiled function and line.
+Each test pins a rule of recon/omega/ (the byte-identical C
+reconstruction, the only reference): stepto() (cansee.c), the damage
+roll (usefuel.c), the ray count of a diagonal scan and the answer
+registers a scan clears (doscan.c).
 """
 
 import os

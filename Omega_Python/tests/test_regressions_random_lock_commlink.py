@@ -1,22 +1,17 @@
-"""Pin the second-pass verification fixes.
+"""Regressions for GET RANDOM, the scanner locks and the CommLink.
 
-Each test anchors a specific Ghidra-vs-Python discrepancy that was
-documented in ADDITIONAL_VERIFICATION.md and fixed in this slice. If
-the Python implementation drifts back to its old (incorrect) form one
-of these will start failing.
+Each test pins a rule of recon/omega/ (the byte-identical C
+reconstruction, the only reference):
 
-The seven issues addressed:
-
-#7  CommLink architecture is PUSH not pull. TRANSMIT writes into
-    teammates' ALLY* slots; COPY snapshots ALLY* → COPY*.
-#8  GET RANDOM returns 1..99 (rand_value(99)+1; rand_value is [0,n-1]).
-#9  GET RANDOM TO N returns 1..N (rand_value(N)+1).
-#10 UNLOCK SCANNER requires the Scanner Lock special item.
-#11 JAM SCANNER ignores team filter, clears own lock, and burns
-    1 fuel cycle on every call.
-#12 IF BEING SCANNED uses the binary's simple
-    ``locked != 0 && (locked & 0xf) == self_idx`` check.
-#13 TRANSMIT CODE is a no-op when the sender is on team 0 (FFA).
+- GET RANDOM gives 1..99 and GET RANDOM TO n gives 1..n, because
+  rand(n) returns 0..n-1 (fireops.c:350,358, rand.c:117).
+- UNLOCK SCANNER needs the Scanner Lock item (trnface.c).
+- JAM SCANNERS clears every lock on this tank, from dead tanks and
+  from itself too, and costs fuel (jamscan.c).
+- IF TANK IS (NOT) BEING SCANNED needs the Listener (ifscan.c,
+  simthen.c).
+- TRANSMIT pushes the sender's scan data into its teammates' ALLY
+  registers; COPY only copies them (comlink.c).
 """
 
 import os
