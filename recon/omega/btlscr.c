@@ -139,7 +139,7 @@ WORD n;
 	Tdraw(AT(0), AT(0), TG_ALWAYS, 41);
 	Tdraw(AT(0), AT(0), TG_SCREEN, 0);
 	Tdraw(AT(0), AT(0), TG_PANEL, 0);
-	mnubar(2, 0, 13);
+	mnubar(2, MNU_DESK, MNU_SIM);
 	mnuitem(2, 2, MA_DISABLE);
 	mnuitem(2, 3, MA_DISABLE);
 	mnuitem(2, 6, MA_DISABLE);

@@ -50,7 +50,7 @@ WORD n;
 	pnltitl(AT(11), AT(12), 60, "Team 1");
 	pnltitl(AT(56), AT(12), 60, "Team 2");
 	pnltitl(AT(11), AT(84), 60, "Tanks");
-	mnubar(2, 0, 5);
+	mnubar(2, MNU_DESK, MNU_SETUP);
 	scrflip();
 	setshow((BYTE) -1);
 	mnuitem(2, 2, MA_DISABLE);

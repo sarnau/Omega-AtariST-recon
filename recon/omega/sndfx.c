@@ -108,6 +108,7 @@
 #include "menu.h"
 #include "mnuqry.h"
 #include "prntat.h"
+#include "runsim.h"
 #include "sndfx.h"
 #include "sndplay.h"
 
@@ -150,7 +151,8 @@ WORD n;
 {
 	LONG t;
 
-	if (!mnuqry(2, simmode == SM_SIM ? 7 : 3, MA_CHECK))
+	if (!mnuqry(RS_MENU, simmode == SM_SIM ? SN_SOUND : EV_SOUND,
+	    MA_CHECK))
 		return(0);
 	switch (n) {
 	case 1:

@@ -104,6 +104,7 @@
 #include "ldfld.h"
 #include "ldtnk.h"
 #include "mainscr.h"
+#include "menu.h"
 #include "mnubar.h"
 #include "msgwait.h"
 #include "optinit.h"
@@ -132,7 +133,7 @@ BYTE kind;
 	setshow(0);
 	Tdraw(AT(0), AT(0), TG_ALWAYS, 41);
 	Tdraw(AT(0), AT(0), TG_PANEL, 0);
-	mnubar(4, 0, 1, 2, 3);
+	mnubar(4, MNU_DESK, MNU_EMPLOYEE, MNU_SIMULATE, MNU_DESIGN);
 	scrflip();
 	txtopen(AT(14), AT(8), 20, 36, 1);
 	for (i = 0; i < 20; i++) {

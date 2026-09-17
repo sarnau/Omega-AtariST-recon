@@ -68,79 +68,83 @@ VOID batmenu()
 	BYTE	name[80];
 
 	sel = mnusel();
-	key = (sel & 0xff) + (simmode << 4);
+	key = RS_KEY(simmode, sel & 0xff);
 	switch (sel >> 8) {
 	case 1:
 		dokey(sel & 0xff);
 		break;
-	case 2:
+	case RS_MENU:
 		switch (key) {
-		case 17:
-		case 49:
+		case RS_KEY(SM_SIM, SN_RESTART):
+		case RS_KEY(SM_TEST, DB_RESTART):
 			rstbatl();
 			drwdisp();
 			statdrw();
 			break;
-		case 18:
+		case RS_KEY(SM_SIM, SN_BATTLES):
 			setbatl();
 			nxtscr = NX_REDIALOG;
 			break;
-		case 19:
+		case RS_KEY(SM_SIM, SN_POSITION):
 			nxtscr = SCR_BATTLE;
 			if (!optchk(2)) {
 				break;
 			}
-		case 20:
-		case 33:
-		case 50:
+		case RS_KEY(SM_SIM, SN_SATVIEW):
+		case RS_KEY(SM_EVAL, EV_SATVIEW):
+		case RS_KEY(SM_TEST, DB_SATVIEW):
 			if (optchk(2)) {
 				optset(2, 0);
 				optset(1, 0);
-				mnuitem(2, key & 15, MA_UNCHECK);
+				mnuitem(RS_MENU, RS_ITEM(key), MA_UNCHECK);
 				seltank(curtank, (BYTE) -1);
 			} else {
 				optset(2, (BYTE) -1);
 				optset(1, (BYTE) -1);
-				mnuitem(2, key & 15, MA_CHECK);
+				mnuitem(RS_MENU, RS_ITEM(key), MA_CHECK);
 				drwdisp();
 			}
 			if (simmode != SM_TEST)
-				mnuitem(2, simmode == SM_SIM ? 6 : 2,
-				    MA_CHECK);
+				mnuitem(RS_MENU, simmode == SM_SIM
+				    ? SN_GRAPHICS : EV_GRAPHICS, MA_CHECK);
 			break;
-		case 21:
+		case RS_KEY(SM_SIM, SN_NUMBERS):
 			if (optchk(128)) {
 				optset(128, 0);
-				mnuitem(2, 5, MA_UNCHECK);
+				mnuitem(RS_MENU, SN_NUMBERS, MA_UNCHECK);
 			} else {
 				optset(128, (BYTE) -1);
-				mnuitem(2, 5, MA_CHECK);
+				mnuitem(RS_MENU, SN_NUMBERS, MA_CHECK);
 			}
 			drwdisp();
 			break;
-		case 22:
-		case 34:
+		case RS_KEY(SM_SIM, SN_GRAPHICS):
+		case RS_KEY(SM_EVAL, EV_GRAPHICS):
 			if (optchk(2) || !optchk(1)) {
 				optset(2, 0);
 				optset(1, (BYTE) -1);
-				mnuitem(2, key & 15, MA_UNCHECK);
-				mnuitem(2, simmode == SM_SIM ? 4 : 1,
-				    MA_UNCHECK);
+				mnuitem(RS_MENU, RS_ITEM(key), MA_UNCHECK);
+				mnuitem(RS_MENU, simmode == SM_SIM ? SN_SATVIEW
+				    : EV_SATVIEW, MA_UNCHECK);
 				drwdisp();
 			} else {
 				optset(1, 0);
-				mnuitem(2, key & 15, MA_CHECK);
+				mnuitem(RS_MENU, RS_ITEM(key), MA_CHECK);
 				seltank(curtank, (BYTE) -1);
 			}
 			break;
-		case 23:
-		case 35:
-		case 51:
-			mnuitem(2, key & 15, mnuqry(2, key & 15, MA_CHECK) ? MA_UNCHECK : MA_CHECK);
+		case RS_KEY(SM_SIM, SN_SOUND):
+		case RS_KEY(SM_EVAL, EV_SOUND):
+		case RS_KEY(SM_TEST, DB_SOUND):
+			mnuitem(RS_MENU, RS_ITEM(key),
+			    mnuqry(RS_MENU, RS_ITEM(key), MA_CHECK)
+			    ? MA_UNCHECK : MA_CHECK);
 			break;
-		case 53:
-			mnuitem(2, 5, mnuqry(2, 5, MA_CHECK) ? MA_UNCHECK : MA_CHECK);
-			if (mnuqry(2, 5, MA_CHECK)) {
+		case RS_KEY(SM_TEST, DB_TRACE):
+			mnuitem(RS_MENU, DB_TRACE,
+			    mnuqry(RS_MENU, DB_TRACE, MA_CHECK) ? MA_UNCHECK
+			    : MA_CHECK);
+			if (mnuqry(RS_MENU, DB_TRACE, MA_CHECK)) {
 				savpage = varpage;
 				varpage = 0;
 			} else if (!varpage)
@@ -149,9 +153,11 @@ VOID batmenu()
 			    varpage ? DC_DISABLED : DS_DISABLED);
 			varlbls();
 			break;
-		case 54:
-			mnuitem(2, 6, mnuqry(2, 6, MA_CHECK) ? MA_UNCHECK : MA_CHECK);
-			if (mnuqry(2, 6, MA_CHECK)) {
+		case RS_KEY(SM_TEST, DB_STEP):
+			mnuitem(RS_MENU, DB_STEP,
+			    mnuqry(RS_MENU, DB_STEP, MA_CHECK) ? MA_UNCHECK
+			    : MA_CHECK);
+			if (mnuqry(RS_MENU, DB_STEP, MA_CHECK)) {
 				if (simrun)
 					simstep = (BYTE) -1;
 			} else if (simstep) {
@@ -159,8 +165,8 @@ VOID batmenu()
 				simrun = (BYTE) -1;
 			}
 			break;
-		case 24:
-		case 36:
+		case RS_KEY(SM_SIM, SN_SAVE):
+		case RS_KEY(SM_EVAL, EV_SAVE):
 			if (selsave(simmode == SM_SIM ? "SIP" : "EIP", name)) {
 				strcpy(simname, name);
 				prtkind = simmode == SM_SIM ? 6 : 7;
@@ -168,9 +174,9 @@ VOID batmenu()
 			}
 			nxtscr = NX_REPAINT;
 			break;
-		case 25:
-		case 37:
-		case 56:
+		case RS_KEY(SM_SIM, SN_EXIT):
+		case RS_KEY(SM_EVAL, EV_EXIT):
+		case RS_KEY(SM_TEST, DB_EXIT):
 			nxtscr = SCR_MAIN;
 			break;
 		default:

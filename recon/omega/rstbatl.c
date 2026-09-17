@@ -50,6 +50,7 @@
 #include "osbind.h"
 #include "path.h"
 #include "rstbatl.h"
+#include "runsim.h"
 #include "simval.h"
 #include "string.h"
 #include "tnkrec.h"
@@ -81,7 +82,7 @@ VOID rstbatl()
 		optset(1, opt);
 		batlset();
 		simrun = (BYTE) -1;
-		simstep = mnuqry(2, 6, MA_CHECK);
+		simstep = mnuqry(RS_MENU, DB_STEP, MA_CHECK);
 		simval(3);
 	}
 	if (!varpage)

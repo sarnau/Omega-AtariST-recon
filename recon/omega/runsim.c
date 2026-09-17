@@ -115,10 +115,10 @@ WORD scr, mode;
 			Tdraw(AT(0), AT(0), TG_PANEL, 0);
 		Tdraw(AT(0), AT(0), TG_SCREEN, 0);
 		pnltitl(AT_FAR(-11), AT(8), 72, 0L);
-		mnubar(2, 0,
-		    (mode == SM_TEST) ? 9 : (mode == SM_SIM) ? 13 : 4);
-		mnuitms(2, 1, (mode == SM_TEST) ? 8 : (mode == SM_SIM) ? 9 : 5,
-		    MA_UNCHECK);
+		mnubar(2, MNU_DESK, (mode == SM_TEST) ? MNU_DEBUG
+		    : (mode == SM_SIM) ? MNU_SIM : MNU_EVAL);
+		mnuitms(RS_MENU, 1, (mode == SM_TEST) ? DB_EXIT
+		    : (mode == SM_SIM) ? SN_EXIT : EV_EXIT, MA_UNCHECK);
 		if (mode == SM_TEST) {
 			Tdraw(AT(0), AT(0), TG_SCREEN, 1);
 			varlbls();
@@ -143,18 +143,21 @@ WORD scr, mode;
 			Tdraw(AT_FAR(-12), AT_FAR(-24), TG_PANEL, 2);
 		}
 		if (optchk(2))
-			mnuitem(2, (simmode == SM_SIM) ? 4
-			    : (simmode == SM_EVAL) ? 1 : 2, MA_CHECK);
+			mnuitem(RS_MENU, (simmode == SM_SIM) ? SN_SATVIEW
+			    : (simmode == SM_EVAL) ? EV_SATVIEW : DB_SATVIEW,
+			    MA_CHECK);
 		else if (!optchk(1) && simmode != SM_TEST)
-			mnuitem(2, (simmode == SM_SIM) ? 6 : 2, MA_CHECK);
+			mnuitem(RS_MENU, (simmode == SM_SIM) ? SN_GRAPHICS
+			    : EV_GRAPHICS, MA_CHECK);
 		if (simmode == SM_SIM && optchk(128))
-			mnuitem(2, 5, MA_CHECK);
-		mnuitem(2, (simmode == SM_SIM) ? 7 : 3, MA_CHECK);
+			mnuitem(RS_MENU, SN_NUMBERS, MA_CHECK);
+		mnuitem(RS_MENU, (simmode == SM_SIM) ? SN_SOUND : EV_SOUND,
+		    MA_CHECK);
 		if (mode == SM_TEST) {
 			if (!varpage)
-				mnuitem(2, 5, MA_CHECK);
+				mnuitem(RS_MENU, DB_TRACE, MA_CHECK);
 			if (simstep)
-				mnuitem(2, 6, MA_CHECK);
+				mnuitem(RS_MENU, DB_STEP, MA_CHECK);
 		}
 		statdrw();
 		drwdisp();

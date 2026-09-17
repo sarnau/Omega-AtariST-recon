@@ -42,6 +42,7 @@
 #include "fldbutn.h"
 #include "gtclear.h"
 #include "lsttitl.h"
+#include "menu.h"
 #include "mnubar.h"
 #include "omega.h"
 #include "pnltitl.h"
@@ -100,7 +101,7 @@ WORD n;
 	pnltitl(AT(31), AT(8), 60, "Primary Tank");
 	pnltitl(AT(48), AT(8), 60, "Other Tanks");
 	pnltitl(AT(81), AT(8), 60, "Battlefield");
-	mnubar(2, 0, 5);
+	mnubar(2, MNU_DESK, MNU_SETUP);
 	fixmenu();
 	dlgnew();
 	dlgadd(DI_PROC, dlgnul, DS_EXIT,

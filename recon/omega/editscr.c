@@ -157,7 +157,7 @@ WORD prev;
 		else
 			getname(simname, name);
 		pnltitl(AT(6), AT_MID(-32), 64, "%s", name);
-		mnubar(4, 0, 6, 7, 8);
+		mnubar(4, MNU_DESK, MNU_CYBERTANK, MNU_CAPEDIT, MNU_CAPSULE);
 		mnuitem(2, 6, MA_DISABLE);
 		if (prtkind != 1)
 			mnuitms(2, 3, 8, MA_DISABLE);

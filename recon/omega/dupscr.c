@@ -42,6 +42,7 @@
 #include "dupscr.h"
 #include "fillrec.h"
 #include "keyget.h"
+#include "menu.h"
 #include "mnubar.h"
 #include "pnltitl.h"
 #include "scrdiss.h"
@@ -67,7 +68,7 @@ WORD n;
 		Tdraw(AT(12), AT(12), TG_ALWAYS, 47);
 		pnltitl(AT(12), AT_MID(12), 56, "Categories");
 		pnltitl(AT_FAR(-34), AT(12), 60, "Information");
-		mnubar(2, 0, 14);
+		mnubar(2, MNU_DESK, MNU_DUP);
 		dlgnew();
 		dlgadd(DI_PROC, dlgnul, DS_EXIT,
 		       DI_PROC, tnkinfo,

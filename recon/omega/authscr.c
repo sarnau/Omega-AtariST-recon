@@ -125,7 +125,7 @@ BYTE save;
 		Tdraw(AT(0), AT(0), TG_ALWAYS, 41);
 		Tdraw(AT(0), AT(0), TG_PANEL, 0);
 		Tdraw(AT(0), AT(0), TG_SCREEN, 0);
-		mnubar(4, 0, 6, 7, 8);
+		mnubar(4, MNU_DESK, MNU_CYBERTANK, MNU_CAPEDIT, MNU_CAPSULE);
 		mnuitms(2, 1, 10, MA_DISABLE);
 		mnuitms(3, 1, 10, MA_DISABLE);
 		mnuitms(4, 1, 7, MA_DISABLE);

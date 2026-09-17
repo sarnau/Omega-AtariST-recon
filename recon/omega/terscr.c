@@ -40,6 +40,7 @@
 #include "drwfld.h"
 #include "kbwait.h"
 #include "mapset.h"
+#include "menu.h"
 #include "mnubar.h"
 #include "omega.h"
 #include "optset.h"
@@ -152,7 +153,7 @@ WORD n;
 			pnltitl(x, AT(100), 32, 0L);
 			Tdraw(x + 1, AT(136), TG_ALWAYS, 46);
 		}
-		mnubar(4, 0, 10, 11, 12);
+		mnubar(4, MNU_DESK, MNU_FIELD, MNU_BLOCK, MNU_FIELDEDIT);
 		tereset();
 		if (temode == 0)
 			temnuf();

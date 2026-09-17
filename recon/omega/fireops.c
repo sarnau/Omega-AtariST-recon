@@ -177,6 +177,7 @@
 #include "operand.h"
 #include "oprot.h"
 #include "rand.h"
+#include "runsim.h"
 #include "stdlib.h"
 #include "string.h"
 #include "tnkrec.h"
@@ -218,7 +219,7 @@ VOID opbreak()
 	if (simcur == curtank && simmode == SM_TEST) {
 		simstep = -1;
 		simrun = 0;
-		mnuitem(2, 6, MA_CHECK);
+		mnuitem(RS_MENU, DB_STEP, MA_CHECK);
 	}
 }
 /* 0x32f06 -- row step per compass point */

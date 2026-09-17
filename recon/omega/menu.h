@@ -78,6 +78,25 @@ typedef struct {
 #define MA_COUNT	36		/* a menu's number of lines */
 #define MA_TEXT		39		/* a line's text, or a menu's title */
 #define MA_X		40		/* a menu's column */
+
+/*
+ * The menus mnubar() puts up, by their index in mnubar.c's mnutab[].
+ */
+#define MNU_DESK	0		/* the Omega menu */
+#define MNU_EMPLOYEE	1
+#define MNU_SIMULATE	2
+#define MNU_DESIGN	3
+#define MNU_EVAL	4		/* Evaluation */
+#define MNU_SETUP	5		/* the simulation setup's Design */
+#define MNU_CYBERTANK	6
+#define MNU_CAPEDIT	7		/* the capsule editor's Edit */
+#define MNU_CAPSULE	8
+#define MNU_DEBUG	9		/* Debugger */
+#define MNU_FIELD	10		/* Battlefield */
+#define MNU_BLOCK	11
+#define MNU_FIELDEDIT	12		/* the battlefield editor's Edit */
+#define MNU_SIM		13		/* Simulation */
+#define MNU_DUP		14		/* Duplication */
 #define MA_VALUE	42		/* an item's value */
 #define MA_WIDTH	45		/* a menu's width */
 
