@@ -115,7 +115,7 @@ BYTE save;
 
 	TLoad(DISK_OPS, "mainscr", TG_PANEL);
 	TLoad(DISK_OPS, "edit", TG_SCREEN);
-	btx_load(1, "errors", 8);
+	btx_load(DISK_OPS, "errors", BTX_TEXT);
 	if (save)
 		save = 1;
 	fileproc(1, "SYNTAX.DAT", 0, rdsyntx);
@@ -156,7 +156,7 @@ BYTE save;
 			else {
 				nxtscr = NX_STAY;
 				if (pcend <= pcbase) {
-					txtmsg(8, 15 + save);
+					txtmsg(BTX_TEXT, ER_NOAI + save);
 					nxtscr = SCR_EDITOR;
 				} else {
 					*pcend++ = 0;
@@ -167,12 +167,12 @@ BYTE save;
 			}
 			if (nxtscr) {
 				if (pcontfl) {
-					txtmsg(8, 22 + save);
+					txtmsg(BTX_TEXT, ER_CANCEL + save);
 					kbwait();
 				}
 				break;
 			}
-			txtmsg(8, 18 + save);
+			txtmsg(BTX_TEXT, ER_DONE + save);
 			if (save) {
 				strcpy(name, simname);
 				addext(name, "TNK", (BYTE) -1);
@@ -237,7 +237,7 @@ BYTE crdchk()
 		credits = usrrec.ur_clr * 1000;
 	for (i = 0; i < 5; i++) {
 		if (!cybdsgn.cybpart[i]) {
-			txtmsg(8, 17);
+			txtmsg(BTX_TEXT, ER_NOCHASSIS);
 			return (0);
 		}
 		credits -= parts[i].pt_cost[cybdsgn.cybpart[i]];
@@ -247,7 +247,7 @@ BYTE crdchk()
 			credits -= parts[5].pt_cost[i];
 	}
 	if (credits < 0) {
-		txtmsg(8, 20);
+		txtmsg(BTX_TEXT, ER_BUDGET);
 		return (0);
 	}
 	return ((BYTE) -1);

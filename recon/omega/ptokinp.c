@@ -20,6 +20,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "btxres.h"
 #include "pfindtok.h"
 #include "prserr.h"
 #include "ptokinp.h"
@@ -52,7 +53,7 @@ WORD *tokenList;
 			break;
 		}
 		if (isLineStart && tokenCount > 0) {
-			preserr(11, FALSE, sp, 0);
+			preserr(ER_BADLABEL, FALSE, sp, 0);
 			break;
 		}
 		if (tokenStart)

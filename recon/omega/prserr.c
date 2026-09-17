@@ -37,6 +37,7 @@
  */
 #include "portab.h"
 #include "authscr.h"
+#include "btxres.h"
 #include "btxtext.h"
 #include "commons.h"
 #include "dialog.h"
@@ -45,6 +46,7 @@
 #include "editor.h"
 #include "edmarks.h"
 #include "edsel.h"
+#include "fileact.h"
 #include "osbind.h"
 #include "parsinit.h"
 #include "pline.h"
@@ -68,7 +70,7 @@ BYTE *str;
 		s = prsline;
 	if (prswarn)
 		txtprt("\n");
-	btx_text(8, code, buf);
+	btx_text(BTX_TEXT, code, buf);
 	txtprt(buf, s, prsline);
 	if (quiet) {
 		prsok = 0;
@@ -123,7 +125,7 @@ BYTE save;
 			}
 			pcend += len;
 			if (pcend > pcbase + 2048) {
-				txtmsg(8, 5);
+				txtmsg(BTX_TEXT, ER_TOOLARGE);
 				return (0);
 			}
 		}

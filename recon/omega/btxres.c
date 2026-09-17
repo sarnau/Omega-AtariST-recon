@@ -57,6 +57,6 @@ WORD group;
 {
 	TEXTHDR hdr;
 
-	memmove_src2dest(group_get_ptr(group), &hdr, 12);
+	memmove_src2dest(group_get_ptr(group), &hdr, sizeof(hdr));
 	return (hdr.th_count);
 }

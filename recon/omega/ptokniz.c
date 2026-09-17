@@ -17,6 +17,7 @@
  * Flags: as txtres.c plus -M, and c068 -c for the one-byte overflow flag.
  */
 #include "portab.h"
+#include "btxres.h"
 #include "ctype.h"
 #include "pascnum.h"
 #include "pcmdsrc.h"
@@ -72,7 +73,7 @@ dolabel:
 					idx = plabeladd(buf, len);
 				*tokid = TC_NAME;
 				if (ovfl)
-					preserr(4, 0, buf, 0);
+					preserr(ER_NOCOMPUTE, 0, buf, 0);
 			}
 		}
 	} else {
@@ -80,7 +81,7 @@ dolabel:
 			idx = plabeladd(buf, len);
 		*tokid = TC_LABDEF;
 		if (ovfl)
-			preserr(12, 0, buf, 0);
+			preserr(ER_LONGLABEL, 0, buf, 0);
 	}
 	*tokoff = idx;
 }

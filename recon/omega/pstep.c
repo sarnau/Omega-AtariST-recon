@@ -37,6 +37,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "btxres.h"
 #include "fsrepl.h"
 #include "pargs.h"
 #include "plabref.h"
@@ -172,11 +173,11 @@ WORD *kind;
 	switch (tok) {
 	case SY_NOMATCH:
 		if (!ptokcnt)
-			preserr(2, 0, ptoktxt(toks), gCurLbl);
+			preserr(ER_UNKNOWN, 0, ptoktxt(toks), gCurLbl);
 		else if (perrcod)
 			preserr(perrcod, 0, 0L);
 		else
-			preserr(4, 0, ptoktxt(toks));
+			preserr(ER_NOCOMPUTE, 0, ptoktxt(toks));
 		*stat = -1;
 		return (-1);
 	case SY_PCODE:
@@ -188,9 +189,10 @@ WORD *kind;
 			toks += idx - 1;
 			if (!perrcod) {
 				if (*toks)
-					preserr(4, 0, ptoktxt(toks));
+					preserr(ER_NOCOMPUTE, 0,
+					    ptoktxt(toks));
 				else
-					preserr(6, 0, 0L);
+					preserr(ER_BADLINE, 0, 0L);
 			}
 			*stat = -1;
 		}

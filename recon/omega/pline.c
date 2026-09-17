@@ -33,6 +33,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "btxres.h"
 #include "plabfix.h"
 #include "pline.h"
 #include "prserr.h"
@@ -50,7 +51,7 @@ BYTE *dst;
 	if ((*tok & 0xff00) == TC_LABDEF) {
 		pdeflab(tok);
 		if (tok[1])
-			preserr(11, 0, 0L);
+			preserr(ER_BADLABEL, 0, 0L);
 		return (0);
 	}
 	if (*tok == W_INCLUDE) {

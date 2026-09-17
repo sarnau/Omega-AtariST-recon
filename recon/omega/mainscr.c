@@ -126,7 +126,7 @@ WORD n;
 	BYTE	first;
 
 	TLoad(DISK_OPS, "mainscr", TG_PANEL);
-	btx_load(1, "messages", 8);
+	btx_load(DISK_OPS, "messages", BTX_TEXT);
 	first = (BYTE) -1;
 	do {
 		setshow(0);
@@ -149,17 +149,18 @@ WORD n;
 			}
 			if (n == SCR_LOGIN) {
 				for (i = 0; i < 3; i++) {
-					txtmsg(8, 0 + i);
+					txtmsg(BTX_TEXT, MS_BANNER + i);
 					txtprt("\n");
 				}
 				txtprt("\n\n");
-				txtmsg(8, 3);
+				txtmsg(BTX_TEXT, MS_HELLO);
 				txtprt(" %s,\n\n\n", usrrec.ur_name);
-				txtmsg(8, 5 + rand(3));
+				txtmsg(BTX_TEXT,
+				    MS_GREETING + rand(MS_NGREETING));
 				txtprt("  ");
-				txtmsg(8, 4);
+				txtmsg(BTX_TEXT, MS_REMEMBER);
 				txtprt("\n\n");
-				txtmsg(8, 41 + rand(46));
+				txtmsg(BTX_TEXT, MS_MOTTO + rand(MS_NMOTTO));
 				txtprt("\n\n");
 				txtrule();
 				newsdly = 600 * (rand(5) + 1);
@@ -264,9 +265,9 @@ WORD prtnews()
 		txtnopg();
 		txtprt("\n");
 		if (rand(2))
-			txtmsg(8, 30 + rand(11));
+			txtmsg(BTX_TEXT, MS_MEMO + rand(MS_NMEMO));
 		else
-			txtmsg(8, 8 + rand(22));
+			txtmsg(BTX_TEXT, MS_NEWS + rand(MS_NNEWS));
 		txtprt("\n\n");
 		txtrule();
 		newstim = timrd();

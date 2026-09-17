@@ -20,6 +20,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "btxres.h"
 #include "pargs.h"
 #include "pchklab.h"
 #include "pisvlab.h"
@@ -121,11 +122,11 @@ WORD *b;
 		if (perrcod)
 			preserr(perrcod, 0, 0L);
 		else
-			preserr(6, 0, 0L);
+			preserr(ER_BADLINE, 0, 0L);
 		return (0);
 	case SY_THENLAB:
 		if (*tl != W_THEN || (*b = pifthen(tl)) == 0) {
-			preserr(4, 0, ptoktxt(tl));
+			preserr(ER_NOCOMPUTE, 0, ptoktxt(tl));
 			perrcod = 1;
 			return (0);
 		} else
@@ -152,7 +153,7 @@ WORD *b;
 		if (parg(*tl, *tk & 0xff, tl))
 			return ((BYTE) -1);
 		else {
-			preserr(perrcod ? perrcod : 6, 0, 0L);
+			preserr(perrcod ? perrcod : ER_BADLINE, 0, 0L);
 			return (0);
 		}
 	default:

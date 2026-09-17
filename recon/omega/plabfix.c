@@ -37,6 +37,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "btxres.h"
 #include "cyberr.h"
 #include "edinsdel.h"
 #include "editor.h"
@@ -58,9 +59,9 @@ WORD *tok;
 	BYTE path[80];
 
 	if (edbufno())
-		preserr(14, (BYTE) -1, ptoktxt(tok));
+		preserr(ER_NESTED, (BYTE) -1, ptoktxt(tok));
 	else if (!tok[1] || tok[2])
-		preserr(13, 0, ptoktxt(tok));
+		preserr(ER_NOCAPSULE, 0, ptoktxt(tok));
 	else {
 		edsel(EB_CLIP);
 		getdir(simname, path);
@@ -72,7 +73,7 @@ WORD *tok;
 			edmark(MK_START);
 		} else {
 			edsel(EB_TEXT);
-			preserr(13, 0, ptoktxt(&tok[1]));
+			preserr(ER_NOCAPSULE, 0, ptoktxt(&tok[1]));
 		}
 	}
 }
@@ -96,7 +97,7 @@ WORD *tok;
 			*(pcbase + val + 1) = pos;
 		}
 	} else if (val >= 0)
-		preserr(0, 0, ptoktxt(tok));
+		preserr(ER_DUPLABEL, 0, ptoktxt(tok));
 	varofs[lab] = pos;
 }
 
@@ -109,7 +110,7 @@ WORD pundef()
 	for (i = 0; i < n && pcontin(); i++) {
 		val = varofs[i];
 		if (val >= 4000) {
-			preserr(10, 0, ptokstr(TC_NAME + i));
+			preserr(ER_UNDEFINED, 0, ptokstr(TC_NAME + i));
 			ok = 0;
 		}
 	}
