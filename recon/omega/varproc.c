@@ -63,7 +63,8 @@ WORD msg, y, x;
 		unscale(AT(14), AT_MID(8), y, x, &row, &col);
 		row = row >> 2;
 		if (col >= 0 && col <= 65) {
-			for (i = 0, p = varlist[varpage]; i < row && *p != -1; i++, p++)
+			for (i = 0, p = varlist[varpage];
+			    i < row && *p != VL_END; i++, p++)
 				;
 			if (*p >= 0)
 				return (row);
@@ -73,7 +74,8 @@ WORD msg, y, x;
 		fillrec(AT(14) + y, AT_FAR(-20), AT(18) + y, AT_FAR(-8),
 		    CLR_INVERT);
 	} else if (msg == AM_RUN) {
-		for (i = 0, p = varlist[varpage]; i < y && *p != -1; i++, p++)
+		for (i = 0, p = varlist[varpage];
+		    i < y && *p != VL_END; i++, p++)
 			;
 		y = AT(14) + y * 4;
 		if ((BYTE) (reg = *p) >= 0) {
