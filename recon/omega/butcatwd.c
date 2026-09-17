@@ -173,7 +173,8 @@ BYTE tok;
 			if ((tok & 255) == W_THEN && butthen) {
 				if (!butbrch)
 					strcat(buf, " DO");
-				else if (mnuqry(3, 10, MA_CHECK))
+				else if (mnuqry(MB_CAPEDIT, CED_EXPAND,
+				    MA_CHECK))
 					strcat(buf, " BRANCH TO");
 				strcat(buf, " ");
 				strcat(buf, butnum);

@@ -53,11 +53,11 @@ WORD n;
 	mnubar(2, MNU_DESK, MNU_SETUP);
 	scrflip();
 	setshow((BYTE) -1);
-	mnuitem(2, 2, MA_DISABLE);
-	mnuitem(2, 4, MA_DISABLE);
+	mnuitem(MB_SETUP, STP_TEAMS, MA_DISABLE);
+	mnuitem(MB_SETUP, STP_LOAD, MA_DISABLE);
 	if (simcpu.fldname[0] == 0) {
-		mnuitem(2, 3, MA_DISABLE);
-		mnuitem(2, 5, MA_DISABLE);
+		mnuitem(MB_SETUP, STP_POSITION, MA_DISABLE);
+		mnuitem(MB_SETUP, STP_SAVE, MA_DISABLE);
 	}
 	dlgnew();
 	dlgadd(DI_BUTTON, AT(67), AT(88), "Select Tank", DA_CALL, tnkbutn,

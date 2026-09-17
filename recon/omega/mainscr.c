@@ -132,7 +132,8 @@ WORD n;
 		Tdraw(AT(0), AT(0), TG_PANEL, 0);
 		mnubar(4, MNU_DESK, MNU_EMPLOYEE, MNU_SIMULATE, MNU_DESIGN);
 		if (usrrec.ur_clr >= 10)
-			mnuitms(2, 2, 3, MA_DISABLE);
+			mnuitms(MB_EMPLOYEE, EMP_EVAL, EMP_CONTINUE,
+			    MA_DISABLE);
 		scrflip();
 		dlgnew();
 		dlgadd(DI_PROC, dlgnul, DS_EXIT,

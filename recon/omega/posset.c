@@ -140,8 +140,8 @@ WORD n;
 			Tdraw(AT(0), AT(0), TG_SCREEN, 0);
 			Tdraw(AT(0), AT(0), TG_PANEL, 1);
 			mnubar(2, MNU_DESK, MNU_SETUP);
-			mnuitem(2, 3, MA_DISABLE);
-			mnuitem(2, 4, MA_DISABLE);
+			mnuitem(MB_SETUP, STP_POSITION, MA_DISABLE);
+			mnuitem(MB_SETUP, STP_LOAD, MA_DISABLE);
 			dlgnew();
 			dlgadd(DI_PROC, dlgnul, DS_EXIT,
 			       DI_PROC, tnkinfo, DA_END);
@@ -277,24 +277,24 @@ VOID posmenu()
 	sel = mnusel();
 	item = sel & 0xff;
 	switch (sel >> 8) {
-	case 1:
+	case MB_DESK:
 		dokey(item);
 		break;
-	case 2:
+	case MB_SETUP:
 		switch (item) {
-		case 1:
+		case STP_TANK:
 			nxtscr = SCR_SIMSET;
 			break;
-		case 2:
+		case STP_TEAMS:
 			nxtscr = SCR_TEAMS;
 			break;
-		case 5:
+		case STP_SAVE:
 			if (selsave("SIM", simname) && savesim())
 				nxtscr = SCR_MAIN;
 			else
 				nxtscr = NX_REPAINT;
 			break;
-		case 6:
+		case STP_EXIT:
 			nxtscr = SCR_MAIN;
 			break;
 		default:

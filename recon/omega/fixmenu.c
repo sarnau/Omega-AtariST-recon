@@ -11,13 +11,13 @@
 
 VOID fixmenu()
 {
-	mnuitms(2, 1, 3, MA_DISABLE);
-	mnuitem(2, 5, MA_DISABLE);
+	mnuitms(MB_SETUP, STP_TANK, STP_POSITION, MA_DISABLE);
+	mnuitem(MB_SETUP, STP_SAVE, MA_DISABLE);
 	if (simcpu.tanknam[0][0] != 0 && simcpu.tanknam[1][0] != 0) {
-		mnuitem(2, 2, MA_ENABLE);
+		mnuitem(MB_SETUP, STP_TEAMS, MA_ENABLE);
 		if (simcpu.fldname[0] != 0L) {
-			mnuitem(2, 3, MA_ENABLE);
-			mnuitem(2, 5, MA_ENABLE);
+			mnuitem(MB_SETUP, STP_POSITION, MA_ENABLE);
+			mnuitem(MB_SETUP, STP_SAVE, MA_ENABLE);
 		}
 	}
 	if (curlist == SS_FILES && curfld == SS_OTHERS

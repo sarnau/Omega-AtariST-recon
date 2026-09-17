@@ -81,7 +81,8 @@ BYTE *cmd;
 		i++;
 		for (; cmd + i < synend; i++) {
 			if ((cmd[i] & 255) == SY_OPTIONAL) {
-				if (mnuqry(3, 10, MA_CHECK) && !toolong) {
+				if (mnuqry(MB_CAPEDIT, CED_EXPAND, MA_CHECK)
+				    && !toolong) {
 					i++;
 					ButCatWord(buf, 60, cmd[i] & 255);
 					if (cmd + i + 1L < synend)

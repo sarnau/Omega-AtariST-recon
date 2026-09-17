@@ -197,40 +197,40 @@ WORD	y;
 VOID temodmn(on)
 BYTE	on;
 {
-	mnuitem(4, 3, on ? MA_CHECK : MA_UNCHECK);
-	mnuitem(4, 4, on ? MA_UNCHECK : MA_CHECK);
-	mnuitem(4, 6, MA_UNCHECK);
-	mnuitem(4, 7, MA_CHECK);
-	mnuitem(4, 8, MA_UNCHECK);
+	mnuitem(MB_FIELDEDIT, BED_TILES, on ? MA_CHECK : MA_UNCHECK);
+	mnuitem(MB_FIELDEDIT, BED_BLOCKS, on ? MA_UNCHECK : MA_CHECK);
+	mnuitem(MB_FIELDEDIT, BED_PEN, MA_UNCHECK);
+	mnuitem(MB_FIELDEDIT, BED_PLOP, MA_CHECK);
+	mnuitem(MB_FIELDEDIT, BED_COPY, MA_UNCHECK);
 }
 
 VOID temnuf()
 {
-	mnuitem(2, 8, MA_ENABLE);
-	mnuitem(2, 9, MA_ENABLE);
-	mnuitem(3, 5, MA_DISABLE);
-	mnuitem(3, 6, MA_DISABLE);
-	mnuitem(4, 6, MA_ENABLE);
-	mnuitem(4, 8, MA_DISABLE);
+	mnuitem(MB_FIELD, BFD_FILLMAP, MA_ENABLE);
+	mnuitem(MB_FIELD, BFD_FILLSCR, MA_ENABLE);
+	mnuitem(MB_BLOCK, BLK_CLEAR, MA_DISABLE);
+	mnuitem(MB_BLOCK, BLK_CLEARCOPY, MA_DISABLE);
+	mnuitem(MB_FIELDEDIT, BED_PEN, MA_ENABLE);
+	mnuitem(MB_FIELDEDIT, BED_COPY, MA_DISABLE);
 	temodmn((BYTE) -1);
 }
 
 VOID temnub()
 {
-	mnuitem(2, 8, MA_DISABLE);
-	mnuitem(2, 9, MA_DISABLE);
-	mnuitem(3, 5, MA_ENABLE);
-	mnuitem(4, 6, MA_DISABLE);
-	mnuitem(4, 8, MA_ENABLE);
+	mnuitem(MB_FIELD, BFD_FILLMAP, MA_DISABLE);
+	mnuitem(MB_FIELD, BFD_FILLSCR, MA_DISABLE);
+	mnuitem(MB_BLOCK, BLK_CLEAR, MA_ENABLE);
+	mnuitem(MB_FIELDEDIT, BED_PEN, MA_DISABLE);
+	mnuitem(MB_FIELDEDIT, BED_COPY, MA_ENABLE);
 	temodmn(0);
 }
 
 VOID teplmnu(on)
 BYTE	on;
 {
-	mnuitem(4, 6, on ? MA_CHECK : MA_UNCHECK);
+	mnuitem(MB_FIELDEDIT, BED_PEN, on ? MA_CHECK : MA_UNCHECK);
 	if (on)
-		mnuitem(4, 7, MA_UNCHECK);
+		mnuitem(MB_FIELDEDIT, BED_PLOP, MA_UNCHECK);
 	return;
 }
 

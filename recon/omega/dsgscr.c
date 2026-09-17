@@ -139,10 +139,10 @@ WORD n;
 		Tdraw(AT(0), AT(0), TG_PANEL, 0);
 		mnubar(4, MNU_DESK, MNU_CYBERTANK, MNU_CAPEDIT, MNU_CAPSULE);
 		edreset();
-		mnuitms(2, 3, 8, MA_DISABLE);
-		mnuitms(3, 1, 10, MA_DISABLE);
-		mnuitem(4, 7, MA_DISABLE);
-		mnuitms(4, 3, 5, MA_DISABLE);
+		mnuitms(MB_CYBERTANK, CYB_SAVE, CYB_PRINT, MA_DISABLE);
+		mnuitms(MB_CAPEDIT, CED_UNDO, CED_EXPAND, MA_DISABLE);
+		mnuitem(MB_CAPSULE, CAP_PRINT, MA_DISABLE);
+		mnuitms(MB_CAPSULE, CAP_INCLUDE, CAP_VERIFY, MA_DISABLE);
 		ctrtext(AT(24), AT(6), 148, 16, "OSI/CACD SYSTEM 2");
 		ctrtext(AT(30), AT(6), 148, 16, "DESIGN CONTROL MODULE");
 		ctrtext(AT(36), AT(6), 148, 16, "VERSION 24/4279.3");
@@ -183,36 +183,36 @@ VOID undomnu()
 		k = edcmd;
 	switch (k) {
 	case EC_NONE:
-		mnuitem(3, 1, MA_DISABLE);
-		mnuitem(3, 1, MA_TEXT, "Can't Undo");
+		mnuitem(MB_CAPEDIT, CED_UNDO, MA_DISABLE);
+		mnuitem(MB_CAPEDIT, CED_UNDO, MA_TEXT, "Can't Undo");
 		break;
 	case EC_CUT:
-		mnuitem(3, 1, MA_ENABLE);
-		mnuitem(3, 1, MA_TEXT, "Undo Cut");
+		mnuitem(MB_CAPEDIT, CED_UNDO, MA_ENABLE);
+		mnuitem(MB_CAPEDIT, CED_UNDO, MA_TEXT, "Undo Cut");
 		break;
 	case EC_PASTE:
-		mnuitem(3, 1, MA_ENABLE);
-		mnuitem(3, 1, MA_TEXT, "Undo Paste");
+		mnuitem(MB_CAPEDIT, CED_UNDO, MA_ENABLE);
+		mnuitem(MB_CAPEDIT, CED_UNDO, MA_TEXT, "Undo Paste");
 		break;
 	case EC_TYPING:
-		mnuitem(3, 1, MA_ENABLE);
-		mnuitem(3, 1, MA_TEXT, "Undo Typing");
+		mnuitem(MB_CAPEDIT, CED_UNDO, MA_ENABLE);
+		mnuitem(MB_CAPEDIT, CED_UNDO, MA_TEXT, "Undo Typing");
 		break;
 	case EC_CLEAR:
-		mnuitem(3, 1, MA_ENABLE);
-		mnuitem(3, 1, MA_TEXT, "Undo Clear");
+		mnuitem(MB_CAPEDIT, CED_UNDO, MA_ENABLE);
+		mnuitem(MB_CAPEDIT, CED_UNDO, MA_TEXT, "Undo Clear");
 		break;
 	case EC_SELECT:
-		mnuitem(3, 1, MA_ENABLE);
-		mnuitem(3, 1, MA_TEXT, "Undo Select");
+		mnuitem(MB_CAPEDIT, CED_UNDO, MA_ENABLE);
+		mnuitem(MB_CAPEDIT, CED_UNDO, MA_TEXT, "Undo Select");
 		break;
 	case EC_REDO:
-		mnuitem(3, 1, MA_ENABLE);
-		mnuitem(3, 1, MA_TEXT, "Redo");
+		mnuitem(MB_CAPEDIT, CED_UNDO, MA_ENABLE);
+		mnuitem(MB_CAPEDIT, CED_UNDO, MA_TEXT, "Redo");
 		break;
 	case EC_INSERT:
-		mnuitem(3, 1, MA_ENABLE);
-		mnuitem(3, 1, MA_TEXT, "Undo Insert");
+		mnuitem(MB_CAPEDIT, CED_UNDO, MA_ENABLE);
+		mnuitem(MB_CAPEDIT, CED_UNDO, MA_TEXT, "Undo Insert");
 		break;
 	}
 }
