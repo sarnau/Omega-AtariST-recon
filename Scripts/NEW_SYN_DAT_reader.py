@@ -39,6 +39,8 @@ def parse(data):
 			str += '#THEN_LABEL'
 		else:
 			str += '#TOKEN[%#02x]' % (token)
+		if token != 0xAB:
+			optional = False
 		if not optional:
 			str += ' '
 	return str.strip()
@@ -47,6 +49,8 @@ def parse(data):
 def processFile(filename):
 	offsetTableSize = 0xDA
 	data = open(filename,'rb').read()
+	if len(data) != 1024:	# rdnsyn.c reads exactly 1024 bytes
+		print('Warning: %s is %d bytes, the game expects 1024' % (filename, len(data)))
 	dataTable = data[offsetTableSize:]
 	offsetsTable = list(struct.unpack('>%dH' % int(offsetTableSize/2),data[:offsetTableSize]))
 	for index in range(0, len(offsetsTable)-1):
@@ -58,7 +62,7 @@ def processFile(filename):
 		print('%#04x : %s' % (index, parse(entryData)))
 		
 
-rootpath = "../Disk Images/Omega (Atari ST)/Omega - Omega/"
+rootpath = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'Disk Images', 'Omega (Atari ST)', 'Omega - Omega')
 for filename in os.listdir(rootpath):
 	if filename.endswith("NEW_SYN.DAT"):
 		processFile(os.path.join(rootpath,filename))

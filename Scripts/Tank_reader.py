@@ -6,7 +6,7 @@ import binascii
 import os
 import pathlib
 
-rootpath = "../Disk Images/Omega (Atari ST)/Omega - Omega/"
+rootpath = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'Disk Images', 'Omega (Atari ST)', 'Omega - Omega')
 
 gTankUnits = {}
 class TankUnit:
@@ -42,8 +42,11 @@ TankUnit('Special Items', 'Name',
                  ['Energy Miser','Comm-Link','Repair Kit','Scanner Lock','Listener','Jammer','Launcher','Shield','Accelerator'],
                  [250,325,375,450,500,750,800,1450,1975])
 
-gDriveSystemWeightTable = [0, 159, 116, 95, 116, 159, 95, 116, 159, 116, 159]
-assert(len(gDriveSystemWeightTable) == len(gTankUnits['Drive System'].names))
+# cpuspd[] (operand.c:244): the CPU clock refill per drive system, the
+# number of ticks a tank gets per turn (batlset.c:101, usefuel.c:75).
+# Not a weight, and not used by this script.
+gDriveSystemCpuSpeedTable = [0, 159, 116, 95, 116, 159, 95, 116, 159, 116, 159]
+assert(len(gDriveSystemCpuSpeedTable) == len(gTankUnits['Drive System'].names))
 
 SYSTEM_VARIABLES = {
 	0x00:'',
@@ -341,8 +344,9 @@ class PcodeDisassembler:
 		opcode = pcode[pcodeOffset]
 		pcodeOffset += 1
 		if opcode >= len(self.opcodeDescription):
-			print('#ILLEGAL OPCODE:%02x' % opcode)
-			return opcode
+			# unknown opcode: the statement length is unknown, so the listing cannot continue
+			outputStr += '#ILLEGAL OPCODE:%02x' % opcode
+			return (None,outputStr)
 		opcodeInfo = self.opcodeDescription[opcode]
 		str = ''
 		optional = False
@@ -360,10 +364,11 @@ class PcodeDisassembler:
 				else:
 					str += '%s' % TOKEN_STRINGS[token]
 			if token == 0x98: # THEN
+				# shwcode.c: bit 7 of the label's high byte set = DO (subroutine), else BRANCH TO
 				if pcode[pcodeOffset] & 0x80:
-					str += ' BRANCH '
-				else:
 					str += ' DO '
+				else:
+					str += ' BRANCH TO '
 				token = 0xAF # LABEL follows
 			if token == 0xAB: # Optional token follows
 				optional = True
@@ -374,7 +379,7 @@ class PcodeDisassembler:
 				if var & 0x80: # Bit 7: variable or value (values can only be in the range of 0…100)
 					var &= 0x7F
 					if var >= 0x30:
-						str += SYSTEM_VARIABLES[var - 0x30]
+						str += SYSTEM_VARIABLES.get(var - 0x30, 'REG#%d' % var)
 					else:
 						str += self.getVariableName(var)
 				else:
@@ -397,7 +402,7 @@ class PcodeDisassembler:
 				str += TOKEN_STRINGS[condToToken[pcode[pcodeOffset]]]
 				pcodeOffset += 1
 			elif token == 0xB4: # KEY
-				key = pcode[pcodeOffset]
+				key = pcode[pcodeOffset] & 0x7F # ifkey.c/shwcode.c mask the key with 127
 				if key < 32 or key > 126:
 					str += '#%02x' % key
 				else:
@@ -418,14 +423,16 @@ class PcodeDisassembler:
 
 class Tank():
 	def __init__(self,filename):
+		self.valid = False
 		self.tnkName = pathlib.Path(filename).name.split('.')[0]
 		data = list(open(filename,'rb').read())
 		data[0] = 0
 		data[1] = 0
 		fileSize = (data[17] << 8) | data[16]
-		if len(data) != fileSize:
-			print('Wrong filesize of tank file (%d != %d)' % (len(data), fileSize))
+		if len(data) < fileSize: # ldtnk.c reads only fileSize bytes, anything behind it is ignored
+			print('Tank file too short (%d < %d)' % (len(data), fileSize))
 			return
+		data = data[:fileSize]
 		if (sum(data) & 0xFF) != 0: # checksum is stored in data[18]
 			print('Bad checksum')
 			return
@@ -453,8 +460,12 @@ class Tank():
 		self.Shield = self.tnkData[14] != 0
 		self.Accelerator = self.tnkData[15] != 0
 		self.pcode = self.tnkData[0x80:]
+		self.valid = True
 
 	def debug_print(self,disassemble=True):
+		if not self.valid:
+			print('- Tank Name: %s (not loaded, see error above)' % self.tnkName)
+			return
 		offset = 0
 		offset += struct.calcsize('<h5B')
 		print('- Tank Name: %s' % self.tnkName)
@@ -484,18 +495,29 @@ class Tank():
 		costs += gTankUnits['Weapon Type'].costs[self.weapon]
 		costs += gTankUnits['Scanner'].costs[self.scanner]
 		print('- Costs: %d' % costs)
-		requiredClearance = int((costs + 999) / 1000)
-		budget = 1000 * requiredClearance
-		if requiredClearance > 10:
-			requiredClearance = 10
-			budget = 15000
-		print('- Tank Clearance: %d with a maximum budget of %d' % (requiredClearance,budget))
+		# crdok.c: clearance >= 10 gives 15000 credits, below that clearance * 1000
+		requiredClearance = None
+		for clearance in range(1, 11):
+			budget = 15000 if clearance >= 10 else clearance * 1000
+			if costs <= budget:
+				requiredClearance = clearance
+				break
+		if requiredClearance is None:
+			print('- Tank Clearance: none, the costs exceed the maximum budget of 15000')
+		else:
+			print('- Tank Clearance: %d with a maximum budget of %d' % (requiredClearance,budget))
+		# crdok.c also refuses a design with any of the five chassis parts unset
+		for index,unit in enumerate(['Tank Class','Fuel Cells','Drive System','Weapon Type','Scanner']):
+			if self.tnkData[2 + index] == 0:
+				print('- WARNING: %s is not set, the game refuses this design' % unit)
 
 		OSI_UUID = list('OSI-*****-*****-***')
 		if len(self.tnkName) == 0:
 			OSI_UUID[4] = '0'
 		else:
 			OSI_UUID[4] = self.tnkName[0]
+		# The game fills this with the program source length (dsnprnt.c:66-68, edempty()),
+		# which a .TN/.TNK file does not store, so it stays '****'.
 		sourcecodeSize = None # size of the source code with comments, etc in bytes
 		if sourcecodeSize:
 			for index in range(4):
@@ -515,18 +537,26 @@ class Tank():
 		OSI_UUID[18] = '%X' % (specialItemBitmask & 0xf)
 		print('- PROJECT CODE: %s' % ''.join(OSI_UUID))
 
-		if True:
+		if disassemble:
 			print()
 			pcode = self.tnkData[0x80:]
 			disass = PcodeDisassembler(symbols=self.tnkSymbolTable)
 			offset = 0
 			while offset < len(pcode):
-				(offset,outputStr) = disass.Disassemble(pcode,offset,showLabel=True)
+				try:
+					(offset,outputStr) = disass.Disassemble(pcode,offset,showLabel=True)
+				except IndexError:
+					print('#TRUNCATED STATEMENT at L%04x' % offset)
+					break
 				print(outputStr)
+				if offset is None:
+					break
 
 if True:
-	for filename in os.listdir(rootpath):
-		if filename.endswith(".TN") or filename.endswith(".TNK"):
-			tank = Tank(os.path.join(rootpath, filename))
-			tank.debug_print(disassemble=False)
-			print('#' * 50)
+	for dirpath, dirnames, filenames in os.walk(rootpath):
+		dirnames.sort()
+		for filename in sorted(filenames):
+			if filename.upper().endswith(".TN") or filename.upper().endswith(".TNK"):
+				tank = Tank(os.path.join(dirpath, filename))
+				tank.debug_print(disassemble=True)
+				print('#' * 50)

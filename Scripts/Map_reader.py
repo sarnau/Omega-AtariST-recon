@@ -6,7 +6,7 @@ import binascii
 import os
 from PIL import Image, ImageDraw, ImageShow
 
-rootpath = "../Disk Images/Omega (Atari ST)/Omega - Omega/"
+rootpath = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'Disk Images', 'Omega (Atari ST)', 'Omega - Omega')
 
 colors = (
 		(0x00,0x00,0x00),
@@ -267,16 +267,33 @@ try:
 except:
 	pass
 
-def loadMap(filename):
-	basename = os.path.splitext(filename)[0]
-	print(basename)
-	themap = open(os.path.join(rootpath,filename),'rb').read()
+MAP_SIZE = 64 * 64	# sizeof(fldmap)
+FM_CODE = 0x7f		# the terrain code; bit 7 (FM_TANK) marks a tank on the square
+
+def loadMap(filename,basename):
+	print(filename)
+	# the game reads 4096 bytes and rejects the field unless it got all of them (rdfld.c)
+	themap = open(os.path.join(rootpath,filename),'rb').read(MAP_SIZE)
+	if len(themap) != MAP_SIZE:
+		print('%s: invalid battlefield, read %d bytes instead of %d, skipped' % (filename,len(themap),MAP_SIZE))
+		return
 	img = Image.new('RGB', (64 * tileWidth, 64 * tileHeight), color = 'white')
 	for y in range(0,64):
 		for x in range(0,64):
-			img.paste(terrainTiles[themap[x + y * 64]], (x * tileWidth,y * tileHeight))
+			img.paste(terrainTiles[themap[x + y * 64] & FM_CODE], (x * tileWidth,y * tileHeight))
 	img.save(os.path.join(mapBase,'%s.png' % (basename)))
 
-for filename in os.listdir(rootpath):
-	if filename.endswith(".FL") or filename.endswith(".FLD"):
-		loadMap(filename)
+# the shipped .FL fields sit in the root, the saved .FLD fields in USER/
+mapFiles = []
+for dirpath, dirnames, filenames in os.walk(rootpath):
+	for filename in filenames:
+		if os.path.splitext(filename)[1].upper() in ('.FL','.FLD'):
+			mapFiles.append(os.path.relpath(os.path.join(dirpath,filename),rootpath))
+usedNames = set()
+for filename in sorted(mapFiles):
+	(basename,ext) = os.path.splitext(filename)
+	basename = basename.replace(os.sep,'_')
+	if basename in usedNames:
+		basename += '_' + ext[1:]
+	usedNames.add(basename)
+	loadMap(filename,basename)
