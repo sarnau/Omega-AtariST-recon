@@ -55,12 +55,12 @@ WORD scr;
 
 	sel = mnusel();
 	switch (sel >> 8) {
-	case 1:
+	case MB_DESK:
 		dokey(sel & 0xff);
 		break;
-	case 2:
+	case MB_CYBERTANK:
 		switch (sel & 0xff) {
-		case 1:
+		case CYB_NEW:
 			if (chksave()) {
 				if (selsave("DSN", name)) {
 					strcpy(simname, name);
@@ -73,7 +73,7 @@ WORD scr;
 			} else
 				nxtscr = NX_REDIALOG;
 			break;
-		case 2:
+		case CYB_LOAD:
 			if (chksave()) {
 				if (selopen("DSN", name)) {
 					strcpy(simname, name);
@@ -88,10 +88,10 @@ WORD scr;
 			} else
 				nxtscr = NX_REDIALOG;
 			break;
-		case 3:
+		case CYB_SAVE:
 			newsim();
 			break;
-		case 4:
+		case CYB_SAVEAS:
 			if (selsave("DSN", name)) {
 				strcpy(simname, name);
 				strcpy(dsgpath, name);
@@ -101,27 +101,27 @@ WORD scr;
 			}
 			nxtscr = NX_REPAINT;
 			break;
-		case 5:
+		case CYB_CHASSIS:
 			nxtscr = SCR_CHASSIS;
 			break;
-		case 6:
+		case CYB_AI:
 			nxtscr = SCR_EDITOR;
 			break;
-		case 7:
+		case CYB_AUTHORIZE:
 			nxtscr = SCR_AUTH;
 			break;
-		case 8:
+		case CYB_PRINT:
 			if (prnask(cybdsgn.cybname))
 				dsnprnt();
 			nxtscr = NX_REDIALOG;
 			break;
-		case 9:
+		case CYB_DELETE:
 			delfile("DSN", name);
 			if (prtkind == 1 && stricmp(name, simname))
 				edchg = -1;
 			nxtscr = NX_REPAINT;
 			break;
-		case 10:
+		case CYB_EXIT:
 			if (chksave()) {
 				nxtscr = SCR_MAIN;
 				prtkind = 0;
@@ -130,35 +130,37 @@ WORD scr;
 			break;
 		}
 		break;
-	case 3:
+	case MB_CAPEDIT:
 		switch (sel & 0xff) {
-		case 1:
+		case CED_UNDO:
 			edundo();
 			break;
-		case 3:
+		case CED_CUT:
 			edcut();
 			break;
-		case 4:
+		case CED_COPY:
 			edcopyc();
 			break;
-		case 5:
+		case CED_PASTE:
 			if (!edpaste())
 				beep();
 			break;
-		case 6:
+		case CED_CLEAR:
 			edclear();
 			break;
-		case 8:
+		case CED_SELALL:
 			edselal();
 			break;
-		case 10:
-			mnuitem(3, 10, mnuqry(3, 10, MA_CHECK) ? MA_UNCHECK : MA_CHECK);
+		case CED_EXPAND:
+			mnuitem(MB_CAPEDIT, CED_EXPAND,
+			    mnuqry(MB_CAPEDIT, CED_EXPAND, MA_CHECK)
+			    ? MA_UNCHECK : MA_CHECK);
 			break;
 		}
 		break;
-	case 4:
+	case MB_CAPSULE:
 		switch (sel & 0xff) {
-		case 1:
+		case CAP_NEW:
 			if (chksave()) {
 				if (selsave("CAP", name)) {
 					strcpy(simname, name);
@@ -170,7 +172,7 @@ WORD scr;
 			} else
 				nxtscr = NX_REDIALOG;
 			break;
-		case 2:
+		case CAP_LOAD:
 			if (chksave()) {
 				if (selopen("CAP", name)) {
 					strcpy(simname, name);
@@ -182,7 +184,7 @@ WORD scr;
 			} else
 				nxtscr = NX_REDIALOG;
 			break;
-		case 3:
+		case CAP_INCLUDE:
 			if (selopen("CAP", name)) {
 				edsel(1);
 				if (fileact(2, name, 0, rdsrc, (BYTE) -1)) {
@@ -196,23 +198,23 @@ WORD scr;
 			}
 			nxtscr = NX_REPAINT;
 			break;
-		case 4:
+		case CAP_SAVE:
 			if (selsave("CAP", name)) {
 				strcpy(simname, name);
 				capsave();
 			}
 			nxtscr = NX_REPAINT;
 			break;
-		case 5:
+		case CAP_VERIFY:
 			nxtscr = SCR_VERIFY;
 			break;
-		case 6:
+		case CAP_DELETE:
 			delfile("CAP", name);
 			if (prtkind == 2 && stricmp(name, simname))
 				edchg = -1;
 			nxtscr = NX_REPAINT;
 			break;
-		case 7:
+		case CAP_PRINT:
 			if (prnask("Capsule"))
 				capprnt();
 			nxtscr = NX_REDIALOG;

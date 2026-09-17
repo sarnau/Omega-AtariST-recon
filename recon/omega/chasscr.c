@@ -80,10 +80,10 @@ WORD n;
 		Tdraw(AT(86), AT_MID(12), TG_ALWAYS, 15);
 		mnubar(4, MNU_DESK, MNU_CYBERTANK, MNU_CAPEDIT, MNU_CAPSULE);
 		edreset();
-		mnuitem(2, 5, MA_DISABLE);
-		mnuitms(3, 1, 10, MA_DISABLE);
-		mnuitem(4, 7, MA_DISABLE);
-		mnuitms(4, 3, 5, MA_DISABLE);
+		mnuitem(MB_CYBERTANK, CYB_CHASSIS, MA_DISABLE);
+		mnuitms(MB_CAPEDIT, CED_UNDO, CED_EXPAND, MA_DISABLE);
+		mnuitem(MB_CAPSULE, CAP_PRINT, MA_DISABLE);
+		mnuitms(MB_CAPSULE, CAP_INCLUDE, CAP_VERIFY, MA_DISABLE);
 		dlgnew();
 		dlgadd(DI_BUTTON, AT(23), AT_MID(12), parts[0].pt_title,
 		       DA_CALL, dsnpage, DS_ALT, DA_COLOR, INK_LABEL,

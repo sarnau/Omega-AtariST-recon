@@ -72,6 +72,7 @@
 #include "pnltitl.h"
 #include "posset.h"
 #include "prntat.h"
+#include "runsim.h"
 #include "scrcopy.h"
 #include "scrdiss.h"
 #include "scrflip.h"
@@ -123,7 +124,7 @@ VOID btlopts()
 	optset(2, 0);
 	optset(1, 0);
 	optset(64, (BYTE) -1);
-	mnuitem(2, 4, MA_UNCHECK);
+	mnuitem(RS_MENU, SN_SATVIEW, MA_UNCHECK);
 }
 
 WORD btlscr(n)
@@ -140,10 +141,10 @@ WORD n;
 	Tdraw(AT(0), AT(0), TG_SCREEN, 0);
 	Tdraw(AT(0), AT(0), TG_PANEL, 0);
 	mnubar(2, MNU_DESK, MNU_SIM);
-	mnuitem(2, 2, MA_DISABLE);
-	mnuitem(2, 3, MA_DISABLE);
-	mnuitem(2, 6, MA_DISABLE);
-	mnuitem(2, 8, MA_DISABLE);
+	mnuitem(RS_MENU, SN_BATTLES, MA_DISABLE);
+	mnuitem(RS_MENU, SN_POSITION, MA_DISABLE);
+	mnuitem(RS_MENU, SN_GRAPHICS, MA_DISABLE);
+	mnuitem(RS_MENU, SN_SAVE, MA_DISABLE);
 	dlgnew();
 	dlgadd(DI_PROC, dlgnul, DS_EXIT,
 	       DI_PROC, tnkinfo, DA_END);
@@ -155,7 +156,7 @@ WORD n;
 	       DI_AREA, AT(69), AT(86), BS_TANKSH, BS_TANKSW, DA_CALL, tnkclik,
 	       DA_END);
 	btlopts();
-	mnuopt7 = mnuqry(2, 7, MA_CHECK);
+	mnuopt7 = mnuqry(RS_MENU, SN_SOUND, MA_CHECK);
 	optmenu();
 	curtank = 0;
 	lsttop = prevtop = 0;
@@ -177,9 +178,9 @@ WORD n;
 	Tfree(TG_TERRAIN);
 	Tfree(TG_SCREEN);
 	Tfree(TG_PANEL);
-	mnuitem(2, 2, MA_ENABLE);
-	mnuitem(2, 3, MA_ENABLE);
-	mnuitem(2, 8, MA_ENABLE);
+	mnuitem(RS_MENU, SN_BATTLES, MA_ENABLE);
+	mnuitem(RS_MENU, SN_POSITION, MA_ENABLE);
+	mnuitem(RS_MENU, SN_SAVE, MA_ENABLE);
 	return (nxtscr);
 }
 

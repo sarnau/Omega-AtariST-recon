@@ -36,6 +36,7 @@
 #include "fsstep.h"
 #include "keyget.h"
 #include "loadsim.h"
+#include "menu.h"
 #include "mnusel.h"
 #include "savesim.h"
 #include "simclik.h"
@@ -50,29 +51,29 @@ VOID simmenu()
 	WORD	cmd;
 
 	switch ((cmd = mnusel()) >> 8) {
-	case 1:
+	case MB_DESK:
 		dokey(cmd = cmd & 255);
 		break;
-	case 2:
+	case MB_SETUP:
 		switch (cmd = cmd & 255) {
-		case 2:
+		case STP_TEAMS:
 			nxtscr = SCR_TEAMS;
 			break;
-		case 3:
+		case STP_POSITION:
 			nxtscr = SCR_POSITION;
 			break;
-		case 4:
+		case STP_LOAD:
 			if (selopen("SIM", simname))
 				loadsim();
 			nxtscr = SCR_SIMSET;
 			break;
-		case 5:
+		case STP_SAVE:
 			if (selsave("SIM", simname) && savesim())
 				nxtscr = SCR_MAIN;
 			else
 				nxtscr = SCR_SIMSET;
 			break;
-		case 6:
+		case STP_EXIT:
 			nxtscr = SCR_MAIN;
 			break;
 		}

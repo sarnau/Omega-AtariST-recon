@@ -59,6 +59,7 @@
 #include "filesel.h"
 #include "keyget.h"
 #include "lstdraw.h"
+#include "menu.h"
 #include "mnusel.h"
 #include "roster.h"
 #include "savesim.h"
@@ -132,24 +133,24 @@ VOID simevnt()
 	WORD	cmd;
 
 	switch ((cmd = mnusel()) >> 8) {
-	case 1:
+	case MB_DESK:
 		dokey(cmd = cmd & 255);
 		break;
-	case 2:
+	case MB_SETUP:
 		switch (cmd = cmd & 255) {
-		case 1:
+		case STP_TANK:
 			nxtscr = SCR_SIMSET;
 			break;
-		case 3:
+		case STP_POSITION:
 			nxtscr = SCR_POSITION;
 			break;
-		case 5:
+		case STP_SAVE:
 			if (selsave("SIM", simname) && savesim())
 				nxtscr = SCR_MAIN;
 			else
 				nxtscr = SCR_TEAMS;
 			break;
-		case 6:
+		case STP_EXIT:
 			nxtscr = SCR_MAIN;
 			break;
 		}

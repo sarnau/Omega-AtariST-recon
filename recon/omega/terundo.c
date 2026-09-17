@@ -72,62 +72,62 @@ VOID teundmn()
 {
 	WORD op;
 
-	mnuitem(4, 1, MA_ENABLE);
+	mnuitem(MB_FIELDEDIT, BED_UNDO, MA_ENABLE);
 	op = teuop;
 	if (teredo)
 		op -= 20;
 	switch (op) {
 	case 0:
-		mnuitem(4, 1, MA_DISABLE);
-		mnuitem(4, 1, MA_TEXT, "Can't Undo");
+		mnuitem(MB_FIELDEDIT, BED_UNDO, MA_DISABLE);
+		mnuitem(MB_FIELDEDIT, BED_UNDO, MA_TEXT, "Can't Undo");
 		break;
 	case 2:
-		mnuitem(4, 1, MA_TEXT, "Undo Fill Map");
+		mnuitem(MB_FIELDEDIT, BED_UNDO, MA_TEXT, "Undo Fill Map");
 		break;
 	case 4:
-		mnuitem(4, 1, MA_TEXT, "Undo Fill Screen");
+		mnuitem(MB_FIELDEDIT, BED_UNDO, MA_TEXT, "Undo Fill Screen");
 		break;
 	case 3:
-		mnuitem(4, 1, MA_TEXT, "Undo Clear Map");
+		mnuitem(MB_FIELDEDIT, BED_UNDO, MA_TEXT, "Undo Clear Map");
 		break;
 	case 9:
-		mnuitem(4, 1, MA_TEXT, "Undo Clear Block");
+		mnuitem(MB_FIELDEDIT, BED_UNDO, MA_TEXT, "Undo Clear Block");
 		break;
 	case 5:
-		mnuitem(4, 1, MA_TEXT, "Undo Tile Plop");
+		mnuitem(MB_FIELDEDIT, BED_UNDO, MA_TEXT, "Undo Tile Plop");
 		break;
 	case 7:
-		mnuitem(4, 1, MA_TEXT, "Undo Block Plop");
+		mnuitem(MB_FIELDEDIT, BED_UNDO, MA_TEXT, "Undo Block Plop");
 		break;
 	case 6:
-		mnuitem(4, 1, MA_TEXT, "Undo Pen Down");
+		mnuitem(MB_FIELDEDIT, BED_UNDO, MA_TEXT, "Undo Pen Down");
 		break;
 	case 10:
-		mnuitem(4, 1, MA_TEXT, "Undo Copy Block");
+		mnuitem(MB_FIELDEDIT, BED_UNDO, MA_TEXT, "Undo Copy Block");
 		break;
 	case 22:
-		mnuitem(4, 1, MA_TEXT, "Redo Fill Map");
+		mnuitem(MB_FIELDEDIT, BED_UNDO, MA_TEXT, "Redo Fill Map");
 		break;
 	case 24:
-		mnuitem(4, 1, MA_TEXT, "Redo Fill Screen");
+		mnuitem(MB_FIELDEDIT, BED_UNDO, MA_TEXT, "Redo Fill Screen");
 		break;
 	case 23:
-		mnuitem(4, 1, MA_TEXT, "Redo Clear Map");
+		mnuitem(MB_FIELDEDIT, BED_UNDO, MA_TEXT, "Redo Clear Map");
 		break;
 	case 29:
-		mnuitem(4, 1, MA_TEXT, "Redo Clear Block");
+		mnuitem(MB_FIELDEDIT, BED_UNDO, MA_TEXT, "Redo Clear Block");
 		break;
 	case 25:
-		mnuitem(4, 1, MA_TEXT, "Redo Tile Plop");
+		mnuitem(MB_FIELDEDIT, BED_UNDO, MA_TEXT, "Redo Tile Plop");
 		break;
 	case 27:
-		mnuitem(4, 1, MA_TEXT, "Redo Block Plop");
+		mnuitem(MB_FIELDEDIT, BED_UNDO, MA_TEXT, "Redo Block Plop");
 		break;
 	case 26:
-		mnuitem(4, 1, MA_TEXT, "Redo Pen Down");
+		mnuitem(MB_FIELDEDIT, BED_UNDO, MA_TEXT, "Redo Pen Down");
 		break;
 	case 30:
-		mnuitem(4, 1, MA_TEXT, "Redo Copy Block");
+		mnuitem(MB_FIELDEDIT, BED_UNDO, MA_TEXT, "Redo Copy Block");
 		break;
 	default:
 		;

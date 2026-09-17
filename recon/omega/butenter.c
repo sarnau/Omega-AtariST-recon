@@ -125,7 +125,7 @@ WORD cmd;
 	for (i = *(WORD *) (nsyndat + cmd * 2);
 	     i < *(WORD *) (nsyndat + cmd * 2 + 2); i++) {
 		if ((*(nsyndat + NS_TEXT + i) & 255) == SY_OPTIONAL) {
-			if (mnuqry(3, 10, MA_CHECK)) {
+			if (mnuqry(MB_CAPEDIT, CED_EXPAND, MA_CHECK)) {
 				i++;
 				ButCatWord(line, 160, *(nsyndat + NS_TEXT + i) & 255);
 				strcat(line, " ");

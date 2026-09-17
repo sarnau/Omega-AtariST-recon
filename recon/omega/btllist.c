@@ -44,6 +44,7 @@
 #include "moudraw.h"
 #include "mouplot.h"
 #include "optset.h"
+#include "runsim.h"
 #include "seltank.h"
 #include "slider.h"
 #include "stdlib.h"
@@ -122,9 +123,9 @@ WORD delta;
 
 VOID optmenu()
 {
-	mnuitem(2, 5, tnkicon ? MA_UNCHECK : MA_CHECK);
-	mnuitem(2, 6, mnuopt6 ? MA_CHECK : MA_UNCHECK);
-	mnuitem(2, 7, mnuopt7 ? MA_CHECK : MA_UNCHECK);
+	mnuitem(RS_MENU, SN_NUMBERS, tnkicon ? MA_UNCHECK : MA_CHECK);
+	mnuitem(RS_MENU, SN_GRAPHICS, mnuopt6 ? MA_CHECK : MA_UNCHECK);
+	mnuitem(RS_MENU, SN_SOUND, mnuopt7 ? MA_CHECK : MA_UNCHECK);
 }
 
 VOID tglopt7()
@@ -162,12 +163,12 @@ VOID btlmenu()
 	m = mnusel();
 	key = m & 0xff;
 	switch (m >> 8) {
-	case 1:
+	case MB_DESK:
 		dokey(key);
 		break;
-	case 2:
+	case RS_MENU:
 		switch (key) {
-		case 1:
+		case SN_RESTART:
 			if (saveqry()) {
 				for (i = 0; i < simcpu.numtank; i++) {
 					simstat.posrow[i] = INVGet(i, R_TANKY);
@@ -179,16 +180,16 @@ VOID btlmenu()
 			}
 			nxtscr = SCR_SIM;
 			break;
-		case 4:
+		case SN_SATVIEW:
 			viewmap();
 			break;
-		case 5:
+		case SN_NUMBERS:
 			tglicon();
 			break;
-		case 7:
+		case SN_SOUND:
 			tglopt7();
 			break;
-		case 9:
+		case SN_EXIT:
 			nxtscr = SCR_MAIN;
 			break;
 		}

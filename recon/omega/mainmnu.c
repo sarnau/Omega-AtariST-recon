@@ -40,6 +40,7 @@
 #include "dokey.h"
 #include "filesel.h"
 #include "mainmnu.h"
+#include "menu.h"
 #include "mnusel.h"
 #include "neweval.h"
 #include "opensim.h"
@@ -51,84 +52,84 @@ VOID mainmnu()
 	WORD	sel;
 
 	switch ((sel = mnusel()) >> 8) {
-	case 1:
+	case MB_DESK:
 		dokey(sel & 0xff);
 		break;
-	case 2:
+	case MB_EMPLOYEE:
 		switch (sel & 0xff) {
-		case 1:
+		case EMP_NEW:
 			nxtscr = SCR_LOGIN;
 			break;
-		case 2:
+		case EMP_EVAL:
 			if (neweval())
 				nxtscr = SCR_EVAL;
 			else
 				nxtscr = NX_REPAINT;
 			break;
-		case 3:
+		case EMP_CONTINUE:
 			if (resume(0))
 				nxtscr = SCR_EVAL;
 			else
 				nxtscr = NX_REPAINT;
 			break;
-		case 4:
+		case EMP_DELETE:
 			delfile("EIP", 0L);
 			nxtscr = NX_REPAINT;
 			break;
-		case 5:
+		case EMP_QUIT:
 			nxtscr = SCR_QUIT;
 			break;
 		}
 		break;
-	case 3:
+	case MB_SIMULATE:
 		switch (sel & 0xff) {
-		case 1:
+		case SMT_START:
 			if (opensim(0))
 				nxtscr = SCR_SIM;
 			else
 				nxtscr = NX_REPAINT;
 			break;
-		case 2:
+		case SMT_CONTINUE:
 			if (resume((BYTE) -1))
 				nxtscr = SCR_SIM;
 			else
 				nxtscr = NX_REPAINT;
 			break;
-		case 3:
+		case SMT_DESIGN:
 			nxtscr = SCR_SIMSET;
 			break;
-		case 4:
+		case SMT_PRINT:
 			prnsim();
 			nxtscr = NX_REPAINT;
 			break;
-		case 5:
+		case SMT_DELDESIGN:
 			delfile("SIM", 0L);
 			nxtscr = NX_REPAINT;
 			break;
-		case 6:
+		case SMT_DELSAVED:
 			delfile("SIP", 0L);
 			nxtscr = NX_REPAINT;
 			break;
 		}
 		break;
-	case 4:
+	case MB_DESIGN:
 		switch (sel & 0xff) {
-		case 1:
+		case DGN_TANK:
 			nxtscr = SCR_DESIGN;
 			break;
-		case 2:
+		case DGN_TEST:
 			if (opensim((BYTE) -1))
 				nxtscr = SCR_TEST;
 			else
 				nxtscr = NX_REPAINT;
 			break;
-		case 3:
+		case DGN_FIELD:
 			nxtscr = SCR_TERRAIN;
 			break;
-		case 4:
+		case DGN_DUP:
 			nxtscr = SCR_DUP;
 			break;
-		case 5:
+		case DGN_DELETE:
 			delfile("TNK", 0L);
 			nxtscr = NX_REPAINT;
 			break;

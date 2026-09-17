@@ -147,12 +147,12 @@ VOID tepenon()
 		tepen(1);
 		fldclr();
 		drwfld(teshblk, (BYTE) -1);
-		mnuitem(4, 7, MA_CHECK);
+		mnuitem(MB_FIELDEDIT, BED_PLOP, MA_CHECK);
 		if (temode == 0)
 			teplmnu(0);
 		else {
-			mnuitem(4, 8, MA_UNCHECK);
-			mnuitem(3, 6, MA_DISABLE);
+			mnuitem(MB_FIELDEDIT, BED_COPY, MA_UNCHECK);
+			mnuitem(MB_BLOCK, BLK_CLEARCOPY, MA_DISABLE);
 		}
 	}
 	return;
@@ -162,9 +162,9 @@ VOID tepenof()
 {
 	if (teplop == 1) {
 		tepen(0);
-		mnuitem(4, 7, MA_UNCHECK);
-		mnuitem(4, 8, MA_CHECK);
-		mnuitem(3, 6, MA_ENABLE);
+		mnuitem(MB_FIELDEDIT, BED_PLOP, MA_UNCHECK);
+		mnuitem(MB_FIELDEDIT, BED_COPY, MA_CHECK);
+		mnuitem(MB_BLOCK, BLK_CLEARCOPY, MA_ENABLE);
 		drwfld(teshblk, (BYTE) -1);
 	}
 	return;
@@ -189,75 +189,75 @@ VOID temenu()
 	sel = mnusel();
 	item = sel & 0xff;
 	switch (sel >> 8) {
-	case 1:
+	case MB_DESK:
 		dokey(item);
 		break;
-	case 2:
+	case MB_FIELD:
 		switch (item) {
-		case 1:
+		case BFD_LOAD:
 			tefload();
 			break;
-		case 2:
+		case BFD_SAVE:
 			tefsave();
 			break;
-		case 3:
+		case BFD_DELETE:
 			tefdel();
 			break;
-		case 4:
+		case BFD_PRINT:
 			tefprt();
 			break;
-		case 6:
+		case BFD_SATVIEW:
 			tesatvw();
 			break;
-		case 8:
+		case BFD_FILLMAP:
 			tefillm(0);
 			break;
-		case 9:
+		case BFD_FILLSCR:
 			tefills();
 			break;
-		case 10:
+		case BFD_CLEAR:
 			teclrm();
 			break;
-		case 11:
+		case BFD_EXIT:
 			nxtscr = SCR_MAIN;
 		}
 		break;
-	case 3:
+	case MB_BLOCK:
 		switch (item) {
-		case 1:
+		case BLK_LOAD:
 			tebload();
 			break;
-		case 2:
+		case BLK_SAVE:
 			tebsave();
 			break;
-		case 3:
+		case BLK_DELETE:
 			tebdel();
 			break;
-		case 5:
+		case BLK_CLEAR:
 			tebclr();
 			break;
-		case 6:
+		case BLK_CLEARCOPY:
 			tecpclr();
 		}
 		break;
-	case 4:
+	case MB_FIELDEDIT:
 		switch (item) {
-		case 1:
+		case BED_UNDO:
 			teundo();
 			break;
-		case 3:
+		case BED_TILES:
 			temapmd();
 			break;
-		case 4:
+		case BED_BLOCKS:
 			teblkmd();
 			break;
-		case 6:
+		case BED_PEN:
 			teplot();
 			break;
-		case 7:
+		case BED_PLOP:
 			tepenon();
 			break;
-		case 8:
+		case BED_COPY:
 			tepenof();
 		}
 		break;

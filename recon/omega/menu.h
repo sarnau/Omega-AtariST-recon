@@ -97,6 +97,100 @@ typedef struct {
 #define MNU_FIELDEDIT	12		/* the battlefield editor's Edit */
 #define MNU_SIM		13		/* Simulation */
 #define MNU_DUP		14		/* Duplication */
+
+/*
+ * Where a menu sits on the bar, as mnusel() >> 8 and mnuitem()'s first
+ * argument report it.  The desk menu is always first; the rest depend on
+ * the screen's mnubar() call.  (The simulation screens' menu is RS_MENU,
+ * runsim.h, with its items.)
+ */
+#define MB_DESK		1
+#define MB_EMPLOYEE	2		/* the main screen */
+#define MB_SIMULATE	3
+#define MB_DESIGN	4
+#define MB_CYBERTANK	2		/* the design screens */
+#define MB_CAPEDIT	3
+#define MB_CAPSULE	4
+#define MB_SETUP	2		/* the simulation setup screens */
+#define MB_DUP		2		/* the duplicator */
+#define MB_FIELD	2		/* the battlefield editor */
+#define MB_BLOCK	3
+#define MB_FIELDEDIT	4
+
+/*
+ * The items, numbered from 1 as mnubar.c lists them; the gaps are rules.
+ */
+#define DSK_ABOUT	1		/* desk */
+#define DSK_KEYBOARD	3
+#define DSK_MOUSE	4
+#define DSK_JOYSTICK	5
+#define EMP_NEW		1		/* Employee */
+#define EMP_EVAL	2
+#define EMP_CONTINUE	3
+#define EMP_DELETE	4
+#define EMP_QUIT	5		/* "Call it a day." */
+#define SMT_START	1		/* Simulate */
+#define SMT_CONTINUE	2
+#define SMT_DESIGN	3
+#define SMT_PRINT	4
+#define SMT_DELDESIGN	5
+#define SMT_DELSAVED	6
+#define DGN_TANK	1		/* Design */
+#define DGN_TEST	2
+#define DGN_FIELD	3
+#define DGN_DUP		4
+#define DGN_DELETE	5
+#define STP_TANK	1		/* Design (setup) */
+#define STP_TEAMS	2
+#define STP_POSITION	3
+#define STP_LOAD	4
+#define STP_SAVE	5
+#define STP_EXIT	6
+#define CYB_NEW		1		/* Cybertank */
+#define CYB_LOAD	2
+#define CYB_SAVE	3
+#define CYB_SAVEAS	4
+#define CYB_CHASSIS	5
+#define CYB_AI		6
+#define CYB_AUTHORIZE	7
+#define CYB_PRINT	8
+#define CYB_DELETE	9
+#define CYB_EXIT	10
+#define CED_UNDO	1		/* Edit (capsule) */
+#define CED_CUT		3
+#define CED_COPY	4
+#define CED_PASTE	5
+#define CED_CLEAR	6
+#define CED_SELALL	8
+#define CED_EXPAND	10		/* Expanded text */
+#define CAP_NEW		1		/* Capsule */
+#define CAP_LOAD	2
+#define CAP_INCLUDE	3
+#define CAP_SAVE	4
+#define CAP_VERIFY	5
+#define CAP_DELETE	6
+#define CAP_PRINT	7
+#define BFD_LOAD	1		/* Battlefield */
+#define BFD_SAVE	2
+#define BFD_DELETE	3
+#define BFD_PRINT	4
+#define BFD_SATVIEW	6
+#define BFD_FILLMAP	8
+#define BFD_FILLSCR	9
+#define BFD_CLEAR	10
+#define BFD_EXIT	11
+#define BLK_LOAD	1		/* Block */
+#define BLK_SAVE	2
+#define BLK_DELETE	3
+#define BLK_CLEAR	5
+#define BLK_CLEARCOPY	6
+#define BED_UNDO	1		/* Edit (battlefield) */
+#define BED_TILES	3
+#define BED_BLOCKS	4
+#define BED_PEN		6		/* Pen Down */
+#define BED_PLOP	7		/* Plop mode on */
+#define BED_COPY	8		/* Copy mode on */
+#define DPL_EXIT	1		/* Duplication */
 #define MA_VALUE	42		/* an item's value */
 #define MA_WIDTH	45		/* a menu's width */
 

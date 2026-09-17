@@ -83,18 +83,18 @@ VOID authmnu()
 
 	sel = mnusel();
 	switch (sel >> 8) {
-	case 1:
+	case MB_DESK:
 		dokey(sel & 0xff);
 		break;
-	case 2:
+	case MB_CYBERTANK:
 		switch (sel & 0xff) {
-		case 5:
+		case CYB_CHASSIS:
 			nxtscr = SCR_CHASSIS;
 			break;
-		case 6:
+		case CYB_AI:
 			nxtscr = SCR_EDITOR;
 			break;
-		case 10:
+		case CYB_EXIT:
 			if (chksave()) {
 				nxtscr = SCR_MAIN;
 				prtkind = 0;
@@ -126,9 +126,9 @@ BYTE save;
 		Tdraw(AT(0), AT(0), TG_PANEL, 0);
 		Tdraw(AT(0), AT(0), TG_SCREEN, 0);
 		mnubar(4, MNU_DESK, MNU_CYBERTANK, MNU_CAPEDIT, MNU_CAPSULE);
-		mnuitms(2, 1, 10, MA_DISABLE);
-		mnuitms(3, 1, 10, MA_DISABLE);
-		mnuitms(4, 1, 7, MA_DISABLE);
+		mnuitms(MB_CYBERTANK, CYB_NEW, CYB_EXIT, MA_DISABLE);
+		mnuitms(MB_CAPEDIT, CED_UNDO, CED_EXPAND, MA_DISABLE);
+		mnuitms(MB_CAPSULE, CAP_NEW, CAP_PRINT, MA_DISABLE);
 		getname(simname, name);
 		pnltitl(AT_FAR(-24), AT_MID(-44), 88, "%s %s",
 			save ? "Authorizing" : "Verifying", name);
@@ -184,8 +184,8 @@ BYTE save;
 		first = 0;
 		DLItem(AU_ECM, DC_DISABLED);
 		DLItem(AU_DESIGN, DC_DISABLED);
-		mnuitms(2, 5, 6, MA_ENABLE);
-		mnuitem(2, 10, MA_ENABLE);
+		mnuitms(MB_CYBERTANK, CYB_CHASSIS, CYB_AI, MA_ENABLE);
+		mnuitem(MB_CYBERTANK, CYB_EXIT, MA_ENABLE);
 		nxtscr = NX_STAY;
 		while (!nxtscr) {
 			switch (dlgrun(0L, 0L)) {

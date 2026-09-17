@@ -52,6 +52,7 @@ EXTERN WORD edchar();			/* 0x10842 */
 #include "edmarks.h"
 #include "edsel.h"
 #include "fillrec.h"
+#include "menu.h"
 #include "mnusel.h"
 #include "osbind.h"
 #include "prntat.h"
@@ -128,10 +129,10 @@ VOID dupmenu()
 	WORD	m;
 
 	switch ((m = mnusel()) >> 8) {
-	case 1:
+	case MB_DESK:
 		dokey(m & 0xff);
 		break;
-	case 2:
+	case MB_DUP:
 		nxtscr = SCR_MAIN;
 		break;
 	}
