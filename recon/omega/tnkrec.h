@@ -138,6 +138,32 @@
  */
 #define DMG_MAX		100
 
+/*
+ * doscan()'s kinds, also kept in R_SCANMODE: the three SCAN FORs and the
+ * three DETECT OBSTRUCTIONs, looking along a heading given in the
+ * statement, the hull's or the scanner's.
+ */
+#define SK_OBJECT	1	/* the closest object */
+#define SK_ENEMY	2	/* an enemy tank */
+#define SK_HQ		3	/* the enemy HQ */
+#define SK_OBSDIR	4	/* obstruction at <dir> */
+#define SK_OBSTANK	5	/* at the tank's heading */
+#define SK_OBSSCAN	6	/* at the scanner's heading */
+
+/*
+ * A scan's type register (R_OBJTYPE, R_ENEMYTYPE) holds a terrain class
+ * (TT_*) or, for a tank, FT_TANK plus the tank's number (FT_WHO); an
+ * obstruction scan reports a tank as OB_TANK.  The lock (R_SCANLOCK) keeps
+ * the tank in FT_WHO and the scan it came from in the high nibble, or
+ * FT_TANK when what it locked was not a tank.
+ */
+#define FT_TANK		0x80
+#define FT_WHO		15
+#define OB_TANK		7
+#define LK_OBJECT	0x10	/* locked from a SCAN FOR OBJECT */
+#define LK_ENEMY	0x20	/* from a SCAN FOR ENEMY */
+#define LK_SHIFT	4
+
 struct tnkrec {
 	BYTE	tr_pad0[9];		/* 0 -- not referenced */
 	BYTE	tr_part[5];		/* 9 -- one index into parts[i] per chassis

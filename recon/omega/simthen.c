@@ -432,7 +432,8 @@ VOID notscan()
 	else {
 		found = -1;
 		for (i = 0; i < simcpu.numtank; i++)
-			if ((lock = INVGet(i, R_SCANLOCK)) && (lock & 15) == simcur) {
+			if ((lock = INVGet(i, R_SCANLOCK))
+			    && (lock & FT_WHO) == simcur) {
 				found = 0;
 				break;
 			}

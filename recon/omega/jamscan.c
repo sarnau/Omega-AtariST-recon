@@ -76,7 +76,7 @@ VOID jamscan()
 	usefuel();
 	if (curtnk->tr_spcl[5]) {
 		for (i = 0; i < simcpu.numtank; i++)
-			if ((INVGet(i, R_SCANLOCK) & 15) == simcur)
+			if ((INVGet(i, R_SCANLOCK) & FT_WHO) == simcur)
 				INVSet(i, R_SCANLOCK, 0);
 		curtnk->tr_reg[R_SCANLOCK] = 0;
 		curtnk->tr_wait = 8;

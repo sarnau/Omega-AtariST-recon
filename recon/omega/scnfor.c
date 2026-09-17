@@ -99,17 +99,17 @@
 
 VOID scnehq()
 {
-	doscan(3, R_RANDOMNUM);
+	doscan(SK_HQ, R_RANDOMNUM);
 }
 
 VOID scnobj()
 {
-	doscan(1, R_OBJTYPE);
+	doscan(SK_OBJECT, R_OBJTYPE);
 }
 
 VOID scnenm()
 {
-	doscan(2, R_ENEMYTYPE);
+	doscan(SK_ENEMY, R_ENEMYTYPE);
 }
 
 VOID selfdst()

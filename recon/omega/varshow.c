@@ -101,7 +101,9 @@ BYTE full;
 				if (tnkptr[curtank]->tr_spcl[4]) {
 					c = 1;
 					for (i = 0; i < simcpu.numtank; i++)
-						if ((v = INVGet(i, R_SCANLOCK)) && (v & 15) == curtank) {
+						if ((v = INVGet(i, R_SCANLOCK))
+						    && (v & FT_WHO)
+						    == curtank) {
 							c = 2;
 							break;
 						}

@@ -103,23 +103,23 @@ VOID lokscan()
 	if (curtnk->tr_spcl[3] && curtnk->tr_reg[R_SCANDAMAGE] != DMG_MAX
 	    && curtnk->tr_reg[R_WEAPDAMAGE] != DMG_MAX) {
 		switch (curtnk->tr_reg[R_SCANMODE]) {
-		case 1:
+		case SK_OBJECT:
 			lock = curtnk->tr_reg[R_OBJTYPE];
 			if (lock == 0) {
 				return;
-			} else if (lock & 0x80)
-				lock = (lock & 15) | 0x10;
+			} else if (lock & FT_TANK)
+				lock = (lock & FT_WHO) | LK_OBJECT;
 			else
-				lock = lock | 0x80;
+				lock = lock | FT_TANK;
 			break;
-		case 2:
+		case SK_ENEMY:
 			lock = curtnk->tr_reg[R_ENEMYTYPE];
 			if (lock == 0) {
 				return;
-			} else if (lock & 0x80)
-				lock = (lock & 15) | 0x20;
+			} else if (lock & FT_TANK)
+				lock = (lock & FT_WHO) | LK_ENEMY;
 			else
-				lock = lock | 0x80;
+				lock = lock | FT_TANK;
 			break;
 		default:
 			return;

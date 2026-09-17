@@ -133,10 +133,10 @@ BOOLEAN scnlock()
 
 	lock = curtnk->tr_reg[R_SCANLOCK];
 	if (lock) {
-		if (!(lock & 0x80)) {
-			tank = lock & 15;
-			switch (lock >> 4) {
-			case 2:
+		if (!(lock & FT_TANK)) {
+			tank = lock & FT_WHO;
+			switch (lock >> LK_SHIFT) {
+			case LK_ENEMY >> LK_SHIFT:
 				slot = R_ENEMYTYPE;
 				break;
 			default:

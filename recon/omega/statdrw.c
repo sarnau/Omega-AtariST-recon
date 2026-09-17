@@ -124,7 +124,8 @@ VOID statdrw()
 	v = 0;
 	if (tnkptr[curtank]->tr_spcl[4])
 		for (t = 0; t < simcpu.numtank; t++)
-			if ((w = INVGet(t, R_SCANLOCK)) && (w & 15) == curtank) {
+			if ((w = INVGet(t, R_SCANLOCK))
+			    && (w & FT_WHO) == curtank) {
 				v = 1;
 				break;
 			}
