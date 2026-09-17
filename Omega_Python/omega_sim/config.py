@@ -45,14 +45,15 @@ OBJECT_TYPE_TANK_FLAG = 0x80
 #           6=Gauss, 7=Plasma, 8=Nuke
 # Damage types (rows): armor, internal, treads, scanner, weapon
 HIT_DAMAGE_RAW = [
-    10, 15, 18, 23, 28, 15, 40, 61,  # armor damage
-     8, 10, 23, 28, 40, 56, 23, 61,  # internal damage
+    10, 15, 18, 23, 28, 15, 40, 61,  # internal damage
+     8, 10, 23, 28, 40, 56, 23, 61,  # armor damage
      4, 10, 15, 18, 35, 15, 45, 45,  # tread damage
-     4, 10, 15, 10, 15, 15, 61, 45,  # scanner damage
-     4, 10, 15, 10, 15, 61, 61, 45,  # weapon damage
+     4, 10, 15, 10, 15, 15, 61, 45,  # weapon damage
+     4, 10, 15, 10, 15, 61, 61, 45,  # scanner damage
 ]
 
-# Reshaped as dict: HIT_DAMAGE[weapon_type] = [armor, internal, treads, scanner, weapon]
+# Reshaped as dict: HIT_DAMAGE[weapon_type] = [internal, armor, treads,
+# weapon, scanner], the order of hitreg[] (operand.c) that hittnk() applies.
 HIT_DAMAGE = {}
 for w in range(8):
     HIT_DAMAGE[w + 1] = [HIT_DAMAGE_RAW[row * 8 + w] for row in range(5)]

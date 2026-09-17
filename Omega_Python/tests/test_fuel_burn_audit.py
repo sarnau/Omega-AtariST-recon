@@ -1,33 +1,8 @@
-"""Comprehensive audit of every fuel-burning code path vs OMEGA.PRG.
+"""Fuel-burn tests for the opcodes and primitives that call usefuel().
 
-This file pins the canonical fuel-burn behavior for every opcode and
-primitive that touches ``SIM_tank_burn_fuel_cycle``. The audit covered:
-
-| Opcode/Action | Cycles | Fuel | Precondition |
-|---|---|---|---|
-| MOVE FORWARD/BACKWARD (set dest) | 40 | 0 (per-step burns 2) | — |
-| process_movement (per actual step) | 40+drv+cls | 2 | TREADDAMAGE<100, drive!=None |
-| TURN (5 ops + ALIGN TANK W/ SCANNER) | 16 | 1 | TREADDAMAGE<100, drive!=None, FUEL>0 |
-| ROTATE SCANNER (5 ops + ALIGN SCANNER W/ TANK) | 16 | 1 | WEAPDAMAGE<100, weapon!=None, FUEL>0 |
-| FIRE WEAPON (8 ops via fire_weapon) | 30/40/50 | 2 | WEAPDAMAGE<100, weapon!=None, FUEL>0, !shield_up |
-| SCAN sweep (4 ops via SIM_tank_scan) | 8 | 1 | scanner present, FUEL>0 (sweep modes) |
-| DETECT/PROBE (3 ops via SIM_tank_scan probe mode) | 4 | 1 | always (MOS works without scanner) |
-| LOCK SCANNER | 5 | 1 | scanner_lock item, scanner+weapon functional |
-| UNLOCK SCANNER | 5 | 0 | scanner_lock item |
-| JAM SCANNER | 8 | 1 | jammer item |
-| RAISE SHIELD | 10 | 1 | shield item, FUEL>0 |
-| LOWER SHIELD | 5 | 1 | shield item |
-| REPAIR (5 ops) | 60 | 2 | KIT>0, damage>0 |
-| LAUNCH REMOTE | 15 | 1 | launcher item, REMOTES>0 |
-| Shield drain (per tick when up) | — | 1 | shield_up (in vm.py) |
-
-Zero-fuel opcodes (verified by absence in Ghidra handlers):
-- SELF DESTRUCT, BRANCH/GOSUB/RETURN, RESUME
-- All variable assignment ops (SET, SET PLUS, SET MINUS)
-- All conditional IF opcodes (43 total)
-- GET RANDOM, GET RANDOM TO N, GET DISTANCE
-- BEEP, BREAK, NOP
-- COMMLINK ON/OFF, TRANSMIT CODE, COPY DATA, CLEAR DATA
+The rules come from recon/omega/usefuel.c and its callers; FUEL_AUDIT.md
+lists, for every opcode, how many usefuel() calls it makes and whether
+they come before or after its checks.
 """
 
 import os

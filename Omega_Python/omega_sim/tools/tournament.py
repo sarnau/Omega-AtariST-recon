@@ -78,10 +78,9 @@ def run_tournament(game_data, tank_names: List[str], *,
     """Run a round-robin tournament over ``tank_names``.
 
     Each unordered pair plays ``rounds`` matches. Within those rounds
-    the left/right assignment swaps on every odd round so neither
-    tank always lands in the same spawn quadrant (SimState places
-    team 1 in the NW quadrant and team 2 in the SE quadrant for 2-tank
-    battles; the swap balances that positional bias).
+    the left/right assignment swaps on every odd round, so each tank
+    is placed first (fldrnd.c places the tanks in roster order) as
+    often as second.
 
     ``seed`` is deterministic per-match: each battle uses
     ``seed + match_index``, so re-running the same tournament with

@@ -7,10 +7,11 @@ hash of each tank's p-code bytes at record time. The hash is what
 lets a replay catch ".TN file changed on disk between record and
 replay" as a loud failure instead of silent divergence.
 
-The sim is already deterministic given a seed (``build_state`` reseeds
-Python's global RNG before construction, and ``run_one_tick`` only
-pulls from that same RNG), so replay verification is just "rerun with
-the recorded seed and compare every field of the BattleResult". A
+The sim is already deterministic given a seed (``build_state`` seeds
+the game's RNG, ``omega_sim.sim.rng``, a port of rand.c, and every
+random choice in a battle is drawn from it), so replay verification is
+just "rerun with the recorded seed and compare every field of the
+BattleResult". A
 single mismatched fuel level or damage counter trips the comparison.
 
 Wire-up in ``main.py``:

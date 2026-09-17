@@ -141,7 +141,6 @@ class SimState:
         self.tracked_tank = 0
         self.visual_events = []  # for rendering projectiles/explosions
         self.scan_table = scan_table
-        self.broadcast_codes = {}
         self.commlink_enabled = _CommLinkView(self.tanks)
 
         # simcpu.strty / strtx (commons.h).
@@ -296,37 +295,6 @@ class SimState:
             if self.strty[k] and (y, x) == (self.strty[k], self.strtx[k]):
                 return k + 1
         return 0
-
-    # ---------------------------------------------------------------- CommLink
-
-    def nearest_ally_with_commlink(self, tank):
-        """Find the nearest alive ally (same team, CommLink on, not self).
-
-        Returns ``(index, ally_tank)`` or ``(-1, None)``. A TEAM_NONE
-        tank has no allies.
-        """
-        self_team = tank.team
-        if not self_team:
-            return -1, None
-        tank_y = tank.get_var('TANKY')
-        tank_x = tank.get_var('TANKX')
-        best_idx = -1
-        best_tank = None
-        best_dist = 10 ** 9
-        for i, other in enumerate(self.tanks):
-            if other is tank or other.is_dead or other.team != self_team:
-                continue
-            if not other.commlink:
-                continue
-            d = max(
-                abs(other.get_var('TANKY') - tank_y),
-                abs(other.get_var('TANKX') - tank_x),
-            )
-            if d < best_dist:
-                best_dist = d
-                best_idx = i
-                best_tank = other
-        return best_idx, best_tank
 
     # ---------------------------------------------------------------- live counts
 

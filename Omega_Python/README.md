@@ -1,342 +1,292 @@
 # OMEGA Python Simulator
 
-A faithful Python reimplementation of **OMEGA** (Origin Systems, 1989), the Atari ST cybertank programming simulator. Players design autonomous cybertanks by writing CCL (Cybertank Command Language) programs, equip them with chassis, weapons, scanners, and special items, then pit them against each other on tile-based battlefields.
+A Python reimplementation of the battle simulator of **OMEGA** (Origin
+Systems, 1989, Atari ST). In OMEGA you design a cybertank (chassis, fuel,
+drive, weapon, scanner and special items) and program it in CCL, the
+Cybertank Command Language; the compiled program then fights other tanks
+on its own. This package runs those programs against each other, with or
+without graphics, so tanks can be compared in large numbers of battles.
 
-This project was built by reverse-engineering the original Atari ST binary (`OMEGA.PRG`) using Ghidra. Every opcode handler, damage table, terrain interaction, and scanner algorithm was extracted from the decompiled source and verified against the game manual.
+## Where the rules come from
+
+The rules follow the C reconstruction of `OMEGA.PRG` in
+[`../recon/omega/`](../recon/omega/), which rebuilds the original program
+byte for byte. That C code is the reference for everything the simulator
+does; the handlers and the tests cite the C file they follow (for example
+`simexec.c`, `doscan.c`, `usefuel.c`). The simulator started out from a
+Ghidra decompilation and the player manual. Where either of those
+disagrees with the C, the C is what counts.
+
+The simulator also keeps the original's bugs, because they change how
+tanks behave. The notable ones:
+
+- **`IF FUEL IS REMAINING`, `IF FUEL IS EMPTY`, `IF WEAPON IS FUNCTIONAL`
+  and `IF WEAPON IS NOT FUNCTIONAL` never branch.** Their handlers don't
+  step over the two label bytes, so those bytes run next as opcodes
+  (`simthen.c` hasfuel/nofuel, `ifops.c` wpnok, `ifnot.c` nwpnok).
+- **`IF ALLY TANK n IS ACTIVE/INACTIVE` lands two bytes past its label**
+  when it branches: every matching team-mate calls `branch()`, and then the
+  program counter is advanced by 2 anyway (`simthen.c`). `n` is the ally's
+  place within the team.
+- **`CLEAR COMMLINK DATA` zeroes ten registers**, starting at ALLYX. The
+  last two are KITSLEFT and REMOTESLEFT, so the tank loses its remaining
+  repair kits and remote scanners (`fireops.c` comclr).
+- **`LAUNCH REMOTE SCANNER` doesn't pick the nearest enemy.** Its distance
+  test measures the tank already chosen instead of the candidate. In
+  practice it settles on the first live enemy in roster order and reports
+  a distance that belongs to a different tank (`launscn.c`).
+- **A tank that drives over an HQ turns it into a plain crater** (79). No
+  team loses its HQ that way, because the HQ test compares the terrain
+  class, not the terrain code (`tnkmove.c`). Only a shot that hits the HQ
+  counts (`usefuel.c` hitfld).
 
 ## Features
 
-- **Complete 108-opcode P-code VM** matching the original Atari ST implementation
-- **Full CCL compiler** (SYNTAX.DAT-driven) with round-trip fidelity to the original bytecode
-- **SCANTBL.DAT scanner sweeps** using the original precomputed line-of-sight tables
-- **Multi-tank battles** supporting 1--15 cybertanks across up to 6 teams
-- **Dual victory conditions** -- win by eliminating all enemy tanks OR destroying their headquarters
-- **CommLink coordination** between allied tanks (transmit/copy/clear scan data)
-- **Scanner lock, jammer, and listener** special-item interactions
-- **Three display modes**: SDL2 desktop window, web browser preview, and headless
-- **Developer tools**: P-code disassembler, execution tracer, tank inspector, tournament runner
-- **Live code view**: `--show-code` overlays each tank's currently executing opcodes inside the running battle display
-- **648 tests** covering all opcodes, game mechanics, compiler, and integration scenarios
+- All 108 opcodes (0-107). Opcode bytes 108-255 are reported and
+  skipped, as in the game.
+- The game's battle loop: passes over the roster, the Accelerator's fast
+  pass, the stall limit, fuel clocks, the death sweep, and the end test and
+  scoring (`simexec.c`, `simctl.c`, `endbatl.c`).
+- The game's random number generator (`rand.c`). With `--seed`, runs are
+  reproducible.
+- Scanning and detection that walk the rays in `SCANTBL.DAT`
+  (`doscan.c`), plus scanner locks, the jammer, the listener and CommLink.
+- Teams 0 (no team), 1 and 2, with HQ squares from a `.SIM` file.
+- Series of battles, in which the win counter (R_WINS) and the `.SIM`
+  finishing-place table carry over from battle to battle; a
+  clearance-evaluation mode; round-robin tournaments.
+- A CCL compiler that follows the game's parser, driven by `SYNTAX.DAT`.
+  It writes `.TNK` and `.SYM` files. A disassembler and a formatter turn a
+  compiled tank back into CCL.
+- Three front ends: an SDL2 window, a browser view and a headless mode.
+  Both graphical front ends can show the opcodes each tank is running
+  (`--show-code`).
 
 ## Requirements
 
-- Python 3.10+
-- **PySDL2** and **SDL2** libraries (for desktop display mode)
-- **Pillow** (PIL) (for web display mode and font rendering)
-- Original OMEGA game data files in a `disk/` directory
-
-Install Python dependencies:
-
-```bash
-pip install pysdl2 pysdl2-dll pillow
-```
-
-## Quick Start
-
-### Run a Battle (SDL2 Desktop Window)
+- Python 3 (tested with 3.14).
+- **Pillow**, for the tile graphics and the font. `main.py` loads them in
+  every mode except tournaments, including `--headless`.
+- **PySDL2** and **pysdl2-dll**, only for the SDL2 window.
+- **pytest**, to run the tests.
+- The original game files in `disk/` (included).
 
 ```bash
-python main.py --tank1 OGRE --tank2 EIDOLON --battlefield AUSTIN --speed 5 --scale 3
+pip install -r requirements.txt   # PySDL2, pysdl2-dll, Pillow
+pip install pytest
 ```
 
-### See the Executing Code Live
+All commands below run from the `Omega_Python/` directory.
+
+## Quick start
 
 ```bash
-python main.py --tank1 OGRE --tank2 EIDOLON --show-code
+# SDL2 window
+python3 main.py --tank1 OGRE --tank2 EIDOLON --battlefield AUSTIN --speed 5 --scale 3
+
+# Browser view: open http://127.0.0.1:8765
+python3 main.py --tank1 OGRE --tank2 EIDOLON --web --web-port 8765
+
+# Headless, reproducible
+python3 main.py --headless --tank1 OGRE --tank2 EIDOLON --seed 42
+
+# Two teams
+python3 main.py --headless --tank1 OGRE --tank2 EIDOLON --tank3 PANDA --tank4 MIRAGE \
+    --teams 1,1,2,2 --battlefield AUSTIN --seed 7
+
+# A series of battles, and the clearance evaluation (2 tanks, 10 battles)
+python3 main.py --headless --tank1 OGRE --tank2 EIDOLON --battles 20 --seed 1
+python3 main.py --headless --tank1 OGRE --tank2 EIDOLON --eval --seed 1
+
+# A .SIM line-up (roster, teams, HQ squares, battlefield)
+python3 main.py --sim SCOUTSTR --headless --battles 3 --seed 7
+
+# Round-robin tournament
+python3 main.py --tournament OGRE,EIDOLON,PANDA,MIRAGE --tournament-rounds 2 --tournament-matrix
+
+# Record a battle, then check that it replays identically
+python3 main.py --headless --tank1 OGRE --tank2 EIDOLON --seed 42 --record battle.json
+python3 main.py --replay battle.json
 ```
 
-Toggle the live P-code view in three ways:
+A headless battle prints the number of ticks, the winners and, for each
+tank, one of three states: `ALIVE`, `DEAD` (destroyed) or `EMPTY` (out of
+fuel, which also takes a tank out of the battle). The line also shows the
+tank's finishing place and its win count.
 
-* Press **C** on the keyboard (SDL2 window or web browser).
-* Click the **CODE: ON / CODE: OFF** button in the SDL2 debug panel (top-center above the minimap region).
-* Click the matching button below the web viewer's frame.
+### Controls
 
-The panel shows the most recent opcode dispatches with their program-counter addresses, re-disassembled at the exact moment the VM executes them. Press TAB to switch which tank's trace is displayed. When the view is on, the minimap region is replaced by the code trace; press the button (or `C`) again to restore the minimap.
-
-The button is hidden when the simulator is running without `--show-code` so it never appears as a dead control.
-
-### Run a Battle (Web Browser)
-
-```bash
-python main.py --tank1 OGRE --tank2 EIDOLON --web --web-port 8765
-```
-
-Then open `http://127.0.0.1:8765` in your browser.
-
-### Run a Battle (Headless)
-
-```bash
-python main.py --headless --tank1 OGRE --tank2 EIDOLON --seed 42
-```
-
-### Multi-Tank Team Battle
-
-```bash
-python main.py --tank1 OGRE --tank2 EIDOLON --tank3 PANDA --tank4 MIRAGE \
-    --teams "1,1,2,2" --battlefield AUSTIN
-```
-
-### Load a .SIM File
-
-```bash
-python main.py --sim ORIENTAT
-python main.py --sim SCOUTSTR --headless --seed 7
-```
-
-### Run a Tournament
-
-```bash
-python main.py --tournament OGRE,EIDOLON,PANDA,MIRAGE --tournament-rounds 4 --seed 42
-python main.py --tournament-all --tournament-matrix
-```
-
-### Record and Replay a Battle
-
-```bash
-python main.py --headless --tank1 OGRE --tank2 EIDOLON --seed 42 --record battle.json
-python main.py --replay battle.json
-```
-
-## SDL2 Keyboard Controls
+The SDL2 window and the browser view take the same keys, except where the
+table says otherwise. In a series, both views move on to the next battle
+by themselves after a short pause.
 
 | Key | Action |
 |-----|--------|
-| Space | Pause / Resume |
-| Tab | Cycle tracked tank |
-| S | Toggle satellite (minimap) view |
-| C | Toggle live P-code view (requires `--show-code`) |
-| +/- | Increase / Decrease simulation speed |
-| Q / Escape | Quit |
+| Space | Pause/resume. In the SDL2 window, after a battle in a series: go on to the next battle at once |
+| Tab | Follow the next tank |
+| S | Satellite (whole-map) view |
+| C | Show or hide the code view (needs `--show-code`) |
+| + / = and - | Faster / slower |
+| Esc | Quit (SDL2 only) |
 
-## Command-Line Reference
+With `--show-code`, the code view replaces the minimap with the most recent
+opcodes of the tank being followed, disassembled as they run. Both views
+also have a **CODE: ON/OFF** button for it.
 
-### main.py
+## main.py options
 
-```
-python main.py [options]
-```
+`main.py` has four modes: a battle, a `.SIM` line-up, a tournament and a
+replay.
 
-**Battle Setup:**
+**Line-up**
 
-| Flag | Default | Description |
-|------|---------|-------------|
-| `--disk-path` | `./disk` | Path to OMEGA game data directory |
-| `--tank1` .. `--tank8` | -- | Tank names (without .TN extension) |
-| `--teams` | free-for-all | Comma-separated team numbers (e.g. `1,1,2,2`). `0` = free-for-all. |
-| `--battlefield` | `AUSTIN` | Battlefield name (without .FL extension) |
-| `--sim` | -- | Load a .SIM simulation file instead of `--tankN` flags |
+| Option | Default | Meaning |
+|--------|---------|---------|
+| `--disk-path DIR` | `./disk` | Game files |
+| `--tank1` ... `--tank8 NAME` | | Tanks for an ad-hoc battle (at least two). Names have no extension |
+| `--teams T1,T2,...` | all `0` | One team per tank: `0` (no team), `1` or `2` |
+| `--battlefield NAME` | `AUSTIN` | Map, without extension |
+| `--sim NAME` | | Take the roster, teams, HQ squares and map from `NAME.SIM` instead. Can't be combined with `--tankN` or `--teams` |
+| `--battles N` | `1` | Battles in a row. R_WINS, and a `.SIM` file's placings, carry over |
+| `--eval` | off | Clearance evaluation: `--tank1` and `--tank2` only, no teams, no HQs, 10 battles |
 
-**Display:**
+**Running**
 
-| Flag | Default | Description |
-|------|---------|-------------|
-| `--speed` | `5` | Ticks per rendered frame (1 = slow, 20 = fast) |
-| `--scale` | `3` | Pixel scale factor (1--5) |
-| `--show-code` | off | Enable the live P-code view (toggle with `C` at runtime) |
-| `--web` | off | Run as HTTP server for browser-based preview |
-| `--web-host` | `127.0.0.1` | Web server bind address |
-| `--web-port` | `8765` | Web server port |
-| `--headless` | off | No display; print outcome to stdout |
+| Option | Default | Meaning |
+|--------|---------|---------|
+| `--headless` | off | No display. Prints the result: the last battle's for `--tankN`, a scoreboard for `--sim` |
+| `--seed N` | random | Seeds the game's RNG once, before the first battle |
+| `--max-ticks N` | `1000000` | Safety limit per headless battle (the game has none). A battle that reaches it isn't scored |
+| `--record FILE` | | Write a replay record: `--headless`, `--tankN`, one battle; needs `--seed` |
+| `--replay FILE` | | Re-run a record and compare the results; exits 1 on any difference |
+| `--speed N` | `5` | Ticks per frame in the SDL2 and browser views |
+| `--scale N` | `3` | Pixel scale in the SDL2 and browser views |
+| `--web`, `--web-host`, `--web-port` | off, `127.0.0.1`, `8765` | Serve the battle to a browser instead of opening a window |
+| `--show-code` | off | Enable the code view |
 
-**Headless Options:**
+**Tournament** (always headless)
 
-| Flag | Default | Description |
-|------|---------|-------------|
-| `--max-ticks` | `100000` | Tick budget per battle |
-| `--seed` | random | RNG seed for reproducible results |
-| `--record FILE` | -- | Write a reproducible BattleRecord JSON to FILE |
-| `--replay FILE` | -- | Replay a recorded battle and verify the outcome matches |
+| Option | Default | Meaning |
+|--------|---------|---------|
+| `--tournament A,B,...` | | Tanks for a round robin |
+| `--tournament-all` | off | Every `*.TN` in the top level of `--disk-path` |
+| `--tournament-rounds N` | `2` | Matches per pair. Roster order alternates between rounds |
+| `--tournament-matrix` | off | Also print who beat whom |
 
-**Tournament:**
+Tournament details:
 
-| Flag | Default | Description |
-|------|---------|-------------|
-| `--tournament TANKS` | -- | Comma-separated tank list for round-robin |
-| `--tournament-all` | off | Use every .TN file on disk as a contestant |
-| `--tournament-rounds` | `2` | Matches per pair (home + away balances spawn bias) |
-| `--tournament-matrix` | off | Print pairwise win/loss matrix after rankings |
+- **Map.** Matches use `--battlefield`.
+- **Setup.** Each match is set up like an evaluation battle: two tanks,
+  neither on a team, and no HQs.
+- **Seeding.** Match `k` reseeds the RNG with `seed + k`. The seed is 42
+  unless `--seed` is given.
+- **Scoring.** A win scores 1 point and a battle nobody wins scores ½.
+  A stalemate (the stall limit) or a timeout (`--max-ticks`) scores ¼.
 
-## Developer Tools
+### Finding tank files
 
-All tools run from the `Omega_Python/` directory.
+- **By name.** A name given with `--tankN` or `--tournament` is looked up
+  as `NAME.TN`, then as `NAME.TNK`. Each is searched for in `--disk-path`
+  first, then in its `USER/` folder. Letter case doesn't matter.
+- **In a `.SIM` roster.** Each tank is loaded as `NAME.TNK` from the
+  `.SIM` file's own folder (the game's rule). If that file doesn't exist,
+  the tank is looked up by name as above.
+- **Checks.** Every tank file is checked as `ldtnk.c` checks it. A wrong
+  version byte, a file shorter than its stored length or a bad checksum
+  stops the run with an error.
 
-### Disassemble a Tank
-
-```bash
-python -m omega_sim.tools.disasm_cli OGRE
-python -m omega_sim.tools.disasm_cli EIDOLON --no-labels
-```
-
-Translates compiled P-code back to human-readable CCL mnemonics with automatic label resolution. Uses the opcode description table from `NEW_SYN.DAT`.
-
-### Compile CCL Source
-
-```bash
-python -m omega_sim.tools.ccl_compile_cli disk/USER/MYTANK.CCL
-python -m omega_sim.tools.ccl_compile_cli disk/USER/MYTANK.CAP -o out.TN --emit-map -v
-```
-
-Compiles a `.CCL` or `.CAP` source file to a `.TN` tank file using the SYNTAX.DAT-driven parser. The `--emit-map` flag generates a `.MAP` sidecar file for source-level debugging with the tracer. Hardware configuration is optional:
+## Tools
 
 ```bash
-python -m omega_sim.tools.ccl_compile_cli --tank-class 10 --weapon 6 --scanner 10 \
-    --special-items "1,0,2,0,3" disk/USER/MYTANK.CCL
+# Listing of a compiled tank (the NEW_SYN.DAT texts the game prints)
+python3 -m omega_sim.tools.disasm_cli OGRE
+python3 -m omega_sim.tools.disasm_cli HUNTER --sym disk/USER/HUNTER.SYM   # names from a .SYM
+python3 -m omega_sim.tools.disasm_cli EIDOLON --game-labels --no-labels   # LABL-n labels, as the game prints them
+#   --optional: also print optional words;  --with-pad: also list the 4 trailing zero bytes
+
+# Tank -> CCL source that compiles back to the same program
+python3 -m omega_sim.tools.ccl_format_cli OGRE > ogre.ccl
+
+# CCL (.CCL/.CAP) or a design (.DSN) -> NAME.TNK + NAME.SYM
+python3 -m omega_sim.tools.ccl_compile_cli disk/USER/HUNTER.CCL -o /tmp/HUNTER.TNK -v --emit-map
+python3 -m omega_sim.tools.ccl_compile_cli disk/USER/VIPER.DSN -o /tmp/VIPER.TNK
+python3 -m omega_sim.tools.ccl_compile_cli --tank-class 10 --fuel-cells 7 --drive-system 1 \
+    --weapon 6 --scanner 10 --special-items 1,0,2 --clearance 10 MYTANK.CCL
+
+# Parts, special items and an opcode histogram
+python3 -m omega_sim.tools.inspect_cli OGRE --histogram
+
+# Opcode trace of a short battle, optionally with the CCL source line next to each opcode
+python3 -m omega_sim.tools.trace_cli --tank1 OGRE --tank2 EIDOLON --ticks 300 --only OGRE --seed 1
+python3 -m omega_sim.tools.trace_cli --tank1 HUNTER --tank2 EIDOLON --source HUNTER=disk/USER/HUNTER.MAP
+
+# Tournament (same engine as main.py --tournament; the seed defaults to 42)
+python3 -m omega_sim.tools.tournament_cli OGRE EIDOLON PANDA MIRAGE --rounds 4 --matrix
+python3 -m omega_sim.tools.tournament_cli --all --rounds 2 --quiet
 ```
 
-### Format CCL Source
+Compiler notes:
+
+- **Output.** The compiler adds the game's four trailing zero bytes and
+  writes the `.SYM` beside the `.TNK`; `--no-sym` skips the `.SYM`. The
+  game needs that `.SYM` to test-run or evaluate a tank.
+- **Parts.** A `.DSN` design supplies its own parts. Without one, the
+  compiler uses class 10, 7 fuel cells, drive 1, weapon 6, scanner 10 and
+  no special items, and the `--tank-class` ... `--special-items` options
+  override single parts.
+- **Budget.** `--clearance` checks the chassis against that clearance
+  level's budget, as the game does.
+- **Includes.** `INCLUDE` capsules are searched for in the source's folder
+  and in each `--include-dir`.
+- **Source map.** `--emit-map` writes a `.MAP` file that maps each
+  program offset to its source line. The format is this project's own and
+  is what `trace_cli --source` reads.
+
+## Tests
 
 ```bash
-python -m omega_sim.tools.ccl_format_cli OGRE > ogre.ccl
+python3 -m pytest -q -p no:cacheprovider      # 925 tests
+python3 verification/brute4.py 300 1          # prints "bad 0" when the simulator matches the C
+python3 verification/brute_lock.py 300 1      # scanner-lock step
 ```
 
-Disassembles a `.TN` file and pretty-prints it as canonical CCL source. The output round-trips: compiling it produces identical P-code bytes.
+**pytest suite.** The `tests/test_c_*.py` files check the battle loop,
+setup, movement, combat, scanning and the conditionals against the C. The
+rest of the suite covers:
 
-### Inspect a Tank
+- every opcode's operands and cycle cost
+- the file readers
+- the compiler: the shipped `.DSN` designs compile to the shipped `.TNK`
+  files, and the shipped tanks compile back from their listings
+- the disassembler, the `.SIM` scoring, tournaments and replays
+- golden battles at fixed seeds
+- the front ends
 
-```bash
-python -m omega_sim.tools.inspect_cli OGRE --histogram
-```
+`tests/conftest.py` reseeds the RNG before every test.
 
-Prints chassis, equipment summary, P-code byte count, and (with `--histogram`) a frequency table of the most-used opcodes.
+**Verification scripts.** `verification/` holds a C-style model of the
+scan, detect, lock and conditional handlers, written directly from
+`recon/omega/`. The two scripts compare that model with `omega_sim` on
+random scenarios; see [verification/README.md](verification/README.md).
 
-### Trace VM Execution
+## Game data
 
-```bash
-python -m omega_sim.tools.trace_cli --tank1 OGRE --tank2 EIDOLON --ticks 300 --only OGRE
-```
+| Location | Contents |
+|----------|----------|
+| `disk/*.TN` | O.S.I. tanks: BUSTER, DINKY, DUCKY, EIDOLON, INTREPID, MIRAGE, OGRE, PANDA |
+| `disk/*.FL`, `disk/USER/*.FLD` | Maps AUSTIN, HOUSTON, SMALL (64×64) |
+| `disk/USER/` | Example tanks APEX, HUNTER, SCOUT, STRIKER and WANDER (`.CCL` source plus the compiled `.TN`, `.SYM` and `.MAP`). Also VIPER (`.DSN`, `.TNK`), `.CAP` capsules, and the line-ups `ORIENTAT.SIM` and `SCOUTSTR.SIM` |
+| `disk/RESOURCE/` | `.DSN` designs next to the `.TNK` files the game built from them |
+| `disk/SCANTBL.DAT` | Scan rays |
+| `disk/SYNTAX.DAT`, `disk/NEW_SYN.DAT` | Compiler parse table; opcode texts for listings |
+| `disk/*.TLB`, `OMEGA.FON`, `*.BTX` | Graphics, font, texts |
+| `moretanks/` | 382 further `.tnk` files, used by the listing tests |
 
-Single-steps through the VM logging every opcode dispatch with program counter, mnemonic, and cycle cost. Use `--source` to overlay CCL source lines from a `.MAP` sidecar:
-
-```bash
-python -m omega_sim.tools.trace_cli --tank1 MYTANK --tank2 EIDOLON \
-    --source MYTANK=disk/USER/MYTANK.MAP
-```
-
-### Run a Standalone Tournament
-
-```bash
-python -m omega_sim.tools.tournament_cli OGRE EIDOLON PANDA MIRAGE --rounds 4 --matrix
-python -m omega_sim.tools.tournament_cli --all --rounds 2
-```
-
-## Running Tests
-
-```bash
-cd Omega_Python
-python -m unittest discover tests -v
-```
-
-The test suite contains **648 tests** covering:
-
-- **Opcode behavior** -- all 108 opcodes verified for correct state changes, operand consumption, and cycle costs
-- **Damage model** -- hit tables, shield protection shifts, tank-class armor reduction
-- **Terrain interactions** -- water damage, tree collision, bridge destruction, HQ damage
-- **Scanner sweeps** -- SCANTBL.DAT-driven and cone fallback, all 6 scan modes
-- **CommLink** -- end-to-end data pipeline between SCOUT and STRIKER tanks in a live 4-tank battle
-- **Scanner lock, jammer, listener** -- lock encoding, jam break, listener gating
-- **HQ victory** -- destruction eliminates teams, partial destruction does not, mutual destruction is a draw
-- **CCL compiler** -- tokenizer, symbol table, compilation, round-trip against shipped .TN corpus
-- **.SIM files** -- read/write round-trip, tank ranking updates, multi-battle aggregation
-- **Golden battles** -- deterministic outcomes for known campaign matchups
-- **Replay** -- recorded battles replay identically with the same RNG seed
-
-## Game Data Files
-
-The simulator reads the original OMEGA game data files from a `disk/` directory:
-
-| File | Purpose |
-|------|---------|
-| `*.TN` / `*.TNK` | Tank definitions (P-code bytecode + equipment) |
-| `*.FL` / `*.FLD` | Battlefield maps (64x64 tile grids) |
-| `*.SIM` | Simulation configurations (lineups, teams, rankings) |
-| `TERRAIN.TLB` | Terrain tile graphics (96 tiles) |
-| `TANKS.TLB` | Tank and combat sprite graphics |
-| `ALWAYS.TLB` | 16-color Atari ST palette |
-| `OMEGA.FON` | 8x8 bitmap font (128 ASCII glyphs) |
-| `SCANTBL.DAT` | Precomputed scanner sweep lookup table (5 angles x 8 directions) |
-| `NEW_SYN.DAT` | Opcode description table (108 entries for disassembly) |
-| `SYNTAX.DAT` | CCL parser state-transition table (for compilation) |
-| `MESSAGES.BTX` | 87 game message strings |
-| `ERRORS.BTX` | 24 error message strings |
-
-**Campaign tanks on disk:** OGRE, EIDOLON, PANDA, MIRAGE, BUSTER, DINKY, DUCKY, INTREPID.
-**User-authored tanks** (in `disk/USER/`): SCOUT, STRIKER, HUNTER, WANDER.
-**Simulation files:** ORIENTAT.SIM, SCOUTSTR.SIM.
-
-## Victory Conditions
-
-A battle ends when only one team remains. Per the OMEGA manual (Section 3), a team is eliminated by either:
-
-1. **Tank elimination** -- all of the team's cybertanks are destroyed (internal damage reaches 100%)
-2. **HQ destruction** -- every HQ tile assigned to the team has been destroyed by enemy fire
-
-Both routes are active simultaneously when HQ tiles are present on the battlefield. Battlefields without HQ tiles use tank elimination only. Teams that were never assigned any HQ tiles can only be eliminated by route 1.
-
-## Project Structure
-
-See [ARCHITECTURE.md](ARCHITECTURE.md) for detailed implementation documentation.
-
-```
-Omega_Python/
-    main.py                     # CLI entry point (598 lines)
-    omega_sim/
-        config.py               # Game constants & data tables (313 lines)
-        data/
-            file_readers.py     # Binary file format parsers (691 lines)
-            game_data.py        # Unified asset loader & cache (153 lines)
-        sim/
-            vm.py               # P-code virtual machine tick loop (321 lines)
-            sim_state.py        # Battle state: tanks, teams, HQs, CommLink (361 lines)
-            tank.py             # Per-tank runtime state (143 lines)
-            battlefield.py      # 64x64 tile grid with destruction (81 lines)
-            opcodes/            # 108 opcode handlers (~2,550 lines total)
-                table.py        #   Central dispatch table
-                movement.py     #   Move, turn, align (9 opcodes)
-                combat.py       #   Fire, damage (8 opcodes)
-                scanning/       #   Scan, detect, rotate, lock (20+ opcodes)
-                conditionals.py #   All If...Then branches (43 opcodes)
-                control.py      #   Branch, gosub, set variable (12 opcodes)
-                special.py      #   Shield, repair, CommLink, jammer (16 opcodes)
-                _helpers.py     #   Shared VM utilities
-        render/
-            renderer.py         # SDL2 desktop renderer (734 lines)
-            web_renderer.py     # PIL-based web renderer (693 lines)
-            web_server.py       # HTTP server for browser preview (366 lines)
-            _layout.py          # Shared layout constants (119 lines)
-        tools/
-            disasm.py           # P-code disassembler (430 lines)
-            disasm_cli.py       # Disassembler CLI
-            inspect_cli.py      # Tank inspector CLI
-            trace.py            # VM execution tracer (125 lines)
-            trace_cli.py        # Tracer CLI
-            battle.py           # Headless battle runner (146 lines)
-            sim_runner.py       # .SIM multi-battle runner with rankings (261 lines)
-            tournament.py       # Round-robin tournament engine (195 lines)
-            tournament_cli.py   # Tournament CLI
-            replay.py           # Deterministic replay engine (234 lines)
-            ccl_compile_cli.py  # CCL compiler CLI
-            ccl_format_cli.py   # CCL formatter CLI
-            ccl/                # CCL compiler pipeline (~2,000 lines)
-                compiler.py     #   SYNTAX.DAT-driven walker (939 lines)
-                tokenizer.py    #   Lexical analysis (297 lines)
-                symbols.py      #   Symbol table management
-                keywords.py     #   CCL keyword definitions
-                sourcemap.py    #   Source-to-bytecode mapping
-                tank_writer.py  #   .TN file writer
-                formatter.py    #   Code formatting
-    tests/                      # 648 tests (~13,000 lines)
-        opcodes/                # Per-opcode-group unit tests
-        test_*.py               # Integration & regression tests
-    disk/                       # Original OMEGA game data
-        USER/                   # Player-authored content
-```
-
-**Total:** ~9,500 lines of production code, ~13,000 lines of tests.
-
-## Data Sources
-
-All data tables, file formats, and simulation mechanics were reverse-engineered from `OMEGA.PRG` (Atari ST, Motorola 68000) using Ghidra and verified against the original game manual. The Ghidra project database contains ~1,014 named functions, ~250 globals, ~20 enums, and ~15 structs.
+For the file formats, the code structure and the simulation rules, see
+[ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## License
 
-This is a reverse-engineering project for preservation and research purposes. The original OMEGA game is copyright Origin Systems, Inc. (1989). The game data files in `disk/` are from the original Atari ST release.
+This is a reverse-engineering project for preservation and research. OMEGA
+is copyright Origin Systems, Inc. (1989); the files in `disk/` come from the
+original Atari ST release.
