@@ -84,7 +84,7 @@ WORD	col;
 	INVSet(t, R_TANKX, col);
 	fldmap[row][col] |= 0x80;
 	fldmap[orow][ocol] &= 0x7f;
-	if (optchk(2)) {
+	if (optchk(OPT_SATVIEW)) {
 		mapcell(orow, ocol);
 		mapcell(row, col);
 	} else if (t == curtank) {

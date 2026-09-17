@@ -76,7 +76,7 @@ BYTE	erase;
 		Tdraw(y, x, TG_TERRAIN, fldmap[row][col] & 0x7f);
 	if (INVGet(t, R_ISDEAD) < 0)
 		return;
-	if (optchk(128))
+	if (optchk(OPT_NUMBERS))
 		prntat(y + -6, x + 0, -1, "%02d", t + 1);
 	else {
 		Tdraw(y, x, TG_TANKS, face ? face - 1 : TNK_BODY + 7);

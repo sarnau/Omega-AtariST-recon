@@ -121,9 +121,9 @@ BOOLEAN saveqry()
 VOID btlopts()
 {
 	tnkicon = mnuopt6 = (BYTE) -1;
-	optset(2, 0);
-	optset(1, 0);
-	optset(64, (BYTE) -1);
+	optset(OPT_SATVIEW, 0);
+	optset(OPT_NOGRAPH, 0);
+	optset(OPT_B6, (BYTE) -1);
 	mnuitem(RS_MENU, SN_SATVIEW, MA_UNCHECK);
 }
 

@@ -32,10 +32,10 @@ BOOLEAN chksave()
 			return (FALSE);
 		case 1:
 			switch (prtkind) {
-			case 1:
+			case PK_DESIGN:
 				newsim();
 				break;
-			case 2:
+			case PK_CAPSULE:
 				capsave();
 				break;
 			}

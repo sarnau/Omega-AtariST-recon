@@ -135,7 +135,7 @@ WORD n;
 	teinit();
 	teblkin();
 	simname[0] = 0;
-	prtkind = 3;
+	prtkind = PK_FIELD;
 	TLoad(1, "DEBUG", TG_SCREEN);
 	Tsetmap(tmapb);
 	TLoad(1, "TERRAIN", TG_TERRAIN);
@@ -202,8 +202,8 @@ WORD n;
 	Tfree(TG_SCREEN);
 	Tfree(TG_PANEL);
 	Tfree(TG_TERRAIN);
-	prtkind = 0;
-	optset(4, 0);
+	prtkind = PK_NONE;
+	optset(OPT_TERRED, 0);
 	return (nxtscr);
 }
 

@@ -73,13 +73,13 @@ VOID rstbatl()
 		addext(fname, "FLD", (BYTE) -1);
 	}
 	if (ldfld(simmode == SM_EVAL ? 1 : 2, fname)) {
-		opt = optchk(1);
-		optset(1, (BYTE) -1);
+		opt = optchk(OPT_NOGRAPH);
+		optset(OPT_NOGRAPH, (BYTE) -1);
 		if (simcpu.strty[0])
 			fldset(simcpu.strty[0], simcpu.strtx[0], TR_HQ);
 		if (simcpu.strty[1])
 			fldset(simcpu.strty[1], simcpu.strtx[1], TR_HQ);
-		optset(1, opt);
+		optset(OPT_NOGRAPH, opt);
 		batlset();
 		simrun = (BYTE) -1;
 		simstep = mnuqry(RS_MENU, DB_STEP, MA_CHECK);

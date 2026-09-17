@@ -38,7 +38,7 @@ VOID
 optinit()
 {
 	optword = 0;
-	optset(32, 1);
-	optset(64, 1);
+	optset(OPT_B5, 1);
+	optset(OPT_B6, 1);
 	curtank = 0;
 }

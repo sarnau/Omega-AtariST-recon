@@ -90,7 +90,7 @@ WORD scr, mode;
 	Tsetmap(tmapa);
 	TLoad(1, "TANKS", TG_TANKS);
 	if (scr == SCR_MAIN) {
-		if (prtkind != 6 && prtkind != 7) {
+		if (prtkind != PK_SAVEDSIM && prtkind != PK_SAVEDEVAL) {
 			posclr();
 			if (!batlset()) {
 				beep();
@@ -142,14 +142,14 @@ WORD scr, mode;
 			Tdraw(AT_FAR(-19), AT_FAR(-24), TG_PANEL, CB_NUMBOX);
 			Tdraw(AT_FAR(-12), AT_FAR(-24), TG_PANEL, CB_NUMBOX);
 		}
-		if (optchk(2))
+		if (optchk(OPT_SATVIEW))
 			mnuitem(RS_MENU, (simmode == SM_SIM) ? SN_SATVIEW
 			    : (simmode == SM_EVAL) ? EV_SATVIEW : DB_SATVIEW,
 			    MA_CHECK);
-		else if (!optchk(1) && simmode != SM_TEST)
+		else if (!optchk(OPT_NOGRAPH) && simmode != SM_TEST)
 			mnuitem(RS_MENU, (simmode == SM_SIM) ? SN_GRAPHICS
 			    : EV_GRAPHICS, MA_CHECK);
-		if (simmode == SM_SIM && optchk(128))
+		if (simmode == SM_SIM && optchk(OPT_NUMBERS))
 			mnuitem(RS_MENU, SN_NUMBERS, MA_CHECK);
 		mnuitem(RS_MENU, (simmode == SM_SIM) ? SN_SOUND : EV_SOUND,
 		    MA_CHECK);
@@ -182,7 +182,7 @@ WORD scr, mode;
 	} while (nxtscr < 0);
 	simstop();
 done:
-	prtkind = 0;
+	prtkind = PK_NONE;
 	Tfree(TG_TANKS);
 	Tfree(TG_TERRAIN);
 	if (mode == SM_TEST)

@@ -22,5 +22,5 @@ WORD fldvis(y, x)
 WORD y;
 WORD x;
 {
-	return (!optchk(1) && inview(y, x));
+	return (!optchk(OPT_NOGRAPH) && inview(y, x));
 }

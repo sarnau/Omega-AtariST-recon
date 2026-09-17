@@ -105,7 +105,7 @@ BYTE sim;
 	if (!selopen(sim ? "SIP" : "EIP", fname))
 		return (FALSE);
 	strcpy(simname, fname);
-	prtkind = sim ? 6 : 7;
+	prtkind = sim ? PK_SAVEDSIM : PK_SAVEDEVAL;
 	if (!fileact(2, simname, 0, rdbatl, (BYTE) -1))
 		return (FALSE);
 	if (!sim && savclr != usrrec.ur_clr) {

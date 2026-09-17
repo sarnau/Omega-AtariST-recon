@@ -125,7 +125,7 @@ WORD n;
 	Tsetmap(tmapa);
 	TLoad(1, "POSIT", TG_PANEL);
 	optword = 0;
-	optset(32, (BYTE) -1);
+	optset(OPT_B5, (BYTE) -1);
 	fldpath(simcpu.fldname, fname);
 	addext(fname, "FLD", (BYTE) -1);
 	if (!ldfld(2, fname) || (!simcpu.strty[0] && !fldrnd(-1))

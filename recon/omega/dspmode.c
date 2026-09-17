@@ -7,5 +7,5 @@
 
 WORD dspmode()
 {
-	return (optchk(2) ? 2 : optchk(1));
+	return (optchk(OPT_SATVIEW) ? 2 : optchk(OPT_NOGRAPH));
 }

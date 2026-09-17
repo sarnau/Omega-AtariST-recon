@@ -110,7 +110,7 @@ VOID prnsim()
 		return;
 	strcpy(simname, fname);
 	simid(fname);
-	prtkind = 4;
+	prtkind = PK_SIM;
 	prnopen((BYTE) -1, fname);
 	prncovr();
 	prhead("S T A T U S");
@@ -158,5 +158,5 @@ VOID prnsim()
 		     p2);
 	} while (t1 >= 0 || t2 >= 0);
 	prnclos();
-	prtkind = 0;
+	prtkind = PK_NONE;
 }

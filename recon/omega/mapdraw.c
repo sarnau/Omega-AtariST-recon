@@ -84,7 +84,7 @@ VOID mapdraw()
 			idle_tick();
 		t++;
 	}
-	if (!optchk(1)) {
+	if (!optchk(OPT_NOGRAPH)) {
 		y = AT(20) + vwtop();
 		x = AT(11) + vwleft();
 		setclip(AT(21), AT(12), AT(85), AT(76));

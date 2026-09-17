@@ -122,7 +122,7 @@ WORD	kind;
 	WORD	sy2;
 	WORD	sx2;
 
-	if (optchk(1) != 0) {
+	if (optchk(OPT_NOGRAPH) != 0) {
 		return;
 	}
 	setclip(AT(13), AT(8), AT(85), AT(80));

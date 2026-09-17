@@ -65,7 +65,7 @@ WORD scr;
 				if (selsave("DSN", name)) {
 					strcpy(simname, name);
 					strcpy(dsgpath, name);
-					prtkind = 1;
+					prtkind = PK_DESIGN;
 					ednew();
 					nxtscr = SCR_CHASSIS;
 				} else
@@ -78,7 +78,7 @@ WORD scr;
 				if (selopen("DSN", name)) {
 					strcpy(simname, name);
 					strcpy(dsgpath, name);
-					prtkind = 1;
+					prtkind = PK_DESIGN;
 					if (edopen())
 						nxtscr = SCR_EDITOR;
 					else
@@ -117,14 +117,14 @@ WORD scr;
 			break;
 		case CYB_DELETE:
 			delfile("DSN", name);
-			if (prtkind == 1 && stricmp(name, simname))
+			if (prtkind == PK_DESIGN && stricmp(name, simname))
 				edchg = -1;
 			nxtscr = NX_REPAINT;
 			break;
 		case CYB_EXIT:
 			if (chksave()) {
 				nxtscr = SCR_MAIN;
-				prtkind = 0;
+				prtkind = PK_NONE;
 			} else
 				nxtscr = NX_REDIALOG;
 			break;
@@ -164,7 +164,7 @@ WORD scr;
 			if (chksave()) {
 				if (selsave("CAP", name)) {
 					strcpy(simname, name);
-					prtkind = 2;
+					prtkind = PK_CAPSULE;
 					capnew();
 					nxtscr = SCR_EDITOR;
 				} else
@@ -176,7 +176,7 @@ WORD scr;
 			if (chksave()) {
 				if (selopen("CAP", name)) {
 					strcpy(simname, name);
-					prtkind = 2;
+					prtkind = PK_CAPSULE;
 					capopen();
 					nxtscr = SCR_EDITOR;
 				} else
@@ -210,7 +210,7 @@ WORD scr;
 			break;
 		case CAP_DELETE:
 			delfile("CAP", name);
-			if (prtkind == 2 && stricmp(name, simname))
+			if (prtkind == PK_CAPSULE && stricmp(name, simname))
 				edchg = -1;
 			nxtscr = NX_REPAINT;
 			break;

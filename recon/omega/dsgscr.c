@@ -127,9 +127,9 @@ WORD n;
 			Fclose(fd);
 			strcpy(simname, dsgpath);
 			if (edopen())
-				prtkind = 1;
+				prtkind = PK_DESIGN;
 			else
-				prtkind = 0;
+				prtkind = PK_NONE;
 		}
 	}
 	TLoad(1, "mainscr", TG_PANEL);
@@ -150,13 +150,13 @@ WORD n;
 		prntat(AT(66), AT(12), 16, "Security Clearance: %s",
 			gtclear());
 		prntat(AT(78), AT(12), 16, "Cybertank Name    : %s",
-			prtkind == 1 ? cybdsgn.cybname : "<None>");
+			prtkind == PK_DESIGN ? cybdsgn.cybname : "<None>");
 		scrflip();
 		do {
 			dlgnew();
 			dlgadd(DI_PROC, dlgnul, DS_EXIT,
 			       DI_PROC, tnkinfo, DA_END);
-			if (prtkind == 1) {
+			if (prtkind == PK_DESIGN) {
 				nxtscr = SCR_EDITOR;
 				dlgdraw(0);
 			} else {
