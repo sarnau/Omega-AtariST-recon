@@ -29,6 +29,16 @@
 #define DM_HOLD		7		/* still held: a repeating button fires */
 
 /*
+ * An area item with DS_ALT leaves the hit test and the press to its
+ * di_call, which gets the messages negated: (AM_HIT, y, x) answers the
+ * part under the point, (AM_MARK, part, on) flips that part's highlight
+ * and (AM_RUN, part) chooses it.
+ */
+#define AM_HIT		(-DM_HIT)
+#define AM_MARK		(-DM_PRESS)
+#define AM_RUN		(-DM_RUN)
+
+/*
  * dlgadd()'s tags that open an item, in dlgtype[] order; DI_PROC takes the
  * procedure itself.  The values after the tag: DI_RADIOGRP (h), DI_AREA
  * (y, x, h, w), DI_KEY (call), DI_PROC (proc), the rest (y, x, text).

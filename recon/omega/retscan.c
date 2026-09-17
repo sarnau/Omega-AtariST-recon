@@ -70,24 +70,25 @@ WORD	mode;
 	prntat(AT(27), AT(20), TX_INVERSE, "Identification Disk");
 	prntat(AT(32), AT(36), TX_INVERSE, "Authorized");
 	dlgmsg("\n\ncLook into retinal scanner\ncto %s retina pattern!\ncPress Enter to scan.",
-		mode == 2 ? "record" : "verify");
+		mode == RET_RECORD ? "record" : "verify");
 	fillrec(AT(38), AT(14), AT(39), AT(100), CLR_RED);
 	fillrec(AT(45), AT(14), AT(46), AT(100), CLR_RED);
 	ctrtext(AT(40), AT(14), 86, INK_TEXT, "%s Recognized", usrrec.ur_name);
 	ctrtext(AT(81), AT(57), 50, INK_TEXT, "Standing By");
 	res = dlgrun(0L, 0L);
-	if (res == 2) {
+	if (res == LG_BUTTON2) {
 		ctrtext(AT(81), AT(57), 50, INK_TEXT, "    Off    ");
 		idclear();
 		return 0;
 	}
 	scanner();
-	if (mode == 2)
+	if (mode == RET_RECORD)
 		imprint();
-	dlgmsg("cRetina Pattern %s\n%s%s", mode == 2 ? "Recorded" : "Verified",
+	dlgmsg("cRetina Pattern %s\n%s%s",
+		mode == RET_RECORD ? "Recorded" : "Verified",
 		"cEntry Access Approved\n\n", "cPress Enter to enter OSI!");
 	res = dlgrun(0L, 0L);
-	if (res == 2) {
+	if (res == LG_BUTTON2) {
 		idclear();
 		return 0;
 	}
@@ -122,7 +123,7 @@ BOOLEAN chkpass()
 	edmark(MK_START);
 	edcopy(pass, EDLEN_NAME);
 	if (stricmp(pass, usrrec.ur_pass)) {
-		return retscan(1);
+		return retscan(RET_VERIFY);
 	} else {
 		dlgmsg("%s%s%s", "\nc<< SECURITY BREACH >>\n\n", "cInvalid Password!\n",
 			"cPress Enter to continue.");

@@ -58,6 +58,17 @@
 #include "tdraw.h"
 #include "unscale.h"
 
+/*
+ * The panel's layout, in half cells: the area the grid shares out, one
+ * button's height, the title band over a partial command, and the width
+ * past which a grid loses its outer gaps.
+ */
+#define PN_AREAH	22
+#define PN_AREAW	136
+#define PN_BTNH		4
+#define PN_TITLEH	6
+#define PN_WIDE		120
+
 VOID butpanl(flip)
 BYTE flip;
 {
@@ -72,22 +83,24 @@ BYTE flip;
 		scrcopy();
 	}
 	Tdraw(AT(0), AT(0), TG_SCREEN, EDT_PANEL);
-	butrows = butsub() ? 6 : 0;
+	butrows = butsub() ? PN_TITLEH : 0;
 	if (syntype == 0 || synarg == 0 || syntype == BT_TEMPLATE || syntype == BT_VARLIST)
 		pnlnrow = pnlncol = 0;
 	else {
 		pnlnrow = syntype;
 		pnlncol = synarg;
 		pnlbw = butwid * 4 + 8;
-		vgap = (22 - butrows - pnlnrow * 4) / (pnlnrow + (pnlnrow > 2 ? -1 : 1));
-		hgap = (136 - pnlncol * pnlbw) / (pnlncol +
-			(pnlbw * pnlncol > 120 || pnlncol == 3 && pnlnrow == 4 ? -1 : 0));
+		vgap = (PN_AREAH - butrows - pnlnrow * PN_BTNH)
+		    / (pnlnrow + (pnlnrow > 2 ? -1 : 1));
+		hgap = (PN_AREAW - pnlncol * pnlbw) / (pnlncol
+		    + (pnlbw * pnlncol > PN_WIDE
+		    || pnlncol == 3 && pnlnrow == 4 ? -1 : 0));
 		pnly = AT_FAR(-27) + butrows + (pnlnrow <= 2 ? vgap : 0);
-		pnlx = AT(12) + (pnlncol == 3 && pnlnrow == 4 || pnlbw * pnlncol > 120 ?
-			0 : hgap / 2);
+		pnlx = AT(12) + (pnlncol == 3 && pnlnrow == 4
+		    || pnlbw * pnlncol > PN_WIDE ? 0 : hgap / 2);
 		if (hgap <= 4 && pnlncol == 2)
 			hgap = hgap * pnlncol / (pnlncol - 1);
-		pnldy = 4 + vgap;
+		pnldy = PN_BTNH + vgap;
 		pnldx = pnlbw + hgap;
 	}
 	if (butsub())
@@ -116,7 +129,7 @@ WORD x;
 	WORD	px;
 	WORD	py;
 
-	if (action == -2) {
+	if (action == AM_HIT) {
 		if (butsub() && ttlhit(y, x))
 			return (BN_TITLE);
 		unscale(pnly, align4(pnlx), y, x, &y, &x);
@@ -125,7 +138,7 @@ WORD x;
 				if (y >= ry && y < ry + 5 && x >= align4(cx)
 				    && x < align4(cx + pnlbw))
 					return (r * pnlncol + c + 1);
-	} else if (action == -3) {
+	} else if (action == AM_MARK) {
 		if (y == BN_TITLE)
 			ttlmark();
 		else {
@@ -137,7 +150,7 @@ WORD x;
 				px++;
 			fillrec(px, py, ry + 5, cx + pnlbw, CLR_INVERT);
 		}
-	} else if (action == -4) {
+	} else if (action == AM_RUN) {
 		if (y == BN_TITLE)
 			butback();
 		else

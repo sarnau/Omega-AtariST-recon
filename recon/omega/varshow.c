@@ -60,18 +60,19 @@ BYTE full;
 
 	if (full)
 		for (i = 0; i < 16; i++) {
-			lblreg1[i] = i < numlbl ? R_USER + i : -1;
-			lblreg2[i] = i + 16 < numlbl ? R_USER + 16 + i : -1;
+			lblreg1[i] = i < numlbl ? R_USER + i : VL_END;
+			lblreg2[i] = i + 16 < numlbl
+			    ? R_USER + 16 + i : VL_END;
 		}
 	p = varlist[varpage];
 	for (y = AT(14), n = 0; (BYTE) -1; y += 4) {
 		if ((c = *p++) < 0) {
 			switch (c) {
-			case -1:
+			case VL_END:
 				return;
-			case -2:
+			case VL_GAP:
 				break;
-			case -3:
+			case VL_SHLD:
 				if (tnkptr[curtank]->tr_spcl[SI_SHIELD])
 					c = INVGet(curtank, R_SHIELDUP) ? 2 : 1;
 				else
@@ -84,7 +85,7 @@ BYTE full;
 				if (++n == 6)
 					n++;
 				break;
-			case -4:
+			case VL_LOCK:
 				if (tnkptr[curtank]->tr_spcl[SI_LOCK])
 					c = INVGet(curtank, R_SCANLOCK) ? 2 : 1;
 				else
@@ -97,7 +98,7 @@ BYTE full;
 				if (++n == 6)
 					n++;
 				break;
-			case -5:
+			case VL_LSTN:
 				if (tnkptr[curtank]->tr_spcl[SI_LISTENER]) {
 					c = 1;
 					for (i = 0; i < simcpu.numtank; i++)
@@ -117,7 +118,7 @@ BYTE full;
 				if (++n == 6)
 					n++;
 				break;
-			case -6:
+			case VL_NAME:
 				if (lastval[n] != curtank) {
 					lastval[n] = curtank;
 					prntat(y, AT_MID(32), TX_INVERSE,
@@ -125,7 +126,7 @@ BYTE full;
 				}
 				n++;
 				break;
-			case -7:
+			case VL_PROC:
 				if (curtank) {
 					if (lastval[n] >= 0) {
 						prntat(y, AT_MID(32),

@@ -103,7 +103,7 @@
  * through endbatl.c) read it through operand.h.
  */
 struct tnkrec *curtnk;			/* 0x36eea -- the tank now running */
-BYTE killist[16];			/* 0x36eee -- the dead in the order they died */
+BYTE killist[NTANK + 1];	/* 0x36eee -- the dead, in order of death */
 BYTE *simpc;				/* 0x36efe -- its program counter */
 WORD simcur;				/* 0x36f02 -- its number */
 WORD tkclock[NTANK];		/* 0x36f04 -- each tank's interpreter clock */

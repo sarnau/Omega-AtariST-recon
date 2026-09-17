@@ -19,6 +19,27 @@ typedef struct {
 } TILEHDR;
 
 /*
+ * th_type: the format in the low nibble, TY_MONO for a one-plane body.
+ * Tdrawp() sends TY_COMP6 and the TY_COMP family (the type masked with
+ * TY_COMPMASK) to the composite renderers; Trender() draws the rest,
+ * splitting TY_TALL and TY_SPLIT bodies in two and handing the plain
+ * formats 0..3 to Tplane().  The libraries use 0..3, 5, 7, 9 and 10.
+ */
+#define TY_COPY		0	/* planes, copied a word at a time */
+#define TY_COPYB	1	/* planes, copied a byte at a time */
+#define TY_MASK		2	/* a mask plane first, then the planes */
+#define TY_MASKB	3	/* the same, a byte at a time */
+#define TY_RLE		5	/* run-length rows (Trle) */
+#define TY_PACKED	7	/* a packed header, then rleplot per plane */
+#define TY_COMP		8	/* composite, 4-byte records (Tdraw8) */
+#define TY_COMPMASK	10
+#define TY_COMP6	13	/* composite, 6-byte records (Tdraw13) */
+#define TY_TALL		14	/* a masked body over a plain last 36 rows */
+#define TY_SPLIT	15	/* a masked top over a plain bottom */
+#define TY_KIND		15
+#define TY_MONO		0x80
+
+/*
  * The tile groups, TLoad(disk, name, group) and Tfree(group).  A group is a
  * slot, and every screen fills the slots the same way.  IMG()'s set and
  * Tdraw()'s group are these numbers.

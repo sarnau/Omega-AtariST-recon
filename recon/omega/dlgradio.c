@@ -151,7 +151,7 @@ WORD x;
 		unscale(item->di_y, item->di_x, y, x, &r, &c);
 		if (r >= 0 && r < item->di_h && c >= 0 && c < item->di_w) {
 			if ((item->di_flag & DF_ALT) && item->di_call &&
-			    !(*item->di_call)(-2, y, x)) {
+			    !(*item->di_call)(AM_HIT, y, x)) {
 				break;
 			}
 			return ((BYTE) -1);
@@ -166,7 +166,7 @@ WORD x;
 		sel = -1;
 		do {
 			if (item->di_call) {
-				hit = (*item->di_call)(-2, r, c);
+				hit = (*item->di_call)(AM_HIT, r, c);
 				if (sel < 0)
 					sel = hit;
 				now = (hit == sel) ? (BYTE) -1 : 0;
@@ -174,12 +174,13 @@ WORD x;
 				now = dlgarea(item, 2, r, c) ? (BYTE) -1 : 0;
 			if (on != now) {
 				if (item->di_call)
-					(*item->di_call)(-3, sel, (WORD) on);
+					(*item->di_call)(AM_MARK, sel,
+					    (WORD) on);
 				on = now;
 			}
 		} while (!msclick(&r, &c));
 		if (on && item->di_call)
-			(*item->di_call)(-4, sel);
+			(*item->di_call)(AM_RUN, sel);
 		return (on);
 	case DM_RUN:
 		if (item->di_call)

@@ -64,11 +64,13 @@
 #include "tnkrec.h"
 #include "usefuel.h"
 
+#define CLK_STEP	3	/* tkclock[] ticks per fuel check */
+
 VOID usefuel()
 {
 	WORD	fuel;
 
-	tkclock[simcur] -= 3;
+	tkclock[simcur] -= CLK_STEP;
 	if (tkclock[simcur] <= 0) {
 		tkclock[simcur] = cpuspd[curtnk->tr_part[PART_DRIVE]];
 		if (curtnk->tr_spcl[SI_MISER])

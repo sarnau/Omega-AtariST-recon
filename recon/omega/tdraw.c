@@ -61,9 +61,9 @@ BYTE	tile;
 		return;
 	}
 	x -= h.th_x;
-	if (((h.th_type & 0xff) & 15) == 13)
+	if (((h.th_type & 0xff) & TY_KIND) == TY_COMP6)
 		Tdraw13(y, x, &h, data, group);
-	else if (((h.th_type & 0xff) & 10) == 8)
+	else if (((h.th_type & 0xff) & TY_COMPMASK) == TY_COMP)
 		Tdraw8(y, x, &h, data, group);
 	else
 		Tdrawn(y, x, &h, data, tile);

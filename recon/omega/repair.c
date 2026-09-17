@@ -91,6 +91,12 @@
 #include "tnkrec.h"
 #include "usefuel.h"
 
+/*
+ * A kit takes KIT_BASE and two rolls of rand(KIT_ROLL) off the damage.
+ */
+#define KIT_ROLL	16
+#define KIT_BASE	5
+
 VOID repair(reg)
 WORD reg;
 {
@@ -99,7 +105,8 @@ WORD reg;
 	if (n = curtnk->tr_reg[R_KITSLEFT]) {
 		curtnk->tr_reg[R_KITSLEFT] = n - 1;
 		if (n = curtnk->tr_reg[reg]) {
-			curtnk->tr_reg[reg] = max(0, n - rand(16) - rand(16) - 5);
+			curtnk->tr_reg[reg] = max(0,
+			    n - rand(KIT_ROLL) - rand(KIT_ROLL) - KIT_BASE);
 			curtnk->tr_wait = CY_REPAIR;
 			usefuel();
 			usefuel();

@@ -4,6 +4,19 @@
 #ifndef SHWCODE_H
 #define SHWCODE_H
 
+/*
+ * A register page's item list, varlist[page]: register numbers, one row
+ * each, and these special rows.  The three states print as NA or DN/UP,
+ * NO/YES.
+ */
+#define VL_END		(-1)	/* the end of the list */
+#define VL_GAP		(-2)	/* an empty row */
+#define VL_SHLD		(-3)	/* the Shield state */
+#define VL_LOCK		(-4)	/* the Scanner Lock state */
+#define VL_LSTN		(-5)	/* the Listener: is any tank locked on? */
+#define VL_NAME		(-6)	/* the tank's name */
+#define VL_PROC		(-7)	/* the program variable its pc is in */
+
 EXTERN WORD pcvar();			/* 0x0ade6 -- the variable a code offset lies in */
 EXTERN VOID shwvar();			/* 0x0ae52 */
 EXTERN VOID shwcode();			/* 0x0af0e -- show the p-code line at a pc */
