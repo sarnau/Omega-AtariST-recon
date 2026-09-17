@@ -1,171 +1,198 @@
-"""SCANTBL.DAT-driven scan walker.
+"""doscan() (doscan.c): the sweep behind every SCAN FOR and DETECT.
 
-Walks one of 40 precomputed line-of-sight sweeps from the original
-game's SCANTBL.DAT (5 angles × 8 directions). The data is loaded by
-:class:`omega_sim.data.game_data.GameData` and attached to the
-:class:`SimState` as ``scan_table``. When SCANANGLE is out of range
-(0..4) we fall back to the simplified cone walker so the function is
-always safe to call.
+A line-for-line port. ``what`` is the tnkrec.h SK_* kind and
+``lastreg`` the kind's type register (scnfor.c, fireops.c):
+
+    SCAN FOR CLOSEST OBJECT   doscan(SK_OBJECT, R_OBJTYPE)
+    SCAN FOR ENEMY TANK       doscan(SK_ENEMY,  R_ENEMYTYPE)
+    SCAN FOR ENEMY HQ         doscan(SK_HQ,     R_RANDOMNUM)
+    DETECT ... AT <dir>       doscan(SK_OBSDIR,  R_OBSTACLETYPE)
+    DETECT ... TANK DIRECTION doscan(SK_OBSTANK, R_OBSTACLETYPE)
+    DETECT ... SCANNER DIR.   doscan(SK_OBSSCAN, R_OBSTACLETYPE)
+
+The answer goes to lastreg (type), lastreg-1 (distance), lastreg-2
+(row) and lastreg-3 (column); an HQ scan keeps lastreg (RANDOMNUM).
 """
 
-from omega_sim.config import (
-    BATTLEFIELD_SIZE,
-    OBJECT_TYPE_CRATER,
-    SCANTBL_DIR_MAP,
-    TILE_HQ_PYRAMID, TILE_DAMAGED_HQ,
+from omega_sim.sim.opcodes._helpers import (
+    CY_DETECT, CY_SCAN, DMG_MAX, FT_TANK, MAPLAST, OB_TANK,
+    R_DRAWDIR, R_FUELLEVEL, R_SCANANGLE, R_SCANDAMAGE, R_SCANDIR,
+    R_SCANLOCK, R_SCANMODE, R_SCANRANGE, R_SHIELDUP, R_TANKDIR, R_TANKX,
+    R_TANKY, SK_ENEMY, SK_HQ, SK_OBJECT, SK_OBSDIR, SK_OBSTANK,
+    TT_DEBRIS, TT_WATER, burn_fuel, cansee, clamp, read_var_or_value,
+    terrtyp,
 )
+from omega_sim.config import TILE_HQ_PYRAMID
 
-from omega_sim.sim.opcodes._helpers import is_enemy
+from ._scantbl_data import default_scan_table
 
-from ._cone import _do_scan_cone
-from ._walk import _commit_scan_result, line_of_sight_clear
+_DEFAULT_TABLE = None
 
 
-def _scantbl_tiles_in_step(left_y, left_x, right_y, right_x):
-    """Yield all tiles between (left) and (right) at one scan step.
+def scan_table(state):
+    """The SCANTBL.DAT image the battle uses (rdscan.c)."""
+    global _DEFAULT_TABLE
+    table = getattr(state, 'scan_table', None)
+    if table is not None:
+        return table
+    if _DEFAULT_TABLE is None:
+        _DEFAULT_TABLE = default_scan_table()
+    return _DEFAULT_TABLE
 
-    Mirrors the inner walk loop in SIM_scan_walk_table from the binary:
-    starts at the left edge, advances y toward right_y and x toward
-    right_x one tile per iteration, yielding each (y, x) along the way.
+
+def _fldclip(v):
+    """cansee.c fldclip(), one coordinate."""
+    if v < 0:
+        return 0
+    if v > MAPLAST:
+        return MAPLAST
+    return v
+
+
+def _byte(data, p):
+    """``*p`` for an offset into the table past its 80-byte header."""
+    if 0 <= p < len(data):
+        return data[p]
+    return 0
+
+
+def sweep(state, simcur, what, sr, sc, dir_, rng_, n):
+    """The ray walk of doscan.c:105-186.
+
+    Returns ``(type, row, col)`` for the first hit in walk order, or
+    None. ``type`` is what goes into lastreg (None for an HQ scan).
     """
-    yield left_y, left_x
-    y, x = left_y, left_x
-    while True:
-        if y < right_y:
-            y += 1
-        elif right_y < y:
-            y -= 1
-        if x < right_x:
-            x += 1
-        elif right_x < x:
-            x -= 1
-        yield y, x
-        if y == right_y and x == right_x:
+    offsets, data = scan_table(state)
+    base = p = offsets[(rng_ * 8 + dir_) % len(offsets)]
+    grid = state.battlefield.grid
+    tanks = state.tanks
+    me = tanks[simcur]
+    r1 = r2 = sr
+    c1 = c2 = sc
+    n -= 1
+    while n >= 0:
+        n -= 1
+        t = _byte(data, p)
+        p += 1
+        if (t & 240) == 128:
+            p = base + (t & 15)
+            t = _byte(data, p)
+            p += 1
+        r1 += t
+        c1 += _byte(data, p)
+        r2 += _byte(data, p + 1)
+        c2 += _byte(data, p + 2)
+        p += 3
+        r1 = _fldclip(r1)
+        c1 = _fldclip(c1)
+        r2 = _fldclip(r2)
+        c2 = _fldclip(c2)
+        r = r1
+        c = c1
+        while True:
+            t = grid[r][c]
+            if t & 0x80:
+                if what != SK_HQ:
+                    k = state.find_tank_at(r, c)       # tnkhere()
+                    if k >= 0 and k != simcur:
+                        if (what >= SK_OBSDIR or not me.tkteams
+                                or tanks[k].team != me.team):
+                            if what != SK_ENEMY or cansee(state, sr, sc, r, c):
+                                return (OB_TANK if what >= SK_OBSDIR
+                                        else k + FT_TANK), r, c
+            elif what != SK_ENEMY:
+                if what == SK_OBJECT:
+                    k = terrtyp(t)
+                    if k >= TT_DEBRIS:
+                        return k, r, c
+                elif what == SK_HQ:
+                    if t == TILE_HQ_PYRAMID:
+                        team = me.team
+                        if not team or (_strt(state, 'strty', 2 - team) == r
+                                        and _strt(state, 'strtx', 2 - team) == c):
+                            if cansee(state, sr, sc, r, c):
+                                return None, r, c
+                else:
+                    k = terrtyp(t)
+                    if k >= TT_WATER:
+                        return k, r, c
+            if r < r2:
+                r += 1
+            elif r > r2:
+                r -= 1
+            elif c == c2:
+                break
+            if c < c2:
+                c += 1
+            elif c > c2:
+                c -= 1
+        if ((not r1 and not r2) or (not c1 and not c2)
+                or (r1 >= MAPLAST and r2 >= MAPLAST)
+                or (c1 >= MAPLAST and c2 >= MAPLAST)):
+            break
+    return None
+
+
+def _strt(state, name, i):
+    """simcpu.strty[i] / strtx[i] (commons.h), i in 0..1 for team tanks.
+
+    A TEAM_NONE tank never gets here (``!t`` short-cuts), so the index
+    is always 0 or 1.
+    """
+    return getattr(state, name)[i]
+
+
+def doscan(state, tank, what, lastreg, direction=None):
+    """doscan.c doscan(what, lastreg).
+
+    ``direction`` stands in for the operand of DETECT OBSTRUCTION AT
+    <dir> (SK_OBSDIR); without it the operand is read from the program
+    here, after the registers are cleared and the fuel is burned, as
+    the C reads it.
+    """
+    reg = tank.vars
+    reg[R_SCANMODE] = what & 0xFF
+    if what >= SK_OBSDIR:
+        tank.needed_cycles = CY_DETECT
+    else:
+        reg[R_SCANLOCK] = 0
+        tank.needed_cycles = CY_SCAN
+    if what != SK_HQ:
+        reg[lastreg] = 0
+    reg[lastreg - 1] = 0
+    reg[lastreg - 2] = 0
+    reg[lastreg - 3] = 0
+    burn_fuel(tank, state)
+    dir_ = tank.reg(R_SCANDIR)
+    if what >= SK_OBSDIR:
+        if what == SK_OBSDIR:
+            if direction is None:
+                direction = read_var_or_value(tank)
+            dir_ = direction & 7
+        elif what == SK_OBSTANK:
+            dir_ = tank.reg(R_TANKDIR)
+        rng_ = 0
+        n = 3
+    else:
+        if (tank.reg(R_SCANDAMAGE) >= DMG_MAX or not tank.scanner
+                or not tank.reg(R_FUELLEVEL)):
             return
-
-
-def _do_scan_table(state, tank, scan_mode):
-    """Walk a precomputed scan path from SCANTBL.DAT."""
-    angle = tank.get_var('SCANANGLE')
-    if angle < 0 or angle > 4:
-        # Out of range — treat as the simplified cone fallback.
-        return _do_scan_cone(state, tank, scan_mode)
-
-    direction = tank.get_var('SCANDIR') % 8
-    scantbl_dir = SCANTBL_DIR_MAP[direction]
-
-    scan_range = tank.get_var('SCANRANGE')
-    if tank.shield_up:
-        scan_range //= 2
-    # Diagonal directions get double range — see _do_scan_cone above
-    # for the original-source citation.
-    if direction & 1:
-        scan_range *= 2
-    if scan_range <= 0:
+        rng_ = tank.reg(R_SCANANGLE)
+        n = tank.reg(R_SCANRANGE)
+        if tank.reg(R_SHIELDUP):
+            n = n >> 1
+        if dir_ & 1:
+            n = n << 1
+    # tnkrot(simcur, dir): INVSet(tank, R_DRAWDIR, dir).
+    reg[R_DRAWDIR] = clamp(dir_, 0, 100)
+    sr = tank.reg(R_TANKY)
+    sc = tank.reg(R_TANKX)
+    hit = sweep(state, tank.index, what, sr, sc, dir_, rng_, n)
+    if hit is None:
         return
-
-    offsets, data = state.scan_table
-    start_offset = offsets[angle * 8 + scantbl_dir]
-
-    tank_y = tank.get_var('TANKY')
-    tank_x = tank.get_var('TANKX')
-
-    left_y = tank_y
-    left_x = tank_x
-    right_y = tank_y
-    right_x = tank_x
-    pos = start_offset
-
-    best_dist = 999
-    found = False
-    found_y = found_x = 0
-    found_type = 0
-
-    max_y = BATTLEFIELD_SIZE - 1
-    max_x = BATTLEFIELD_SIZE - 1
-
-    for step in range(1, scan_range + 1):
-        # JUMP marker: pattern restarts at start_offset + (byte & 0x0F)
-        if pos < len(data) and (data[pos] & 0xF0) == 0x80:
-            pos = start_offset + (data[pos] & 0x0F)
-        if pos + 4 > len(data):
-            break
-
-        left_y += data[pos]
-        left_x += data[pos + 1]
-        right_y += data[pos + 2]
-        right_x += data[pos + 3]
-        pos += 4
-
-        # Clip to battlefield (matches SIM_clip_to_battlefield from
-        # Scripts/SCANTBL_DAT_reader.py).
-        left_y = max(0, min(max_y, left_y))
-        left_x = max(0, min(max_x, left_x))
-        right_y = max(0, min(max_y, right_y))
-        right_x = max(0, min(max_x, right_x))
-
-        # Walk every tile inside the cone slab at this step. The
-        # canonical SIM_tank_scan (decomp lines 14051-14054) reports
-        # the *actual Chebyshev distance* from the tank to the found
-        # tile, not the loop step counter — at the widest scan angles
-        # a single step can cover tiles 1..N hectometers away from the
-        # tank, so step != distance.
-        for cy, cx in _scantbl_tiles_in_step(left_y, left_x, right_y, right_x):
-            tile_index = state.battlefield.get_tile_index(cy, cx)
-            tile_type = state.battlefield.get_type(cy, cx)
-            cheby = max(abs(cy - tank_y), abs(cx - tank_x))
-
-            if scan_mode == 'enemy_tank':
-                if state.battlefield.is_occupied_by_tank(cy, cx):
-                    enemy_idx = state.find_tank_at(cy, cx)
-                    if (enemy_idx >= 0
-                            and enemy_idx < len(state.tanks)
-                            and is_enemy(tank, state.tanks[enemy_idx])):
-                        # SIM_tank_scan gates ENEMY_TANK detection on a
-                        # clear line of sight (check_los at 0x291d8;
-                        # the binary reports the tank only when the ray
-                        # is unobstructed). The slab walk alone does not
-                        # model occlusion, so we ray-cast here.
-                        if (cheby < best_dist
-                                and line_of_sight_clear(
-                                    state, tank_y, tank_x, cy, cx)):
-                            best_dist = cheby
-                            found_y, found_x = cy, cx
-                            # ENEMYTYPE = enemy_idx | 0x80
-                            found_type = enemy_idx | 0x80
-                            found = True
-            elif scan_mode == 'closest_object':
-                # Mirrors SIM_tank_scan decomp line 14036:
-                # ``OBJECT_TYPE_CRATER - 1 < type`` — see _do_scan_cone
-                # for the full citation.
-                if tile_type >= OBJECT_TYPE_CRATER:
-                    if cheby < best_dist:
-                        best_dist = cheby
-                        found_y, found_x = cy, cx
-                        found_type = tile_type
-                        found = True
-            elif scan_mode == 'enemy_hq':
-                if tile_index in (TILE_HQ_PYRAMID, TILE_DAMAGED_HQ):
-                    owner = state.hq_team_at(cy, cx)
-                    # ENEMY_HQ detection is also LOS-gated in the binary
-                    # (the second check_los call at 0x292ca).
-                    if (owner != tank.team and cheby < best_dist
-                            and line_of_sight_clear(
-                                state, tank_y, tank_x, cy, cx)):
-                        best_dist = cheby
-                        found_y, found_x = cy, cx
-                        found = True
-
-        # Found at this step → done (later steps are farther away).
-        if found:
-            break
-
-        # Stop if both edges have walked off the same side of the map.
-        if (left_y == 0 and right_y == 0) or \
-           (left_x == 0 and right_x == 0) or \
-           (left_y == max_y and right_y == max_y) or \
-           (left_x == max_x and right_x == max_x):
-            break
-
-    _commit_scan_result(state, tank, scan_mode, found, best_dist,
-                        found_y, found_x, found_type)
+    typ, r, c = hit
+    if typ is not None:
+        reg[lastreg] = typ & 0xFF
+    reg[lastreg - 1] = max(abs(sr - r), abs(sc - c))
+    reg[lastreg - 2] = r
+    reg[lastreg - 3] = c

@@ -110,6 +110,20 @@ class TankState:
     # ------------------------------------------------------------ registers
 
     @property
+    def tkteams(self):
+        """simcpu.tkteams[i], the signed BYTE: place << 4 | team."""
+        v = ((self.place & 15) << 4) | (self.team & 15)
+        return v - 256 if v > 127 else v
+
+    @property
+    def placeof(self):
+        """PLACEOF(i) (commons.h): ``tkteams[i] >> 4``, sign and all.
+
+        A place of 8..15 reads negative, as the BYTE shift gives it.
+        """
+        return self.tkteams >> 4
+
+    @property
     def c_team(self):
         """TEAMOF(i) (commons.h), the same as ``team``."""
         return self.team

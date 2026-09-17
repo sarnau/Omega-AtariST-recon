@@ -341,13 +341,25 @@ class RemoteLauncherTest(unittest.TestCase):
         return state
 
     def test_launch_finds_closest_enemy(self):
+        # launscn.c:106-107 measures INVGet(tank, ...), the tank chosen
+        # so far (0 at the start), not i: tank 0 measures itself, so the
+        # enemy's square is reported with ENEMYDIST 0 and ENEMYTYPE 0.
         state = self._equipped_state()
         tank = state.tanks[0]
         special.op_launch_remote(state, tank)
         self.assertEqual(tank.get_var('REMOTESLEFT'), 3)
-        self.assertNotEqual(tank.get_var('ENEMYX'), 0)
-        self.assertNotEqual(tank.get_var('ENEMYY'), 0)
-        self.assertGreater(tank.get_var('ENEMYDIST'), 0)
+        self.assertEqual(tank.get_var('ENEMYX'), 10)
+        self.assertEqual(tank.get_var('ENEMYY'), 20)
+        self.assertEqual(tank.get_var('ENEMYDIST'), 0)
+        self.assertEqual(tank.get_var('ENEMYTYPE'), 0)
+        # Tank 1 launching measures tank 0 correctly.
+        other = state.tanks[1]
+        other.set_var('REMOTESLEFT', 4)
+        special.op_launch_remote(state, other)
+        self.assertEqual((other.get_var('ENEMYY'), other.get_var('ENEMYX')),
+                         (10, 10))
+        self.assertEqual(other.get_var('ENEMYDIST'), 10)
+        self.assertEqual(other.get_var('ENEMYTYPE'), 0x80)
 
     def test_launch_costs_15_cycles(self):
         state = self._equipped_state()
@@ -592,7 +604,7 @@ class JammerTest(unittest.TestCase):
         special.op_jam_scanner(state, us)
         self.assertEqual(us.needed_cycles, 0)
 
-    def test_jam_ignores_dead_enemies(self):
+    def test_jam_clears_dead_enemies_locks(self):
         state = self._jam_state()
         us = state.tanks[0]
         enemy = state.tanks[1]
@@ -600,8 +612,8 @@ class JammerTest(unittest.TestCase):
         our_idx = us.index
         enemy.set_var('LOCKEDSTATE', LOCK_IS_ENEMY | our_idx)
         special.op_jam_scanner(state, us)
-        # Dead enemy's lock shouldn't be touched (though it doesn't matter).
-        self.assertEqual(enemy.get_var('LOCKEDSTATE'), LOCK_IS_ENEMY | our_idx)
+        # jamscan.c:76-79 walks every roster slot, dead ones too.
+        self.assertEqual(enemy.get_var('LOCKEDSTATE'), 0)
 
     def test_jam_clears_friendly_locks_too(self):
         # SIM_OPCODE_21 doesn't filter on team — any tank whose
@@ -689,7 +701,7 @@ class ListenerTest(unittest.TestCase):
                             'object lock with matching low nibble '
                             'triggers listener (binary behavior)')
 
-    def test_dead_enemy_lock_not_detected(self):
+    def test_dead_enemy_lock_still_detected(self):
         state = self._listener_state()
         us = state.tanks[0]
         enemy = state.tanks[1]
@@ -698,8 +710,9 @@ class ListenerTest(unittest.TestCase):
         enemy.is_dead = True
         _set_pcode(us, BRANCH_PCODE_SUFFIX)
         op_if_being_scanned(state, us)
-        self.assertEqual(us.pc, 2,
-                         'dead enemy lock should not be detected')
+        # ifscan.c:131-146 has no R_ISDEAD test.
+        self.assertNotEqual(us.pc, 2,
+                            'a dead tank keeps its lock and is heard')
 
 
 # ===================================================================
@@ -879,11 +892,10 @@ class CommLinkTest(unittest.TestCase):
         self.assertEqual(tank.get_var('COPYX'), 0,
                          'no CL item → COPY is a no-op')
 
-    def test_clear_zeros_eight_ally_slots_only(self):
-        # The binary's CLEAR has an off-by-2 bug clearing 10 vars
-        # (also zaps KITSLEFT and REMOTESLEFT). We deliberately
-        # implement the corrected 8-slot clear — see the docstring
-        # of op_clear_commlink_data for the rationale.
+    def test_clear_zeros_ten_slots(self):
+        # fireops.c comclr(): for (i = 0; i < 10; i++)
+        # tr_reg[R_ALLYX + i] = 0 -- the eight ALLY slots, KITSLEFT and
+        # REMOTESLEFT.
         state = self._comm_state()
         tank = state.tanks[0]
         for var in ('ALLYX', 'ALLYY', 'ALLYDIST', 'ALLYDIR',
@@ -900,10 +912,9 @@ class CommLinkTest(unittest.TestCase):
                     'ALLYENEMYX', 'ALLYENEMYY', 'ALLYENEMYDIST',
                     'ALLYENEMYDIR'):
             self.assertEqual(tank.get_var(var), 0, f'{var} not cleared')
-        # KITSLEFT/REMOTESLEFT preserved (we don't reproduce the bug).
-        self.assertEqual(tank.get_var('KITSLEFT'), 4)
-        self.assertEqual(tank.get_var('REMOTESLEFT'), 4)
-        # ALLYCODE/ALLYNUM live past the contiguous 8 — also untouched.
+        self.assertEqual(tank.get_var('KITSLEFT'), 0)
+        self.assertEqual(tank.get_var('REMOTESLEFT'), 0)
+        # ALLYCODE (39) and ALLYNUM (47) lie past the ten.
         self.assertEqual(tank.get_var('ALLYCODE'), 7)
         self.assertEqual(tank.get_var('ALLYNUM'), 1)
 

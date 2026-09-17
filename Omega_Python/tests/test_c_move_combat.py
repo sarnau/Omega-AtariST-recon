@@ -17,6 +17,7 @@ from omega_sim.config import (
 )
 from omega_sim.sim import rng
 from omega_sim.sim.opcodes import combat, movement
+from omega_sim.sim.opcodes._helpers import apply_damage
 from omega_sim.sim.opcodes.scanning import (
     op_rotate_scanner_to, op_align_scanner_with_tank,
 )
@@ -356,6 +357,34 @@ class ShotTankTest(unittest.TestCase):
         combat.fire_weapon(state, state.tanks[0], 20, 22)
         self.assertEqual(state.tanks[2].get_var('INTDAMAGE'), 0)
         self.assertEqual(state.battlefield.get_tile(21, 22), GROUND)
+
+
+class OutOfTableClassTest(unittest.TestCase):
+    """operand.c's byte tables as laid out in the image (0x32cf2..).
+
+    ldtnk.c accepts a hand-edited tank of class 11 (moretanks/bad.tnk);
+    the C then reads the byte behind each table.
+    """
+
+    def test_class_11_moves_like_class_0(self):
+        # tnkmove.c:133 mvcost[11] and :153 amphib[11] are pad bytes (0).
+        grid = empty_grid()
+        grid[20][21] = WATER
+        state = _state(grid, tank_class=11)
+        tank = state.tanks[0]
+        _aim(tank, 0, 1)
+        movement.process_movement(state, tank, 0)
+        self.assertEqual(tank.needed_cycles, 40 + 0)     # drive 3: cpuadj 0
+        self.assertGreater(tank.get_var('INTDAMAGE'), 0)   # not amphibious
+
+    def test_class_edges_shift_by_neighbouring_bytes(self):
+        # usefuel.c:95 clsred[class - 1]: class 11 reads amphib[0] (0),
+        # class 0 the pad byte at 0x32d09 (0).
+        for cls in (0, 11):
+            state = _state(tank_class=cls)
+            with _record_rand(fixed=0) as rec:
+                apply_damage(state, 0, 'ARMORDAMAGE', 40)
+            self.assertEqual(rec.calls, [40], cls)
 
 
 if __name__ == '__main__':

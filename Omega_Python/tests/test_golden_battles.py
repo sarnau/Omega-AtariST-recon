@@ -67,11 +67,20 @@ MAX_TICKS = 250_000
 # crushes a tree or a house or drops a bridge, and craters on open
 # ground do not change the terrain class, so every expectation held
 # unchanged.
+# Regenerated for the scanning/handler port (phase 4): doscan.c takes
+# the first hit in walk order, the object scan reports enemy tanks as
+# FT_TANK + n and skips allies, DETECT records SCANMODE and clears all
+# four OBSTACLE registers, IF FUEL / IF WEAPON (NOT) FUNCTIONAL never
+# branch (their label bytes run as code), BEYOND WEAPON RANGE is true
+# with nothing sighted, LAUNCH follows launscn.c's lagged choice, the
+# CommLink statements cost no wait and CLEAR DATA clears 10 registers.
+# OGRE/EIDOLON#1 no longer ends with EIDOLON firing at a wall until it
+# runs dry: it is destroyed after 2,726 ticks.
 GOLDEN_BATTLES = {
     # ---- 1v1 campaign matchups ----
-    ('OGRE',     'EIDOLON',  42): (1, 7937, False),
-    ('OGRE',     'EIDOLON',   1): (1, 209245, False),
-    ('PANDA',    'EIDOLON',   7): (1, 1850, False),
+    ('OGRE',     'EIDOLON',  42): (1, 8020, False),
+    ('OGRE',     'EIDOLON',   1): (1, 2726, False),
+    ('PANDA',    'EIDOLON',   7): (1, 1760, False),
     ('INTREPID', 'DINKY',    42): (1, 5895, False),
     ('BUSTER',   'MIRAGE',    5): (2, 2139, False),
     ('DUCKY',    'OGRE',     42): (2, 6130, False),
@@ -83,16 +92,17 @@ GOLDEN_BATTLES = {
 # placings). ``winners`` and ``placings`` are endbatl.c's, by roster
 # slot; placings are 0-based (0 = first).
 GOLDEN_MULTI = [
-    # Three TEAM_NONE tanks: PANDA leaves the battle, then OGRE and
-    # EIDOLON sit it out until the stall rule ends it without a winner.
+    # Three TEAM_NONE tanks: PANDA, then EIDOLON leave; OGRE wins
+    # (phase 4; it was a stall with no winner before).
     (('OGRE', 'EIDOLON', 'PANDA'), (0, 0, 0), 42,
-     (), 2487, True, (0, 0, 2)),
+     (0,), 7470, False, (0, 1, 2)),
     # Three TEAM_NONE tanks: PANDA, then BUSTER; MIRAGE wins.
     (('PANDA', 'BUSTER', 'MIRAGE'), (0, 0, 0), 42,
-     (2,), 9541, False, (2, 1, 0)),
-    # Two against two: DUCKY, PANDA, BUSTER fall; team 2's MIRAGE wins.
+     (2,), 4110, False, (2, 1, 0)),
+    # Two against two: BUSTER, MIRAGE, DUCKY fall; team 1's PANDA wins
+    # (phase 4; team 2's MIRAGE won before).
     (('PANDA', 'BUSTER', 'MIRAGE', 'DUCKY'), (1, 1, 2, 2), 4,
-     (2,), 1946, False, (2, 1, 0, 3)),
+     (0,), 8289, False, (0, 3, 2, 1)),
 ]
 
 

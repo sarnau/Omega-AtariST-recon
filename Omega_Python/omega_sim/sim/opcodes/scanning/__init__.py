@@ -1,39 +1,28 @@
 """Scanner sweep, scanner rotation, lock/unlock, and obstacle detection.
 
-Mirrors SIM_tank_do_scan and the related opcodes in OMEGA.PRG.
-
-When the active SimState carries a ``scan_table`` (loaded from
-SCANTBL.DAT by GameData), ``do_scan`` walks the original game's
-precomputed line-of-sight sweeps via :mod:`._scantbl`. Otherwise it
-falls back to the simplified 5-wide cone in :mod:`._cone` — useful for
-tests that don't bring up a full GameData.
-
-This file holds the public dispatcher (``do_scan``), the opcode
-handlers, and the scanner-lock encoding constants. The two scan walk
-implementations live in their own private submodules so each can be
-read/edited in isolation.
+The sweep is doscan.c, ported in :mod:`._scantbl`; it always walks the
+SCANTBL.DAT rays (the SimState's table, or the shipped copy in
+:mod:`._scantbl_data`). The opcode handlers are scnfor.c (the three
+SCAN FORs), fireops.c (the three DETECTs), rotscn.c/rotface.c/oprot.c
+(ROTATE SCANNER), lokscan.c (LOCK) and trnface.c (UNLOCK).
 """
 
-from omega_sim.config import (
-    DIR_DY, DIR_DX,
-    OBJECT_TYPE_WATER,
-    SPECIAL_SCANNER_LOCK,
-)
+from omega_sim.config import SPECIAL_SCANNER_LOCK
 from omega_sim.sim.opcodes._helpers import (
-    CY_LOCK, FT_TANK, FT_WHO, LK_ENEMY, LK_OBJECT, SK_ENEMY, SK_HQ,
-    SK_OBJECT, SK_OBSDIR, SK_OBSSCAN, SK_OBSTANK,
-    burn_fuel, dirto, read_var_or_value,
+    CY_LOCK, FT_TANK, FT_WHO, LK_ENEMY, LK_OBJECT, R_ENEMYTYPE, R_OBJTYPE,
+    R_OBSTACLETYPE, R_RANDOMNUM, SK_ENEMY, SK_HQ, SK_OBJECT, SK_OBSDIR,
+    SK_OBSSCAN, SK_OBSTANK,
+    burn_fuel, cansee, dirto, read_var_or_value,
 )
 
-from ._cone import _do_scan_cone
-from ._scantbl import _do_scan_table
-from ._walk import _SCAN_RESULT_VARS, _commit_scan_result
+from ._scantbl import doscan, scan_table, sweep
+from ._walk import _SCAN_RESULT_VARS, line_of_sight_clear
 
 
 __all__ = [
-    # Public dispatcher and constants
-    'do_scan', 'LOCK_LOST_LOCK', 'LOCK_IS_ENEMY', 'LOCK_IS_OBJECT',
-    'LOCK_NOT_TANK',
+    # The sweep and constants
+    'doscan', 'do_scan', 'sweep', 'scan_table',
+    'LOCK_LOST_LOCK', 'LOCK_IS_ENEMY', 'LOCK_IS_OBJECT', 'LOCK_NOT_TANK',
     # Scan opcodes
     'op_scan_for_enemy_tank', 'op_scan_for_closest_object',
     'op_scan_for_enemy_hq', 'op_scan_for_enemy_hq_xy',
@@ -48,64 +37,34 @@ __all__ = [
     'op_detect_obstruction_at_dir', 'op_detect_at_tank_dir',
     'op_detect_at_scanner_dir',
     # Re-exports for tests / cross-module callers
-    '_commit_scan_result', '_SCAN_RESULT_VARS', '_detect',
+    '_SCAN_RESULT_VARS', '_detect', 'line_of_sight_clear', 'cansee',
 ]
 
 
 # ================================================================
-# CORE SCAN — top-level dispatcher
+# CORE SCAN
 # ================================================================
 
-# R_SCANMODE values per scan kind (tnkrec.h SK_OBJECT..SK_OBSSCAN).
-_SCANMODE_NUMERIC = {
-    'closest_object': SK_OBJECT,
-    'enemy_tank': SK_ENEMY,
-    'enemy_hq': SK_HQ,
-    'obstacle_at_xy': SK_OBSDIR,
-    'obstacle_at_tank_dir': SK_OBSTANK,
-    'obstacle_at_scanner_dir': SK_OBSSCAN,
+# scan_mode name -> (what, lastreg), as scnfor.c and fireops.c call
+# doscan().
+_DOSCAN_ARGS = {
+    'closest_object': (SK_OBJECT, R_OBJTYPE),
+    'enemy_tank': (SK_ENEMY, R_ENEMYTYPE),
+    'enemy_hq': (SK_HQ, R_RANDOMNUM),
+    'obstacle_at_xy': (SK_OBSDIR, R_OBSTACLETYPE),
+    'obstacle_at_tank_dir': (SK_OBSTANK, R_OBSTACLETYPE),
+    'obstacle_at_scanner_dir': (SK_OBSSCAN, R_OBSTACLETYPE),
 }
 
+
 def do_scan(state, tank, scan_mode):
-    """Perform a scanner sweep.
+    """doscan() for a scan named the old way ('enemy_tank', ...).
 
-    scan_mode: 'enemy_tank', 'closest_object', 'enemy_hq', or one of
-    the obstacle-detect variants.
-
-    Dispatches to the SCANTBL.DAT-driven sweep when the SimState was
-    constructed with a scan_table; otherwise walks a simplified cone.
+    'obstacle_at_xy' reads its heading operand from the program, as
+    DETECT OBSTRUCTION AT <dir> does.
     """
-    tank.needed_cycles = 8
-    burn_fuel(tank, state)
-
-    # doscan.c:67-72: R_SCANMODE = what (tnkrec.h SK_* numbering);
-    # a real scan (what < SK_OBSDIR) also drops the scanner lock.
-    mode_num = _SCANMODE_NUMERIC.get(scan_mode, 0)
-    tank.set_var('SCANMODE', mode_num)
-    if mode_num < SK_OBSDIR:
-        tank.set_var('LOCKEDSTATE', 0)
-
-    # Zero result vars at scan start so a no-find leaves them at 0.
-    # ENEMY_HQ does NOT zero its TYPE slot — it has none — but does
-    # zero DIST/Y/X. Mirrors lines 13957-13961 of SIM_tank_scan.
-    result_vars = _SCAN_RESULT_VARS.get(scan_mode)
-    if result_vars:
-        type_var, dist_var, y_var, x_var = result_vars
-        if type_var is not None and scan_mode != 'enemy_hq':
-            tank.set_var(type_var, 0)
-        tank.set_var(dist_var, 0)
-        tank.set_var(y_var, 0)
-        tank.set_var(x_var, 0)
-
-    if tank.get_var('SCANDAMAGE') >= 100 or tank.scanner == 0:
-        return
-    if tank.get_var('FUELLEVEL') <= 0:
-        return
-
-    if state.scan_table is not None:
-        _do_scan_table(state, tank, scan_mode)
-    else:
-        _do_scan_cone(state, tank, scan_mode)
+    what, lastreg = _DOSCAN_ARGS[scan_mode]
+    doscan(state, tank, what, lastreg)
 
 
 # ================================================================
@@ -113,23 +72,23 @@ def do_scan(state, tank, scan_mode):
 # ================================================================
 
 def op_scan_for_enemy_tank(state, tank):
-    """0x06: Scan for enemy tank."""
-    do_scan(state, tank, 'enemy_tank')
+    """OP_SCANENEMY (58) -- scnfor.c scnenm()."""
+    doscan(state, tank, SK_ENEMY, R_ENEMYTYPE)
 
 
 def op_scan_for_closest_object(state, tank):
-    """0x07: Scan for closest object."""
-    do_scan(state, tank, 'closest_object')
+    """OP_SCANOBJ (20) -- scnfor.c scnobj()."""
+    doscan(state, tank, SK_OBJECT, R_OBJTYPE)
 
 
 def op_scan_for_enemy_hq(state, tank):
-    """0x0D: Scan for enemy headquarters."""
-    do_scan(state, tank, 'enemy_hq')
+    """OP_SCANEHQ (13) -- scnfor.c scnehq(): doscan(SK_HQ, R_RANDOMNUM)."""
+    doscan(state, tank, SK_HQ, R_RANDOMNUM)
 
 
 def op_scan_for_enemy_hq_xy(state, tank):
-    """0x6B: Scan for enemy HQ at specific coordinates."""
-    do_scan(state, tank, 'enemy_hq')
+    """Not an opcode; the same as SCAN FOR ENEMY HQ."""
+    op_scan_for_enemy_hq(state, tank)
 
 
 # ================================================================
@@ -167,25 +126,25 @@ def _turn_scanner(state, tank, new_dir):
 
 
 def op_rotate_scanner_left(state, tank):
-    """0x15: Rotate scanner left N positions."""
+    """Opcode 21: Rotate scanner left N positions."""
     n = read_var_or_value(tank)
     _turn_scanner(state, tank, tank.get_var('SCANDIR') - n)
 
 
 def op_rotate_scanner_right(state, tank):
-    """0x16: Rotate scanner right N positions."""
+    """Opcode 22: Rotate scanner right N positions."""
     n = read_var_or_value(tank)
     _turn_scanner(state, tank, tank.get_var('SCANDIR') + n)
 
 
 def op_rotate_scanner_to(state, tank):
-    """0x17: Rotate scanner to specific direction."""
+    """Opcode 23: Rotate scanner to specific direction."""
     direction = read_var_or_value(tank)
     _turn_scanner(state, tank, direction)
 
 
 def op_rotate_scanner_to_xy(state, tank):
-    """0x38: Rotate scanner to face X,Y coordinates."""
+    """Opcode 56: Rotate scanner to face X,Y coordinates."""
     x = read_var_or_value(tank)
     y = read_var_or_value(tank)
     d = dirto(tank.get_var('TANKY'), tank.get_var('TANKX'), y, x)
@@ -193,7 +152,7 @@ def op_rotate_scanner_to_xy(state, tank):
 
 
 def op_rotate_scanner_to_face_enemy(state, tank):
-    """0x39: Rotate scanner to face last scanned enemy."""
+    """Opcode 57: Rotate scanner to face last scanned enemy."""
     d = dirto(tank.get_var('TANKY'), tank.get_var('TANKX'),
                           tank.get_var('ENEMYY'), tank.get_var('ENEMYX'))
     _turn_scanner(state, tank, d)
@@ -209,7 +168,7 @@ def op_rotate_scanner_to_face_enemy_hq(state, tank):
 
 
 def op_align_scanner_with_tank(state, tank):
-    """0x50: Align scanner direction with tank direction."""
+    """Opcode 80: Align scanner direction with tank direction."""
     _turn_scanner(state, tank, tank.get_var('TANKDIR'))
 
 
@@ -231,7 +190,7 @@ LOCK_LOST_LOCK = FT_TANK      # old name
 
 
 def op_lock_scanner(state, tank):
-    """0x18: LOCK SCANNER -- lokscan.c.
+    """Opcode 24: LOCK SCANNER -- lokscan.c.
 
         usefuel();
         if (tr_spcl[SI_LOCK] && SCANDAMAGE != DMG_MAX
@@ -270,7 +229,7 @@ def op_lock_scanner(state, tank):
 
 
 def op_unlock_scanner(state, tank):
-    """0x19: Unlock scanner.
+    """Opcode 25: Unlock scanner.
 
     Mirrors SIM_OPCODE_19_UNLOCK from OMEGA.PRG (decomp ~line 15400):
 
@@ -295,48 +254,23 @@ def op_unlock_scanner(state, tank):
 # ================================================================
 
 def _detect(state, tank, direction):
-    """Probe up to 3 hectometers in ``direction`` for an obstruction.
+    """DETECT OBSTRUCTION AT ``direction``: doscan(SK_OBSDIR, ...).
 
-    Mirrors the obstacle-mode branch of ``SIM_TankCmd_Scan`` in
-    OMEGA.PRG: cycle cost 4, ``scanRange = 3``, one fuel cycle burned
-    unconditionally. Notably, the canonical does NOT bail on
-    ``SCANDAMAGE >= 100`` or ``FUELLEVEL == 0`` for obstacle scans —
-    those checks live only inside the ``scanningMode < AT_XY`` branch.
-    The MOS keeps working with a destroyed scanner and on an empty
-    tank, matching the manual's "MOS is operational even when the
-    Scanner is destroyed" rule.
+    The heading is given here instead of read from the program.
     """
-    tank.needed_cycles = 4
-    burn_fuel(tank, state)
-    tank_y = tank.get_var('TANKY')
-    tank_x = tank.get_var('TANKX')
-    for dist in range(1, 4):
-        cy = tank_y + DIR_DY[direction % 8] * dist
-        cx = tank_x + DIR_DX[direction % 8] * dist
-        if not (0 <= cy < 64 and 0 <= cx < 64):
-            break
-        tile_type = state.battlefield.get_type(cy, cx)
-        if tile_type >= OBJECT_TYPE_WATER or state.battlefield.is_occupied_by_tank(cy, cx):
-            tank.set_var('OBSTACLEX', cx)
-            tank.set_var('OBSTACLEY', cy)
-            tank.set_var('OBSTACLEDIST', dist)
-            tank.set_var('OBSTACLETYPE', tile_type)
-            return
-    tank.set_var('OBSTACLEDIST', 0)
-    tank.set_var('OBSTACLETYPE', 0)
+    doscan(state, tank, SK_OBSDIR, R_OBSTACLETYPE, direction=direction)
 
 
 def op_detect_obstruction_at_dir(state, tank):
-    """0x1F: Detect obstruction at a given direction."""
-    direction = read_var_or_value(tank)
-    _detect(state, tank, direction)
+    """OP_DETECTDIR (10) -- fireops.c detobs()."""
+    doscan(state, tank, SK_OBSDIR, R_OBSTACLETYPE)
 
 
 def op_detect_at_tank_dir(state, tank):
-    """0x20: Detect obstruction at tank direction."""
-    _detect(state, tank, tank.get_var('TANKDIR'))
+    """OP_DETECTTANKDIR (36) -- fireops.c dettnk()."""
+    doscan(state, tank, SK_OBSTANK, R_OBSTACLETYPE)
 
 
 def op_detect_at_scanner_dir(state, tank):
-    """0x62: Detect obstruction at scanner direction."""
-    _detect(state, tank, tank.get_var('SCANDIR'))
+    """OP_DETECTSCANDIR (37) -- fireops.c detscn()."""
+    doscan(state, tank, SK_OBSSCAN, R_OBSTACLETYPE)

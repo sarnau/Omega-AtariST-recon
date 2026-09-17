@@ -161,6 +161,8 @@ class SimState:
         self.numlive = numtank
         self.killist = []
         self.toggle_flag = False     # simstat.simflip
+        self.simkey = 0              # simstat.simkey (batlset.c:119)
+        self.errors = 0              # Error() reports this battle
         self.placings = None         # set by endbatl()
 
         if positions is None:
@@ -258,6 +260,27 @@ class SimState:
                 tank.set_var('TANKX', col)
                 self.battlefield.grid[row][col] |= OBJECT_TYPE_TANK_FLAG
         return ok
+
+    # ---------------------------------------------------------------- misc
+
+    # Error() messages printed per battle; the rest are only counted.
+    MAX_PRINTED_ERRORS = 10
+
+    def report_error(self, msg):
+        """prntat.c Error(): the game shows the message and goes on.
+
+        The battle is not stopped (the game waits for a key and
+        continues unless the player quits). Only the first few are
+        printed; ``errors`` counts them all.
+        """
+        self.errors += 1
+        if self.errors <= self.MAX_PRINTED_ERRORS:
+            print(msg)
+
+    def setkey(self, c):
+        """simctl.c setkey(): the key IF LAST KEY PRESSED tests (a BYTE)."""
+        c &= 0xFF
+        self.simkey = c - 256 if c > 127 else c
 
     # ---------------------------------------------------------------- HQs
 

@@ -523,25 +523,35 @@ class ConditionalBranchLogicTest(unittest.TestCase):
                      lambda t: t.set_var('TREADDAMAGE', 100),
                      lambda t: t.set_var('TREADDAMAGE', 50))
 
+    def _check_never_branches(self, op_fn, *setups):
+        """simthen.c hasfuel/nofuel, ifops.c wpnok, ifnot.c nwpnok never
+        call simthen(): nothing is read, so the label bytes are the next
+        code the tank runs."""
+        for setup in setups:
+            setup(self.tank)
+            set_pcode(self.tank, _label())
+            op_fn(self.state, self.tank)
+            self.assertEqual(self.tank.pc, 0, op_fn.__name__)
+
     def test_fuel_remaining(self):
-        self._check(op_if_fuel_remaining,
-                     lambda t: t.set_var('FUELLEVEL', 50),
-                     lambda t: t.set_var('FUELLEVEL', 0))
+        self._check_never_branches(op_if_fuel_remaining,
+                                   lambda t: t.set_var('FUELLEVEL', 50),
+                                   lambda t: t.set_var('FUELLEVEL', 0))
 
     def test_fuel_empty(self):
-        self._check(op_if_fuel_empty,
-                     lambda t: t.set_var('FUELLEVEL', 0),
-                     lambda t: t.set_var('FUELLEVEL', 50))
+        self._check_never_branches(op_if_fuel_empty,
+                                   lambda t: t.set_var('FUELLEVEL', 0),
+                                   lambda t: t.set_var('FUELLEVEL', 50))
 
     def test_weapon_functional(self):
-        self._check(op_if_weapon_functional,
-                     lambda t: t.set_var('WEAPDAMAGE', 50),
-                     lambda t: t.set_var('WEAPDAMAGE', 100))
+        self._check_never_branches(op_if_weapon_functional,
+                                   lambda t: t.set_var('WEAPDAMAGE', 50),
+                                   lambda t: t.set_var('WEAPDAMAGE', 100))
 
     def test_weapon_not_functional(self):
-        self._check(op_if_weapon_not_functional,
-                     lambda t: t.set_var('WEAPDAMAGE', 100),
-                     lambda t: t.set_var('WEAPDAMAGE', 50))
+        self._check_never_branches(op_if_weapon_not_functional,
+                                   lambda t: t.set_var('WEAPDAMAGE', 100),
+                                   lambda t: t.set_var('WEAPDAMAGE', 50))
 
     def test_scanner_functional(self):
         self._check(op_if_scanner_functional,
@@ -744,17 +754,24 @@ class ConditionalBranchLogicTest(unittest.TestCase):
     # ---- Ally active/inactive (needs 3-tank state) ----
 
     def test_ally_active(self):
+        # simthen.c alyact(): n is the place in the caller's team (tank
+        # 0 is place 1, tank 1 place 2); a taken branch is followed by
+        # the unconditional simpc += 2.
         random.seed(0)
         tanks = [fake_tank_data(name=n) for n in ('A', 'B', 'C')]
         st = SimState(empty_grid(), tanks, teams=[1, 1, 2])
         tank = st.tanks[0]
 
-        set_pcode(tank, [1] + _label())
+        set_pcode(tank, [2] + _label())
         op_if_ally_active(st, tank)
-        self.assertEqual(tank.pc, BRANCH_TARGET)
+        self.assertEqual(tank.pc, BRANCH_TARGET + 2)
 
         st.tanks[1].is_dead = True
-        set_pcode(tank, [1] + _label())
+        set_pcode(tank, [2] + _label())
+        op_if_ally_active(st, tank)
+        self.assertEqual(tank.pc, 3)
+
+        set_pcode(tank, [3] + _label())      # no place 3 in team 1
         op_if_ally_active(st, tank)
         self.assertEqual(tank.pc, 3)
 
@@ -764,14 +781,14 @@ class ConditionalBranchLogicTest(unittest.TestCase):
         st = SimState(empty_grid(), tanks, teams=[1, 1, 2])
         tank = st.tanks[0]
 
-        set_pcode(tank, [1] + _label())
+        set_pcode(tank, [2] + _label())
         op_if_ally_inactive(st, tank)
         self.assertEqual(tank.pc, 3)
 
         st.tanks[1].is_dead = True
-        set_pcode(tank, [1] + _label())
+        set_pcode(tank, [2] + _label())
         op_if_ally_inactive(st, tank)
-        self.assertEqual(tank.pc, BRANCH_TARGET)
+        self.assertEqual(tank.pc, BRANCH_TARGET + 2)
 
 
 class VariableComparisonTest(unittest.TestCase):
@@ -813,10 +830,16 @@ class VariableComparisonTest(unittest.TestCase):
         op_if_var_cmp_var_minus(self.state, self.tank)
         self.assertEqual(self.tank.pc, BRANCH_TARGET)
 
-    def test_var_minus_floors_at_zero(self):
+    def test_var_minus_wraps_to_a_byte(self):
+        # ifops.c ifsub(): oprel() masks w - k with & 255, so 1 - 5 is
+        # 252 and 0 = 252 is false.
         self.tank.user_vars[0] = 0
         self.tank.user_vars[1] = 1
         set_pcode(self.tank, [0x80, 0x00, 0x81, 5] + _label())
+        op_if_var_cmp_var_minus(self.state, self.tank)
+        self.assertEqual(self.tank.pc, 6)
+        self.tank.user_vars[0] = 100
+        set_pcode(self.tank, [0x80, 0x02, 0x81, 5] + _label())   # 100 < 252
         op_if_var_cmp_var_minus(self.state, self.tank)
         self.assertEqual(self.tank.pc, BRANCH_TARGET)
 
