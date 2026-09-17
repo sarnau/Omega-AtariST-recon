@@ -28,6 +28,15 @@
 #define SPL_RAINBOW	72	/* a rainbow strip, 7 */
 #define SPL_WHITEEND	79	/* the white line's long frame */
 
+/*
+ * OMEGA.TLB's tiles, which the title sequence loads as group TG_ALWAYS:
+ * a wire-frame tank seen from OM_NVIEW angles as it turns, and the logo.
+ * splchar(n) shows view n, or the logo for a negative n.
+ */
+#define OM_TANK		0	/* view 0, facing the viewer */
+#define OM_NVIEW	8
+#define OM_LOGO		8	/* the OMEGA logo */
+
 EXTERN VOID splanim();			/* 0x284a6 */
 
 #endif

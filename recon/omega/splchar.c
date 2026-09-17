@@ -22,9 +22,9 @@ BYTE anim;
 	t = timrd();
 	splanim(anim);
 	if (n < 0)
-		Tdraw(AT_MID(-3), AT_MID(0), TG_ALWAYS, 8);
+		Tdraw(AT_MID(-3), AT_MID(0), TG_ALWAYS, OM_LOGO);
 	else
-		Tdraw(AT_MID(0), AT_MID(0), TG_ALWAYS, 0 + n);
+		Tdraw(AT_MID(0), AT_MID(0), TG_ALWAYS, OM_TANK + n);
 	if (n == -2) {
 		return;
 	}

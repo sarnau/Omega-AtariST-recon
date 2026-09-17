@@ -89,7 +89,7 @@ WORD quit;
 			break;
 		}
 		splanim((BYTE) -1);
-		Tdraw(AT_MID(0), AT_MID(0), TG_ALWAYS, 0);
+		Tdraw(AT_MID(0), AT_MID(0), TG_ALWAYS, OM_TANK);
 		scrdiss();
 		for (i = 0; i < 12; i++)
 			splchar(0, (BYTE) -1);
@@ -117,7 +117,8 @@ WORD quit;
 		for (i = 0; i < 100; i++)
 			splchar(-1, (BYTE) -1);
 		splchar(-1, 0);
-		Trect(AT_MID(-3), AT_MID(0), TG_ALWAYS, 8, &y1, &x1, &y2, &x2);
+		Trect(AT_MID(-3), AT_MID(0), TG_ALWAYS, OM_LOGO,
+		    &y1, &x1, &y2, &x2);
 		fillrec(y1, x1, y2, x2, 0);
 	}
 	Tfree(TG_SCREEN);
