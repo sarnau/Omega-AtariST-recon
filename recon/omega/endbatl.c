@@ -75,7 +75,7 @@ VOID endbatl()
 	WORD	i;
 	WORD	n;
 
-	if (simstat.stalltm < 5120)
+	if (simstat.stalltm < STALL_MAX)
 		for (i = 0; i < simcpu.numtank; i++)
 			if (!INVGet(i, R_ISDEAD) && INVGet(i, R_FUELLEVEL)
 			    && simstat.tmlive[simcpu.tkteams[i] & 15])

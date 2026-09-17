@@ -73,10 +73,10 @@ BYTE	crater;
 
 	y = INVGet(tank, R_TANKY);
 	x = INVGet(tank, R_TANKX);
-	if (crater && terrtyp[fldmap[y][x] & 0x7f] != TT_WATER)
+	if (crater && terrtyp[fldmap[y][x] & FM_CODE] != TT_WATER)
 		i = TR_BLAST;
 	else
-		i = fldmap[y][x] & 0x7f;
+		i = fldmap[y][x] & FM_CODE;
 	fldset(y, x, i);
 	if (fldvis(y, x)) {
 		fldxy(y, x, &sy, &sx);
@@ -87,6 +87,6 @@ BYTE	crater;
 			delay(6L);
 		}
 		if (crater)
-			Tdraw(sy, sx, TG_TERRAIN, fldmap[y][x] & 0x7f);
+			Tdraw(sy, sx, TG_TERRAIN, fldmap[y][x] & FM_CODE);
 	}
 }

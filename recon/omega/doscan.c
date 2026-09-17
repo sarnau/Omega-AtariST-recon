@@ -88,7 +88,7 @@ WORD	lastreg;
 		range = 0;
 		n = 3;
 	} else {
-		if (curtnk->tr_reg[R_SCANDAMAGE] >= 100
+		if (curtnk->tr_reg[R_SCANDAMAGE] >= DMG_MAX
 		    || !curtnk->tr_part[PART_SCANNER]
 		    || !curtnk->tr_reg[R_FUELLEVEL]) {
 			return;
@@ -120,7 +120,7 @@ WORD	lastreg;
 		r = r1;
 		c = c1;
 		while ((BYTE) -1) {
-			if ((BYTE) (t = fldmap[r][c]) & 128) {
+			if ((BYTE) (t = fldmap[r][c]) & FM_TANK) {
 				if (what != 3) {
 					t = tnkhere(r, c);
 					if (t >= 0 && t != simcur) {
@@ -175,8 +175,9 @@ WORD	lastreg;
 			else if (c > c2)
 				c--;
 		}
-		if ((!r1 && !r2) || (!c1 && !c2) || (r1 >= 63 && r2 >= 63)
-		    || (c1 >= 63 && c2 >= 63)) {
+		if ((!r1 && !r2) || (!c1 && !c2)
+		    || (r1 >= MAPLAST && r2 >= MAPLAST)
+		    || (c1 >= MAPLAST && c2 >= MAPLAST)) {
 			break;
 		}
 	}

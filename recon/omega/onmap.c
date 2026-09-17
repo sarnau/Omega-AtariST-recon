@@ -40,11 +40,12 @@
  * Flags: the round baseline, nothing added.
  */
 #include "portab.h"
+#include "commons.h"
 #include "onmap.h"
 
 WORD onmap(row, col)
 WORD	row;			/* map row, 0..63 */
 WORD	col;			/* map column, 0..63 */
 {
-	return (row >= 0 && row < 64 && col >= 0 && col < 64);
+	return (row >= 0 && row < MAPSIZE && col >= 0 && col < MAPSIZE);
 }

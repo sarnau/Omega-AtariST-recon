@@ -150,7 +150,7 @@ VOID scanned()
  */
 VOID scnfunc()
 {
-	simthen(curtnk->tr_reg[R_SCANDAMAGE] < 100
+	simthen(curtnk->tr_reg[R_SCANDAMAGE] < DMG_MAX
 	    && curtnk->tr_part[PART_SCANNER]);
 }
 
@@ -160,7 +160,7 @@ VOID scnfunc()
  */
 VOID scnunlk()
 {
-	simthen(curtnk->tr_reg[R_SCANDAMAGE] >= 100
+	simthen(curtnk->tr_reg[R_SCANDAMAGE] >= DMG_MAX
 	    || !curtnk->tr_part[PART_SCANNER]
 		|| !curtnk->tr_reg[R_SCANLOCK]);
 }

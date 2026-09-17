@@ -70,7 +70,7 @@ WORD	t;
 	WORD	i;
 
 	ok = -1;
-	if (fldmap[y][x] & 128)
+	if (fldmap[y][x] & FM_TANK)
 		if (tnkat(y, x) - 1 != t)
 			ok = 0;
 	for (i = 0; i < 2 && ok; i++)

@@ -177,7 +177,7 @@ VOID btlmenu()
 				}
 			} else {
 				for (i = 0; i < NTANK; i++)
-					simstat.posrow[i] = 127;
+					simstat.posrow[i] = POS_NONE;
 			}
 			nxtscr = SCR_SIM;
 			break;

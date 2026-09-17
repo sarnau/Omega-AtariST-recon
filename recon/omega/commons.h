@@ -39,6 +39,25 @@ struct cybdsgn {
 #define MAPVIEW		9
 
 /*
+ * The battlefield: MAPSIZE squares each way, the outer ring (row or
+ * column 0 or MAPLAST) its wall.  A square's byte is its terrain code
+ * (FM_CODE) with FM_TANK set while a tank stands on it -- or, in the
+ * battlefield editor, while the square is marked.  A team's start row
+ * (simstat.posrow) of POS_NONE has not been chosen; anything MAPSIZE or
+ * above counts as that.
+ */
+#define MAPSIZE		64
+#define MAPLAST		(MAPSIZE - 1)
+#define FM_TANK		0x80
+#define FM_CODE		0x7f
+#define POS_NONE	127
+
+/*
+ * lastval[] holds LV_UNSET until its item has been drawn once.
+ */
+#define LV_UNSET	127
+
+/*
  * The screens main() dispatches.  Each screen function takes the number of
  * the screen before it and returns the next; SCR_QUIT ends the game.  While
  * a screen runs, nxtscr is NX_STAY; a menu or button sets it to the next
@@ -165,7 +184,7 @@ EXTERN LONG toffset[][97];		/* 0x392dc -- tlib.c's */
 EXTERN WORD omapy;			/* 0x39efc -- write-only shadow of mapy */
 EXTERN BYTE gCurLbl[];			/* 0x39efe -- ptokinp.c's */
 EXTERN WORD varpage;			/* 0x39f0c */
-EXTERN BYTE fldmap[64][64];		/* 0x39f0e -- bit 7 tank (here: marked), bits 0..6 terrain */
+EXTERN BYTE fldmap[MAPSIZE][MAPSIZE];	/* 0x39f0e -- the battlefield */
 EXTERN BYTE varmap[];			/* 0x3af0e -- label -> user variable, < 0 unused */
 EXTERN LONG drawadr;			/* 0x3af80 -- where drwmove() left the draw address */
 EXTERN BYTE uidfile[];			/* 0x3af84 -- the .UID path */

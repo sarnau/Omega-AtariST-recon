@@ -106,10 +106,10 @@ WORD scr, mode;
 		simrun = (BYTE) -1;
 		simstep = 0;
 		varpage = 1;
-	} else if (scr == SCR_BATTLE && simstat.posrow[0] < 64)
+	} else if (scr == SCR_BATTLE && simstat.posrow[0] < MAPSIZE)
 		rstbatl();
 	do {
-		memset(lastval, 18, 127);
+		memset(lastval, 18, LV_UNSET);
 		setshow(0);
 		Tdraw(AT(0), AT(0), TG_ALWAYS, AL_BACKDROP);
 		if (mode == SM_TEST)

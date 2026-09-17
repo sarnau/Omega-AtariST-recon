@@ -92,9 +92,10 @@ WORD	amt;
 {
 	amt >>= clsred[tnkptr[tank]->tr_part[PART_CLASS] - 1];
 	amt = rand(amt) + 1;
-	amt = min(100, amt + INVGet(tank, reg));
+	amt = min(DMG_MAX, amt + INVGet(tank, reg));
 	INVSet(tank, reg, amt);
-	if (amt >= 100 && (reg == R_INTDAMAGE || reg == R_ARMORDAMAGE) && !INVGet(tank, R_ISDEAD))
+	if (amt >= DMG_MAX && (reg == R_INTDAMAGE || reg == R_ARMORDAMAGE)
+	    && !INVGet(tank, R_ISDEAD))
 		INVSet(tank, R_ISDEAD, 1);
 }
 

@@ -233,7 +233,8 @@ VOID scrinit()
 	linea[3] = 0x4e75;
 	lainit = linea;
 	lafonts = (*lainit)();
-	xbios(21, 0);		/* Cursconf(0): the cursor off; the kit's macro wants two arguments */
+	/* Cursconf(0): the cursor off; the kit's macro wants two arguments */
+	xbios(X_CURSCONF, 0);
 	scrrez = Getrez();
 	ismono = (scrrez == 2);
 	scrdraw = Logbase();

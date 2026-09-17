@@ -143,7 +143,7 @@ BYTE noenter[20] = {			/* 0x3388c -- fldok.c */
 };
 
 WORD stplo[3] = { -127, 0, 1 };		/* 0x338a0 -- fldstep.c */
-WORD stphi[3] = { 128, 63, 63 };	/* 0x338a6 -- fldstep.c */
+WORD stphi[3] = { 128, MAPLAST, MAPLAST };	/* 0x338a6 -- fldstep.c */
 WORD stpdcol[8] = { 0, 1, 1, 1, 0, -1, -1, -1 };	/* 0x338ac -- fldstep.c */
 WORD stpdrow[8] = { -1, -1, 0, 1, 1, 1, 0, -1 };	/* 0x338bc -- fldstep.c */
 

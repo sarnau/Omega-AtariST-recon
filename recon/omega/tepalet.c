@@ -167,9 +167,9 @@ struct tmark *e;
 	BYTE	maxc;
 
 	memset(e, 6, 0);
-	for (r = 1, minr = minc = 63, maxr = maxc = 0; r < 63; r++)
-		for (c = 1; c < 63; c++)
-			if (fldmap[r][c] & 0x80) {
+	for (r = 1, minr = minc = MAPLAST, maxr = maxc = 0; r < MAPLAST; r++)
+		for (c = 1; c < MAPLAST; c++)
+			if (fldmap[r][c] & FM_TANK) {
 				e->tm_n++;
 				if (r < minr)
 					minr = r;
@@ -204,9 +204,9 @@ VOID tecpblk()
 	memset(&BLKCELL(BLOCK(teblkno), 0, 0), 25, -1);
 	for (i = e.tm_row; i < e.tm_row + e.tm_rows; i++)
 		for (j = e.tm_col; j < e.tm_col + e.tm_cols; j++)
-			if (fldmap[i][j] & 0x80)
+			if (fldmap[i][j] & FM_TANK)
 				BLKCELL(BLOCK(teblkno), i - e.tm_row, j - e.tm_col) =
-				    fldmap[i][j] & 0x7f;
+				    fldmap[i][j] & FM_CODE;
 	fldclr();
 	drwfld(teshblk, 0);
 	tepalet((BYTE) -1);
@@ -228,7 +228,7 @@ WORD	x;
 		beep();
 		return;
 	}
-	if (fldmap[row][col] & 0x80)
+	if (fldmap[row][col] & FM_TANK)
 		fldmap[row][col] &= 0x7f;
 	else {
 		temkext(&e);

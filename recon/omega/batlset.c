@@ -84,7 +84,7 @@ BYTE batlset()
 		n = curtnk->tr_reg[R_WINS];
 		memset(curtnk->tr_reg, NREG, 0);
 		curtnk->tr_reg[R_WINS] = n;
-		if (simstat.posrow[i] < 64) {
+		if (simstat.posrow[i] < MAPSIZE) {
 			INVSet(i, R_TANKY, simstat.posrow[i]);
 			INVSet(i, R_TANKX, simstat.poscol[i]);
 			fldocc(simstat.posrow[i], simstat.poscol[i]);

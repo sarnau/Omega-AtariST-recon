@@ -10,6 +10,8 @@
 #ifndef STATUS_H
 #define STATUS_H
 
+#define STALL_MAX	5120	/* passes without action that end a battle */
+
 struct sstat {
 	WORD	stalltm;		/* +0  passes since anything happened;
 					   bumped once a pass at 0x1c4a2 */

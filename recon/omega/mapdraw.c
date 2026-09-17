@@ -77,9 +77,9 @@ VOID mapdraw()
 	prntat(AT(13), AT(12), TX_NORMAL, "OSICOM I Orbital");
 	prntat(AT(17), AT(12), TX_NORMAL, "Satellite  Relay");
 	t = timrd() + 1;
-	for (y = 0; y < 64; y++) {
-		for (x = 0; x < 64; x++) {
-			c = fldmap[y][x] & 0x7f;
+	for (y = 0; y < MAPSIZE; y++) {
+		for (x = 0; x < MAPSIZE; x++) {
+			c = fldmap[y][x] & FM_CODE;
 			col = terrcol[c];
 			fillrec(AT(21) + y, AT(12) + x, AT(21) + y + 1, AT(12) + x + 1, col);
 		}

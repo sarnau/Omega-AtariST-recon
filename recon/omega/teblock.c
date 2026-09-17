@@ -92,9 +92,9 @@ BYTE	panel;
 		x = AT(104);
 	} else {
 		c0 = max(3 - curcol, 0);
-		c1 = min(64 - curcol, 4);
+		c1 = min(MAPSIZE - curcol, 4);
 		r0 = max(3 - currow, 0);
-		r1 = min(64 - currow, 4);
+		r1 = min(MAPSIZE - currow, 4);
 	}
 	for (row = r0; row <= r1; row++)
 		for (col = c0; col <= c1; col++)
@@ -164,7 +164,7 @@ VOID tecell()
 	WORD	y;
 	WORD	i;
 
-	temapch = fldmap[currow][curcol] & 0x7f;
+	temapch = fldmap[currow][curcol] & FM_CODE;
 	teblk1 = teblkno + 1;
 	for (i = 0, y = AT(12); i < 5; i++, y += 7)
 		prntat(y, AT(136), INK_TEXT, "%03d", *teinfvl[i]);
@@ -189,7 +189,7 @@ BYTE	show;
 		pos = curcol;
 	step = (dir == 8 || dir == 2) ? -1 : 1;
 	for (i = 0; i < (count & 0xff); i++) {
-		if ((pos = pos + step) > 0 && pos < 63) {
+		if ((pos = pos + step) > 0 && pos < MAPLAST) {
 			if (vert)
 				currow += step;
 			else

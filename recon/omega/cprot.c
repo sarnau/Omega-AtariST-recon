@@ -8,7 +8,7 @@
 
 LONG Random()
 {
-	return (xbios(17));
+	return (xbios(X_RANDOM));
 }
 
 VOID Bell()
@@ -19,7 +19,8 @@ VOID Bell()
 VOID chkorig()
 {
 	if (gCopyProtCheckDone) {
-		if ((gemdos(0x19) & 0xf) > 1)	/* Dgetdrv(), without the kit macro's (int) cast */
+		/* Dgetdrv(), without the kit macro's (int) cast */
+		if ((gemdos(G_DGETDRV) & 0xf) > 1)
 			Dsetdrv(1);
 		if (COPYPROT_ENTRY() != 0x3757fe4fL) {
 			printf("This is not a valid original disk!\n");

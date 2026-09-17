@@ -111,7 +111,7 @@ LONG toffset[8][97];			/* 0x392dc */
 WORD omapy;				/* 0x39efc */
 BYTE gCurLbl[14];			/* 0x39efe */
 WORD varpage;				/* 0x39f0c */
-BYTE fldmap[64][64];			/* 0x39f0e */
+BYTE fldmap[MAPSIZE][MAPSIZE];			/* 0x39f0e */
 BYTE varmap[114];			/* 0x3af0e */
 LONG drawadr;				/* 0x3af80 */
 BYTE uidfile[80];			/* 0x3af84 */

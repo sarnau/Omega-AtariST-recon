@@ -140,7 +140,7 @@
  */
 VOID nscnfnc()
 {
-	simthen(curtnk->tr_reg[R_SCANDAMAGE] >= 100
+	simthen(curtnk->tr_reg[R_SCANDAMAGE] >= DMG_MAX
 	    || !curtnk->tr_part[PART_SCANNER]);
 }
 
@@ -157,7 +157,7 @@ VOID nenmfnd()
  */
 VOID ntrdfnc()
 {
-	simthen(curtnk->tr_reg[R_TREADDAMAGE] >= 100);
+	simthen(curtnk->tr_reg[R_TREADDAMAGE] >= DMG_MAX);
 }
 
 /*
@@ -166,6 +166,6 @@ VOID ntrdfnc()
  */
 BYTE nwpnok()
 {
-	if (curtnk->tr_reg[R_WEAPDAMAGE] < 100)
+	if (curtnk->tr_reg[R_WEAPDAMAGE] < DMG_MAX)
 		return (curtnk->tr_part[PART_WEAPON]);
 }

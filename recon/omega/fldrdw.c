@@ -91,6 +91,6 @@ WORD	mode;
 		if (t)
 			shwtank(--t, (BYTE) -1);
 		else
-			Tdraw(y, x, TG_TERRAIN, fldmap[row][col] & 0x7f);
+			Tdraw(y, x, TG_TERRAIN, fldmap[row][col] & FM_CODE);
 	}
 }

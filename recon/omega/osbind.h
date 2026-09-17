@@ -117,6 +117,31 @@ EXTERN LONG gemdos();			/* 0x00044 -- crunts1.s: trap #1 */
 #define	Fsnext()	(int)gemdos(0x4f)
 #define	Fdatime(a,b,c)	gemdos(0x57,a,b,c)
 
+/*
+ * The trap numbers the code passes to gemdos() and xbios() by hand:
+ * gemdos.c implements the file calls below as functions, and a few other
+ * modules skip the kit's macros (see their comments).
+ */
+#define G_DGETDRV	0x19
+#define G_FCREATE	0x3c
+#define G_FOPEN		0x3d
+#define G_FCLOSE	0x3e
+#define G_FREAD		0x3f
+#define G_FWRITE	0x40
+#define G_FDELETE	0x41
+#define G_FSEEK		0x42
+#define G_PTERM		0x4c
+#define G_FRENAME	0x56
+#define X_RANDOM	17
+#define X_CURSCONF	21
+
+/*
+ * Fseek()'s modes.
+ */
+#define SEEK_SET	0
+#define SEEK_CUR	1
+#define SEEK_END	2
+
 /*	Origin's GEMDOS file calls, real functions	*/
 EXTERN VOID Pterm();			/* 0x2f72c -- gemdos.c */
 EXTERN WORD Fopen();			/* 0x2f744 -- gemdos.c */

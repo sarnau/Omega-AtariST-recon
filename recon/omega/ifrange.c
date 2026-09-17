@@ -173,7 +173,7 @@ VOID enmbeyd()
  */
 VOID trdfunc()
 {
-	simthen(curtnk->tr_reg[R_TREADDAMAGE] < 100);
+	simthen(curtnk->tr_reg[R_TREADDAMAGE] < DMG_MAX);
 }
 
 /*

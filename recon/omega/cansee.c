@@ -81,13 +81,13 @@ WORD *col;
 	t = *row;
 	if (t < 0)
 		*row = 0;
-	else if (t > 63)
-		*row = 63;
+	else if (t > MAPLAST)
+		*row = MAPLAST;
 	t = *col;
 	if (t < 0)
 		*col = 0;
-	else if (t > 63)
-		*col = 63;
+	else if (t > MAPLAST)
+		*col = MAPLAST;
 }
 
 VOID stepto(row, col, drow, dcol)
@@ -174,7 +174,7 @@ WORD	c2;
 		if (r == r2 && c == c2)
 			return ((BYTE) -1);
 		t = fldmap[r][c];
-		if (t & 128)
+		if (t & FM_TANK)
 			return (0);
 		if (terrtyp[t] >= TT_TREES)
 			return (0);

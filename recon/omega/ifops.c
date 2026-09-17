@@ -153,7 +153,7 @@ VOID ifsub()
  */
 BYTE wpnok()
 {
-	if (curtnk->tr_reg[R_WEAPDAMAGE] >= 100)
+	if (curtnk->tr_reg[R_WEAPDAMAGE] >= DMG_MAX)
 		return;
 	return (curtnk->tr_part[PART_WEAPON]);
 }
