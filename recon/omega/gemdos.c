@@ -20,7 +20,7 @@ EXTERN LONG _endgbl;			/* 0x30b98 -- end of BSS, set by crunts1.s */
 VOID Pterm(retcode)
 UWORD retcode;
 {
-	gemdos(0x4c, retcode);
+	gemdos(G_PTERM, retcode);
 }
 
 WORD Fopen(fname, mode)
@@ -31,7 +31,7 @@ WORD mode;
 
 	strcpy(name, fname);
 	strupper(name);
-	return ((WORD) gemdos(0x3d, name, mode));
+	return ((WORD) gemdos(G_FOPEN, name, mode));
 }
 
 WORD Fcreate(fname)
@@ -41,7 +41,7 @@ BYTE *fname;
 
 	strcpy(name, fname);
 	strupper(name);
-	return ((WORD) gemdos(0x3c, name, 0));
+	return ((WORD) gemdos(G_FCREATE, name, 0));
 }
 
 WORD Fread(handle, buf, count)
@@ -49,7 +49,7 @@ WORD handle;
 BYTE *buf;
 WORD count;
 {
-	return ((WORD) gemdos(0x3f, handle, (LONG) count, buf));
+	return ((WORD) gemdos(G_FREAD, handle, (LONG) count, buf));
 }
 
 WORD Fwrite(handle, buf, count)
@@ -57,13 +57,13 @@ WORD handle;
 BYTE *buf;
 WORD count;
 {
-	return ((WORD) gemdos(0x40, handle, (LONG) count, buf));
+	return ((WORD) gemdos(G_FWRITE, handle, (LONG) count, buf));
 }
 
 WORD Fclose(handle)
 WORD handle;
 {
-	return ((WORD) gemdos(0x3e, handle));
+	return ((WORD) gemdos(G_FCLOSE, handle));
 }
 
 WORD Fdelete(fname)
@@ -73,7 +73,7 @@ BYTE *fname;
 
 	strcpy(name, fname);
 	strupper(name);
-	return ((WORD) gemdos(0x41, name));
+	return ((WORD) gemdos(G_FDELETE, name));
 }
 
 WORD Frename(oldname, newname)
@@ -87,7 +87,7 @@ BYTE *newname;
 	strupper(name1);
 	strcpy(name2, newname);
 	strupper(name2);
-	return ((WORD) gemdos(0x56, 0, name1, name2));
+	return ((WORD) gemdos(G_FRENAME, 0, name1, name2));
 }
 
 LONG Fseek(handle, offset, mode)
@@ -95,7 +95,7 @@ WORD handle;
 LONG offset;
 WORD mode;
 {
-	return (gemdos(0x42, offset, handle, mode));
+	return (gemdos(G_FSEEK, offset, handle, mode));
 }
 
 /*
@@ -109,7 +109,7 @@ UWORD position;
 
 	l = position;
 	l = l << 7;
-	if (gemdos(0x42, l, handle, 0) < 0L)
+	if (gemdos(G_FSEEK, l, handle, SEEK_SET) < 0L)
 		return (-1);
 	return (0);
 }

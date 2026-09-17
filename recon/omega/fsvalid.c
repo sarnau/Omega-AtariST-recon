@@ -238,7 +238,8 @@ BYTE *s;
 VOID fs_current_path(buf)
 BYTE *buf;
 {
-	buf[0] = (gemdos(0x19) & 0xFF) + 'A';	/* Dgetdrv(), without the kit macro's (int) cast */
+	/* Dgetdrv(), without the kit macro's (int) cast */
+	buf[0] = (gemdos(G_DGETDRV) & 0xFF) + 'A';
 	buf[1] = ':';
 	buf[2] = fs_sep;
 	Dgetpath(buf + 3, buf[0] - 'A' + 1);
