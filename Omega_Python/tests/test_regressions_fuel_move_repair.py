@@ -1,23 +1,17 @@
-"""Pin the fixes from OPCODE_VERIFICATION.md.
+"""Regressions for fuel, collisions, turning, repair and the shield.
 
-Each test here anchors a specific Ghidra-vs-Python discrepancy that
-was identified in OPCODE_VERIFICATION.md and subsequently fixed in
-the simulator. If the Python implementation drifts back to its old
-(incorrect) behavior, one of these tests will fail.
+Each test pins a rule of recon/omega/ (the byte-identical C
+reconstruction, the only reference):
 
-The five issues addressed:
-
-1. ``burn_fuel`` running dry drops the shield and books the tank out
-   of the live counts but does NOT set ``ISDEAD`` (usefuel.c:79-84).
-2. Water collision applies ARMORDAMAGE 2 ONCE (not twice).
-3. Tree/HQ bounce-off probability is 3/4: the tank crushes through
-   only when ``rand_value(4) == 0`` (raw asm 0x2bdfe `beq crush`) and
-   bounces on 1..3. The Ghidra decompiler inverts this branch.
-4. Turn opcodes burn 1 fuel cycle and skip the turn when treads,
-   drive, or fuel are unavailable.
-5. Repair opcodes use the binary's ``rand(0,15) + rand(0,15) + 5``
-   distribution, burn 2 fuel cycles, and only set ``needed_cycles =
-   60`` when an actual repair occurred.
+1. Running dry drops the shield and books the tank out of the live
+   counts, but does not set ISDEAD (usefuel.c:79-84).
+2. Driving into water costs ARMORDAMAGE once (tnkmove.c).
+3. A tree or a house is crushed only when rand(4) == 0, so a tank
+   bounces three times out of four (tnkmove.c:164,175).
+4. Turning and rotating cost one usefuel() call and are refused when
+   the treads or the part are gone or the fuel is out (oprot.c).
+5. Repair costs two usefuel() calls and a kit (repair.c).
+6. Raising and lowering the shield (movshld.c).
 """
 
 import os
