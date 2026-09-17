@@ -108,6 +108,6 @@ BYTE idinfo()
 	edmark(MK_START);
 	edcopy(usrrec.ur_pass, 8);
 	usrrec.ur_clr = 1;
-	ok = retscan(2);
+	ok = retscan(RET_RECORD);
 	return (ok);
 }
