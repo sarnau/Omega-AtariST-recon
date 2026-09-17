@@ -95,3 +95,44 @@ class GoldenDisassemblyTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class GameListingRulesTest(unittest.TestCase):
+    """shwcode.c details: the THEN flag, keys, registers, optional words."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.disasm = PcodeDisassembler(load_newsyn(os.path.join(DISK, 'NEW_SYN.DAT')))
+
+    def _text(self, code, **kw):
+        end, text = self.disasm.disassemble(code, 0, **kw)
+        self.assertEqual(end, len(code))
+        return text.lstrip('\t')
+
+    def test_then_flag(self):
+        # shwcode.c:164: bit 7 set is THEN DO, clear is THEN BRANCH TO
+        self.assertEqual(self._text(bytes.fromhex('408000818006')),
+                         'IF UserVar0 = UserVar1 THEN DO L0006')
+        self.assertEqual(self._text(bytes.fromhex('408000810006')),
+                         'IF UserVar0 = UserVar1 THEN BRANCH TO L0006')
+
+    def test_key_is_masked(self):
+        # shwcode.c:161: *pc & 127
+        self.assertEqual(self._text(bytes.fromhex('5ec60004')),
+                         'IF KEY = F THEN BRANCH TO L0004')   # LAST, PRESSED optional
+
+    def test_game_label_style(self):
+        d = PcodeDisassembler(self.disasm.opcode_description, label_style='game')
+        self.assertEqual(d.disassemble(bytes.fromhex('310012'), 0)[1],
+                         '\tBRANCH TO LABL-18')
+
+    def test_registers(self):
+        # an unnamed register prints cmdtab[0], a tab
+        self.assertEqual(self._text(bytes.fromhex('3480b0')), 'UserVar0 = \t')
+        self.assertEqual(self._text(bytes.fromhex('3480c6')), 'UserVar0 = TANKX')
+
+    def test_optional_words_hidden_by_default(self):
+        plain = self._text(bytes.fromhex('0101'))
+        full = self._text(bytes.fromhex('0101'), show_optional=True)
+        self.assertEqual(plain, 'MOVE FORWARD 1')
+        self.assertIn('TANK', full)

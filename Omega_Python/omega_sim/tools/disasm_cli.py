@@ -5,7 +5,8 @@ Usage::
     python -m omega_sim.tools.disasm_cli [--disk-path DIR] TANK_NAME
 
 Loads ``TANK_NAME.TN`` (or ``.TNK``) from the disk directory, then prints
-its full disassembly to stdout.
+its program as the game lists it (``shwcode.c``). The 4 zero bytes the
+game appends to every program are not listed unless ``--with-pad``.
 """
 
 import argparse
@@ -29,6 +30,14 @@ def main(argv=None):
                         help='Path to the OMEGA game disk directory (default: %(default)s)')
     parser.add_argument('--no-labels', action='store_true',
                         help='Hide L#### labels in front of each line')
+    parser.add_argument('--game-labels', action='store_true',
+                        help='Print branch targets as LABL-<n>, as the game does')
+    parser.add_argument('--optional', action='store_true',
+                        help='Also show optional words (the game never does)')
+    parser.add_argument('--sym',
+                        help='A .SYM file for variable and label names')
+    parser.add_argument('--with-pad', action='store_true',
+                        help="Also list the game's 4 trailing zero bytes")
     args = parser.parse_args(argv)
 
     disk_path = os.path.abspath(args.disk_path)
@@ -42,15 +51,25 @@ def main(argv=None):
         return 2
 
     try:
-        tank = game.load_tank(args.tank)
-    except FileNotFoundError as e:
+        tank = game.load_tank(args.tank, strict=False)
+    except (FileNotFoundError, ValueError) as e:
         print(f'error: {e}', file=sys.stderr)
         return 2
+    for problem in tank.problems:
+        print(f'; warning: {problem} (the game refuses this tank)')
 
-    print(f'; {tank.name} ({len(tank.pcode)} bytes of p-code)')
-    disasm = PcodeDisassembler(game.newsyn)
+    symbols = None
+    if args.sym:
+        with open(args.sym, 'rb') as fh:
+            symbols = fh.read()
+    pcode = tank.pcode if args.with_pad else tank.code
+    print(f'; {tank.name} ({len(pcode)} bytes of p-code)')
+    disasm = PcodeDisassembler(game.newsyn, symbols,
+                               label_style='game' if args.game_labels else 'hex')
     try:
-        for _offset, line in disasm.disassemble_all(tank.pcode, show_label=not args.no_labels):
+        for _offset, line in disasm.disassemble_all(
+                pcode, show_label=not args.no_labels,
+                show_optional=args.optional):
             print(line)
     except IllegalOpcodeError as e:
         print(f'; disassembly stopped: {e}', file=sys.stderr)

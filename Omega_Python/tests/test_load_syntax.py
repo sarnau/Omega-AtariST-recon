@@ -39,14 +39,19 @@ class LoadSyntaxTest(unittest.TestCase):
         self.assertEqual(SyntaxTable.SIZE, 0x554)  # 1364
 
     def test_state_count(self):
-        """The offset table is 0x19C bytes of big-endian shorts."""
-        self.assertEqual(len(self.table), 206)
+        """The offset table is 0x19C bytes of big-endian shorts: 205
+        states and the end of the last one (pstep.c psynfnd reads
+        ``ofs[idx + 1]``)."""
+        self.assertEqual(len(self.table.offsets), 206)
+        self.assertEqual(len(self.table), 205)
         self.assertEqual(len(self.table.states), SyntaxTable.STATE_COUNT)
 
     def test_slices_cover_data_table_exactly(self):
-        """No byte of the 952-byte data table is dropped or double-counted."""
+        """The states are contiguous from 0 to the final offset."""
         total = sum(len(s) for s in self.table.states)
-        self.assertEqual(total, SyntaxTable.DATA_TABLE_SIZE)
+        self.assertEqual(total, self.table.offsets[205])
+        self.assertEqual(b''.join(self.table.states),
+                         self.table.data[:self.table.offsets[205]])
 
     def test_state_0_starts_at_offset_0(self):
         """State 0 is the parser entry point; it must begin at byte 0."""
@@ -59,22 +64,16 @@ class LoadSyntaxTest(unittest.TestCase):
             f'state 0 prefix mismatch: {self.table[0][:8].hex()}'
         )
 
-    def test_last_state_is_single_byte_terminator(self):
-        """State 205 is a single 0x00 byte in the real file.
-
-        The reference parser (``Scripts/SYNTAX_DAT_reader.py``) has a
-        special branch for "offset + 1 == len(entry)" which fires on
-        this last state — meaning the original game's parser treats a
-        lone byte as an accept/terminator marker rather than a
-        (token, arg) pair. Pinning the length here makes sure we keep
-        that edge case visible to the compiler.
-        """
-        self.assertEqual(len(self.table[205]), 1)
-        self.assertEqual(self.table[205], b'\x00')
+    def test_no_phantom_state_205(self):
+        """The 206th offset is the end of state 204, not a state: the
+        byte after it is file padding."""
+        with self.assertRaises(IndexError):
+            self.table[205]
+        self.assertEqual(self.table.data[self.table.offsets[205]:], b'\x00')
 
     def test_state_indexing_via_subscript(self):
         """``table[i]`` is a convenience wrapper for ``table.states[i]``."""
-        for i in (0, 1, 100, 205):
+        for i in (0, 1, 100, 204):
             self.assertIs(self.table[i], self.table.states[i])
 
     def test_known_emit_states(self):

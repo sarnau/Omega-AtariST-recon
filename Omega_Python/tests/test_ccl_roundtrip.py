@@ -83,9 +83,8 @@ class AssignmentEncodingTest(unittest.TestCase):
         self.assertEqual(pc.hex(), '34808133')
 
     def test_add_assign(self):
-        # Needs the state-200 backtracking: B0 alone would consume
-        # ``L.Y`` and leave the ``+ 1``, so the walker has to roll
-        # back and take the B2 alternative that leads to state 201.
+        # ptokstr.c pvarnum refuses ``L.Y`` because ``+`` follows, so
+        # psynfnd takes the VAR alternative that leads to the + state.
         pc = _compile('ENTRY\n\tL.X = L.Y + 1\n\tRESUME\n')
         self.assertEqual(pc.hex(), '3680810133')
 
@@ -242,7 +241,9 @@ class TankFileRoundTripTest(unittest.TestCase):
             '',
             f'load_tank complained: {captured.getvalue()!r}',
         )
-        self.assertEqual(loaded.pcode, pcode)
+        # authscr.c appends 4 zero bytes; ldtnk.c loads them.
+        self.assertEqual(loaded.pcode, pcode + b'\0\0\0\0')
+        self.assertEqual(loaded.code, pcode)
         self.assertEqual(loaded.tank_class, 0x0A)
         self.assertEqual(loaded.weapon, 6)
 

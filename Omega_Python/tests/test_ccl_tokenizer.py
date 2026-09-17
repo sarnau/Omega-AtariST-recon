@@ -12,6 +12,9 @@ most important invariants here are:
   ``BL.SCAN``) must survive as a single token. If the tokenizer ever
   splits them at ``.`` or ``?`` the pass-1 symbol collector will
   conjure ghost symbols for the fragments.
+* The token rules are the game's (``pfindtok.c``, ``ptokniz.c``,
+  ``parsinit.c``): only ``gcmdlst`` words are keywords, every printable
+  punctuation character belongs to a name, tabs expand to 4-column stops.
 
 We also smoke-test the tokenizer against ``BEELINEH.CAP`` — the
 richest shipped sample — so that any silent lexical regression
@@ -110,10 +113,11 @@ class TokenizeBasicsTest(unittest.TestCase):
     def test_column_and_line_tracking(self):
         lines = tokenize('\tMOVE TANK\n')
         toks = lines[0].tokens
-        # Tab consumes col 1, MOVE starts at col 2, TANK at col 7.
+        # edsel.c edcopy expands the tab to the 4-column stop: MOVE
+        # starts at col 5, TANK at col 10.
         self.assertEqual(toks[0].line, 1)
-        self.assertEqual(toks[0].col, 2)
-        self.assertEqual(toks[1].col, 7)
+        self.assertEqual(toks[0].col, 5)
+        self.assertEqual(toks[1].col, 10)
 
     def test_crlf_line_endings(self):
         src = 'FOO\r\n\tMOVE TANK\r\n'
@@ -122,12 +126,45 @@ class TokenizeBasicsTest(unittest.TestCase):
         self.assertIsInstance(lines[0], LabelLine)
         self.assertIsInstance(lines[1], StatementLine)
 
-    def test_unknown_character_raises(self):
-        with self.assertRaises(CCLSyntaxError) as cm:
-            tokenize('\tMOVE @ TANK\n')
-        self.assertEqual(cm.exception.line, 1)
-        # @ lives at column 7 (tab=1, M=2, O=3, V=4, E=5, space=6, @=7)
-        self.assertEqual(cm.exception.col, 7)
+    def test_punctuation_is_a_name(self):
+        # parsinit.c: every printable character except + - < = > is part
+        # of a name; a lone one is a one-character name (plabelb.c).
+        toks = tokenize('\tMOVE @ TANK\n')[0].tokens
+        self.assertEqual([t.kind for t in toks], ['keyword', 'char', 'keyword'])
+        self.assertEqual(toks[1].value, ord('@'))
+        toks = tokenize('\tQUACK! = X-1\n')[0].tokens
+        self.assertEqual([t.kind for t in toks], ['ident', 'keyword', 'ident'])
+        self.assertEqual(toks[2].name, 'X-1')
+
+    def test_game_name_rules(self):
+        # Words outside gcmdlst/varword are names (txtres.c); SEARCH is one.
+        toks = tokenize('\tSEARCH = TANKX\n')[0].tokens
+        self.assertEqual([t.kind for t in toks], ['ident', 'keyword', 'sysvar'])
+        # A lone letter is a one-character name, even A (cmdtab entry 9).
+        self.assertEqual(tokenize('\tA\n')[0].tokens[0].kind, 'char')
+        # pascnum.c: 1..3 digits are a number, stored & 0x7f.
+        toks = tokenize('\tX 128 0100 2ND\n')[0].tokens
+        self.assertEqual([t.kind for t in toks], ['char', 'number', 'ident', 'ident'])
+        self.assertEqual(toks[1].value, 0)
+
+    def test_long_names(self):
+        # ptokniz.c: 13 characters at most.
+        tokenize('\tABCDEFGHIJKLM = 1\n')
+        with self.assertRaises(CCLSyntaxError):
+            tokenize('\tABCDEFGHIJKLMN = 1\n')
+        with self.assertRaises(CCLSyntaxError):
+            tokenize('ABCDEFGHIJKLMN\n')
+
+    def test_label_is_any_column_zero_token(self):
+        # ptokinp.c: whatever starts in column 0 is a label definition.
+        for text in ('FIRE', '10', 'A'):
+            lines = tokenize(text + '\n')
+            self.assertIsInstance(lines[0], LabelLine)
+            self.assertEqual(lines[0].name, text)
+
+    def test_indented_star_is_not_a_comment(self):
+        lines = tokenize('\t* not a comment\n')
+        self.assertIsInstance(lines[0], StatementLine)
 
     def test_label_line_with_trailing_garbage_raises(self):
         with self.assertRaises(CCLSyntaxError):
@@ -176,16 +213,18 @@ class TokenizeBeelineCorpusTest(unittest.TestCase):
         self.assertEqual(label_names, expected)
 
     def test_no_leftover_ident_looks_like_keyword(self):
-        # Any token that was emitted as 'ident' must NOT be present in
-        # the keyword table (lowercase) — if it is, the dispatch in
-        # ``_tokenize_statement`` is broken.
+        # An 'ident' must not be a command word or system variable name
+        # (only those are classified as words by ptokniz.c).
+        from omega_sim.tools.ccl.keywords import (
+            COMMAND_WORDS, SYSTEM_VARIABLE_WORDS)
         for line in self.lines:
             if not isinstance(line, StatementLine):
                 continue
             for tok in line.tokens:
                 if tok.kind == 'ident':
-                    self.assertNotIn(
-                        tok.text.lower(), KEYWORDS_BY_NAME,
+                    idx = KEYWORDS_BY_NAME.get(tok.text.lower())
+                    self.assertFalse(
+                        idx in COMMAND_WORDS or idx in SYSTEM_VARIABLE_WORDS,
                         f'ident {tok.text!r} should have been a keyword',
                     )
 

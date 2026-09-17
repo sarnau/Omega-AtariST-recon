@@ -11,7 +11,7 @@ touch:
   p-code as canonical CCL source, and writes to stdout. We check a
   representative tank (``DINKY``) produces non-empty output that
   starts with an ``ENTRY`` label and recompiles back to the same
-  bytes the tank shipped with.
+  bytes the tank shipped with (less the game's 4-byte pad).
 
 Both CLIs are driven in-process via ``main([...])`` so any crash
 surfaces as a test failure with a real stack trace, not a subprocess
@@ -65,7 +65,7 @@ class EmitMapCliTest(unittest.TestCase):
         )
         with tempfile.TemporaryDirectory() as tmp:
             src_path = os.path.join(tmp, 'TICK.CCL')
-            tn_path = os.path.join(tmp, 'TICK.TN')
+            tn_path = os.path.join(tmp, 'TICK.TNK')
             map_path = os.path.join(tmp, 'TICK.MAP')
             with open(src_path, 'w') as fh:
                 fh.write(source)
@@ -136,13 +136,8 @@ class FormatCliTest(unittest.TestCase):
             'DINKY',
         ])
         self.assertEqual(rc, 0, f'CLI failed: {err}')
-        original = load_tank(os.path.join(DISK_DIR, 'DINKY.TN')).pcode
-        # Strip file-level zero pad before comparing (see
-        # test_ccl_tn_roundtrip for the rationale).
-        end = len(original)
-        while end > 0 and original[end - 1] == 0x00:
-            end -= 1
-        trimmed = original[:end]
+        # Only the 4 zero bytes the game appends are left out.
+        trimmed = load_tank(os.path.join(DISK_DIR, 'DINKY.TN')).code
 
         syntax = load_syntax(SYNTAX_DAT)
         tokens = tokenize(out)

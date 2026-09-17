@@ -10,8 +10,8 @@ names.
 This file pins two properties:
 
 1. **Round-trip soundness.** For every shipped ``.TN`` the formatter
-   output recompiles back to the same bytes as the original (after
-   trimming the file-level 0x00 pad). This is the strongest check we
+   output recompiles back to the same bytes as the original (without
+   the 4 zero bytes the game appends, authscr.c). This is the strongest check we
    have — it proves the formatter's renaming never drops or corrupts
    a branch target, and it catches any future disasm / compiler drift
    that would otherwise silently desync the two sides.
@@ -68,13 +68,6 @@ SHIPPED_TANKS = (
 )
 
 
-def _trim_trailing_zeros(pcode: bytes) -> bytes:
-    end = len(pcode)
-    while end > 0 and pcode[end - 1] == 0x00:
-        end -= 1
-    return pcode[:end]
-
-
 class FormatterRoundTripTest(unittest.TestCase):
     """Format each shipped ``.TN`` and recompile it back to the same bytes."""
 
@@ -87,7 +80,7 @@ class FormatterRoundTripTest(unittest.TestCase):
     def _roundtrip(self, name: str) -> None:
         path = os.path.join(DISK_DIR, f'{name}.TN')
         tank = load_tank(path)
-        original = _trim_trailing_zeros(tank.pcode)
+        original = tank.code
 
         source = format_pcode(original, self.disasm)
         tokens = tokenize(source)
@@ -148,7 +141,7 @@ class FormatterCosmeticsTest(unittest.TestCase):
     def _format(self, name: str) -> str:
         path = os.path.join(DISK_DIR, f'{name}.TN')
         tank = load_tank(path)
-        pcode = _trim_trailing_zeros(tank.pcode)
+        pcode = tank.code
         return format_pcode(pcode, self.disasm)
 
     def test_entry_label_present(self):
@@ -160,7 +153,7 @@ class FormatterCosmeticsTest(unittest.TestCase):
     def test_entry_label_configurable(self):
         """``entry_label=`` changes the offset-0 name and only that one."""
         path = os.path.join(DISK_DIR, 'DINKY.TN')
-        pcode = _trim_trailing_zeros(load_tank(path).pcode)
+        pcode = load_tank(path).code
         source = format_pcode(pcode, self.disasm, entry_label='START')
         first = next(line for line in source.splitlines() if line.strip())
         self.assertEqual(first, 'START')
@@ -209,6 +202,7 @@ class FormatterCosmeticsTest(unittest.TestCase):
         """Every ``Ln`` token on the RHS has a matching column-0 definition."""
         source = self._format('PANDA')
         defined = set()
+        self.assertIn('THEN BRANCH TO', source)
         referenced = set()
         ref_re = re.compile(r'\bL\d+\b')
         for line in source.splitlines():
@@ -229,3 +223,41 @@ class FormatterCosmeticsTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class FormatterGameListingTest(unittest.TestCase):
+    """The listing is the game's (shwcode.c): THEN flags and keys."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.disasm = PcodeDisassembler(load_newsyn(NEWSYN_DAT))
+        cls.syntax = load_syntax(SYNTAX_DAT)
+
+    def _roundtrip(self, source):
+        from omega_sim.tools.ccl.compiler import compile_source
+        code = compile_source(source, self.syntax).out
+        text = format_pcode(code, self.disasm)
+        self.assertEqual(compile_source(text, self.syntax).out, code, text)
+        return code, text
+
+    def test_then_forms(self):
+        code, text = self._roundtrip(
+            'A\n\tIF V = 1 THEN DO B\n\tIF V = 1 THEN B\nB\n\tRESUME\n')
+        self.assertIn('THEN DO L1', text)
+        self.assertIn('THEN BRANCH TO L1', text)
+
+    def test_final_zero_operand_kept(self):
+        # MOVE TANK FORWARD 0 ends in a zero byte that is not padding.
+        code, text = self._roundtrip('\tMOVE TANK FORWARD 0\n')
+        self.assertEqual(code, b'\x01\x00')
+        self.assertIn('FORWARD 0', text)
+
+    def test_target_at_end_of_program(self):
+        code, text = self._roundtrip('\tGOTO E\nE\n')
+        self.assertEqual(code, b'\x31\x00\x03')
+        self.assertTrue(text.rstrip().endswith('L1'))
+
+    def test_truncated_program_is_listed_up_to_the_cut(self):
+        text = format_pcode(b'\x33\x31\x00', self.disasm)
+        self.assertIn('RESUME', text)
+        self.assertIn('* truncated statement at offset 1', text)

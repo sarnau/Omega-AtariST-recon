@@ -1,48 +1,34 @@
-"""``.TN`` authorized-tank file writer.
+"""Authorized-tank file writer (``.TNK``, and ``.TN`` for O.S.I. tanks).
 
-Wraps a compiled p-code buffer (from :class:`CCLCompiler`) in the
-128-byte header that Omega's runtime expects, computes the checksum,
-and returns the full file bytes.
+What the game does when it authorizes a design (``authscr.c`` authvfy):
 
-File format (verified against shipped PANDA.TN / EIDOLON.TN / etc.
-via ``file_readers.load_tank``):
+1. ``crdchk`` -- every one of the five parts must be chosen (non-zero) and
+   the parts and special items must fit the budget (clearance x 1000
+   credits, 15000 from clearance 10 on), priced with ``dsgscr.c`` parts[].
+2. ``parsprg`` -- compile (:class:`~omega_sim.tools.ccl.compiler.CCLCompiler`).
+   No code at all is ER_NOAI.
+3. Append FOUR ZERO BYTES to the program (opcode 0 behaves like RESUME,
+   so running off the end returns or restarts).
+4. ``wrttnk`` (prserr.c) -- the 128-byte header, then the program with
+   the pad; then ``wrtsym`` writes ``<name>.SYM``.
+
+Header layout (prserr.c wrttnk, ldtnk.c):
 
 ::
 
     offset  size  field
     ------  ----  ---------------------------------------------------------
-    0x00    2     password hash (zeroed during checksum calc; 0x0000 in
-                  the stock shipped tanks)
-    0x02    1     tankClass
-    0x03    1     fuelCells
-    0x04    1     driveSystem
-    0x05    1     weapon
-    0x06    1     scanner
-    0x07    9     special items (one byte each, non-zero = equipped)
-    0x10    2     fileSize (LITTLE-endian — the ONLY little-endian field
-                  in the entire game; everything else is big-endian)
-    0x12    1     checksum (chosen so sum(bytes 0..end) & 0xFF == 0 after
-                  the password hash has been zeroed)
-    0x13    1     version (must be 1)
-    0x14    108   zero padding to 0x80
-    0x80    ...   p-code body (variable length)
+    0x00    2     password, zero when written (not in the checksum)
+    0x02    5     parts: tank class, fuel cells, drive, weapon, scanner
+    0x07    9     special items (non-zero = fitted)
+    0x10    2     length including the header, LITTLE-endian
+    0x12    1     checksum: bytes 2..end sum to 0 mod 256
+    0x13    1     version, 1
+    0x14    108   zero
+    0x80    ...   program + 4 zero bytes
 
-I verified the header layout by inspecting ``disk/PANDA.TN``:
-
-.. code-block:: text
-
-    00 00 0a 07 01 06 0a 01 00 00 00 00 00 00 00 09  <- 0x00..0x0F
-    df 01 66 01 00 00 00 00 00 00 00 00 00 00 00 00  <- 0x10..0x1F
-    (zeros through 0x7F, then p-code)
-
-``df 01`` at 0x10 is little-endian 0x01DF = 479 = the file length. ``66``
-at 0x12 is the checksum; ``01`` at 0x13 is the version. Bytes 0x14..0x7F
-are all zero in PANDA.TN, so that's what we write too.
-
-The writer deliberately does NOT try to encode a tank name — the
-original game derives that from the filename on disk. The capability
-name from the first CCL label is useful for the CLI to pick the
-output filename but has no in-file representation.
+The game loads user tanks as ``<name>.TNK`` and needs the ``.SYM`` beside
+it for test runs and evaluations (``simstrt.c``).
 """
 
 from dataclasses import dataclass, field
@@ -50,6 +36,19 @@ from typing import List
 
 
 HEADER_SIZE = 0x80
+PAD = b'\0\0\0\0'
+
+# dsgscr.c parts[]: the live entries (pt_cnt) and costs of each row, in
+# cybpart[] order (tnkrec.h PART_CLASS..PART_SCANNER), then PART_SPECIAL.
+PART_COUNTS = (11, 8, 11, 9, 11)
+PART_COSTS = (
+    (0, 200, 350, 500, 650, 750, 825, 975, 1100, 1500, 2000),   # tank class
+    (0, 20, 60, 100, 140, 180, 250, 300, 0, 0, 0),              # fuel cells
+    (0, 150, 275, 400, 525, 700, 900, 1200, 1500, 2000, 2500),  # drive
+    (0, 175, 250, 475, 675, 750, 900, 1300, 1800, 0, 0),        # weapon
+    (0, 100, 150, 225, 300, 375, 500, 650, 750, 850, 1000),     # scanner
+)
+SPECIAL_COSTS = (250, 325, 375, 450, 500, 750, 800, 1450, 1975)
 
 
 @dataclass
@@ -94,80 +93,69 @@ class TankHardware:
                     f'special_items[{i}]={s} out of byte range'
                 )
 
+    @property
+    def parts(self):
+        return (self.tank_class, self.fuel_cells, self.drive_system,
+                self.weapon, self.scanner)
 
-def build_tank_file(pcode: bytes, hardware: TankHardware) -> bytes:
-    """Return the full ``.TN`` file bytes for a compiled tank.
+    def check_parts(self) -> None:
+        """Refuse part numbers the design screen cannot produce
+        (``dsgscr.c`` pt_cnt: class/drive/scanner 0..10, fuel 0..7,
+        weapon 0..8). The game indexes its tables with them unchecked."""
+        names = ('tank_class', 'fuel_cells', 'drive_system', 'weapon', 'scanner')
+        for name, value, count in zip(names, self.parts, PART_COUNTS):
+            if not 0 <= value < count:
+                raise ValueError(f'{name}={value} out of range (0..{count - 1})')
 
-    The p-code buffer is copied verbatim at offset 0x80; the writer
-    populates the 128-byte header and computes the checksum.
+    def cost(self) -> int:
+        """What the chassis costs (``authscr.c`` crdchk)."""
+        self.check_parts()
+        total = sum(PART_COSTS[i][p] for i, p in enumerate(self.parts))
+        total += sum(c for c, s in zip(SPECIAL_COSTS, self.special_items) if s)
+        return total
 
-    Parameters
-    ----------
-    pcode:
-        Raw p-code from :meth:`CCLCompiler.compile`. Must be short
-        enough that the total file fits in a little-endian uint16
-        (i.e. ``len(pcode) + 0x80 < 0x10000``).
-    hardware:
-        The tank's equipment configuration. Used to populate
-        offsets 0x02..0x0F.
+
+def credits_for_clearance(clearance: int) -> int:
+    """``authscr.c`` crdchk: 1000 credits per clearance level, 15000 from 10."""
+    return 15000 if clearance >= 10 else clearance * 1000
+
+
+def check_credits(hardware: TankHardware, clearance: int) -> None:
+    """``authscr.c`` crdchk: ER_NOCHASSIS / ER_BUDGET as ValueError."""
+    if not all(hardware.parts):
+        raise ValueError("You are missing one or more items from your tank's "
+                         "chassis.  Please complete your tank before "
+                         "authorizing it.")
+    if hardware.cost() > credits_for_clearance(clearance):
+        raise ValueError("The cost of your tank's chassis exceeds your "
+                         "available budget.  Please reduce the size of your "
+                         "chassis.")
+
+
+def build_tank_file(pcode: bytes, hardware: TankHardware, *, pad: bool = True) -> bytes:
+    """Return the tank file bytes for compiled ``pcode``.
+
+    ``pcode`` is what :meth:`CCLCompiler.compile` returns; the game's
+    4 zero bytes are appended here (``authscr.c``) unless ``pad`` is
+    False (for a program that already carries them). An empty program is
+    ER_NOAI.
     """
-
-    total_size = HEADER_SIZE + len(pcode)
+    body = bytes(pcode) + (PAD if pad else b'')
+    if not pcode:
+        raise ValueError('Your tank must be given intelligence before it can '
+                         'be authorized.')
+    total_size = HEADER_SIZE + len(body)
     if total_size >= 0x10000:
-        # The fileSize field is LE 16-bit. If we overflow it the
-        # original loader will read a garbage length and refuse to
-        # parse the file. Catch this before it becomes a mystery.
-        raise ValueError(
-            f'tank file too large: {total_size} bytes (max 65535)'
-        )
+        raise ValueError(f'tank file too large: {total_size} bytes (max 65535)')
 
     buf = bytearray(HEADER_SIZE)
-
-    # 0x00..0x01 — password hash. Shipped tanks all leave this at
-    # 0x0000 (PANDA.TN confirms) and the checksum algorithm zeroes
-    # it anyway, so we just keep it at zero.
-    buf[0x00] = 0
-    buf[0x01] = 0
-
-    # 0x02..0x06 — five-byte hardware block.
-    buf[0x02] = hardware.tank_class
-    buf[0x03] = hardware.fuel_cells
-    buf[0x04] = hardware.drive_system
-    buf[0x05] = hardware.weapon
-    buf[0x06] = hardware.scanner
-
-    # 0x07..0x0F — nine-byte special-items block.
-    for i, s in enumerate(hardware.special_items):
-        buf[0x07 + i] = s
-
-    # 0x10..0x11 — LITTLE-endian file size. This is the only
-    # little-endian field in the whole game so don't reach for a
-    # big-endian ``struct.pack('>H', …)`` out of habit.
+    buf[0x02:0x07] = bytes(hardware.parts)
+    buf[0x07:0x10] = bytes(hardware.special_items)
     buf[0x10] = total_size & 0xFF
     buf[0x11] = (total_size >> 8) & 0xFF
-
-    # 0x12 — checksum placeholder (filled in below).
-    buf[0x12] = 0
-
-    # 0x13 — version. The loader in ``file_readers.load_tank`` refuses
-    # anything other than ``1``; the shipped tanks all carry that.
     buf[0x13] = 1
-
-    # 0x14..0x7F — zero padding. Already zero from the ``bytearray``
-    # construction above; documenting for clarity.
-
-    # Concatenate header + body so the checksum can see the whole file.
-    full = buf + bytearray(pcode)
-
-    # Checksum: the byte at 0x12 is whatever makes ``sum(all bytes) & 0xFF``
-    # equal zero *with the password hash zeroed* — which it already is.
-    # So we sum everything with 0x12 holding zero, then replace 0x12 with
-    # the two's complement of that sum's low byte.
-    running = sum(full) & 0xFF
-    full[0x12] = (-running) & 0xFF
-
-    # Sanity: this assertion is the whole reason we run the checksum
-    # algorithm here. If it ever fires we've miscomputed the field.
-    assert sum(full) & 0xFF == 0, 'checksum calculation failed'
-
+    full = buf + bytearray(body)
+    # wrttnk sums the whole header with hdr[18] = 0 (hdr[0..1] are zero).
+    full[0x12] = (-(sum(full) & 0xFF)) & 0xFF
+    assert sum(full[2:]) & 0xFF == 0, 'checksum calculation failed'
     return bytes(full)
