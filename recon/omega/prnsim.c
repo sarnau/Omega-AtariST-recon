@@ -140,9 +140,9 @@ VOID prnsim()
 		t1 = t2 = -1;
 		n++;
 		for (i = 0; i < simcpu.numtank; i++) {
-			if ((simcpu.tkteams[i] & 15) == 1 && (simcpu.tkteams[i] >> 4) == n)
+			if (TEAMOF(i) == TEAM_1 && PLACEOF(i) == n)
 				t1 = i;
-			if ((simcpu.tkteams[i] & 15) == 2 && (simcpu.tkteams[i] >> 4) == n)
+			if (TEAMOF(i) == TEAM_2 && PLACEOF(i) == n)
 				t2 = i;
 		}
 		if (t1 < 0)

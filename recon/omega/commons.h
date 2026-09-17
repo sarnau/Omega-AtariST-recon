@@ -33,6 +33,19 @@ struct cybdsgn {
 #define NTANK		15
 
 /*
+ * tkteams[i], a nibble each: the team (TM_TEAM) in the low one, the
+ * tank's place in its team in the high one (>> TM_PLACE).  The teams are
+ * TEAM_NONE, TEAM_1 and TEAM_2, which also index simstat.tmlive[].
+ */
+#define TM_TEAM		15
+#define TM_PLACE	4
+#define TEAM_NONE	0
+#define TEAM_1		1
+#define TEAM_2		2
+#define TEAMOF(i)	(simcpu.tkteams[i] & TM_TEAM)
+#define PLACEOF(i)	(simcpu.tkteams[i] >> TM_PLACE)
+
+/*
  * The map view shows MAPVIEW squares each way, centred on currow, curcol:
  * vwtop() and vwleft() are the centre less MAPVIEW / 2.
  */

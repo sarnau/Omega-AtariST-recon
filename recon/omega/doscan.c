@@ -65,25 +65,25 @@ WORD	lastreg;
 	BYTE	*p;
 
 	curtnk->tr_reg[R_SCANMODE] = what;
-	if (what >= 4)
+	if (what >= SK_OBSDIR)
 		curtnk->tr_wait = 4;
 	else {
 		curtnk->tr_reg[R_SCANLOCK] = 0;
 		curtnk->tr_wait = 8;
 	}
-	if (what != 3)
+	if (what != SK_HQ)
 		curtnk->tr_reg[lastreg] = 0;
 	curtnk->tr_reg[lastreg - 1] = 0;
 	curtnk->tr_reg[lastreg - 2] = 0;
 	curtnk->tr_reg[lastreg - 3] = 0;
-	if (simcur == curtank && what < 4)
+	if (simcur == curtank && what < SK_OBSDIR)
 		simstat.delrow = simstat.delcol = 0;
 	usefuel();
 	dir = curtnk->tr_reg[R_SCANDIR];
-	if (what >= 4) {
-		if (what == 4)
+	if (what >= SK_OBSDIR) {
+		if (what == SK_OBSDIR)
 			dir = opval() & 7;
-		else if (what == 5)
+		else if (what == SK_OBSTANK)
 			dir = curtnk->tr_reg[R_TANKDIR];
 		range = 0;
 		n = 3;
@@ -121,30 +121,34 @@ WORD	lastreg;
 		c = c1;
 		while ((BYTE) -1) {
 			if ((BYTE) (t = fldmap[r][c]) & FM_TANK) {
-				if (what != 3) {
+				if (what != SK_HQ) {
 					t = tnkhere(r, c);
 					if (t >= 0 && t != simcur) {
-						if (what >= 4 || !simcpu.tkteams[simcur]
-						    || (simcpu.tkteams[t] & 15) != (simcpu.tkteams[simcur] & 15)) {
-							if (what != 2 || cansee(sr, sc, r, c)) {
-								curtnk->tr_reg[lastreg] = what >= 4 ? 7 : t + 128;
+						if (what >= SK_OBSDIR
+						    || !simcpu.tkteams[simcur]
+						    || TEAMOF(t)
+						    != TEAMOF(simcur)) {
+							if (what != SK_ENEMY
+							    || cansee(sr, sc,
+							    r, c)) {
+								curtnk->tr_reg[lastreg] = what >= SK_OBSDIR ? OB_TANK : t + FT_TANK;
 								goto found;
 							}
 						}
 					}
 				}
-			} else if (what != 2) {
+			} else if (what != SK_ENEMY) {
 				switch (what) {
-				case 1:
+				case SK_OBJECT:
 					t = terrtyp[t];
 					if (t >= TT_DEBRIS) {
 						curtnk->tr_reg[lastreg] = t;
 						goto found;
 					}
 					break;
-				case 3:
+				case SK_HQ:
 					if (t == TR_HQ) {
-						t = simcpu.tkteams[simcur] & 15;
+						t = TEAMOF(simcur);
 						if (!t || (simcpu.strty[2 - t] == r && simcpu.strtx[2 - t] == c)) {
 							if (cansee(sr, sc, r, c)) {
 								goto found;
@@ -152,9 +156,9 @@ WORD	lastreg;
 						}
 					}
 					break;
-				case 4:
-				case 5:
-				case 6:
+				case SK_OBSDIR:
+				case SK_OBSTANK:
+				case SK_OBSSCAN:
 					t = terrtyp[t];
 					if (t >= TT_WATER) {
 						curtnk->tr_reg[lastreg] = t;
@@ -186,7 +190,7 @@ found:
 	curtnk->tr_reg[lastreg - 1] = max(abs(sr - r), abs(sc - c));
 	curtnk->tr_reg[lastreg - 2] = r;
 	curtnk->tr_reg[lastreg - 3] = c;
-	if (simcur == curtank && what < 4) {
+	if (simcur == curtank && what < SK_OBSDIR) {
 		simstat.delrow = r - sr;
 		simstat.delcol = c - sc;
 	}

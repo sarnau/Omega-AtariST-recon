@@ -250,7 +250,7 @@ VOID comcpy()
  */
 VOID detobs()
 {
-	doscan(4, R_OBSTACLETYPE);
+	doscan(SK_OBSDIR, R_OBSTACLETYPE);
 }
 
 /*
@@ -258,7 +258,7 @@ VOID detobs()
  */
 VOID detscn()
 {
-	doscan(6, R_OBSTACLETYPE);
+	doscan(SK_OBSSCAN, R_OBSTACLETYPE);
 }
 
 /*
@@ -266,7 +266,7 @@ VOID detscn()
  */
 VOID dettnk()
 {
-	doscan(5, R_OBSTACLETYPE);
+	doscan(SK_OBSTANK, R_OBSTACLETYPE);
 }
 
 /*

@@ -102,7 +102,7 @@ VOID launscn()
 		for (i = 0; i < simcpu.numtank; i++)
 			if (!INVGet(i, R_ISDEAD) && i != simcur
 			    && (simcpu.tkteams[i] == 0
-				|| (simcpu.tkteams[i] & 15) != (simcpu.tkteams[simcur] & 15))) {
+				|| TEAMOF(i) != TEAMOF(simcur))) {
 				dx = abs(INVGet(tank, R_TANKX) - curtnk->tr_reg[R_TANKX]);
 				dy = abs(INVGet(tank, R_TANKY) - curtnk->tr_reg[R_TANKY]);
 				dist = max(dx, dy);
@@ -113,7 +113,7 @@ VOID launscn()
 					y = INVGet(tank, R_TANKY);
 				}
 			}
-		curtnk->tr_reg[R_SCANMODE] = 2;
+		curtnk->tr_reg[R_SCANMODE] = SK_ENEMY;
 		curtnk->tr_wait = 15;
 		curtnk->tr_reg[R_ENEMYX] = x;
 		curtnk->tr_reg[R_ENEMYY] = y;
@@ -122,6 +122,6 @@ VOID launscn()
 			simstat.delcol = x - curtnk->tr_reg[R_TANKX];
 		}
 		curtnk->tr_reg[R_ENEMYDIST] = best;
-		curtnk->tr_reg[R_ENEMYTYPE] = best ? (tank | 0x80) : 0;
+		curtnk->tr_reg[R_ENEMYTYPE] = best ? (tank | FT_TANK) : 0;
 	}
 }

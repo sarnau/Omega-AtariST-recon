@@ -44,9 +44,10 @@ VOID selupd()
 		dstteam = curteam;
 	} else {
 		DLItem(TS_SELECT, DA_TEXT, "De-Select Tank");
-		dstteam = 0;
+		dstteam = TEAM_NONE;
 	}
-	if (curlist == 0 && (cntteam(0) == 0 || cntteam(dstteam) == 7))
+	if (curlist == 0 && (cntteam(TEAM_NONE) == 0
+	    || cntteam(dstteam) == TS_TEAMROWS))
 		DLItem(TS_SELECT, DS_DISABLED);
 	else
 		DLItem(TS_SELECT, DC_DISABLED);

@@ -50,7 +50,7 @@ BYTE neweval()
 		strcpy(simcpu.tanknam[1], "OGRE");
 		break;
 	}
-	simcpu.tkteams[0] = simcpu.tkteams[1] = 0;
+	simcpu.tkteams[0] = simcpu.tkteams[1] = TEAM_NONE;
 	switch (usrrec.ur_clr) {
 	case 1:
 		strcpy(simcpu.fldname, "SMALL");
