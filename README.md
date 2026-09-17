@@ -41,7 +41,7 @@ Other targets in `recon/Makefile`:
 | `make omega` | locates every compiled module in the original's text; coverage must stay at 100% |
 | `make names` | checks link-level names: 8-character truncation clashes, and one address with two names or one name with two addresses |
 | `make omega-prg` | the full link and byte comparison; the linked file is `recon/build/omega.prg` |
-| `make corpus`, `make compare` | regression checks for the toolchain itself |
+| `make corpus`, `make compare` | regression checks for the toolchain itself (`corpus` needs the Alcyon kit's archives and library sources, which are not in this repository; point `ALCYON_KIT` and `ALCYON_LIBSRC` at them, otherwise it reports SKIPPED) |
 | `make tools` | rebuilds the native Alcyon tools from `recon/toolchain/src` |
 
 ### Layout

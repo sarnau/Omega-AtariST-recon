@@ -2996,9 +2996,14 @@ tools-clean:
 
 # Regression corpus: compile the Alcyon library sources and compare each object
 # against the matching member of the kit's shipped archives.  112 objects, far
-# broader than the ten functions of COMMAND.PRG.
+# broader than the ten functions of COMMAND.PRG.  It needs the kit's archives
+# and th-otto's library sources, which this repository does not carry:
+#   make corpus ALCYON_KIT=/path/to/alcyon2 ALCYON_LIBSRC=/path/to/src/orig
+# Without them it reports SKIPPED.
 corpus:
-	@ALCYON=$(ALCYON) python3 $(TOOLS)/corpus.py
+	@ALCYON=$(ALCYON) $(if $(ALCYON_KIT),ALCYON_KIT=$(ALCYON_KIT)) \
+	  $(if $(ALCYON_LIBSRC),ALCYON_LIBSRC=$(ALCYON_LIBSRC)) \
+	  python3 $(TOOLS)/corpus.py
 
 # Link-level name hazards the byte comparison cannot see: truncation clashes,
 # one address under two names, one name over two addresses.  Takes a directory

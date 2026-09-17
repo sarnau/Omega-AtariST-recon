@@ -16,8 +16,14 @@ import os, pathlib, shutil, struct, subprocess, sys, tempfile
 
 ALCYON = pathlib.Path(os.environ.get("ALCYON", pathlib.Path(__file__).parent.parent / "toolchain"))
 BIN = ALCYON / "bin"
-KIT = pathlib.Path("/Users/sarnau/Hatari_C/Compiler/Alcyon/alcyon2")
-SRC = pathlib.Path("/Users/sarnau/Hatari_C/hatari-c/src/orig")
+# The corpus needs two things this repository does not carry: the Alcyon
+# kit's shipped archives (ALCYON_KIT) and th-otto's library sources
+# (ALCYON_LIBSRC, the folder holding include/ and libsrc/).  Without them the
+# corpus is skipped, not failed.
+KIT = pathlib.Path(os.environ.get("ALCYON_KIT",
+                   "/Users/sarnau/Hatari_C/Compiler/Alcyon/alcyon2"))
+SRC = pathlib.Path(os.environ.get("ALCYON_LIBSRC",
+                   "/Users/sarnau/Hatari_C/hatari-c/src/orig"))
 ARCHIVES = ("LIBF", "GEMLIB")
 
 
@@ -61,6 +67,14 @@ def build(src, work):
 
 
 def main(verbose=False):
+    have_kit = any((KIT / arc).exists() for arc in ARCHIVES)
+    have_src = (SRC / "libsrc").is_dir()
+    if not (have_kit and have_src):
+        print("  corpus: SKIPPED -- set ALCYON_KIT and ALCYON_LIBSRC to run it")
+        print(f"    kit archives     {'found' if have_kit else 'missing'}: {KIT}")
+        print(f"    library sources  {'found' if have_src else 'missing'}: "
+              f"{SRC / 'libsrc'}")
+        return 0
     work = pathlib.Path(tempfile.mkdtemp(prefix="corpus-"))
     ref = work / "ref"; ref.mkdir()
     mine = work / "mine"; mine.mkdir()
