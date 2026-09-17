@@ -110,7 +110,7 @@ WORD x;
 					if (item->di_h)
 						c2 = item->di_h;
 					else
-						c2 = INK(9, 0)
+						c2 = INK(CLR_GREY, CLR_BLACK)
 						    | item->di_color & INK_BG;
 				} else
 					c2 = INK_DIMMED;

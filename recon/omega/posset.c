@@ -57,6 +57,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "colours.h"
 #include "coords.h"
 #include "ctrtext.h"
 #include "curpane.h"
@@ -265,9 +266,10 @@ WORD item;
 
 VOID teamtxt()
 {
-	fillrec(AT(13), AT(88), AT(29), AT(154), 1);
-	ctrtext(AT(16), AT(88), 66, 16, "Team %d", posteam + 1);
-	ctrtext(AT(23), AT(88), 66, 16, "X,Y: %2d, %2d", simcpu.strtx[posteam], simcpu.strty[posteam]);
+	fillrec(AT(13), AT(88), AT(29), AT(154), CLR_WHITE);
+	ctrtext(AT(16), AT(88), 66, INK_TEXT, "Team %d", posteam + 1);
+	ctrtext(AT(23), AT(88), 66, INK_TEXT, "X,Y: %2d, %2d",
+	    simcpu.strtx[posteam], simcpu.strty[posteam]);
 }
 
 VOID posmenu()

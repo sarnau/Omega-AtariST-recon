@@ -1,4 +1,5 @@
 #include "portab.h"
+#include "colours.h"
 #include "fillrec.h"
 #include "fldmark.h"
 #include "fldxy.h"
@@ -11,5 +12,5 @@ WORD	col;
 	WORD x;
 
 	fldxy(row, col, &y, &x);
-	fillrec(y - 8, x, y, x + 8, 129);
+	fillrec(y - 8, x, y, x + 8, CLR_INVERT);
 }

@@ -50,6 +50,7 @@
 #include "btllist.h"
 #include "btlscr.h"
 #include "commons.h"
+#include "colours.h"
 #include "coords.h"
 #include "ctrtext.h"
 #include "curpane.h"
@@ -235,10 +236,12 @@ WORD key;
 
 VOID posinfo()
 {
-	fillrec(AT(13), AT(86), AT(29), AT(154), 1);
-	ctrtext(AT(14), AT(86), 68, 16, simcpu.tanknam[curtank]);
-	prntat(AT(20), AT(88), 16, "X,Y: %2d,%2d", INVGet(curtank, R_TANKX), INVGet(curtank, R_TANKY));
-	prntat(AT(24), AT(88), 16, "Dir: %d\036", INVGet(curtank, R_TANKDIR) * 45 % 360);
+	fillrec(AT(13), AT(86), AT(29), AT(154), CLR_WHITE);
+	ctrtext(AT(14), AT(86), 68, INK_TEXT, simcpu.tanknam[curtank]);
+	prntat(AT(20), AT(88), INK_TEXT, "X,Y: %2d,%2d", INVGet(curtank,
+	    R_TANKX), INVGet(curtank, R_TANKY));
+	prntat(AT(24), AT(88), INK_TEXT, "Dir: %d\036", INVGet(curtank,
+	    R_TANKDIR) * 45 % 360);
 }
 
 BYTE *posmnam[] = { "Location", "Direction" };	/* 0x31246 */
@@ -246,8 +249,8 @@ BYTE *posmnam[] = { "Location", "Direction" };	/* 0x31246 */
 VOID posmtgl()
 {
 	posmode = 1 - posmode;
-	fillrec(AT(59), AT(86), AT(63), AT(154), 1);
-	prntat(AT(59), AT(88), 16, "Select %s", posmnam[posmode]);
+	fillrec(AT(59), AT(86), AT(63), AT(154), CLR_WHITE);
+	prntat(AT(59), AT(88), INK_TEXT, "Select %s", posmnam[posmode]);
 }
 
 VOID posshow()

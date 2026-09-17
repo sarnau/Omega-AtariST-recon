@@ -122,8 +122,8 @@ WORD n;
 	       DI_AREA, AT(57), AT(8), SS_TANKSH, SS_TANKSW, DA_CALL, simclik,
 	       DI_PROC, tmlist, DA_POS, AT(62), AT(72), DA_H, SS_BARLEN,
 	       DA_W, tkslmax(), DA_VAR, &othtop, DA_CALL, simscrl, DA_END);
-	ctrtext(AT(19), AT(8), 60, 16, usrrec.ur_name);
-	ctrtext(AT(23), AT(8), 60, 16, "%s", gtclear());
+	ctrtext(AT(19), AT(8), 60, INK_TEXT, usrrec.ur_name);
+	ctrtext(AT(23), AT(8), 60, INK_TEXT, "%s", gtclear());
 	for (i = SS_PRIMARY; i <= SS_FIELD; i++)
 		simdraw(i);
 	curfld = SS_PRIMARY;

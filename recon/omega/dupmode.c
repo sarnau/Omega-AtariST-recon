@@ -31,6 +31,7 @@
  */
 #include "portab.h"
 
+#include "colours.h"
 #include "coords.h"
 #include "dialog.h"
 #include "dupscr.h"
@@ -57,6 +58,7 @@ EXTERN WORD edchar();			/* 0x10842 */
 #include "osbind.h"
 #include "prntat.h"
 #include "tnkpane.h"
+#include "txtprnt.h"
 
 /*
  * The bss run 0x36a8c..0x36bee, laid out here by c068 -G in the image's
@@ -165,10 +167,10 @@ BYTE *s1;
 BYTE *s2;
 BYTE *s3;
 {
-	fillrec(AT_FAR(-25), AT(8), AT_FAR(-8), AT(76), 1);
-	prntat(AT_FAR(-25), AT(8), -2, s1);
-	prntat(AT_FAR(-19), AT(8), -2, s2);
-	prntat(AT_FAR(-13), AT(8), -2, s3);
+	fillrec(AT_FAR(-25), AT(8), AT_FAR(-8), AT(76), CLR_WHITE);
+	prntat(AT_FAR(-25), AT(8), TX_INVERSE, s1);
+	prntat(AT_FAR(-19), AT(8), TX_INVERSE, s2);
+	prntat(AT_FAR(-13), AT(8), TX_INVERSE, s3);
 }
 
 VOID dupmode(dest)
@@ -182,7 +184,8 @@ WORD dest;
 		DLItem(DU_CAT + dupcat, DS_DISABLED);
 	DLItem(DU_DEST, DA_TEXT, dest ? "Copy" : "Destination");
 	DLItem(DU_CLEAR, DA_TEXT, dest ? "Cancel" : "Clear");
-	prntat(AT(12), AT(20), -2, dupdest ? "  Source   " : "Destination");
+	prntat(AT(12), AT(20), TX_INVERSE,
+	    dupdest ? "  Source   " : "Destination");
 	if (dest)
 		dupmsg("Please use Drive", "and File menus to", "select the DEST.");
 	else

@@ -39,6 +39,7 @@
 #include "butsub.h"
 #include "buttons.h"
 #include "commons.h"
+#include "colours.h"
 #include "coords.h"
 #include "dialog.h"
 #include "dlgpoll.h"
@@ -134,7 +135,7 @@ WORD x;
 			px++;
 			if (scrhigh() >= 300)
 				px++;
-			fillrec(px, py, ry + 5, cx + pnlbw, 129);
+			fillrec(px, py, ry + 5, cx + pnlbw, CLR_INVERT);
 		}
 	} else if (action == -4) {
 		if (y == BN_TITLE)

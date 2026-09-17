@@ -47,7 +47,9 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "colours.h"
 #include "coords.h"
+#include "dialog.h"
 #include "drawbox.h"
 #include "fillrec.h"
 #include "mapdraw.h"
@@ -59,6 +61,7 @@
 #include "sndidle.h"
 #include "timrd.h"
 #include "tnkcur.h"
+#include "txtprnt.h"
 #include "vwleft.h"
 #include "vwtop.h"
 
@@ -70,9 +73,9 @@ VOID mapdraw()
 	BYTE	c;
 	BYTE	col;
 
-	fillrec(AT(13), AT(8), AT(85), AT(80), 0);
-	prntat(AT(13), AT(12), -1, "OSICOM I Orbital");
-	prntat(AT(17), AT(12), -1, "Satellite  Relay");
+	fillrec(AT(13), AT(8), AT(85), AT(80), CLR_BLACK);
+	prntat(AT(13), AT(12), TX_NORMAL, "OSICOM I Orbital");
+	prntat(AT(17), AT(12), TX_NORMAL, "Satellite  Relay");
 	t = timrd() + 1;
 	for (y = 0; y < 64; y++) {
 		for (x = 0; x < 64; x++) {
@@ -88,7 +91,7 @@ VOID mapdraw()
 		y = AT(20) + vwtop();
 		x = AT(11) + vwleft();
 		setclip(AT(21), AT(12), AT(85), AT(76));
-		drawbox(y, x, y + 11, x + 11, 4);
+		drawbox(y, x, y + 11, x + 11, CLR_YELLOW);
 		scrfull();
 	}
 	blinktm = 0L;

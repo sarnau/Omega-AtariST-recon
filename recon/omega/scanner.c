@@ -38,8 +38,10 @@
  * scanat's empty wait loop keeps its nop.
  */
 #include "portab.h"
+#include "colours.h"
 #include "coords.h"
 #include "ctrtext.h"
+#include "dialog.h"
 #include "fillrec.h"
 #include "kbwait.h"
 #include "keyget.h"
@@ -71,7 +73,7 @@ WORD	pass;
 				t = timrd() + 1;
 				Tdraw(AT(68), AT(8), TG_SCREEN, pass);
 				setclip(y, x, y + 1, x + 4);
-				fillrec(y, x + 1, y + 1, x + 3, 1);
+				fillrec(y, x + 1, y + 1, x + 3, CLR_WHITE);
 				while (t > timrd())
 					;
 			}
@@ -80,7 +82,7 @@ WORD	pass;
 				t = timrd() + 1;
 				Tdraw(AT(68), AT(8), TG_SCREEN, pass);
 				setclip(y, x, y + 1, x + 4);
-				fillrec(y, x + 1, y + 1, x + 3, 1);
+				fillrec(y, x + 1, y + 1, x + 3, CLR_WHITE);
 				while (t > timrd())
 					;
 			}
@@ -107,13 +109,13 @@ WORD	x;
 	scalexy(y, x, &py, &px);
 	setshow(0);
 	Tdraw(AT(68), AT(8), TG_SCREEN, ST_RETINA);
-	fillrec(AT(68), AT(8), y, x, 129);
-	fillrec(py - 1, AT(8), py, AT(50), 0);
-	fillrec(py, AT(8), py + 1, AT(50), 2);
-	fillrec(py + 1, AT(8), py + 2, AT(50), 0);
-	fillrec(AT(68), px - 1, AT(91), px, 0);
-	fillrec(AT(68), px, AT(91), px + 1, 2);
-	fillrec(AT(68), px + 1, AT(91), px + 2, 0);
+	fillrec(AT(68), AT(8), y, x, CLR_INVERT);
+	fillrec(py - 1, AT(8), py, AT(50), CLR_BLACK);
+	fillrec(py, AT(8), py + 1, AT(50), CLR_RED);
+	fillrec(py + 1, AT(8), py + 2, AT(50), CLR_BLACK);
+	fillrec(AT(68), px - 1, AT(91), px, CLR_BLACK);
+	fillrec(AT(68), px, AT(91), px + 1, CLR_RED);
+	fillrec(AT(68), px + 1, AT(91), px + 2, CLR_BLACK);
 	scrflip();
 	while (t > timrd())
 		;
@@ -126,12 +128,12 @@ VOID scanvfy()
 	WORD	x;
 
 	setshow((BYTE) -1);
-	ctrtext(AT(81), AT(57), 50, 16, " Scanning  ");
+	ctrtext(AT(81), AT(57), 50, INK_TEXT, " Scanning  ");
 	scrcopy();
 	for (y = AT(68), x = AT(8); y <= AT(91) && !kbchk(); y++, x += 2)
 		scanat(y, x);
 	setshow((BYTE) -1);
-	ctrtext(AT(81), AT(57), 50, 16, " Verifying ");
+	ctrtext(AT(81), AT(57), 50, INK_TEXT, " Verifying ");
 	scrcopy();
 	for (y = AT(91), x = AT(52); y >= AT(68) && !kbchk(); y--, x -= 2)
 		scanat(y, x);
@@ -144,7 +146,7 @@ VOID scanvfy()
 /* 0x13bda: the whole scan -- focus in three passes, scan, verify, switch off */
 VOID scanner()
 {
-	ctrtext(AT(81), AT(57), 50, 16, " Focusing  ");
+	ctrtext(AT(81), AT(57), 50, INK_TEXT, " Focusing  ");
 	scanlns(ST_EYE);
 	if (!kbchk())
 		scanlns(ST_FOCUS);
@@ -153,8 +155,8 @@ VOID scanner()
 	if (!kbchk())
 		scanvfy();
 	abtwait();
-	fillrec(AT(67), AT(7), AT(91), AT(50), 0);
-	ctrtext(AT(81), AT(57), 50, 16, "    Off    ");
+	fillrec(AT(67), AT(7), AT(91), AT(50), CLR_BLACK);
+	ctrtext(AT(81), AT(57), 50, INK_TEXT, "    Off    ");
 }
 
 /* 0x13c86: restore the prompt strip from the screen's tile */

@@ -35,6 +35,7 @@
 #include "portab.h"
 #include "chasscr.h"
 #include "commons.h"
+#include "colours.h"
 #include "coords.h"
 #include "design.h"
 #include "dialog.h"
@@ -60,16 +61,19 @@ WORD	page;
 	dlgeach(CH_ROW, CH_ROWLAST, DC_ON);
 	DLItem(dsnlast, DC_DISABLED);
 	DLItem(page, DS_DISABLED);
-	fillrec(AT(20), AT(8), AT(76), AT(80), 1);
+	fillrec(AT(20), AT(8), AT(76), AT(80), CLR_WHITE);
 	if (page == 6) {
 		for (i = 0; i < 5; i++) {
-			prntat(AT(21) + 11 * i, AT(12), 22, "%s:", parts[i].pt_title);
-			prntat(AT(26) + 11 * i, AT(20), 16, parts[i].pt_name[cybdsgn.cybpart[i]]);
+			prntat(AT(21) + 11 * i, AT(12), INK_HEADING, "%s:",
+			    parts[i].pt_title);
+			prntat(AT(26) + 11 * i, AT(20), INK_TEXT,
+			    parts[i].pt_name[cybdsgn.cybpart[i]]);
 		}
 	} else {
-		prntat(AT(20), AT(48) - strlen(parts[page].pt_title) * 2, 22, parts[page].pt_title);
-		prntat(AT(25), AT(16), 22, parts[page].pt_abbr);
-		prntat(AT(25), AT(64), 22, "Cost");
+		prntat(AT(20), AT(48) - strlen(parts[page].pt_title) * 2,
+		    INK_HEADING, parts[page].pt_title);
+		prntat(AT(25), AT(16), INK_HEADING, parts[page].pt_abbr);
+		prntat(AT(25), AT(64), INK_HEADING, "Cost");
 		if (page != 5) {
 			DLItem(CH_GROUP, DM_RUN, cybdsgn.cybpart[page] + 1);
 			for (i = 0; i < parts[page].pt_cnt; i++) {
@@ -104,5 +108,6 @@ WORD	page;
 VOID
 crdline()
 {
-	prntat(AT(90), AT(29), 16, usrrec.ur_clr >= 10 ? "NO LIMIT" : "  %d    ", crdleft);
+	prntat(AT(90), AT(29), INK_TEXT,
+	    usrrec.ur_clr >= 10 ? "NO LIMIT" : "  %d    ", crdleft);
 }

@@ -36,8 +36,10 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "colours.h"
 #include "coords.h"
 #include "cprot.h"
+#include "dialog.h"
 #include "fillrec.h"
 #include "kbd.h"
 #include "kbwait.h"
@@ -71,8 +73,8 @@ WORD args;
 
 	back = scrback();
 	setshow((BYTE) -1);
-	fillrec(CELL_FAR(-2), CELL(0), CELL_FAR(0), CELL_FAR(0), 1);
-	txtcolr(-2);
+	fillrec(CELL_FAR(-2), CELL(0), CELL_FAR(0), CELL_FAR(0), CLR_WHITE);
+	txtcolr(TX_INVERSE);
 	txtpos(CELL_FAR(-2), CELL(0));
 	txtprnt("Error: %r", fmt, &args);
 	Bell();
@@ -86,8 +88,8 @@ WORD args;
 		}
 	}
 	abtwait();
-	txtcolr(-1);
-	fillrec(CELL_FAR(-2), CELL(0), CELL_FAR(0), CELL_FAR(0), 0);
+	txtcolr(TX_NORMAL);
+	fillrec(CELL_FAR(-2), CELL(0), CELL_FAR(0), CELL_FAR(0), CLR_BLACK);
 	setshow(back);
 }
 

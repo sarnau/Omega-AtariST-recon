@@ -25,6 +25,7 @@
 #include "btllist.h"
 #include "btlscr.h"
 #include "commons.h"
+#include "colours.h"
 #include "coords.h"
 #include "ctrtext.h"
 #include "dialog.h"
@@ -55,9 +56,9 @@ VOID drwlist()
 {
 	WORD	i;
 
-	fillrec(AT(69), AT(86), AT(94), AT(150), 1);
+	fillrec(AT(69), AT(86), AT(94), AT(150), CLR_WHITE);
 	for (i = lsttop; i < min(lsttop + BS_NROWS, simcpu.numtank); i++)
-		ctrtext(AT(69) + (i - lsttop) * BS_ROWH, AT(86), 68, 16,
+		ctrtext(AT(69) + (i - lsttop) * BS_ROWH, AT(86), 68, INK_TEXT,
 		    simcpu.tanknam[i]);
 	if (curtank >= lsttop && curtank < lsttop + BS_NROWS)
 		hilite(AT(69) + (curtank - lsttop) * BS_ROWH, AT(90), 56);

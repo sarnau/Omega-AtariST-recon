@@ -31,6 +31,7 @@
 #include "portab.h"
 #include "cntteam.h"
 #include "commons.h"
+#include "colours.h"
 #include "coords.h"
 #include "ctrtext.h"
 #include "dialog.h"
@@ -64,16 +65,19 @@ WORD t;
 			    n <= lists[t].l_top + lists[t].l_rows) {
 				fillrec(lists[t].l_x + k * 4, lists[t].l_y,
 					lists[t].l_x + k * 4 + 4,
-					lists[t].l_y + lists[t].l_h, 1);
-				prntat(lists[t].l_x + k * 4, lists[t].l_y, 16,
-				       simcpu.tanknam[i]);
+					lists[t].l_y + lists[t].l_h,
+					CLR_WHITE);
+				prntat(lists[t].l_x + k * 4, lists[t].l_y,
+				       INK_TEXT, simcpu.tanknam[i]);
 				k++;
 			}
 		}
 	fillrec(lists[t].l_x + k * 4, lists[t].l_y,
-		lists[t].l_x + lists[t].l_w, lists[t].l_y + lists[t].l_h, 1);
+		lists[t].l_x + lists[t].l_w, lists[t].l_y + lists[t].l_h,
+		CLR_WHITE);
 	if (k == 0)
-		ctrtext(lists[t].l_x + k * 4, lists[t].l_y, lists[t].l_h, 16, "<None>");
+		ctrtext(lists[t].l_x + k * 4, lists[t].l_y, lists[t].l_h,
+		    INK_TEXT, "<None>");
 	else if (curlist == t && cursel >= lists[t].l_top &&
 		 cursel < lists[t].l_top + 9)
 		hilite(lists[t].l_x + (cursel - lists[t].l_top) * 4,

@@ -34,6 +34,7 @@
  * the same three.
  */
 #include "portab.h"
+#include "colours.h"
 #include "coords.h"
 #include "ctrtext.h"
 #include "dialog.h"
@@ -57,6 +58,7 @@
 #include "retscan.h"
 #include "scanner.h"
 #include "string.h"
+#include "txtprnt.h"
 #include "user.h"
 
 BOOLEAN retscan(mode)
@@ -64,18 +66,18 @@ WORD	mode;
 {
 	WORD	res;
 
-	fillrec(AT(27), AT(8), AT(37), AT(108), 1);
-	prntat(AT(27), AT(20), -2, "Identification Disk");
-	prntat(AT(32), AT(36), -2, "Authorized");
+	fillrec(AT(27), AT(8), AT(37), AT(108), CLR_WHITE);
+	prntat(AT(27), AT(20), TX_INVERSE, "Identification Disk");
+	prntat(AT(32), AT(36), TX_INVERSE, "Authorized");
 	dlgmsg("\n\ncLook into retinal scanner\ncto %s retina pattern!\ncPress Enter to scan.",
 		mode == 2 ? "record" : "verify");
-	fillrec(AT(38), AT(14), AT(39), AT(100), 2);
-	fillrec(AT(45), AT(14), AT(46), AT(100), 2);
-	ctrtext(AT(40), AT(14), 86, 16, "%s Recognized", usrrec.ur_name);
-	ctrtext(AT(81), AT(57), 50, 16, "Standing By");
+	fillrec(AT(38), AT(14), AT(39), AT(100), CLR_RED);
+	fillrec(AT(45), AT(14), AT(46), AT(100), CLR_RED);
+	ctrtext(AT(40), AT(14), 86, INK_TEXT, "%s Recognized", usrrec.ur_name);
+	ctrtext(AT(81), AT(57), 50, INK_TEXT, "Standing By");
 	res = dlgrun(0L, 0L);
 	if (res == 2) {
-		ctrtext(AT(81), AT(57), 50, 16, "    Off    ");
+		ctrtext(AT(81), AT(57), 50, INK_TEXT, "    Off    ");
 		idclear();
 		return 0;
 	}
@@ -99,11 +101,12 @@ BOOLEAN chkpass()
 	if (!iddisk(1))
 		return 0;
 	btnbar(4);
-	fillrec(AT(38), AT(8), AT(62), AT(110), 1);
-	ctrtext(AT(38), AT(8), 100, 16, "Employee name: %s", usrrec.ur_name);
-	ctrtext(AT(42), AT(8), 100, 16, "Enter Personal Password");
-	drawbox(AT(47), AT(37), AT(55), AT(79), 2);
-	ctrtext(AT(57), AT(8), 100, 16, "Press Enter to authorize!");
+	fillrec(AT(38), AT(8), AT(62), AT(110), CLR_WHITE);
+	ctrtext(AT(38), AT(8), 100, INK_TEXT, "Employee name: %s",
+	    usrrec.ur_name);
+	ctrtext(AT(42), AT(8), 100, INK_TEXT, "Enter Personal Password");
+	drawbox(AT(47), AT(37), AT(55), AT(79), CLR_RED);
+	ctrtext(AT(57), AT(8), 100, INK_TEXT, "Press Enter to authorize!");
 	edfmt(EF_NAME, EDLEN_NAME);
 	edsel(EB_FIELD);
 	edmark(MK_START);

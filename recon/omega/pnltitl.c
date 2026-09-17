@@ -24,7 +24,9 @@
  * Flags: -K for the cmpi.w against d0 that tests scrhigh().
  */
 #include "portab.h"
+#include "colours.h"
 #include "ctrtext.h"
+#include "dialog.h"
 #include "fillrec.h"
 #include "keyget.h"
 #include "pnltitl.h"
@@ -46,14 +48,14 @@ WORD args;
 	y1++;
 	if (scrhigh() >= 300)
 		y1++;
-	fillrec(y1, x, y + 5, x + w, 1);
+	fillrec(y1, x, y + 5, x + w, CLR_WHITE);
 	scalexy(y + 5, x, &y1, &y2);
 	y2 = y1 + 1;
 	if (scrhigh() >= 300)
 		y2++;
-	fillrec(y1, x, y2, x + w, 8);
+	fillrec(y1, x, y2, x + w, CLR_DKGREY);
 	Tdraw(y + 1, x, TG_ALWAYS, AL_TITLEL);
 	Tdraw(y + 1, x + w - 4, TG_ALWAYS, AL_TITLER);
 	if (fmt)
-		ctrtext(y + 1, x, w, 16, "%r", fmt, &args);
+		ctrtext(y + 1, x, w, INK_TEXT, "%r", fmt, &args);
 }

@@ -29,6 +29,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "colours.h"
 #include "coords.h"
 #include "curpane.h"
 #include "dialog.h"
@@ -151,6 +152,6 @@ BYTE big;
 			v = 68;
 		len = ((right - left) * v + 69) / 70;
 	}
-	fillrec(row, left, row + 3, left + len, big ? 2 : 12);
-	fillrec(row, left + len, row + 3, right, big ? 12 : 2);
+	fillrec(row, left, row + 3, left + len, big ? CLR_RED : CLR_GREEN);
+	fillrec(row, left + len, row + 3, right, big ? CLR_GREEN : CLR_RED);
 }

@@ -25,6 +25,7 @@
 #include "batlset.h"
 #include "batmenu.h"
 #include "commons.h"
+#include "colours.h"
 #include "coords.h"
 #include "curpane.h"
 #include "dialog.h"
@@ -122,7 +123,7 @@ WORD scr, mode;
 		if (mode == SM_TEST) {
 			Tdraw(AT(0), AT(0), TG_SCREEN, DBG_RULE);
 			varlbls();
-			txtopen(AT(26), AT_MID(8), 16, 16, 1);
+			txtopen(AT(26), AT_MID(8), 16, 16, CLR_WHITE);
 			txtwrap(2);
 		} else {
 			Tdraw(AT(0), AT(0), TG_PANEL, TL_BACKDROP);

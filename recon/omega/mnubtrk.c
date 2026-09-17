@@ -66,6 +66,7 @@
  *               corrections to say this, both inert without it.
  */
 #include "portab.h"
+#include "colours.h"
 #include "coords.h"
 #include "dohook.h"
 #include "fillrec.h"
@@ -120,7 +121,7 @@ WORD x;
 						mnubtab[i].mb_x + sel,
 						AT(0) + ((mnustat.flag & MN_TALL) ? 5 : 4),
 						mnubtab[i].mb_x + mnubtab[i].mb_wide - sel,
-						129);
+						CLR_INVERT);
 					mnudraw(mp);
 				}
 				cur = i;

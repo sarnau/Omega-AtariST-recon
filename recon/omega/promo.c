@@ -68,6 +68,7 @@
 #include "commons.h"
 #include "coords.h"
 #include "ctrline.h"
+#include "dialog.h"
 #include "fileact.h"
 #include "gtclear.h"
 #include "imprint.h"
@@ -91,6 +92,7 @@
 #include "tload.h"
 #include "tnkrec.h"
 #include "tsave.h"
+#include "txtprnt.h"
 #include "user.h"
 
 WORD promo()
@@ -105,12 +107,16 @@ WORD promo()
 	TLoad(DISK_OPS, "promo", TG_SCREEN);
 	setshow(0);
 	Tdraw(AT(0), AT(0), TG_SCREEN, TL_BACKDROP);
-	prntat(AT(26), AT_MID(-30), -2, "ORGANIZATION OF");
-	prntat(AT(30), AT_MID(-44), -2, "STRATEGIC INTELLIGENCE");
-	prntat(AT_MID(-1), AT(12), -2, "Employee Name  : %s", usrrec.ur_name);
-	prntat(AT_MID(4), AT(12), -2, "Employee Title : Cybertank Engineer");
-	prntat(AT_MID(9), AT(12), -2, "Clearance Level: %s", gtclear());
-	prntat(AT_MID(15), AT(12), -2, "Evaluation : %d out of 10 victories",
+	prntat(AT(26), AT_MID(-30), TX_INVERSE, "ORGANIZATION OF");
+	prntat(AT(30), AT_MID(-44), TX_INVERSE, "STRATEGIC INTELLIGENCE");
+	prntat(AT_MID(-1), AT(12), TX_INVERSE, "Employee Name  : %s",
+	    usrrec.ur_name);
+	prntat(AT_MID(4), AT(12), TX_INVERSE,
+	    "Employee Title : Cybertank Engineer");
+	prntat(AT_MID(9), AT(12), TX_INVERSE, "Clearance Level: %s",
+	    gtclear());
+	prntat(AT_MID(15), AT(12), TX_INVERSE,
+	    "Evaluation : %d out of 10 victories",
 	    wins);
 	switch (wins) {
 	case 0:
@@ -135,11 +141,12 @@ WORD promo()
 	default:
 		;
 	}
-	prntat(AT_MID(20), AT(12), -2, "Performance: %s", rating);
-	prntat(AT(85), AT(100), -2, "-DIRECTOR-");
+	prntat(AT_MID(20), AT(12), TX_INVERSE, "Performance: %s", rating);
+	prntat(AT(85), AT(100), TX_INVERSE, "-DIRECTOR-");
 	if (wins >= 7) {
 		usrrec.ur_clr++;
-		prntat(AT_MID(26), AT(12), -2, "New Clearance Level: %s",
+		prntat(AT_MID(26), AT(12), TX_INVERSE,
+		    "New Clearance Level: %s",
 		    gtclear());
 		Tdraw(AT(0), AT(0), TG_SCREEN, PRO_STAMP);
 	}

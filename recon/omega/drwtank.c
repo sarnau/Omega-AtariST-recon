@@ -52,6 +52,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "dialog.h"
 #include "drwtank.h"
 #include "fldxy.h"
 #include "invget.h"
@@ -59,6 +60,7 @@
 #include "prntat.h"
 #include "tdraw.h"
 #include "tnkrec.h"
+#include "txtprnt.h"
 
 VOID drwtank(row, col, face, turn, t, erase)
 WORD	row;
@@ -77,7 +79,7 @@ BYTE	erase;
 	if (INVGet(t, R_ISDEAD) < 0)
 		return;
 	if (optchk(OPT_NUMBERS))
-		prntat(y + -6, x + 0, -1, "%02d", t + 1);
+		prntat(y + -6, x + 0, TX_NORMAL, "%02d", t + 1);
 	else {
 		Tdraw(y, x, TG_TANKS, face ? face - 1 : TNK_BODY + 7);
 		Tdraw(y, x, TG_TANKS,

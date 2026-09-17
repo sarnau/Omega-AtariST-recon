@@ -1,6 +1,8 @@
 #include "portab.h"
+#include "colours.h"
 #include "coords.h"
 #include "ctrtext.h"
+#include "dialog.h"
 #include "fillrec.h"
 #include "lsttitl.h"
 #include "simset.h"
@@ -19,6 +21,6 @@ WORD kind;
 		fsext("TNK");
 		strcpy(name, "Tank Files");
 	}
-	fillrec(AT(13), AT(84), AT(17), AT(144), 1);
-	ctrtext(AT(13), AT(84), 60, 16, name);
+	fillrec(AT(13), AT(84), AT(17), AT(144), CLR_WHITE);
+	ctrtext(AT(13), AT(84), 60, INK_TEXT, name);
 }

@@ -31,6 +31,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "colours.h"
 #include "coords.h"
 #include "curpane.h"
 #include "dialog.h"
@@ -146,5 +147,6 @@ VOID ttlmark()
 	row++;
 	if (scrhigh() >= 300)
 		row++;
-	fillrec(row, col, AT_FAR(-22), align4(AT_MID(0) + (strlen(titlbuf) * 4 + 8) / 2), 129);
+	fillrec(row, col, AT_FAR(-22),
+	    align4(AT_MID(0) + (strlen(titlbuf) * 4 + 8) / 2), CLR_INVERT);
 }

@@ -10,6 +10,8 @@
 #ifndef DIALOG_H
 #define DIALOG_H
 
+#include "colours.h"
+
 #define NDLGITEM	24		/* dlgitems[]: the most items a dialog has */
 
 /*
@@ -133,14 +135,15 @@
  * button keeps the colour for its disabled state in di_h; the screens
  * disable the button of the current choice -- the page, the category, the
  * team -- so that one is drawn pressed and in INK_CHOSEN.  The colours are
- * ALWAYS.TLB's palette: 1 white, 2 dark red, 9 grey, 13 the buttons' teal.
- * DA_CHOSEN sets the disabled colour.
+ * ALWAYS.TLB's palette (colours.h).  DA_CHOSEN sets the disabled colour.
  */
 #define INK(fg, bg)	((bg) << 4 | (fg))
 #define INK_BG		0xf0		/* the background half */
-#define INK_LABEL	INK(1, 13)	/* white on the button: 209 */
-#define INK_CHOSEN	INK(2, 13)	/* red on it: the choice, 210 */
-#define INK_DIMMED	INK(9, 1)	/* grey on white: disabled */
+#define INK_LABEL	INK(CLR_WHITE, CLR_TEAL)	/* on a button: 209 */
+#define INK_CHOSEN	INK(CLR_RED, CLR_TEAL)	/* the choice: 210 */
+#define INK_DIMMED	INK(CLR_GREY, CLR_WHITE)	/* disabled: 25 */
+#define INK_TEXT	INK(CLR_BLACK, CLR_WHITE)	/* plain text: 16 */
+#define INK_HEADING	INK(CLR_BLUE, CLR_WHITE)	/* a heading: 22 */
 
 /*
  * The key codes of DA_KEY and DA_KEY2, as keymatch() reads them; any other

@@ -34,6 +34,7 @@
 #include "portab.h"
 #include "commons.h"
 #include "coords.h"
+#include "dialog.h"
 #include "invget.h"
 #include "pnltitl.h"
 #include "prntat.h"
@@ -42,6 +43,7 @@
 #include "simval.h"
 #include "statdrw.h"
 #include "tnkrec.h"
+#include "txtprnt.h"
 #include "varshow.h"
 
 VOID statdrw()
@@ -67,25 +69,27 @@ VOID statdrw()
 	i++;
 	if (lastval[i] != batltot) {
 		lastval[i] = batltot;
-		prntat(AT_FAR(-33), AT_FAR(-24), -2, batltot >= 100 ? "\030\031" : "%2d", batltot);
+		prntat(AT_FAR(-33), AT_FAR(-24), TX_INVERSE,
+		    batltot >= 100 ? "\030\031" : "%2d", batltot);
 	}
 	v = batlcur % 100;
 	i++;
 	if (lastval[i] != v) {
 		lastval[i] = v;
-		prntat(AT_FAR(-26), AT_FAR(-24), -2, "%2d", v);
+		prntat(AT_FAR(-26), AT_FAR(-24), TX_INVERSE, "%2d", v);
 	}
 	i++;
 	if (lastval[i] != (v = INVGet(curtank, R_WINS))) {
 		lastval[i] = v;
-		prntat(AT_FAR(-19), AT_FAR(-24), -2, v >= 100 ? "--" : "%2d",
+		prntat(AT_FAR(-19), AT_FAR(-24), TX_INVERSE,
+		    v >= 100 ? "--" : "%2d",
 		    v);
 	}
 	v = simval(0);
 	i++;
 	if (lastval[i] != v) {
 		lastval[i] = v;
-		prntat(AT_FAR(-12), AT_FAR(-24), -2, "%2d", v);
+		prntat(AT_FAR(-12), AT_FAR(-24), TX_INVERSE, "%2d", v);
 	}
 	v = INVGet(curtank, R_TANKDIR);
 	if (!v)

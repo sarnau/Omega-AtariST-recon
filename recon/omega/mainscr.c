@@ -84,6 +84,7 @@
 #include "portab.h"
 #include "btxres.h"
 #include "commons.h"
+#include "colours.h"
 #include "coords.h"
 #include "curpane.h"
 #include "dialog.h"
@@ -141,7 +142,7 @@ WORD n;
 		       DI_PROC, tnkinfo, DA_END);
 		if (first) {
 			first = 0;
-			txtopen(AT(14), AT(8), 20, 36, 1);
+			txtopen(AT(14), AT(8), 20, 36, CLR_WHITE);
 			for (i = 0; i < 20; i++) {
 				txtprt("\n");
 				txtnopg();

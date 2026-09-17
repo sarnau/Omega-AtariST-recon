@@ -55,6 +55,8 @@
  * pooled literals would land in this order either way.
  */
 #include "portab.h"
+#include "colours.h"
+#include "dialog.h"
 #include "dupmode.h"
 #include "edcursor.h"
 #include "eddrwln.h"
@@ -65,6 +67,7 @@
 #include "fillrec.h"
 #include "prntat.h"
 #include "stdlib.h"
+#include "txtprnt.h"
 
 VOID
 eddrwln(row, ncols)
@@ -122,10 +125,10 @@ WORD row, ncols;
 	y = edwin->ew_top + (row << 2);
 	edchide(row);
 	if (p > buf)
-		prntat(y, edwin->ew_left, -2, "%s", buf);
+		prntat(y, edwin->ew_left, TX_INVERSE, "%s", buf);
 	if (col < ncols)
 		fillrec(y, edwin->ew_left + (col << 2), y + 4,
-			edwin->ew_left + (ncols << 2), 1);
+			edwin->ew_left + (ncols << 2), CLR_WHITE);
 	if (edwin->ew_sel) {
 		if (edcur < sel1)
 			c1 = ncols;
