@@ -2,7 +2,10 @@
 
 import random
 
-from omega_sim.config import BATTLEFIELD_SIZE, TILE_HQ_PYRAMID, TILE_DAMAGED_HQ
+from omega_sim.config import (
+    BATTLEFIELD_SIZE, OBJECT_TYPE_TANK_FLAG, OBJECT_TYPE_WATER, TILE_BLAST,
+    TILE_DAMAGED_HQ, TILE_HQ_PYRAMID, TILE_TO_TYPE,
+)
 from omega_sim.sim.battlefield import Battlefield
 from omega_sim.sim.tank import TankState
 
@@ -31,7 +34,6 @@ class SimState:
         """
         self.battlefield = Battlefield(grid)
         self.tanks = []
-        self.active_count = len(tank_data_list)
         self.idle_counter = 0
         # Monotonic counter incremented once per ``run_one_tick`` call.
         # Not part of the canonical simulation state — just a cheap
@@ -71,8 +73,23 @@ class SimState:
         for i, t in enumerate(teams):
             resolved_teams.append(t if t > 0 else i + 1)
 
+        # Live-tank bookkeeping, as batlset.c:77-121 sets it up and
+        # usefuel.c:79-84 / simkill.c:98-102 maintain it:
+        #   tmlive[TEAMOF(i)]  live tanks per C team (0 = no team),
+        #   numlive            live tanks in all,
+        #   killist            roster slots in the order they left the
+        #                      battle (destroyed, or out of fuel).
+        # The game only has teams 0..2 (tmlive[3]); Python accepts up
+        # to 15, so the list is sized for TEAMOF's whole nibble.
+        self.tmlive = [0] * 16
+        self.numlive = len(tank_data_list)
+        self.killist = []
+
         for i, td in enumerate(tank_data_list):
             tank = TankState(td, i, resolved_teams[i])
+            # TEAMOF(i): the team as the .SIM stores it, 0 = no team.
+            tank.c_team = teams[i] & 15
+            self.tmlive[tank.c_team] += 1
             self._place_tank_in_quadrant(tank, i, resolved_teams[i], len(tank_data_list))
             self.tanks.append(tank)
 
@@ -122,6 +139,11 @@ class SimState:
                 tank.set_var('TANKY', y)
                 tank.set_var('TANKDESTX', x)
                 tank.set_var('TANKDESTY', y)
+                # TODO(phase 2): batlset.c:86 zeroes every register, so the
+                # game starts every tank facing north with its scanner north
+                # (0). These headings and the quadrant placement above
+                # (fldrnd.c, which draws from the game's rand()) are setup
+                # work left for the battle-setup port.
                 tank.set_var('TANKDIR', random.randint(0, 7))
                 tank.set_var('SCANDIR', random.randint(0, 7))
                 self.battlefield.set_tank_flag(y, x)
@@ -224,18 +246,84 @@ class SimState:
                 best_tank = other
         return best_idx, best_tank
 
+    # ---------------------------------------------------------------- live counts
+
+    @property
+    def active_count(self):
+        """``simstat.numlive``: tanks not yet destroyed or out of fuel."""
+        return self.numlive
+
+    def book_out(self, tank):
+        """Take ``tank`` out of the live counts.
+
+        The three lines usefuel.c:81-83 and simkill.c:99-101 share:
+
+            simstat.tmlive[TEAMOF(simcur)]--;
+            killist[simcpu.numtank - simstat.numlive] = simcur;
+            simstat.numlive--;
+        """
+        self.tmlive[tank.c_team] -= 1
+        self.killist.append(tank.index)
+        self.numlive -= 1
+
+    # ---------------------------------------------------------------- field
+
+    def fldset(self, y, x, code):
+        """fldset.c: write terrain ``code`` to (y, x), keeping FM_TANK.
+
+        The tank bit is put back when ``tnkat`` still finds a tank there
+        (any tank whose R_ISDEAD is not negative), except for TR_HQ.
+        The repaint is the renderer's business.
+        """
+        if code < 0 or code >= 96:
+            return
+        if not (0 <= y < BATTLEFIELD_SIZE and 0 <= x < BATTLEFIELD_SIZE):
+            return
+        grid = self.battlefield.grid
+        grid[y][x] = code
+        if code != TILE_HQ_PYRAMID and self.find_tank_at(y, x) >= 0:
+            grid[y][x] |= OBJECT_TYPE_TANK_FLAG
+
+    def explode(self, tank, crater=True):
+        """explode.c: blow up ``tank`` on its square.
+
+        With ``crater`` set the square becomes TR_BLAST (81) unless its
+        terrain class is TT_WATER (2); otherwise it is written back as it
+        stands. Either way it goes through ``fldset``, which drops the
+        tank bit because the caller has already set DEAD_GONE.
+        """
+        y = tank.get_var('TANKY')
+        x = tank.get_var('TANKX')
+        code = self.battlefield.get_tile_index(y, x)
+        if crater and TILE_TO_TYPE[code] != OBJECT_TYPE_WATER:
+            code = TILE_BLAST
+        self.fldset(y, x, code)
+        self.add_visual_event('explosion', x, y)
+
     # ---------------------------------------------------------------- queries
 
     def find_tank_at(self, y, x):
-        """Find the tank index at position (y, x), or -1."""
+        """tnkhere()/tnkat(): the first tank at (y, x), or -1.
+
+        Only a tank whose R_ISDEAD is negative (DEAD_GONE) is passed
+        over (cansee.c tnkhere, tnkat.c). A DEAD_HIT tank waiting for
+        the end-of-pass sweep, and a tank that ran out of fuel, are
+        still found.
+        """
         for i, t in enumerate(self.tanks):
-            if not t.is_dead and t.get_var('TANKX') == x and t.get_var('TANKY') == y:
+            if (t.get_var('TANKY') == y and t.get_var('TANKX') == x
+                    and t.dead_state >= 0):
                 return i
         return -1
 
     def alive_teams(self):
-        """Return the set of team ids that still have at least one alive tank."""
-        return {t.team for t in self.tanks if not t.is_dead}
+        """Return the set of team ids that still have a live tank.
+
+        A tank is live until it is destroyed or books out of the battle
+        by running dry (``killist``).
+        """
+        return {t.team for i, t in enumerate(self.tanks)
+                if not t.is_dead and i not in self.killist}
 
     def teams_with_intact_hq(self):
         """Return the set of teams that still have at least one intact HQ.

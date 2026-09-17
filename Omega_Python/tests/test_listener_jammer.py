@@ -81,6 +81,9 @@ class _StubTank:
         self.pc = 0
         self.needed_cycles = 0
         self.branch_target = None
+        # usefuel.c:71 runs the fuel clock even on an empty tank, so
+        # the stub needs one (large enough never to refill here).
+        self.fuel_cycle_weight = 1000
 
     def get_var(self, name):
         return self._vars.get(name, 0)

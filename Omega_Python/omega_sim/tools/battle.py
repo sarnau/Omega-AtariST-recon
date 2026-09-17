@@ -15,6 +15,7 @@ import random
 from dataclasses import dataclass, field
 from typing import Callable, List, Optional
 
+from omega_sim.sim import rng
 from omega_sim.sim.sim_state import SimState
 from omega_sim.sim.vm import run_one_tick
 
@@ -132,10 +133,13 @@ def build_state(game_data, tank_names, battlefield_name, *,
     ``seed`` is given we reseed Python's global ``random`` before
     ``SimState`` construction so spawn placement (which uses
     ``random.randint``) is reproducible across runs. Tests and the
-    tournament runner rely on that to get stable results.
+    tournament runner rely on that to get stable results. The game's
+    own generator (``omega_sim.sim.rng``, rand.c) is seeded with the
+    same value.
     """
     if seed is not None:
         random.seed(seed)
+        rng.seed(seed)
     tank_data_list = [game_data.load_tank(name) for name in tank_names]
     battlefield = game_data.load_battlefield(battlefield_name)
     return SimState(

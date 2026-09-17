@@ -100,7 +100,7 @@ class StepTowardTest(unittest.TestCase):
 
 
 # ============================================================
-# apply_damage must add +1 (decomp 13650)
+# apply_damage must add +1 (usefuel.c:96, amt = rand(amt) + 1)
 # ============================================================
 
 class ApplyDamagePlusOneTest(unittest.TestCase):

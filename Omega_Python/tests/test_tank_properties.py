@@ -22,7 +22,6 @@ References:
 """
 
 import os
-import random
 import sys
 import types
 import unittest
@@ -54,6 +53,7 @@ from omega_sim.config import (  # noqa: E402
     WEAPON_NAMES,
 )
 from omega_sim.data.file_readers import load_tank  # noqa: E402
+from omega_sim.sim import rng  # noqa: E402
 from omega_sim.sim.opcodes import movement  # noqa: E402
 from omega_sim.sim.sim_state import SimState  # noqa: E402
 from omega_sim.sim.tank import TankState  # noqa: E402
@@ -351,38 +351,33 @@ class WaterTraversalTest(unittest.TestCase):
                 self.assertEqual(tank.get_var('INTDAMAGE'), 0)
                 self.assertEqual(tank.get_var('TREADDAMAGE'), 0)
 
-    # apply_damage rolls ``random.randint(0, effective_max) + 1``, so
-    # to make per-class expected damage values deterministic we pin
-    # the RNG to its upper bound for the duration of these tests.
-    # Cleaned up in tearDown.
+    # apply_damage is tnkhurt (usefuel.c:95-96): ``amt >>=
+    # clsred[class - 1]; amt = rand(amt) + 1``. To make per-class
+    # expected damage values deterministic we pin the game's rand(n)
+    # to its upper bound n-1 (0 for n <= 1), so each hit adds
+    # max(1, amt). Cleaned up in tearDown.
     def setUp(self):
-        self._orig_randint = random.randint
-        random.randint = lambda lo, hi: hi
+        self._orig_rand = rng.rand
+        rng.rand = lambda n: max(0, n - 1)
 
     def tearDown(self):
-        random.randint = self._orig_randint
+        rng.rand = self._orig_rand
 
     # Per-class expected (ARMOR, INT, TREAD) damage when stepping
-    # into water with random.randint pinned high. Reduction comes
-    # from TANK_CLASS_DAMAGE_REDUCTION (right-shift on the raw
-    # 2/25/4 max), then apply_damage adds +1 to whatever the roll
-    # returned. The canonical water branch
-    # (Ghidra SIM_tank_process_move) calls
-    # ``apply_damage(ARMORDAMAGE, 2)`` ONCE — see
-    # OPCODE_VERIFICATION.md Discrepancy 2.
+    # into water (2/25/4, one call each) with rand pinned high.
+    # clsred (operand.c:122) = {0,0,0,2,0,2,1,2,1,1} for classes 1..10.
     EXPECTED_NON_SWIMMER_DAMAGE = {
-        1: (3, 26, 5),    # Cougar X    (reduction 0)
-        3: (1, 7,  2),    # Olympia     (reduction 2: max>>2)
-        4: (3, 26, 5),    # Bradley M4  (reduction 0)
-        6: (2, 13, 3),    # Centaur     (reduction 1: max>>1)
-        7: (1, 7,  2),    # Challenger  (reduction 2: max>>2)
+        1: (2, 25, 4),    # Cougar X    (clsred 0)
+        3: (2, 25, 4),    # Olympia     (clsred 0)
+        4: (1, 6,  1),    # Bradley M4  (clsred 2: max>>2, min 1)
+        6: (1, 6,  1),    # Centaur     (clsred 2)
+        7: (1, 12, 2),    # Challenger  (clsred 1: max>>1)
     }
 
     def test_non_swimmer_classes_take_canonical_damage_in_water(self):
         # Damage values from SIM_tank_process_move's water branch:
         # ARMOR += 2, INT += 25, TREAD += 4 — passed through
-        # apply_damage with the per-class right-shift reduction and
-        # the canonical +1 fudge factor.
+        # apply_damage with the per-class right-shift reduction.
         for idx, (a, i, t) in self.EXPECTED_NON_SWIMMER_DAMAGE.items():
             with self.subTest(tank_class=TANK_CLASS_NAMES[idx]):
                 state, tank = self._build_state_with_water(idx)
@@ -394,7 +389,7 @@ class WaterTraversalTest(unittest.TestCase):
                 self.assertEqual(tank.get_var('TREADDAMAGE'), t)
 
     def test_repeated_water_steps_destroy_a_non_swimmer(self):
-        # 26 internal damage per step (capped 25 + 1) → INTDAMAGE
+        # 25 internal damage per step (rand(25) + 1, pinned) → INTDAMAGE
         # caps at 100 after four crossings, which is the threshold
         # the simulator treats as a destroyed subsystem (and the
         # implicit reason land-only chassis avoid lakes).
@@ -436,14 +431,14 @@ class WaterIntegrationTest(unittest.TestCase):
     WATER_TILE = 44
     MOVE_FORWARD_5 = b'\x01\x05'
 
-    # Pin the RNG so apply_damage's ``randint(0, max) + 1`` becomes
-    # deterministic — the non-swimmer must drown, not get lucky.
+    # Pin the game's rand(n) high so apply_damage's ``rand(amt) + 1``
+    # is deterministic — the non-swimmer must drown, not get lucky.
     def setUp(self):
-        self._orig_randint = random.randint
-        random.randint = lambda lo, hi: hi
+        self._orig_rand = rng.rand
+        rng.rand = lambda n: max(0, n - 1)
 
     def tearDown(self):
-        random.randint = self._orig_randint
+        rng.rand = self._orig_rand
 
     def _build(self, tank_class):
         grid = [[0] * BATTLEFIELD_SIZE for _ in range(BATTLEFIELD_SIZE)]

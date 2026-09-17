@@ -261,6 +261,8 @@ def main():
         if args.seed is not None:
             import random as _rnd
             _rnd.seed(args.seed + battle_index)
+            from omega_sim.sim import rng as _game_rng
+            _game_rng.seed(args.seed + battle_index)
         state = SimState(battlefield, tank_data_list, teams=teams,
                          scan_table=game_data.scantbl)
         if code_trace is not None:

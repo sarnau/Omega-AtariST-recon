@@ -10,7 +10,7 @@ from omega_sim.config import (
     WEAPON_FIRE_CYCLES, WEAPON_MAX_RANGE,
 )
 from omega_sim.sim.opcodes._helpers import (
-    apply_damage, burn_fuel, calc_direction_to, calc_line_to_destination,
+    DIR_MASK, apply_damage, burn_fuel, calc_line_to_destination, dirto,
     clamp, read_var_or_value,
 )
 
@@ -37,8 +37,8 @@ def fire_weapon(state, tank, target_y, target_x):
        optionally an 'explosion' on top if the projectile hit a tank
        or destroyed a tile.
     """
-    burn_fuel(tank)
-    burn_fuel(tank)
+    burn_fuel(tank, state)
+    burn_fuel(tank, state)
 
     if tank.get_var('WEAPDAMAGE') >= 100:
         return
@@ -101,7 +101,8 @@ def fire_weapon(state, tank, target_y, target_x):
     # just flew through empty space. The renderer interpolates along
     # ``path`` (for projectiles) or flashes the whole line at once
     # (for lasers/plasma beams).
-    direction = calc_direction_to(tank_y, tank_x, iter_y, iter_x)
+    # Display only (tnkfire.c draws the shot through flddir/dirto).
+    direction = dirto(tank_y, tank_x, iter_y, iter_x) & DIR_MASK
     state.add_visual_trail(anim_type, path, direction)
 
     if hit_tank:

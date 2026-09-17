@@ -4,12 +4,20 @@ These mirror the equivalent helpers in the original Ghidra-decompiled
 SIM_opcode_processing() and adjacent functions in OMEGA.PRG.
 """
 
-import random
+from omega_sim.config import TANK_CLASS_DAMAGE_REDUCTION
+from omega_sim.sim import rng
 
-from omega_sim.config import (
-    DIR_DY, DIR_DX,
-    TANK_CLASS_DAMAGE_REDUCTION,
-)
+
+# commons.h compass headings
+DIR_N, DIR_NE, DIR_E, DIR_SE, DIR_S, DIR_SW, DIR_W, DIR_NW = range(8)
+DIR_COUNT = 8
+DIR_MASK = 7
+
+# tnkrec.h
+DMG_MAX = 100
+DEAD_NO = 0
+DEAD_HIT = 1
+DEAD_GONE = -1
 
 
 # ---------------------------------------------------------------- arithmetic
@@ -78,57 +86,49 @@ def write_var_at(tank, target_byte, value):
 
 # ---------------------------------------------------------------- fuel
 
+# usefuel.c CLK_STEP: tkclock[] ticks per fuel check.
+CLK_STEP = 3
+
+
 def burn_fuel(tank, state=None):
-    """Consume one fuel cycle.
+    """usefuel() (usefuel.c:65-86), for the running tank.
 
-    Mirrors SIM_tank_burn_fuel_cycle from OMEGA.PRG (decomp line 13610):
+        tkclock[simcur] -= CLK_STEP;
+        if (tkclock[simcur] <= 0) {
+            tkclock[simcur] = cpuspd[tr_part[PART_DRIVE]];
+            if (tr_spcl[SI_MISER]) tkclock[simcur] <<= 1;
+            fuel = FUELLEVEL - 1;
+            if (fuel <= 0 && FUELLEVEL) {
+                SHIELDUP = 0;
+                simstat.tmlive[TEAMOF(simcur)]--;
+                killist[numtank - numlive] = simcur;
+                simstat.numlive--;
+                fuel = 0;
+            }
+            INVSet(simcur, R_FUELLEVEL, fuel);
+        }
 
-        weight -= 3
-        if weight < 1:
-            weight = drive_system_weight_table[driveSystem]
-            if Energy Miser: weight <<= 1
-            FUELLEVEL -= 1
-            if FUELLEVEL hit 0:
-                SHIELDUP = false
-                teamMemberCount[team] -= 1
-                outOfFuelTanks[...] = idx
-                activeTankCount -= 1     # ← tank eliminated
+    Running dry does NOT touch R_ISDEAD: the tank stays on its square
+    (FM_TANK set), keeps running its program and can still be hit. It
+    only leaves the live counts, which ``state.book_out`` keeps. The
+    clock runs even when the tank is already empty.
 
-    The per-tank ``fuel_cycle_weight`` counter (initialized in
-    TankState) decrements by 3 every call. Only when it drops below 1
-    does the actual FUELLEVEL go down by 1.
-
-    When ``state`` is supplied AND the fuel decrement empties the
-    tank, the tank is marked dead and removed from the active count
-    — matching the canonical binary's behavior of treating
-    out-of-fuel tanks as eliminated. The ``state`` argument is
-    optional only because a handful of unit-test call sites
-    construct fake tanks without a SimState; in normal VM dispatch
-    it is always passed via the call chain (see
-    ``movement.process_movement`` and ``combat.fire_weapon`` for
-    examples).
+    ``state`` is optional only for unit tests that use a bare tank;
+    without it the live-count booking is skipped.
     """
-    if tank.get_var('FUELLEVEL') <= 0:
-        return
-
-    tank.fuel_cycle_weight -= 3
-    if tank.fuel_cycle_weight >= 1:
+    tank.fuel_cycle_weight -= CLK_STEP
+    if tank.fuel_cycle_weight > 0:
         return
 
     tank.fuel_cycle_weight = tank._reset_fuel_cycle_weight()
-    fuel = tank.get_var('FUELLEVEL')
-    if fuel > 0:
-        new_fuel = fuel - 1
-        tank.set_var('FUELLEVEL', new_fuel)
-        if new_fuel <= 0:
-            # Out of fuel: shield drops AND tank is eliminated.
-            # In OMEGA.PRG the canonical decrements teamMemberCount
-            # and activeTankCount and adds the tank to a global
-            # gSimCPU_OutOfFuelTanks list. We compress that to
-            # ISDEAD=1, which is the same end state and what the
-            # win-condition checker (battle_winner) reads.
-            tank.set_var('SHIELDUP', 0)
-            tank.set_var('ISDEAD', 1)
+    level = tank.get_var('FUELLEVEL')
+    fuel = level - 1
+    if fuel <= 0 and level:
+        tank.set_var('SHIELDUP', 0)
+        if state is not None:
+            state.book_out(tank)
+        fuel = 0
+    tank.set_var('FUELLEVEL', clamp(fuel, 0, 100))
 
 
 # ---------------------------------------------------------------- branching
@@ -189,20 +189,58 @@ def _do_push(tank):
 
 # ---------------------------------------------------------------- geometry
 
-def calc_direction_to(from_y, from_x, to_y, to_x):
-    """Calculate the best 8-way direction from one point to another."""
-    dy = to_y - from_y
-    dx = to_x - from_x
-    if dy == 0 and dx == 0:
-        return 0
-    best_dir = 0
-    best_dot = -999999
-    for d in range(8):
-        dot = DIR_DY[d] * dy + DIR_DX[d] * dx
-        if dot > best_dot:
-            best_dot = dot
-            best_dir = d
-    return best_dir
+def dirto(y, x, ty, tx):
+    """rand.c dirto(): heading from (y, x) to (ty, tx), signs only.
+
+    Answers 1..8 with north as DIR_COUNT (8), and -1 for the same
+    square. Callers mask it with DIR_MASK: turntnk.c turnxy and
+    rotface.c rotxy through opturn/oprot (oprot.c ``dir &= DIR_MASK``),
+    simthen.c facing/nfacing explicitly. Masked, north is 0 and the
+    same square is 7.
+    """
+    if ty < y:
+        if tx < x:
+            return DIR_NW
+        if tx > x:
+            return DIR_NE
+        return DIR_COUNT
+    if ty > y:
+        if tx < x:
+            return DIR_SW
+        if tx > x:
+            return DIR_SE
+        return DIR_S
+    if tx < x:
+        return DIR_W
+    if tx > x:
+        return DIR_E
+    return -1
+
+
+def calcdir(r, c, r2, c2):
+    """cansee.c calcdir(): heading from (r, c) to (r2, c2), 0..7.
+
+    Used by scnlock.c (lock tracking) and comlink.c (ALLYDIR,
+    ALLYENEMYDIR). Same column gives N (also for the same square)
+    or S when r < r2.
+    """
+    if c == c2:
+        d = DIR_N
+        if r < r2:
+            d = DIR_S
+    elif c < c2:
+        d = DIR_E
+        if r < r2:
+            d += 1
+        elif r > r2:
+            d -= 1
+    else:
+        d = DIR_W
+        if r < r2:
+            d -= 1
+        elif r > r2:
+            d += 1
+    return d
 
 
 def calc_distance(y1, x1, y2, x2):
@@ -256,33 +294,29 @@ def calc_line_to_destination(start_y, start_x, mid_y, mid_x, end_y, end_x):
 # ---------------------------------------------------------------- damage
 
 def apply_damage(state, tank_index, var_name, max_damage):
-    """Apply random damage to a tank's subsystem with class-based reduction.
+    """tnkhurt() (usefuel.c:88-101).
 
-    Mirrors ``SIM_tank_specific_damage`` from OMEGA.PRG (decomp line
-    13641). Note the ``+ 1`` in the original — the new damage value is
-    ``current + random(reduced_max) + 1``, not ``current + random(...)``.
-    Without the +1 every weapon dealt slightly less damage than the
-    real game, which especially mattered for low-damage hits where
-    the random roll often returned 0.
+        amt >>= clsred[tr_part[PART_CLASS] - 1];
+        amt = rand(amt) + 1;
+        amt = min(DMG_MAX, amt + INVGet(tank, reg));
+        INVSet(tank, reg, amt);
+        if (amt >= DMG_MAX && (reg == R_INTDAMAGE || reg == R_ARMORDAMAGE)
+            && !INVGet(tank, R_ISDEAD))
+            INVSet(tank, R_ISDEAD, DEAD_HIT);
 
-    Reference-tension note: the canonical ``Omega Game Code/omega.py``
-    (line 571) shows a DETERMINISTIC form ``current + 1 + maxDamage``
-    with no random roll. Two authoritative references therefore
-    disagree on whether ``maxDamage`` is a cap or a fixed add. We
-    stick with the random-roll form because (a) the parameter is
-    consistently named "maxDamage" everywhere it's used, (b) existing
-    tests pinning behavior cite decomp line 13650, and (c) switching
-    to deterministic would make every collision and every weapon hit
-    land at exactly the max value every time, which contradicts how
-    the real game plays. The decision is revisitable if we ever get
-    the raw Ghidra output.
+    ``rand(n)`` is 0..n-1 and 0 for n <= 1, so the hit adds 1..amt.
     """
     tank = state.tanks[tank_index]
-    reduction = TANK_CLASS_DAMAGE_REDUCTION[tank.tank_class]
-    effective_max = max_damage >> reduction if reduction > 0 else max_damage
-    actual = random.randint(0, max(0, effective_max))
-    current = tank.get_var(var_name)
-    new_val = min(100, current + actual + 1)
-    tank.set_var(var_name, new_val)
-    if new_val >= 100 and var_name in ('INTDAMAGE', 'ARMORDAMAGE'):
-        tank.set_var('ISDEAD', 1)
+    cls = tank.tank_class
+    if cls >= 1:
+        amt = max_damage >> TANK_CLASS_DAMAGE_REDUCTION[cls - 1]
+    else:
+        # clsred[-1] is cpuadj[10] = -20 (operand.c); a 68000 shift
+        # count is taken mod 64, so a class-0 hull shifts by 44.
+        amt = 0
+    amt = rng.rand(amt) + 1
+    amt = min(DMG_MAX, amt + tank.get_var(var_name))
+    tank.set_var(var_name, clamp(amt, 0, DMG_MAX))
+    if (amt >= DMG_MAX and var_name in ('INTDAMAGE', 'ARMORDAMAGE')
+            and not tank.get_var('ISDEAD')):
+        tank.set_var('ISDEAD', DEAD_HIT)

@@ -20,7 +20,7 @@ from omega_sim.config import (
     SPECIAL_SCANNER_LOCK,
 )
 from omega_sim.sim.opcodes._helpers import (
-    burn_fuel, calc_direction_to, read_var_or_value,
+    burn_fuel, dirto, read_var_or_value,
 )
 
 from ._cone import _do_scan_cone
@@ -63,7 +63,7 @@ def do_scan(state, tank, scan_mode):
     constructed with a scan_table; otherwise walks a simplified cone.
     """
     tank.needed_cycles = 8
-    burn_fuel(tank)
+    burn_fuel(tank, state)
 
     # Track the active scan mode in SCANMODE so the rest of the VM and
     # the renderer can introspect what kind of scan was last issued.
@@ -141,7 +141,7 @@ def op_scan_for_enemy_hq_xy(state, tank):
 # SCANNER ROTATION
 # ================================================================
 
-def _turn_scanner(tank, new_dir):
+def _turn_scanner(state, tank, new_dir):
     """Set SCANDIR with the canonical preconditions and fuel burn.
 
     Mirrors ``SIM_turn_scanner`` from OMEGA.PRG (decomp ~line 14050):
@@ -164,55 +164,55 @@ def _turn_scanner(tank, new_dir):
             or tank.weapon == 0
             or tank.get_var('FUELLEVEL') <= 0):
         return
-    burn_fuel(tank)
+    burn_fuel(tank, state)
     tank.set_var('SCANDIR', new_dir & 7)
 
 
 def op_rotate_scanner_left(state, tank):
     """0x15: Rotate scanner left N positions."""
     n = read_var_or_value(tank)
-    _turn_scanner(tank, tank.get_var('SCANDIR') - n)
+    _turn_scanner(state, tank, tank.get_var('SCANDIR') - n)
 
 
 def op_rotate_scanner_right(state, tank):
     """0x16: Rotate scanner right N positions."""
     n = read_var_or_value(tank)
-    _turn_scanner(tank, tank.get_var('SCANDIR') + n)
+    _turn_scanner(state, tank, tank.get_var('SCANDIR') + n)
 
 
 def op_rotate_scanner_to(state, tank):
     """0x17: Rotate scanner to specific direction."""
     direction = read_var_or_value(tank)
-    _turn_scanner(tank, direction)
+    _turn_scanner(state, tank, direction)
 
 
 def op_rotate_scanner_to_xy(state, tank):
     """0x38: Rotate scanner to face X,Y coordinates."""
     x = read_var_or_value(tank)
     y = read_var_or_value(tank)
-    d = calc_direction_to(tank.get_var('TANKY'), tank.get_var('TANKX'), y, x)
-    _turn_scanner(tank, d)
+    d = dirto(tank.get_var('TANKY'), tank.get_var('TANKX'), y, x)
+    _turn_scanner(state, tank, d)
 
 
 def op_rotate_scanner_to_face_enemy(state, tank):
     """0x39: Rotate scanner to face last scanned enemy."""
-    d = calc_direction_to(tank.get_var('TANKY'), tank.get_var('TANKX'),
+    d = dirto(tank.get_var('TANKY'), tank.get_var('TANKX'),
                           tank.get_var('ENEMYY'), tank.get_var('ENEMYX'))
-    _turn_scanner(tank, d)
+    _turn_scanner(state, tank, d)
 
 
 def op_rotate_scanner_to_face_enemy_hq(state, tank):
     """Rotate scanner to face enemy HQ. Not in the canonical 108-opcode
     table; kept for callers that want the helper. Same fuel + cycle
     semantics as the other ROTATE SCANNER ops."""
-    d = calc_direction_to(tank.get_var('TANKY'), tank.get_var('TANKX'),
+    d = dirto(tank.get_var('TANKY'), tank.get_var('TANKX'),
                           tank.get_var('ENEMYHQY'), tank.get_var('ENEMYHQX'))
-    _turn_scanner(tank, d)
+    _turn_scanner(state, tank, d)
 
 
 def op_align_scanner_with_tank(state, tank):
     """0x50: Align scanner direction with tank direction."""
-    _turn_scanner(tank, tank.get_var('TANKDIR'))
+    _turn_scanner(state, tank, tank.get_var('TANKDIR'))
 
 
 # ================================================================
@@ -259,7 +259,7 @@ def op_lock_scanner(state, tank):
       explicitly excludes obstacle scans because LOCK piggybacks on
       the LAST scan kind (it has no operands of its own).
     """
-    burn_fuel(tank)
+    burn_fuel(tank, state)
     if not tank.special_items[SPECIAL_SCANNER_LOCK]:
         return
     if tank.get_var('SCANDAMAGE') >= 100:
@@ -329,7 +329,7 @@ def _detect(state, tank, direction):
     Scanner is destroyed" rule.
     """
     tank.needed_cycles = 4
-    burn_fuel(tank)
+    burn_fuel(tank, state)
     tank_y = tank.get_var('TANKY')
     tank_x = tank.get_var('TANKX')
     for dist in range(1, 4):

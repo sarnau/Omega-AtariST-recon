@@ -4,7 +4,7 @@ from omega_sim.config import (
     OBJECT_TYPE_HOUSES_HQ, SPECIAL_LISTENER, WEAPON_MAX_RANGE,
 )
 from omega_sim.sim.opcodes._helpers import (
-    calc_direction_to, do_branch, read_byte, read_var_or_value,
+    DIR_MASK, dirto, do_branch, read_byte, read_var_or_value,
 )
 
 
@@ -357,9 +357,13 @@ def op_if_beyond_weapon_range(state, tank):
 
 
 def _is_facing(tank, target_y, target_x):
-    """True if TANKDIR points at ``(target_y, target_x)``."""
-    d = calc_direction_to(tank.get_var('TANKY'), tank.get_var('TANKX'),
-                          target_y, target_x)
+    """True if TANKDIR points at ``(target_y, target_x)``.
+
+    simthen.c facing()/nfacing(): ``(dirto(...) & DIR_MASK) ==
+    R_TANKDIR``, so the tank's own square counts as north-west (7).
+    """
+    d = dirto(tank.get_var('TANKY'), tank.get_var('TANKX'),
+              target_y, target_x) & DIR_MASK
     return tank.get_var('TANKDIR') == d
 
 

@@ -9,7 +9,8 @@ from the Ghidra decompilation of OMEGA.PRG.
 
 from omega_sim.config import OBJECT_TYPE_TREE, SPECIAL_ACCELERATOR
 from omega_sim.sim.opcodes._helpers import (
-    burn_fuel, calc_direction_to, calc_line_to_destination, read_byte,
+    DEAD_GONE, DEAD_NO, burn_fuel, calc_line_to_destination, calcdir,
+    read_byte,
 )
 from omega_sim.sim.opcodes.movement import process_movement
 from omega_sim.sim.opcodes.table import OPCODE_TABLE
@@ -148,7 +149,7 @@ def scanner_lock_calculation(state, tank):
     # LOS clear — refresh enemy position and scanner facing.
     tank.set_var('ENEMYX', dst_x)
     tank.set_var('ENEMYY', dst_y)
-    tank.set_var('SCANDIR', calc_direction_to(src_y, src_x, dst_y, dst_x))
+    tank.set_var('SCANDIR', calcdir(src_y, src_x, dst_y, dst_x))  # scnlock.c:168
     return True
 
 
@@ -163,6 +164,8 @@ def _run_tank_step(state, tank, i):
     its ``needed_cycles`` debt — none of which counts as "an opcode
     executed this round" for the outer ``run_one_tick`` spin loop.
     """
+    # simexec.c:137 skips a tank whose R_ISDEAD is non-zero, so a tank
+    # hit to death (DEAD_HIT) earlier in this pass does not run again.
     if tank.is_dead:
         return False
 
@@ -205,7 +208,7 @@ def _run_tank_step(state, tank, i):
 
     # Shield fuel drain
     if tank.shield_up:
-        burn_fuel(tank)
+        burn_fuel(tank, state)
 
     # Process movement. Refresh scanner distance vars ONLY if the tank
     # actually moved this tick. The canonical SIM_opcode_processing
@@ -238,21 +241,28 @@ def _run_tank_step(state, tank, i):
 
 
 def _process_deaths(state):
-    """Promote any tank whose ISDEAD flag was raised this round.
+    """simkill() (simkill.c): blow up every tank marked DEAD_HIT.
 
-    Mirrors the post-round death sweep at the bottom of the canonical
-    round-robin: clears the battlefield occupancy flag, decrements the
-    active count, and queues an explosion visual.
+        for (simcur = 0; simcur < simcpu.numtank; simcur++) {
+            curtnk = tnkptr[simcur];
+            if (curtnk->tr_reg[R_ISDEAD] > DEAD_NO) {
+                curtnk->tr_reg[R_ISDEAD] = DEAD_GONE;
+                explode(simcur, (BYTE) -1);
+                if (curtnk->tr_reg[R_FUELLEVEL]) {
+                    ...book the tank out of the live counts...
+                }
+            }
+        }
+
+    A tank that already ran dry was booked out by usefuel and is not
+    counted twice.
     """
     for tank in state.tanks:
-        if tank.get_var('ISDEAD') and not tank.is_dead:
-            tank.is_dead = True
-            state.active_count -= 1
-            state.battlefield.clear_tank_flag(tank.get_var('TANKY'),
-                                              tank.get_var('TANKX'))
-            state.add_visual_event('explosion',
-                                   tank.get_var('TANKX'),
-                                   tank.get_var('TANKY'))
+        if tank.dead_state > DEAD_NO:
+            tank.set_var('ISDEAD', DEAD_GONE)
+            state.explode(tank, crater=True)
+            if tank.get_var('FUELLEVEL'):
+                state.book_out(tank)
 
 
 def _advance_visual_events(state):
@@ -312,7 +322,10 @@ def run_one_tick(state):
             if _run_tank_step(state, tank, i):
                 any_action = True
 
-        _process_deaths(state)
+        # simexec.c calls simkill() only after a pass in which some
+        # tank ran (``if (flag)``).
+        if any_action:
+            _process_deaths(state)
         state.toggle_flag = not state.toggle_flag
 
         if any_action:

@@ -48,14 +48,22 @@ MAX_TICKS = 30_000
 # These all legitimately shift battle trajectories — longer target
 # acquisition (LOS), more bounce-offs, crater cover — so several tick
 # counts grew and three winners flipped (OGRE/EIDOLON#1, BUSTER/MIRAGE).
+# Updated again for the C-reconstruction foundations: the game's own
+# rand() (rand.c, seeded with the same value) replaces Python's random
+# inside the battle, tnkhurt rolls 1..amt with clsred[class - 1]
+# (usefuel.c:95-96; OGRE is class 8 and now takes a quarter of every
+# hit instead of half), directions come from dirto/calcdir, and dead
+# tanks leave TR_BLAST wrecks. OGRE now wins both OGRE/EIDOLON rows
+# and DUCKY/OGRE; tick counts shift everywhere. Placement still uses
+# Python's random until the battle-setup port.
 GOLDEN_BATTLES = {
     # ---- 1v1 campaign matchups ----
-    ('OGRE',     'EIDOLON',  42): (2, 14576, False),
-    ('OGRE',     'EIDOLON',   1): (2, 7508, False),
-    ('PANDA',    'EIDOLON',   7): (1, 2683, False),
-    ('INTREPID', 'DINKY',    42): (1, 6397, False),
-    ('BUSTER',   'MIRAGE',    5): (2, 3193, False),
-    ('DUCKY',    'OGRE',     42): (1, 8462, False),
+    ('OGRE',     'EIDOLON',  42): (1, 12438, False),
+    ('OGRE',     'EIDOLON',   1): (1, 7675, False),
+    ('PANDA',    'EIDOLON',   7): (1, 2862, False),
+    ('INTREPID', 'DINKY',    42): (1, 3796, False),
+    ('BUSTER',   'MIRAGE',    5): (2, 2717, False),
+    ('DUCKY',    'OGRE',     42): (2, 9680, False),
 }
 
 
@@ -63,11 +71,11 @@ GOLDEN_BATTLES = {
 # (tanks, teams, seed) → (winner_team, ticks, survivors).
 GOLDEN_FREEFORALL = [
     (
-        # Same winner/survivor as before; tick count grew with the
-        # 2026-05 LOS/bounce/crater/random fidelity fixes (see note
-        # on GOLDEN_BATTLES above).
+        # Winner flipped from EIDOLON to OGRE with the C-foundation
+        # fixes (game rand(), clsred[class - 1]; see the note on
+        # GOLDEN_BATTLES above). Kill order: PANDA, then EIDOLON.
         ('OGRE', 'EIDOLON', 'PANDA'), (1, 2, 3), 42,
-        2, 9238, ('EIDOLON',),
+        1, 18616, ('OGRE',),
     ),
 ]
 

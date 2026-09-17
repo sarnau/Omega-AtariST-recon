@@ -19,6 +19,8 @@ class TankState:
         self.scanner = tank_data.scanner
         self.special_items = list(tank_data.special_items)
         self.team = team  # 0 = no team, 1 or 2
+        # Roster slot (simcur in the C).
+        self.index = tank_index
 
         # P-code
         self.pcode = tank_data.pcode
@@ -49,9 +51,6 @@ class TankState:
         # implementation burned 1 fuel per call, ~30-50x faster than
         # canonical, which is why EIDOLON ran out of fuel in seconds.
         self.fuel_cycle_weight = self._reset_fuel_cycle_weight()
-
-        # Death flag
-        self.is_dead = False
 
         # Initialize system variables
         self._init_vars(tank_index)
@@ -133,6 +132,33 @@ class TankState:
                 self.vars[idx] = value & 0xFF
             return
         self.vars[name_or_index] = value & 0xFF
+
+    @property
+    def dead_state(self):
+        """R_ISDEAD as the signed C byte: DEAD_NO 0, DEAD_HIT 1, DEAD_GONE -1.
+
+        Registers are stored unsigned here, so DEAD_GONE reads back as
+        255 through ``get_var``; this undoes that.
+        """
+        v = self.get_var('ISDEAD')
+        return v - 256 if v > 127 else v
+
+    @property
+    def is_dead(self):
+        """``tr_reg[R_ISDEAD] != 0``, the test simexec.c:137 skips on.
+
+        True from the moment tnkhurt/SELF DESTRUCT writes DEAD_HIT.
+        A tank that ran out of fuel is NOT dead (usefuel.c never
+        writes R_ISDEAD). Use ``dead_state < 0`` for the tnkat/tnkhere
+        test (the tank has been blown up and left its square).
+        """
+        return self.get_var('ISDEAD') != 0
+
+    @is_dead.setter
+    def is_dead(self, value):
+        # Test convenience: True marks the tank as already blown up
+        # (DEAD_GONE), False revives it (DEAD_NO).
+        self.set_var('ISDEAD', -1 if value else 0)
 
     @property
     def shield_up(self):
