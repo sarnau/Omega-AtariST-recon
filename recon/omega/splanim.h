@@ -29,6 +29,25 @@
 #define SPL_WHITEEND	79	/* the white line's long frame */
 
 /*
+ * How the pieces follow their phase counters (sndload.h).  The beam cycles
+ * through SPL_NBEAM frames and the green bar through SPL_NGREEN.  The red
+ * glow is longest at phase SPL_REDPEAK and shrinks either side of it; the
+ * cyan lamps light one more for each step towards SPL_CYANTOP.  The first
+ * console row runs up SPL_NCONSOLE frames and back; the second is the same
+ * run started SPL_CONLAG phases later.  Each row of the blue lamp column
+ * reads wavea SPL_BLUEAHEAD(r) phases ahead of the bottom one, so the
+ * light runs down the column.
+ */
+#define SPL_NBEAM	4
+#define SPL_NBLUE	4	/* the blue lamps' rows, top first */
+#define SPL_BLUEAHEAD(r)	(SPL_NBLUE - 1 - (r))	/* row r's lead */
+#define SPL_NGREEN	5
+#define SPL_REDPEAK	5
+#define SPL_CYANTOP	5
+#define SPL_NCONSOLE	5
+#define SPL_CONLAG	3
+
+/*
  * OMEGA.TLB's tiles, which the title sequence loads as group TG_ALWAYS:
  * a wire-frame tank seen from OM_NVIEW angles as it turns, and the logo.
  * splchar(n) shows view n, or the logo for a negative n: OM_SHOWLOGO with

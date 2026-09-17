@@ -21,38 +21,46 @@ BYTE step;
 	WORD i;
 
 	for (i = AT(28); i < AT(80); i += 4)
-		Tdraw(i, AT_MID(0), TG_SCREEN, SPL_BEAM + (phased & 3));
+		Tdraw(i, AT_MID(0), TG_SCREEN,
+		    SPL_BEAM + (phased & (SPL_NBEAM - 1)));
 	Tdraw(AT(80), AT(40), TG_SCREEN, SPL_OPERATOR + (phased >> 1));
 	Tdraw(AT(17), AT(56), TG_SCREEN, SPL_CEILING + (phasea >> 1));
-	Tdraw(AT(8), AT(32), TG_SCREEN, *(wavea + 3 + phasec));
-	Tdraw(AT(10), AT(32), TG_SCREEN, *(wavea + 2 + phasec));
-	Tdraw(AT(12), AT(32), TG_SCREEN, *(wavea + 1 + phasec));
+	Tdraw(AT(8), AT(32), TG_SCREEN, *(wavea + SPL_BLUEAHEAD(0) + phasec));
+	Tdraw(AT(10), AT(32), TG_SCREEN, *(wavea + SPL_BLUEAHEAD(1) + phasec));
+	Tdraw(AT(12), AT(32), TG_SCREEN, *(wavea + SPL_BLUEAHEAD(2) + phasec));
 	Tdraw(AT(14), AT(32), TG_SCREEN, wavea[phasec]);
 	Tdraw(AT(25), AT(48), TG_SCREEN, SPL_STRIP + (phased >> 2));
 	Tdraw(AT(10), AT(80), TG_SCREEN, SPL_CYANLAMP);
 	Tdraw(AT(12), AT(80),
-	    TG_SCREEN, SPL_CYANLAMP + (phasea < 2 || phasea > 8 ? 1 : 0));
+	    TG_SCREEN, SPL_CYANLAMP + (phasea < SPL_CYANTOP - 3
+	    || phasea > SPL_CYANTOP + 3 ? 1 : 0));
 	Tdraw(AT(14), AT(80),
-	    TG_SCREEN, SPL_CYANLAMP + (phasea < 3 || phasea > 7 ? 1 : 0));
+	    TG_SCREEN, SPL_CYANLAMP + (phasea < SPL_CYANTOP - 2
+	    || phasea > SPL_CYANTOP + 2 ? 1 : 0));
 	Tdraw(AT(16), AT(80),
-	    TG_SCREEN, SPL_CYANLAMP + (phasea < 4 || phasea > 6 ? 1 : 0));
-	Tdraw(AT(18), AT(80), TG_SCREEN, SPL_CYANLAMP + (phasea == 5 ? 0 : 1));
+	    TG_SCREEN, SPL_CYANLAMP + (phasea < SPL_CYANTOP - 1
+	    || phasea > SPL_CYANTOP + 1 ? 1 : 0));
+	Tdraw(AT(18), AT(80),
+	    TG_SCREEN, SPL_CYANLAMP + (phasea == SPL_CYANTOP ? 0 : 1));
 	Tdraw(AT(18), AT(96), TG_SCREEN, waveb[phasea]);
 	Tdraw(AT(1), AT(56), TG_SCREEN, SPL_YELLOW + (phasea >> 1));
 	Tdraw(AT(20), AT(124),
-	    TG_SCREEN, phasea < 6 ? SPL_REDBAR + 6 - phasea
-	    : SPL_REDBAR - 4 + phasea);
+	    TG_SCREEN, phasea < SPL_REDPEAK + 1
+	    ? SPL_REDBAR + 1 + SPL_REDPEAK - phasea
+	    : SPL_REDBAR + 1 - SPL_REDPEAK + phasea);
 	Tdraw(AT(11), AT(52), TG_SCREEN, SPL_LEVEL + (phasea >> 1));
 	Tdraw(AT(88), AT(92),
-	    TG_SCREEN, SPL_GREENBAR + (phasea >= 5 ? phasea - 5 : phasea));
+	    TG_SCREEN, SPL_GREENBAR
+	    + (phasea >= SPL_NGREEN ? phasea - SPL_NGREEN : phasea));
 	Tdraw(AT(88), AT(80), TG_SCREEN, wavec[phased >> 2]);
 	Tdraw(AT(11), AT(116), TG_SCREEN, waved[phased >> 1]);
 	Tdraw(AT(87), AT(32),
-	    TG_SCREEN, phaseb < 5 ? SPL_CONSOLE + phaseb
-	    : SPL_CONSOLE + 8 - phaseb);
+	    TG_SCREEN, phaseb < SPL_NCONSOLE ? SPL_CONSOLE + phaseb
+	    : SPL_CONSOLE + NPHASEB - phaseb);
 	Tdraw(AT(92), AT(32),
-	    TG_SCREEN, phaseb < 4 ? SPL_CONSOLE + 3 - phaseb
-	    : SPL_CONSOLE - 3 + phaseb);
+	    TG_SCREEN, phaseb < SPL_CONLAG + 1
+	    ? SPL_CONSOLE + SPL_CONLAG - phaseb
+	    : SPL_CONSOLE - SPL_CONLAG + phaseb);
 	Tdraw(AT(6), AT(96), TG_SCREEN, wavee[phaseb]);
 	Tdraw(AT(87), AT(124), TG_SCREEN, SPL_RAINBOW + phasec);
 	if (step) {
