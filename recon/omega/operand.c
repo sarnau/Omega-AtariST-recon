@@ -251,12 +251,30 @@ WORD simdcol[] = { 0, 1, 1, 1, 0, -1, -1, -1 };	/* 0x32ef6 -- column step per co
 WORD simdrow[] = { -1, -1, 0, 1, 1, 1, 0, -1 };	/* 0x32f06 -- row step per compass point */
 BYTE shldsft[] = { 3, 3, 3, 2, 2, 1, 1, 1 };	/* 0x32f16 -- shield shift by weapon */
 BYTE terrtyp[] = {			/* 0x32f1e -- terrain code to class */
-	0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1,
-	1, 0, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-	1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2,
-	2, 2, 2, 2, 2, 0, 4, 0, 0, 1, 1, 1, 1, 6, 6, 6,
-	6, 5, 5, 5, 5, 0, 2, 2, 5, 5, 5, 5, 4, 1, 0, 0,
-	3, 3, 6, 5, 3, 6, 6, 6, 4, 1, 1, 1, 6, 4, 6, 0
+	TT_ROAD, TT_GROUND, TT_GROUND, TT_GROUND,	/* 0 */
+	TT_GROUND, TT_GROUND, TT_GROUND, TT_GROUND,	/* 4 */
+	TT_GROUND, TT_GROUND, TT_ROAD, TT_GROUND,	/* 8 */
+	TT_GROUND, TT_GROUND, TT_ROAD, TT_GROUND,	/* 12 */
+	TT_GROUND, TT_ROAD, TT_GROUND, TT_GROUND,	/* 16 */
+	TT_ROAD, TT_GROUND, TT_GROUND, TT_GROUND,	/* 20 */
+	TT_GROUND, TT_GROUND, TT_GROUND, TT_GROUND,	/* 24 */
+	TT_GROUND, TT_GROUND, TT_GROUND, TT_GROUND,	/* 28 */
+	TT_GROUND, TT_GROUND, TT_GROUND, TT_GROUND,	/* 32 */
+	TT_GROUND, TT_GROUND, TT_GROUND, TT_GROUND,	/* 36 */
+	TT_GROUND, TT_GROUND, TT_GROUND, TT_GROUND,	/* 40 */
+	TT_WATER, TT_WATER, TT_WATER, TT_WATER,		/* 44 */
+	TT_WATER, TT_WATER, TT_WATER, TT_WATER,		/* 48 */
+	TT_WATER, TT_ROAD, TT_TREES, TT_ROAD,		/* 52 */
+	TT_ROAD, TT_GROUND, TT_GROUND, TT_GROUND,	/* 56 */
+	TT_GROUND, TT_WALL, TT_WALL, TT_WALL,		/* 60 */
+	TT_WALL, TT_HOUSE, TT_HOUSE, TT_HOUSE,		/* 64 */
+	TT_HOUSE, TT_ROAD, TT_WATER, TT_WATER,		/* 68 */
+	TT_HOUSE, TT_HOUSE, TT_HOUSE, TT_HOUSE,		/* 72 */
+	TT_TREES, TT_GROUND, TT_ROAD, TT_ROAD,		/* 76 */
+	TT_DEBRIS, TT_DEBRIS, TT_WALL, TT_HOUSE,	/* 80 */
+	TT_DEBRIS, TT_WALL, TT_WALL, TT_WALL,		/* 84 */
+	TT_TREES, TT_GROUND, TT_GROUND, TT_GROUND,	/* 88 */
+	TT_WALL, TT_TREES, TT_WALL, TT_ROAD		/* 92 */
 };
 BYTE hitdmg[][8] = {			/* 0x32f7e -- damage by row and weapon */
 	{ 10, 15, 18, 23, 28, 15, 40, 61 },

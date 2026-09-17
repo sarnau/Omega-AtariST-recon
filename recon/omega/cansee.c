@@ -176,7 +176,7 @@ WORD	c2;
 		t = fldmap[r][c];
 		if (t & 128)
 			return (0);
-		if (terrtyp[t] >= 4)
+		if (terrtyp[t] >= TT_TREES)
 			return (0);
 	}
 }

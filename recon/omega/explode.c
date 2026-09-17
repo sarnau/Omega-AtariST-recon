@@ -73,8 +73,8 @@ BYTE	crater;
 
 	y = INVGet(tank, R_TANKY);
 	x = INVGet(tank, R_TANKX);
-	if (crater && terrtyp[fldmap[y][x] & 0x7f] != 2)
-		i = 81;
+	if (crater && terrtyp[fldmap[y][x] & 0x7f] != TT_WATER)
+		i = TR_BLAST;
 	else
 		i = fldmap[y][x] & 0x7f;
 	fldset(y, x, i);

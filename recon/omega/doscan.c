@@ -136,13 +136,13 @@ WORD	lastreg;
 				switch (what) {
 				case 1:
 					t = terrtyp[t];
-					if (t >= 3) {
+					if (t >= TT_DEBRIS) {
 						curtnk->tr_reg[lastreg] = t;
 						goto found;
 					}
 					break;
 				case 3:
-					if (t == 83) {
+					if (t == TR_HQ) {
 						t = simcpu.tkteams[simcur] & 15;
 						if (!t || (simcpu.strty[2 - t] == r && simcpu.strtx[2 - t] == c)) {
 							if (cansee(sr, sc, r, c)) {
@@ -155,7 +155,7 @@ WORD	lastreg;
 				case 5:
 				case 6:
 					t = terrtyp[t];
-					if (t >= 2) {
+					if (t >= TT_WATER) {
 						curtnk->tr_reg[lastreg] = t;
 						goto found;
 					}

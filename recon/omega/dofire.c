@@ -111,7 +111,7 @@ WORD	col;
 	for (i = 0; i < 4; i++) {
 		stpline(sr, sc, &r, &c, row, col);
 		t = fldmap[r][c];
-		if (t & 128 || (BYTE)(t = terrtyp[t]) >= 3) {
+		if (t & 128 || (BYTE)(t = terrtyp[t]) >= TT_DEBRIS) {
 			break;
 		}
 	}
