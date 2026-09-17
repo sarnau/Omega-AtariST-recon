@@ -3,10 +3,11 @@
  *
  * Called from startup.c (0x2f722) and from vidinit.c's stack trick
  * (0x28f82).  Brings every subsystem up, runs the screen loop -- each
- * screen returns the number of the next, 20 leaves -- and takes it all down
- * again.  The switch is a c068 -T jump table (0x3586c, 18 words, default =
- * mainscr), and -L writes it after this file's five literals, as the image
- * has it: .data 0x35834..0x35890 matches byte for byte.
+ * screen returns the number of the next (SCR_..., commons.h), SCR_QUIT
+ * leaves -- and takes it all down again.  The switch is a c068 -T jump
+ * table (0x3586c, 18 words, default = mainscr), and -L writes it after this
+ * file's five literals, as the image has it: .data 0x35834..0x35890 matches
+ * byte for byte.
  *
  * DATA.  This file also defines, after main, clrtab (0x357a2), the 20-byte
  * user record usrrec (0x357ce), the five tile maps (0x357e2..0x35832) and
@@ -90,59 +91,59 @@ BYTE *argv[];
 	edbinit(5120, 5120, 5120, 15);
 	fsinit();
 	moudraw();
-	prev = cur = 1;
-	while (cur != 20) {
+	prev = cur = SCR_LOGIN;
+	while (cur != SCR_QUIT) {
 		switch (cur) {
-		case 1:
+		case SCR_LOGIN:
 			nxt = login(prev);
 			break;
-		case 2:
+		case SCR_MAIN:
 		default:
 			nxt = mainscr(prev);
 			break;
-		case 3:
+		case SCR_EVAL:
 			nxt = evlscr(prev);
 			break;
-		case 4:
+		case SCR_SIMSET:
 			nxt = simset(prev);
 			break;
-		case 6:
+		case SCR_TEAMS:
 			nxt = teamsel(prev);
 			break;
-		case 7:
+		case SCR_DESIGN:
 			nxt = dsgscr(prev);
 			break;
-		case 8:
+		case SCR_CHASSIS:
 			nxt = chasscr(prev);
 			break;
-		case 9:
+		case SCR_EDITOR:
 			nxt = editscr(prev);
 			break;
-		case 12:
+		case SCR_TERRAIN:
 			nxt = terscr(prev);
 			break;
-		case 13:
+		case SCR_SIM:
 			nxt = simscr(prev);
 			break;
-		case 5:
+		case SCR_POSITION:
 			nxt = posset(prev);
 			break;
-		case 14:
+		case SCR_BATTLE:
 			nxt = btlscr(prev);
 			break;
-		case 15:
+		case SCR_DUP:
 			nxt = dupscr(prev);
 			break;
-		case 10:
+		case SCR_AUTH:
 			nxt = authscr(prev);
 			break;
-		case 16:
+		case SCR_VERIFY:
 			nxt = vrfyscr(prev);
 			break;
-		case 11:
+		case SCR_TEST:
 			nxt = tstscr(prev);
 			break;
-		case 17:
+		case SCR_PROMO:
 			nxt = promo(prev);
 			break;
 		}

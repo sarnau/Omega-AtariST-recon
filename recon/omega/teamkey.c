@@ -138,19 +138,19 @@ VOID simevnt()
 	case 2:
 		switch (cmd = cmd & 255) {
 		case 1:
-			nxtscr = 4;
+			nxtscr = SCR_SIMSET;
 			break;
 		case 3:
-			nxtscr = 5;
+			nxtscr = SCR_POSITION;
 			break;
 		case 5:
 			if (selsave("SIM", simname) && savesim())
-				nxtscr = 2;
+				nxtscr = SCR_MAIN;
 			else
-				nxtscr = 6;
+				nxtscr = SCR_TEAMS;
 			break;
 		case 6:
-			nxtscr = 2;
+			nxtscr = SCR_MAIN;
 			break;
 		}
 		break;

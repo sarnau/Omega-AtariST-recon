@@ -132,7 +132,7 @@ WORD n;
 	    || (!simcpu.strty[1] && !fldrnd(-2))) {
 		beep();
 		msgwait("Invalid Battlefield", 0L, 0L, "Any stroke to exit.");
-		nxtscr = 4;
+		nxtscr = SCR_SIMSET;
 	} else {
 		while ((BYTE) -1 != 0) {
 			setshow(0);
@@ -164,13 +164,13 @@ WORD n;
 			teamtxt();
 			drwfld(0, (BYTE) -1);
 			drwstrt();
-			nxtscr = 0;
+			nxtscr = NX_STAY;
 			do {
 				dlgrun(0L, 0L);
 				posmenu();
 			} while (!nxtscr);
 			dlgend();
-			if (nxtscr != 5) {
+			if (nxtscr != SCR_POSITION) {
 				break;
 			}
 		}
@@ -283,19 +283,19 @@ VOID posmenu()
 	case 2:
 		switch (item) {
 		case 1:
-			nxtscr = 4;
+			nxtscr = SCR_SIMSET;
 			break;
 		case 2:
-			nxtscr = 6;
+			nxtscr = SCR_TEAMS;
 			break;
 		case 5:
 			if (selsave("SIM", simname) && savesim())
-				nxtscr = 2;
+				nxtscr = SCR_MAIN;
 			else
-				nxtscr = -1;
+				nxtscr = NX_REPAINT;
 			break;
 		case 6:
-			nxtscr = 2;
+			nxtscr = SCR_MAIN;
 			break;
 		default:
 			break;

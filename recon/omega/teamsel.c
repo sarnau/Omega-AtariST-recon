@@ -83,7 +83,7 @@ WORD n;
 	curteam = 1;
 	selbar(1);
 	selupd();
-	nxtscr = 0;
+	nxtscr = NX_STAY;
 	while (!nxtscr) {
 		dlgrun(0L, 0L);
 		simevnt();

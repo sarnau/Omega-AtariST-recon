@@ -89,17 +89,17 @@ VOID authmnu()
 	case 2:
 		switch (sel & 0xff) {
 		case 5:
-			nxtscr = 8;
+			nxtscr = SCR_CHASSIS;
 			break;
 		case 6:
-			nxtscr = 9;
+			nxtscr = SCR_EDITOR;
 			break;
 		case 10:
 			if (chksave()) {
-				nxtscr = 2;
+				nxtscr = SCR_MAIN;
 				prtkind = 0;
 			} else
-				nxtscr = -2;
+				nxtscr = NX_REDIALOG;
 		}
 	}
 }
@@ -149,14 +149,14 @@ BYTE save;
 		txtnopg();
 		if (first) {
 			if (save && !crdchk())
-				nxtscr = 8;
+				nxtscr = SCR_CHASSIS;
 			else if (!parsprg((WORD) save))
-				nxtscr = 9;
+				nxtscr = SCR_EDITOR;
 			else {
-				nxtscr = 0;
+				nxtscr = NX_STAY;
 				if (pcend <= pcbase) {
 					txtmsg(8, 15 + save);
-					nxtscr = 9;
+					nxtscr = SCR_EDITOR;
 				} else {
 					*pcend++ = 0;
 					*pcend++ = 0;
@@ -186,18 +186,18 @@ BYTE save;
 		DLItem(AU_DESIGN, DC_DISABLED);
 		mnuitms(2, 5, 6, MA_ENABLE);
 		mnuitem(2, 10, MA_ENABLE);
-		nxtscr = 0;
+		nxtscr = NX_STAY;
 		while (!nxtscr) {
 			switch (dlgrun(0L, 0L)) {
 			case AU_ECM:
 				if (chksave()) {
-					nxtscr = 2;
+					nxtscr = SCR_MAIN;
 					prtkind = 0;
 				} else
-					nxtscr = -2;
+					nxtscr = NX_REDIALOG;
 				break;
 			case AU_DESIGN:
-				nxtscr = 9;
+				nxtscr = SCR_EDITOR;
 				break;
 			}
 			authmnu();

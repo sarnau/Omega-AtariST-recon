@@ -87,7 +87,7 @@ WORD n;
 {
 	WORD	i;
 
-	if (n == 2)
+	if (n == SCR_MAIN)
 		memset(&simcpu.numtank, 272, 0);
 	TLoad(1, "simulat", TG_SCREEN);
 	setshow(0);
@@ -134,7 +134,7 @@ WORD n;
 	dlgdraw(0);
 	scrflip();
 	setshow((BYTE) -1);
-	nxtscr = 0;
+	nxtscr = NX_STAY;
 	while (!nxtscr) {
 		dlgrun(0L, 0L);
 		simmenu();

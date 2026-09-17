@@ -137,10 +137,10 @@ WORD n;
 		dsnpage(6);
 		dlgdraw(0);
 		scrflip();
-		nxtscr = 0;
+		nxtscr = NX_STAY;
 		while (!nxtscr) {
 			dlgrun(0L, 0L);
-			menucmd(8);
+			menucmd(SCR_CHASSIS);
 		}
 	} while (nxtscr < 0);
 	Tfree(TG_SCREEN);

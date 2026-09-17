@@ -100,7 +100,7 @@ WORD n;
 		dupmode(0);
 		dlgdraw(0);
 		scrflip();
-		nxtscr = 0;
+		nxtscr = NX_STAY;
 		while (!nxtscr) {
 			dlgrun(0L, dupidle);
 			dupmenu();

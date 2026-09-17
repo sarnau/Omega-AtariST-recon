@@ -167,7 +167,7 @@ WORD n;
 	drwlist();
 	posinfo();
 	drwdisp();
-	nxtscr = 0;
+	nxtscr = NX_STAY;
 	while (!nxtscr) {
 		dlgrun(0L, 0L);
 		btlmenu();

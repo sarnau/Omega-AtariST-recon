@@ -98,7 +98,7 @@ VOID tefload()
 {
 	BYTE	name[80];
 
-	nxtscr = -1;
+	nxtscr = NX_REPAINT;
 	if (tefdirt && !tesave(0)) {
 		return;
 	}
@@ -120,7 +120,7 @@ BYTE tefsave()
 	WORD	n;
 	BYTE	name[80];
 
-	nxtscr = -1;
+	nxtscr = NX_REPAINT;
 	fldclr();
 	n = 0;
 	for (y = 1; y < 63 && n < 30; y++)
@@ -143,7 +143,7 @@ BYTE tefsave()
 VOID tefdel()
 {
 	delfile("FLD", 0L);
-	nxtscr = -1;
+	nxtscr = NX_REPAINT;
 }
 
 VOID tefprt()
@@ -165,7 +165,7 @@ VOID tefprt()
 		}
 		prnclos();
 	}
-	nxtscr = -1;
+	nxtscr = NX_REPAINT;
 }
 
 VOID tesatvw()
@@ -232,7 +232,7 @@ VOID tebload()
 {
 	BYTE	name[80];
 
-	nxtscr = -1;
+	nxtscr = NX_REPAINT;
 	if (tebdirt && !tesave(1)) {
 		return;
 	}
@@ -249,7 +249,7 @@ VOID tebsave()
 {
 	BYTE	name[80];
 
-	nxtscr = -1;
+	nxtscr = NX_REPAINT;
 	if (selsave("BLK", name)) {
 		if (fileact(2, name, 4, teblkwr, (BYTE) -1))
 			tebdirt = 0;
@@ -259,7 +259,7 @@ VOID tebsave()
 VOID tebdel()
 {
 	delfile("BLK", 0L);
-	nxtscr = -1;
+	nxtscr = NX_REPAINT;
 }
 
 VOID tebclr()

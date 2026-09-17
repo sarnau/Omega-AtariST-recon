@@ -88,14 +88,14 @@ WORD scr, mode;
 	TLoad(1, "TERRAIN", TG_TERRAIN);
 	Tsetmap(tmapa);
 	TLoad(1, "TANKS", TG_TANKS);
-	if (scr == 2) {
+	if (scr == SCR_MAIN) {
 		if (prtkind != 6 && prtkind != 7) {
 			posclr();
 			if (!batlset()) {
 				beep();
 				msgwait("Invalid Battlefield", 0L, 0L,
 					"Any stroke to exit.");
-				nxtscr = 2;
+				nxtscr = SCR_MAIN;
 				goto done;
 			}
 			batltot = (mode == 2) ? 10 : nbattle;
@@ -104,7 +104,7 @@ WORD scr, mode;
 		simrun = (BYTE) -1;
 		simstep = 0;
 		varpage = 1;
-	} else if (scr == 14 && simstat.posrow[0] < 64)
+	} else if (scr == SCR_BATTLE && simstat.posrow[0] < 64)
 		rstbatl();
 	do {
 		memset(lastval, 18, 127);
@@ -167,7 +167,7 @@ WORD scr, mode;
 			       DA_CALL, pgstep, DA_KEY, ']',
 			       DI_AREA, AT(14), AT_MID(8), RS_VARSH, RS_VARSW,
 			       DS_ALT, DA_CALL, varproc, DA_END);
-		nxtscr = 0;
+		nxtscr = NX_STAY;
 		while (!nxtscr) {
 			dlgrun(0L, simidle);
 			batmenu();

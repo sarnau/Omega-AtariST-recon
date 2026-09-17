@@ -212,5 +212,5 @@ WORD promo()
 		;
 	abtwait();
 	Tfree(TG_SCREEN);
-	return (2);
+	return (SCR_MAIN);
 }

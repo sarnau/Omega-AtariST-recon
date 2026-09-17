@@ -144,7 +144,7 @@ WORD n;
 				txtprt("\n");
 				txtnopg();
 			}
-			if (n == 1) {
+			if (n == SCR_LOGIN) {
 				for (i = 0; i < 3; i++) {
 					txtmsg(8, 0 + i);
 					txtprt("\n");
@@ -165,7 +165,7 @@ WORD n;
 			}
 			newstim = timrd();
 		}
-		nxtscr = 0;
+		nxtscr = NX_STAY;
 		while (!nxtscr) {
 			dlgrun(0L, prtnews);
 			mainmnu();

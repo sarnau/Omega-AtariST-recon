@@ -177,7 +177,7 @@ VOID btlmenu()
 				for (i = 0; i < NTANK; i++)
 					simstat.posrow[i] = 127;
 			}
-			nxtscr = 13;
+			nxtscr = SCR_SIM;
 			break;
 		case 4:
 			viewmap();
@@ -189,7 +189,7 @@ VOID btlmenu()
 			tglopt7();
 			break;
 		case 9:
-			nxtscr = 2;
+			nxtscr = SCR_MAIN;
 			break;
 		}
 		break;

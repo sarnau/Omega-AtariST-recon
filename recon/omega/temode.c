@@ -219,7 +219,7 @@ VOID temenu()
 			teclrm();
 			break;
 		case 11:
-			nxtscr = 2;
+			nxtscr = SCR_MAIN;
 		}
 		break;
 	case 3:

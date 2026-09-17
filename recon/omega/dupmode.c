@@ -132,7 +132,7 @@ VOID dupmenu()
 		dokey(m & 0xff);
 		break;
 	case 2:
-		nxtscr = 2;
+		nxtscr = SCR_MAIN;
 		break;
 	}
 }

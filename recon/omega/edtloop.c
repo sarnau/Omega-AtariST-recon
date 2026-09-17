@@ -82,9 +82,9 @@ VOID oprdlg()
 	       align4(AT_MID(0) - (strlen(titlbuf) * 4 + 8) / 2), OD_TITLEH,
 	       strlen(titlbuf) * 4 + 8, DA_CALL, butproc, DS_ALT, DS_EXIT,
 	       DI_AREA, AT(13), AT(6), ED_TEXTH, ED_TEXTW, DS_EXIT, DA_END);
-	nxtscr = 0;
+	nxtscr = NX_STAY;
 	while (!nxtscr && !(r = dlgrun(0L, edaidle)))
-		menucmd(9);
+		menucmd(SCR_EDITOR);
 	winset(1, -1);
 	edmark(0);
 	edcopy(butnum, 15);
@@ -107,7 +107,7 @@ VOID oprdlg()
 		butpanl((BYTE) -1);
 	}
 	if (!nxtscr)
-		nxtscr = -2;
+		nxtscr = NX_REDIALOG;
 	edfmt(0, prtkind == 2 ? 4096 : 5120);
 }
 
@@ -131,7 +131,7 @@ VOID edtloop()
 		       DA_W, ED_TEXTW,
 		       DI_AREA, AT_FAR(-27), AT(0), ED_PANELH, ED_PANELW,
 		       DA_CALL, butproc, DS_ALT, DA_END);
-		nxtscr = 0;
+		nxtscr = NX_STAY;
 		while (!nxtscr) {
 			if (dlgrun(0L, srcidle)) {
 				DLItem(ED_LIST, DA_VALUE, 0);
@@ -141,9 +141,9 @@ VOID edtloop()
 					oprdlg();
 			}
 			DLItem(ED_LIST, DA_VALUE, 0);
-			menucmd(9);
+			menucmd(SCR_EDITOR);
 		}
 		dlgend();
 		winset(0, -1);
-	} while (nxtscr < -1);
+	} while (nxtscr < NX_REPAINT);
 }

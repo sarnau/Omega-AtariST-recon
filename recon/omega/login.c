@@ -92,6 +92,6 @@ WORD prev;
 		}
 	} while (!res);
 	Tfree(TG_SCREEN);
-	return (res == 2 ? 20 : 2);
+	return (res == 2 ? SCR_QUIT : SCR_MAIN);
 }
 

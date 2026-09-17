@@ -240,7 +240,7 @@ WORD	which;
 	BYTE	ans;
 	BYTE	ok;
 
-	nxtscr = -1;
+	nxtscr = NX_REPAINT;
 	ans = savechg(tesvnam[which]);
 	ok = -1;
 	if (ans == 1) {

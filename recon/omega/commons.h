@@ -38,6 +38,35 @@ struct cybdsgn {
  */
 #define MAPVIEW		9
 
+/*
+ * The screens main() dispatches.  Each screen function takes the number of
+ * the screen before it and returns the next; SCR_QUIT ends the game.  While
+ * a screen runs, nxtscr is NX_STAY; a menu or button sets it to the next
+ * screen, or to NX_REPAINT to paint this one again, or NX_REDIALOG to set
+ * up only its dialog again (a screen without that inner loop repaints).
+ */
+#define NX_REDIALOG	-2
+#define NX_REPAINT	-1
+#define NX_STAY		0
+#define SCR_LOGIN	1	/* login */
+#define SCR_MAIN	2	/* mainscr, the operations screen (default) */
+#define SCR_EVAL	3	/* evlscr: runsim's evaluation */
+#define SCR_SIMSET	4	/* simset, the simulation setup */
+#define SCR_POSITION	5	/* posset, the start positions */
+#define SCR_TEAMS	6	/* teamsel */
+#define SCR_DESIGN	7	/* dsgscr, the design module */
+#define SCR_CHASSIS	8	/* chasscr */
+#define SCR_EDITOR	9	/* editscr, the program editor */
+#define SCR_AUTH	10	/* authscr: authorize a design */
+#define SCR_TEST	11	/* tstscr: runsim's test run */
+#define SCR_TERRAIN	12	/* terscr, the battlefield editor */
+#define SCR_SIM		13	/* simscr: runsim's simulation */
+#define SCR_BATTLE	14	/* btlscr */
+#define SCR_DUP		15	/* dupscr, the duplicator */
+#define SCR_VERIFY	16	/* vrfyscr: verify a design */
+#define SCR_PROMO	17	/* promo, the promotion board */
+#define SCR_QUIT	20
+
 struct simcpu {
 	BYTE	numtank;		/* +0   entries in tkteams */
 	BYTE	sc_pad1;

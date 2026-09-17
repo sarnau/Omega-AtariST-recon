@@ -142,7 +142,7 @@ WORD n;
 	TLoad(1, "TEREDIT", TG_PANEL);
 	mapset(0, 0);
 	tebsel = tefsel = otebsel = otefsel = 0;
-	nxtscr = 0;
+	nxtscr = NX_STAY;
 	do {
 		setshow(0);
 		Tdraw(AT(0), AT(0), TG_ALWAYS, 41);
@@ -184,7 +184,7 @@ WORD n;
 		if (nxtscr < 0)
 			abtwait();
 		do {
-			nxtscr = 0;
+			nxtscr = NX_STAY;
 			omapx = mapx;
 			omapy = mapy;
 			otebsel = tebsel;

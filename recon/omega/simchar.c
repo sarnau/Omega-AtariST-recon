@@ -131,7 +131,7 @@ WORD simidle()
 				fileact(2, simname, 4, wrtsim, 0);
 			if (batlcur >= batltot) {
 				if (simmode == 2)
-					nxtscr = 17;
+					nxtscr = SCR_PROMO;
 				else {
 					msgwait("Simulation Completed", 0L,
 						"Press any key to", "continue.");

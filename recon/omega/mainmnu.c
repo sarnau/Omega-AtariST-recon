@@ -57,26 +57,26 @@ VOID mainmnu()
 	case 2:
 		switch (sel & 0xff) {
 		case 1:
-			nxtscr = 1;
+			nxtscr = SCR_LOGIN;
 			break;
 		case 2:
 			if (neweval())
-				nxtscr = 3;
+				nxtscr = SCR_EVAL;
 			else
-				nxtscr = -1;
+				nxtscr = NX_REPAINT;
 			break;
 		case 3:
 			if (resume(0))
-				nxtscr = 3;
+				nxtscr = SCR_EVAL;
 			else
-				nxtscr = -1;
+				nxtscr = NX_REPAINT;
 			break;
 		case 4:
 			delfile("EIP", 0L);
-			nxtscr = -1;
+			nxtscr = NX_REPAINT;
 			break;
 		case 5:
-			nxtscr = 20;
+			nxtscr = SCR_QUIT;
 			break;
 		}
 		break;
@@ -84,53 +84,53 @@ VOID mainmnu()
 		switch (sel & 0xff) {
 		case 1:
 			if (opensim(0))
-				nxtscr = 13;
+				nxtscr = SCR_SIM;
 			else
-				nxtscr = -1;
+				nxtscr = NX_REPAINT;
 			break;
 		case 2:
 			if (resume((BYTE) -1))
-				nxtscr = 13;
+				nxtscr = SCR_SIM;
 			else
-				nxtscr = -1;
+				nxtscr = NX_REPAINT;
 			break;
 		case 3:
-			nxtscr = 4;
+			nxtscr = SCR_SIMSET;
 			break;
 		case 4:
 			prnsim();
-			nxtscr = -1;
+			nxtscr = NX_REPAINT;
 			break;
 		case 5:
 			delfile("SIM", 0L);
-			nxtscr = -1;
+			nxtscr = NX_REPAINT;
 			break;
 		case 6:
 			delfile("SIP", 0L);
-			nxtscr = -1;
+			nxtscr = NX_REPAINT;
 			break;
 		}
 		break;
 	case 4:
 		switch (sel & 0xff) {
 		case 1:
-			nxtscr = 7;
+			nxtscr = SCR_DESIGN;
 			break;
 		case 2:
 			if (opensim((BYTE) -1))
-				nxtscr = 11;
+				nxtscr = SCR_TEST;
 			else
-				nxtscr = -1;
+				nxtscr = NX_REPAINT;
 			break;
 		case 3:
-			nxtscr = 12;
+			nxtscr = SCR_TERRAIN;
 			break;
 		case 4:
-			nxtscr = 15;
+			nxtscr = SCR_DUP;
 			break;
 		case 5:
 			delfile("TNK", 0L);
-			nxtscr = -1;
+			nxtscr = NX_REPAINT;
 			break;
 		}
 		break;

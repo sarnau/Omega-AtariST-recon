@@ -157,17 +157,17 @@ WORD n;
 			dlgadd(DI_PROC, dlgnul, DS_EXIT,
 			       DI_PROC, tnkinfo, DA_END);
 			if (prtkind == 1) {
-				nxtscr = 9;
+				nxtscr = SCR_EDITOR;
 				dlgdraw(0);
 			} else {
-				nxtscr = 0;
+				nxtscr = NX_STAY;
 				while (!nxtscr) {
 					dlgrun(0L, 0L);
-					menucmd(7);
+					menucmd(SCR_DESIGN);
 				}
 			}
 			dlgend();
-		} while (nxtscr < -1);
+		} while (nxtscr < NX_REPAINT);
 	} while (nxtscr < 0);
 	Tfree(TG_PANEL);
 	return (nxtscr);

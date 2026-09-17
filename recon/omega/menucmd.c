@@ -67,11 +67,11 @@ WORD scr;
 					strcpy(dsgpath, name);
 					prtkind = 1;
 					ednew();
-					nxtscr = 8;
+					nxtscr = SCR_CHASSIS;
 				} else
-					nxtscr = -1;
+					nxtscr = NX_REPAINT;
 			} else
-				nxtscr = -2;
+				nxtscr = NX_REDIALOG;
 			break;
 		case 2:
 			if (chksave()) {
@@ -80,13 +80,13 @@ WORD scr;
 					strcpy(dsgpath, name);
 					prtkind = 1;
 					if (edopen())
-						nxtscr = 9;
+						nxtscr = SCR_EDITOR;
 					else
-						nxtscr = 7;
+						nxtscr = SCR_DESIGN;
 				} else
-					nxtscr = -1;
+					nxtscr = NX_REPAINT;
 			} else
-				nxtscr = -2;
+				nxtscr = NX_REDIALOG;
 			break;
 		case 3:
 			newsim();
@@ -99,34 +99,34 @@ WORD scr;
 				strcpy(cybdsgn.cybname, name);
 				newsim();
 			}
-			nxtscr = -1;
+			nxtscr = NX_REPAINT;
 			break;
 		case 5:
-			nxtscr = 8;
+			nxtscr = SCR_CHASSIS;
 			break;
 		case 6:
-			nxtscr = 9;
+			nxtscr = SCR_EDITOR;
 			break;
 		case 7:
-			nxtscr = 10;
+			nxtscr = SCR_AUTH;
 			break;
 		case 8:
 			if (prnask(cybdsgn.cybname))
 				dsnprnt();
-			nxtscr = -2;
+			nxtscr = NX_REDIALOG;
 			break;
 		case 9:
 			delfile("DSN", name);
 			if (prtkind == 1 && stricmp(name, simname))
 				edchg = -1;
-			nxtscr = -1;
+			nxtscr = NX_REPAINT;
 			break;
 		case 10:
 			if (chksave()) {
-				nxtscr = 2;
+				nxtscr = SCR_MAIN;
 				prtkind = 0;
 			} else
-				nxtscr = -2;
+				nxtscr = NX_REDIALOG;
 			break;
 		}
 		break;
@@ -164,11 +164,11 @@ WORD scr;
 					strcpy(simname, name);
 					prtkind = 2;
 					capnew();
-					nxtscr = 9;
+					nxtscr = SCR_EDITOR;
 				} else
-					nxtscr = -1;
+					nxtscr = NX_REPAINT;
 			} else
-				nxtscr = -2;
+				nxtscr = NX_REDIALOG;
 			break;
 		case 2:
 			if (chksave()) {
@@ -176,11 +176,11 @@ WORD scr;
 					strcpy(simname, name);
 					prtkind = 2;
 					capopen();
-					nxtscr = 9;
+					nxtscr = SCR_EDITOR;
 				} else
-					nxtscr = -1;
+					nxtscr = NX_REPAINT;
 			} else
-				nxtscr = -2;
+				nxtscr = NX_REDIALOG;
 			break;
 		case 3:
 			if (selopen("CAP", name)) {
@@ -194,32 +194,32 @@ WORD scr;
 				} else
 					edsel(0);
 			}
-			nxtscr = -1;
+			nxtscr = NX_REPAINT;
 			break;
 		case 4:
 			if (selsave("CAP", name)) {
 				strcpy(simname, name);
 				capsave();
 			}
-			nxtscr = -1;
+			nxtscr = NX_REPAINT;
 			break;
 		case 5:
-			nxtscr = 16;
+			nxtscr = SCR_VERIFY;
 			break;
 		case 6:
 			delfile("CAP", name);
 			if (prtkind == 2 && stricmp(name, simname))
 				edchg = -1;
-			nxtscr = -1;
+			nxtscr = NX_REPAINT;
 			break;
 		case 7:
 			if (prnask("Capsule"))
 				capprnt();
-			nxtscr = -2;
+			nxtscr = NX_REDIALOG;
 			break;
 		}
 		break;
 	}
 	if (nxtscr == scr)
-		nxtscr = -1;
+		nxtscr = NX_REPAINT;
 }

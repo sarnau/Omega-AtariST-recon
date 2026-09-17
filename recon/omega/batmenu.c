@@ -83,10 +83,10 @@ VOID batmenu()
 			break;
 		case 18:
 			setbatl();
-			nxtscr = -2;
+			nxtscr = NX_REDIALOG;
 			break;
 		case 19:
-			nxtscr = 14;
+			nxtscr = SCR_BATTLE;
 			if (!optchk(2)) {
 				break;
 			}
@@ -164,12 +164,12 @@ VOID batmenu()
 				prtkind = simmode == 1 ? 6 : 7;
 				fileact(2, simname, 4, wrtbatl, (BYTE) -1);
 			}
-			nxtscr = -1;
+			nxtscr = NX_REPAINT;
 			break;
 		case 25:
 		case 37:
 		case 56:
-			nxtscr = 2;
+			nxtscr = SCR_MAIN;
 			break;
 		default:
 			;

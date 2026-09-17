@@ -115,9 +115,9 @@ VOID edsrdlg()
 		again = 0;
 		srchdlg();
 		do {
-			nxtscr = 0;
+			nxtscr = NX_STAY;
 			while (!nxtscr && !(item = dlgrun(0L, edaidle)))
-				menucmd(9);
+				menucmd(SCR_EDITOR);
 			if (item == SR_TITLE && !edfound)
 				item = SR_DONE;
 			if (edspcl && item == SR_REPLACE) {
@@ -146,7 +146,7 @@ VOID edsrdlg()
 			butpanl((BYTE) -1);
 			edspcl = 0;
 			if (!nxtscr)
-				nxtscr = -2;
+				nxtscr = NX_REDIALOG;
 			edfmt(0, prtkind == 2 ? 4096 : 5120);
 		}
 	} while (again == -1);
