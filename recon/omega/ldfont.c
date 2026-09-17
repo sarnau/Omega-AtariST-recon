@@ -45,5 +45,5 @@ BYTE *filename;
 
 	strcpy(path, filename);
 	addext(path, "FON", (BYTE) -1);
-	fileproc(disk, path, 0, rdfont);
+	fileproc(disk, path, FA_READ, rdfont);
 }

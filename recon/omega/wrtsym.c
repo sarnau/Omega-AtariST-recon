@@ -80,7 +80,7 @@ WORD fh;
 		}
 	}
 	hdr[1] = count;
-	if (Fwrite(fh, hdr, 2) != 2)
+	if (Fwrite(fh, hdr, sizeof(hdr)) != sizeof(hdr))
 		return (0);
 	offs[i] = pcend - pcbase;
 	len = (hdr[1] + 1) * 2;

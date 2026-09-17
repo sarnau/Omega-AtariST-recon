@@ -11,6 +11,6 @@ VOID newsim()
 {
 	Tmouse(TG_ALWAYS, PTR_BUSY);
 	edsel(EB_TEXT);
-	if (fileact(2, simname, 4, wrtdsn, (BYTE)-1))
+	if (fileact(DISK_USER, simname, FA_CREATE, wrtdsn, (BYTE)-1))
 		edchg = FALSE;
 }

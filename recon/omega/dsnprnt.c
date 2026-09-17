@@ -90,15 +90,21 @@ dsnprnt()
 	prnopen((BYTE) -1, s);
 	prncovr();
 	prhead("C H A S S I S");
-	prnt("%31 Tank Class:%6 %s", cybdsgn.cybpart[0] == 3 ? "Olympia V" : parts[0].pt_name[cybdsgn.cybpart[0]]);
+	prnt("%31 Tank Class:%6 %s", cybdsgn.cybpart[PART_CLASS] == 3
+	    ? "Olympia V"
+	    : parts[PART_CLASS].pt_name[cybdsgn.cybpart[PART_CLASS]]);
 	skip(1);
-	prnt("%31 Fuel Cells:%6 %s", parts[1].pt_name[cybdsgn.cybpart[1]]);
+	prnt("%31 Fuel Cells:%6 %s",
+	    parts[PART_FUEL].pt_name[cybdsgn.cybpart[PART_FUEL]]);
 	skip(1);
-	prnt("%29 Drive System:%6 %s", parts[2].pt_name[cybdsgn.cybpart[2]]);
+	prnt("%29 Drive System:%6 %s",
+	    parts[PART_DRIVE].pt_name[cybdsgn.cybpart[PART_DRIVE]]);
 	skip(1);
-	prnt("%35 Weapon:%6 %s", parts[3].pt_name[cybdsgn.cybpart[3]]);
+	prnt("%35 Weapon:%6 %s",
+	    parts[PART_WEAPON].pt_name[cybdsgn.cybpart[PART_WEAPON]]);
 	skip(1);
-	strcpy(line, parts[4].pt_name[cybdsgn.cybpart[4]]);
+	strcpy(line,
+	    parts[PART_SCANNER].pt_name[cybdsgn.cybpart[PART_SCANNER]]);
 	memmove_src2dest(line + 7, line + 9, 5);
 	line[5] = '.';
 	line[6] = ' ';
@@ -111,10 +117,11 @@ dsnprnt()
 	for (i = 0; i < 9; i++) {
 		if (cybdsgn.cybspcl[i]) {
 			if (first) {
-				prnt("%28 Special Items:%6 %s", parts[5].pt_name[i]);
+				prnt("%28 Special Items:%6 %s",
+				    parts[PART_SPECIAL].pt_name[i]);
 				first = 0;
 			} else
-				prnt("%48 %s", parts[5].pt_name[i]);
+				prnt("%48 %s", parts[PART_SPECIAL].pt_name[i]);
 		}
 	}
 	if (first)
@@ -129,7 +136,7 @@ VOID
 capopen()
 {
 	edsel(EB_TEXT);
-	if (fileact(2, simname, 0, rdsrc, (BYTE) -1))
+	if (fileact(DISK_USER, simname, FA_READ, rdsrc, (BYTE) -1))
 		edchg = 0;
 }
 
@@ -138,7 +145,7 @@ capsave()
 {
 	Tmouse(TG_ALWAYS, PTR_BUSY);
 	edsel(EB_TEXT);
-	if (fileact(2, simname, 4, wrtsrc))
+	if (fileact(DISK_USER, simname, FA_CREATE, wrtsrc))
 		edchg = 0;
 }
 

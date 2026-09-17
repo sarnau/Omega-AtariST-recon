@@ -72,8 +72,10 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "colours.h"
 #include "coords.h"
 #include "cprot.h"
+#include "dialog.h"
 #include "fillrec.h"
 #include "prntat.h"
 #include "shwcode.h"
@@ -82,6 +84,7 @@
 #include "tnkrec.h"
 #include "tokens.h"
 #include "txtpane.h"
+#include "txtprnt.h"
 #include "txtres.h"
 #include "varshow.h"
 
@@ -282,14 +285,15 @@ varlbls()
 	WORD i;
 	BYTE **lp;
 
-	fillrec(AT(14), AT_MID(8), AT(90), AT_FAR(-8), 1);
+	fillrec(AT(14), AT_MID(8), AT(90), AT_FAR(-8), CLR_WHITE);
 	lp = lbllist[varpage];
 	for (y = AT(14); *lp; lp++, y += 4)
-		prntat(y, AT_MID(8), -2, *lp, varpage == 3);
+		prntat(y, AT_MID(8), TX_INVERSE, *lp, varpage == 3);
 	if (varpage >= 6) {
 		for (i = varpage == 7 ? 16 : 0; i < numlbl && y < AT(90); i++, y += 4) {
 			symtab[(LONG) i * 14 + 13] = 0;
-			prntat(y, AT_MID(8), -2, "%s", (LONG) i * 14 + symtab);
+			prntat(y, AT_MID(8), TX_INVERSE, "%s",
+			    (LONG) i * 14 + symtab);
 		}
 	}
 	memset(lastval, 6, 127);

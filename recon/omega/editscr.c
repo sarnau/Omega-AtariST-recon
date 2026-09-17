@@ -119,6 +119,7 @@
 #include "edsel.h"
 #include "edshow.h"
 #include "edtloop.h"
+#include "fileact.h"
 #include "kbwait.h"
 #include "mainscr.h"
 #include "menu.h"
@@ -142,8 +143,8 @@ WORD prev;
 	BYTE	name[80];
 
 	edspcl = 0;
-	TLoad(1, "mainscr", TG_PANEL);
-	TLoad(1, "edit", TG_SCREEN);
+	TLoad(DISK_OPS, "mainscr", TG_PANEL);
+	TLoad(DISK_OPS, "edit", TG_SCREEN);
 	ButInit();
 	edshpnt = (BYTE) -1;
 	abtwait();
@@ -190,7 +191,7 @@ WORD n0, n1, n2, n3;
 				edbufs[i - 1].eb_size;
 		else
 			edbufs[i].eb_text = mempool;
-		memset(edbufs[i].eb_mk, 24, 0);
+		memset(edbufs[i].eb_mk, sizeof(edbufs[i].eb_mk), 0);
 	}
 	edbufp = 0L;
 	edwins[0].ew_0 = -1;
@@ -212,7 +213,7 @@ WORD size;
 		edbufs[n].eb_size = edsvsiz;
 		edbufs[n].eb_text = edsvtxt;
 	}
-	memset(edbufs[n].eb_mk, 24, 0);
+	memset(edbufs[n].eb_mk, sizeof(edbufs[n].eb_mk), 0);
 }
 
 VOID edbdone()

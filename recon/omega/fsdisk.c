@@ -54,7 +54,7 @@ WORD drive;
 	}
 	Tmouse(TG_ALWAYS, PTR_BUSY);
 	if (dskok(blk)) {
-		memmove_src2dest(blk, selblk, 212);
+		memmove_src2dest(blk, selblk, sizeof(selblk));
 		fsreset();
 	} else {
 		beep();

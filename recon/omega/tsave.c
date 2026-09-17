@@ -103,7 +103,7 @@ BYTE	group;
 	} else {
 		strcpy(path, name);
 		addext(path, "TLB", (BYTE) -1);
-		fileproc(disk, path, 1, Twrite);
+		fileproc(disk, path, FA_RECREATE, Twrite);
 	}
 }
 

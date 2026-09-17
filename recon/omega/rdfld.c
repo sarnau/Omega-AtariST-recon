@@ -15,5 +15,5 @@
 BOOLEAN rdfld(fh)
 WORD fh;
 {
-	return (Fread(fh, fldmap, 4096) == 4096);
+	return (Fread(fh, fldmap, sizeof(fldmap)) == sizeof(fldmap));
 }

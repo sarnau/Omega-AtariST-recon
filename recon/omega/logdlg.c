@@ -41,6 +41,7 @@
  * under unchanged.
  */
 #include "portab.h"
+#include "colours.h"
 #include "coords.h"
 #include "ctrtext.h"
 #include "curpane.h"
@@ -64,6 +65,7 @@
 #include "string.h"
 #include "tdraw.h"
 #include "tile.h"
+#include "txtprnt.h"
 
 WORD logedit(item, action, x, y)
 BYTE *item;
@@ -111,7 +113,7 @@ WORD pwmask()
 	if (edclean()) {
 		edblink(0);
 		edblink((BYTE) -1);
-		prntat(AT(49), AT(40), -2, "%(X%)%( %)", edempty(),
+		prntat(AT(49), AT(40), TX_INVERSE, "%(X%)%( %)", edempty(),
 		    8 - edempty());
 	}
 	EdDisplay(2);
@@ -128,7 +130,7 @@ BYTE *fmt;
 	BYTE	*q;
 
 	sprintf(buf, "%r", fmt, &fmt + 1);
-	fillrec(AT(38), AT(8), AT(62), AT(110), 1);
+	fillrec(AT(38), AT(8), AT(62), AT(110), CLR_WHITE);
 	len = strlen(buf);
 	line = 0;
 	for (p = buf; p < buf + len; ) {
@@ -136,9 +138,9 @@ BYTE *fmt;
 		*q = 0;
 		if (*p == 'c') {
 			p++;
-			ctrtext(AT(39) + 4 * line, AT(8), 100, 16, p);
+			ctrtext(AT(39) + 4 * line, AT(8), 100, INK_TEXT, p);
 		} else
-			prntat(AT(39) + 4 * line, AT(8), 16, p);
+			prntat(AT(39) + 4 * line, AT(8), INK_TEXT, p);
 		p = q + 1L;
 		line++;
 	}
@@ -183,7 +185,7 @@ VOID logdraw()
 	setshow(0);
 	Tdraw(AT(0), AT(0), TG_ALWAYS, AL_BACKDROP);
 	Tdraw(AT(0), AT(0), TG_SCREEN, TL_BACKDROP);
-	ctrtext(AT(81), AT(57), 50, 16, "off");
+	ctrtext(AT(81), AT(57), 50, INK_TEXT, "off");
 	dlgnew();
 	dlgadd(DI_PROC, tnkinfo,
 	       DI_BUTTON, AT(31), AT(124), 0L, DS_EXIT, DS_ALT,

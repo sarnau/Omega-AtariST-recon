@@ -42,6 +42,7 @@
 #include "dsnpage.h"
 #include "dsnpick.h"
 #include "edcmds.h"
+#include "fileact.h"
 #include "menu.h"
 #include "menucmd.h"
 #include "mnubar.h"
@@ -61,7 +62,7 @@ WORD n;
 {
 	WORD	i;
 
-	TLoad(1, "chassis", TG_SCREEN);
+	TLoad(DISK_OPS, "chassis", TG_SCREEN);
 	do {
 		if (usrrec.ur_clr >= 10)
 			crdleft = 15000;
@@ -71,7 +72,7 @@ WORD n;
 			crdleft -= parts[i].pt_cost[cybdsgn.cybpart[i]];
 		for (i = 0; i < 9; i++) {
 			if (cybdsgn.cybspcl[i])
-				crdleft -= parts[5].pt_cost[i];
+				crdleft -= parts[PART_SPECIAL].pt_cost[i];
 		}
 		setshow(0);
 		Tdraw(AT(0), AT(0), TG_ALWAYS, AL_BACKDROP);
@@ -85,24 +86,24 @@ WORD n;
 		mnuitem(MB_CAPSULE, CAP_PRINT, MA_DISABLE);
 		mnuitms(MB_CAPSULE, CAP_INCLUDE, CAP_VERIFY, MA_DISABLE);
 		dlgnew();
-		dlgadd(DI_BUTTON, AT(23), AT_MID(12), parts[0].pt_title,
-		       DA_CALL, dsnpage, DS_ALT, DA_COLOR, INK_LABEL,
-		       DA_CHOSEN, INK_CHOSEN,
-		       DI_BUTTON, AT(32), AT_MID(12), parts[1].pt_title,
-		       DA_CALL, dsnpage, DS_ALT, DA_COLOR, INK_LABEL,
-		       DA_CHOSEN, INK_CHOSEN,
-		       DI_BUTTON, AT(41), AT_MID(12), parts[2].pt_title,
-		       DA_CALL, dsnpage, DS_ALT, DA_COLOR, INK_LABEL,
-		       DA_CHOSEN, INK_CHOSEN,
-		       DI_BUTTON, AT(50), AT_MID(12), parts[3].pt_title,
-		       DA_CALL, dsnpage, DS_ALT, DA_COLOR, INK_LABEL,
-		       DA_CHOSEN, INK_CHOSEN, DA_END);
-		dlgadd(DI_BUTTON, AT(59), AT_MID(12), parts[4].pt_title,
-		       DA_CALL, dsnpage, DS_ALT, DA_COLOR, INK_LABEL,
-		       DA_CHOSEN, INK_CHOSEN,
-		       DI_BUTTON, AT(68), AT_MID(12), parts[5].pt_title,
-		       DA_CALL, dsnpage, DS_ALT, DA_COLOR, INK_LABEL,
-		       DA_CHOSEN, INK_CHOSEN,
+		dlgadd(DI_BUTTON, AT(23), AT_MID(12),
+		       parts[PART_CLASS].pt_title, DA_CALL, dsnpage, DS_ALT,
+		       DA_COLOR, INK_LABEL, DA_CHOSEN, INK_CHOSEN,
+		       DI_BUTTON, AT(32), AT_MID(12),
+		       parts[PART_FUEL].pt_title, DA_CALL, dsnpage, DS_ALT,
+		       DA_COLOR, INK_LABEL, DA_CHOSEN, INK_CHOSEN,
+		       DI_BUTTON, AT(41), AT_MID(12),
+		       parts[PART_DRIVE].pt_title, DA_CALL, dsnpage, DS_ALT,
+		       DA_COLOR, INK_LABEL, DA_CHOSEN, INK_CHOSEN,
+		       DI_BUTTON, AT(50), AT_MID(12),
+		       parts[PART_WEAPON].pt_title, DA_CALL, dsnpage, DS_ALT,
+		       DA_COLOR, INK_LABEL, DA_CHOSEN, INK_CHOSEN, DA_END);
+		dlgadd(DI_BUTTON, AT(59), AT_MID(12),
+		       parts[PART_SCANNER].pt_title, DA_CALL, dsnpage, DS_ALT,
+		       DA_COLOR, INK_LABEL, DA_CHOSEN, INK_CHOSEN,
+		       DI_BUTTON, AT(68), AT_MID(12),
+		       parts[PART_SPECIAL].pt_title, DA_CALL, dsnpage, DS_ALT,
+		       DA_COLOR, INK_LABEL, DA_CHOSEN, INK_CHOSEN,
 		       DI_BUTTON, AT(14), AT_MID(12), "Specifications",
 		       DA_CALL, dsnpage, DS_ALT, DA_COLOR, INK_LABEL,
 		       DA_CHOSEN, INK_CHOSEN, DA_END);

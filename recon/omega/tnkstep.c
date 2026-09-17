@@ -92,7 +92,7 @@ WORD	dir;
 			INVSet(curtank, R_TANKY, currow);
 			INVSet(curtank, R_TANKX, curcol);
 			*(curcol + fldmap[currow]) |= 0x80;
-			if (dspmode() == 0) {
+			if (dspmode() == DV_CLOSE) {
 				drwshow();
 				drwtnks();
 				drwstrt();

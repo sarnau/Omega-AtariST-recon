@@ -84,7 +84,7 @@ crdok()
 	}
 	for (i = 0; i < 9; i++) {
 		if (tnkptr[0]->tr_spcl[i])
-			credits -= parts[5].pt_cost[i];
+			credits -= parts[PART_SPECIAL].pt_cost[i];
 	}
 	return (credits >= 0);
 }

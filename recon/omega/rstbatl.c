@@ -1,6 +1,9 @@
 /*
  * RSTBATL.C - restart the battle, and write it to disc, at 0x6632.
  *
+ * The write's record sizes stay literal, as in rdbatl.c: sizeof() changes
+ * the code there.
+ *
  * Two functions, 1078 bytes, two link a6 frames, no tail gap.
  *
  * rstbatl() 0x6632 (386 bytes) puts the battle back to its start: it

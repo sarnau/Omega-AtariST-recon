@@ -11,8 +11,8 @@ BYTE disk;
 BYTE *filename;
 {
 	if (disk == 1)
-		fileproc(disk, filename, 0, rdfld);
-	else if (!fileact(disk, filename, 0, rdfld, (BYTE) -1))
+		fileproc(disk, filename, FA_READ, rdfld);
+	else if (!fileact(disk, filename, FA_READ, rdfld, (BYTE) -1))
 		return (FALSE);
 	fldclr();
 	currow = curcol = 1;

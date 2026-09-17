@@ -61,7 +61,7 @@ LONG txttime = 0;			/* 0x30ef6 -- COINED (txtrule.c): time of the last line */
 VOID undocpy(swap)
 BYTE swap;
 {
-	cpyswap(fldmap, undomap, 4096, swap);
+	cpyswap(fldmap, undomap, sizeof(fldmap), swap);
 	cpyswap(blkbuf, undoblk, 1000, swap);
 }
 

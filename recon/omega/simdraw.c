@@ -28,8 +28,10 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "colours.h"
 #include "coords.h"
 #include "ctrtext.h"
+#include "dialog.h"
 #include "fillrec.h"
 #include "hilite.h"
 #include "prntat.h"
@@ -44,20 +46,22 @@ WORD n;
 	switch (n) {
 	case SS_PRIMARY:
 		if (simcpu.tanknam[0][0] == 0)
-			ctrtext(AT(40), AT(8), 60, 16, "<None>");
+			ctrtext(AT(40), AT(8), 60, INK_TEXT, "<None>");
 		else {
-			fillrec(AT(40), AT(16), AT(44), AT(68), 1);
-			prntat(AT(40), AT(16), 16, simcpu.tanknam[0]);
+			fillrec(AT(40), AT(16), AT(44), AT(68), CLR_WHITE);
+			prntat(AT(40), AT(16), INK_TEXT, simcpu.tanknam[0]);
 		}
 		break;
 	case SS_OTHERS:
 		if (simcpu.tanknam[1][0] == 0) {
-			fillrec(AT(57), AT(6), AT(77), AT(70), 1);
-			ctrtext(AT(57), AT(8), 60, 16, "<None>");
+			fillrec(AT(57), AT(6), AT(77), AT(70), CLR_WHITE);
+			ctrtext(AT(57), AT(8), 60, INK_TEXT, "<None>");
 		} else {
 			for (i = 0; i < SS_NROWS; i++) {
-				fillrec(AT(57) + i * 4, AT(6), AT(57) + i * 4 + 4, AT(70), 1);
-				prntat(AT(57) + i * 4, AT(16), 16, (&simcpu.tanknam[1])[i + othtop]);
+				fillrec(AT(57) + i * 4, AT(6),
+				    AT(57) + i * 4 + 4, AT(70), CLR_WHITE);
+				prntat(AT(57) + i * 4, AT(16), INK_TEXT,
+				    (&simcpu.tanknam[1])[i + othtop]);
 			}
 			if (curlist == SS_TANKS && cursel >= othtop
 			    && cursel < othtop + SS_NROWS)
@@ -67,10 +71,10 @@ WORD n;
 		break;
 	case SS_FIELD:
 		if (simcpu.fldname[0] == 0L)
-			ctrtext(AT(90), AT(8), 60, 16, "<None>");
+			ctrtext(AT(90), AT(8), 60, INK_TEXT, "<None>");
 		else {
-			fillrec(AT(90), AT(8), AT(94), AT(68), 1);
-			prntat(AT(90), AT(16), 16, simcpu.fldname);
+			fillrec(AT(90), AT(8), AT(94), AT(68), CLR_WHITE);
+			prntat(AT(90), AT(16), INK_TEXT, simcpu.fldname);
 		}
 		break;
 	}

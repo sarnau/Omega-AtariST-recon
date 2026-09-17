@@ -38,6 +38,7 @@
  * first to need are in the report: -@bopnr and -@callcr.
  */
 #include "portab.h"
+#include "colours.h"
 #include "ctype.h"
 #include "dialog.h"
 #include "fillrec.h"
@@ -77,16 +78,16 @@ WORD mflag;
 		if (scrhigh() >= 300)
 			top++;
 		top++;
-		fillrec(top, x, y + 5, x + pwid, 1);
+		fillrec(top, x, y + 5, x + pwid, CLR_WHITE);
 		scalexy(y + 5, x, &top, &bot);
 		bot = top + 1;
 		if (scrhigh() >= 300)
 			bot++;
-		fillrec(top, x, bot, x + pwid, 8);
+		fillrec(top, x, bot, x + pwid, CLR_DKGREY);
 	}
 	else
 	{
-		fillrec(y, x, y + 4, x + pwid, 1);
+		fillrec(y, x, y + 4, x + pwid, CLR_WHITE);
 	}
 	if (img)
 	{

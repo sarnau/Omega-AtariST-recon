@@ -69,9 +69,9 @@ WORD idx;
 		edchg = -1;
 	} else {
 		if (DLGet(idx + CH_GROUP + 1, DS_ON))
-			crdleft = crdleft - parts[5].pt_cost[idx];
+			crdleft = crdleft - parts[PART_SPECIAL].pt_cost[idx];
 		else
-			crdleft = crdleft + parts[5].pt_cost[idx];
+			crdleft = crdleft + parts[PART_SPECIAL].pt_cost[idx];
 		cybdsgn.cybspcl[idx] = DLGet(idx + CH_GROUP + 1, DS_ON);
 		edchg = -1;
 		DLItem(CH_GROUP, DS_HIDDEN);
@@ -91,5 +91,6 @@ WORD row;
 BYTE over;
 {
 	DLItem(CH_ROW + row, over ? DS_DISABLED : DC_DISABLED);
-	prntat(AT(31) + 4 * row, AT(64), over ? 25 : 16, "%4d", parts[sel].pt_cost[row]);
+	prntat(AT(31) + 4 * row, AT(64), over ? INK_DIMMED : INK_TEXT, "%4d",
+	    parts[sel].pt_cost[row]);
 }

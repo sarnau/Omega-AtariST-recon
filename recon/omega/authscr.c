@@ -33,6 +33,7 @@
 #include "btxres.h"
 #include "chksave.h"
 #include "commons.h"
+#include "colours.h"
 #include "coords.h"
 #include "credits.h"
 #include "curpane.h"
@@ -112,9 +113,9 @@ BYTE save;
 	BYTE	name[80];
 	BYTE	first;
 
-	TLoad(1, "mainscr", TG_PANEL);
-	TLoad(1, "edit", TG_SCREEN);
-	btx_load(1, "errors", 8);
+	TLoad(DISK_OPS, "mainscr", TG_PANEL);
+	TLoad(DISK_OPS, "edit", TG_SCREEN);
+	btx_load(DISK_OPS, "errors", BTX_TEXT);
 	if (save)
 		save = 1;
 	fileproc(1, "SYNTAX.DAT", 0, rdsyntx);
@@ -144,7 +145,7 @@ BYTE save;
 		       DI_BUTTON, AT_FAR(-13), AT_MID(8), "Design",
 		       DA_COLOR, INK_LABEL, DS_EXIT, DS_DISABLED, DA_END);
 		dlgdraw(0);
-		txtopen(AT(13), AT(8), ED_ROWS, ED_COLS, 1);
+		txtopen(AT(13), AT(8), ED_ROWS, ED_COLS, CLR_WHITE);
 		txtprt("\n\n\n\n\n\n\n\n\n\n\n\n\n");
 		txtnopg();
 		if (first) {
@@ -155,7 +156,7 @@ BYTE save;
 			else {
 				nxtscr = NX_STAY;
 				if (pcend <= pcbase) {
-					txtmsg(8, 15 + save);
+					txtmsg(BTX_TEXT, ER_NOAI + save);
 					nxtscr = SCR_EDITOR;
 				} else {
 					*pcend++ = 0;
@@ -166,18 +167,20 @@ BYTE save;
 			}
 			if (nxtscr) {
 				if (pcontfl) {
-					txtmsg(8, 22 + save);
+					txtmsg(BTX_TEXT, ER_CANCEL + save);
 					kbwait();
 				}
 				break;
 			}
-			txtmsg(8, 18 + save);
+			txtmsg(BTX_TEXT, ER_DONE + save);
 			if (save) {
 				strcpy(name, simname);
 				addext(name, "TNK", (BYTE) -1);
-				if (fileact(2, name, 4, wrttnk, (BYTE) -1)) {
+				if (fileact(DISK_USER, name, FA_CREATE, wrttnk,
+				    (BYTE) -1)) {
 					addext(name, "SYM", (BYTE) -1);
-					fileact(2, name, 4, wrtsym, (BYTE) -1);
+					fileact(DISK_USER, name, FA_CREATE,
+					    wrtsym, (BYTE) -1);
 				}
 			}
 		}
@@ -234,17 +237,17 @@ BYTE crdchk()
 		credits = usrrec.ur_clr * 1000;
 	for (i = 0; i < 5; i++) {
 		if (!cybdsgn.cybpart[i]) {
-			txtmsg(8, 17);
+			txtmsg(BTX_TEXT, ER_NOCHASSIS);
 			return (0);
 		}
 		credits -= parts[i].pt_cost[cybdsgn.cybpart[i]];
 	}
 	for (i = 0; i < 9; i++) {
 		if (cybdsgn.cybspcl[i])
-			credits -= parts[5].pt_cost[i];
+			credits -= parts[PART_SPECIAL].pt_cost[i];
 	}
 	if (credits < 0) {
-		txtmsg(8, 20);
+		txtmsg(BTX_TEXT, ER_BUDGET);
 		return (0);
 	}
 	return ((BYTE) -1);

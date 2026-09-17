@@ -38,6 +38,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "btxres.h"
 #include "pisvlab.h"
 #include "plabela.h"
 #include "prserr.h"
@@ -121,7 +122,8 @@ UWORD tok;
 	if ((tok & 0xff00) == TC_NAME) {
 		if (varmap[idx] < 0) {
 			if ((varmap[idx] = numlbl++) >= 32)
-				preserr(3, (BYTE) -1, (LONG) idx * 14 + symtab);
+				preserr(ER_MAXVARS, (BYTE) -1,
+				    (LONG) idx * 14 + symtab);
 		}
 		code = varmap[idx] | 128;
 	} else if ((tok & 0xff00) == TC_SYSVAR)
@@ -149,9 +151,9 @@ UWORD max;
 	err = 0;
 	if ((tok & 0xff00) != TC_SYSVAR && (tok & 0xff00) != TC_NAME
 	    && (tok & 0xff00) != TC_VALUE)
-		err = 7;
+		err = ER_NOVALUE;
 	else if ((tok & 0xff00) == TC_VALUE && (tok & 255) >= max)
-		err = 9;
+		err = ER_RANGE;
 	return ((BYTE) (perrcod = err));
 }
 

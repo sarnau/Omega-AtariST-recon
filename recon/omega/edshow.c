@@ -131,12 +131,12 @@ VOID edwrap()
 	if (edcur >= edend) {
 		return;
 	}
-	while (*edcur == 1 && edbol())
+	while (*edcur == ED_WRAP && edbol())
 		;
 	col = nl = 0;
 	p = 0L;
 	while (edcur < edend &&
-	       (*edcur != '\n' || edcur < edend - 1 && edcur[1] == 1)) {
+	       (*edcur != '\n' || edcur < edend - 1 && edcur[1] == ED_WRAP)) {
 		if (*edcur == '\n') {
 			if (col + 1 + wordwid(edcur + 3) <= 34) {
 				eddelc();
@@ -153,7 +153,7 @@ VOID edwrap()
 		} else if (*edcur == ' ') {
 			p = edcur;
 			col++;
-		} else if (*edcur == 9 || *edcur == 1) {
+		} else if (*edcur == 9 || *edcur == ED_WRAP) {
 			p = edcur;
 			col += 4 - col % 4;
 		} else
@@ -172,8 +172,8 @@ VOID edwrap()
 			nl++;
 			EdInsChr('\n');
 			if (nl < 3) {
-				EdInsChr(1);
-				EdInsChr(1);
+				EdInsChr(ED_WRAP);
+				EdInsChr(ED_WRAP);
 				col = 8;
 			} else
 				col = 0;

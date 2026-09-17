@@ -57,6 +57,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "colours.h"
 #include "coords.h"
 #include "ctrtext.h"
 #include "curpane.h"
@@ -69,6 +70,7 @@
 #include "drwfld.h"
 #include "drwshow.h"
 #include "drwstrt.h"
+#include "fileact.h"
 #include "fileio.h"
 #include "filesel.h"
 #include "fillrec.h"
@@ -119,11 +121,11 @@ WORD n;
 	BYTE	first;
 
 	first = (BYTE) -1;
-	TLoad(1, "DEBUG", TG_SCREEN);
+	TLoad(DISK_OPS, "DEBUG", TG_SCREEN);
 	Tsetmap(tmapb);
-	TLoad(1, "TERRAIN", TG_TERRAIN);
+	TLoad(DISK_OPS, "TERRAIN", TG_TERRAIN);
 	Tsetmap(tmapa);
-	TLoad(1, "POSIT", TG_PANEL);
+	TLoad(DISK_OPS, "POSIT", TG_PANEL);
 	optword = 0;
 	optset(OPT_B5, (BYTE) -1);
 	fldpath(simcpu.fldname, fname);
@@ -264,9 +266,10 @@ WORD item;
 
 VOID teamtxt()
 {
-	fillrec(AT(13), AT(88), AT(29), AT(154), 1);
-	ctrtext(AT(16), AT(88), 66, 16, "Team %d", posteam + 1);
-	ctrtext(AT(23), AT(88), 66, 16, "X,Y: %2d, %2d", simcpu.strtx[posteam], simcpu.strty[posteam]);
+	fillrec(AT(13), AT(88), AT(29), AT(154), CLR_WHITE);
+	ctrtext(AT(16), AT(88), 66, INK_TEXT, "Team %d", posteam + 1);
+	ctrtext(AT(23), AT(88), 66, INK_TEXT, "X,Y: %2d, %2d",
+	    simcpu.strtx[posteam], simcpu.strty[posteam]);
 }
 
 VOID posmenu()

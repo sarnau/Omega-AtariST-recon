@@ -39,10 +39,12 @@
 #include "portab.h"
 #include "commons.h"
 #include "coords.h"
+#include "dialog.h"
 #include "invget.h"
 #include "prntat.h"
 #include "shwcode.h"
 #include "tnkrec.h"
+#include "txtprnt.h"
 #include "varshow.h"
 
 VOID varshow(full)
@@ -76,7 +78,8 @@ BYTE full;
 					c = 0;
 				if (lastval[n] != c) {
 					lastval[n] = c;
-					prntat(y, AT_FAR(-16), -2, "%[NA%;DN%;UP%]", c);
+					prntat(y, AT_FAR(-16), TX_INVERSE,
+					    "%[NA%;DN%;UP%]", c);
 				}
 				if (++n == 6)
 					n++;
@@ -88,7 +91,8 @@ BYTE full;
 					c = 0;
 				if (lastval[n] != c) {
 					lastval[n] = c;
-					prntat(y, AT_FAR(-20), -2, "%[ NA%; NO%:YES%]", c);
+					prntat(y, AT_FAR(-20), TX_INVERSE,
+					    "%[ NA%; NO%:YES%]", c);
 				}
 				if (++n == 6)
 					n++;
@@ -105,7 +109,8 @@ BYTE full;
 					c = 0;
 				if (lastval[n] != c) {
 					lastval[n] = c;
-					prntat(y, AT_FAR(-20), -2, "%[ NA%; NO%;YES%]", c);
+					prntat(y, AT_FAR(-20), TX_INVERSE,
+					    "%[ NA%; NO%;YES%]", c);
 				}
 				if (++n == 6)
 					n++;
@@ -113,14 +118,16 @@ BYTE full;
 			case -6:
 				if (lastval[n] != curtank) {
 					lastval[n] = curtank;
-					prntat(y, AT_MID(32), -2, "%8s", simcpu.tanknam[curtank]);
+					prntat(y, AT_MID(32), TX_INVERSE,
+					    "%8s", simcpu.tanknam[curtank]);
 				}
 				n++;
 				break;
 			case -7:
 				if (curtank) {
 					if (lastval[n] >= 0) {
-						prntat(y, AT_MID(32), -2, "          ");
+						prntat(y, AT_MID(32),
+						    TX_INVERSE, "          ");
 						lastval[n] = -1;
 					}
 				} else {
@@ -130,7 +137,10 @@ BYTE full;
 						v = pcvar(pc);
 						lastval[n] = v;
 						symtab[(LONG) (v + numlbl) * 14 + 10] = 0;
-						prntat(y, AT_MID(32), -2, "%10s", (LONG) (v + numlbl) * 14 + symtab);
+						prntat(y, AT_MID(32),
+						    TX_INVERSE, "%10s",
+						    (LONG) (v + numlbl)
+						    * 14 + symtab);
 					}
 				}
 				n++;
@@ -144,7 +154,7 @@ BYTE full;
 			c = v;
 			if (lastval[n] != c) {
 				lastval[n] = c;
-				prntat(y, AT_FAR(-20), -2,
+				prntat(y, AT_FAR(-20), TX_INVERSE,
 				    v < 0 ? "   " : "%3d", v);
 			}
 			if (++n == 6)

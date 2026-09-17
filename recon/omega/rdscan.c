@@ -26,12 +26,14 @@
 #include "portab.h"
 #include "commons.h"
 #include "coords.h"
+#include "dialog.h"
 #include "osbind.h"
 #include "prntat.h"
 #include "rdscan.h"
 #include "setbatl.h"
 #include "slider.h"
 #include "stdlib.h"
+#include "txtprnt.h"
 
 /*
  * This file's own bss (c068 -G), in the image's order: 0x36748..0x3674a.
@@ -56,6 +58,6 @@ WORD delta;
 	else if (delta == SL_PAGEBACK)
 		delta = -SB_PAGE;
 	batlsel = max(0, min(SB_NBATTLE - 1, batlsel + delta));
-	prntat(AT_MID(-5), AT_MID(-4), -2,
+	prntat(AT_MID(-5), AT_MID(-4), TX_INVERSE,
 	       batlsel >= SB_NBATTLE - 1 ? "\030\031" : "%2d", batlsel + 1);
 }

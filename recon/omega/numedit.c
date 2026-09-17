@@ -20,6 +20,8 @@
  * while varproc.c above needs -W -- a flag conflict at 0xbb34.
  */
 #include "portab.h"
+#include "colours.h"
+#include "dialog.h"
 #include "fillrec.h"
 #include "kbd.h"
 #include "keyget.h"
@@ -29,6 +31,7 @@
 #include "prntat.h"
 #include "timrd.h"
 #include "tnkcur.h"
+#include "txtprnt.h"
 
 BYTE
 numedit(y, x, pval, lo, hi)
@@ -52,13 +55,14 @@ WORD lo, hi;
 	v &= 0xff;
 	while ((BYTE) -1) {
 		digits = v >= 10 ? (v >= 100 ? 3 : 2) : 1;
-		prntat(y, x, -1, "%d%( %)", v, 3 - digits);
+		prntat(y, x, TX_NORMAL, "%d%( %)", v, 3 - digits);
 		if (first)
 			digits = 0;
 		do {
 			avail = kbd_stat();
 			if (timrd() >= t || avail && blink) {
-				fillrec(y, x + digits * 4, y + 4, x + 1 + digits * 4, 129);
+				fillrec(y, x + digits * 4, y + 4,
+				    x + 1 + digits * 4, CLR_INVERT);
 				blink = blink == 0;
 				t = timrd() + 36;
 			}

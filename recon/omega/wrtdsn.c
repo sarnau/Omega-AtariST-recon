@@ -24,9 +24,13 @@
 BOOLEAN wrtdsn(fh)
 WORD fh;
 {
-	return (Fwrite(fh, cybdsgn.cybname, 9) == 9
-		&& Fwrite(fh, cybdsgn.cybpart, 5) == 5
-		&& Fwrite(fh, cybdsgn.cybspcl, 9) == 9
-		&& Fwrite(fh, cybdsgn.cybpass, 9) == 9
+	return (Fwrite(fh, cybdsgn.cybname, sizeof(cybdsgn.cybname))
+		    == sizeof(cybdsgn.cybname)
+		&& Fwrite(fh, cybdsgn.cybpart, sizeof(cybdsgn.cybpart))
+		    == sizeof(cybdsgn.cybpart)
+		&& Fwrite(fh, cybdsgn.cybspcl, sizeof(cybdsgn.cybspcl))
+		    == sizeof(cybdsgn.cybspcl)
+		&& Fwrite(fh, cybdsgn.cybpass, sizeof(cybdsgn.cybpass))
+		    == sizeof(cybdsgn.cybpass)
 		&& wrtsrc(fh));
 }

@@ -59,6 +59,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "colours.h"
 #include "coords.h"
 #include "drwbeg.h"
 #include "drwfld.h"
@@ -89,7 +90,7 @@ BYTE	show;
 	mark = optchk(OPT_TERRED) && !optchk(OPT_PLOP);
 	mode = optchk(OPT_BLOCKS);
 	drwbeg();
-	fillrec(AT(13), AT(8), AT(85), AT(80), 0);
+	fillrec(AT(13), AT(8), AT(85), AT(80), CLR_BLACK);
 	for (row = trow = vwtop(), y = AT(21); row < trow + MAPVIEW;
 	     row++, y += 8)
 		for (col = lcol = vwleft(), x = AT(8); col < lcol + MAPVIEW;

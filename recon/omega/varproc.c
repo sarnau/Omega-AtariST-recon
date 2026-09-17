@@ -28,6 +28,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "colours.h"
 #include "coords.h"
 #include "ctype.h"
 #include "dialog.h"
@@ -42,6 +43,7 @@
 #include "tnkmov.h"
 #include "tnkrec.h"
 #include "tnkturn.h"
+#include "txtprnt.h"
 #include "unscale.h"
 #include "varproc.h"
 #include "varshow.h"
@@ -68,7 +70,8 @@ WORD msg, y, x;
 		}
 	} else if (msg == -3) {
 		y = y << 2;
-		fillrec(AT(14) + y, AT_FAR(-20), AT(18) + y, AT_FAR(-8), 129);
+		fillrec(AT(14) + y, AT_FAR(-20), AT(18) + y, AT_FAR(-8),
+		    CLR_INVERT);
 	} else if (msg == -4) {
 		for (i = 0, p = varlist[varpage]; i < y && *p != -1; i++, p++)
 			;
@@ -113,7 +116,7 @@ WORD msg, y, x;
 				break;
 			}
 		}
-		prntat(y, AT_FAR(-20), -2, "%3d", val);
+		prntat(y, AT_FAR(-20), TX_INVERSE, "%3d", val);
 		}
 	}
 	return (0);

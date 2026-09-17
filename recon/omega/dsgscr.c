@@ -50,6 +50,7 @@
 #include "dlgpoll.h"
 #include "dsgscr.h"
 #include "edcmds.h"
+#include "fileact.h"
 #include "gtclear.h"
 #include "mainscr.h"
 #include "menu.h"
@@ -132,7 +133,7 @@ WORD n;
 				prtkind = PK_NONE;
 		}
 	}
-	TLoad(1, "mainscr", TG_PANEL);
+	TLoad(DISK_OPS, "mainscr", TG_PANEL);
 	do {
 		setshow(0);
 		Tdraw(AT(0), AT(0), TG_ALWAYS, AL_BACKDROP);
@@ -143,13 +144,14 @@ WORD n;
 		mnuitms(MB_CAPEDIT, CED_UNDO, CED_EXPAND, MA_DISABLE);
 		mnuitem(MB_CAPSULE, CAP_PRINT, MA_DISABLE);
 		mnuitms(MB_CAPSULE, CAP_INCLUDE, CAP_VERIFY, MA_DISABLE);
-		ctrtext(AT(24), AT(6), 148, 16, "OSI/CACD SYSTEM 2");
-		ctrtext(AT(30), AT(6), 148, 16, "DESIGN CONTROL MODULE");
-		ctrtext(AT(36), AT(6), 148, 16, "VERSION 24/4279.3");
-		prntat(AT(54), AT(12), 16, "Cybertank Designer: %s", usrrec.ur_name);
-		prntat(AT(66), AT(12), 16, "Security Clearance: %s",
+		ctrtext(AT(24), AT(6), 148, INK_TEXT, "OSI/CACD SYSTEM 2");
+		ctrtext(AT(30), AT(6), 148, INK_TEXT, "DESIGN CONTROL MODULE");
+		ctrtext(AT(36), AT(6), 148, INK_TEXT, "VERSION 24/4279.3");
+		prntat(AT(54), AT(12), INK_TEXT, "Cybertank Designer: %s",
+		    usrrec.ur_name);
+		prntat(AT(66), AT(12), INK_TEXT, "Security Clearance: %s",
 			gtclear());
-		prntat(AT(78), AT(12), 16, "Cybertank Name    : %s",
+		prntat(AT(78), AT(12), INK_TEXT, "Cybertank Name    : %s",
 			prtkind == PK_DESIGN ? cybdsgn.cybname : "<None>");
 		scrflip();
 		do {

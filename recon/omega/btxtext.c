@@ -39,7 +39,7 @@ BYTE *buf;
 	WORD len;
 
 	p = group_get_ptr(group);
-	memmove_src2dest(p, &hdr, 12);
+	memmove_src2dest(p, &hdr, sizeof(hdr));
 	if (id < 0 || id >= hdr.th_count) {
 		Error("invalid text id (%d,%d/%d)", group, id, hdr.th_count);
 		return;

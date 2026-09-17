@@ -140,7 +140,8 @@
  */
 VOID nscnfnc()
 {
-	simthen(curtnk->tr_reg[R_SCANDAMAGE] >= 100 || !curtnk->tr_part[4]);
+	simthen(curtnk->tr_reg[R_SCANDAMAGE] >= 100
+	    || !curtnk->tr_part[PART_SCANNER]);
 }
 
 /*
@@ -166,5 +167,5 @@ VOID ntrdfnc()
 BYTE nwpnok()
 {
 	if (curtnk->tr_reg[R_WEAPDAMAGE] < 100)
-		return (curtnk->tr_part[3]);
+		return (curtnk->tr_part[PART_WEAPON]);
 }

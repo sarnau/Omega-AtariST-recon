@@ -165,17 +165,17 @@ WORD n;
 	case SFX_BLAST:
 		play_sound_effect(1, SG_EXPLODE, 0, 100, 1, SND_END);
 		break;
-	case SFX_SHOT:
+	case SFX_SHOT + SH_SHELL:
 		play_sound_effect(1, SG_ENGINE, 0, 0, 1,
 		    SG_EXPLODE, 75, 50, 1, SND_END);
 		break;
 	case SFX_BEAM:
 		play_sound_effect(1, SG_TERMINAL, 0, 0, 3, SND_END);
 		break;
-	case SFX_SHOT + 1:
+	case SFX_SHOT + SH_GAUSS:
 		play_sound_effect(1, SG_LASER1, 0, 0, 1, SND_END);
 		break;
-	case SFX_SHOT + 2:
+	case SFX_SHOT + SH_PLASMA:
 		play_sound_effect(1, SG_LASER2, 0, 0, 1, SND_END);
 		break;
 	case SFX_TURRET:

@@ -50,6 +50,7 @@
  * not pushed, so it never reaches the argument rule.
  */
 #include "portab.h"
+#include "colours.h"
 #include "fillrec.h"
 #include "keyget.h"
 #include "menu.h"
@@ -106,7 +107,7 @@ MENU *md;
 	scalexy(y, x + 1, &y, &x);
 	scalexy(md->mn_y + 1, md->mn_x + wid * 4, &top, &rgt);
 	y += 1 + (scrhigh() >= 300 ? 1 : 0);
-	fillrec(y, x, y + 1, rgt + 1, 0);
-	fillrec(top, rgt, y, rgt + 1, 0);
+	fillrec(y, x, y + 1, rgt + 1, CLR_BLACK);
+	fillrec(top, rgt, y, rgt + 1, CLR_BLACK);
 	moudraw();
 }

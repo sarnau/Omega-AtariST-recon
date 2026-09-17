@@ -128,7 +128,7 @@ BYTE **argv;
 	timinit();
 	kbd_init();
 	rndinit();
-	txtcolr(-1);
+	txtcolr(TX_NORMAL);
 }
 
 VOID systerm()

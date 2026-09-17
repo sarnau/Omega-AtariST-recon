@@ -22,7 +22,7 @@ WORD *mp;
 {
 	if (gmdrawn > 0)
 	{
-		memmove_src2dest(gmimage, mp, 256);
+		memmove_src2dest(gmimage, mp, sizeof(gmimage));
 		mouplot(gmsavey + gmouse[0], gmsavex + gmouse[1], 0);
 	}
 }

@@ -42,6 +42,7 @@
 #include "portab.h"
 #include "commons.h"
 #include "coords.h"
+#include "dialog.h"
 #include "drwfld.h"
 #include "fldrc.h"
 #include "fldrdw.h"
@@ -154,7 +155,7 @@ VOID telabls()
 	WORD	y;
 
 	for (i = 0, y = AT(12); i < 5; i++, y += 7)
-		prntat(y, AT(104), 16, teinfnm[i]);
+		prntat(y, AT(104), INK_TEXT, teinfnm[i]);
 	return;
 }
 
@@ -166,7 +167,7 @@ VOID tecell()
 	temapch = fldmap[currow][curcol] & 0x7f;
 	teblk1 = teblkno + 1;
 	for (i = 0, y = AT(12); i < 5; i++, y += 7)
-		prntat(y, AT(136), 16, "%03d", *teinfvl[i]);
+		prntat(y, AT(136), INK_TEXT, "%03d", *teinfvl[i]);
 }
 
 VOID temapsc(dir, count, draw, show)

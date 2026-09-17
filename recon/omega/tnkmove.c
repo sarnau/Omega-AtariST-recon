@@ -120,7 +120,8 @@ BYTE tnkmove()
 	t = curtnk->tr_reg[R_TANKDESTX];
 	if (row == drow && col == t)
 		return (0);
-	if (curtnk->tr_reg[R_TREADDAMAGE] >= 100 || !curtnk->tr_part[2]) {
+	if (curtnk->tr_reg[R_TREADDAMAGE] >= 100
+	    || !curtnk->tr_part[PART_DRIVE]) {
 		clrdest();
 		return (0);
 	}
@@ -129,7 +130,8 @@ BYTE tnkmove()
 	usefuel();
 	usefuel();
 	simstat.stalltm = 0;
-	curtnk->tr_wait = 40 + mvcost[curtnk->tr_part[0]] + cpuadj[curtnk->tr_part[2]];
+	curtnk->tr_wait = 40 + mvcost[curtnk->tr_part[PART_CLASS]]
+	    + cpuadj[curtnk->tr_part[PART_DRIVE]];
 	t = fldmap[row][col];
 	if (t & 0x80) {
 		tnkhurt(simcur, R_ARMORDAMAGE, 3);
@@ -144,17 +146,17 @@ BYTE tnkmove()
 	}
 	t = terrtyp[t];
 	switch (t) {
-	case 3:
+	case TT_DEBRIS:
 		simsfx(SFX_CRASH);
 		break;
-	case 2:
-		if (!amphib[curtnk->tr_part[0]]) {
+	case TT_WATER:
+		if (!amphib[curtnk->tr_part[PART_CLASS]]) {
 			tnkhurt(simcur, R_ARMORDAMAGE, 2);
 			tnkhurt(simcur, R_INTDAMAGE, 25);
 			tnkhurt(simcur, R_TREADDAMAGE, 4);
 		}
 		break;
-	case 4:
+	case TT_TREES:
 		simsfx(SFX_CRASH);
 		tnkhurt(simcur, R_ARMORDAMAGE, 5);
 		tnkhurt(simcur, R_INTDAMAGE, 2);
@@ -163,9 +165,9 @@ BYTE tnkmove()
 			clrdest();
 			return (0);
 		}
-		fldset(row, col, 80);
+		fldset(row, col, TR_STUMPS);
 		break;
-	case 5:
+	case TT_HOUSE:
 		simsfx(SFX_CRASH);
 		tnkhurt(simcur, R_ARMORDAMAGE, 3);
 		tnkhurt(simcur, R_INTDAMAGE, 2);
@@ -174,16 +176,16 @@ BYTE tnkmove()
 			clrdest();
 			return (0);
 		}
-		if (t == 83) {
-			fldset(row, col, 84);
+		if (t == TR_HQ) {	/* never: t is the class now */
+			fldset(row, col, TR_HQRUIN);
 			if (simcpu.strty[0] == row && simcpu.strtx[0] == col)
 				simstat.tmlive[1] = 0;
 			else
 				simstat.tmlive[2] = 0;
 		} else
-			fldset(row, col, 79);
+			fldset(row, col, TR_CRATER);
 		break;
-	case 6:
+	case TT_WALL:
 		simsfx(SFX_CRASH);
 		tnkhurt(simcur, R_ARMORDAMAGE, 9);
 		tnkhurt(simcur, R_INTDAMAGE, 7);

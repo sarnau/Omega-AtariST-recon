@@ -74,5 +74,5 @@ BYTE grp;
 	if (grpslot[grp] < 0)
 		Error("Refrencing a non-loaded group (%d)", grp);
 	wrslot = grpslot[grp];
-	fileproc(disk, name, 1, grpwcb);
+	fileproc(disk, name, FA_RECREATE, grpwcb);
 }

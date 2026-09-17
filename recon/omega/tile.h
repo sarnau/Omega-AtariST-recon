@@ -61,10 +61,27 @@ typedef struct {
 #define TNK_BLAST	44	/* the big explosion */
 
 /*
- * Two of TERRAIN.TLB's squares (TG_TERRAIN), which are fldmap's codes too.
+ * TERRAIN.TLB's squares (TG_TERRAIN) are fldmap's codes.  The ones the
+ * simulation writes itself:
  */
+#define TR_CRATER	79	/* what a destroyed building leaves */
+#define TR_STUMPS	80	/* flattened trees */
 #define TR_BLAST	81	/* an explosion */
+#define TR_EDGE		82	/* the brick wall round the map */
 #define TR_HQ		83	/* a team's headquarters */
+#define TR_HQRUIN	84	/* a destroyed headquarters */
+
+/*
+ * terrtyp[] sorts the codes into classes.  From TT_DEBRIS up a square
+ * stops shots, from TT_TREES up it blocks sight too.
+ */
+#define TT_ROAD		0	/* open road */
+#define TT_GROUND	1	/* grass, verges, rubble */
+#define TT_WATER	2	/* only amphibious hulls cross it */
+#define TT_DEBRIS	3	/* fire and wreckage */
+#define TT_TREES	4	/* knocked flat to TR_STUMPS */
+#define TT_HOUSE	5	/* knocked down to TR_CRATER */
+#define TT_WALL		6	/* walls and large buildings */
 
 /*
  * The mouse pointers, Tmouse(TG_ALWAYS, n).  A dialog item may set its own

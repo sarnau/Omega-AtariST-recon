@@ -43,7 +43,7 @@ WORD group;
 	strcpy(path, filename);
 	addext(path, "btx", (BYTE) -1);
 	if (!grpresrv(path, group))
-		fileproc(disk, path, 0, txt_resource);
+		fileproc(disk, path, FA_READ, txt_resource);
 }
 
 VOID btx_release(group)
@@ -57,6 +57,6 @@ WORD group;
 {
 	TEXTHDR hdr;
 
-	memmove_src2dest(group_get_ptr(group), &hdr, 12);
+	memmove_src2dest(group_get_ptr(group), &hdr, sizeof(hdr));
 	return (hdr.th_count);
 }

@@ -41,6 +41,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "colours.h"
 #include "coords.h"
 #include "dlgtone.h"
 #include "dupmode.h"
@@ -103,7 +104,7 @@ VOID edcxor()
 	scalexy(edwin->ew_top + edwin->ew_row * 4,
 		edwin->ew_left + edwin->ew_col * 4, &top, &left);
 	scalrel(top, left, HALVES(4), HALVES(1), &bot, &rgt);
-	fillrec(top, left, bot, rgt, 129);
+	fillrec(top, left, bot, rgt, CLR_INVERT);
 }
 
 VOID edchide(row)

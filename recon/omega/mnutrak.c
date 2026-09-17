@@ -44,6 +44,7 @@
  * -17 rather than -18.
  */
 #include "portab.h"
+#include "colours.h"
 #include "dohook.h"
 #include "fillrec.h"
 #include "keyget.h"
@@ -84,7 +85,7 @@ MENU *mn;
 					my++;
 				}
 				fillrec(my, mx, y0 + cur + ((mn->mn_flags & MN_TALL) ? 5 : 4),
-					mn->mn_x + wide - ind, 129);
+					mn->mn_x + wide - ind, CLR_INVERT);
 			}
 			if (last >= 0) {
 				scalexy(y0 + last, mn->mn_x + ind, &my, &mx);
@@ -94,7 +95,7 @@ MENU *mn;
 					my++;
 				}
 				fillrec(my, mx, y0 + last + ((mn->mn_flags & MN_TALL) ? 5 : 4),
-					mn->mn_x + wide - ind, 129);
+					mn->mn_x + wide - ind, CLR_INVERT);
 			}
 			last = cur;
 		}

@@ -25,6 +25,7 @@
 #include "batlset.h"
 #include "batmenu.h"
 #include "commons.h"
+#include "colours.h"
 #include "coords.h"
 #include "curpane.h"
 #include "dialog.h"
@@ -80,15 +81,15 @@ WORD scr, mode;
 {
 	simmode = mode;
 	fileproc(1, "scantbl.dat", 0, rdscan);
-	TLoad(1, "DEBUG", TG_SCREEN);
+	TLoad(DISK_OPS, "DEBUG", TG_SCREEN);
 	if (mode == SM_TEST)
-		TLoad(1, "mainscr", TG_PANEL);
+		TLoad(DISK_OPS, "mainscr", TG_PANEL);
 	else
-		TLoad(1, "combat", TG_PANEL);
+		TLoad(DISK_OPS, "combat", TG_PANEL);
 	Tsetmap(tmapb);
-	TLoad(1, "TERRAIN", TG_TERRAIN);
+	TLoad(DISK_OPS, "TERRAIN", TG_TERRAIN);
 	Tsetmap(tmapa);
-	TLoad(1, "TANKS", TG_TANKS);
+	TLoad(DISK_OPS, "TANKS", TG_TANKS);
 	if (scr == SCR_MAIN) {
 		if (prtkind != PK_SAVEDSIM && prtkind != PK_SAVEDEVAL) {
 			posclr();
@@ -122,7 +123,7 @@ WORD scr, mode;
 		if (mode == SM_TEST) {
 			Tdraw(AT(0), AT(0), TG_SCREEN, DBG_RULE);
 			varlbls();
-			txtopen(AT(26), AT_MID(8), 16, 16, 1);
+			txtopen(AT(26), AT_MID(8), 16, 16, CLR_WHITE);
 			txtwrap(2);
 		} else {
 			Tdraw(AT(0), AT(0), TG_PANEL, TL_BACKDROP);

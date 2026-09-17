@@ -30,7 +30,8 @@ WORD fhandle;
 	BYTE offsets[560];
 	WORD n;
 
-	if (Fread(fhandle, &hdr, 12) != 12 || hdr.th_magic != TEXT_MAGIC) {
+	if (Fread(fhandle, &hdr,
+	    sizeof(hdr)) != sizeof(hdr) || hdr.th_magic != TEXT_MAGIC) {
 		return (FALSE);
 	}
 	if (!group_add_to_group_memory(&hdr, 12)) {

@@ -120,7 +120,7 @@ VOID oprot(dir)
 WORD dir;
 {
 	curtnk->tr_wait = 16;
-	if (curtnk->tr_reg[R_WEAPDAMAGE] < 100 && curtnk->tr_part[3]
+	if (curtnk->tr_reg[R_WEAPDAMAGE] < 100 && curtnk->tr_part[PART_WEAPON]
 	    && curtnk->tr_reg[R_FUELLEVEL]) {
 		dir &= 7;
 		usefuel();
@@ -138,7 +138,7 @@ VOID opturn(dir)
 WORD dir;
 {
 	curtnk->tr_wait = 16;
-	if (curtnk->tr_reg[R_TREADDAMAGE] < 100 && curtnk->tr_part[2]
+	if (curtnk->tr_reg[R_TREADDAMAGE] < 100 && curtnk->tr_part[PART_DRIVE]
 	    && curtnk->tr_reg[R_FUELLEVEL]) {
 		dir &= 7;
 		usefuel();

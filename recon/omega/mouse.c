@@ -31,7 +31,7 @@ WORD *mp;
 
 	if (mp)
 	{
-		memmove_src2dest(mp, mouse, 516);
+		memmove_src2dest(mp, mouse, sizeof(mouse));
 		i = 0;
 		dp = &mouse[2];
 		while (i < 16)
@@ -48,14 +48,14 @@ WORD *mp;
 		{
 			return;
 		}
-		memmove_src2dest(mouse, gmouse, 516);
+		memmove_src2dest(mouse, gmouse, sizeof(gmouse));
 	}
 	else
 	{
 		if (ismono || iscolor)
-			memmove_src2dest(msarrow, gmouse, 516);
+			memmove_src2dest(msarrow, gmouse, sizeof(gmouse));
 		else
-			memmove_src2dest(mshand, gmouse, 516);
+			memmove_src2dest(mshand, gmouse, sizeof(gmouse));
 	}
 	mourest();
 	moudraw();

@@ -84,6 +84,7 @@
  * right up to 0x32414.
  */
 #include "portab.h"
+#include "colours.h"
 #include "coords.h"
 #include "dupmode.h"
 #include "edcursor.h"
@@ -175,7 +176,7 @@ WORD n, line;
 		scrlrec(edwin->ew_top, edwin->ew_left,
 			edwin->ew_top + edwin->ew_rows * 4,
 			edwin->ew_left + edwin->ew_cols * 4 + 1,
-			HALVES(0) + n * 4, 0, 1);
+			HALVES(0) + n * 4, 0, CLR_WHITE);
 		edsetmk(MK_POINT);
 		edmark(MK_TOP);
 		if (n > 0) {

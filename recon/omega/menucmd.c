@@ -188,7 +188,8 @@ WORD scr;
 		case CAP_INCLUDE:
 			if (selopen("CAP", name)) {
 				edsel(EB_CLIP);
-				if (fileact(2, name, 0, rdsrc, (BYTE) -1)) {
+				if (fileact(DISK_USER, name, FA_READ, rdsrc,
+				    (BYTE) -1)) {
 					edsel(EB_TEXT);
 					if (!edpaste())
 						msgwait("ERROR: Out of Memory",

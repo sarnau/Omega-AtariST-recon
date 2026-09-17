@@ -103,6 +103,34 @@
 #define NREG		98		/* tr_reg[]: 66 registers and the user variables */
 #define VAR_SYS		48		/* operand variable numbers from here are system */
 
+/*
+ * The chassis choices, in parts[] (dsgscr.c) and a design's cybpart[] and
+ * a tank's tr_part[] order; PART_SPECIAL is parts[]'s row of special items.
+ */
+#define PART_CLASS	0
+#define PART_FUEL	1
+#define PART_DRIVE	2
+#define PART_WEAPON	3
+#define PART_SCANNER	4
+#define PART_SPECIAL	5
+
+/*
+ * The weapons, tr_part[PART_WEAPON], and the shot each fires (dofire).
+ */
+#define WP_NONE		0
+#define WP_PIERCING	1
+#define WP_EXPLOSIVE	2
+#define WP_HEAT		3
+#define WP_LASER	4
+#define WP_TURBOLASER	5
+#define WP_GAUSS	6
+#define WP_PLASMA	7
+#define WP_NUKE		8
+#define SH_SHELL	0	/* the three shells and the nuke */
+#define SH_GAUSS	1
+#define SH_PLASMA	2
+#define SH_BEAM		3	/* the lasers, drawn as a line */
+
 struct tnkrec {
 	BYTE	tr_pad0[9];		/* 0 -- not referenced */
 	BYTE	tr_part[5];		/* 9 -- one index into parts[i] per chassis

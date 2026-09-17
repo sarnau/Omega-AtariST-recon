@@ -38,6 +38,7 @@
  * files until something stronger turns up.
  */
 #include "portab.h"
+#include "colours.h"
 #include "dupmode.h"
 #include "editor.h"
 #include "edmarks.h"
@@ -72,7 +73,8 @@ VOID edinvr(r1, c1, r2, c2)
 WORD r1, c1, r2, c2;
 {
 	fillrec(edwin->ew_top + (r1 << 2), edwin->ew_left + (c1 << 2),
-		edwin->ew_top + (r2 << 2), edwin->ew_left + (c2 << 2), 129);
+		edwin->ew_top + (r2 << 2), edwin->ew_left + (c2 << 2),
+		CLR_INVERT);
 }
 
 WORD edscrln(n)

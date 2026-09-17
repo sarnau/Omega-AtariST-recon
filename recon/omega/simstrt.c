@@ -94,6 +94,7 @@
 #include "portab.h"
 #include "clrtnks.h"
 #include "commons.h"
+#include "colours.h"
 #include "coords.h"
 #include "dlgtone.h"
 #include "fileact.h"
@@ -135,7 +136,7 @@ BYTE kind;
 	Tdraw(AT(0), AT(0), TG_PANEL, TL_BACKDROP);
 	mnubar(4, MNU_DESK, MNU_EMPLOYEE, MNU_SIMULATE, MNU_DESIGN);
 	scrflip();
-	txtopen(AT(14), AT(8), 20, 36, 1);
+	txtopen(AT(14), AT(8), 20, 36, CLR_WHITE);
 	for (i = 0; i < 20; i++) {
 		txtprt("\n");
 		txtnopg();
@@ -172,7 +173,7 @@ BYTE kind;
 		getdir(simname, fname);
 		fs_replace_filename(fname, simcpu.tanknam[0]);
 		addext(fname, "SYM", (BYTE) -1);
-		if (!fileact(2, fname, 0, rdsym, 0)) {
+		if (!fileact(DISK_USER, fname, FA_READ, rdsym, 0)) {
 			txtprt("\nThe cybertank to be tested is not one authorized by the current employee.  ");
 			txtprt("Please authorize the cybertank to be tested.");
 			beep();
@@ -198,8 +199,9 @@ BYTE kind;
 			}
 		}
 		if (fixed) {
-			fileproc(1, fname, 0, ldtnk);
-		} else if (!fileact(2, fname, 0, ldtnk, (BYTE) -1))
+			fileproc(DISK_OPS, fname, FA_READ, ldtnk);
+		} else if (!fileact(DISK_USER, fname, FA_READ, ldtnk,
+		    (BYTE) -1))
 			return (FALSE);
 		if (!kind && !tnkfnd) {
 			addext(fname, "SYM", (BYTE) -1);

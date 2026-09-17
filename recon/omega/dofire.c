@@ -81,28 +81,30 @@ WORD	col;
 
 	usefuel();
 	usefuel();
-	if (curtnk->tr_reg[R_WEAPDAMAGE] >= 100 || !curtnk->tr_part[3] ||
+	if (curtnk->tr_reg[R_WEAPDAMAGE] >= 100
+	    || !curtnk->tr_part[PART_WEAPON] ||
 	    !curtnk->tr_reg[R_FUELLEVEL] || curtnk->tr_reg[R_SHIELDUP]) {
 		return;
 	}
 	simstat.stalltm = 0;
-	switch (curtnk->tr_part[3]) {
-	case 1:
-	case 2:
-	case 3:
-	case 8:
+	switch (curtnk->tr_part[PART_WEAPON]) {
+	case WP_PIERCING:
+	case WP_EXPLOSIVE:
+	case WP_HEAT:
+	case WP_NUKE:
 		curtnk->tr_wait = 50;
-		kind = 0;
+		kind = SH_SHELL;
 		break;
-	case 4:
-	case 5:
+	case WP_LASER:
+	case WP_TURBOLASER:
 		curtnk->tr_wait = 30;
-		kind = 3;
+		kind = SH_BEAM;
 		break;
-	case 6:
-	case 7:
+	case WP_GAUSS:
+	case WP_PLASMA:
 		curtnk->tr_wait = 40;
-		kind = curtnk->tr_part[3] - 5;
+		kind = curtnk->tr_part[PART_WEAPON]
+		    - (WP_GAUSS - SH_GAUSS);
 		break;
 	}
 	sr = r = curtnk->tr_reg[R_TANKY];
@@ -111,7 +113,7 @@ WORD	col;
 	for (i = 0; i < 4; i++) {
 		stpline(sr, sc, &r, &c, row, col);
 		t = fldmap[r][c];
-		if (t & 128 || (BYTE)(t = terrtyp[t]) >= 3) {
+		if (t & 128 || (BYTE)(t = terrtyp[t]) >= TT_DEBRIS) {
 			break;
 		}
 	}

@@ -37,6 +37,7 @@
 #include "dlglist.h"
 #include "dlgnul.h"
 #include "dlgpoll.h"
+#include "fileact.h"
 #include "fixmenu.h"
 #include "fldbar.h"
 #include "fldbutn.h"
@@ -89,8 +90,8 @@ WORD n;
 	WORD	i;
 
 	if (n == SCR_MAIN)
-		memset(&simcpu.numtank, 272, 0);
-	TLoad(1, "simulat", TG_SCREEN);
+		memset(&simcpu.numtank, sizeof(simcpu), 0);
+	TLoad(DISK_OPS, "simulat", TG_SCREEN);
 	setshow(0);
 	Tdraw(AT(0), AT(0), TG_ALWAYS, AL_BACKDROP);
 	Tdraw(AT(0), AT(0), TG_SCREEN, TL_BACKDROP);
@@ -121,8 +122,8 @@ WORD n;
 	       DI_AREA, AT(57), AT(8), SS_TANKSH, SS_TANKSW, DA_CALL, simclik,
 	       DI_PROC, tmlist, DA_POS, AT(62), AT(72), DA_H, SS_BARLEN,
 	       DA_W, tkslmax(), DA_VAR, &othtop, DA_CALL, simscrl, DA_END);
-	ctrtext(AT(19), AT(8), 60, 16, usrrec.ur_name);
-	ctrtext(AT(23), AT(8), 60, 16, "%s", gtclear());
+	ctrtext(AT(19), AT(8), 60, INK_TEXT, usrrec.ur_name);
+	ctrtext(AT(23), AT(8), 60, INK_TEXT, "%s", gtclear());
 	for (i = SS_PRIMARY; i <= SS_FIELD; i++)
 		simdraw(i);
 	curfld = SS_PRIMARY;

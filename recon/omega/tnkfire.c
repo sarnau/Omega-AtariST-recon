@@ -72,6 +72,7 @@
  * The three new ones are -@eqopidx, -@bopvhl and -@rightnr; see the report.
  */
 #include "portab.h"
+#include "colours.h"
 #include "coords.h"
 #include "delay.h"
 #include "drwline.h"
@@ -145,9 +146,9 @@ WORD	kind;
 	dy = sy2 - sy1;
 	dx = sx2 - sx1;
 	scrcopy();
-	if (kind == 3) {
+	if (kind == SH_BEAM) {
 		if (inview(frow, fcol) || inview(row, col)) {
-			drwline(sy1, sx1, sy2, sx2, 1);
+			drwline(sy1, sx1, sy2, sx2, CLR_WHITE);
 			sndfx(SFX_BEAM);
 			delay(40L);
 			scrflip();

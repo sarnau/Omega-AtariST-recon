@@ -65,6 +65,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "colours.h"
 #include "coords.h"
 #include "dlgtone.h"
 #include "drwbeg.h"
@@ -118,7 +119,7 @@ BYTE	show;
 				    AT(100) + j * 12 + 0, TG_TERRAIN, n++);
 		tetilsl(-1, tetile);
 	} else {
-		fillrec(AT(52), AT(104), AT(92), AT(144), 0);
+		fillrec(AT(52), AT(104), AT(92), AT(144), CLR_BLACK);
 		drwblk((BYTE) -1);
 	}
 	if (show)

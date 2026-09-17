@@ -56,10 +56,11 @@ BYTE retry;
 	BYTE ok;
 
 	do {
-		if (mode == 4)
+		if (mode == FA_CREATE)
 			fh = Fcreate(name, 512);
 		else
-			fh = Fopen(name, mode == 2 ? RMODE_RW : RMODE_RD);
+			fh = Fopen(name,
+			    mode == FA_UPDATE ? RMODE_RW : RMODE_RD);
 		if (fh < 0) {
 			if (!retry)
 				return (FALSE);
@@ -78,11 +79,11 @@ BYTE retry;
 			}
 		}
 	} while (fh < 0);
-	if (mode == 3) {
+	if (mode == FA_DELETE) {
 		Fclose(fh);
 		ok = Fdelete(name) >= 0;
 	} else {
-		if (mode == 1) {
+		if (mode == FA_RECREATE) {
 			Fclose(fh);
 			if ((fh = Fcreate(name, 512)) < 0)
 				return (FALSE);
@@ -122,13 +123,13 @@ BOOLEAN (*proc)();
 			drvnum = 0;
 		if (start == drvnum) {
 			switch (disk) {
-			case 0:
+			case DISK_SYSTEM:
 				dname = "the System Disk.";
 				break;
-			case 1:
+			case DISK_OPS:
 				dname = "the Operations Disk.";
 				break;
-			case 2:
+			case DISK_USER:
 				dname = "your User ID Disk.";
 				break;
 			}

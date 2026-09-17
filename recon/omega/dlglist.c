@@ -47,6 +47,7 @@
 #include "dlgproc.h"
 #include "prntat.h"
 #include "string.h"
+#include "txtprnt.h"
 
 WORD txtitem(item, msg, y, x)
 struct dlgitem *item;
@@ -59,7 +60,8 @@ WORD x;
 		item->di_flag |= DF_DRAWN;
 		if (item->di_flag & DF_HIDDEN)
 			return (0);
-		prntat(item->di_y, item->di_x, item->di_color ? item->di_color : -2,
+		prntat(item->di_y, item->di_x,
+		    item->di_color ? item->di_color : TX_INVERSE,
 		       item->di_text, item->di_h);
 		break;
 	default:
@@ -131,7 +133,7 @@ WORD tag;
 			}
 			ndlg++;
 			item++;
-			memset(item, 32, 0);
+			memset(item, sizeof(struct dlgitem), 0);
 			if (tag == DI_PROC)
 				item->di_proc = *((LONG *) ap)++;
 			else {

@@ -160,6 +160,7 @@ VOID remavl()
  */
 VOID scnlckd()
 {
-	simthen(curtnk->tr_reg[R_SCANDAMAGE] < 100 && curtnk->tr_part[4]
+	simthen(curtnk->tr_reg[R_SCANDAMAGE] < 100
+	    && curtnk->tr_part[PART_SCANNER]
 		&& curtnk->tr_reg[R_SCANLOCK]);
 }

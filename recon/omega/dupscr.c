@@ -31,6 +31,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "colours.h"
 #include "coords.h"
 #include "curpane.h"
 #include "dialog.h"
@@ -40,6 +41,7 @@
 #include "dupgo.h"
 #include "dupmode.h"
 #include "dupscr.h"
+#include "fileact.h"
 #include "fillrec.h"
 #include "keyget.h"
 #include "menu.h"
@@ -58,7 +60,7 @@
 WORD dupscr(n)
 WORD n;
 {
-	TLoad(1, "dup", TG_SCREEN);
+	TLoad(DISK_OPS, "dup", TG_SCREEN);
 	dupdest = -1;
 	dupnams = fldmap;
 	do {
@@ -145,5 +147,6 @@ VOID ttlmark()
 	row++;
 	if (scrhigh() >= 300)
 		row++;
-	fillrec(row, col, AT_FAR(-22), align4(AT_MID(0) + (strlen(titlbuf) * 4 + 8) / 2), 129);
+	fillrec(row, col, AT_FAR(-22),
+	    align4(AT_MID(0) + (strlen(titlbuf) * 4 + 8) / 2), CLR_INVERT);
 }

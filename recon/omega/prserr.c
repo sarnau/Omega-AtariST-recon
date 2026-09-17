@@ -37,6 +37,7 @@
  */
 #include "portab.h"
 #include "authscr.h"
+#include "btxres.h"
 #include "btxtext.h"
 #include "commons.h"
 #include "dialog.h"
@@ -45,6 +46,7 @@
 #include "editor.h"
 #include "edmarks.h"
 #include "edsel.h"
+#include "fileact.h"
 #include "osbind.h"
 #include "parsinit.h"
 #include "pline.h"
@@ -68,7 +70,7 @@ BYTE *str;
 		s = prsline;
 	if (prswarn)
 		txtprt("\n");
-	btx_text(8, code, buf);
+	btx_text(BTX_TEXT, code, buf);
 	txtprt(buf, s, prsline);
 	if (quiet) {
 		prsok = 0;
@@ -123,7 +125,7 @@ BYTE save;
 			}
 			pcend += len;
 			if (pcend > pcbase + 2048) {
-				txtmsg(8, 5);
+				txtmsg(BTX_TEXT, ER_TOOLARGE);
 				return (0);
 			}
 		}
@@ -167,9 +169,9 @@ WORD fh;
 	BYTE hdr[128];
 	BYTE *p;
 
-	memset(hdr, 128, 0);
-	memmove_src2dest(cybdsgn.cybpart, hdr + 2L, 5);
-	memmove_src2dest(cybdsgn.cybspcl, hdr + 7L, 9);
+	memset(hdr, sizeof(hdr), 0);
+	memmove_src2dest(cybdsgn.cybpart, hdr + 2L, sizeof(cybdsgn.cybpart));
+	memmove_src2dest(cybdsgn.cybspcl, hdr + 7L, sizeof(cybdsgn.cybspcl));
 	len = (WORD) (pcend - pcbase) + 128;
 	hdr[16] = len;
 	hdr[17] = len >> 8;
@@ -180,7 +182,8 @@ WORD fh;
 	for (i = 0, p = pcbase; i < len; i++)
 		cksum += *p++;
 	hdr[18] = -cksum;
-	if (Fwrite(fh, hdr, 128) != 128 || Fwrite(fh, pcbase, len) != len)
+	if (Fwrite(fh, hdr, sizeof(hdr)) != sizeof(hdr) || Fwrite(fh, pcbase,
+	    len) != len)
 		return (0);
 	return ((BYTE) -1);
 }

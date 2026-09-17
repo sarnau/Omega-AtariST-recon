@@ -20,6 +20,7 @@
 #include "dialog.h"
 #include "dlglist.h"
 #include "dlgnul.h"
+#include "fileact.h"
 #include "lstdraw.h"
 #include "menu.h"
 #include "mnubar.h"
@@ -43,7 +44,7 @@ WORD n;
 {
 	WORD	i;
 
-	TLoad(1, "team", TG_SCREEN);
+	TLoad(DISK_OPS, "team", TG_SCREEN);
 	setshow(0);
 	Tdraw(AT(0), AT(0), TG_ALWAYS, AL_BACKDROP);
 	Tdraw(AT(0), AT(0), TG_SCREEN, TL_BACKDROP);

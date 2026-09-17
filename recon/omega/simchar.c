@@ -128,7 +128,8 @@ WORD simidle()
 			simval(3);
 			statdrw();
 			if (prtkind == PK_SIM && simmode != SM_TEST)
-				fileact(2, simname, 4, wrtsim, 0);
+				fileact(DISK_USER, simname, FA_CREATE, wrtsim,
+				    0);
 			if (batlcur >= batltot) {
 				if (simmode == SM_EVAL)
 					nxtscr = SCR_PROMO;

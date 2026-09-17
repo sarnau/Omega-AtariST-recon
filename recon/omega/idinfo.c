@@ -31,6 +31,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "colours.h"
 #include "coords.h"
 #include "ctrtext.h"
 #include "dialog.h"
@@ -63,12 +64,12 @@ BYTE idinfo()
 	if (!hdmode && !iddisk(2))
 		return (0);
 	btnbar(4);
-	fillrec(AT(38), AT(8), AT(62), AT(110), 1);
-	ctrtext(AT(39), AT(8), 100, 16, "Enter Personal Info");
-	drawbox(AT(44), AT(8), AT(52), AT(57), 2);
-	drawbox(AT(44), AT(59), AT(52), AT(108), 2);
-	prntat(AT(53), AT(8), 16, "  (name)      (password)");
-	ctrtext(AT(57), AT(8), 100, 16, "Press Enter to imprint.");
+	fillrec(AT(38), AT(8), AT(62), AT(110), CLR_WHITE);
+	ctrtext(AT(39), AT(8), 100, INK_TEXT, "Enter Personal Info");
+	drawbox(AT(44), AT(8), AT(52), AT(57), CLR_RED);
+	drawbox(AT(44), AT(59), AT(52), AT(108), CLR_RED);
+	prntat(AT(53), AT(8), INK_TEXT, "  (name)      (password)");
+	ctrtext(AT(57), AT(8), 100, INK_TEXT, "Press Enter to imprint.");
 	edfmt(EF_NAME, EDLEN_NAME);
 	edsel(EB_FIELD);
 	winset(WIN_LINE, EB_FIELD, AT(46), AT(64), 1, 9);
