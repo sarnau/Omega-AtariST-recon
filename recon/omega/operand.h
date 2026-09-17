@@ -25,7 +25,7 @@ EXTERN BYTE shldsft[];			/* 0x32f16 -- shield shift by weapon */
 EXTERN BYTE terrtyp[];			/* 0x32f1e -- terrain code to class */
 EXTERN BYTE hitdmg[][8];		/* 0x32f7e -- damage by row and weapon */
 EXTERN struct tnkrec *curtnk;		/* 0x36eea -- the running tank's block */
-EXTERN BYTE killist[16];		/* 0x36eee -- the dead in the order they died */
+EXTERN BYTE killist[NTANK + 1];	/* 0x36eee -- the dead, in order of death */
 EXTERN BYTE *simpc;			/* 0x36efe -- the tank's program counter */
 EXTERN WORD simcur;			/* 0x36f02 -- the tank being run, by number */
 EXTERN WORD tkclock[NTANK];	/* 0x36f04 -- each tank's interpreter clock */
