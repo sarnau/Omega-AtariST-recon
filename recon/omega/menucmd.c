@@ -32,6 +32,7 @@
 #include "dsgscr.h"
 #include "dsnprnt.h"
 #include "edcmds.h"
+#include "editor.h"
 #include "editscr.h"
 #include "edsel.h"
 #include "fileact.h"
@@ -186,15 +187,15 @@ WORD scr;
 			break;
 		case CAP_INCLUDE:
 			if (selopen("CAP", name)) {
-				edsel(1);
+				edsel(EB_CLIP);
 				if (fileact(2, name, 0, rdsrc, (BYTE) -1)) {
-					edsel(0);
+					edsel(EB_TEXT);
 					if (!edpaste())
 						msgwait("ERROR: Out of Memory",
 							"Unable to Load Capsule", 0L,
 							"Any Key to Continue");
 				} else
-					edsel(0);
+					edsel(EB_TEXT);
 			}
 			nxtscr = NX_REPAINT;
 			break;

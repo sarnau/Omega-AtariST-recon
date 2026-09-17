@@ -31,6 +31,7 @@
 #include "edarea.h"
 #include "eddisp.h"
 #include "edinsdel.h"
+#include "editor.h"
 #include "edsel.h"
 #include "fsdisk.h"
 #include "fsinit.h"
@@ -72,10 +73,10 @@ WORD n;
 
 WORD fskey()
 {
-	edsel(3);
+	edsel(EB_FIELD);
 	EdDisplay(0);
 	DLItem(fsitem + FP_ACTION, edempty() ? DC_DISABLED : DS_DISABLED);
-	edsel(2);
+	edsel(EB_LIST);
 	return (-1);
 }
 
@@ -87,8 +88,8 @@ WORD y;
 {
 	WORD	rc;
 
-	edsel(3);
+	edsel(EB_FIELD);
 	rc = edarea(item, action, x, y);
-	edsel(2);
+	edsel(EB_LIST);
 	return (rc);
 }

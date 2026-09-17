@@ -51,6 +51,7 @@
 #include "dlgpoll.h"
 #include "eddisp.h"
 #include "edinsdel.h"
+#include "editor.h"
 #include "editscr.h"
 #include "edmarks.h"
 #include "edsel.h"
@@ -85,18 +86,18 @@ WORD dir;
 
 VOID fsdone()
 {
-	winset(0, -1);
+	winset(WIN_PANE, EB_NONE);
 }
 
 VOID fsscan(ext)
 BYTE *ext;
 {
 	fsfilt = ext;
-	edsel(2);
-	edmark(0);
-	delrgn(1);
+	edsel(EB_LIST);
+	edmark(MK_START);
+	delrgn(MK_END);
 	dirscan(selblk, ext, fsadd);
-	edmark(0);
+	edmark(MK_START);
 }
 
 WORD fslist(item, key)

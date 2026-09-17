@@ -39,6 +39,7 @@ EXTERN WORD edchar();			/* 0x10842 */
 #include "dupgo.h"
 #include "dupmode.h"
 #include "edinsdel.h"
+#include "editor.h"
 #include "edmarks.h"
 #include "fileact.h"
 #include "fileio.h"
@@ -62,10 +63,10 @@ VOID dupgo()
 
 	switch (dupdest) {
 	case 0:
-		edsetmk(2);
-		edmark(0);
+		edsetmk(MK_POINT);
+		edmark(MK_START);
 		dupnsel = 0;
-		while (edmkpos(1) > 0) {
+		while (edmkpos(MK_END) > 0) {
 			if ((BYTE) edchar() == 127) {
 				fsgetnm(to);
 				if (!dupnsel) {
@@ -78,7 +79,7 @@ VOID dupgo()
 			}
 			ednextl();
 		}
-		edmark(2);
+		edmark(MK_POINT);
 		if (dupnsel)
 			dupmode(1);
 		else

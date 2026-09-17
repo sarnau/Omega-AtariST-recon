@@ -38,6 +38,7 @@
 #include "dlgtone.h"
 #include "dsgscr.h"
 #include "dupscr.h"
+#include "editor.h"
 #include "editscr.h"
 #include "fileact.h"
 #include "fsinit.h"
@@ -88,7 +89,7 @@ BYTE *argv[];
 	sndload();
 	fileproc(1, "disk.cfg", 0, fileio_read_disk_config);
 	Tmouse(TG_ALWAYS, PTR_ITEM);
-	edbinit(5120, 5120, 5120, 15);
+	edbinit(EB_TEXTSIZE, EB_TEXTSIZE, EB_TEXTSIZE, EB_FIELDSIZE);
 	fsinit();
 	moudraw();
 	prev = cur = SCR_LOGIN;

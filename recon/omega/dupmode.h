@@ -50,7 +50,7 @@ EXTERN struct edwin edwins[2];		/* 0x36bb4 -- the two text windows */
 EXTERN BYTE *edsvtxt;			/* 0x36be0 -- 0x0fe3e's saved text */
 EXTERN BYTE edfilt;			/* 0x36be4 -- edfmt's input filter */
 EXTERN LONG edbtime;			/* 0x36be6 -- next cursor blink tick */
-EXTERN WORD edpane;			/* 0x36bea -- the text window in use, 2 or 3 */
+EXTERN WORD edpane;			/* 0x36bea -- the field being typed in */
 EXTERN WORD dlgres;			/* 0x36bec -- the last dlgrun() result */
 
 #endif

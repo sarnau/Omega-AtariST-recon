@@ -31,6 +31,7 @@
 #include "edcmds.h"
 #include "eddisp.h"
 #include "edinsdel.h"
+#include "editor.h"
 #include "editscr.h"
 #include "edmarks.h"
 #include "edsel.h"
@@ -57,15 +58,15 @@ VOID edrpset()
 	dlgdraw((BYTE) -1);
 	Tdraw(AT_FAR(-18), AT_MID(0), TG_ALWAYS, AL_FIELD);
 	pnltitl(AT_FAR(-19), AT(16), 60, "Replace With:");
-	winset(1, 3, AT_FAR(-18), AT_MID(0), 1, 12);
-	edsel(3);
-	edmark(0);
-	delrgn(1);
+	winset(WIN_LINE, EB_FIELD, AT_FAR(-18), AT_MID(0), 1, 12);
+	edsel(EB_FIELD);
+	edmark(MK_START);
+	delrgn(MK_END);
 	if (!stricmp(edrepl, "")) {
 		(BYTE) EdInsStr(edrepl);
-		edmark(1);
-		edsetmk(4);
-		edmark(0);
+		edmark(MK_END);
+		edsetmk(MK_ANCHOR);
+		edmark(MK_START);
 		edcursw((BYTE) -1);
 	} else
 		edcursw(0);
@@ -78,10 +79,10 @@ VOID edrpset()
 VOID edrpdo(item)
 WORD *item;
 {
-	edsel(3);
-	edmark(0);
-	edcopy(edrepl, 15);
-	edsel(0);
+	edsel(EB_FIELD);
+	edmark(MK_START);
+	edcopy(edrepl, EB_FIELDSIZE);
+	edsel(EB_TEXT);
 	switch (*item) {
 	case SR_SEARCH:
 		edcursw(0);
@@ -95,7 +96,7 @@ WORD *item;
 			EdSaveUndo();
 			EdShowPnt();
 			EdDisplay(0);
-			delrgn(4);
+			delrgn(MK_ANCHOR);
 			edcursw(0);
 			(BYTE) EdInsStr(edrepl);
 		} while ((edfound = edfind(srchstr)) && *item == SR_DOALL);
@@ -126,18 +127,18 @@ VOID edsrdlg()
 			}
 			if (edfound && (item == SR_DOALL || item == SR_DOONE
 			    || item == SR_SEARCH)) {
-				edsel(0);
+				edsel(EB_TEXT);
 				edrpdo(&item);
 				EdShowPnt();
 				EdDisplay(0);
-				edsel(3);
+				edsel(EB_FIELD);
 			}
 			if (item == SR_SEARCH && !edfound)
 				srchdo();
 		} while ((item == SR_SEARCH || item == SR_REPLACE
 		    || item == SR_DOONE || item == SR_DOALL) && !nxtscr);
-		winset(1, -1);
-		edsel(0);
+		winset(WIN_LINE, EB_NONE);
+		edsel(EB_TEXT);
 		if (item == 8 || item == 20)
 			again = (BYTE) -1;
 		else {
@@ -147,7 +148,8 @@ VOID edsrdlg()
 			edspcl = 0;
 			if (!nxtscr)
 				nxtscr = NX_REDIALOG;
-			edfmt(0, prtkind == PK_CAPSULE ? 4096 : 5120);
+			edfmt(EF_TEXT,
+	    prtkind == PK_CAPSULE ? EDLEN_CAPSULE : EDLEN_TEXT);
 		}
 	} while (again == -1);
 }

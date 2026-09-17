@@ -37,6 +37,7 @@ EXTERN WORD edchar();			/* 0x10842 */
 #include "dsknum.h"
 #include "eddisp.h"
 #include "edinsdel.h"
+#include "editor.h"
 #include "edmarks.h"
 #include "edsel.h"
 #include "edshow.h"
@@ -58,13 +59,13 @@ VOID fsreset()
 	edcursw(0);
 	fscur = 0;
 	fsscan(fsfilt);
-	edmark(0);
+	edmark(MK_START);
 	if (edlines() <= 0)
 		fscur = -1;
 	else {
 		ednextl();
-		edsetmk(4);
-		edmark(0);
+		edsetmk(MK_ANCHOR);
+		edmark(MK_START);
 		edcursw((BYTE) -1);
 	}
 	if (fsrows == 6)
@@ -90,7 +91,7 @@ WORD n;
 		fscur = n;
 		edcursw(0);
 		edgoto(fscur + 1);
-		edsetmk(4);
+		edsetmk(MK_ANCHOR);
 		edbol();
 		edcursw((BYTE) -1);
 		EdDisplay((BYTE) -1);
@@ -109,21 +110,21 @@ WORD item;
 		if (DLGet(fsitem + FP_ACTION, DS_EXIT))
 			DLItem(item, DS_EXIT);
 	} else {
-		edsel(3);
+		edsel(EB_FIELD);
 		edcursw(0);
-		edmark(0);
-		delrgn(1);
-		edsel(2);
-		copyrgn(4, 3);
-		edsel(3);
+		edmark(MK_START);
+		delrgn(MK_END);
+		edsel(EB_LIST);
+		copyrgn(MK_ANCHOR, EB_FIELD);
+		edsel(EB_FIELD);
 		edmove(-1);
 		eddelc();
-		edsetmk(4);
-		edmark(0);
+		edsetmk(MK_ANCHOR);
+		edmark(MK_START);
 		eddelc();
 		eddelc();
 		edcursw((BYTE) -1);
 		EdDisplay((BYTE) -1);
-		edsel(2);
+		edsel(EB_LIST);
 	}
 }

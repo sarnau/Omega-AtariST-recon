@@ -75,12 +75,12 @@ WORD n;
 {
 	WORD r1, c1, r2, c2;
 
-	edsetmk(2);
+	edsetmk(MK_POINT);
 	EdGetSPos(&r1, &c1);
 	edmark(n);
 	EdGetSPos(&r2, &c2);
 	edhilit(r1, c1, r2, c2);
-	edmark(2);
+	edmark(MK_POINT);
 }
 
 VOID edcursw(on)
@@ -100,7 +100,7 @@ BYTE on;
 		edwin->ew_row = row;
 		edwin->ew_col = col;
 	}
-	edinvsl(4);
+	edinvsl(MK_ANCHOR);
 	edwin->ew_sel = on;
 }
 
@@ -126,7 +126,7 @@ VOID edwrap()
 	WORD mk;
 	BYTE *p;
 
-	edsetmk(5);
+	edsetmk(MK_TEMP);
 	edlnbeg();
 	if (edcur >= edend) {
 		return;
@@ -165,7 +165,7 @@ VOID edwrap()
 			else
 				edcur--;
 			if (*edcur == ' ' || *edcur == 9) {
-				mk = edmkpos(2) - 1;
+				mk = edmkpos(MK_POINT) - 1;
 				eddelc();
 			} else
 				mk = 0;
@@ -179,17 +179,17 @@ VOID edwrap()
 				col = 0;
 			p = 0L;
 			if (!mk)
-				edsetmk(2);
+				edsetmk(MK_POINT);
 		}
 	}
-	edmark(5);
+	edmark(MK_TEMP);
 }
 
 VOID eddelsl()
 {
 	if (edselon()) {
 		edcursw(0);
-		delrgn(4);
+		delrgn(MK_ANCHOR);
 		if (!edfilt) {
 			edwrap();
 			edchg = (BYTE) -1;

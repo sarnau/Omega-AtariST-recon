@@ -40,6 +40,7 @@
 #include "dupmode.h"
 #include "edbswap.h"
 #include "edinsdel.h"
+#include "editor.h"
 #include "editscr.h"
 #include "edmarks.h"
 #include "edsel.h"
@@ -68,26 +69,26 @@ BYTE idinfo()
 	drawbox(AT(44), AT(59), AT(52), AT(108), 2);
 	prntat(AT(53), AT(8), 16, "  (name)      (password)");
 	ctrtext(AT(57), AT(8), 100, 16, "Press Enter to imprint.");
-	edfmt((BYTE) -1, 8);
-	edsel(3);
-	winset(1, 3, AT(46), AT(64), 1, 9);
-	edmark(0);
-	delrgn(1);
+	edfmt(EF_NAME, EDLEN_NAME);
+	edsel(EB_FIELD);
+	winset(WIN_LINE, EB_FIELD, AT(46), AT(64), 1, 9);
+	edmark(MK_START);
+	delrgn(MK_END);
 	edblink(0);
-	edsel(2);
-	winset(0, 2, AT(46), AT(12), 1, 9);
-	edmark(0);
-	delrgn(1);
+	edsel(EB_ALTFIELD);
+	winset(WIN_PANE, EB_ALTFIELD, AT(46), AT(12), 1, 9);
+	edmark(MK_START);
+	delrgn(MK_END);
 	DLItem(LG_EDIT, DA_POS, AT(46), AT(12));
 	DLItem(LG_EDIT, DC_HIDDEN);
 	DLItem(LG_PASS, DA_POS, AT(46), AT(64));
 	DLItem(LG_PASS, DC_HIDDEN);
-	edpane = 2;
+	edpane = EB_ALTFIELD;
 	DLItem(LG_BUTTON1, DS_DISABLED);
 	done = 0;
 	while (!done) {
 		dlgres = dlgrun(0L, edidle);
-		if (dlgres == LG_BUTTON1 && edpane == 2)
+		if (dlgres == LG_BUTTON1 && edpane == EB_ALTFIELD)
 			paneswp();
 		else
 			done = -1;
@@ -97,13 +98,13 @@ BYTE idinfo()
 	DLItem(LG_BUTTON1, DC_DISABLED);
 	DLItem(LG_EDIT, DS_HIDDEN);
 	DLItem(LG_PASS, DS_HIDDEN);
-	winset(0, -1);
-	winset(1, -1);
-	edsel(2);
-	edmark(0);
-	edcopy(usrrec.ur_name, 8);
-	edsel(3);
-	edmark(0);
+	winset(WIN_PANE, EB_NONE);
+	winset(WIN_LINE, EB_NONE);
+	edsel(EB_ALTFIELD);
+	edmark(MK_START);
+	edcopy(usrrec.ur_name, EDLEN_NAME);
+	edsel(EB_FIELD);
+	edmark(MK_START);
 	edcopy(usrrec.ur_pass, 8);
 	usrrec.ur_clr = 1;
 	ok = retscan(2);

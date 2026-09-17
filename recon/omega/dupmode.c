@@ -195,15 +195,15 @@ VOID dupclr()
 {
 	switch (dupdest) {
 	case 0:
-		edsetmk(2);
-		edmark(0);
+		edsetmk(MK_POINT);
+		edmark(MK_START);
 		dupnsel = 0;
-		while (edmkpos(1) > 0) {
+		while (edmkpos(MK_END) > 0) {
 			if ((BYTE) edchar() == 127 && eddelc())
 				EdInsChr(' ');
 			ednextl();
 		}
-		edmark(2);
+		edmark(MK_POINT);
 		EdDisplay(0);
 		break;
 	case 1:

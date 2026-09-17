@@ -165,8 +165,9 @@ WORD prev;
 		butpanl(0);
 		scrflip();
 		setshow((BYTE) -1);
-		edsel(0);
-		edfmt(0, prtkind == PK_CAPSULE ? 4096 : 5120);
+		edsel(EB_TEXT);
+		edfmt(EF_TEXT,
+	    prtkind == PK_CAPSULE ? EDLEN_CAPSULE : EDLEN_TEXT);
 		edtloop();
 	} while (nxtscr < 0);
 	Tfree(TG_SCREEN);
@@ -243,8 +244,8 @@ WORD fh;
 	BYTE	buf[514];
 	BYTE	*p;
 
-	edmark(0);
-	delrgn(1);
+	edmark(MK_START);
+	delrgn(MK_END);
 	while ((cnt = Fread(fh, buf, 512)) > 0) {
 		for (i = 0, p = buf; i < cnt; i++, p++)
 			if (*p > 126 || (*p < 32 && *p != 10 && *p != 9)) {
@@ -256,10 +257,10 @@ WORD fh;
 		*p = 0;
 		EdInsStr(buf);
 	}
-	edmark(0);
-	edsetmk(3);
+	edmark(MK_START);
+	edsetmk(MK_TOP);
 	if (cnt < 0) {
-		delrgn(1);
+		delrgn(MK_END);
 		return 0;
 	}
 	return (BYTE) -1;

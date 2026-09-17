@@ -37,6 +37,7 @@
 #include "portab.h"
 
 #include "dialog.h"
+#include "editor.h"
 #include "filesel.h"
 /*
  * edchar() returns a BYTE, but the calls here were compiled against
@@ -89,8 +90,8 @@ WORD item;
 	       DI_PROC, tmlist, DA_POS, sy, sx, DA_H, FP_BARLEN,
 	       DA_VAR, &fstop, DA_CALL, fsscrl,
 	       DI_AREA, ly, lx, rows * 4, FP_FILESW, DA_CALL, catclik, DA_END);
-	edsel(2);
-	winset(0, 2, ly, lx, fsrows, 14);
+	edsel(EB_LIST);
+	winset(WIN_PANE, EB_LIST, ly, lx, fsrows, 14);
 	edblink(0);
 	DLItem(fsitem + FP_DRIVE, DA_W, dskdrv(selblk) + 1);
 	fsfilt = 0L;

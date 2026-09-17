@@ -20,6 +20,7 @@
 #include "dlglist.h"
 #include "dlgpoll.h"
 #include "edinsdel.h"
+#include "editor.h"
 #include "editscr.h"
 #include "edmarks.h"
 #include "edsel.h"
@@ -67,7 +68,7 @@ BYTE mode;
 	       DI_BUTTON, AT_MID(-4), AT_MID(28), "Cancel", DA_IMG, IMG_SHORT,
 	       DA_COLOR, INK_LABEL, DS_CLOSE, DA_KEY, DK_ESC, DA_END);
 	if (!mode) {
-		edfmt((BYTE) -1, 8);
+		edfmt(EF_NAME, EDLEN_NAME);
 		dlgadd(DI_PROC, fsedit, DA_POS, AT_MID(13), AT_MID(-48),
 		       DA_H, FL_NAMEH, DA_W, FL_NAMEW, DA_END);
 		pnltitl(AT_MID(5), AT_MID(-52), 60, "Save As:");
@@ -77,23 +78,23 @@ BYTE mode;
 	dlgdraw(0);
 	scrflip();
 	if (!mode) {
-		edsel(3);
-		edmark(0);
-		delrgn(1);
-		winset(1, 3, AT_MID(13), AT_MID(-48), 1, 14);
-		edsel(2);
+		edsel(EB_FIELD);
+		edmark(MK_START);
+		delrgn(MK_END);
+		winset(WIN_LINE, EB_FIELD, AT_MID(13), AT_MID(-48), 1, 14);
+		edsel(EB_LIST);
 		abtwait();
 	}
 	if ((item = dlgrun(0L, mode ? 0L : fskey)) != FL_CANCEL) {
 		if (!mode) {
-			edsel(3);
-			edmark(0);
+			edsel(EB_FIELD);
+			edmark(MK_START);
 		}
 		fsgetnm(name);
 	} else
 		*name = 0;
 	if (!mode)
-		winset(1, -1);
+		winset(WIN_LINE, EB_NONE);
 	fsdone();
 	Tmouse(TG_ALWAYS, PTR_BUSY);
 	return (item != FL_CANCEL);

@@ -112,8 +112,8 @@ BYTE all;
 			edchide(edline);
 		all = edwin->ew_17 = edwin->ew_18 = 0;
 	}
-	edsetmk(2);
-	edmark(3);
+	edsetmk(MK_POINT);
+	edmark(MK_TOP);
 	if (!all && !edwin->ew_17 && edwin->ew_18) {
 		row = edwin->ew_14 - edline;
 		if (row >= 0 && row < edwin->ew_rows) {
@@ -121,12 +121,12 @@ BYTE all;
 				ednextl();
 			eddrwln(row, edwin->ew_cols);
 		}
-		edmark(3);
+		edmark(MK_TOP);
 	}
 	if (all || edwin->ew_17)
 		for (row = 0; row < edwin->ew_rows; row++)
 			eddrwln(row, edwin->ew_cols);
-	edmark(2);
+	edmark(MK_POINT);
 	row = edline - edtopln();
 	if (row < 0 || row >= edwin->ew_rows)
 		col = 0;
@@ -156,10 +156,10 @@ WORD n, line;
 		if (line == edtopln()) {
 			return;
 		}
-		edsetmk(2);
+		edsetmk(MK_POINT);
 		edgoto(line);
-		edsetmk(3);
-		edmark(2);
+		edsetmk(MK_TOP);
+		edmark(MK_POINT);
 		EdDisplay((BYTE) -1);
 	} else if (n < -2 || n > 2) {
 		if (edscrln(n))
@@ -176,8 +176,8 @@ WORD n, line;
 			edwin->ew_top + edwin->ew_rows * 4,
 			edwin->ew_left + edwin->ew_cols * 4 + 1,
 			HALVES(0) + n * 4, 0, 1);
-		edsetmk(2);
-		edmark(3);
+		edsetmk(MK_POINT);
+		edmark(MK_TOP);
 		if (n > 0) {
 			i = edwin->ew_rows - n;
 			while (--i >= 0)
@@ -194,7 +194,7 @@ WORD n, line;
 				n--;
 			}
 		}
-		edmark(2);
+		edmark(MK_POINT);
 	}
 }
 
@@ -222,7 +222,7 @@ WORD row, col;
 
 	if (!edwin)
 		Error("No window in EdSetPoint");
-	edmark(3);
+	edmark(MK_TOP);
 	if (row < 0)
 		row = col = 0;
 	else if (row >= edwin->ew_rows) {

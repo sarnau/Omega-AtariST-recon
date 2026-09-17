@@ -87,6 +87,7 @@ EXTERN WORD edtype();			/* 0x1296e */
 #include "edcursor.h"
 #include "eddisp.h"
 #include "edinsdel.h"
+#include "editor.h"
 #include "edmarks.h"
 #include "edsel.h"
 #include "edshow.h"
@@ -131,7 +132,7 @@ WORD x;
 				}
 				if (edselon())
 					eddelsl();
-				else if (edmkpos(0) < 0) {
+				else if (edmkpos(MK_START) < 0) {
 					edmove(-1);
 					eddelc();
 					if (!edfilt) {
@@ -148,7 +149,7 @@ WORD x;
 				}
 				if (edselon())
 					eddelsl();
-				else if (edmkpos(1) > 0) {
+				else if (edmkpos(MK_END) > 0) {
 					eddelc();
 					if (!edfilt) {
 						edwrap();
@@ -178,11 +179,11 @@ WORD x;
 				edmove(-1);
 				break;
 			case K_KP7:
-				edmark(0);
+				edmark(MK_START);
 				EdShowPnt();
 				break;
 			case K_KP1:
-				edmark(1);
+				edmark(MK_END);
 				EdShowPnt();
 				break;
 			case K_KP9:
@@ -205,9 +206,9 @@ WORD x;
 				if (edselon())
 					edcursw(0);
 				else {
-					if (!edmkpos(1))
+					if (!edmkpos(MK_END))
 						edmove(-1);
-					edsetmk(4);
+					edsetmk(MK_ANCHOR);
 					edmove(1);
 					edcursw((BYTE) -1);
 				}
@@ -233,7 +234,7 @@ WORD x;
 		pc >>= 2;
 		edcursw(0);
 		EdSetPoint(pr, pc);
-		edsetmk(4);
+		edsetmk(MK_ANCHOR);
 		edcursw((BYTE) -1);
 		EdDisplay(0);
 		do {
@@ -254,7 +255,7 @@ WORD x;
 				pc = c;
 			}
 		} while (!down);
-		if (!edmkpos(4))
+		if (!edmkpos(MK_ANCHOR))
 			edcursw(0);
 		return ((BYTE) -1);
 	default:

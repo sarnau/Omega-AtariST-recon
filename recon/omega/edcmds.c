@@ -35,6 +35,7 @@
 #include "edbswap.h"
 #include "edcmds.h"
 #include "edinsdel.h"
+#include "editor.h"
 #include "editscr.h"
 #include "edmarks.h"
 #include "edsel.h"
@@ -52,16 +53,16 @@ VOID edreset()
 {
 	edcmd = EC_NONE;
 	undomnu();
-	edsel(2);
-	edmark(0);
-	delrgn(1);
-	edsel(0);
+	edsel(EB_UNDO);
+	edmark(MK_START);
+	delrgn(MK_END);
+	edsel(EB_TEXT);
 }
 
 VOID EdSaveUndo()
 {
 	if (edcmd != undocmd && edcmd != EC_REDO)
-		EdBuffSwap(0, 0, 2);
+		EdBuffSwap(0, EB_TEXT, EB_UNDO);
 	undocmd = edcmd;
 	undomnu();
 }
@@ -77,7 +78,7 @@ BOOLEAN edundo()
 	} else
 		redoflg = (redoflg == 0);
 	edcmd = EC_REDO;
-	EdBuffSwap((BYTE) -1, 0, 2);
+	EdBuffSwap((BYTE) -1, EB_TEXT, EB_UNDO);
 	EdShowPnt();
 	EdSaveUndo();
 	return (BYTE) -1;
@@ -88,11 +89,11 @@ BOOLEAN edcopyc()
 	if (!edselon())
 		return 0;
 	EdSaveUndo();
-	edsel(1);
-	edmark(0);
-	delrgn(1);
-	edsel(0);
-	if (!copyrgn(4, 1)) {
+	edsel(EB_CLIP);
+	edmark(MK_START);
+	delrgn(MK_END);
+	edsel(EB_TEXT);
+	if (!copyrgn(MK_ANCHOR, EB_CLIP)) {
 		beep();
 		return 0;
 	}
@@ -106,7 +107,7 @@ VOID edcut()
 	if (!edselon() || !edcopyc()) {
 		return;
 	}
-	delrgn(4);
+	delrgn(MK_ANCHOR);
 	edwrap();
 	edchg = -1;
 }
@@ -118,10 +119,10 @@ BYTE edpaste()
 	edcmd = EC_PASTE;
 	EdSaveUndo();
 	eddelsl();
-	edsel(1);
-	edmark(0);
-	r = copyrgn(1, 0);
-	edsel(0);
+	edsel(EB_CLIP);
+	edmark(MK_START);
+	r = copyrgn(MK_END, EB_TEXT);
+	edsel(EB_TEXT);
 	edchg = -1;
 	return r;
 }
@@ -134,7 +135,7 @@ VOID edclear()
 	edcmd = EC_CLEAR;
 	EdSaveUndo();
 	edcursw(0);
-	delrgn(4);
+	delrgn(MK_ANCHOR);
 	edwrap();
 	edchg = -1;
 }
@@ -144,9 +145,9 @@ VOID edselal()
 	edcmd = EC_SELECT;
 	EdSaveUndo();
 	edcursw(0);
-	edmark(1);
-	edsetmk(4);
-	edmark(0);
+	edmark(MK_END);
+	edsetmk(MK_ANCHOR);
+	edmark(MK_START);
 	edcursw((BYTE) -1);
 }
 
@@ -165,17 +166,17 @@ VOID ednew()
 	getname(simname, name);
 	strcpy(cybdsgn.cybname, name);
 	strcpy(cybdsgn.cybpass, usrrec.ur_pass);
-	edsel(0);
+	edsel(EB_TEXT);
 	edcursw(0);
-	edmark(0);
-	delrgn(1);
+	edmark(MK_START);
+	delrgn(MK_END);
 	newsim();
 	edchg = 0;
 }
 
 BOOLEAN edopen()
 {
-	edsel(0);
+	edsel(EB_TEXT);
 	if (fileact(2, simname, 0, rdcyb, (BYTE) -1))
 		edchg = 0;
 	if (cybdsgn.cybpass[0] && !stricmp(cybdsgn.cybpass, usrrec.ur_pass)) {
@@ -192,13 +193,13 @@ VOID edprint()
 {
 	BYTE line[70];
 
-	edsel(0);
-	edsetmk(2);
-	edmark(0);
-	while (edmkpos(1) > 0) {
+	edsel(EB_TEXT);
+	edsetmk(MK_POINT);
+	edmark(MK_START);
+	while (edmkpos(MK_END) > 0) {
 		edcopy(line, 69);
 		prtline("%s", line);
 		ednextp();
 	}
-	edmark(2);
+	edmark(MK_POINT);
 }

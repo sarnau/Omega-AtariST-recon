@@ -285,12 +285,12 @@ WORD edrow()
 
 WORD edlines()
 {
-	return edbufp->eb_mk[1].mk_line;
+	return edbufp->eb_mk[MK_END].mk_line;
 }
 
 WORD edempty()
 {
-	return edbufp->eb_mk[1].mk_pos;
+	return edbufp->eb_mk[MK_END].mk_pos;
 }
 
 BYTE edchar()

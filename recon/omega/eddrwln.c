@@ -81,8 +81,8 @@ WORD row, ncols;
 	BYTE *sel2;
 
 	p = buf;
-	sel1 = edbase + edbufp->eb_mk[2].mk_pos;
-	sel2 = edbase + edbufp->eb_mk[4].mk_pos;
+	sel1 = edbase + edbufp->eb_mk[MK_POINT].mk_pos;
+	sel2 = edbase + edbufp->eb_mk[MK_ANCHOR].mk_pos;
 	col = c1 = c2 = 0;
 	ch = 0;
 	while ((BYTE) -1) {
@@ -155,12 +155,12 @@ WORD dpos, dline;
 	WORD pos;
 
 	pos = edcur - edbase;
-	for (i = 2, m = &edbufp->eb_mk[2]; i < 6; i++, m++)
+	for (i = 2, m = &edbufp->eb_mk[MK_POINT]; i < 6; i++, m++)
 		if (m->mk_pos > pos) {
 			m->mk_pos = max(m->mk_pos + dpos, pos);
 			m->mk_line = max(m->mk_line + dline, edline);
 		}
-	m = &edbufp->eb_mk[1];
+	m = &edbufp->eb_mk[MK_END];
 	if (m->mk_pos >= pos) {
 		m->mk_pos = max(m->mk_pos + dpos, pos);
 		m->mk_line = max(m->mk_line + dline, edline);
