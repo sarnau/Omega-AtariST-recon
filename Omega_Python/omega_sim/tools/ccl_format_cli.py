@@ -5,21 +5,20 @@ Usage::
     python -m omega_sim.tools.ccl_format_cli OGRE
     python -m omega_sim.tools.ccl_format_cli disk/USER/MYTANK.TN
 
-Takes a tank name (looked up under ``disk/`` like the rest of the
-CLIs) or an explicit path to a ``.TN`` file, runs the disassembler
-over its p-code, pretty-prints the result through
-``format_pcode``, and writes the canonical CCL source to stdout.
+Takes a tank name (``<name>.TN`` or ``<name>.TNK`` under ``disk/`` or
+``disk/USER``) or an explicit path, lists its program the way the game
+does (``shwcode.c``) through ``format_pcode``, and writes the CCL source
+to stdout.
 
-Round-trip guarantee: the output is itself valid CCL source. Pipe
-it back through ``ccl_compile_cli`` and the resulting bytes match
-the original file (modulo the 4-byte trailing zero pad that ``.TN``
-files carry as file-level slack).
+The program is the header's length (``ldtnk.c``) less the 4 zero bytes the
+game appends when it writes a tank; nothing else is trimmed, so a final
+operand of 0 stays. The output compiles back to the same bytes (the game
+numbers user variables in first-use order, and so does the listing).
 
 Typical invocation::
 
-    python -m omega_sim.tools.ccl_format_cli OGRE > /tmp/ogre.ccl
-    python -m omega_sim.tools.ccl_compile_cli /tmp/ogre.ccl
-    cmp disk/OGRE.TN /tmp/ogre.TN    # identical except for the trailer
+    python -m omega_sim.tools.ccl_format_cli OGRE > ogre.ccl
+    python -m omega_sim.tools.ccl_compile_cli ogre.ccl -o OGRE2.TNK
 """
 
 import argparse
@@ -46,12 +45,14 @@ def _resolve_tank_path(ident: str, disk_path: str) -> str:
     """
     if os.path.isfile(ident):
         return ident
-    for candidate in (
-        os.path.join(disk_path, f'{ident.upper()}.TN'),
-        os.path.join(disk_path, 'USER', f'{ident.upper()}.TN'),
-    ):
-        if os.path.isfile(candidate):
-            return candidate
+    for directory in (disk_path, os.path.join(disk_path, 'USER')):
+        if not os.path.isdir(directory):
+            continue
+        for ext in ('.TN', '.TNK'):
+            want = ident.upper() + ext
+            for f in sorted(os.listdir(directory)):
+                if f.upper() == want:
+                    return os.path.join(directory, f)
     raise FileNotFoundError(
         f'cannot find {ident!r} as either a direct path or a tank '
         f'name under {disk_path}'
@@ -61,7 +62,7 @@ def _resolve_tank_path(ident: str, disk_path: str) -> str:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(
         prog='omega_sim.tools.ccl_format_cli',
-        description='Pretty-print a .TN file as canonical CCL source.',
+        description='List a tank file (.TN/.TNK) as CCL source.',
     )
     ap.add_argument('tank',
                     help='Tank name (e.g. OGRE) or explicit path to a .TN file')
@@ -90,18 +91,19 @@ def main(argv=None) -> int:
               file=sys.stderr)
         return 2
 
-    tank = load_tank(tank_path)
+    try:
+        tank = load_tank(tank_path, strict=False)
+    except ValueError as exc:
+        print(f'error: {exc}', file=sys.stderr)
+        return 2
+    for problem in tank.problems:
+        print(f'warning: {tank_path}: {problem} (the game refuses this tank)',
+              file=sys.stderr)
     newsyn = load_newsyn(newsyn_path)
     disasm = PcodeDisassembler(newsyn)
 
-    # The trailing 0x00 pad in shipped .TN files decodes to spurious
-    # RESUMEs in the formatter — see the .TN round-trip test for the
-    # full explanation. Trim them off here so the pretty source ends
-    # at the last real instruction.
-    end = len(tank.pcode)
-    while end > 0 and tank.pcode[end - 1] == 0x00:
-        end -= 1
-    pcode = tank.pcode[:end]
+    # Only the game's 4-byte pad is dropped (authscr.c appends it).
+    pcode = tank.code
 
     source = format_pcode(pcode, disasm, entry_label=args.entry_label)
     sys.stdout.write(source)

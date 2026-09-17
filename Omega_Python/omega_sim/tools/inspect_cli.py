@@ -40,8 +40,8 @@ def _safe_name(table, idx):
 def inspect_tank(game_data, tank_name, *, histogram=False, out=sys.stdout):
     """Write a tank summary to ``out``. Returns 0 on success, 2 on error."""
     try:
-        tank = game_data.load_tank(tank_name)
-    except FileNotFoundError as e:
+        tank = game_data.load_tank(tank_name, strict=False)
+    except (FileNotFoundError, ValueError) as e:
         print(f'error: {e}', file=sys.stderr)
         return 2
 
@@ -64,6 +64,8 @@ def inspect_tank(game_data, tank_name, *, histogram=False, out=sys.stdout):
     print(f'  Specials: {", ".join(equipped) if equipped else "(none)"}',
           file=out)
     print(f'  P-code:   {len(tank.pcode)} byte(s)', file=out)
+    for problem in tank.problems:
+        print(f'  Warning:  {problem} (the game refuses this tank)', file=out)
 
     if not histogram:
         return 0
@@ -77,12 +79,13 @@ def inspect_tank(game_data, tank_name, *, histogram=False, out=sys.stdout):
     counts = Counter()
     mnemonics = {}
     offset = 0
-    while offset < len(tank.pcode):
-        opcode_byte = tank.pcode[offset]
+    code = tank.code   # without the game's 4 trailing zero bytes
+    while offset < len(code):
+        opcode_byte = code[offset]
         counts[opcode_byte] += 1
         try:
-            new_offset, line = disasm.disassemble(tank.pcode, offset)
-        except IllegalOpcodeError:
+            new_offset, line = disasm.disassemble(code, offset)
+        except (IllegalOpcodeError, IndexError):
             print(f'  ; disassembly stopped at {offset}: illegal opcode',
                   file=out)
             break

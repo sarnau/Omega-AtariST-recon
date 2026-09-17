@@ -20,9 +20,11 @@ shape a CCL author would type:
   appear walking the program top-down. That's the convention the
   shipped ``.CAP`` files use (``BL.SCAN``, ``BL.MOVE``, …) and
   keeps the rewritten source visually lightweight.
-* **The output is itself compilable CCL.** Feed the formatter's
-  string back through ``CCLCompiler`` and the resulting p-code will
-  match the original byte-for-byte. This is the property the
+* **The output is itself compilable CCL** -- by this package's compiler
+  and by the game, since the listing is the game's own (``shwcode.c``):
+  a jump is ``THEN BRANCH TO``, a call ``THEN DO``. Compiling it gives
+  the original bytes whenever the program's user variables are numbered
+  in first-use order, which is how the game's compiler numbers them. This is the property the
   ``.TN`` corpus round-trip test was pinned on, and is why the
   formatter is cleanly separable from the disassembler — the
   compiler round-trip is what validates the rename rules.
@@ -48,7 +50,7 @@ Out of scope for this module:
 import re
 from typing import List, Tuple
 
-from omega_sim.tools.disasm import PcodeDisassembler
+from omega_sim.tools.disasm import IllegalOpcodeError, PcodeDisassembler
 
 
 # Disasm output format is ``L####: \t<statement>`` — we split on the
@@ -68,8 +70,8 @@ def format_pcode(pcode: bytes, disasm: PcodeDisassembler,
     Parameters
     ----------
     pcode:
-        Raw bytecode, as returned by ``load_tank(...).pcode`` or
-        ``CCLCompiler.compile(...)``.
+        The program without the game's 4 trailing zero bytes
+        (``load_tank(...).code``, or ``CCLCompiler.compile(...)``).
     disasm:
         A ready-to-use ``PcodeDisassembler`` (the caller supplies
         it so we don't have to re-load NEW_SYN.DAT on every call).
@@ -90,33 +92,39 @@ def format_pcode(pcode: bytes, disasm: PcodeDisassembler,
        line with every ``L####`` token substituted for its new
        name.
     """
-    entries: List[Tuple[int, str]] = list(disasm.disassemble_all(pcode))
+    entries: List[Tuple[int, str]] = []
+    stopped = None
+    offset = 0
+    while offset < len(pcode):
+        try:
+            nxt, line = disasm.disassemble(pcode, offset, show_label=True)
+        except (IndexError, IllegalOpcodeError) as exc:
+            # A statement cut off by the end of the program, or a byte
+            # that is no opcode: the rest cannot be listed.
+            stopped = (offset, exc)
+            break
+        entries.append((offset, line))
+        offset = nxt
 
     # --- pass 1: which offsets does anyone actually branch to? ----------
     referenced: set = set()
     for _off, line in entries:
-        stmt = line.split(':', 1)[1] if ':' in line else line
+        stmt = line.split(': ', 1)[1] if ': ' in line else line
         for ref in _LABEL_REF_RE.findall(stmt):
-            # ``L####`` tokens are hex offsets — normalize back to
-            # int so we can compare against the statement offsets.
             referenced.add(int(ref[1:], 16))
 
-    # Offset 0 is *always* a label in the pretty output, even if
-    # nothing branches to it: the compiler needs a column-0
-    # identifier before it'll accept the source as a standalone
-    # program, and "this is where execution starts" is a useful
-    # visual anchor for human readers.
+    # Offset 0 always gets a label: a visual anchor for the reader (the
+    # game's parser does not need one).
     referenced.add(0)
 
     # --- renaming: walk the program top-down and assign labels ----------
-    #
-    # The order matters: we want the first target below offset 0
-    # to become ``L1``, the next ``L2``, etc. Walking ``entries``
-    # (which is already in offset order) and skipping offset 0
-    # gives us exactly that sequence.
+    # A target at the very end of the program (the game's 4-byte pad
+    # starts there) gets a label line after the last statement.
+    starts = [off for off, _line in entries]
+    targets = starts + [len(pcode)]
     rename: dict = {0: entry_label}
     counter = 1
-    for off, _line in entries:
+    for off in targets:
         if off == 0:
             continue
         if off in referenced and off not in rename:
@@ -126,11 +134,9 @@ def format_pcode(pcode: bytes, disasm: PcodeDisassembler,
     def _rewrite_refs(stmt: str) -> str:
         """Swap every ``L####`` token for its renamed form.
 
-        Tokens that point at an offset we DIDN'T mark as a label
-        (shouldn't happen — the disasm only emits ``L####`` for
-        branch targets — but guard it anyway) are left alone. That
-        preserves round-trip semantics: a bogus reference stays a
-        bogus reference and gets caught by the compiler.
+        A reference to an offset that is not the start of a statement
+        cannot be written as CCL; it is left as ``L####`` so the compiler
+        reports it as an undefined label.
         """
         def sub(m: re.Match) -> str:
             off = int(m.group(0)[1:], 16)
@@ -141,12 +147,20 @@ def format_pcode(pcode: bytes, disasm: PcodeDisassembler,
     out: List[str] = []
     for off, line in entries:
         if off in rename:
-            # Blank line before each label for readability, except
-            # the very first one (no awkward leading newline).
             if out:
                 out.append('')
             out.append(rename[off])
-        stmt = line.split(':', 1)[1] if ':' in line else line
+        # ``L0012: \tSTATEMENT`` -> ``\tSTATEMENT``
+        stmt = line.split(': ', 1)[1] if ': ' in line else line
         out.append(_rewrite_refs(stmt.rstrip()))
+    if len(pcode) in rename and len(pcode) != 0:
+        out.append('')
+        out.append(rename[len(pcode)])
+    if stopped is not None:
+        off, exc = stopped
+        kind = ('truncated statement' if isinstance(exc, IndexError)
+                else 'illegal opcode')
+        out.append(f'* {kind} at offset {off}: '
+                   f'{bytes(pcode[off:off + 8]).hex(" ")}')
 
     return '\n'.join(out) + '\n'

@@ -1,28 +1,22 @@
-"""Command-line entry point for the CCL → ``.TN`` compiler.
+"""Command-line entry point for the CCL compiler.
 
 Usage::
 
-    python -m omega_sim.tools.ccl_compile_cli [options] SOURCE.CCL
+    python -m omega_sim.tools.ccl_compile_cli [options] SOURCE
 
-Reads a CCL source file, runs it through the full four-stage pipeline
-(tokenize → pass-1 symbols → pass-2 SYNTAX.DAT walker → ``.TN`` writer),
-and writes the resulting authorized-tank file next to the source.
+Compiles a CCL source (``.CCL``/``.CAP`` text, or a ``.DSN`` design whose
+parts are then taken from the design) the way the game authorizes a tank
+(``authscr.c``): parse, append the 4 zero bytes, write ``<name>.TNK`` and
+then ``<name>.SYM`` beside it. The game loads user tanks as ``.TNK`` and
+refuses a test run or evaluation without the ``.SYM``.
 
-Why this is a separate tool rather than a flag on ``main.py``: the
-main simulator already has two invocation patterns (battle and
-tournament) and lives in the hot path; grafting a compiler onto it
-would drag in SYNTAX.DAT parsing for users who just want to run a
-battle. A dedicated entry point keeps the boundaries clean and lets
-the compiler evolve (say, adding a ``--disasm`` diagnostic flag)
-without destabilizing the simulator CLI.
+``INCLUDE`` capsules are looked up in the source's directory and in every
+``--include-dir``.
 
 Typical usage::
 
-    # Compile disk/USER/BEELINEH.CAP into disk/USER/BEELINEH.TN
-    python -m omega_sim.tools.ccl_compile_cli disk/USER/BEELINEH.CAP
-
-    # Custom output path and hardware configuration
-    python -m omega_sim.tools.ccl_compile_cli -o out.TN \\
+    python -m omega_sim.tools.ccl_compile_cli disk/USER/MYTANK.CCL
+    python -m omega_sim.tools.ccl_compile_cli -o out.TNK \\
         --tank-class 10 --weapon 6 --scanner 10 disk/USER/MYTANK.CCL
 """
 
@@ -30,10 +24,12 @@ import argparse
 import os
 import sys
 
-from omega_sim.data.file_readers import load_syntax
+from omega_sim.data.file_readers import load_design, load_syntax
 from omega_sim.tools.ccl.compiler import CCLCompileError, CCLCompiler
 from omega_sim.tools.ccl.symbols import CCLSymbolError, collect_symbols
-from omega_sim.tools.ccl.tank_writer import TankHardware, build_tank_file
+from omega_sim.tools.ccl.tank_writer import (
+    TankHardware, build_tank_file, check_credits,
+)
 from omega_sim.tools.ccl.tokenizer import CCLSyntaxError, tokenize
 
 
@@ -49,12 +45,20 @@ def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog='omega_sim.tools.ccl_compile_cli',
         description='Compile a CCL source file into an authorized '
-                    'OMEGA cybertank (.TN) file.',
+                    'OMEGA cybertank (.TNK + .SYM).',
     )
-    parser.add_argument('source', help='Path to a .CCL or .CAP source file')
+    parser.add_argument('source',
+                        help='Path to a .CCL/.CAP source or a .DSN design')
     parser.add_argument('-o', '--output',
-                        help='Output .TN path (default: source with .TN '
-                             'extension in the same directory)')
+                        help='Output tank path (default: the source with a '
+                             '.TNK extension). The .SYM goes beside it.')
+    parser.add_argument('--no-sym', action='store_true',
+                        help='Do not write the .SYM file')
+    parser.add_argument('--include-dir', action='append', default=[],
+                        help='Extra directory searched for INCLUDE capsules')
+    parser.add_argument('--clearance', type=int, default=None,
+                        help='Check the chassis against this clearance '
+                             "level's budget, as the game does (crdchk)")
     parser.add_argument('--syntax-dat',
                         default=os.path.join(_DEFAULT_DISK, 'SYNTAX.DAT'),
                         help='Path to SYNTAX.DAT (default: %(default)s)')
@@ -62,13 +66,14 @@ def _build_parser() -> argparse.ArgumentParser:
     # Hardware configuration. Defaults mirror the stock PANDA loadout
     # so an author who just wants "any legal tank" gets something
     # playable without thinking about it.
-    hw = parser.add_argument_group('tank hardware (optional)')
-    hw.add_argument('--tank-class', type=int, default=0x0A)
-    hw.add_argument('--fuel-cells', type=int, default=7)
-    hw.add_argument('--drive-system', type=int, default=1)
-    hw.add_argument('--weapon', type=int, default=6)
-    hw.add_argument('--scanner', type=int, default=0x0A)
-    hw.add_argument('--special-items', default='',
+    hw = parser.add_argument_group(
+        'tank hardware (optional; a .DSN supplies its own)')
+    hw.add_argument('--tank-class', type=int, default=None)
+    hw.add_argument('--fuel-cells', type=int, default=None)
+    hw.add_argument('--drive-system', type=int, default=None)
+    hw.add_argument('--weapon', type=int, default=None)
+    hw.add_argument('--scanner', type=int, default=None)
+    hw.add_argument('--special-items', default=None,
                     help='Comma-separated list of up to 9 integers '
                          '(0 = absent, non-zero = equipped). '
                          'Missing entries default to 0.')
@@ -79,7 +84,7 @@ def _build_parser() -> argparse.ArgumentParser:
                         help='Also write a .MAP sidecar file listing the '
                              'p-code offset → source line mapping, for the '
                              'CCL debugger / trace overlay. The sidecar '
-                             'lands next to the .TN with the same basename.')
+                             'lands next to the tank with the same basename.')
     return parser
 
 
@@ -110,6 +115,28 @@ def _parse_special_items(spec: str) -> list:
     return values
 
 
+_DEFAULT_HARDWARE = TankHardware()
+
+
+def _hardware(args, design) -> TankHardware:
+    """The chassis: the design's, then the defaults, overridden by flags."""
+    if design is not None:
+        parts = list(design.parts)
+        specials = list(design.specials)
+    else:
+        parts = list(_DEFAULT_HARDWARE.parts)
+        specials = list(_DEFAULT_HARDWARE.special_items)
+    for i, value in enumerate((args.tank_class, args.fuel_cells,
+                               args.drive_system, args.weapon, args.scanner)):
+        if value is not None:
+            parts[i] = value
+    if args.special_items is not None:
+        specials = _parse_special_items(args.special_items)
+    hardware = TankHardware(*parts, special_items=specials)
+    hardware.check_parts()
+    return hardware
+
+
 def main(argv=None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
@@ -118,19 +145,24 @@ def main(argv=None) -> int:
     if not os.path.isfile(args.source):
         print(f'error: source {args.source!r} not found', file=sys.stderr)
         return 2
-    with open(args.source, 'r') as fh:
-        source_text = fh.read()
+    design = None
+    if args.source.upper().endswith('.DSN'):
+        try:
+            design = load_design(args.source)
+        except ValueError as exc:
+            print(f'error: {exc}', file=sys.stderr)
+            return 2
+        source_text = design.source
+    else:
+        with open(args.source, 'rb') as fh:
+            source_text = fh.read()
 
     # --- resolve output path -------------------------------------------------
     if args.output:
         output_path = args.output
     else:
-        # Replace the source extension with .TN. We rely on splitext
-        # rather than string-matching ``.CCL`` because shipped library
-        # snippets use the ``.CAP`` extension, and an author might
-        # pick something else entirely.
         base, _ = os.path.splitext(args.source)
-        output_path = base + '.TN'
+        output_path = base + '.TNK'
 
     # --- load the grammar table ---------------------------------------------
     try:
@@ -139,62 +171,37 @@ def main(argv=None) -> int:
         print(f'error: cannot load SYNTAX.DAT: {exc}', file=sys.stderr)
         return 2
 
-    # --- parse special items before doing any expensive work ----------------
     try:
-        special_items = _parse_special_items(args.special_items)
+        hardware = _hardware(args, design)
+        if args.clearance is not None:
+            check_credits(hardware, args.clearance)
     except ValueError as exc:
         print(f'error: {exc}', file=sys.stderr)
         return 2
 
     # --- pipeline ------------------------------------------------------------
-    #
-    # Each stage has its own exception type so we can give the user a
-    # clang-style "file:line: message" pointer back at the offending
-    # source location without burying them in Python tracebacks.
-    try:
-        lines = tokenize(source_text)
-    except CCLSyntaxError as exc:
-        print(f'{args.source}:{exc.line}:{exc.col}: {exc.args[0]}',
-              file=sys.stderr)
-        return 1
-
+    lines = tokenize(source_text, defer_errors=True)
     try:
         symbols = collect_symbols(lines)
     except CCLSymbolError as exc:
         print(f'{args.source}:{exc.line}: {exc.args[0]}', file=sys.stderr)
         return 1
 
-    compiler = CCLCompiler(syntax, symbols)
+    include_dirs = [os.path.dirname(os.path.abspath(args.source))]
+    include_dirs += args.include_dir
+    compiler = CCLCompiler(syntax, symbols, include_dirs=include_dirs)
     try:
         pcode = compiler.compile(lines)
-    except CCLCompileError as exc:
-        print(f'{args.source}:{exc.line}: {exc.args[0]}', file=sys.stderr)
+    except (CCLCompileError, CCLSyntaxError) as exc:
+        where = args.source
+        if getattr(exc, 'source', None):
+            where = f'{args.source}({exc.source})'
+        print(f'{where}:{exc.line}: {exc.message}', file=sys.stderr)
         return 1
+    for warning in compiler.warnings:
+        print(f'{args.source}: warning: {warning}', file=sys.stderr)
 
-    # --- require an entry label before we write a standalone .TN -----------
-    #
-    # Library snippets like IGNOREDA.CAP are perfectly valid CCL but
-    # can't be turned into a standalone authorized tank because they
-    # have no entry point. Refuse here with a clear message rather
-    # than silently emitting a brain-dead .TN file.
-    if symbols.entry_label is None:
-        print(
-            f'error: {args.source} has no entry label '
-            f'(first column-0 identifier) — library snippets cannot '
-            f'be compiled into standalone .TN files',
-            file=sys.stderr,
-        )
-        return 1
-
-    # --- wrap the p-code in a .TN file ---------------------------------------
-    hardware = TankHardware(
-        tank_class=args.tank_class,
-        fuel_cells=args.fuel_cells,
-        drive_system=args.drive_system,
-        weapon=args.weapon,
-        scanner=args.scanner,
-        special_items=special_items,
-    )
+    # --- write the tank and its symbol file -----------------------------------
     try:
         tank_bytes = build_tank_file(pcode, hardware)
     except ValueError as exc:
@@ -203,22 +210,15 @@ def main(argv=None) -> int:
 
     with open(output_path, 'wb') as fh:
         fh.write(tank_bytes)
+    sym_path = os.path.splitext(output_path)[0] + '.SYM'
+    if not args.no_sym:
+        with open(sym_path, 'wb') as fh:
+            fh.write(compiler.sym_file(len(tank_bytes) - 128))
 
     # --- optional .MAP sidecar -----------------------------------------------
     #
-    # The sidecar is a plain-text, two-column table of the form::
-    #
-    #     # source: path/to/SOURCE.CCL
-    #     0000 2
-    #     0003 3
-    #     0005 5
-    #
-    # One record per emitted statement: the hex p-code offset where
-    # the statement's opcode lands, and the 1-based source line the
-    # statement came from. The header preserves the source path so
-    # a debugger can resolve line text without needing it on the CLI.
-    # Sorted-by-offset so a bisect lookup from a live ``pc`` value
-    # finds the containing statement in O(log n).
+    # Plain text: a ``# source:`` header, then one ``offset line`` record
+    # (hex offset, 1-based source line) per statement that produced code.
     if args.emit_map:
         map_path = os.path.splitext(output_path)[0] + '.MAP'
         with open(map_path, 'w') as fh:
@@ -231,12 +231,15 @@ def main(argv=None) -> int:
 
     # --- diagnostic summary --------------------------------------------------
     if args.verbose:
-        print(f'entry label : {symbols.entry_label.name}')
+        entry = symbols.entry_label.name if symbols.entry_label else '(none)'
+        print(f'entry label : {entry}')
         print(f'labels      : {len(symbols.labels)}')
         print(f'variables   : {len(symbols.variables)}')
-        print(f'p-code size : {len(pcode)} bytes')
+        print(f'p-code size : {len(pcode)} bytes (+4 zero bytes)')
         print(f'file size   : {len(tank_bytes)} bytes')
         print(f'wrote       : {output_path}')
+        if not args.no_sym:
+            print(f'wrote       : {sym_path}')
     else:
         print(f'wrote {output_path} ({len(tank_bytes)} bytes)')
 

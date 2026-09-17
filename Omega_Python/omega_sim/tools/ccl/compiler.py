@@ -1,939 +1,797 @@
-"""SYNTAX.DAT-driven pass-2 compiler for CCL source.
+"""The CCL compiler: the game's own parser, statement for statement.
 
-This is the heart of the CCL → p-code pipeline. It takes the typed
-line list produced by :mod:`omega_sim.tools.ccl.tokenizer`, the
-symbol table produced by :mod:`omega_sim.tools.ccl.symbols`, and the
-parser state table loaded via
-:func:`omega_sim.data.file_readers.load_syntax`, and produces the raw
-p-code byte buffer that a ``.TN`` file will carry.
+This is a port of the original OMEGA parser in ``recon/omega``:
 
-The compiler is *data-driven*. There is no hand-written grammar — every
-production comes straight from SYNTAX.DAT via the walker below. This is
-deliberate: it keeps us byte-perfect with the original Atari compiler
-because we're literally re-executing the same tables the original ran.
+=====================  ====================================================
+game source            here
+=====================  ====================================================
+prserr.c parsprg       :meth:`CCLCompiler.compile` (the line loop, the
+                       2048-byte limit, going back to the text after an
+                       INCLUDE when authorizing)
+pline.c pstmt          :meth:`CCLCompiler._pstmt`
+pstep.c pstep/psynfnd  :meth:`CCLCompiler._pstmt`, :meth:`_psynfnd`
+pstep.c pseq/pifthen   :meth:`_pseq`, :meth:`_pifthen`
+pargs.c pmatch/parg    :meth:`_pmatch`, :meth:`_parg`, :meth:`_pkey`
+ptokstr.c              :meth:`_pemit`, :meth:`_pchkprm`, :meth:`_pxypair`,
+                       :meth:`_pvarnum`, :meth:`_pcond`, :meth:`_pasgvar`
+plabref.c plabref      :meth:`_plabref`
+plabfix.c              :meth:`_pinclud`, :meth:`_pdeflab`, :meth:`_pundef`
+wrtsym.c wrtsym        :meth:`CCLCompiler.sym_file`
+=====================  ====================================================
 
-Walker model
-------------
+How SYNTAX.DAT is walked
+------------------------
 
-Each SYNTAX.DAT state is a sequence of *entries* that the walker
-processes in order. Conceptually::
+A statement starts in state 0. ``psynfnd`` looks at the state's two-byte
+entries in order and takes the FIRST one that fits the current token --
+it never backtracks:
 
-    state_bytes ::= entry+ terminator?
+* a word byte equal to the token -> go to the state in the second byte;
+* an argument class ``0xAC..0xB4`` whose check accepts the token (the check
+  emits the operand as a side effect) -> go to the state in the second byte;
+* ``0xEC`` (SY_XYPAIR) with two acceptable coordinates -> go on, two tokens;
+* ``0xED`` (SY_END) -> go to the state in the second byte, no token;
+* ``0xEE`` (SY_PCODE) -> the second byte is the opcode, and the REST of the
+  state is a linear sequence that ``pseq``/``pmatch`` walk: words that must
+  match, argument classes, ``0xAB w`` (SY_OPTIONAL, ``w`` may be absent),
+  ``0xFA w x`` (SY_OPTSKIP: ``w x`` or nothing), ``0xB5`` (SY_THENLAB),
+  ``0xEC``, ``0xED`` (consumes nothing). The whole token list must be used.
 
-    entry ::= keyword_match | class_match | directive
-    terminator  ::= single trailing byte (keyword or class marker)
+Operands are written in the order they are parsed, after the opcode.
 
-An entry is two bytes; a terminator is a single trailing byte that
-performs an action and ends the rule. The byte classes are:
+Operand checks
+--------------
 
-* ``0x00-0xAA`` — keyword match. ``<tok> <next_state>``: if the
-  current input token is keyword ``tok``, consume it and jump to
-  ``next_state``. Otherwise skip this entry and try the next one.
-* ``0xAB <tok>`` — OPTIONAL keyword. Consume ``tok`` if it's next;
-  continue either way. Does not dispatch.
-* ``0xAC <next>`` / ``0xAD <next>`` — CONST8/CONST64. Consume a
-  numeric or variable operand from input, emit its 1-byte wire
-  encoding, then jump to ``next``.
-* ``0xAF <next>`` — LABEL. Consume an identifier that resolves to a
-  label symbol, emit a 2-byte forward reference (patched in pass 2b),
-  then jump to ``next``.
-* ``0xB0 <next>`` / ``0xB1 <next>`` / ``0xB2 <next>`` — variable
-  class markers (VAR_NUM / ASSIGNABLE / VAR). Consume a variable or
-  numeric operand, emit the 1-byte encoding, jump to ``next``.
-* ``0xB3 <next>`` — CONDITION. Consume a comparison keyword
-  (``= <> < <= > >=``), emit its 1-byte condition index, jump.
-* ``0xB4 <next>`` — KEY. Consume a single-character keyword and
-  emit its ASCII byte, jump.
-* ``0xB5 <next>`` — THEN_LABEL. Same as LABEL but the high bit of
-  the first emitted byte distinguishes inline (``DO``) from
-  branching (``BRANCH``) control flow.
-* ``0xEC <next>`` — XY pair. Consume two numeric/var operands,
-  emit both, jump.
-* ``0xED <next>`` — SKIP. Unconditional jump to ``next`` (no input
-  consumed). This is how the table encodes optional word fall-through.
-* ``0xEE <byte>`` — EMIT. Append ``<byte>`` to the p-code buffer and
-  continue to the next entry in the *same* state.
-* ``0xFA <tok>`` — REQUIRED keyword. ``tok`` must be the next input;
-  otherwise a compile error.
+* CONST8 (``0xAC``): a number below 8 or a variable.
+* CONST64 (``0xAD``) and both XY values: a number below 64 or a variable.
+* VARNUM (``0xB0``): a number below 101 or a variable, and the NEXT token
+  must not be ``+`` or ``-``.
+* VAR (``0xB2``): a variable (user or system), never a number.
+* ASSIGN (``0xB1``): a user variable only -- a system variable is refused.
+* COND (``0xB3``): ``= <> < > >= <=`` -> 0..5.
+* KEY (``0xB4``): a one-character token, stored with bit 7 set; the words
+  ``+ - < = >`` are stored as plain ASCII.
+* LABEL (``0xAF``): any name, command word, system variable name, number
+  or single character is taken as a label name.
 
-The terminator (final single byte) is either a keyword — meaning
-"this rule is complete after consuming the given keyword" — or one
-of the class markers (``0xAC``, ``0xAD``, ``0xAF``, ``0xB0-B5``,
-``0xEC``), in which case the walker performs the class action and
-returns. State 157 ``ee 01 ad`` is a representative example: emit
-opcode 0x01, then consume a CONST64 operand as the terminator.
+Numbers are 1 to 3 digits stored as ``atoi & 0x7f`` (so ``128`` is 0). A
+user variable becomes ``0x80 | slot`` with slots handed out in the order
+variables are first emitted; the 33rd is ER_MAXVARS. A system variable is
+``0x80 | (48 + register)``.
 
-Operand wire format
--------------------
+Labels
+------
 
-The layouts below come from the disassembler in
-``omega_sim/tools/disasm.py`` (which is itself a direct port of the
-original ``Tank_reader.py`` logic), so they're already battle-tested
-against real ``.TN`` files on the decoding side.
+A label reference is two bytes, big-endian, the target offset in the low
+14 bits. ``THEN DO`` and ``THEN GOSUB`` set bit 7 of the first byte
+(a call); ``THEN label``, ``THEN BRANCH TO`` and ``THEN GOTO`` leave it
+clear (a jump). The DO/GOSUB and BRANCH/GOTO statements have their own
+opcodes and never set it. Forward references are chained through the
+placeholders and patched when the label is defined (``pdeflab``), exactly
+as the game does it.
 
-* **Numeric literal** (``0..127``): one byte, high bit clear.
-* **Variable reference**: one byte, high bit set. Low seven bits are
-  the variable slot index. Slots ``0..0x2F`` are user variables
-  (allocated in first-mention order by pass 1). Slots ``0x30..0x6B``
-  are pre-defined system variables (``INTDAMAGE``, ``ENEMYX``, …)
-  whose names happen to be CCL keywords too — so when the walker
-  hits a variable class marker and the input is a sysvar-named
-  keyword, we encode it as ``0x80 | (0x30 + offset)``.
-* **Label reference** (``0xAF``): two big-endian bytes. The low 14
-  bits are the byte offset into the p-code buffer; the top two bits
-  are reserved. Because offsets aren't known until after all the
-  code is laid out, the walker emits ``00 00`` placeholders and
-  records a fixup; pass 2b walks the fixup list and backpatches.
-* **Condition** (``0xB3``): one byte, an index into the
-  ``[=, <>, <, >, >=, <=]`` tuple. Reverse lookup of the disassembler
-  mapping ``[6, 5, 3, 7, 8, 4]``.
-* **Key** (``0xB4``): one byte, ASCII character code.
+Labels and variables share the one symbol table, so a name can be both.
+The game's numeric-label quirk is kept: a reference to a label spelled with
+two or more digits enters only its first digit in the table, so a forward
+reference to it is never resolved.
+
+The 4 zero bytes the game appends to every program are NOT part of what
+:meth:`CCLCompiler.compile` returns; :func:`~omega_sim.tools.ccl.tank_writer.build_tank_file`
+adds them (``authscr.c``).
 """
 
+import os
 import struct
-from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Tuple
+from typing import Callable, Dict, List, Optional, Sequence
 
 from omega_sim.data.file_readers import SyntaxTable
 
 from .keywords import (
+    ER_BADLINE,
+    ER_DUPLABEL,
+    ER_MAXLABELS,
+    ER_MAXVARS,
+    ER_NESTED,
+    ER_NOCAPSULE,
+    ER_NOCOMPUTE,
+    ER_NOVALUE,
+    ER_RANGE,
+    ER_TOOLARGE,
+    ER_UNDEFINED,
+    ER_UNKNOWN,
     KEYWORDS,
     KEYWORDS_BY_NAME,
-    META_CONST8,
-    META_CONST64,
-    META_EMIT,
-    META_KEY,
-    META_LABEL,
-    META_OPT,
-    META_REQ,
-    META_SKIP,
-    META_THEN_LABEL,
-    META_VAR,
-    META_VAR_NUM,
-    META_ASSIGNABLE,
-    META_COND,
-    META_XY,
+    LABELSIZE,
+    MAX_PROGRAM,
+    NLABELS,
+    NUSERVAR,
+    RELWORD,
+    SY_ASSIGN,
+    SY_COND,
+    SY_CONST8,
+    SY_CONST64,
+    SY_END,
+    SY_KEY,
+    SY_LABEL,
+    SY_NOMATCH,
+    SY_OPTIONAL,
+    SY_OPTSKIP,
+    SY_PCODE,
+    SY_THENLAB,
+    SY_VAR,
+    SY_VARNUM,
+    SY_XYPAIR,
+    TC_LABDEF,
+    TC_NAME,
+    TC_SYSVAR,
+    TC_VALUE,
+    TC_WORD,
+    VAR_SYS,
+    VARWORD,
+    W_BRANCH,
+    W_DO,
+    W_GOSUB,
+    W_GOTO,
+    W_INCLUDE,
+    W_MINUS,
+    W_PLUS,
+    W_THEN,
+    W_TO,
+    error_text,
 )
-from .symbols import SymbolTable
-from .tokenizer import LabelLine, Line, StatementLine, Token
+from .symbols import LabelSymbol, SymbolTable, VariableSymbol
+from .tokenizer import (
+    CCLSyntaxError,
+    ErrorLine,
+    LabelLine,
+    Line,
+    StatementLine,
+    Token,
+    tokenize,
+)
+
+NTOKEN = len(KEYWORDS)
+
+# ``WORD varofs[]`` is cleared to 0x8080 (pvarset.c): negative, no offset.
+_NO_OFFSET = -0x7F80
+# plabref keeps an unresolved reference as its position + 4000.
+_FORWARD = 4000
 
 
-# --- system variable lookup --------------------------------------------------
-#
-# Built once at import time. Maps a keyword index (for any keyword that
-# also names a system variable) to the variable byte to emit. The slot
-# numbers come from the ``SYSTEM_VARIABLES`` table in
-# ``omega_sim/tools/disasm.py`` — we import lazily to avoid a circular
-# module dependency during package initialization.
+def _s16(v: int) -> int:
+    v &= 0xFFFF
+    return v - 0x10000 if v & 0x8000 else v
 
 
-def _build_sysvar_map() -> Dict[int, int]:
-    """Return ``{keyword_index: wire_byte}`` for all 51 system vars.
+# --- exported tables (kept for callers of the old module) -------------------
 
-    Example: ``INTDAMAGE`` is keyword 0x5A and lives at system-var
-    offset 0x11, so its encoded byte is ``0x80 | (0x30 + 0x11) = 0xC1``.
-    """
-    from omega_sim.tools.disasm import SYSTEM_VARIABLES  # local import
-    out: Dict[int, int] = {}
-    for offset, name in SYSTEM_VARIABLES.items():
-        if not name:
-            continue
-        idx = KEYWORDS_BY_NAME.get(name.lower())
-        if idx is None:
-            # Would be a bug in the keyword table; fail loud.
-            raise RuntimeError(
-                f'system variable {name!r} has no matching keyword entry'
-            )
-        out[idx] = 0x80 | (0x30 + offset)
-    return out
-
-
-SYSVAR_BY_KEYWORD_INDEX: Dict[int, int] = _build_sysvar_map()
-
-
-# --- condition encoding ------------------------------------------------------
-#
-# The disassembler turns a 1-byte condition into one of six comparison
-# keywords via this table (see ``disasm.py`` line ~407):
-#
-#     cond_to_token = [6, 5, 3, 7, 8, 4]
-#     out += TOKEN_STRINGS[cond_to_token[byte]]
-#
-# where keyword 6 = '=', 5 = '<>', 3 = '<', 7 = '>', 8 = '>=', 4 = '<='.
-# The compiler needs the *inverse*: given a comparison keyword index,
-# what condition byte should we emit? Build that dict once here.
-
-_COND_TO_KEYWORD = [6, 5, 3, 7, 8, 4]
-KEYWORD_INDEX_TO_COND: Dict[int, int] = {
-    kw: i for i, kw in enumerate(_COND_TO_KEYWORD)
+#: ``{keyword index: operand byte}`` for the 51 named system variables.
+SYSVAR_BY_KEYWORD_INDEX: Dict[int, int] = {
+    w: 0x80 | (VAR_SYS + n) for n, w in enumerate(VARWORD)
+    if w and VARWORD.index(w) == n
 }
 
-
-# --- errors ------------------------------------------------------------------
+#: ``{comparison word index: condition code}`` (ptokstr.c pcond).
+KEYWORD_INDEX_TO_COND: Dict[int, int] = {w: i for i, w in enumerate(RELWORD)}
 
 
 class CCLCompileError(ValueError):
-    """Raised when the SYNTAX.DAT walker can't make progress.
+    """An error the game's parser reports (``preserr``).
 
-    Carries a source line number so the CLI can print a pointer back
-    at the offending CCL line. The message already includes the
-    failure reason ("expected <kw>", "unresolved label <name>", …).
+    ``line`` is the 1-based line number, ``code`` the ERRORS.BTX number
+    (btxres.h ER_*) and ``source`` the capsule name when the error is inside
+    an included capsule (``None`` for the main text).
     """
 
-    def __init__(self, message: str, line: int):
-        super().__init__(f'line {line}: {message}')
+    def __init__(self, message: str, line: int, code: Optional[int] = None,
+                 source: Optional[str] = None):
+        where = f'{source}: ' if source else ''
+        super().__init__(f'{where}line {line}: {message}')
+        self.message = message
         self.line = line
+        self.code = code
+        self.source = source
 
 
-# --- emitter -----------------------------------------------------------------
-
-
-@dataclass
-class _LabelFixup:
-    """One unresolved label reference recorded during pass 2a.
-
-    ``offset`` points at the first of two placeholder bytes in the
-    p-code buffer; ``high_bit`` is the flag we need to OR into the
-    high bit of the first byte (BRANCH vs DO, for THEN_LABEL) when
-    backpatching. ``name_key`` is the lowercased label name so the
-    lookup matches the pass-1 symbol keys.
-    """
-
-    offset: int
-    name_key: str
-    source_line: int
-    high_bit: bool = False
-
-
-class _Emitter:
-    """Byte accumulator shared by the walker and the fixup pass.
-
-    Uses a two-buffer scheme because SYNTAX.DAT's walker consumes
-    operand bytes BEFORE the ``EE`` directive that emits the opcode
-    for the statement. For example the walker path for ``L.X = 5`` is:
-
-      1. ``B1`` (ASSIGNABLE) consumes ``L.X`` — needs to remember
-         the LHS byte 0x80
-      2. ``=`` consumed
-      3. ``B0`` (VAR_NUM) consumes ``5`` — needs to remember the
-         RHS byte 0x05
-      4. ``EE 34`` finally emits the opcode 0x34
-
-    The final bytes on the wire are ``34 80 05`` — opcode first, then
-    LHS, then RHS. So the operand bytes produced during steps 1 and
-    3 can't be committed straight to the main buffer; they have to
-    sit in a ``pending`` FIFO and get flushed out *after* the opcode
-    each time an ``EE`` directive fires. Labels (``AF``/``B5``) are
-    different: they go straight to the main buffer at their real
-    offset because fixups need a stable address — we flush the
-    pending queue before each label placeholder for the same reason.
-    """
-
-    def __init__(self) -> None:
-        self.buf = bytearray()
-        self.pending = bytearray()
-        self.fixups: List[_LabelFixup] = []
-
-    def pos(self) -> int:
-        return len(self.buf)
-
-    def emit_opcode(self, b: int) -> None:
-        """Write an opcode byte, then drain any pending operand bytes.
-
-        Called by ``EE`` directives. Drains the pending FIFO after
-        the opcode so that an ``L.X = 5`` walker path that stashed
-        the LHS+RHS in pending during states 0 and 200 gets the full
-        ``34 80 05`` sequence on the wire with a single EE call.
-        """
-        assert 0 <= b <= 0xFF, f'byte out of range: {b}'
-        self.buf.append(b)
-        if self.pending:
-            self.buf.extend(self.pending)
-            self.pending.clear()
-
-    def emit_operand(self, b: int) -> None:
-        """Queue an operand byte to be flushed by the next ``EE`` / ``flush``.
-
-        Called by class-action emitters (variables, literals, condition
-        codes, keys). If a statement's walker path emits the operand
-        *after* the EE (as happens for ``MOVE TANK FORWARD 1`` where
-        state 157 is ``EE 01 AD`` — opcode first, then a CONST64
-        terminator), the pending queue is empty at the terminator and
-        we just append the byte to ``buf`` via :meth:`flush_pending`.
-        """
-        assert 0 <= b <= 0xFF, f'byte out of range: {b}'
-        self.pending.append(b)
-
-    def flush_pending(self) -> None:
-        """Drain any operand bytes still in the pending queue into ``buf``.
-
-        Called at the end of each statement to sweep up the
-        ``EE 01 AD``-style case where the terminator fires *after*
-        the opcode — the AD class action queues the operand into
-        pending, and we flush it here so the final wire order is
-        ``opcode, operand`` rather than the walker's parse order.
-        """
-        if self.pending:
-            self.buf.extend(self.pending)
-            self.pending.clear()
-
-    def emit_label_placeholder(
-        self, name_key: str, source_line: int, high_bit: bool
-    ) -> None:
-        """Reserve two bytes in ``buf`` and remember to backpatch them.
-
-        Label placeholders bypass the pending queue: backpatching
-        needs a stable byte offset in the final p-code buffer, and
-        labels are the only operand class that writes two bytes, so
-        we flush pending first (to push anything queued from earlier
-        class actions into buf) and then commit the placeholder
-        directly.
-        """
-        self.flush_pending()
-        fx = _LabelFixup(
-            offset=len(self.buf),
-            name_key=name_key,
-            source_line=source_line,
-            high_bit=high_bit,
-        )
-        self.fixups.append(fx)
-        self.buf.append(0x00)
-        self.buf.append(0x00)
-
-    # -- backtracking support ------------------------------------------------
-    #
-    # The walker at state 200 (``b0 cc b2 c9``) has two overlapping
-    # class alternatives: both B0 and B2 can consume a variable. We
-    # resolve the ambiguity by tentatively taking the first, checking
-    # whether the subtree completes with input exhausted, and rolling
-    # back to try the next if it doesn't. Rollback needs to restore
-    # every mutable piece of emitter state — the three byte arrays
-    # and the fixup list — back to where it was before the attempt.
-
-    def snapshot(self) -> tuple:
-        """Capture the minimum state needed to undo a tentative walk."""
-        return (len(self.buf), bytes(self.pending), len(self.fixups))
-
-    def restore(self, snap: tuple) -> None:
-        """Roll ``buf``/``pending``/``fixups`` back to a prior snapshot."""
-        buf_len, pending_bytes, fix_len = snap
-        del self.buf[buf_len:]
-        self.pending.clear()
-        self.pending.extend(pending_bytes)
-        del self.fixups[fix_len:]
-
-    def backpatch(self, symbols: SymbolTable) -> None:
-        """Resolve every recorded label reference against pass-1 symbols.
-
-        Raises :class:`CCLCompileError` if a reference targets a label
-        that was never defined — this is the one error we can *only*
-        catch after we've walked the whole file, because CCL permits
-        forward branches to labels that don't exist yet at the point
-        of reference.
-        """
-        for fx in self.fixups:
-            sym = symbols.labels.get(fx.name_key)
-            if sym is None:
-                raise CCLCompileError(
-                    f'undefined label {fx.name_key!r}',
-                    fx.source_line,
-                )
-            if sym.offset is None:
-                # Pass 1 left this as None and we never set it during
-                # pass 2a — means the label was defined but never
-                # reached during code layout (shouldn't happen, but
-                # be loud if it ever does).
-                raise CCLCompileError(
-                    f'label {fx.name_key!r} has no p-code offset',
-                    fx.source_line,
-                )
-            target = sym.offset & 0x3FFF
-            hi = (target >> 8) & 0xFF
-            lo = target & 0xFF
-            if fx.high_bit:
-                hi |= 0x80
-            self.buf[fx.offset] = hi
-            self.buf[fx.offset + 1] = lo
-
-
-# --- compiler ----------------------------------------------------------------
+def find_capsule(name: str, directories: Sequence[str]) -> Optional[str]:
+    """Return the path of ``<name>.CAP`` in the first directory that has it
+    (the file name compared case-insensitively)."""
+    want = (name + '.CAP').upper()
+    for d in directories:
+        if not d or not os.path.isdir(d):
+            continue
+        for f in sorted(os.listdir(d)):
+            if f.upper() == want:
+                return os.path.join(d, f)
+    return None
 
 
 class CCLCompiler:
-    """SYNTAX.DAT-driven walker that turns lines into p-code.
+    """Compile tokenized CCL into p-code the way the game does.
 
-    Typical usage::
-
-        syntax = load_syntax('disk/SYNTAX.DAT')
-        lines  = tokenize(source_text)
-        syms   = collect_symbols(lines)
-        pcode  = CCLCompiler(syntax, syms).compile(lines)
-
-    The walker walks state 0 once per statement line, then backpatches
-    label references in a tail pass. The returned ``bytes`` object is
-    the raw p-code body — the ``.TN`` writer (Step 6) wraps a header
-    around it.
+    Parameters
+    ----------
+    syntax:
+        The loaded SYNTAX.DAT (:func:`omega_sim.data.file_readers.load_syntax`).
+    symbols:
+        Optional :class:`SymbolTable` from :func:`collect_symbols`. It is
+        updated in place after a successful compile: label offsets are
+        filled in and ``variables`` is replaced by the game's numbering.
+    include_dirs:
+        Directories searched for ``INCLUDE`` capsules (the game looks in
+        the directory of the design being compiled).
+    include_resolver:
+        Alternatively a callable ``name -> source text/bytes or None``.
+    authorize:
+        True (the default) parses the way the game authorizes a tank: after
+        an included capsule parsing goes on with the rest of the text. With
+        False it stops at the end of the capsule, as the game's "verify"
+        does (``prserr.c`` parsprg).
     """
 
-    def __init__(self, syntax: SyntaxTable, symbols: SymbolTable):
+    def __init__(self, syntax: SyntaxTable, symbols: Optional[SymbolTable] = None,
+                 *, include_dirs: Sequence[str] = (),
+                 include_resolver: Optional[Callable[[str], Optional[object]]] = None,
+                 authorize: bool = True):
         self.syntax = syntax
-        self.symbols = symbols
-        self.emitter = _Emitter()
-        # Per-statement scratch state:
-        self._tokens: List[Token] = []
-        self._pos: int = 0
-        self._source_line: int = 0
-        # Source map for the CCL debugger: one (pcode_offset,
-        # source_line) entry per emitted statement, recorded at the
-        # moment the walker is about to process the statement and
-        # thus pointing at the byte where the statement's opcode
-        # will land. Populated by ``compile()``; consumed by the
-        # ``.MAP`` sidecar writer in ``ccl_compile_cli`` and by
-        # ``VmTracer`` when a trace is enriched with source lines.
+        self.symbols = symbols if symbols is not None else SymbolTable()
+        self.include_dirs = list(include_dirs)
+        self.include_resolver = include_resolver
+        self.authorize = authorize
+        raw = syntax.raw
+        self._syn = raw + b'\0' * 4
+        self._ofs = list(struct.unpack('>206h', raw[952:952 + 412]))
+        # Source map for the debugger: (pcode offset, source line) for each
+        # statement that produced code. Statements from an included capsule
+        # are recorded against the INCLUDE line.
         self.line_map: List[tuple] = []
+        # Game behaviour that is not an error but worth knowing about.
+        self.warnings: List[str] = []
+        self._reset()
 
-    # -- public ---------------------------------------------------------------
+    # ------------------------------------------------------------------ state
+
+    def _reset(self) -> None:
+        self.symtab: List[str] = []          # symtab, upper-case names
+        self.varofs: Dict[int, int] = {}     # symtab index -> offset
+        self.varmap: Dict[int, int] = {}     # symtab index -> user slot
+        self.numlbl = 0                      # user variables handed out
+        self._var_lines: Dict[int, int] = {}
+        self._label_lines: Dict[int, int] = {}
+        self.out = bytearray()
+        self._pcode = bytearray()
+        self._perrcod = 0
+        self._ptokcnt = 0
+        self._line = 0
+        self._text = ''
+        self._source: Optional[str] = None
+        self.line_map = []
+        self.warnings = []
+
+    # ------------------------------------------------------------ public API
 
     def compile(self, lines: List[Line]) -> bytes:
-        """Lower the typed-line list to a p-code byte buffer."""
-        for line in lines:
-            if isinstance(line, LabelLine):
-                # Patch the label's offset in the symbol table so
-                # subsequent fixups can backpatch it. pass-1 left
-                # ``offset`` at ``None`` precisely so that a double
-                # assignment here would surface loudly.
-                sym = self.symbols.labels[line.name.lower()]
-                sym.offset = self.emitter.pos()
-            elif isinstance(line, StatementLine):
-                self._tokens = line.tokens
-                self._pos = 0
-                self._source_line = line.line
-                # Record the source map entry BEFORE walking: at
-                # this instant the pending queue is empty (the
-                # previous statement ended with flush_pending) and
-                # len(buf) is exactly where the opcode byte for this
-                # statement will land once the walker's EMIT fires.
-                # We store (pcode_offset, source_line) only — the
-                # .CCL source text itself stays the source of truth
-                # for the line's rendered form, so a trace tool can
-                # read both files and glue them together.
-                self.line_map.append((self.emitter.pos(), line.line))
-                # Every CCL statement begins at parser state 0 — the
-                # walker finds the right dispatch branch based on
-                # the leading keyword / class of the first token.
-                self._walk(0)
-                # Drain any operand bytes queued by a trailing class
-                # terminator (e.g. ``MOVE TANK FORWARD 1`` where state
-                # 157 is ``EE 01 AD`` and the AD fires *after* the EE —
-                # the operand byte for the literal sits in pending
-                # until this flush pushes it out to ``buf``).
-                self.emitter.flush_pending()
-                # If there are leftover tokens at this point, the
-                # walker reached an accept without consuming everything
-                # on the line. That's a parse error the original
-                # compiler would also have rejected.
-                if self._pos != len(self._tokens):
-                    leftover = self._tokens[self._pos]
-                    raise CCLCompileError(
-                        f'unexpected {leftover.text!r} after statement',
-                        self._source_line,
-                    )
-
-        self.emitter.backpatch(self.symbols)
-        return bytes(self.emitter.buf)
-
-    # -- walker core ----------------------------------------------------------
-
-    def _walk(self, state_id: int) -> None:
-        """Execute one SYNTAX.DAT state against the current token cursor.
-
-        This is intentionally iterative-plus-recursion: straight-line
-        action entries (``EMIT``, ``OPT``, ``REQ``) tick through the
-        ``while`` loop, and anything that dispatches to a new state
-        tail-calls ``_walk(next_state)`` so that the recursion depth
-        stays bounded by the grammar depth, not the statement length.
-
-        A subtle data quirk: the byte 0xB5 serves a dual role in
-        pair-argument position. In states like 176 (``41 b1 91 b3
-        28 b4 6c b5``) it's the state-id 181 (``ee 14`` = ``SCAN FOR
-        OBJECT``), but in IF-predicate states like 38 (``ee 43 b0
-        b5``) the exact same byte means the META_THEN_LABEL
-        terminator — consume THEN + optional BRANCH/DO + label.
-        The distinguishing signal is whether an ``ee`` directive has
-        fired earlier in the *current* state: if so, a trailing 0xB5
-        arg means THEN_LABEL (the opcode has already been emitted
-        and the grammar now needs the label operand). If not, 0xB5
-        is a plain state dispatch. We track this with
-        ``opcode_emitted`` below.
-        """
-        state = self.syntax[state_id]
-        i = 0
-        n = len(state)
-        opcode_emitted = False
-        while i < n:
-            # A state can end on an odd-length tail byte: the final
-            # single byte is a terminator (consume a class or a
-            # keyword and accept). We check this before looking at
-            # pairs so the two-byte loop never reads past the buffer.
-            if i == n - 1:
-                self._handle_terminator(state[i])
-                return
-
-            b = state[i]
-            nb = state[i + 1]
-            i += 2
-
-            # Unconditional directives — execute and continue through
-            # the same state.
-            if b == META_EMIT:
-                self.emitter.emit_opcode(nb)
-                opcode_emitted = True
-                continue
-            if b == META_SKIP:
-                return self._walk(nb)
-            if b == META_OPT:
-                tok = self._peek()
-                if tok is not None and tok.kind == 'keyword' and tok.keyword_index == nb:
-                    self._advance()
-                continue
-            if b == META_REQ:
-                tok = self._peek()
-                if tok is None or tok.kind != 'keyword' or tok.keyword_index != nb:
-                    got = 'end of line' if tok is None else repr(tok.text)
-                    raise CCLCompileError(
-                        f'expected {KEYWORDS[nb]!r}, got {got}',
-                        self._source_line,
-                    )
-                self._advance()
-                continue
-
-            # Class dispatches in pair-position are *conditional with
-            # backtracking*. Unlike keyword entries (which are fully
-            # disambiguated by the current token), multiple class
-            # entries can accept the same input — state 200's
-            # ``b0 cc b2 c9`` is the canonical example: both ``B0``
-            # (VAR_NUM) and ``B2`` (VAR) can consume a variable
-            # reference, but they lead to different subtrees. The
-            # walker picks the right alternative by tentatively
-            # taking each matching entry, walking its subtree, and
-            # rolling back if the subtree can't consume the rest
-            # of the input. Because backtracking needs to undo any
-            # bytes the subtree wrote, we snapshot the emitter and
-            # the token cursor before each attempt.
-            if b in (META_CONST8, META_CONST64, META_VAR_NUM,
-                     META_ASSIGNABLE, META_VAR, META_XY,
-                     META_LABEL, META_THEN_LABEL, META_COND, META_KEY):
-                if not self._class_might_match(b):
+        """Compile ``lines`` and return the p-code (without the 4-byte pad)."""
+        self._reset()
+        main = list(lines)
+        stack: List[tuple] = []
+        cur = main
+        pos = 0
+        include_line = None
+        while True:
+            if pos >= len(cur):
+                if stack and self.authorize:
+                    cur, pos, _ = stack.pop()
+                    self._source = None
+                    include_line = None
                     continue
-                # Post-EMIT standalone class consume: once an opcode
-                # has been emitted, a class entry whose ``nb`` byte
-                # is itself a meta directive (>= 0xAB) is a standalone
-                # operand consume, not a dispatch to ``nb`` as a state.
-                # The ``nb`` byte starts the *next* entry in this state.
-                # State 187 (TRANSMIT) is the canonical case: ``b0 ab``
-                # means "consume VARNUM, then process the OPT TO / OPT
-                # TEAM entries that follow." States 29 (``ad ad``), 38
-                # (``b0 b5``), 100 (``b4 b5``) also land here and work
-                # correctly: after the standalone consume, the loop
-                # picks up ``nb`` as the next entry (or handles it as a
-                # terminator if it's the final byte).
-                if opcode_emitted and nb >= META_OPT:
-                    self._consume_class(b)
-                    self.emitter.flush_pending()
-                    i -= 1          # back up to reprocess nb
+                break
+            item = cur[pos]
+            pos += 1
+            self._line = item.line
+            if isinstance(item, ErrorLine):
+                exc = item.error
+                raise CCLCompileError(exc.message, item.line, exc.code,
+                                      self._source)
+            if isinstance(item, LabelLine):
+                self._text = item.name
+                idx = self._intern(item.key)
+                self._label_lines.setdefault(idx, item.line)
+                self._pdeflab(idx)
+            elif isinstance(item, StatementLine):
+                self._text = ' '.join(t.text for t in item.tokens)
+                toks = [self._token(t) for t in item.tokens]
+                if toks[0] == W_INCLUDE:
+                    capsule = self._pinclud(toks, item, nested=bool(stack))
+                    stack.append((cur, pos, item.line))
+                    cur, pos = capsule, 0
+                    include_line = item.line
                     continue
-                if self._try_class_dispatch(b, nb, opcode_emitted):
-                    return
-                continue
+                start = len(self.out)
+                code = self._pstmt(toks)
+                if code:
+                    self.out += code
+                    self.line_map.append(
+                        (start, include_line if include_line else item.line))
+            if len(self.out) > MAX_PROGRAM:
+                self._error(ER_TOOLARGE)
+        self._pundef()
+        self._publish_symbols()
+        return bytes(self.out)
 
-            # Keyword match — conditional. If the input token matches
-            # this entry's keyword, dispatch; otherwise slide to the
-            # next entry in the state.
-            if b <= 0xAA:
-                tok = self._peek()
-                if (tok is not None
-                        and tok.kind == 'keyword'
-                        and tok.keyword_index == b):
-                    self._advance()
-                    # Post-EMIT meta-byte continuation: once an opcode
-                    # has been emitted, a keyword entry whose ``nb``
-                    # is a meta directive (>= 0xAB) means "consume the
-                    # keyword and continue processing the remaining
-                    # entries in this state" — ``nb`` is the start of
-                    # the next entry, not a state id. When ``nb`` is
-                    # the last byte (e.g. 0xB5 in state 60), the main
-                    # loop's ``i == n-1`` check handles it as a
-                    # terminator. When it's mid-state (e.g. 0xAB in
-                    # state 187's TO entry), we process the OPT/REQ
-                    # entries that follow.
-                    if opcode_emitted and nb >= META_OPT:
-                        i -= 1      # back up to reprocess nb
-                        continue
-                    return self._walk(nb)
-                continue
+    def sym_file(self, code_length: Optional[int] = None) -> bytes:
+        """Return the ``.SYM`` file for the last compile (``wrtsym.c``).
 
-            raise CCLCompileError(
-                f'unknown walker byte 0x{b:02x} in state {state_id}',
-                self._source_line,
-            )
-
-        # Fell off the end of the state. Two cases:
-        #
-        # * All input has been consumed — the rule is complete and we
-        #   accept. State 165 (``EE 33``) is the canonical example:
-        #   a single-byte opcode like ``RESUME`` runs its unconditional
-        #   ``EMIT`` entry and then falls through with nothing left.
-        #
-        # * There are leftover input tokens — the walker tried every
-        #   conditional entry and nothing matched, so this state has
-        #   no grammar branch for the current token. State 0 with an
-        #   unrecognized statement starter is the canonical example.
-        if self._peek() is None:
-            return
-        tok = self._peek()
-        raise CCLCompileError(
-            f'no matching grammar entry in state {state_id} (got {tok.text!r})',
-            self._source_line,
-        )
-
-    def _handle_terminator(self, byte: int) -> None:
-        """Execute the trailing single-byte action that ends a rule."""
-        if byte in (META_CONST8, META_CONST64, META_VAR_NUM,
-                    META_ASSIGNABLE, META_VAR):
-            self._emit_const_or_var()
-            return
-        if byte == META_LABEL:
-            self._emit_label_reference(high_bit=False)
-            return
-        if byte == META_THEN_LABEL:
-            self._emit_then_label()
-            return
-        if byte == META_COND:
-            self._emit_condition()
-            return
-        if byte == META_KEY:
-            self._emit_key()
-            return
-        if byte == META_XY:
-            self._emit_const_or_var()
-            self._emit_const_or_var()
-            return
-        if byte <= 0xAA:
-            # Terminal keyword — must match the next input token.
-            # We use this for statements whose shape demands a
-            # trailing keyword we can't drop into an earlier entry.
-            tok = self._peek()
-            if tok is None or tok.kind != 'keyword' or tok.keyword_index != byte:
-                got = 'end of line' if tok is None else repr(tok.text)
-                raise CCLCompileError(
-                    f'expected {KEYWORDS[byte]!r}, got {got}',
-                    self._source_line,
-                )
-            self._advance()
-            return
-        raise CCLCompileError(
-            f'unhandled terminator byte 0x{byte:02x}',
-            self._source_line,
-        )
-
-    # -- token cursor ---------------------------------------------------------
-
-    def _peek(self) -> Optional[Token]:
-        if self._pos < len(self._tokens):
-            return self._tokens[self._pos]
-        return None
-
-    def _advance(self) -> None:
-        self._pos += 1
-
-    # -- input-class predicates & backtracking helpers -----------------------
-    #
-    # These are the fast-rejection checks the walker uses before
-    # committing to a tentative class dispatch. They're intentionally
-    # conservative — "match only if the next token could possibly
-    # belong to this class" — so that the backtracking below doesn't
-    # thrash on entries that obviously can't apply.
-
-    def _class_might_match(self, cls: int) -> bool:
-        """Fast lookahead predicate for one SYNTAX.DAT class byte.
-
-        ``ASSIGNABLE``/``VAR`` require a variable-shaped input;
-        ``CONST8``/``CONST64``/``VAR_NUM``/``XY`` accept either a
-        numeric literal or a variable reference; ``LABEL``/``THEN_LABEL``
-        need an identifier that's already in the pass-1 label table;
-        ``COND`` needs a comparison keyword; ``KEY`` needs a single-
-        character keyword.
+        ``code_length`` is the program length the game records as the end
+        of the last label; it defaults to the compiled code plus the 4
+        zero bytes the game appends before writing.
         """
-        tok = self._peek()
-        if tok is None:
-            return False
-        if cls in (META_CONST8, META_CONST64, META_VAR_NUM, META_XY):
-            return self._is_number_or_variable(tok)
-        if cls in (META_ASSIGNABLE, META_VAR):
-            return self._is_variable(tok)
-        if cls in (META_LABEL, META_THEN_LABEL):
-            # Label tokens can be either identifiers or keywords
-            # that happen to collide with a declared label name
-            # (see _emit_label_reference for the rationale).
-            name_key = tok.text.lower() if tok.kind in ('ident', 'keyword') else None
-            return name_key is not None and name_key in self.symbols.labels
-        if cls == META_COND:
-            return tok.kind == 'keyword' and tok.keyword_index in KEYWORD_INDEX_TO_COND
-        if cls == META_KEY:
-            return tok.kind == 'keyword' and len(tok.text) == 1 and tok.text.isalpha()
-        return False
+        if code_length is None:
+            code_length = len(self.out) + 4
+        varofs = [self.varofs.get(i, _NO_OFFSET) for i in range(NLABELS)]
+        count = sum(1 for v in varofs if v >= 0)
+        order = []
+        first = next((i for i, v in enumerate(varofs) if v == 0), None)
+        if first is None:
+            order.append(-1)
+            count += 1
+        else:
+            order.append(first)
+        offs = [0]
+        last = 0
+        i = 1
+        while i < count:
+            best, bestval = -1, 9000
+            for n, v in enumerate(varofs):
+                if last < v < bestval:
+                    best, bestval = n, v
+            if best < 0:
+                count = i
+            else:
+                last = bestval
+                order.append(best)
+                offs.append(last)
+                i += 1
+        offs.append(code_length)
+        out = bytearray([self.numlbl & 0xFF, count & 0xFF])
+        out += struct.pack('>%dh' % (count + 1), *offs[:count + 1])
+        by_slot = {slot: idx for idx, slot in sorted(self.varmap.items(),
+                                                     reverse=True)}
+        for slot in range(self.numlbl):
+            out += self._symname(by_slot[slot])
+        for idx in order[:count]:
+            out += (b'START'.ljust(LABELSIZE, b'\0') if idx < 0
+                    else self._symname(idx))
+        return bytes(out)
 
-    def _is_number_or_variable(self, tok: Token) -> bool:
-        if tok.kind == 'number':
-            return True
-        return self._is_variable(tok)
+    # ------------------------------------------------------------ helpers
 
-    def _is_variable(self, tok: Token) -> bool:
-        if tok.kind == 'ident':
-            return tok.text.lower() in self.symbols.variables
+    def _symname(self, idx: int) -> bytes:
+        return self.symtab[idx].encode('ascii').ljust(LABELSIZE, b'\0')
+
+    def _error(self, code: int, *args) -> None:
+        if not args:
+            args = (self._text,)
+        raise CCLCompileError(error_text(code, *args), self._line, code,
+                              self._source)
+
+    def _pisvlab(self, name: str) -> int:
+        u = name.upper()
+        for i, s in enumerate(self.symtab):
+            if s.upper() == u:
+                return i
+        return -1
+
+    def _plabeladd(self, name: str, length: int) -> int:
+        if len(self.symtab) >= NLABELS:
+            # The game's plabeladd answers -1 and carries on with a broken
+            # token; its ERRORS.BTX has the message this raises instead.
+            self._error(ER_MAXLABELS)
+        self.symtab.append(name[:min(LABELSIZE - 1, length)])
+        return len(self.symtab) - 1
+
+    def _intern(self, name: str) -> int:
+        idx = self._pisvlab(name)
+        if idx < 0:
+            idx = self._plabeladd(name, len(name))
+        return idx
+
+    def _token(self, tok: Token) -> int:
+        """The game's token word for ``tok`` (ptokniz), entering names."""
         if tok.kind == 'keyword':
-            return tok.keyword_index in SYSVAR_BY_KEYWORD_INDEX
+            return TC_WORD + tok.keyword_index
+        if tok.kind == 'sysvar':
+            return TC_SYSVAR + tok.keyword_index
+        if tok.kind == 'number':
+            return TC_VALUE + tok.value
+        if tok.kind == 'char':
+            return TC_VALUE + (tok.value | 0x80)
+        return TC_NAME + self._intern(tok.name)
+
+    def _toktxt(self, toks: List[int], i: int) -> str:
+        """ptoktxt: the token's text, or the one before it at the end."""
+        tok = toks[i] if i < len(toks) else 0
+        if not tok and i > 0:
+            tok = toks[i - 1]
+        if not tok:
+            return ''
+        if tok < NTOKEN:
+            return KEYWORDS[tok]
+        c = tok & 0xFF00
+        if c == TC_SYSVAR:
+            return "'%s'" % KEYWORDS[tok & 0xFF]
+        if c in (TC_LABDEF, TC_NAME):
+            return "'%s'" % self.symtab[tok & 0xFF]
+        if c == TC_VALUE:
+            return '%d' % (tok & 0xFF)
+        return ''
+
+    # ------------------------------------------------------------ emitting
+
+    def _pemit(self, tok: int) -> None:
+        tok &= 0xFFFF
+        idx = tok & 0xFF
+        if (tok & 0xFF00) == TC_VALUE and tok & 0x80:
+            lbl = self._pisvlab(chr(tok & 0x7F))
+            if lbl < 0:
+                lbl = self._plabeladd(chr(tok & 0x7F), 1)
+            tok = lbl | TC_NAME
+            idx = lbl
+        if (tok & 0xFF00) == TC_NAME:
+            if idx not in self.varmap:
+                self.varmap[idx] = self.numlbl
+                self._var_lines[idx] = self._line
+                self.numlbl += 1
+                if self.varmap[idx] >= NUSERVAR:
+                    self._error(ER_MAXVARS)
+            code = self.varmap[idx] | 0x80
+        elif (tok & 0xFF00) == TC_SYSVAR:
+            code = VARWORD.index(idx) + (0x80 | VAR_SYS)
+        else:
+            code = idx
+        self._pcode.append(code & 0xFF)
+
+    def _pchkprm(self, tok: int, limit: int) -> int:
+        tok &= 0xFFFF
+        if (tok & 0xFF00) == TC_VALUE and tok & 0x80:
+            name = chr(tok & 0x7F)
+            if self._pisvlab(name) < 0:
+                self._plabeladd(name, 1)
+            return 0
+        err = 0
+        if (tok & 0xFF00) not in (TC_SYSVAR, TC_NAME, TC_VALUE):
+            err = ER_NOVALUE
+        elif (tok & 0xFF00) == TC_VALUE and (tok & 0xFF) >= limit:
+            err = ER_RANGE
+        self._perrcod = err
+        return err
+
+    def _pxypair(self, t: List[int], i: int) -> bool:
+        if not self._pchkprm(t[i], 64) and not self._pchkprm(t[i + 1], 64):
+            self._pemit(t[i])
+            self._pemit(t[i + 1])
+            return True
         return False
 
-    def _try_class_dispatch(
-        self, cls: int, next_state: int, opcode_emitted: bool
-    ) -> bool:
-        """Tentatively take a conditional class entry and walk its subtree.
+    def _pvarnum(self, t: List[int], i: int) -> bool:
+        if (not self._pchkprm(t[i], 101)
+                and t[i + 1] != W_PLUS and t[i + 1] != W_MINUS):
+            self._pemit(t[i])
+            return True
+        return False
 
-        Snapshots the token cursor and emitter state, consumes the
-        operand for the given class, tail-walks into ``next_state``,
-        and then checks whether the entire remaining input has been
-        consumed. If it has, commit and return True. If not (either
-        the subtree left tokens behind or it raised a compile error),
-        restore everything and return False so the walker can slide
-        to the next entry in the current state.
-
-        Note: the caller in ``_walk`` now handles the post-EMIT
-        standalone consume case (``next_state >= META_OPT``) before
-        reaching this method, so ``next_state`` here is always a real
-        state id.
-        """
-        saved_pos = self._pos
-        saved_emitter = self.emitter.snapshot()
-        try:
-            self._consume_class(cls)
-            self._walk(next_state)
-        except CCLCompileError:
-            self._pos = saved_pos
-            self.emitter.restore(saved_emitter)
+    def _pcond(self, tok: int) -> bool:
+        if tok & 0xFF00:
             return False
-        if self._pos != len(self._tokens):
-            # Subtree walked cleanly but the outer statement still
-            # has tokens left — this wasn't the right alternative.
-            self._pos = saved_pos
-            self.emitter.restore(saved_emitter)
+        code = KEYWORD_INDEX_TO_COND.get(tok & 0xFF)
+        if code is None:
             return False
+        self._pemit(code)
         return True
 
-    def _consume_class(self, cls: int) -> None:
-        """Consume the operand(s) for one class action and queue them."""
-        if cls == META_XY:
-            self._emit_const_or_var()
-            self._emit_const_or_var()
-        elif cls in (META_CONST8, META_CONST64, META_VAR_NUM,
-                     META_ASSIGNABLE, META_VAR):
-            self._emit_const_or_var()
-        elif cls == META_LABEL:
-            self._emit_label_reference(high_bit=False)
-        elif cls == META_THEN_LABEL:
-            self._emit_then_label()
-        elif cls == META_COND:
-            self._emit_condition()
-        elif cls == META_KEY:
-            self._emit_key()
+    def _pasgvar(self, tok: int) -> bool:
+        if ((tok & 0xFF00) == TC_NAME
+                or ((tok & 0xFF00) == TC_VALUE and tok & 0x80)):
+            self._pemit(tok)
+            return True
+        return False
+
+    def _pkey(self, tok: int) -> bool:
+        if (tok & 0xFF00) == TC_VALUE and tok & 0x80:
+            self._pemit(tok & 0xFF)
+            return True
+        if tok < NTOKEN and len(KEYWORDS[tok]) == 1:
+            self._pemit(ord(KEYWORDS[tok]))
+            return True
+        return False
+
+    def _plabref(self, tok: int, flag: bool) -> bool:
+        tok &= 0xFFFF
+        if (tok & 0xFF00) in (TC_WORD, TC_SYSVAR):
+            tok = TC_NAME + self._intern(KEYWORDS[tok & 0xFF])
+        if (tok & 0xFF00) == TC_VALUE:
+            name = chr(tok & 0x7F) if tok & 0x80 else '%d' % (tok & 0x7F)
+            val = self._pisvlab(name)
+            if val < 0:
+                val = self._plabeladd(name, 1)
+            tok = val | TC_NAME
+        if (tok & 0xFF00) != TC_NAME:
+            return False
+        i = tok & 0xFF
+        val = self.varofs.get(i, _NO_OFFSET)
+        if flag:
+            hi = 0x40 if (val < 0 or val >= _FORWARD) else 0x80
         else:
-            raise CCLCompileError(
-                f'unhandled class byte 0x{cls:02x}', self._source_line
-            )
+            hi = 0
+        if val >= _FORWARD:
+            val -= _FORWARD
+        self._pemit(((val >> 8) | hi) & 0xFF)
+        self._pemit(val & 0xFF)
+        val = self.varofs.get(i, _NO_OFFSET)
+        if val < 0 or val >= _FORWARD:
+            self.varofs[i] = len(self.out) + len(self._pcode) - 2 + _FORWARD
+        return True
 
-    # -- operand emitters -----------------------------------------------------
+    def _pdeflab(self, lab: int) -> None:
+        pos = len(self.out)
+        val = self.varofs.get(lab, _NO_OFFSET)
+        if val >= _FORWARD:
+            val -= _FORWARD
+            while val > 0:
+                b0 = self.out[val]
+                b0 = b0 - 256 if b0 & 0x80 else b0
+                nxt = _s16((b0 << 8) + self.out[val + 1])
+                if nxt & 0x4000:
+                    hi = 0x80
+                    nxt = _s16(nxt & 0x8FFF)
+                else:
+                    hi = 0
+                self.out[val] = ((pos >> 8) | hi) & 0xFF
+                self.out[val + 1] = pos & 0xFF
+                val = nxt
+        elif val >= 0:
+            self._error(ER_DUPLABEL, "'%s'" % self.symtab[lab])
+        self.varofs[lab] = pos
 
-    def _emit_const_or_var(self) -> None:
-        """Queue one numeric-or-variable operand into the pending FIFO.
+    def _pundef(self) -> None:
+        for i in range(len(self.symtab)):
+            if self.varofs.get(i, _NO_OFFSET) >= _FORWARD:
+                self._line = self._label_lines.get(i, self._line)
+                self._error(ER_UNDEFINED, "'%s'" % self.symtab[i])
 
-        Accepts three input shapes:
+    def _pinclud(self, toks: List[int], item: StatementLine, nested: bool) -> List[Line]:
+        if nested:
+            self._error(ER_NESTED)
+        if len(toks) != 2:
+            self._error(ER_NOCAPSULE, self._toktxt(toks, 0))
+        tok = toks[1]
+        c = tok & 0xFF00
+        if c in (TC_WORD, TC_SYSVAR):
+            name = KEYWORDS[tok & 0xFF][:8]
+        elif c in (TC_LABDEF, TC_NAME):
+            name = self.symtab[tok & 0xFF][:8]
+        elif c == TC_VALUE and tok & 0x80:
+            name = chr(tok & 0x7F)
+        else:
+            name = ''
+        text = None
+        if self.include_resolver is not None:
+            text = self.include_resolver(name)
+        if text is None:
+            path = find_capsule(name, self.include_dirs)
+            if path is not None:
+                with open(path, 'rb') as fh:
+                    text = fh.read()
+        if text is None:
+            self._error(ER_NOCAPSULE, self._toktxt(toks, 1))
+        self._source = name + '.CAP'
+        return tokenize(text, defer_errors=True)
 
-        * a numeric literal token (encoded directly, 0..127),
-        * an identifier resolving to a user-variable slot (high bit set),
-        * a keyword naming a system variable (high bit set, sysvar slot).
+    # ------------------------------------------------------------ parsing
 
-        Everything goes through :meth:`_Emitter.emit_operand` so the
-        bytes sit in the pending queue until an ``EE`` directive (or
-        end-of-statement flush) writes them out *after* the opcode.
-        """
-        tok = self._peek()
-        if tok is None:
-            raise CCLCompileError(
-                'expected numeric or variable, got end of line',
-                self._source_line,
-            )
-        if tok.kind == 'number':
-            value = tok.value or 0
-            if not (0 <= value <= 127):
-                raise CCLCompileError(
-                    f'numeric literal {value} out of range (0..127)',
-                    self._source_line,
-                )
-            self.emitter.emit_operand(value)
-            self._advance()
-            return
+    def _pisarg(self, c: int) -> bool:
+        return SY_CONST8 <= c < SY_THENLAB
 
-        if tok.kind == 'ident':
-            sym = self.symbols.variables.get(tok.text.lower())
+    def _parg(self, t: List[int], i: int, kind: int) -> bool:
+        tok = t[i]
+        if kind == SY_VAR:
+            if not self._pchkprm(tok, 0):
+                self._pemit(tok)
+                return True
+            return False
+        if kind == SY_LABEL:
+            return self._plabref(tok, False)
+        if kind == SY_ASSIGN:
+            return self._pasgvar(tok)
+        if kind == SY_COND:
+            return self._pcond(tok)
+        if kind == SY_CONST8:
+            if not self._pchkprm(tok, 8):
+                self._pemit(tok)
+                return True
+            return False
+        if kind == SY_VARNUM:
+            return self._pvarnum(t, i)
+        if kind == SY_CONST64:
+            if not self._pchkprm(tok, 64):
+                self._pemit(tok)
+                return True
+            return False
+        if kind == SY_KEY:
+            return self._pkey(tok)
+        # 0xAE passes pisarg but parg has no case for it; SYNTAX.DAT
+        # never uses it.
+        return False
+
+    def _psynfnd(self, idx: int, t: List[int], i: int):
+        syn = self._syn
+        off = self._ofs[idx]
+        ln = self._ofs[idx + 1] - off
+        lastoff = off
+        while ln > 0:
+            ln -= 2
+            lastoff = off
+            p0, p1 = syn[off], syn[off + 1]
+            if p0 == SY_END:
+                return p1, lastoff
+            if p0 == SY_PCODE:
+                return p0, lastoff
+            if p0 == SY_XYPAIR:
+                if self._pxypair(t, i):
+                    return p1, lastoff
+                off += 2
+                continue
+            if p0 != t[i]:
+                if self._pisarg(p0) and self._parg(t, i, p0):
+                    return p1, lastoff
+                off += 2
+            else:
+                return p1, lastoff
+        return SY_NOMATCH, lastoff
+
+    def _pifthen(self, t: List[int], i: int) -> int:
+        i += 1
+        if t[i] == W_BRANCH:
+            if t[i + 1] == W_TO:
+                return 4 if self._plabref(t[i + 2], False) else 0
+            return 0
+        if t[i] == W_GOTO:
+            return 3 if self._plabref(t[i + 1], False) else 0
+        if t[i] in (W_GOSUB, W_DO):
+            return 3 if self._plabref(t[i + 1], True) else 0
+        return 2 if self._plabref(t[i], False) else 0
+
+    def _pmatch(self, t: List[int], i: int, off: int):
+        """Return ``(ok, syntax bytes used, tokens used)``."""
+        tk = self._syn[off]
+        if t[i] == tk:
+            return True, 1, 1
+        if tk == SY_END:
+            return True, 1, 0
+        if tk == SY_XYPAIR:
+            if self._pxypair(t, i):
+                return True, 1, 2
+            self._error(self._perrcod or ER_BADLINE)
+        if tk == SY_THENLAB:
+            b = self._pifthen(t, i) if t[i] == W_THEN else 0
+            if not b:
+                self._error(ER_NOCOMPUTE, self._toktxt(t, i), self._text)
+            return True, 1, b
+        if tk == SY_OPTIONAL:
+            return True, 2, (1 if t[i] == self._syn[off + 1] else 0)
+        if tk == SY_OPTSKIP:
+            if t[i] != self._syn[off + 1]:
+                return True, 3, 0
+            return True, 2, 1
+        if tk in (SY_CONST8, SY_CONST64, SY_LABEL, SY_VARNUM, SY_ASSIGN,
+                  SY_VAR, SY_KEY):
+            if self._parg(t, i, tk):
+                return True, 1, 1
+            self._error(self._perrcod or ER_BADLINE)
+        self._perrcod = 0
+        return False, 1, 1
+
+    def _pseq(self, t: List[int], i: int, off: int, ln: int) -> int:
+        cnt = 0
+        while ln > 0:
+            ok, a, b = self._pmatch(t, i, off)
+            if not ok:
+                return cnt + 1
+            off += a
+            ln -= a
+            i += b
+            cnt += b
+        if t[i] != 0:
+            return cnt + 1
+        return 0
+
+    def _pstmt(self, toks: List[int]) -> Optional[bytes]:
+        """pstmt/pstep: parse one statement, return its code or None."""
+        t = list(toks) + [0] * 8
+        self._pcode = bytearray([0])
+        idx = 0
+        i = 0
+        self._ptokcnt = 0
+        while True:
+            tok, off = self._psynfnd(idx, t, i)
+            b = self._syn[off]
+            kind = 2 if b == SY_XYPAIR else (0 if b == SY_END else 1)
+            if tok == SY_NOMATCH:
+                if not self._ptokcnt:
+                    self._error(ER_UNKNOWN, self._toktxt(t, i), self._text)
+                if self._perrcod:
+                    self._error(self._perrcod)
+                self._error(ER_NOCOMPUTE, self._toktxt(t, i), self._text)
+            if tok == SY_PCODE:
+                ln = self._ofs[idx + 1] - off - 2
+                r = self._pseq(t, i, off + 2, ln)
+                if not r:
+                    self._pcode[0] = self._syn[off + 1]
+                    return bytes(self._pcode)
+                j = i + r - 1
+                if not self._perrcod:
+                    if t[j]:
+                        self._error(ER_NOCOMPUTE, self._toktxt(t, j), self._text)
+                    self._error(ER_BADLINE)
+                # pstep reports nothing here when an earlier check left
+                # perrcod set: the game drops the statement and goes on.
+                self.warnings.append(
+                    f'line {self._line}: statement dropped without an error '
+                    f'(the game does the same): {self._text}')
+                return None
+            i += kind
+            self._ptokcnt += kind
+            idx = tok
+
+    # ------------------------------------------------------------ results
+
+    def _publish_symbols(self) -> None:
+        syms = self.symbols
+        for idx, off in self.varofs.items():
+            if off < 0:
+                continue
+            name = self.symtab[idx]
+            key = name.lower()
+            sym = syms.labels.get(key)
             if sym is None:
-                raise CCLCompileError(
-                    f'undefined variable {tok.text!r}',
-                    self._source_line,
-                )
-            self.emitter.emit_operand(0x80 | sym.slot)
-            self._advance()
-            return
+                sym = LabelSymbol(name=name,
+                                  source_line=self._label_lines.get(idx, 0))
+                syms.labels[key] = sym
+            sym.offset = off
+        if syms.entry_label is None and syms.labels:
+            first = min(syms.labels.values(), key=lambda s: s.source_line)
+            first.is_entry = True
+            syms.entry_label = first
+        syms.variables = {
+            self.symtab[idx].lower(): VariableSymbol(
+                name=self.symtab[idx], slot=slot,
+                first_seen_line=self._var_lines.get(idx, 0))
+            for idx, slot in sorted(self.varmap.items(), key=lambda kv: kv[1])
+        }
 
-        if tok.kind == 'keyword':
-            # System-variable-named keyword? If so emit its sysvar byte.
-            sv = SYSVAR_BY_KEYWORD_INDEX.get(tok.keyword_index)
-            if sv is not None:
-                self.emitter.emit_operand(sv)
-                self._advance()
-                return
 
-        raise CCLCompileError(
-            f'expected numeric or variable, got {tok.text!r}',
-            self._source_line,
-        )
+def compile_source(source, syntax: SyntaxTable, *, include_dirs: Sequence[str] = (),
+                   include_resolver=None, authorize: bool = True) -> CCLCompiler:
+    """Tokenize and compile ``source``; return the compiler (``.out``,
+    ``.symbols``, ``.line_map``, ``.sym_file()``).
 
-    # Keyword indices for the control words the THEN_LABEL terminator
-    # consumes. They're pinned here rather than computed at import
-    # time because the walker hits this path for every IF predicate
-    # in the grammar and we want the constants obvious at the point
-    # of use.
-    _KW_THEN = 0x98
-    _KW_BRANCH = 0x25
-    _KW_DO = 0x3E
-    _KW_TO = 0x99
+    Reading errors are reported at their line, in order, like the game.
+    """
+    lines = tokenize(source, defer_errors=True)
+    compiler = CCLCompiler(syntax, SymbolTable(), include_dirs=include_dirs,
+                           include_resolver=include_resolver,
+                           authorize=authorize)
+    compiler.compile(lines)
+    return compiler
 
-    def _emit_then_label(self) -> None:
-        """Consume ``THEN [BRANCH [TO] | DO] <label>`` and emit placeholder.
 
-        This is the terminator fired by META_THEN_LABEL (byte 0xB5)
-        at the end of every IF predicate. The CCL source can spell
-        the action three ways:
-
-        * ``IF X = 0 THEN L.Y``            — implicit (default)
-        * ``IF X = 0 THEN DO L.Y``         — explicit DO
-        * ``IF X = 0 THEN BRANCH TO L.Y``  — explicit BRANCH (with
-          required ``TO`` as a separator, mirroring standalone
-          ``BRANCH TO L.Y`` syntax)
-
-        The encoded label's high bit distinguishes the two runtime
-        actions: set = BRANCH (unconditional jump), clear = DO
-        (gosub-style, returns on RESUME). The shipped tanks I've
-        sampled (PANDA.TN, BUSTER.TN, DINKY.TN) overwhelmingly use
-        the clear-bit ``DO`` form even for the implicit spelling,
-        so that's our default.
-        """
-        # 1) Required THEN keyword.
-        tok = self._peek()
-        if (tok is None or tok.kind != 'keyword'
-                or tok.keyword_index != self._KW_THEN):
-            got = 'end of line' if tok is None else repr(tok.text)
-            raise CCLCompileError(
-                f'expected THEN, got {got}', self._source_line,
-            )
-        self._advance()
-
-        # 2) Optional BRANCH or DO keyword. Implicit form leaves the
-        #    high bit clear (disassembles as "DO" — which is what
-        #    the shipped PANDA.TN uses for all its IF predicates).
-        high_bit = False
-        tok = self._peek()
-        if tok is not None and tok.kind == 'keyword':
-            if tok.keyword_index == self._KW_BRANCH:
-                self._advance()
-                high_bit = True
-                # Optional ``TO`` separator after BRANCH, matching
-                # the standalone ``BRANCH TO L.Y`` statement shape.
-                tok2 = self._peek()
-                if (tok2 is not None and tok2.kind == 'keyword'
-                        and tok2.keyword_index == self._KW_TO):
-                    self._advance()
-            elif tok.keyword_index == self._KW_DO:
-                self._advance()
-                high_bit = False
-
-        # 3) Required label identifier.
-        self._emit_label_reference(high_bit=high_bit)
-
-    def _emit_label_reference(self, *, high_bit: bool) -> None:
-        """Emit a 2-byte label placeholder and record a fixup.
-
-        ``high_bit`` is the THEN_LABEL flag: when set, pass 2b ORs it
-        into bit 15 of the first emitted byte so the disassembler's
-        ``BRANCH`` vs ``DO`` detection still lights up correctly.
-
-        A mildly surprising disambiguation: CCL lets authors pick
-        label names like ``SEARCH`` or ``LEFT`` or ``FIRE`` that
-        happen to collide with real language keywords. The
-        tokenizer knows nothing about the symbol table so it
-        classifies ``SEARCH`` as ``keyword`` (index 0x8B). Here in
-        pass 2 we can finally tell the difference: if the token is
-        a keyword whose lowercased spelling matches an entry in
-        the pass-1 label table, treat it as a label. Otherwise the
-        only acceptable shape is a plain identifier.
-        """
-        tok = self._peek()
-        if tok is None:
-            raise CCLCompileError(
-                'expected label name, got end of line',
-                self._source_line,
-            )
-        name_key = tok.text.lower()
-        if tok.kind == 'ident' or (
-            tok.kind == 'keyword' and name_key in self.symbols.labels
-        ):
-            self.emitter.emit_label_placeholder(
-                name_key=name_key,
-                source_line=self._source_line,
-                high_bit=high_bit,
-            )
-            self._advance()
-            return
-        raise CCLCompileError(
-            f'expected label name, got {tok.text!r}',
-            self._source_line,
-        )
-
-    def _emit_condition(self) -> None:
-        """Encode a comparison operator as a 1-byte condition index."""
-        tok = self._peek()
-        if tok is None or tok.kind != 'keyword':
-            got = 'end of line' if tok is None else repr(tok.text)
-            raise CCLCompileError(
-                f'expected comparison operator, got {got}',
-                self._source_line,
-            )
-        cond = KEYWORD_INDEX_TO_COND.get(tok.keyword_index)
-        if cond is None:
-            raise CCLCompileError(
-                f'expected comparison operator, got {tok.text!r}',
-                self._source_line,
-            )
-        self.emitter.emit_operand(cond)
-        self._advance()
-
-    def _emit_key(self) -> None:
-        """Encode a single-character keyword (``A`` is the shipped example)."""
-        tok = self._peek()
-        if tok is None or tok.kind != 'keyword' or len(tok.text) != 1:
-            got = 'end of line' if tok is None else repr(tok.text)
-            raise CCLCompileError(
-                f'expected single-character key, got {got}',
-                self._source_line,
-            )
-        self.emitter.emit_operand(ord(tok.text))
-        self._advance()
+__all__ = [
+    'CCLCompileError',
+    'CCLCompiler',
+    'CCLSyntaxError',
+    'KEYWORD_INDEX_TO_COND',
+    'KEYWORDS_BY_NAME',
+    'SYSVAR_BY_KEYWORD_INDEX',
+    'compile_source',
+    'find_capsule',
+]

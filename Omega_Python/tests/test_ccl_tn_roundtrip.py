@@ -12,20 +12,10 @@ miscounts a label offset, or picks the wrong class-dispatch branch,
 files are the 1989 ground truth, any diff is a real compiler bug,
 not a matter of opinion about formatting.
 
-Why trim trailing 0x00 bytes before comparing? The ``.TN`` file
-format allocates a fixed region for p-code starting at offset 0x80
-and running to end-of-file; if a program's bytecode is shorter than
-that region, the slack is left as zeros. ``load_tank`` returns the
-entire region as ``pcode``, so every shipped tank ends in four
-(sometimes more) literal ``00`` bytes that aren't part of the
-program. The disassembler happens to decode 0x00 as "RESUME" because
-opcode 0x00 shares a token template with opcode 0x33, which would
-make the round-trip spuriously emit trailing RESUMEs and defeat the
-whole point of the comparison. Trimming trailing zeros is the
-semantically correct answer — the program ends at the last non-zero
-byte, and the trailer is file-level padding. The round-trip asserts
-on the trimmed prefix; the 4-byte tail is orthogonal and covered
-separately by the ``.TN`` writer tests.
+The comparison uses the program without the 4 zero bytes the game
+appends when it writes a tank (authscr.c); ``load_tank`` reads exactly
+the header's length (ldtnk.c), and ``TankData.code`` drops only that pad.
+A final operand of 0 is part of the program and must survive.
 
 How the disasm → source normalization works:
 
@@ -37,8 +27,7 @@ How the disasm → source normalization works:
   referenced label — we emit a column-0 ``L####`` line at that
   offset so the symbol collector creates the label definition.
 * Offset 0 is always emitted as a label even if nothing references
-  it, because the CCL CLI refuses to compile a source without an
-  entry label.
+  it (a readable anchor; the game's parser does not need one).
 
 The five tanks with non-trivial body shapes (OGRE, PANDA, EIDOLON,
 INTREPID, MIRAGE) cover every opcode family the walker has ever
@@ -95,14 +84,6 @@ SHIPPED_TANKS = (
 _LABEL_REF_RE = re.compile(r'\bL[0-9a-f]{4}\b')
 
 
-def _trim_trailing_zeros(pcode: bytes) -> bytes:
-    """Strip the ``.TN`` file-level zero padding from a pcode buffer."""
-    end = len(pcode)
-    while end > 0 and pcode[end - 1] == 0x00:
-        end -= 1
-    return pcode[:end]
-
-
 def _disasm_to_ccl_source(pcode: bytes, disasm: PcodeDisassembler) -> str:
     """Convert a p-code buffer into CCL source via the disassembler.
 
@@ -147,7 +128,8 @@ class TnCorpusRoundTripTest(unittest.TestCase):
     def _roundtrip(self, name: str) -> None:
         path = os.path.join(DISK_DIR, f'{name}.TN')
         tank = load_tank(path)
-        original = _trim_trailing_zeros(tank.pcode)
+        self.assertEqual(tank.pcode[-4:], b'\0\0\0\0')
+        original = tank.code
 
         source = _disasm_to_ccl_source(original, self.disasm)
         tokens = tokenize(source)

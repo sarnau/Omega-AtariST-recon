@@ -4,12 +4,12 @@ These tests run the CLI as a library (``main([...])``) rather than
 via ``subprocess`` so we get clean stack traces on failure. They
 cover the three outcomes a user can hit:
 
-* happy path — a well-formed source file compiles, a ``.TN`` lands
-  at the expected path, and ``load_tank`` accepts it silently;
-* a source with a tokenizer error exits non-zero and mentions the
-  source line number in stderr;
-* a label-less library snippet is refused with a clear message
-  rather than being silently compiled into a broken standalone tank.
+* happy path — a well-formed source file compiles, a ``.TNK`` and its
+  ``.SYM`` land at the expected path (authscr.c), and ``load_tank``
+  accepts the tank;
+* a source the game rejects exits non-zero and mentions the source line
+  number in stderr;
+* a program without any label compiles, as it does in the game.
 """
 
 import contextlib
@@ -86,17 +86,24 @@ class CompileCliHappyPathTest(unittest.TestCase):
             ])
 
             self.assertEqual(rc, 0, f'CLI failed: {err}')
-            # Default output replaces the extension, same directory.
-            expected = os.path.join(tmp, 'FOO.TN')
+            # Default output: <name>.TNK and <name>.SYM, same directory.
+            expected = os.path.join(tmp, 'FOO.TNK')
             self.assertTrue(os.path.exists(expected),
                             f'no file at expected path: {expected}')
+            sym = os.path.join(tmp, 'FOO.SYM')
+            with open(sym, 'rb') as fh:
+                # wrtsym.c: 0 variables, 1 label (ENTRY at 0), offsets
+                # 0 and 5 (RESUME + 4 zero bytes), then the name.
+                self.assertEqual(fh.read(),
+                                 bytes([0, 1, 0, 0, 0, 5])
+                                 + b'ENTRY'.ljust(14, b'\0'))
 
 
 class CompileCliErrorPathTest(unittest.TestCase):
 
     def test_syntax_error_reports_line_in_stderr(self):
-        # "@" is not a valid CCL character — should surface as a
-        # tokenizer error with the source path and the line number.
+        # "@" is a one-character name to the game, which MOVE does not
+        # take: an error with the source path and the line number.
         source = 'ENTRY\n\tMOVE @ TANK\n'
         with tempfile.TemporaryDirectory() as tmp:
             src_path = os.path.join(tmp, 'BAD.CCL')
@@ -110,13 +117,9 @@ class CompileCliErrorPathTest(unittest.TestCase):
             self.assertIn('BAD.CCL', err)
             self.assertIn(':2:', err)  # line 2, tokenizer error
 
-    def test_label_less_snippet_refused(self):
-        # A library-snippet style source (no column-0 identifier at
-        # all) must be refused as a standalone .TN target even if the
-        # body itself would compile fine. We use ``RESUME`` rather than
-        # an assignment here because it round-trips through the walker
-        # with zero operand encoding, isolating the "no entry label"
-        # error check from any grammar coverage gaps.
+    def test_label_less_snippet_compiles(self):
+        # The game's parser needs no label (prserr.c parsprg); a missing
+        # START label becomes "START" in the .SYM (wrtsym.c).
         source = '\tRESUME\n'
         with tempfile.TemporaryDirectory() as tmp:
             src_path = os.path.join(tmp, 'SNIPPET.CCL')
@@ -126,8 +129,44 @@ class CompileCliErrorPathTest(unittest.TestCase):
                 '--syntax-dat', SYNTAX_DAT,
                 src_path,
             ])
+            self.assertEqual(rc, 0, err)
+            tank = load_tank(os.path.join(tmp, 'SNIPPET.TNK'))
+            self.assertEqual(tank.pcode, b'\x33\0\0\0\0')
+            with open(os.path.join(tmp, 'SNIPPET.SYM'), 'rb') as fh:
+                self.assertEqual(fh.read(), bytes([0, 1, 0, 0, 0, 5])
+                                 + b'START'.ljust(14, b'\0'))
+
+    def test_empty_program_refused(self):
+        # authscr.c: no code at all is ER_NOAI.
+        with tempfile.TemporaryDirectory() as tmp:
+            src_path = os.path.join(tmp, 'EMPTY.CCL')
+            with open(src_path, 'w') as fh:
+                fh.write('ENTRY\n')
+            rc, out, err = _run(['--syntax-dat', SYNTAX_DAT, src_path])
             self.assertNotEqual(rc, 0)
-            self.assertIn('entry label', err)
+            self.assertIn('intelligence', err)
+
+    def test_bad_part_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src_path = os.path.join(tmp, 'PARTS.CCL')
+            with open(src_path, 'w') as fh:
+                fh.write('\tRESUME\n')
+            rc, out, err = _run(['--syntax-dat', SYNTAX_DAT,
+                                 '--weapon', '9', src_path])
+            self.assertEqual(rc, 2)
+            self.assertIn('weapon', err)
+
+    def test_include_from_source_directory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with open(os.path.join(tmp, 'CAPS.CAP'), 'w') as fh:
+                fh.write('\tRESUME\n')
+            src_path = os.path.join(tmp, 'MAIN.CCL')
+            with open(src_path, 'w') as fh:
+                fh.write('\tBEEP\n\tINCLUDE CAPS\n\tBEEP\n')
+            rc, out, err = _run(['--syntax-dat', SYNTAX_DAT, src_path])
+            self.assertEqual(rc, 0, err)
+            tank = load_tank(os.path.join(tmp, 'MAIN.TNK'))
+            self.assertEqual(tank.code, b'\x6a\x33\x6a')   # BEEP RESUME BEEP
 
     def test_missing_source_reports_error(self):
         rc, out, err = _run([

@@ -3,8 +3,18 @@
 import os
 from omega_sim.data.file_readers import (
     TLBReader, load_tank, load_battlefield, load_scantbl, load_font,
-    load_btx, load_newsyn, load_sim, save_sim,
+    load_btx, load_newsyn, load_sim, save_sim, load_syntax,
 )
+
+
+def _find_in(directory, name):
+    """Case-insensitive lookup of ``name`` in ``directory``."""
+    if not directory or not os.path.isdir(directory):
+        return None
+    for f in os.listdir(directory):
+        if f.upper() == name.upper():
+            return os.path.join(directory, f)
+    return None
 
 
 class GameData:
@@ -112,16 +122,59 @@ class GameData:
                 setattr(self, attr, load_btx(path))
                 print(f'  Loaded {btx_name}: {len(getattr(self, attr))} strings')
 
-    def load_tank(self, name):
-        """Load a .TN/.TNK tank file by name (without extension).
+    def load_tank(self, name, strict=True):
+        """Load a tank by name (without extension).
 
-        Falls back to USER/ where player-authored tanks are stored.
+        Looks for ``<name>.TN`` (an O.S.I. tank on the operations disk) and
+        then ``<name>.TNK``, in the disk root and then in USER/. The file
+        is checked like the game's ``ldtnk.c`` (version, length, checksum);
+        ``strict=False`` loads a damaged file anyway.
+
+        A .SIM roster names user tanks: use :meth:`load_roster_tank`, which
+        loads ``<name>.TNK`` from the .SIM's own directory as the game does.
         """
         for ext in ['.TN', '.TNK']:
             path = self._find_file_with_user_fallback(name + ext)
             if path:
-                return load_tank(path)
+                return load_tank(path, strict=strict)
         raise FileNotFoundError(f'Tank file not found: {name}')
+
+    def load_osi_tank(self, name, strict=True):
+        """``<name>.TN`` from the operations disk (simstrt.c, evaluation)."""
+        path = self._find_file(name + '.TN')
+        if path is None:
+            raise FileNotFoundError(f'O.S.I. tank file not found: {name}.TN')
+        return load_tank(path, strict=strict)
+
+    def load_user_tank(self, name, directory=None, strict=True):
+        """``<name>.TNK`` from ``directory`` (default USER/), as simstrt.c
+        loads every roster tank of a simulation and the tested tank."""
+        directory = directory or os.path.join(self.disk_path, 'USER')
+        path = _find_in(directory, name + '.TNK')
+        if path is None:
+            raise FileNotFoundError(f'User tank file not found: {name}.TNK')
+        return load_tank(path, strict=strict)
+
+    def load_roster_tank(self, sim, name, strict=True):
+        """A .SIM roster tank: ``<name>.TNK`` next to the .SIM file."""
+        directory = os.path.dirname(sim.path) if getattr(sim, 'path', '') else None
+        return self.load_user_tank(name, directory, strict=strict)
+
+    def load_symbols(self, name, directory=None):
+        """Raw ``<name>.SYM`` bytes (USER/ by default), or None."""
+        directory = directory or os.path.join(self.disk_path, 'USER')
+        path = _find_in(directory, name + '.SYM')
+        if path is None:
+            return None
+        with open(path, 'rb') as fh:
+            return fh.read()
+
+    def load_syntax(self):
+        """SYNTAX.DAT, the compiler's parse table."""
+        path = self._find_file('SYNTAX.DAT')
+        if path is None:
+            raise FileNotFoundError('SYNTAX.DAT not found')
+        return load_syntax(path)
 
     def load_battlefield(self, name):
         """Load a .FL/.FLD battlefield file by name (without extension).
@@ -135,7 +188,12 @@ class GameData:
         raise FileNotFoundError(f'Battlefield file not found: {name}')
 
     def load_sim(self, name):
-        """Load a .SIM simulation configuration file by name."""
+        """Load a .SIM simulation configuration file by name.
+
+        The result's ``path`` is where it was found; the game loads the
+        roster tanks (``.TNK``) and the battlefield (``.FLD``) from that
+        directory (simstrt.c).
+        """
         path = self._find_file_with_user_fallback(name + '.SIM')
         if path is None:
             raise FileNotFoundError(f'.SIM file not found: {name}')
@@ -149,5 +207,6 @@ class GameData:
         """
         user_dir = os.path.join(self.disk_path, 'USER')
         os.makedirs(user_dir, exist_ok=True)
-        path = os.path.join(user_dir, name.upper() + '.SIM')
+        path = _find_in(user_dir, name + '.SIM') or os.path.join(
+            user_dir, name.upper() + '.SIM')
         save_sim(path, sim)

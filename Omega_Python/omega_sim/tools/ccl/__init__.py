@@ -1,25 +1,23 @@
-"""CCL source language compiler (scanner, parser, linker, .TN writer).
+"""CCL source language compiler (tokenizer, parser, tank and symbol writer).
 
-The original Origin Systems OMEGA game shipped with a CCL-to-p-code
-compiler inside OMEGA.PRG. We reproduce it in Python so users can
-author cybertanks in a text editor and compile them into the same
-.TN file format the game engine already loads. The reproduction is
-SYNTAX.DAT-driven: we don't reinvent the grammar, we replay the
-exact parse table the original compiler used.
+A port of the compiler inside OMEGA.PRG (``recon/omega``: ptokinp.c,
+pfindtok.c, ptokniz.c, pline.c, pstep.c, pargs.c, ptokstr.c, plabref.c,
+plabfix.c, prserr.c, authscr.c, wrtsym.c). It walks SYNTAX.DAT exactly as
+the game does and reproduces the game's own ``.TNK`` files byte for byte.
 
 Module layout
 -------------
 
-* ``keywords.py``   — 171-entry CCL keyword table shared across every
-                      CCL tooling module (tokenizer, compiler,
-                      disassembler). Single source of truth.
-* ``tokenizer.py``  — source text → list of typed lines
-                      (``LabelLine`` / ``StatementLine``) with
-                      per-token source locations for error messages.
-* ``symbols.py``    — *(planned)* pass-1 label + user-variable
-                      collector.
-* ``compiler.py``   — *(planned)* SYNTAX.DAT-driven state-machine
-                      emitter, two-pass linker.
-* ``tank_writer.py`` — *(planned)* .TN file emission (header +
-                      p-code + checksum).
+* ``keywords.py``    -- the 171 words (txtres.c cmdtab), the 104 command
+                        words (gcmdlst), the 59 system registers (varword),
+                        token classes, syntax bytes, limits, error texts.
+* ``tokenizer.py``   -- source text -> ``LabelLine`` / ``StatementLine``
+                        (the game's line reader and token classifier).
+* ``symbols.py``     -- label pre-pass and the symbol table the compiler fills.
+* ``compiler.py``    -- the parser: p-code, label chains, INCLUDE, limits,
+                        and the ``.SYM`` file.
+* ``tank_writer.py`` -- the tank file: header, 4-byte pad, checksum, and the
+                        chassis checks (crdchk).
+* ``formatter.py``   -- a tank's program as compilable CCL (shwcode.c text).
+* ``sourcemap.py``   -- the ``.MAP`` sidecar for the debugger.
 """

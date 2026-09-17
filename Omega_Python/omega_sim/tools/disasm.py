@@ -1,9 +1,8 @@
 """CCL p-code disassembler.
 
-Direct port of ``PcodeDisassembler`` from ``Scripts/Tank_reader.py``,
-parameterized to take its data from a ``GameData`` instance instead of
-reading ``NEW_SYN.DAT`` from a hardcoded path. The token table and the
-system-variable name map are kept verbatim from the original.
+A port of the game's listing code (``recon/omega/shwcode.c``), driven by
+NEW_SYN.DAT like the game. The token table is ``txtres.c`` cmdtab and the
+system-variable names are ``txtres.c`` varword.
 
 Use it like::
 
@@ -279,12 +278,19 @@ TOKEN_STRINGS = {
 }
 
 
+VAR_SYS = 48          # tnkrec.h: operand numbers from here are system registers
+SY_OPTIONAL = 0xAB
+THEN_WORD = 0x98      # W_THEN: NEW_SYN.DAT's marker for a THEN label
+LAST_WORD = 0xAA
+RELWORD = [6, 5, 3, 7, 8, 4]   # shwcode.c relword[]: = <> < > >= <=
+
+
 class IllegalOpcodeError(ValueError):
     """Raised when the disassembler encounters an opcode > 0x6B."""
 
 
 class PcodeDisassembler:
-    """Decode CCL p-code bytes into human-readable assembler text.
+    """Decode CCL p-code bytes into the game's listing text (``shwcode.c``).
 
     Parameters
     ----------
@@ -294,14 +300,23 @@ class PcodeDisassembler:
         is loaded by ``omega_sim.data.file_readers.load_newsyn()``.
     symbol_table:
         Optional ``.SYM`` file contents (raw bytes). When provided,
-        labels and user variable names are resolved.
+        labels and user variable names are resolved as the game's test
+        run does (``shwcode.c`` with a symbol table).
+
+    Differences from the game's listing, all cosmetic: labels are printed
+    ``L%04x`` (the game prints ``LABL-%d``; pass ``label_style='game'``),
+    optional words can be shown on request (the game never shows them),
+    a register byte beyond the game's name table prints ``?`` plus its
+    number, and each line starts with a tab (and, on request, an
+    ``L%04x:`` offset prefix).
     """
 
-    def __init__(self, opcode_descriptions, symbol_table=None):
+    def __init__(self, opcode_descriptions, symbol_table=None, *, label_style='hex'):
         if opcode_descriptions is None:
             raise ValueError('opcode_descriptions is required')
         self.opcode_description = opcode_descriptions
         self.symbol_table = symbol_table
+        self.label_style = label_style
 
     # -------------------- symbol table helpers
 
@@ -310,34 +325,68 @@ class PcodeDisassembler:
             sym_offset = 2 + (self.symbol_table[1] + 1) * 2
             raw = self.symbol_table[sym_offset + var_offset * 14:
                                     sym_offset + (var_offset + 1) * 14]
-            return struct.unpack('14s', raw)[0].decode('utf8').replace('\x00', '')
+            return raw.split(b'\x00', 1)[0].decode('ascii', 'replace')
         return 'UserVar%d' % var_offset
 
+    def _label_table(self):
+        count = self.symbol_table[1]
+        names_at = 2 + (count + 1) * 2 + self.symbol_table[0] * 14
+        offsets = struct.unpack('>%dh' % (count + 1),
+                                self.symbol_table[2:2 + (count + 1) * 2])
+        return count, names_at, offsets
+
+    def _label_name(self, index):
+        count, names_at, _ = self._label_table()
+        raw = self.symbol_table[names_at + index * 14:names_at + (index + 1) * 14]
+        return raw.split(b'\x00', 1)[0].decode('ascii', 'replace')
+
     def _find_label(self, label_offset):
+        """The label defined exactly at ``label_offset``, or None."""
         if not self.symbol_table:
             return None
-        sym_strings_offset = 2 + (self.symbol_table[1] + 1) * 2
-        label_offset_table = struct.unpack(
-            '>%dh' % (self.symbol_table[1] + 1),
-            self.symbol_table[2:sym_strings_offset],
-        )
-        for index in range(self.symbol_table[1] + 1):
-            if label_offset_table[index] == label_offset:
-                # skip variables (each name is 14 bytes)
-                sym_strings_offset += self.symbol_table[0] * 14
-                raw = self.symbol_table[sym_strings_offset + index * 14:
-                                        sym_strings_offset + (index + 1) * 14]
-                return struct.unpack('14s', raw)[0].decode('utf8').replace('\x00', '')
+        count, _, offsets = self._label_table()
+        for index in range(count):
+            if offsets[index] == label_offset:
+                return self._label_name(index)
         return None
+
+    def _containing_label(self, label_offset):
+        """shwcode.c pcvar: the label whose range holds ``label_offset``."""
+        count, _, offsets = self._label_table()
+        for index in range(count + 1):
+            if offsets[index] > label_offset:
+                return self._label_name(max(index - 1, 0))
+        return self._label_name(0) if count else None
+
+    def _format_label(self, label):
+        if self.symbol_table:
+            name = self._containing_label(label)
+            if name:
+                return name
+        if self.label_style == 'game':
+            return 'LABL-%d' % label
+        return 'L%04x' % label
+
+    def _register_name(self, var):
+        """shwvar for a byte with bit 7 set."""
+        var &= 0x7F
+        if var < VAR_SYS:
+            return self._get_variable_name(var)
+        if var - VAR_SYS < len(SYSTEM_VARIABLES):
+            # an unnamed register prints cmdtab[0], a tab, as in the game
+            return SYSTEM_VARIABLES[var - VAR_SYS] or TOKEN_STRINGS[0]
+        return '?%d' % var
 
     # -------------------- main disassembly
 
     def disassemble(self, pcode, pcode_offset, *, show_label=False,
-                    show_optional=True, show_optional_with_brackets=False):
+                    show_optional=False, show_optional_with_brackets=False):
         """Decode a single instruction.
 
         Returns ``(next_offset, text)`` where ``next_offset`` is the
-        position immediately after the consumed instruction.
+        position immediately after the consumed instruction. Optional
+        words are left out, as in the game's listing, unless
+        ``show_optional`` is set.
         """
         prefix = ''
         if show_label:
@@ -352,79 +401,55 @@ class PcodeDisassembler:
         if opcode >= len(self.opcode_description):
             raise IllegalOpcodeError('illegal opcode 0x%02x' % opcode)
 
-        body = TOKEN_STRINGS[0]  # leading tab
-        opcode_info = self.opcode_description[opcode]
-        out = ''
+        words = []
         optional = False
-
-        for token in opcode_info:
-            if token <= 0xAA:  # last valid keyword token
-                if optional:
-                    optional = False
-                    if show_optional:
-                        if show_optional_with_brackets:
-                            out += '[%s]' % TOKEN_STRINGS[token]
-                        else:
-                            out += '%s' % TOKEN_STRINGS[token]
-                    else:
-                        continue
-                else:
-                    out += '%s' % TOKEN_STRINGS[token]
-
-            if token == 0x98:  # THEN — followed by branch target
-                if pcode[pcode_offset] & 0x80:
-                    out += ' BRANCH '
-                else:
-                    out += ' DO '
-                token = 0xAF  # LABEL follows
-
-            if token == 0xAB:  # optional marker
+        for token in self.opcode_description[opcode]:
+            if token == SY_OPTIONAL:
                 optional = True
                 continue
-
+            if optional:
+                optional = False
+                if token <= LAST_WORD and show_optional:
+                    text = TOKEN_STRINGS[token]
+                    words.append('[%s]' % text if show_optional_with_brackets else text)
+                continue
             if token in (0xAC, 0xAD, 0xB0, 0xB1, 0xB2):
                 # CONST8, CONST64, VARNUM, ASSIGNABLE, VAR
                 var = pcode[pcode_offset]
                 pcode_offset += 1
                 if var & 0x80:
-                    var &= 0x7F
-                    if var >= 0x30:
-                        out += SYSTEM_VARIABLES[var - 0x30]
-                    else:
-                        out += self._get_variable_name(var)
+                    words.append(self._register_name(var))
                 else:
-                    out += '%d' % var
-            elif token == 0xAF:  # LABEL
-                label = (pcode[pcode_offset] << 8) | pcode[pcode_offset + 1]
-                pcode_offset += 2
-                label &= 0x3FFF
-                resolved = self._find_label(label) if self.symbol_table else None
-                if resolved:
-                    out += resolved
-                else:
-                    out += 'L%04x' % label
+                    words.append('%d' % var)
             elif token == 0xB3:  # CONDITION
-                cond_to_token = [6, 5, 3, 7, 8, 4]
-                out += TOKEN_STRINGS[cond_to_token[pcode[pcode_offset]]]
+                cond = pcode[pcode_offset]
                 pcode_offset += 1
-            elif token == 0xB4:  # KEY
-                key = pcode[pcode_offset]
-                if key < 32 or key > 126:
-                    out += '#%02x' % key
-                else:
-                    out += '%c' % key
+                words.append(TOKEN_STRINGS[RELWORD[cond]] if cond < len(RELWORD) else '?')
+            elif token == 0xB4:  # KEY: shwcode prints the byte & 127
+                words.append(chr(pcode[pcode_offset] & 0x7F))
                 pcode_offset += 1
+            elif token in (THEN_WORD, 0xAF):
+                hi = pcode[pcode_offset]
+                label = ((hi << 8) | pcode[pcode_offset + 1]) & 0x3FFF
+                pcode_offset += 2
+                text = self._format_label(label)
+                if token == THEN_WORD:
+                    # shwcode.c: bit 7 set is a call (THEN DO), clear a jump
+                    text = 'THEN %s %s' % ('DO' if hi & 0x80 else 'BRANCH TO', text)
+                words.append(text)
+            elif token <= LAST_WORD:
+                words.append(TOKEN_STRINGS[token])
+            else:
+                words.append(TOKEN_STRINGS.get(token, '{$%02x}' % token))
 
-            out += ' '
-
-        return pcode_offset, prefix + body + out.rstrip()
+        return pcode_offset, prefix + TOKEN_STRINGS[0] + ' '.join(words)
 
     # -------------------- convenience
 
-    def disassemble_all(self, pcode, *, show_label=True):
+    def disassemble_all(self, pcode, *, show_label=True, **kwargs):
         """Yield ``(offset, line)`` tuples for an entire p-code buffer."""
         offset = 0
         while offset < len(pcode):
             start = offset
-            offset, line = self.disassemble(pcode, offset, show_label=show_label)
+            offset, line = self.disassemble(pcode, offset, show_label=show_label, **kwargs)
             yield start, line
