@@ -6,19 +6,22 @@
 
 /*
  * The splash animation's four phase counters and where each wraps.  A wave
- * table is as long as its counter's cycle; wavea is read at phasec + 0..3,
- * and phased is taken halved or quartered.
+ * table is as long as its counter's cycle; wavea is read at phasec + 0..3.
+ * A slower piece shifts its counter right: PH_HALF moves it on a frame
+ * every two phases, PH_QUARTER every four.
  */
 #define NPHASEA		10
 #define NPHASEB		8
 #define NPHASEC		7
 #define NPHASED		16
+#define PH_HALF		1
+#define PH_QUARTER	2
 
 EXTERN VOID sndload();			/* 0x283aa */
 EXTERN BYTE wavea[NPHASEC + 3];		/* 0x34a20 */
 EXTERN BYTE waveb[NPHASEA];		/* 0x34a2a */
-EXTERN BYTE wavec[NPHASED / 4];		/* 0x34a34 */
-EXTERN BYTE waved[NPHASED / 2];		/* 0x34a38 */
+EXTERN BYTE wavec[NPHASED >> PH_QUARTER];	/* 0x34a34 */
+EXTERN BYTE waved[NPHASED >> PH_HALF];	/* 0x34a38 */
 EXTERN BYTE wavee[NPHASEB];		/* 0x34a40 */
 EXTERN WORD phasea;			/* 0x34a48 */
 EXTERN WORD phaseb;			/* 0x34a4a */
