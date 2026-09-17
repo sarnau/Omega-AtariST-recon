@@ -3,7 +3,6 @@
 Mirrors SIM_tank_process_move and the move/turn opcode handlers in OMEGA.PRG.
 """
 
-import random
 
 from omega_sim.config import (
     DIR_DY, DIR_DX,
@@ -12,8 +11,9 @@ from omega_sim.config import (
     OBJECT_TYPE_WATER, OBJECT_TYPE_CRATER,
     TANK_CLASS_CAN_SWIM, TANK_CLASS_CPU_CYCLES,
 )
+from omega_sim.sim import rng
 from omega_sim.sim.opcodes._helpers import (
-    apply_damage, burn_fuel, calc_direction_to, clamp,
+    apply_damage, burn_fuel, clamp, dirto,
     read_var_or_value,
 )
 
@@ -64,8 +64,8 @@ def process_movement(state, tank, tank_index):
 
     new_y, new_x = step_toward(cur_y, cur_x, dest_y, dest_x)
 
-    burn_fuel(tank)
-    burn_fuel(tank)
+    burn_fuel(tank, state)
+    burn_fuel(tank, state)
     state.idle_counter = 0
 
     # Movement CPU cost = 40 + class modifier + drive modifier.
@@ -123,9 +123,9 @@ def process_movement(state, tank, tank_index):
         # So the tank bounces 3/4 of the time and only crushes through
         # 1/4 of the time. The Ghidra decompiler INVERTS this branch
         # (rendering it ``if (!collided) bounce``), and an earlier
-        # "fix" cemented that wrong 1/4 bounce. ``rand_value(n)`` is
-        # [0, n-1], so ``randint(0, 3)`` mirrors ``rand_value(4)``.
-        if random.randint(0, 3) != 0:
+        # "fix" cemented that wrong 1/4 bounce. ``rng.rand(4)`` is the
+        # game's rand(4), 0..3.
+        if rng.rand(4):  # tnkmove.c:164/175
             tank.set_var('TANKDESTX', cur_x)
             tank.set_var('TANKDESTY', cur_y)
             return False
@@ -136,7 +136,7 @@ def process_movement(state, tank, tank_index):
         apply_damage(state, tank_index, 'TREADDAMAGE', 2)
         # Same 3/4 bounce as the tree branch (raw asm at 0x2be84) —
         # see comment above. Bounce when rand_value(4) != 0.
-        if random.randint(0, 3) != 0:
+        if rng.rand(4):  # tnkmove.c:164/175
             tank.set_var('TANKDESTX', cur_x)
             tank.set_var('TANKDESTY', cur_y)
             return False
@@ -188,7 +188,7 @@ def op_move_backward(state, tank):
 # TURNING OPCODES
 # ================================================================
 
-def _turn_tank(tank, new_dir):
+def _turn_tank(state, tank, new_dir):
     """Set TANKDIR with the canonical preconditions and fuel burn.
 
     Mirrors ``SIM_turn_tank`` from OMEGA.PRG (decomp ~line 14000):
@@ -208,50 +208,50 @@ def _turn_tank(tank, new_dir):
             or tank.drive_system == 0
             or tank.get_var('FUELLEVEL') <= 0):
         return
-    burn_fuel(tank)
+    burn_fuel(tank, state)
     tank.set_var('TANKDIR', new_dir & 7)
 
 
 def op_turn_tank_left(state, tank):
     """0x05: Turn tank left N positions."""
     n = read_var_or_value(tank)
-    _turn_tank(tank, tank.get_var('TANKDIR') - n)
+    _turn_tank(state, tank, tank.get_var('TANKDIR') - n)
 
 
 def op_turn_tank_right(state, tank):
     """0x06: Turn tank right N positions."""
     n = read_var_or_value(tank)
-    _turn_tank(tank, tank.get_var('TANKDIR') + n)
+    _turn_tank(state, tank, tank.get_var('TANKDIR') + n)
 
 
 def op_turn_to_direction(state, tank):
     """0x07: Turn tank to specific direction."""
     direction = read_var_or_value(tank)
-    _turn_tank(tank, direction)
+    _turn_tank(state, tank, direction)
 
 
 def op_turn_to_xy(state, tank):
     """0x08: Turn tank to face coordinates."""
     x = read_var_or_value(tank)
     y = read_var_or_value(tank)
-    d = calc_direction_to(tank.get_var('TANKY'), tank.get_var('TANKX'), y, x)
-    _turn_tank(tank, d)
+    d = dirto(tank.get_var('TANKY'), tank.get_var('TANKX'), y, x)
+    _turn_tank(state, tank, d)
 
 
 def op_turn_to_face_enemy_hq(state, tank):
     """0x0B: Turn tank to face enemy HQ."""
-    d = calc_direction_to(tank.get_var('TANKY'), tank.get_var('TANKX'),
+    d = dirto(tank.get_var('TANKY'), tank.get_var('TANKX'),
                           tank.get_var('ENEMYHQY'), tank.get_var('ENEMYHQX'))
-    _turn_tank(tank, d)
+    _turn_tank(state, tank, d)
 
 
 def op_turn_to_face_enemy_tank(state, tank):
     """0x0C: Turn tank to face last scanned enemy."""
-    d = calc_direction_to(tank.get_var('TANKY'), tank.get_var('TANKX'),
+    d = dirto(tank.get_var('TANKY'), tank.get_var('TANKX'),
                           tank.get_var('ENEMYY'), tank.get_var('ENEMYX'))
-    _turn_tank(tank, d)
+    _turn_tank(state, tank, d)
 
 
 def op_align_tank_with_scanner(state, tank):
     """0x26: Align tank direction with scanner direction."""
-    _turn_tank(tank, tank.get_var('SCANDIR'))
+    _turn_tank(state, tank, tank.get_var('SCANDIR'))

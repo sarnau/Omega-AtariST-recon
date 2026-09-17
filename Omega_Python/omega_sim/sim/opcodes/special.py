@@ -3,13 +3,13 @@
 Several of these are intentionally simplified — see the per-opcode notes.
 """
 
-import random
 
 from omega_sim.config import (
     SPECIAL_COMMLINK, SPECIAL_JAMMER, SPECIAL_SHIELD,
 )
+from omega_sim.sim import rng
 from omega_sim.sim.opcodes._helpers import (
-    burn_fuel, calc_direction_to, calc_distance, do_branch, read_byte,
+    burn_fuel, calc_distance, calcdir, do_branch, read_byte,
     read_var_or_value,
 )
 
@@ -30,7 +30,7 @@ def op_raise_shield(state, tank):
     Fuel always burns; the cycle cost and shield raise only apply
     when the special item is equipped and there's fuel left.
     """
-    burn_fuel(tank)
+    burn_fuel(tank, state)
     if tank.special_items[SPECIAL_SHIELD] and tank.get_var('FUELLEVEL') > 0:
         tank.shield_up = True
         tank.needed_cycles = 10
@@ -48,7 +48,7 @@ def op_lower_shield(state, tank):
     Fuel always burns; lowering and the 5-cycle cost only apply when
     the Shield special is equipped (no FUELLEVEL gate).
     """
-    burn_fuel(tank)
+    burn_fuel(tank, state)
     if tank.special_items[SPECIAL_SHIELD]:
         tank.shield_up = False
         tank.needed_cycles = 5
@@ -58,7 +58,7 @@ def op_lower_shield(state, tank):
 # REPAIR
 # ================================================================
 
-def _repair(tank, var_name):
+def _repair(state, tank, var_name):
     """Apply one repair charge to a subsystem.
 
     Mirrors SIM_tank_repair (decomp ~line 13800):
@@ -72,7 +72,7 @@ def _repair(tank, var_name):
             burn_fuel_cycle()        # 2 fuel
             burn_fuel_cycle()
 
-    Two random rolls in [0, 15] plus a constant -5 give a damage
+    Two rng.rand(16) rolls in [0, 15] plus a constant -5 give a damage
     reduction in [5, 35] with a triangular-ish distribution. The
     cycle cost and 2-fuel-burn only apply when an actual repair
     happened (kit available AND subsystem damaged).
@@ -86,36 +86,37 @@ def _repair(tank, var_name):
     current = tank.get_var(var_name)
     if current == 0:
         return
-    reduction = random.randint(0, 15) + random.randint(0, 15) + 5
-    tank.set_var(var_name, max(0, current - reduction))
+    # repair.c:108-109: n - rand(KIT_ROLL) - rand(KIT_ROLL) - KIT_BASE
+    tank.set_var(var_name,
+                 max(0, current - rng.rand(16) - rng.rand(16) - 5))
     tank.needed_cycles = 60
-    burn_fuel(tank)
-    burn_fuel(tank)
+    burn_fuel(tank, state)
+    burn_fuel(tank, state)
 
 
 def op_repair_treads(state, tank):
     """0x16: Repair treads."""
-    _repair(tank, 'TREADDAMAGE')
+    _repair(state, tank, 'TREADDAMAGE')
 
 
 def op_repair_scanner(state, tank):
     """0x4C: Repair scanner."""
-    _repair(tank, 'SCANDAMAGE')
+    _repair(state, tank, 'SCANDAMAGE')
 
 
 def op_repair_internal(state, tank):
     """0x4D: Repair internal damage."""
-    _repair(tank, 'INTDAMAGE')
+    _repair(state, tank, 'INTDAMAGE')
 
 
 def op_repair_armor(state, tank):
     """0x4E: Repair armor damage."""
-    _repair(tank, 'ARMORDAMAGE')
+    _repair(state, tank, 'ARMORDAMAGE')
 
 
 def op_repair_weapon(state, tank):
     """0x4F: Repair weapon damage."""
-    _repair(tank, 'WEAPDAMAGE')
+    _repair(state, tank, 'WEAPDAMAGE')
 
 
 # ================================================================
@@ -171,7 +172,7 @@ def op_jam_scanner(state, tank):
     The manual omits the side-effects on ally locks and own lock,
     but the binary applies them.
     """
-    burn_fuel(tank)
+    burn_fuel(tank, state)
     if not tank.special_items[SPECIAL_JAMMER]:
         return
     self_idx = tank.get_var('TANKNUM')
@@ -321,7 +322,7 @@ def op_transmit_code(state, tank):
         other.set_var('ALLYX', sender_x)
         other.set_var('ALLYY', sender_y)
         other.set_var('ALLYDIST', calc_distance(oy, ox, sender_y, sender_x))
-        other.set_var('ALLYDIR', calc_direction_to(oy, ox, sender_y, sender_x))
+        other.set_var('ALLYDIR', calcdir(oy, ox, sender_y, sender_x))
 
         other.set_var('ALLYENEMYX', sender_enemy_x)
         other.set_var('ALLYENEMYY', sender_enemy_y)
@@ -329,7 +330,7 @@ def op_transmit_code(state, tank):
             other.set_var('ALLYENEMYDIST',
                           calc_distance(oy, ox, sender_enemy_y, sender_enemy_x))
             other.set_var('ALLYENEMYDIR',
-                          calc_direction_to(oy, ox, sender_enemy_y, sender_enemy_x))
+                          calcdir(oy, ox, sender_enemy_y, sender_enemy_x))
         else:
             other.set_var('ALLYENEMYDIST', 0)
             other.set_var('ALLYENEMYDIR', 0)

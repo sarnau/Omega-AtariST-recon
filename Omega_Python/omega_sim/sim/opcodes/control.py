@@ -1,9 +1,10 @@
 """Control flow, variable assignment, and miscellaneous opcodes."""
 
-import random
 
+from omega_sim.sim import rng
 from omega_sim.sim.opcodes._helpers import (
-    _do_push, calc_distance, read_byte, read_var_or_value, write_var, write_var_at,
+    DEAD_HIT, _do_push, calc_distance, read_byte, read_var_or_value,
+    write_var, write_var_at,
 )
 
 
@@ -140,7 +141,7 @@ def op_get_random(state, tank):
     An earlier impl used ``randint(1, 100)`` which can return 100, a
     value the original never produces.
     """
-    tank.set_var('RANDOMNUM', random.randint(1, 99))
+    tank.set_var('RANDOMNUM', rng.rand(99) + 1)  # fireops.c:350
 
 
 def op_get_random_to(state, tank):
@@ -153,12 +154,11 @@ def op_get_random_to(state, tank):
 
     With ``rand_value(N)`` in [0, N-1], ``RANDOMNUM`` is [1, N]. For
     N < 2 the binary's ``rand_value`` returns 0, so RANDOMNUM is 1.
-    ``max(1, n)`` keeps ``randint`` well-formed for those small N. An
-    earlier impl used ``n + 1`` as the upper bound, returning one value
-    too high (the original never produces N+1).
+    An earlier impl used ``n + 1`` as the upper bound, returning one
+    value too high (the original never produces N+1).
     """
     n = read_var_or_value(tank)
-    tank.set_var('RANDOMNUM', random.randint(1, max(1, n)))
+    tank.set_var('RANDOMNUM', rng.rand(n) + 1)  # fireops.c:358
 
 
 def op_get_distance(state, tank):
@@ -174,9 +174,13 @@ def op_get_distance(state, tank):
 # ================================================================
 
 def op_self_destruct(state, tank):
-    """0x43: Self-destruct the cybertank."""
-    tank.set_var('ISDEAD', 1)
-    tank.is_dead = True
+    """0x04: Self-destruct the cybertank.
+
+    scnfor.c selfdst(): ``if (!R_ISDEAD) R_ISDEAD = DEAD_HIT;``. That is
+    all; simkill() blows the tank up at the end of the pass.
+    """
+    if not tank.get_var('ISDEAD'):
+        tank.set_var('ISDEAD', DEAD_HIT)
 
 
 def op_beep(state, tank):

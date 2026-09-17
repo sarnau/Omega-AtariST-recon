@@ -89,9 +89,11 @@ TANK_CLASS_NAMES = [
 # Costs (at 0x031392)
 TANK_CLASS_COSTS = [0, 200, 350, 500, 650, 750, 825, 975, 1100, 1500, 2000]
 
-# cSimCPU_TankClassDamageReduction at 0x42d0a: right-shift for damage reduction
-# Higher = more armor protection
-TANK_CLASS_DAMAGE_REDUCTION = [0, 0, 0, 2, 0, 2, 1, 2, 1, 1, 0]
+# clsred at 0x32d0a (operand.c:122): right-shift for damage reduction.
+# Higher = more armor protection. Ten entries, one per chassis class 1..10,
+# so it is indexed by ``class - 1`` (usefuel.c:95), unlike the 11-entry
+# mvcost/amphib tables around it.
+TANK_CLASS_DAMAGE_REDUCTION = [0, 0, 0, 2, 0, 2, 1, 2, 1, 1]
 
 # cSimCPU_TankClassCanSwim at 0x42d14: amphibious flag
 TANK_CLASS_CAN_SWIM = [0, 0, 1, 0, 0, 1, 0, 0, 1, 1, 1]
@@ -296,6 +298,7 @@ BATTLEFIELD_SIZE = 64  # 64×64 tiles
 TILE_WATER_DEEP = 52         # 0x34 — replacement when bridge is destroyed
 TILE_DAMAGED_STUMP = 61      # 0x3d — squashed tree (tank drives through tree)
 TILE_CRATER = 79             # 0x4f — general destruction crater
+TILE_BLAST = 81              # 0x51 — TR_BLAST (tile.h), wreck a destroyed tank leaves (explode.c)
 TILE_HQ_PYRAMID = 83         # 0x53 — team headquarters tile
 TILE_DAMAGED_HQ = 84         # 0x54 — destroyed headquarters
 TILE_BRIDGE_NS = 90          # 0x5a — north-south bridge

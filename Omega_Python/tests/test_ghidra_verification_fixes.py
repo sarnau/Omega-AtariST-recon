@@ -7,8 +7,8 @@ the simulator. If the Python implementation drifts back to its old
 
 The five issues addressed:
 
-1. ``burn_fuel`` now sets ``ISDEAD`` when FUELLEVEL hits 0 (matches
-   ``SIM_tank_burn_fuel_cycle`` decrementing ``activeTankCount``).
+1. ``burn_fuel`` running dry drops the shield and books the tank out
+   of the live counts but does NOT set ``ISDEAD`` (usefuel.c:79-84).
 2. Water collision applies ARMORDAMAGE 2 ONCE (not twice).
 3. Tree/HQ bounce-off probability is 3/4: the tank crushes through
    only when ``rand_value(4) == 0`` (raw asm 0x2bdfe `beq crush`) and
@@ -21,7 +21,6 @@ The five issues addressed:
 """
 
 import os
-import random
 import sys
 import unittest
 
@@ -33,6 +32,7 @@ if _REPO not in sys.path:
 from omega_sim.config import (  # noqa: E402
     SPECIAL_REPAIR_KIT, SPECIAL_SHIELD,
 )
+from omega_sim.sim import rng  # noqa: E402
 from omega_sim.sim.opcodes import movement, special  # noqa: E402
 from omega_sim.sim.opcodes._helpers import burn_fuel  # noqa: E402
 from tests.opcodes._common import (  # noqa: E402
@@ -47,27 +47,37 @@ WATER_TILE = 44
 # ================================================================
 
 class FuelOutKillsTankTest(unittest.TestCase):
-    """``burn_fuel`` must set ISDEAD when FUELLEVEL hits zero.
+    """Running dry books the tank out but does not kill it.
 
-    Mirrors SIM_tank_burn_fuel_cycle: when the fuel decrement empties
-    the tank, the binary decrements ``activeTankCount``. We compress
-    that into ISDEAD=1 which the death sweep in vm.py picks up.
+    usefuel.c:79-84: when the decrement empties the tank it clears
+    R_SHIELDUP, decrements tmlive[TEAMOF] and numlive and appends the
+    tank to killist. R_ISDEAD is never written, so the tank stays on
+    its square and keeps running (simexec.c:137 tests only R_ISDEAD).
     """
 
-    def test_fuel_drain_to_zero_sets_isdead(self):
+    def test_fuel_drain_to_zero_does_not_set_isdead(self):
         state = make_state(fuel_cells=1)  # 10 fuel units
         tank = state.tanks[0]
         # Spam burn_fuel until the per-tank weight counter empties
         # FUELLEVEL all the way down. With Light drive (weight=159)
         # and -3 per call, ~53 calls fully drain one fuel unit; we
         # over-call to be safe.
+        live_before = state.numlive
         for _ in range(20_000):
-            burn_fuel(tank)
+            burn_fuel(tank, state)
             if tank.get_var('FUELLEVEL') == 0:
                 break
         self.assertEqual(tank.get_var('FUELLEVEL'), 0)
-        self.assertEqual(tank.get_var('ISDEAD'), 1,
-                         'out-of-fuel must mark the tank dead')
+        self.assertEqual(tank.get_var('ISDEAD'), 0,
+                         'usefuel.c never writes R_ISDEAD')
+        self.assertFalse(tank.is_dead)
+        self.assertEqual(state.numlive, live_before - 1)
+        self.assertEqual(state.killist, [0])
+        # Further burns on the empty tank do not book it out again.
+        for _ in range(1000):
+            burn_fuel(tank, state)
+        self.assertEqual(state.numlive, live_before - 1)
+        self.assertEqual(state.killist, [0])
 
     def test_fuel_drain_to_zero_drops_shield(self):
         state = make_state(fuel_cells=1, special_items=[False] * 9)
@@ -324,18 +334,18 @@ class ShieldOpcodeTest(unittest.TestCase):
 # ================================================================
 
 class _pinned_randint:
-    """Context manager pinning ``random.randint`` to a constant."""
+    """Context manager pinning the game's ``rng.rand`` to a constant."""
 
     def __init__(self, value):
         self.value = value
 
     def __enter__(self):
-        self._orig = random.randint
-        random.randint = lambda lo, hi: self.value
+        self._orig = rng.rand
+        rng.rand = lambda n: self.value
         return self
 
     def __exit__(self, *exc):
-        random.randint = self._orig
+        rng.rand = self._orig
         return False
 
 

@@ -1,10 +1,10 @@
 """Damage paths and bail-outs inside ``process_movement``."""
 
-import random
 import unittest
 
 from tests.opcodes._common import empty_grid, make_state, place
 
+from omega_sim.sim import rng
 from omega_sim.sim.opcodes import movement
 
 
@@ -38,7 +38,7 @@ class MovementCoverageTest(unittest.TestCase):
         attacker = state.tanks[0]
         attacker.set_var('TANKDESTX', 32)
         attacker.set_var('TANKDIR', 2)  # east
-        random.seed(0)
+        rng.seed(0)
         before_other_armor = state.tanks[1].get_var('ARMORDAMAGE')
         moved = movement.process_movement(state, attacker, 0)
         self.assertFalse(moved)  # collision blocks the step
@@ -54,7 +54,7 @@ class MovementCoverageTest(unittest.TestCase):
         place(state, 0, 20, 20)
         tank.set_var('TANKDIR', 2)
         tank.set_var('TANKDESTX', 21)
-        random.seed(0)
+        rng.seed(0)
         before_int = tank.get_var('INTDAMAGE')
         movement.process_movement(state, tank, 0)
         self.assertGreaterEqual(tank.get_var('INTDAMAGE'), before_int)
@@ -74,7 +74,7 @@ class MovementCoverageTest(unittest.TestCase):
     def test_tree_crushed_when_random_rolls_zero(self):
         # Raw asm at 0x2bdfe: ``beq crush`` after rand_value(4) — a roll
         # of 0 (1/4) CRUSHES the tree and the tank moves through; rolls
-        # 1..3 bounce. Monkey-patch randint to 0 so the crush branch is
+        # 1..3 bounce. Monkey-patch the game's rand() to 0 so the crush branch is
         # taken. (The Ghidra decompiler inverts this; see movement.py.)
         grid = empty_grid()
         grid[20][21] = 54       # tree
@@ -83,12 +83,12 @@ class MovementCoverageTest(unittest.TestCase):
         place(state, 0, 20, 20)
         tank.set_var('TANKDIR', 2)
         tank.set_var('TANKDESTX', 21)
-        original = random.randint
-        random.randint = lambda lo, hi: 0
+        original = rng.rand
+        rng.rand = lambda n: 0
         try:
             moved = movement.process_movement(state, tank, 0)
         finally:
-            random.randint = original
+            rng.rand = original
         self.assertTrue(moved)
         self.assertEqual(tank.get_var('TANKX'), 21)  # crushed through
 
@@ -100,7 +100,7 @@ class MovementCoverageTest(unittest.TestCase):
         place(state, 0, 20, 20)
         tank.set_var('TANKDIR', 2)
         tank.set_var('TANKDESTX', 21)
-        random.seed(0)
+        rng.seed(0)
         before_armor = tank.get_var('ARMORDAMAGE')
         movement.process_movement(state, tank, 0)
         self.assertGreater(tank.get_var('ARMORDAMAGE'), before_armor)
@@ -114,12 +114,12 @@ class MovementCoverageTest(unittest.TestCase):
         place(state, 0, 20, 20)
         tank.set_var('TANKDIR', 2)
         tank.set_var('TANKDESTX', 21)
-        original = random.randint
-        random.randint = lambda lo, hi: 0
+        original = rng.rand
+        rng.rand = lambda n: 0
         try:
             moved = movement.process_movement(state, tank, 0)
         finally:
-            random.randint = original
+            rng.rand = original
         self.assertTrue(moved)
         self.assertEqual(tank.get_var('TANKX'), 21)
 
@@ -131,7 +131,7 @@ class MovementCoverageTest(unittest.TestCase):
         place(state, 0, 20, 20)
         tank.set_var('TANKDIR', 2)
         tank.set_var('TANKDESTX', 21)
-        random.seed(0)
+        rng.seed(0)
         before_armor = tank.get_var('ARMORDAMAGE')
         moved = movement.process_movement(state, tank, 0)
         self.assertFalse(moved)
@@ -209,7 +209,7 @@ class MovementCanonicalFidelityTest(unittest.TestCase):
         # Raw asm 0x2bdfe: rand_value(4) -> [0,3]; ``beq`` crushes on 0
         # and bounces on 1..3. So the tank bounces 3/4 of the time and
         # crushes through only on the 0 roll. (rand_value is [0,n-1], so
-        # the Python roll is ``randint(0, 3)``.)
+        # the Python roll is ``rng.rand(4)``, tnkmove.c:164.)
         stops = {}
         for roll in range(4):
             grid = empty_grid()
@@ -219,12 +219,12 @@ class MovementCanonicalFidelityTest(unittest.TestCase):
             place(state, 0, 20, 20)
             tank.set_var('TANKDIR', 2)
             tank.set_var('TANKDESTX', 21)
-            original = random.randint
-            random.randint = lambda lo, hi, r=roll: r
+            original = rng.rand
+            rng.rand = lambda n, r=roll: r
             try:
                 moved = movement.process_movement(state, tank, 0)
             finally:
-                random.randint = original
+                rng.rand = original
             stops[roll] = not moved
 
         self.assertFalse(stops[0], 'roll 0 should crush through (tank moves)')
@@ -244,12 +244,12 @@ class MovementCanonicalFidelityTest(unittest.TestCase):
             place(state, 0, 20, 20)
             tank.set_var('TANKDIR', 2)
             tank.set_var('TANKDESTX', 21)
-            original = random.randint
-            random.randint = lambda lo, hi, r=roll: r
+            original = rng.rand
+            rng.rand = lambda n, r=roll: r
             try:
                 moved = movement.process_movement(state, tank, 0)
             finally:
-                random.randint = original
+                rng.rand = original
             stops[roll] = not moved
 
         self.assertFalse(stops[0])

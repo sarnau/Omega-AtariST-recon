@@ -62,8 +62,8 @@ class GetRandomFixTest(unittest.TestCase):
         [1, 99] — the binary never produces 100."""
         seen_min = 1000
         seen_max = -1
+        # The game's rand() (conftest seeds it) advances on every call.
         for s in range(500):
-            random.seed(s)
             op_get_random(self.state, self.tank)
             v = self.tank.get_var('RANDOMNUM')
             seen_min = min(seen_min, v)
@@ -78,7 +78,6 @@ class GetRandomFixTest(unittest.TestCase):
         seen_min = 1000
         seen_max = -1
         for s in range(500):
-            random.seed(s)
             self.tank.pc = 0
             op_get_random_to(self.state, self.tank)
             v = self.tank.get_var('RANDOMNUM')
@@ -96,7 +95,6 @@ class GetRandomFixTest(unittest.TestCase):
         gt_count = 0
         leq_count = 0
         for s in range(2000):
-            random.seed(s)
             op_get_random(self.state, self.tank)
             v = self.tank.get_var('RANDOMNUM')
             if v > 50:
