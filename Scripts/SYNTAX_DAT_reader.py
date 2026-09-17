@@ -12,6 +12,9 @@ def specialCode(token):
 		return '#CONST(8:DIRECTION)'
 	elif token == 0xAD:
 		return '#CONST(64:BATTLEFIELD)'
+	elif token == 0xAE:
+		# pisarg() accepts 0xAC..0xB4, but parg() has no case for 0xAE and tokens.h no SY_ name
+		return '#ARG[0xae]'
 	elif token == 0xAF:
 		return '#LABEL'
 	elif token == 0xB0:
@@ -29,41 +32,60 @@ def specialCode(token):
 	else:
 		return '#TOKEN[%#02x]' % (token)
 
+def tokenName(token):
+	if token < len(tokenStr):
+		return tokenStr[token]
+	return specialCode(token)
+
+# The argument pattern after 0xEE, walked by pmatch() (pargs.c) at a variable width
+def parsePattern(pattern):
+	offset = 0
+	while offset < len(pattern):
+		token = pattern[offset]
+		if token == 0xAB:	# SY_OPTIONAL: the next word may be absent
+			print('[%s]' % (tokenName(pattern[offset + 1])))
+			offset += 2
+		elif token == 0xFA:	# SY_OPTSKIP: if the word is absent, the following one is skipped too
+			if offset + 2 < len(pattern):
+				print('[%s %s]' % (tokenName(pattern[offset + 1]), tokenName(pattern[offset + 2])))
+				offset += 3
+			else:
+				print('[%s]' % (tokenName(pattern[offset + 1])))
+				offset += 2
+		elif token == 0xEC:	# SY_XYPAIR: two values
+			print('#XY_PAIR')
+			offset += 1
+		elif token == 0xED:	# SY_END: matches without taking a token
+			print('#END')
+			offset += 1
+		else:
+			print('%s' % (tokenName(token)))
+			offset += 1
+
 def parse(syntaxBlock):
 	offset = 0
 	while offset < len(syntaxBlock):
 		token = syntaxBlock[offset]
-		if offset + 1 == len(syntaxBlock):
-			token = syntaxBlock[offset]
-			offset += 1
-			if token < len(tokenStr):
-				tstr = tokenStr[token]
-			else:
-				tstr = specialCode(token)
-			print('%s' % (tstr))
-			return
-		if token == 0xEC:
-			print('#XY_PAIR -> %#04x' % (syntaxBlock[offset + 1]))
-			offset += 2
-		elif token == 0xED:
-			print('#SKIP -> %#04x' % (syntaxBlock[offset + 1]))
-			offset += 2
-		elif token == 0xAB:
-			print('#OPTIONAL -> %s' % (tokenStr[syntaxBlock[offset + 1]]))
-			offset += 2
-		elif token == 0xFA:
-			print('#REQUIRED %s' % (tokenStr[syntaxBlock[offset + 1]]))
-			offset += 2
-		elif token == 0xEE:
+		if token == 0xEE:
 			pcodeToken = syntaxBlock[offset + 1]
 			offset += 2
 			print('=> PCODE TOKEN:%#04x' % (pcodeToken))
+			parsePattern(syntaxBlock[offset:])
+			return
+		# psynfnd() (pstep.c) walks two-byte pairs: something to match, and the entry to continue with
+		if offset + 1 < len(syntaxBlock):
+			nextEntry = '%#04x' % (syntaxBlock[offset + 1])
 		else:
-			if token < len(tokenStr):
-				print('%s -> %#04x' % (tokenStr[token], syntaxBlock[offset + 1]))
-			else:
-				print('%s -> %#04x' % (specialCode(token), syntaxBlock[offset + 1]))
-			offset += 2
+			nextEntry = '?'
+		if token == 0xEC:
+			print('#XY_PAIR -> %s' % (nextEntry))
+		elif token == 0xED:
+			print('#SKIP -> %s' % (nextEntry))
+		elif token < len(tokenStr) or (token >= 0xAC and token <= 0xB4):
+			print('%s -> %s' % (tokenName(token), nextEntry))
+		else:	# not a word and not an argument: psynfnd() never matches it
+			print('#NOMATCH[%#04x] -> %s' % (token, nextEntry))
+		offset += 2
 
 def processFile(filename):
 	dataTableSize = 0x3B8
@@ -72,18 +94,15 @@ def processFile(filename):
 	assert(len(data) == dataTableSize+offsetTableSize)
 	dataTable = data[0:dataTableSize]
 	offsetsTable = list(struct.unpack('>%dH' % int(offsetTableSize/2),data[dataTableSize:]))
-	for index in range(0, len(offsetsTable)):
-		entryStart = offsetsTable[index]
-		if index + 1 < len(offsetsTable):
-			entryData = dataTable[entryStart:offsetsTable[index+1]]
-		else:
-			entryData = dataTable[entryStart:]
+	# entry i runs from offsetsTable[i] to offsetsTable[i+1]; the last offset only ends the last entry
+	for index in range(0, len(offsetsTable)-1):
+		entryData = dataTable[offsetsTable[index]:offsetsTable[index+1]]
 		print()
 		#print('=== %#04x' % (index))
 		print('# %#04x (%d : %s)' % (index, len(entryData), binascii.hexlify(entryData).decode('utf-8')))
 		parse(entryData)
 
-rootpath = "../Disk Images/Omega (Atari ST)/Omega - Omega/"
+rootpath = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'Disk Images', 'Omega (Atari ST)', 'Omega - Omega')
 for filename in os.listdir(rootpath):
 	if filename.endswith("SYNTAX.DAT"):
 		processFile(os.path.join(rootpath,filename))
