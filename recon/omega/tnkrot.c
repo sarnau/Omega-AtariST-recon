@@ -75,7 +75,7 @@ WORD	dir;
 		ndir = dirstep(tnkdir, dir);
 		for (;;) {
 			if (tank == curtank)
-				sndfx(0);
+				sndfx(SFX_TURRET);
 			drwtank(tnkrow, tnkcol, tnkhul, ndir, tank, (BYTE) -1);
 			if (ndir == dir) {
 				break;

@@ -107,6 +107,7 @@
 #include "sndoff.h"
 #include "sndplay.h"
 #include "string.h"
+#include "ym.h"
 
 #define NSND	25
 
@@ -152,7 +153,7 @@ WORD count;
 	}
 	snd_mute_all();
 	snd_keyclick_off();
-	snd_set_register(255, 135);
+	snd_set_register(MIX_OFF, YM_WR(YM_MIXER));
 	for (j = 0; j < count; j++) {
 		for (k = 0; k < i; k++) {
 			snd_do_playback(tbl[k].data, (WORD) tbl[k].size,
@@ -166,5 +167,5 @@ WORD count;
 		}
 	}
 	snd_mute_all();
-	snd_set_register(248, 135);
+	snd_set_register(MIX_TONES, YM_WR(YM_MIXER));
 }

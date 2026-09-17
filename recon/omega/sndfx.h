@@ -4,6 +4,17 @@
 #ifndef SNDFX_H
 #define SNDFX_H
 
+/*
+ * sndfx()'s effects.  A projectile's is SFX_SHOT plus the weapon kind.
+ */
+#define SFX_TURRET	0	/* the turret turning */
+#define SFX_TURN	1	/* the hull turning */
+#define SFX_MOVE	2	/* a step forward */
+#define SFX_CRASH	3	/* driving into an obstacle */
+#define SFX_BLAST	4	/* a hit */
+#define SFX_SHOT	5	/* weapon kinds 0, 1 and 2 */
+#define SFX_BEAM	8	/* weapon kind 3, drawn as a line */
+
 EXTERN BYTE sndfx();			/* 0x20080 -- play one of the tank effects */
 EXTERN BYTE nostart[12];		/* 0x337ea -- terrain no tank may start on */
 EXTERN BYTE terrcol[96];		/* 0x337f6 -- terrain code to colour */

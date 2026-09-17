@@ -41,6 +41,7 @@
 #include "osbind.h"
 #include "sndmute.h"
 #include "sysvars.h"
+#include "ym.h"
 
 /*
  * This file's own bss (c068 -G), in the image's order: 0x37012..0x3736c.
@@ -188,5 +189,5 @@ BYTE regno;				/* bit 7 set means write */
 VOID snd_silence()
 {
 	snd_mute_all();
-	snd_set_register(248, 135);
+	snd_set_register(MIX_TONES, YM_WR(YM_MIXER));
 }

@@ -110,6 +110,7 @@
 #include "prntat.h"
 #include "runsim.h"
 #include "sndfx.h"
+#include "sndload.h"
 #include "sndplay.h"
 
 /*
@@ -155,32 +156,33 @@ WORD n;
 	    MA_CHECK))
 		return(0);
 	switch (n) {
-	case 1:
-		play_sound_effect(1, 12, 0, 0, 1, -1);
+	case SFX_TURN:
+		play_sound_effect(1, SG_ENGINE, 0, 0, 1, SND_END);
 		break;
-	case 2:
-		play_sound_effect(1, 12, 0, 0, 2, -1);
+	case SFX_MOVE:
+		play_sound_effect(1, SG_ENGINE, 0, 0, 2, SND_END);
 		break;
-	case 4:
-		play_sound_effect(1, 11, 0, 100, 1, -1);
+	case SFX_BLAST:
+		play_sound_effect(1, SG_EXPLODE, 0, 100, 1, SND_END);
 		break;
-	case 5:
-		play_sound_effect(1, 12, 0, 0, 1, 11, 75, 50, 1, -1);
+	case SFX_SHOT:
+		play_sound_effect(1, SG_ENGINE, 0, 0, 1,
+		    SG_EXPLODE, 75, 50, 1, SND_END);
 		break;
-	case 8:
-		play_sound_effect(1, 9, 0, 0, 3, -1);
+	case SFX_BEAM:
+		play_sound_effect(1, SG_TERMINAL, 0, 0, 3, SND_END);
 		break;
-	case 6:
-		play_sound_effect(1, 13, 0, 0, 1, -1);
+	case SFX_SHOT + 1:
+		play_sound_effect(1, SG_LASER1, 0, 0, 1, SND_END);
 		break;
-	case 7:
-		play_sound_effect(1, 14, 0, 0, 1, -1);
+	case SFX_SHOT + 2:
+		play_sound_effect(1, SG_LASER2, 0, 0, 1, SND_END);
 		break;
-	case 0:
-		play_sound_effect(1, 12, 0, 5, 1, -1);
+	case SFX_TURRET:
+		play_sound_effect(1, SG_ENGINE, 0, 5, 1, SND_END);
 		break;
-	case 3:
-		play_sound_effect(1, 10, 0, 0, 1, -1);
+	case SFX_CRASH:
+		play_sound_effect(1, SG_COLLIDE, 0, 0, 1, SND_END);
 		break;
 	default:
 		Error("no sound effect %d", n);

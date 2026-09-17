@@ -21,11 +21,12 @@
 #include "kclick.h"
 #include "sndmute.h"
 #include "sndoff.h"
+#include "ym.h"
 
 VOID snd_all_off()
 {
 	snd_mute_all();
-	snd_set_register(255, 135);
+	snd_set_register(MIX_OFF, YM_WR(YM_MIXER));
 }
 
 VOID snd_keyclick_off()

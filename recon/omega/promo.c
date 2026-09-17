@@ -85,6 +85,7 @@
 #include "scrdiss.h"
 #include "scrflip.h"
 #include "skip.h"
+#include "sndload.h"
 #include "sndplay.h"
 #include "tdraw.h"
 #include "tload.h"
@@ -145,23 +146,23 @@ WORD promo()
 	scrflip();
 	if (wins >= 7) {
 		play_sound_effect(1,
-			15, 395, 14, 4,
-			15, 395, 42, 1,
-			15, 395, 42, 1,
-			15, 395, 42, 1,
-			15, 0, 0, 1,
-			15, 0, 0, 1,
-			15, 0, 184, 1,
-			15, 0, 28, 1,
-			15, 395, 14, 1,
-			15, 0, 184, 1,
-			15, 0, 28, 1,
-			15, 395, 14, 1,
-			15, 0, 367, 1,
-			15, 395, 42, 1,
-			15, 395, 14, 1,
-			15, 339, 28, 1,
-			-1);
+			SG_WINLOOP, 395, 14, 4,
+			SG_WINLOOP, 395, 42, 1,
+			SG_WINLOOP, 395, 42, 1,
+			SG_WINLOOP, 395, 42, 1,
+			SG_WINLOOP, 0, 0, 1,
+			SG_WINLOOP, 0, 0, 1,
+			SG_WINLOOP, 0, 184, 1,
+			SG_WINLOOP, 0, 28, 1,
+			SG_WINLOOP, 395, 14, 1,
+			SG_WINLOOP, 0, 184, 1,
+			SG_WINLOOP, 0, 28, 1,
+			SG_WINLOOP, 395, 14, 1,
+			SG_WINLOOP, 0, 367, 1,
+			SG_WINLOOP, 395, 42, 1,
+			SG_WINLOOP, 395, 14, 1,
+			SG_WINLOOP, 339, 28, 1,
+			SND_END);
 		if (uidfile[0])
 			fileact(2, uidfile, 1, wrtuid, 0);
 	}

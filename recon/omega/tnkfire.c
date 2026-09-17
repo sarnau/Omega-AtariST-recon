@@ -148,7 +148,7 @@ WORD	kind;
 	if (kind == 3) {
 		if (inview(frow, fcol) || inview(row, col)) {
 			drwline(sy1, sx1, sy2, sx2, 1);
-			sndfx(8);
+			sndfx(SFX_BEAM);
 			delay(40L);
 			scrflip();
 		}
@@ -161,7 +161,7 @@ WORD	kind;
 			x = sx1 + (i * dx + (n >> 1)) / n;
 			if (fldin(y, x)) {
 				if (i == 0)
-					sndfx(5 + kind);
+					sndfx(SFX_SHOT + kind);
 				setshow(0);
 				drwshot(y, x, kind, i);
 				scrflip();
@@ -176,7 +176,7 @@ WORD	kind;
 	}
 	if (fldvis(row, col)) {
 		Tdraw(sy2 + 4, sx2 - 4, TG_TANKS, TNK_BLAST);
-		if (!sndfx(4))
+		if (!sndfx(SFX_BLAST))
 			delay(32L);
 		fldrdw(row, col, 2);
 	}

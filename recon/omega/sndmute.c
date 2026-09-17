@@ -16,11 +16,12 @@
 #include "portab.h"
 #include "kclick.h"
 #include "sndmute.h"
+#include "ym.h"
 
 VOID snd_mute_all()
 {
-	snd_set_register(0, 136);
-	snd_set_register(0, 137);
-	snd_set_register(0, 138);
+	snd_set_register(0, YM_WR(YM_VOLUME));
+	snd_set_register(0, YM_WR(YM_VOLUME + 1));
+	snd_set_register(0, YM_WR(YM_VOLUME + 2));
 	set_keyclick((BYTE) -1);
 }
