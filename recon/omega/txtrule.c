@@ -51,8 +51,8 @@ VOID txtrule()
 	if (pncol)
 		txtnl();
 	txtpchk();
-	y = pntop + 4 * pnrow + 1;
-	fillrec(y, pnleft, y + 1, pnleft + 4 * pncols, pnbg ^ 1);
+	y = pntop + CHR * pnrow + 1;
+	fillrec(y, pnleft, y + 1, pnleft + CHR * pncols, pnbg ^ 1);
 	txtnl();
 	setshow(page);
 }
@@ -66,7 +66,8 @@ WORD n;
 	}
 	n = min(n, pncols - pncol);
 	str[n] = 0;
-	prntat(pntop + (pnrow << 2), pnleft + (pncol << 2), pnink, str);
+	prntat(pntop + (pnrow << CHRSH), pnleft + (pncol << CHRSH), pnink,
+	    str);
 }
 
 VOID txtpchk()
@@ -92,15 +93,16 @@ VOID txtnl()
 		while (timrd() < txttime + 16)
 			idle_tick();
 		txttime = timrd();
-		scrlrec(pntop, pnleft, pntop + 4 * pnrows, pnleft + 4 * pncols,
+		scrlrec(pntop, pnleft, pntop + CHR * pnrows,
+		    pnleft + CHR * pncols,
 			HALVES(4), 0, pnbg);
 	} else {
 		for (i = 0; i < 4; i++) {
 			while (timrd() < txttime + 4)
 				idle_tick();
 			txttime = timrd();
-			scrlrec(pntop, pnleft, pntop + 4 * pnrows,
-				pnleft + 4 * pncols, HALVES(1), 0, pnbg);
+			scrlrec(pntop, pnleft, pntop + CHR * pnrows,
+				pnleft + CHR * pncols, HALVES(1), 0, pnbg);
 		}
 		if (timrd() > txttime + 8)
 			txtfast = -1;

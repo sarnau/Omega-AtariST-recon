@@ -61,7 +61,7 @@ WORD msg, y, x;
 
 	if (msg == AM_HIT) {
 		unscale(AT(14), AT_MID(8), y, x, &row, &col);
-		row = row >> 2;
+		row = row >> CHRSH;
 		if (col >= 0 && col <= 65) {
 			for (i = 0, p = varlist[varpage];
 			    i < row && *p != VL_END; i++, p++)
@@ -70,14 +70,14 @@ WORD msg, y, x;
 				return (row);
 		}
 	} else if (msg == AM_MARK) {
-		y = y << 2;
+		y = y << CHRSH;
 		fillrec(AT(14) + y, AT_FAR(-20), AT(18) + y, AT_FAR(-8),
 		    CLR_INVERT);
 	} else if (msg == AM_RUN) {
 		for (i = 0, p = varlist[varpage];
 		    i < y && *p != VL_END; i++, p++)
 			;
-		y = AT(14) + y * 4;
+		y = AT(14) + y * CHR;
 		if ((BYTE) (reg = *p) >= 0) {
 		val = INVGet(curtank, reg);
 		varrange(reg, &row, &col);

@@ -91,6 +91,6 @@ WORD row;
 BYTE over;
 {
 	DLItem(CH_ROW + row, over ? DS_DISABLED : DC_DISABLED);
-	prntat(AT(31) + 4 * row, AT(64), over ? INK_DIMMED : INK_TEXT, "%4d",
+	prntat(AT(31) + CHR * row, AT(64), over ? INK_DIMMED : INK_TEXT, "%4d",
 	    parts[sel].pt_cost[row]);
 }

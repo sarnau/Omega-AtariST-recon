@@ -35,6 +35,7 @@
 #include "portab.h"
 #include "btxtext.h"
 #include "commons.h"
+#include "coords.h"
 #include "cpyswap.h"
 #include "fillrec.h"
 #include "kbwait.h"
@@ -117,8 +118,8 @@ WORD n;
 	WORD row;
 
 	if (n > pnrows)
-		fillrec(pntop + pnrows * 4, pnleft, pntop + n * 4,
-			pnleft + pncols * 4, pnbg);
+		fillrec(pntop + pnrows * CHR, pnleft, pntop + n * CHR,
+			pnleft + pncols * CHR, pnbg);
 	else {
 		if (pncol)
 			txtnl();
@@ -142,7 +143,8 @@ VOID txtwipe()
 
 	save = scrback();
 	setshow((BYTE) -1);
-	fillrec(pntop, pnleft, pntop + pnrows * 4, pnleft + pncols * 4, pnbg);
+	fillrec(pntop, pnleft, pntop + pnrows * CHR, pnleft + pncols * CHR,
+	    pnbg);
 	pnlines = 0;
 	pnrow = pncol = 0;
 	setshow(save);
@@ -228,8 +230,9 @@ VOID txtmore()
 	txtputs("--more--");
 	kbwait();
 	pncol -= 8;
-	fillrec(pntop + pnrow * 4, pnleft + pncol * 4, pntop + (pnrow + 1) * 4,
-		pnleft + (pncol + 8) * 4, pnbg);
+	fillrec(pntop + pnrow * CHR, pnleft + pncol * CHR,
+	    pntop + (pnrow + 1) * CHR,
+		pnleft + (pncol + 8) * CHR, pnbg);
 	setshow(save);
 }
 

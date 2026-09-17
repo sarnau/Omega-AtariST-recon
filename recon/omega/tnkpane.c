@@ -36,6 +36,7 @@
  */
 #include "portab.h"
 
+#include "coords.h"
 #include "dialog.h"
 #include "editor.h"
 #include "filesel.h"
@@ -89,7 +90,8 @@ WORD item;
 	       DA_CALL, fsdisk, DA_MINW, FP_DRIVEW,
 	       DI_PROC, tmlist, DA_POS, sy, sx, DA_H, FP_BARLEN,
 	       DA_VAR, &fstop, DA_CALL, fsscrl,
-	       DI_AREA, ly, lx, rows * 4, FP_FILESW, DA_CALL, catclik, DA_END);
+	       DI_AREA, ly, lx, rows * CHR, FP_FILESW,
+	       DA_CALL, catclik, DA_END);
 	edsel(EB_LIST);
 	winset(WIN_PANE, EB_LIST, ly, lx, fsrows, 14);
 	edblink(0);

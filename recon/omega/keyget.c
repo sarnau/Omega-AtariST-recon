@@ -16,6 +16,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "coords.h"
 #include "ctype.h"
 #include "kbd.h"
 #include "keyget.h"
@@ -123,45 +124,49 @@ WORD *rx;
 {
 	WORD scale;
 
-	scale = iscolor ? 4 : 8;
-	if (y > 7000)
+	scale = iscolor ? CELLPX_LOW : CELLPX;
+	if (y > CO_HALF - CO_SPAN)
 	{
-		if (y > 9000)
+		if (y > CO_HALFFAR - CO_SPAN)
 		{
-			if (y > 11000)
-				*ry = (y - 12000) * (scale >> 1) + (scrhigh() >> 1);
+			if (y > CO_HALFMID - CO_SPAN)
+				*ry = (y - CO_HALFMID) * (scale >> 1)
+				    + (scrhigh() >> 1);
 			else
-				*ry = (y - 10000) * (scale >> 1) + scrhigh();
+				*ry = (y - CO_HALFFAR) * (scale >> 1)
+				    + scrhigh();
 		}
 		else
-			*ry = (y - 8000) * (scale >> 1);
+			*ry = (y - CO_HALF) * (scale >> 1);
 	}
-	else if (y > 5000)
-		*ry = (y - 6000) * scale + (scrhigh() >> 1);
-	else if (y > 3000)
-		*ry = (y - 4000) * scale + scrhigh();
-	else if (y > 1000)
-		*ry = (y - 2000) * scale;
+	else if (y > CO_CELLMID - CO_SPAN)
+		*ry = (y - CO_CELLMID) * scale + (scrhigh() >> 1);
+	else if (y > CO_CELLFAR - CO_SPAN)
+		*ry = (y - CO_CELLFAR) * scale + scrhigh();
+	else if (y > CO_CELL - CO_SPAN)
+		*ry = (y - CO_CELL) * scale;
 	else
 		*ry = y;
-	if (x > 7000)
+	if (x > CO_HALF - CO_SPAN)
 	{
-		if (x > 9000)
+		if (x > CO_HALFFAR - CO_SPAN)
 		{
-			if (x > 11000)
-				*rx = (x - 12000) * (scale >> 1) + (scrwide() >> 1);
+			if (x > CO_HALFMID - CO_SPAN)
+				*rx = (x - CO_HALFMID) * (scale >> 1)
+				    + (scrwide() >> 1);
 			else
-				*rx = (x - 10000) * (scale >> 1) + scrwide();
+				*rx = (x - CO_HALFFAR) * (scale >> 1)
+				    + scrwide();
 		}
 		else
-			*rx = (x - 8000) * (scale >> 1);
+			*rx = (x - CO_HALF) * (scale >> 1);
 	}
-	else if (x > 5000)
-		*rx = (x - 6000) * scale + scrwide() / 2;
-	else if (x > 3000)
-		*rx = (x - 4000) * scale + scrwide();
-	else if (x > 1000)
-		*rx = (x - 2000) * scale;
+	else if (x > CO_CELLMID - CO_SPAN)
+		*rx = (x - CO_CELLMID) * scale + scrwide() / 2;
+	else if (x > CO_CELLFAR - CO_SPAN)
+		*rx = (x - CO_CELLFAR) * scale + scrwide();
+	else if (x > CO_CELL - CO_SPAN)
+		*rx = (x - CO_CELL) * scale;
 	else
 		*rx = x;
 }

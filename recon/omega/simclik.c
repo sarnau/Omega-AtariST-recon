@@ -81,7 +81,8 @@ WORD x;
 			old = curlist;
 			if (curlist == SS_TANKS && cursel >= othtop
 			    && cursel < othtop + SS_NROWS)
-				hilite(AT(57) + (cursel - othtop) * 4, AT(10),
+				hilite(AT(57) + (cursel - othtop) * CHR,
+				    AT(10),
 				    52);
 			else {
 				curlist = SS_TANKS;
@@ -89,17 +90,18 @@ WORD x;
 				setcat(SS_OTHERS);
 				edcurs(0);
 			}
-			sel = (dy >> 2) + othtop;
+			sel = (dy >> CHRSH) + othtop;
 			if (cursel == sel && old == SS_TANKS)
 				fldbutn(SS_SELECT);
 			else {
 				cursel = sel;
-				hilite(AT(57) + (cursel - othtop) * 4, AT(10),
+				hilite(AT(57) + (cursel - othtop) * CHR,
+				    AT(10),
 				    52);
 			}
 			while (!mouclik(&y, &x) && !kbd) {
 				unscale(AT(57), AT(8), y, x, &dy, &dx);
-				sel = (dy >> 2) + othtop;
+				sel = (dy >> CHRSH) + othtop;
 				top = othtop;
 				if (dy < 0) {
 					simscrl(SS_TANKS, SL_BACK);
@@ -116,10 +118,11 @@ WORD x;
 					if (cursel >= othtop &&
 					    cursel < othtop + SS_NROWS)
 						hilite(AT(57) +
-						    (cursel - othtop) * 4,
+						    (cursel - othtop) * CHR,
 						    AT(10), 52);
 					cursel = sel;
-					hilite(AT(57) + (cursel - othtop) * 4,
+					hilite(AT(57)
+					    + (cursel - othtop) * CHR,
 					    AT(10), 52);
 				}
 			}
@@ -130,7 +133,7 @@ WORD x;
 			curlist = SS_FILES;
 			DLItem(SS_SELECT, DA_TEXT, "Select");
 			edcurs((BYTE) -1);
-			hilite(AT(57) + (cursel - othtop) * 4, AT(10), 52);
+			hilite(AT(57) + (cursel - othtop) * CHR, AT(10), 52);
 		}
 		if (y != -1)
 			catclik(code, y, x);

@@ -73,7 +73,8 @@ WORD x;
 			n = strlen(item->di_text);
 		else
 			n = 0;
-		scalrel(r, c, HALVES(4), HALVES(8) + ((n + item->di_h) << 2),
+		scalrel(r, c, HALVES(4),
+		    HALVES(8) + ((n + item->di_h) << CHRSH),
 		    &r, &c);
 		return (y < r && x < c);
 	case DM_RUN:

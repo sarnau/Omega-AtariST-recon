@@ -33,6 +33,7 @@
  */
 #include "portab.h"
 #include "catclik.h"
+#include "coords.h"
 #include "dialog.h"
 #include "dlgpoll.h"
 #include "dlgtone.h"
@@ -56,7 +57,7 @@ WORD x;
 	BYTE	done;
 
 	unscale(fsy, fsx, y, x, &y, &x);
-	y = fstop + (y >> 2);
+	y = fstop + (y >> CHRSH);
 	if (y < edlines()) {
 		if (fscur == y)
 			fsopen(item);
@@ -70,7 +71,7 @@ WORD x;
 				}
 				done = mouclik(&y, &x);
 				unscale(fsy, fsx, y, x, &y, &x);
-				y = y >> 2;
+				y = y >> CHRSH;
 				if (y < 0) {
 					if (fstop > 0) {
 						while (time > timrd())

@@ -70,7 +70,8 @@ VOID bartitl()
 		pnltitl(AT_FAR(-15), AT(24), 44, "Do");
 		butbrch = TRUE;
 	} else
-		pnltitl(AT_FAR(-19), align4(AT(20)), strlen(ButGetWd(0)) * 4 + 8, ButGetWd(0));
+		pnltitl(AT_FAR(-19), align4(AT(20)),
+		    TITLEW(strlen(ButGetWd(0))), ButGetWd(0));
 }
 
 VOID brchsel(n)
@@ -204,7 +205,7 @@ VOID srchdlg()
 	       DI_BUTTON, AT_FAR(-10), AT(20), "Do All", DS_EXIT,
 	       DA_IMG, IMG_SHORT, DA_COLOR, INK_LABEL, DS_HIDDEN, DA_END);
 	dlgadd(DI_AREA, AT_FAR(-27),
-	       align4(AT_MID(0) - (strlen(titlbuf) * 4 + 8) / 2), SR_TITLEH,
-	       strlen(titlbuf) * 4 + 8, DA_CALL, ttlclik, DS_ALT, DS_EXIT,
+	       align4(AT_MID(0) - TITLEW(strlen(titlbuf)) / 2), SR_TITLEH,
+	       TITLEW(strlen(titlbuf)), DA_CALL, ttlclik, DS_ALT, DS_EXIT,
 	       DI_AREA, AT(13), AT(6), ED_TEXTH, ED_TEXTW, DS_EXIT, DA_END);
 }

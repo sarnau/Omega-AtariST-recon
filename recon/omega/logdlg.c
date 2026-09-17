@@ -138,9 +138,9 @@ BYTE *fmt;
 		*q = 0;
 		if (*p == 'c') {
 			p++;
-			ctrtext(AT(39) + 4 * line, AT(8), 100, INK_TEXT, p);
+			ctrtext(AT(39) + CHR * line, AT(8), 100, INK_TEXT, p);
 		} else
-			prntat(AT(39) + 4 * line, AT(8), INK_TEXT, p);
+			prntat(AT(39) + CHR * line, AT(8), INK_TEXT, p);
 		p = q + 1L;
 		line++;
 	}

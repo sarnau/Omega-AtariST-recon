@@ -56,6 +56,7 @@
  */
 #include "portab.h"
 #include "colours.h"
+#include "coords.h"
 #include "dialog.h"
 #include "dupmode.h"
 #include "edcursor.h"
@@ -122,13 +123,13 @@ WORD row, ncols;
 			return;
 		}
 	}
-	y = edwin->ew_top + (row << 2);
+	y = edwin->ew_top + (row << CHRSH);
 	edchide(row);
 	if (p > buf)
 		prntat(y, edwin->ew_left, TX_INVERSE, "%s", buf);
 	if (col < ncols)
-		fillrec(y, edwin->ew_left + (col << 2), y + 4,
-			edwin->ew_left + (ncols << 2), CLR_WHITE);
+		fillrec(y, edwin->ew_left + (col << CHRSH), y + CHR,
+			edwin->ew_left + (ncols << CHRSH), CLR_WHITE);
 	if (edwin->ew_sel) {
 		if (edcur < sel1)
 			c1 = ncols;

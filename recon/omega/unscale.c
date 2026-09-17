@@ -1,5 +1,6 @@
 #include "portab.h"
 #include "commons.h"
+#include "coords.h"
 #include "keyget.h"
 #include "unscale.h"
 
@@ -15,12 +16,12 @@ WORD *rx;
 	WORD sx;
 	WORD scale;
 
-	scale = iscolor ? 4 : 8;
+	scale = iscolor ? CELLPX_LOW : CELLPX;
 	sy = scale;
-	if (y > 7000)
+	if (y > CO_HALF - CO_SPAN)
 		sy = sy >> 1;
 	sx = scale;
-	if (x > 7000)
+	if (x > CO_HALF - CO_SPAN)
 		sx = sx >> 1;
 	scalexy(y, x, &y, &x);
 	y2 -= y;

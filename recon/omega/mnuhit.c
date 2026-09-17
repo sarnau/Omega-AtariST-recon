@@ -56,6 +56,7 @@
  * rather than -8, exactly as mnutrak needs it for its own.
  */
 #include "portab.h"
+#include "coords.h"
 #include "menu.h"
 #include "mnuhit.h"
 #include "unscale.h"
@@ -71,14 +72,14 @@ WORD *row;						/* out: the row's own offset, -1 for none */
 	WORD	i;					/* entries counted */
 	BYTE	in;					/* the point is inside the menu's box */
 
-	wide = mn->mn_wide * 4;
+	wide = mn->mn_wide * CHR;
 	unscale(mn->mn_top, mn->mn_x, y, x, &y, &x);
 	in = y >= 0 && x >= 0 && x < wide;
 	if (in) {
 		if (mn->mn_flags & MN_TALL)
 			y = y / 5;
 		else
-			y = y >> 2;
+			y = y >> CHRSH;
 		for (i = n = 0; n <= y && i < mn->mn_nitem; i++) {
 			if (!(mn->mn_item[i].mi_flag & MI_HIDDEN))
 				n++;
@@ -91,7 +92,7 @@ WORD *row;						/* out: the row's own offset, -1 for none */
 			if (mn->mn_flags & MN_TALL)
 				n = n * 5;
 			else
-				n = n * 4;
+				n = n * CHR;
 		}
 	} else
 		n = -1;

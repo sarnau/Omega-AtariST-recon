@@ -21,6 +21,7 @@
  */
 #include "portab.h"
 #include "colours.h"
+#include "coords.h"
 #include "dialog.h"
 #include "fillrec.h"
 #include "kbd.h"
@@ -61,8 +62,8 @@ WORD lo, hi;
 		do {
 			avail = kbd_stat();
 			if (timrd() >= t || avail && blink) {
-				fillrec(y, x + digits * 4, y + 4,
-				    x + 1 + digits * 4, CLR_INVERT);
+				fillrec(y, x + digits * CHR, y + CHR,
+				    x + 1 + digits * CHR, CLR_INVERT);
 				blink = blink == 0;
 				t = timrd() + 36;
 			}

@@ -70,7 +70,8 @@ MENU *mn;
 	mn->mn_flags |= MN_ATTACHED;
 	mnubtab[mnustat.cnt].mb_menu = mn;
 	if (mnustat.cnt)
-		x = mnubtab[mnustat.cnt - 1].mb_x + mnubtab[mnustat.cnt - 1].mb_wide + 4;
+		x = mnubtab[mnustat.cnt - 1].mb_x
+		    + mnubtab[mnustat.cnt - 1].mb_wide + CHR;
 	else
 		x = AT(8);
 	mnubtab[mnustat.cnt].mb_x = x;
@@ -78,6 +79,6 @@ MENU *mn;
 	if (mnustat.flag & MN_TALL)
 		mn->mn_y++;
 	mn->mn_x = x;
-	mnubtab[mnustat.cnt].mb_wide = strlen(mn->mn_text) * 4 + 8;
+	mnubtab[mnustat.cnt].mb_wide = TITLEW(strlen(mn->mn_text));
 	mnustat.cnt++;
 }

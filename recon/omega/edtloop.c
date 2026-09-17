@@ -80,8 +80,8 @@ VOID oprdlg()
 		       DI_AREA, AT_FAR(-15), AT(28), OD_BRANCHH, OD_BRANCHW,
 		       DA_CALL, brchsel, DA_END);
 	dlgadd(DI_AREA, AT_FAR(-27),
-	       align4(AT_MID(0) - (strlen(titlbuf) * 4 + 8) / 2), OD_TITLEH,
-	       strlen(titlbuf) * 4 + 8, DA_CALL, butproc, DS_ALT, DS_EXIT,
+	       align4(AT_MID(0) - TITLEW(strlen(titlbuf)) / 2), OD_TITLEH,
+	       TITLEW(strlen(titlbuf)), DA_CALL, butproc, DS_ALT, DS_EXIT,
 	       DI_AREA, AT(13), AT(6), ED_TEXTH, ED_TEXTW, DS_EXIT, DA_END);
 	nxtscr = NX_STAY;
 	while (!nxtscr && !(r = dlgrun(0L, edaidle)))

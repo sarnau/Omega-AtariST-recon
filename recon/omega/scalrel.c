@@ -8,6 +8,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "coords.h"
 #include "keyget.h"
 #include "scalrel.h"
 
@@ -21,18 +22,18 @@ WORD *rx;
 {
 	WORD scale;
 
-	scale = iscolor ? 4 : 8;
+	scale = iscolor ? CELLPX_LOW : CELLPX;
 	scalexy(y, x, &y, &x);
-	if (dy > 3000)
-		*ry = y + (dy - 4000) * (scale >> 1);
-	else if (dy > 1000)
-		*ry = y + (dy - 2000) * scale;
+	if (dy > EX_HALF - CO_SPAN)
+		*ry = y + (dy - EX_HALF) * (scale >> 1);
+	else if (dy > EX_CELL - CO_SPAN)
+		*ry = y + (dy - EX_CELL) * scale;
 	else
 		*ry = y + dy;
-	if (dx > 3000)
-		*rx = x + (dx - 4000) * (scale >> 1);
-	else if (dx > 1000)
-		*rx = x + (dx - 2000) * scale;
+	if (dx > EX_HALF - CO_SPAN)
+		*rx = x + (dx - EX_HALF) * (scale >> 1);
+	else if (dx > EX_CELL - CO_SPAN)
+		*rx = x + (dx - EX_CELL) * scale;
 	else
 		*rx = x + dx;
 }

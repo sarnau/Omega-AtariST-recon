@@ -65,7 +65,7 @@ BYTE full;
 			    ? R_USER + 16 + i : VL_END;
 		}
 	p = varlist[varpage];
-	for (y = AT(14), n = 0; (BYTE) -1; y += 4) {
+	for (y = AT(14), n = 0; (BYTE) -1; y += CHR) {
 		if ((c = *p++) < 0) {
 			switch (c) {
 			case VL_END:

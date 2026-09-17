@@ -45,6 +45,7 @@
  */
 #include "portab.h"
 #include "colours.h"
+#include "coords.h"
 #include "dohook.h"
 #include "fillrec.h"
 #include "keyget.h"
@@ -70,7 +71,7 @@ MENU *mn;
 	BYTE hit;					/* the button has come up */
 
 	y0 = mn->mn_top;
-	wide = mn->mn_wide * 4;
+	wide = mn->mn_wide * CHR;
 	last = -1;
 	ind = 0;
 	do {

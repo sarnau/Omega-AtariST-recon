@@ -115,7 +115,8 @@ WORD x;
 				}
 				if (i >= 0) {
 					mp = mnubtab[i].mb_menu;
-					mp->mn_x = min(mnubtab[i].mb_x, AT(160) - mnuwid(mp) * 4);
+					mp->mn_x = min(mnubtab[i].mb_x,
+					    AT(160) - mnuwid(mp) * CHR);
 					sel = 0;
 					fillrec(0 + (scrhigh() >= 300 ? 2 : 1),
 						mnubtab[i].mb_x + sel,

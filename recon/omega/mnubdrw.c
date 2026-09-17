@@ -56,7 +56,7 @@ VOID mnubdrw()
 
 	for (i = 0; i < mnustat.cnt; i++) {
 		mn = mnubtab[i].mb_menu;
-		mnuline(AT(0), mnubtab[i].mb_x, mnubtab[i].mb_wide >> 2,
+		mnuline(AT(0), mnubtab[i].mb_x, mnubtab[i].mb_wide >> CHRSH,
 			mn->mn_text, 0, mn->mn_flags & MN_DISABLED, mn->mn_img,
 			mn->mn_flags | MN_CENTRED);
 	}

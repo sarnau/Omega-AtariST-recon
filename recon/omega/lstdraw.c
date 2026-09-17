@@ -63,24 +63,24 @@ WORD t;
 			n++;
 			if (n > lists[t].l_top &&
 			    n <= lists[t].l_top + lists[t].l_rows) {
-				fillrec(lists[t].l_x + k * 4, lists[t].l_y,
-					lists[t].l_x + k * 4 + 4,
+				fillrec(lists[t].l_x + k * CHR, lists[t].l_y,
+					lists[t].l_x + k * CHR + CHR,
 					lists[t].l_y + lists[t].l_h,
 					CLR_WHITE);
-				prntat(lists[t].l_x + k * 4, lists[t].l_y,
+				prntat(lists[t].l_x + k * CHR, lists[t].l_y,
 				       INK_TEXT, simcpu.tanknam[i]);
 				k++;
 			}
 		}
-	fillrec(lists[t].l_x + k * 4, lists[t].l_y,
+	fillrec(lists[t].l_x + k * CHR, lists[t].l_y,
 		lists[t].l_x + lists[t].l_w, lists[t].l_y + lists[t].l_h,
 		CLR_WHITE);
 	if (k == 0)
-		ctrtext(lists[t].l_x + k * 4, lists[t].l_y, lists[t].l_h,
+		ctrtext(lists[t].l_x + k * CHR, lists[t].l_y, lists[t].l_h,
 		    INK_TEXT, "<None>");
 	else if (curlist == t && cursel >= lists[t].l_top &&
 		 cursel < lists[t].l_top + 9)
-		hilite(lists[t].l_x + (cursel - lists[t].l_top) * 4,
+		hilite(lists[t].l_x + (cursel - lists[t].l_top) * CHR,
 		       lists[t].l_y + 2, lists[t].l_h - 8);
 }
 
@@ -121,31 +121,33 @@ WORD y;
 	case TS_TEAM2:
 		t = b - TS_POOL;
 		unscale(lists[t].l_x, lists[t].l_y, x, y, &lx, &ly);
-		if (cntteam(t) > lx >> 2) {
+		if (cntteam(t) > lx >> CHRSH) {
 			if (cursel >= lists[curlist].l_top &&
 			    cursel < lists[curlist].l_top + lists[curlist].l_rows)
-				hilite(lists[curlist].l_x + (cursel - lists[curlist].l_top) * 4,
+				hilite(lists[curlist].l_x
+				       + (cursel - lists[curlist].l_top) * CHR,
 				       lists[curlist].l_y + 2, lists[curlist].l_h - 8);
 			curlist = t;
 			if (t != 0 && t != curteam)
 				lstclik(t - 1 ? TS_TITLE2 : TS_TITLE1);
-			s = (lx >> 2) + lists[t].l_top;
+			s = (lx >> CHRSH) + lists[t].l_top;
 			if (cursel == s)
 				tnkbutn(0);
 			else {
 				cursel = s;
-				hilite(lists[t].l_x + (cursel - lists[t].l_top) * 4,
+				hilite(lists[t].l_x
+				       + (cursel - lists[t].l_top) * CHR,
 				       lists[t].l_y + 2, lists[t].l_h - 8);
 			}
 			while (!mouclik(&x, &y) && !f && curlist == t) {
 				unscale(lists[t].l_x, lists[t].l_y, x, y, &lx, &ly);
-				s = (lx >> 2) + lists[t].l_top;
+				s = (lx >> CHRSH) + lists[t].l_top;
 				o = lists[t].l_top;
 				if (lx < 0) {
 					if (b == TS_POOL)
 						tkscrol(TS_POOL, SL_BACK);
 					s = lists[t].l_top;
-				} else if (lx > (lists[t].l_rows - 1) * 4) {
+				} else if (lx > (lists[t].l_rows - 1) * CHR) {
 					if (b == TS_POOL)
 						tkscrol(TS_POOL, SL_FWD);
 					s = lists[t].l_top + lists[t].l_rows - 1;
@@ -159,10 +161,15 @@ WORD y;
 				if (s != cursel) {
 					if (cursel >= lists[curlist].l_top &&
 					    cursel < lists[curlist].l_top + lists[curlist].l_rows)
-						hilite(lists[curlist].l_x + (cursel - lists[curlist].l_top) * 4,
+						hilite(lists[curlist].l_x
+						       + (cursel
+						       - lists[curlist].l_top)
+						       * CHR,
 						       lists[curlist].l_y + 2, lists[curlist].l_h - 8);
 					cursel = s;
-					hilite(lists[curlist].l_x + (cursel - lists[curlist].l_top) * 4,
+					hilite(lists[curlist].l_x
+					       + (cursel
+					       - lists[curlist].l_top) * CHR,
 					       lists[curlist].l_y + 2, lists[curlist].l_h - 8);
 				}
 			}

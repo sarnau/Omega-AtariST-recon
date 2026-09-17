@@ -39,6 +39,7 @@
  */
 #include "portab.h"
 #include "colours.h"
+#include "coords.h"
 #include "ctype.h"
 #include "dialog.h"
 #include "fillrec.h"
@@ -70,7 +71,7 @@ WORD mflag;
 	ty = y;
 	if (!wid)
 		wid = strlen(str) + (img ? 2 : 0) + 2 + ((key && !islower(key)) ? 2 : 0);
-	pwid = wid * 4;
+	pwid = wid * CHR;
 	if (mflag & MN_TALL)
 	{
 		ty++;
@@ -87,7 +88,7 @@ WORD mflag;
 	}
 	else
 	{
-		fillrec(y, x, y + 4, x + pwid, CLR_WHITE);
+		fillrec(y, x, y + CHR, x + pwid, CLR_WHITE);
 	}
 	if (img)
 	{
@@ -97,7 +98,8 @@ WORD mflag;
 	if (str[0] == '(')
 	{
 		if (img)
-			prntat(ty, x + 4, colour, "%(%c%1g%)", wid - 2, str[1]);
+			prntat(ty, x + CHR, colour, "%(%c%1g%)", wid - 2,
+			    str[1]);
 		else
 			prntat(ty, x, colour, "%(%c%1g%)", wid, str[1]);
 	}
@@ -107,7 +109,7 @@ WORD mflag;
 	}
 	else
 	{
-		prntat(ty, x + 4 + (img ? 4 : 0), colour, str);
+		prntat(ty, x + CHR + (img ? 4 : 0), colour, str);
 	}
 	if (key && !islower(key))
 		prntat(ty, x + pwid - 8 - (img ? 4 : 0), colour, "^%c", key | 64);

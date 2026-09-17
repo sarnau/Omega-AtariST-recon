@@ -288,10 +288,11 @@ varlbls()
 
 	fillrec(AT(14), AT_MID(8), AT(90), AT_FAR(-8), CLR_WHITE);
 	lp = lbllist[varpage];
-	for (y = AT(14); *lp; lp++, y += 4)
+	for (y = AT(14); *lp; lp++, y += CHR)
 		prntat(y, AT_MID(8), TX_INVERSE, *lp, varpage == 3);
 	if (varpage >= 6) {
-		for (i = varpage == 7 ? 16 : 0; i < numlbl && y < AT(90); i++, y += 4) {
+		for (i = varpage == 7 ? 16 : 0; i < numlbl && y < AT(90); i++,
+		    y += CHR) {
 			symtab[(LONG) i * 14 + 13] = 0;
 			prntat(y, AT_MID(8), TX_INVERSE, "%s",
 			    (LONG) i * 14 + symtab);

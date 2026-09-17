@@ -122,8 +122,8 @@ WORD x;
 
 VOID ttldraw()
 {
-	pnltitl(AT_FAR(-27), align4(AT_MID(0) - (strlen(titlbuf) * 4 + 8) / 2),
-		strlen(titlbuf) * 4 + 8, titlbuf);
+	pnltitl(AT_FAR(-27), align4(AT_MID(0) - TITLEW(strlen(titlbuf)) / 2),
+		TITLEW(strlen(titlbuf)), titlbuf);
 }
 
 WORD ttlhit(x, y)
@@ -131,9 +131,10 @@ WORD x, y;
 {
 	WORD row, col;
 
-	unscale(AT_FAR(-27), align4(AT_MID(0) - (strlen(titlbuf) * 4 + 8) / 2),
+	unscale(AT_FAR(-27), align4(AT_MID(0) - TITLEW(strlen(titlbuf)) / 2),
 		x, y, &row, &col);
-	if (row >= 0 && row < butrows && col >= 0 && col < strlen(titlbuf) * 4 + 8)
+	if (row >= 0 && row < butrows
+	    && col >= 0 && col < TITLEW(strlen(titlbuf)))
 		return ((BYTE) -1);
 	else
 		return (0);
@@ -143,10 +144,11 @@ VOID ttlmark()
 {
 	WORD row, col;
 
-	scalexy(AT_FAR(-27), align4(AT_MID(0) - (strlen(titlbuf) * 4 + 8) / 2), &row, &col);
+	scalexy(AT_FAR(-27), align4(AT_MID(0) - TITLEW(strlen(titlbuf)) / 2),
+	    &row, &col);
 	row++;
 	if (scrhigh() >= 300)
 		row++;
 	fillrec(row, col, AT_FAR(-22),
-	    align4(AT_MID(0) + (strlen(titlbuf) * 4 + 8) / 2), CLR_INVERT);
+	    align4(AT_MID(0) + TITLEW(strlen(titlbuf)) / 2), CLR_INVERT);
 }
