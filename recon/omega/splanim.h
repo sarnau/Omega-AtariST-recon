@@ -34,9 +34,13 @@
  * splchar(n) shows view n, or the logo for a negative n: OM_SHOWLOGO with
  * the tone, page flip and pause of a view, OM_DRAWLOGO drawn and no more.
  */
-#define OM_TANK		0	/* view 0, facing the viewer */
+#define OM_TANK		0	/* the tank's tiles: view n is OM_TANK + n */
 #define OM_NVIEW	8
 #define OM_LOGO		8	/* the OMEGA logo */
+#define OM_FRONT	0	/* views: head on */
+#define OM_PROFILE	2	/* side on, nose to the left */
+#define OM_HOLD		12	/* frames a view is held */
+#define OM_LOGOHOLD	100	/* frames the logo is held */
 #define OM_SHOWLOGO	-1
 #define OM_DRAWLOGO	-2
 

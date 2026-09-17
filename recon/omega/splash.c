@@ -91,30 +91,30 @@ WORD quit;
 		splanim((BYTE) -1);
 		Tdraw(AT_MID(0), AT_MID(0), TG_ALWAYS, OM_TANK);
 		scrdiss();
-		for (i = 0; i < 12; i++)
-			splchar(0, (BYTE) -1);
-		for (i = 1; i <= 7; i++)
+		for (i = 0; i < OM_HOLD; i++)
+			splchar(OM_FRONT, (BYTE) -1);
+		for (i = OM_FRONT + 1; i <= OM_NVIEW - 1; i++)
 			splchar(i, (BYTE) -1);
-		for (i = 0; i < 2; i++)
+		for (i = OM_FRONT; i < OM_PROFILE; i++)
 			splchar(i, (BYTE) -1);
-		for (i = 0; i < 12; i++)
-			splchar(2, (BYTE) -1);
-		for (i = 1; i >= 0; i--)
+		for (i = 0; i < OM_HOLD; i++)
+			splchar(OM_PROFILE, (BYTE) -1);
+		for (i = OM_PROFILE - 1; i >= OM_FRONT; i--)
 			splchar(i, (BYTE) -1);
-		for (i = 7; i > 2; i--)
+		for (i = OM_NVIEW - 1; i > OM_PROFILE; i--)
 			splchar(i, (BYTE) -1);
-		for (i = 0; i < 12; i++)
-			splchar(2, (BYTE) -1);
-		for (i = 3; i <= 7; i++)
+		for (i = 0; i < OM_HOLD; i++)
+			splchar(OM_PROFILE, (BYTE) -1);
+		for (i = OM_PROFILE + 1; i <= OM_NVIEW - 1; i++)
 			splchar(i, (BYTE) -1);
-		for (i = 0; i < 3; i++)
-			splchar(i, i != 2);
+		for (i = OM_FRONT; i < OM_PROFILE + 1; i++)
+			splchar(i, i != OM_PROFILE);
 		if (kbchk()) {
 			break;
 		}
 		splchar(OM_DRAWLOGO, 0);
 		scrdiss();
-		for (i = 0; i < 100; i++)
+		for (i = 0; i < OM_LOGOHOLD; i++)
 			splchar(OM_SHOWLOGO, (BYTE) -1);
 		splchar(OM_SHOWLOGO, 0);
 		Trect(AT_MID(-3), AT_MID(0), TG_ALWAYS, OM_LOGO,
