@@ -137,7 +137,7 @@ VOID tglopt7()
 VOID tglicon()
 {
 	tnkicon = tnkicon == 0;
-	optset(128, tnkicon == 0);
+	optset(OPT_NUMBERS, tnkicon == 0);
 	drwdisp();
 	optmenu();
 }

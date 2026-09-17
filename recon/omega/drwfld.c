@@ -86,8 +86,8 @@ BYTE	show;
 	BYTE	mark;
 	BYTE	mode;
 
-	mark = optchk(4) && !optchk(16);
-	mode = optchk(8);
+	mark = optchk(OPT_TERRED) && !optchk(OPT_PLOP);
+	mode = optchk(OPT_BLOCKS);
 	drwbeg();
 	fillrec(AT(13), AT(8), AT(85), AT(80), 0);
 	for (row = trow = vwtop(), y = AT(21); row < trow + MAPVIEW;

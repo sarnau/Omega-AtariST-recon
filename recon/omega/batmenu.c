@@ -87,20 +87,20 @@ VOID batmenu()
 			break;
 		case RS_KEY(SM_SIM, SN_POSITION):
 			nxtscr = SCR_BATTLE;
-			if (!optchk(2)) {
+			if (!optchk(OPT_SATVIEW)) {
 				break;
 			}
 		case RS_KEY(SM_SIM, SN_SATVIEW):
 		case RS_KEY(SM_EVAL, EV_SATVIEW):
 		case RS_KEY(SM_TEST, DB_SATVIEW):
-			if (optchk(2)) {
-				optset(2, 0);
-				optset(1, 0);
+			if (optchk(OPT_SATVIEW)) {
+				optset(OPT_SATVIEW, 0);
+				optset(OPT_NOGRAPH, 0);
 				mnuitem(RS_MENU, RS_ITEM(key), MA_UNCHECK);
 				seltank(curtank, (BYTE) -1);
 			} else {
-				optset(2, (BYTE) -1);
-				optset(1, (BYTE) -1);
+				optset(OPT_SATVIEW, (BYTE) -1);
+				optset(OPT_NOGRAPH, (BYTE) -1);
 				mnuitem(RS_MENU, RS_ITEM(key), MA_CHECK);
 				drwdisp();
 			}
@@ -109,26 +109,26 @@ VOID batmenu()
 				    ? SN_GRAPHICS : EV_GRAPHICS, MA_CHECK);
 			break;
 		case RS_KEY(SM_SIM, SN_NUMBERS):
-			if (optchk(128)) {
-				optset(128, 0);
+			if (optchk(OPT_NUMBERS)) {
+				optset(OPT_NUMBERS, 0);
 				mnuitem(RS_MENU, SN_NUMBERS, MA_UNCHECK);
 			} else {
-				optset(128, (BYTE) -1);
+				optset(OPT_NUMBERS, (BYTE) -1);
 				mnuitem(RS_MENU, SN_NUMBERS, MA_CHECK);
 			}
 			drwdisp();
 			break;
 		case RS_KEY(SM_SIM, SN_GRAPHICS):
 		case RS_KEY(SM_EVAL, EV_GRAPHICS):
-			if (optchk(2) || !optchk(1)) {
-				optset(2, 0);
-				optset(1, (BYTE) -1);
+			if (optchk(OPT_SATVIEW) || !optchk(OPT_NOGRAPH)) {
+				optset(OPT_SATVIEW, 0);
+				optset(OPT_NOGRAPH, (BYTE) -1);
 				mnuitem(RS_MENU, RS_ITEM(key), MA_UNCHECK);
 				mnuitem(RS_MENU, simmode == SM_SIM ? SN_SATVIEW
 				    : EV_SATVIEW, MA_UNCHECK);
 				drwdisp();
 			} else {
-				optset(1, 0);
+				optset(OPT_NOGRAPH, 0);
 				mnuitem(RS_MENU, RS_ITEM(key), MA_CHECK);
 				seltank(curtank, (BYTE) -1);
 			}
@@ -169,7 +169,8 @@ VOID batmenu()
 		case RS_KEY(SM_EVAL, EV_SAVE):
 			if (selsave(simmode == SM_SIM ? "SIP" : "EIP", name)) {
 				strcpy(simname, name);
-				prtkind = simmode == SM_SIM ? 6 : 7;
+				prtkind = simmode == SM_SIM ? PK_SAVEDSIM
+				    : PK_SAVEDEVAL;
 				fileact(2, simname, 4, wrtbatl, (BYTE) -1);
 			}
 			nxtscr = NX_REPAINT;

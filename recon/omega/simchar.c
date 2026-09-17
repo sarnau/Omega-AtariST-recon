@@ -127,7 +127,7 @@ WORD simidle()
 				batlcur = 0;
 			simval(3);
 			statdrw();
-			if (prtkind == 4 && simmode != SM_TEST)
+			if (prtkind == PK_SIM && simmode != SM_TEST)
 				fileact(2, simname, 4, wrtsim, 0);
 			if (batlcur >= batltot) {
 				if (simmode == SM_EVAL)
@@ -144,7 +144,7 @@ WORD simidle()
 		}
 	}
 	statdrw();
-	if (optchk(2))
+	if (optchk(OPT_SATVIEW))
 		mapblnk();
 	return (nxtscr ? 0 : -1);
 }

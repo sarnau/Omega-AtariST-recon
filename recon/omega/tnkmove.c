@@ -99,6 +99,7 @@
 #include "fldset.h"
 #include "operand.h"
 #include "rand.h"
+#include "sndfx.h"
 #include "status.h"
 #include "tnkmov.h"
 #include "tnkmove.h"
@@ -124,7 +125,7 @@ BYTE tnkmove()
 		return (0);
 	}
 	stepto(&row, &col, drow, t);
-	simsfx(2);
+	simsfx(SFX_MOVE);
 	usefuel();
 	usefuel();
 	simstat.stalltm = 0;
@@ -144,7 +145,7 @@ BYTE tnkmove()
 	t = terrtyp[t];
 	switch (t) {
 	case 3:
-		simsfx(3);
+		simsfx(SFX_CRASH);
 		break;
 	case 2:
 		if (!amphib[curtnk->tr_part[0]]) {
@@ -154,7 +155,7 @@ BYTE tnkmove()
 		}
 		break;
 	case 4:
-		simsfx(3);
+		simsfx(SFX_CRASH);
 		tnkhurt(simcur, R_ARMORDAMAGE, 5);
 		tnkhurt(simcur, R_INTDAMAGE, 2);
 		tnkhurt(simcur, R_TREADDAMAGE, 3);
@@ -165,7 +166,7 @@ BYTE tnkmove()
 		fldset(row, col, 80);
 		break;
 	case 5:
-		simsfx(3);
+		simsfx(SFX_CRASH);
 		tnkhurt(simcur, R_ARMORDAMAGE, 3);
 		tnkhurt(simcur, R_INTDAMAGE, 2);
 		tnkhurt(simcur, R_TREADDAMAGE, 2);
@@ -183,7 +184,7 @@ BYTE tnkmove()
 			fldset(row, col, 79);
 		break;
 	case 6:
-		simsfx(3);
+		simsfx(SFX_CRASH);
 		tnkhurt(simcur, R_ARMORDAMAGE, 9);
 		tnkhurt(simcur, R_INTDAMAGE, 7);
 		tnkhurt(simcur, R_TREADDAMAGE, 6);

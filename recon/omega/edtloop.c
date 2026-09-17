@@ -108,7 +108,7 @@ VOID oprdlg()
 	}
 	if (!nxtscr)
 		nxtscr = NX_REDIALOG;
-	edfmt(0, prtkind == 2 ? 4096 : 5120);
+	edfmt(0, prtkind == PK_CAPSULE ? 4096 : 5120);
 }
 
 VOID edtloop()

@@ -54,11 +54,11 @@ WORD splicon = 0;			/* 0x34a50 -- splchar.c's last icon */
 
 VOID sndload()
 {
-	grpload(0, "termina.ibm", 9);
-	grpload(0, "collide.ibm", 10);
-	grpload(0, "expl_2.ibm", 11);
-	grpload(0, "engine.ibm", 12);
-	grpload(0, "laser1.ibm", 13);
-	grpload(0, "laser2.ibm", 14);
-	grpload(0, "win_loop.ibm", 15);
+	grpload(0, "termina.ibm", SG_TERMINAL);
+	grpload(0, "collide.ibm", SG_COLLIDE);
+	grpload(0, "expl_2.ibm", SG_EXPLODE);
+	grpload(0, "engine.ibm", SG_ENGINE);
+	grpload(0, "laser1.ibm", SG_LASER1);
+	grpload(0, "laser2.ibm", SG_LASER2);
+	grpload(0, "win_loop.ibm", SG_WINLOOP);
 }

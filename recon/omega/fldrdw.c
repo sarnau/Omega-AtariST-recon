@@ -82,7 +82,7 @@ WORD	mode;
 
 	t = 0;
 	if (!fldvis(row, col)) {
-		if (optchk(2))
+		if (optchk(OPT_SATVIEW))
 			mapcell(row, col);
 	} else if (onmap(row, col)) {
 		if (mode == 2)

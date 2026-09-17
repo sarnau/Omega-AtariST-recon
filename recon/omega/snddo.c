@@ -18,6 +18,7 @@
 #include "osbind.h"
 #include "snddo.h"
 #include "sndplay2.h"
+#include "ym.h"
 
 /*
  * This file's own bss (c068 -G), in the image's order: 0x38e64..0x38e70.
@@ -38,7 +39,7 @@ WORD count;
 {
 	LONG unused[2];			/* the frame reserves eight bytes nothing reads */
 
-	Giaccess(255, 135);
+	Giaccess(MIX_OFF, YM_WR(YM_MIXER));
 	Xbtimer(0, 1, speed, -1L);
 	snd_data = data;
 	snd_size = size;

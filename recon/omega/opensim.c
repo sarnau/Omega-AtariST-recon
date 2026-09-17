@@ -73,7 +73,7 @@ BYTE debug;
 	if (!selopen("SIM", fname))
 		return (FALSE);
 	strcpy(simname, fname);
-	prtkind = 4;
+	prtkind = PK_SIM;
 	if (!fileact(2, simname, 0, rdsim2, (BYTE) -1))
 		return (FALSE);
 	return (simstrt(debug ? 2 : 1));

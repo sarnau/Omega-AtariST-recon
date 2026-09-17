@@ -23,6 +23,7 @@
 #include "portab.h"
 #include "kclick.h"
 #include "sndfrq.h"
+#include "ym.h"
 
 VOID sndfrq(chan, freq, vol)
 BYTE chan;				/* 0..2 tone, 3 noise */
@@ -32,13 +33,13 @@ BYTE vol;				/* 0..127 */
 	chan &= 3;
 	vol = (vol >> 3) & 15;
 	if (chan == 3) {
-		snd_set_register(241, 135);
-		snd_set_register(freq, 134);
-		snd_set_register(vol, 136);
+		snd_set_register(MIX_NOISE, YM_WR(YM_MIXER));
+		snd_set_register(freq, YM_WR(YM_NOISE));
+		snd_set_register(vol, YM_WR(YM_VOLUME));
 	} else {
-		snd_set_register(248, 135);
-		snd_set_register(freq, 128 + chan * 2);
-		snd_set_register(freq >> 8, 129 + chan * 2);
-		snd_set_register(vol, 136 + chan);
+		snd_set_register(MIX_TONES, YM_WR(YM_MIXER));
+		snd_set_register(freq, YM_WR(YM_TONE) + chan * 2);
+		snd_set_register(freq >> 8, YM_WR(YM_TONE + 1) + chan * 2);
+		snd_set_register(vol, YM_WR(YM_VOLUME) + chan);
 	}
 }

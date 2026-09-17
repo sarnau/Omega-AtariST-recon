@@ -182,7 +182,7 @@ BOOLEAN edopen()
 		error_illegal_cybertank();
 		dsgpath[0] = 0;
 		simname[0] = 0;
-		prtkind = 0;
+		prtkind = PK_NONE;
 		return 0;
 	}
 	return (BYTE) -1;

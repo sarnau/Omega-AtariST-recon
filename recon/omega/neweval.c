@@ -19,7 +19,7 @@ BYTE neweval()
 	if (!selopen("TNK", name))
 		return (FALSE);
 	strcpy(simname, name);
-	prtkind = 5;
+	prtkind = PK_EVAL;
 	simcpu.numtank = 2;
 	getname(simname, name);
 	strcpy(simcpu.tanknam[0], name);

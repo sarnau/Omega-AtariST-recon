@@ -48,13 +48,13 @@ VOID prncovr()
 		return;
 	}
 	switch (prtkind) {
-	case 1:
+	case PK_DESIGN:
 		ctrline("[ CYBERTANK PROTOTYPE DESIGN ]");
 		break;
-	case 2:
+	case PK_CAPSULE:
 		ctrline("[ AI CAPSULE DESIGN ]");
 		break;
-	case 4:
+	case PK_SIM:
 		ctrline("[ CYBERTANK BATTLE SIMULATION RESULTS ]");
 		break;
 	}
@@ -68,24 +68,24 @@ VOID prncovr()
 	ctrline(">%(-%)<", 48);
 	getname(simname, name);
 	switch (prtkind) {
-	case 1:
+	case PK_DESIGN:
 		ctrline("> DEPARTMENT%15 CYBERTANK ENGINEERING <");
 		ctrline("> PROJECT CODE%( %)%s <", 34 - strlen(prttitl), prttitl);
 		ctrline("> CYBERTANK NAME%( %)%s <", 32 - strlen(name), name);
 		ctrline("> CYBERTANK DESIGNER%( %)%s <", 28 - strlen(usrrec.ur_name), usrrec.ur_name);
 		break;
-	case 2:
+	case PK_CAPSULE:
 		ctrline("> DEPARTMENT%15 CYBERTANK ENGINEERING <");
 		ctrline("> PROJECT CODE%( %)%s <", 34 - strlen(prttitl), prttitl);
 		ctrline("> CAPSULE NAME%( %)%s <", 34 - strlen(name), name);
 		ctrline("> CAPSULE DESIGNER%( %)%s <", 30 - strlen(usrrec.ur_name), usrrec.ur_name);
 		break;
-	case 3:
+	case PK_FIELD:
 		ctrline("> DEPARTMENT%12 CARTOGRAPHIC ENGINEERING <");
 		ctrline("> BATTLEFIELD NAME%( %)%s <", 30 - strlen(name), name);
 		ctrline("> CARTOGRAPHER%( %)%s <", 34 - strlen(usrrec.ur_name), usrrec.ur_name);
 		break;
-	case 4:
+	case PK_SIM:
 		ctrline("> DEPARTMENT%19 CYBERTANK WARFARE <");
 		ctrline("> BATTLE CODE%6 %s <", prttitl);
 		ctrline("> SIMULATION NAME%( %)%s <", 31 - strlen(name), name);

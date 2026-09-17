@@ -76,7 +76,7 @@ VOID tepen(on)
 BYTE	on;
 {
 	teplop = on;
-	optset(16, on);
+	optset(OPT_PLOP, on);
 	teshblk = (on == 1 && temode == 1);
 }
 
@@ -84,7 +84,7 @@ VOID tesetmd(on)
 BYTE	on;
 {
 	temode = on;
-	optset(8, on);
+	optset(OPT_BLOCKS, on);
 	teshblk = (on == 1 && teplop == 1);
 }
 
@@ -92,7 +92,7 @@ VOID teinit()
 {
 	fldclr();
 	optword = 0;
-	optset(4, (BYTE) -1);
+	optset(OPT_TERRED, (BYTE) -1);
 	tepen(1);
 	tesetmd(0);
 	currow = curcol = 1;
@@ -110,7 +110,7 @@ WORD	delta;
 	WORD	idx;
 	BYTE	opt;
 
-	opt = optchk(4);
+	opt = optchk(OPT_TERRED);
 	if (!opt)
 		tectlup = 0;
 	idx = which - TE_MAPX;

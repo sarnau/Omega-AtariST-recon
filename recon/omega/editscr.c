@@ -152,21 +152,21 @@ WORD prev;
 		Tdraw(AT(0), AT(0), TG_ALWAYS, AL_BACKDROP);
 		Tdraw(AT(0), AT(0), TG_PANEL, TL_BACKDROP);
 		Tdraw(AT(0), AT(0), TG_SCREEN, TL_BACKDROP);
-		if (prtkind == 1)
+		if (prtkind == PK_DESIGN)
 			strcpy(name, cybdsgn.cybname);
 		else
 			getname(simname, name);
 		pnltitl(AT(6), AT_MID(-32), 64, "%s", name);
 		mnubar(4, MNU_DESK, MNU_CYBERTANK, MNU_CAPEDIT, MNU_CAPSULE);
 		mnuitem(MB_CYBERTANK, CYB_AI, MA_DISABLE);
-		if (prtkind != 1)
+		if (prtkind != PK_DESIGN)
 			mnuitms(MB_CYBERTANK, CYB_SAVE, CYB_PRINT, MA_DISABLE);
 		butnext((BYTE) -1);
 		butpanl(0);
 		scrflip();
 		setshow((BYTE) -1);
 		edsel(0);
-		edfmt(0, prtkind == 2 ? 4096 : 5120);
+		edfmt(0, prtkind == PK_CAPSULE ? 4096 : 5120);
 		edtloop();
 	} while (nxtscr < 0);
 	Tfree(TG_SCREEN);

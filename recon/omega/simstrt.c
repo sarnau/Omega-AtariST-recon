@@ -157,12 +157,12 @@ BYTE kind;
 	optinit();
 	if (!ldfld(kind ? 2 : 1, fname))
 		return (FALSE);
-	optset(1, (BYTE) -1);
+	optset(OPT_NOGRAPH, (BYTE) -1);
 	if (simcpu.strty[0])
 		fldset(simcpu.strty[0], simcpu.strtx[0], TR_HQ);
 	if (simcpu.strty[1])
 		fldset(simcpu.strty[1], simcpu.strtx[1], TR_HQ);
-	optset(1, 0);
+	optset(OPT_NOGRAPH, 0);
 	txtprt("\n");
 	tnkptr[0] = (struct tnkrec *) (mempool + 1024L);
 	if (kind == 2) {
@@ -219,7 +219,7 @@ BYTE kind;
 	txtprt("in order to run a simulation.\n");
 	beep();
 	kbwait();
-	prtkind = 0;
+	prtkind = PK_NONE;
 	clrtnks();
 	return (FALSE);
 }

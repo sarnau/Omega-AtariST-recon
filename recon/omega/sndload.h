@@ -5,6 +5,17 @@
 #define SNDLOAD_H
 
 /*
+ * The digitised effects, each in a file group of its own (grpload).
+ */
+#define SG_TERMINAL	9	/* termina.ibm */
+#define SG_COLLIDE	10	/* collide.ibm */
+#define SG_EXPLODE	11	/* expl_2.ibm */
+#define SG_ENGINE	12	/* engine.ibm */
+#define SG_LASER1	13	/* laser1.ibm */
+#define SG_LASER2	14	/* laser2.ibm */
+#define SG_WINLOOP	15	/* win_loop.ibm */
+
+/*
  * The splash animation's four phase counters and where each wraps.  A wave
  * table is as long as its counter's cycle, and wavea WAVE_LEAD longer: the
  * blue lamp column reads it up to that many phases ahead of phasec.

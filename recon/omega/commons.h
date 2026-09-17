@@ -74,6 +74,19 @@ struct cybdsgn {
 #define SM_EVAL		2	/* SCR_EVAL, the evaluation */
 #define SM_TEST		3	/* SCR_TEST, the test run */
 
+/*
+ * prtkind: the kind of document open, which chksave() saves and prncovr()
+ * titles.
+ */
+#define PK_NONE		0
+#define PK_DESIGN	1	/* a cybertank design, .DSN */
+#define PK_CAPSULE	2	/* an AI capsule, .CAP */
+#define PK_FIELD	3	/* a battlefield, .FLD */
+#define PK_SIM		4	/* a battle simulation, .SIM */
+#define PK_EVAL		5	/* a clearance evaluation */
+#define PK_SAVEDSIM	6	/* a simulation in progress, .SIP */
+#define PK_SAVEDEVAL	7	/* an evaluation in progress, .EIP */
+
 struct simcpu {
 	BYTE	numtank;		/* +0   entries in tkteams */
 	BYTE	sc_pad1;
@@ -100,7 +113,7 @@ EXTERN WORD cliplft;			/* 0x38f86 */
 EXTERN BYTE butthen;			/* 0x38f88 -- a THEN operand is waiting */
 EXTERN BYTE ismono;			/* 0x38f8a -- high-resolution monochrome screen */
 EXTERN BYTE edcmd;			/* 0x38f8c -- the edit command code */
-EXTERN WORD prtkind;			/* 0x38f8e -- which report is being printed */
+EXTERN WORD prtkind;			/* 0x38f8e -- the document open */
 EXTERN struct simcpu simcpu;		/* 0x38f90 -- the simulation image */
 EXTERN LONG idleptr;			/* 0x390a0 */
 EXTERN BYTE *symtab;			/* 0x390a4 -- the tested tank's symbol table */

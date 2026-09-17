@@ -97,7 +97,7 @@ VOID authmnu()
 		case CYB_EXIT:
 			if (chksave()) {
 				nxtscr = SCR_MAIN;
-				prtkind = 0;
+				prtkind = PK_NONE;
 			} else
 				nxtscr = NX_REDIALOG;
 		}
@@ -192,7 +192,7 @@ BYTE save;
 			case AU_ECM:
 				if (chksave()) {
 					nxtscr = SCR_MAIN;
-					prtkind = 0;
+					prtkind = PK_NONE;
 				} else
 					nxtscr = NX_REDIALOG;
 				break;

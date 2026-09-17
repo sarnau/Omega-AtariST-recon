@@ -82,7 +82,7 @@ BYTE	turret;
 			h = dirstep(tnkhul, dir);
 			for (;;) {
 				if (tank == curtank)
-					sndfx(1);
+					sndfx(SFX_TURN);
 				drwtank(tnkrow, tnkcol, h, turret ? h : tnkdir, tank, (BYTE) -1);
 				if (h == dir) {
 					break;

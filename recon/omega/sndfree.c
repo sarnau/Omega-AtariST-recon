@@ -15,14 +15,15 @@
 #include "portab.h"
 #include "grpmem.h"
 #include "sndfree.h"
+#include "sndload.h"
 
 VOID sndfree()
 {
-	grpfree(9);
-	grpfree(10);
-	grpfree(11);
-	grpfree(12);
-	grpfree(13);
-	grpfree(14);
-	grpfree(15);
+	grpfree(SG_TERMINAL);
+	grpfree(SG_COLLIDE);
+	grpfree(SG_EXPLODE);
+	grpfree(SG_ENGINE);
+	grpfree(SG_LASER1);
+	grpfree(SG_LASER2);
+	grpfree(SG_WINLOOP);
 }
