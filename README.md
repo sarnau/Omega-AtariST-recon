@@ -87,6 +87,8 @@ The source replaces bare numbers with names wherever the meaning is established.
   - 66–97 are a program's 32 user variables, `R_USER + n`. The parser refuses a 33rd.
   - A p-code operand with bit 7 set names a variable: below `VAR_SYS` (48) a user variable, from 48 up system register `n - 48`. The 112 entries of `varofs[]` belong to the parser's table of label and variable names, not to the tank.
 
+  A damage register runs up to `DMG_MAX`, where the part is destroyed; `tnkhurt()` caps it there, and every "is this part working" test compares against it. A battle ends after `STALL_MAX` passes without action (`status.h`).
+
   Every constant register index uses these names, including the register arguments of `INVGet`, `INVSet`, `doscan`, `repair` and `tnkhurt`, and the register tables.
 - **P-code opcodes (`opcodes.h`).** The 108 opcodes, the index into `operand.c`'s `optab[]`, are named after the statement each one compiles, as `NEW_SYN.DAT` lists them: `OP_MOVEFWD`, `OP_IFENEMYFOUND`, `OP_BRANCH`, `OP_SET`, … up to `OP_BREAK`. `OP_END` is the zero byte ending a program (it resumes or restarts). `optab[NOPCODE]` lists one handler per line with its opcode.
 - **Parser tokens (`tokens.h`).** A program word is its index into `txtres.c`'s sorted `cmdtab[]`: `W_BRANCH`, `W_THEN`, `W_EQ`, … (`NTOKEN` of them). The syntax files' marker bytes above the words are `SY_…` (`SY_OPTIONAL`, `SY_VAR`, `SY_LABEL`, `SY_PCODE`, …), and a token's high byte is its class, `TC_WORD`, `TC_SYSVAR`, `TC_LABDEF`, `TC_NAME` or `TC_VALUE`. The word tables `gcmdlst[]`, `varword[]` and `relword[]` (the comparison words, formerly `sysvar`) are written with the names.

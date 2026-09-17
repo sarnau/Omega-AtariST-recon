@@ -131,6 +131,13 @@
 #define SH_PLASMA	2
 #define SH_BEAM		3	/* the lasers, drawn as a line */
 
+/*
+ * A damage register (R_ARMORDAMAGE, R_TREADDAMAGE, ...) runs up to
+ * DMG_MAX, where tnkhurt() caps it: the part is destroyed, and for the
+ * armour or the internals the tank with it.
+ */
+#define DMG_MAX		100
+
 struct tnkrec {
 	BYTE	tr_pad0[9];		/* 0 -- not referenced */
 	BYTE	tr_part[5];		/* 9 -- one index into parts[i] per chassis

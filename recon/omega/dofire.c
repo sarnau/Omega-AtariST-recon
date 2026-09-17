@@ -81,7 +81,7 @@ WORD	col;
 
 	usefuel();
 	usefuel();
-	if (curtnk->tr_reg[R_WEAPDAMAGE] >= 100
+	if (curtnk->tr_reg[R_WEAPDAMAGE] >= DMG_MAX
 	    || !curtnk->tr_part[PART_WEAPON] ||
 	    !curtnk->tr_reg[R_FUELLEVEL] || curtnk->tr_reg[R_SHIELDUP]) {
 		return;

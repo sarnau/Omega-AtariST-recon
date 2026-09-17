@@ -120,7 +120,7 @@ BYTE tnkmove()
 	t = curtnk->tr_reg[R_TANKDESTX];
 	if (row == drow && col == t)
 		return (0);
-	if (curtnk->tr_reg[R_TREADDAMAGE] >= 100
+	if (curtnk->tr_reg[R_TREADDAMAGE] >= DMG_MAX
 	    || !curtnk->tr_part[PART_DRIVE]) {
 		clrdest();
 		return (0);

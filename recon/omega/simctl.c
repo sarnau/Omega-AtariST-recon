@@ -50,6 +50,6 @@ WORD n;
 
 BOOLEAN simover()
 {
-	return (simstat.numlive <= 1 || simstat.stalltm >= 5120
+	return (simstat.numlive <= 1 || simstat.stalltm >= STALL_MAX
 		|| (simstat.tmlive[0] <= 0 && (simstat.tmlive[1] <= 0 || simstat.tmlive[2] <= 0)));
 }

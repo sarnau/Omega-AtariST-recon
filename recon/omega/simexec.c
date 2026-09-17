@@ -158,12 +158,15 @@ BYTE trace;
 				if (curtnk->tr_reg[R_SHIELDUP])
 					usefuel();
 				if (curtnk->tr_reg[R_FUELLEVEL]) {
-					if (curtnk->tr_reg[R_SCANDAMAGE] < 100
-						&& curtnk->tr_reg[R_SCANANGLE])
+					if (curtnk->tr_reg[R_SCANDAMAGE] <
+					    DMG_MAX &&
+					    curtnk->tr_reg[R_SCANANGLE])
 						chg = scnlock();
 					chg |= tnkmove();
-					if (chg && curtnk->tr_reg[R_SCANDAMAGE] < 100
-						&& curtnk->tr_reg[R_SCANANGLE])
+					if (chg &&
+					    curtnk->tr_reg[R_SCANDAMAGE] <
+					    DMG_MAX &&
+					    curtnk->tr_reg[R_SCANANGLE])
 						tnkdist(simcur);
 				}
 			}
