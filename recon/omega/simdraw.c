@@ -58,14 +58,15 @@ WORD n;
 			ctrtext(AT(57), AT(8), 60, INK_TEXT, "<None>");
 		} else {
 			for (i = 0; i < SS_NROWS; i++) {
-				fillrec(AT(57) + i * 4, AT(6),
-				    AT(57) + i * 4 + 4, AT(70), CLR_WHITE);
-				prntat(AT(57) + i * 4, AT(16), INK_TEXT,
+				fillrec(AT(57) + i * CHR, AT(6),
+				    AT(57) + i * CHR + CHR, AT(70), CLR_WHITE);
+				prntat(AT(57) + i * CHR, AT(16), INK_TEXT,
 				    (&simcpu.tanknam[1])[i + othtop]);
 			}
 			if (curlist == SS_TANKS && cursel >= othtop
 			    && cursel < othtop + SS_NROWS)
-				hilite(AT(57) + (cursel - othtop) * 4, AT(10),
+				hilite(AT(57) + (cursel - othtop) * CHR,
+				    AT(10),
 				    52);
 		}
 		break;

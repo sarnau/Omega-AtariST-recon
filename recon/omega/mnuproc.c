@@ -42,6 +42,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "coords.h"
 #include "dialog.h"
 #include "dlgproc.h"
 #include "menu.h"
@@ -94,7 +95,7 @@ WORD x;
 	case DM_HIT:
 		unscale(item->di_y, item->di_x, y, x, &r, &c);
 		return (r >= 0 && r < ((md->mn_flags & MN_TALL) ? 5 : 4) && c >= 0 &&
-			c < md->mn_wide << 2);
+			c < md->mn_wide << CHRSH);
 	case DM_PRESS:
 		scrcopy();
 		mnudraw(md);

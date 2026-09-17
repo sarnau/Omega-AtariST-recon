@@ -49,6 +49,7 @@
  * -L puts the jump table after the literal; without it .data differs.
  */
 #include "portab.h"
+#include "coords.h"
 #include "menu.h"
 #include "mnuset.h"
 #include "prntat.h"
@@ -126,7 +127,7 @@ WORD attr;
 		case MA_X:
 			return (mn->mn_x);
 		case MA_WIDTH:
-			return (mn->mn_wide << 2);
+			return (mn->mn_wide << CHRSH);
 		case MA_COUNT:
 			return (mn->mn_nitem);
 		}

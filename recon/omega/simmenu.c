@@ -96,17 +96,17 @@ WORD key;
 	switch (pane) {
 	case 0:
 		if (curlist == SS_TANKS) {
-			dy = (cursel - othtop) * 4;
+			dy = (cursel - othtop) * CHR;
 			top = othtop;
 			switch (key) {
 			case K_UP:
-				dy -= 4;
+				dy -= CHR;
 				if (dy < 0)
 					if (!simscrl(SS_TANKS, SL_BACK))
 						return (0);
 				break;
 			case K_DOWN:
-				dy += 4;
+				dy += CHR;
 				if (dy > 16)
 					if (!simscrl(SS_TANKS, SL_FWD))
 						return (0);

@@ -51,6 +51,7 @@
  */
 #include "portab.h"
 #include "colours.h"
+#include "coords.h"
 #include "fillrec.h"
 #include "keyget.h"
 #include "menu.h"
@@ -84,7 +85,7 @@ MENU *md;
 		for (i = 0, mi = md->mn_item; i < md->mn_nitem; i++, mi++)
 			if (mi->mi_flag & MI_HIDDEN)
 				n++;
-		y += n * 4;
+		y += n * CHR;
 		if (md->mn_flags & MN_TALL)
 			y += n;
 	}
@@ -105,7 +106,7 @@ MENU *md;
 		y += hgt;
 	}
 	scalexy(y, x + 1, &y, &x);
-	scalexy(md->mn_y + 1, md->mn_x + wid * 4, &top, &rgt);
+	scalexy(md->mn_y + 1, md->mn_x + wid * CHR, &top, &rgt);
 	y += 1 + (scrhigh() >= 300 ? 1 : 0);
 	fillrec(y, x, y + 1, rgt + 1, CLR_BLACK);
 	fillrec(top, rgt, y, rgt + 1, CLR_BLACK);

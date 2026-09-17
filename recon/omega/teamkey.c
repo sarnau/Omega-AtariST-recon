@@ -52,6 +52,7 @@
  */
 #include "portab.h"
 #include "commons.h"
+#include "coords.h"
 #include "curpane.h"
 #include "dialog.h"
 #include "dlgpoll.h"
@@ -87,10 +88,10 @@ WORD key;
 	n = panes[pane];
 	top = lists[n].l_top;
 	if (n == curlist) {
-		pos = (cursel - lists[n].l_top) << 2;
+		pos = (cursel - lists[n].l_top) << CHRSH;
 		switch (key) {
 		case K_UP:
-			pos -= 4;
+			pos -= CHR;
 			if (pos < 0) {
 				if (n == 0) {
 					if (!tkscrol(TS_POOL, SL_BACK))
@@ -100,8 +101,8 @@ WORD key;
 			}
 			break;
 		case K_DOWN:
-			pos += 4;
-			if (pos > (lists[n].l_rows - 1) << 2) {
+			pos += CHR;
+			if (pos > (lists[n].l_rows - 1) << CHRSH) {
 				if (n == 0) {
 					if (!tkscrol(TS_POOL, SL_FWD))
 						return (0);
@@ -122,7 +123,7 @@ WORD key;
 	} else
 		pos = 2;
 	pos = max(pos, 0);
-	pos = min(pos, (lists[n].l_rows - 1) << 2);
+	pos = min(pos, (lists[n].l_rows - 1) << CHRSH);
 	scalexy(pos + lists[n].l_x, lists[n].l_y, &r, &c);
 	lstclik((n + TS_POOL) | 128, r, c);
 	return ((BYTE) -1);

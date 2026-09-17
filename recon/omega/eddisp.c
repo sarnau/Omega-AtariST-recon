@@ -174,9 +174,9 @@ WORD n, line;
 		else
 			edwin->ew_row -= n;
 		scrlrec(edwin->ew_top, edwin->ew_left,
-			edwin->ew_top + edwin->ew_rows * 4,
-			edwin->ew_left + edwin->ew_cols * 4 + 1,
-			HALVES(0) + n * 4, 0, CLR_WHITE);
+			edwin->ew_top + edwin->ew_rows * CHR,
+			edwin->ew_left + edwin->ew_cols * CHR + 1,
+			HALVES(0) + n * CHR, 0, CLR_WHITE);
 		edsetmk(MK_POINT);
 		edmark(MK_TOP);
 		if (n > 0) {

@@ -44,4 +44,11 @@
 #define EX_HALF		4000
 #define HALVES(n)	(EX_HALF + (n))
 
+/*
+ * A character, and so a text line's height, is CHR half cells; text rows
+ * and columns scale by it (or shift by CHRSH).
+ */
+#define CHR		4
+#define CHRSH		2
+
 #endif
