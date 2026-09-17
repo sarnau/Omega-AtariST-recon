@@ -169,10 +169,10 @@ class ScoutStrikerCommLinkTest(unittest.TestCase):
     def test_copy_stops_when_ally_dies(self):
         """Killing SCOUT freezes STRIKER's ALLYENEMY* at its last value.
 
-        Per the ``nearest_ally_with_commlink`` contract, a dead ally
-        is skipped. After SCOUT's ``is_dead`` flag flips, STRIKER's
-        ``COPY COMMLINK DATA`` should become a no-op — the ALLY*
-        vars stop updating. This test exercises that path by killing
+        A dead tank no longer runs (simexec.c skips it), so SCOUT
+        transmits nothing more, and STRIKER's ``COPY COMMLINK DATA``
+        keeps copying the same mailbox values — the ALLY* vars stop
+        updating. This test exercises that path by killing
         SCOUT manually and verifying STRIKER's values freeze.
         """
         sim = self.game_data.load_sim('SCOUTSTR')
