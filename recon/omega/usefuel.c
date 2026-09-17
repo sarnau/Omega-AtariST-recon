@@ -76,7 +76,7 @@ VOID usefuel()
 		fuel = curtnk->tr_reg[R_FUELLEVEL] - 1;
 		if (fuel <= 0 && curtnk->tr_reg[R_FUELLEVEL]) {
 			curtnk->tr_reg[R_SHIELDUP] = 0;
-			simstat.tmlive[simcpu.tkteams[simcur] & 15]--;
+			simstat.tmlive[TEAMOF(simcur)]--;
 			killist[simcpu.numtank - simstat.numlive] = simcur;
 			simstat.numlive--;
 			fuel = 0;

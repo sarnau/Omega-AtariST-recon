@@ -102,7 +102,7 @@ VOID launscn()
 		for (i = 0; i < simcpu.numtank; i++)
 			if (!INVGet(i, R_ISDEAD) && i != simcur
 			    && (simcpu.tkteams[i] == 0
-				|| (simcpu.tkteams[i] & 15) != (simcpu.tkteams[simcur] & 15))) {
+				|| TEAMOF(i) != TEAMOF(simcur))) {
 				dx = abs(INVGet(tank, R_TANKX) - curtnk->tr_reg[R_TANKX]);
 				dy = abs(INVGet(tank, R_TANKY) - curtnk->tr_reg[R_TANKY]);
 				dist = max(dx, dy);

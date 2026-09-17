@@ -179,9 +179,9 @@ BYTE tnkmove()
 		if (t == TR_HQ) {	/* never: t is the class now */
 			fldset(row, col, TR_HQRUIN);
 			if (simcpu.strty[0] == row && simcpu.strtx[0] == col)
-				simstat.tmlive[1] = 0;
+				simstat.tmlive[TEAM_1] = 0;
 			else
-				simstat.tmlive[2] = 0;
+				simstat.tmlive[TEAM_2] = 0;
 		} else
 			fldset(row, col, TR_CRATER);
 		break;

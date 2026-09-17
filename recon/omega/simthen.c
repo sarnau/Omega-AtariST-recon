@@ -230,11 +230,11 @@ VOID alyact()
 	WORD	i;
 
 	n = opval();
-	team = simcpu.tkteams[simcur] & 15;
+	team = TEAMOF(simcur);
 	if (n != 0 || n < 8 || team)
 		for (i = 0; i < simcpu.numtank; i++)
-			if ((simcpu.tkteams[i] & 15) == (team & 15)
-			    && (simcpu.tkteams[i] >> 4) == n
+			if (TEAMOF(i) == (team & TM_TEAM)
+			    && PLACEOF(i) == n
 			    && !INVGet(i, R_ISDEAD))
 				branch();
 	simpc += 2;
@@ -251,11 +251,11 @@ VOID alyinac()
 	WORD	i;
 
 	n = opval();
-	team = simcpu.tkteams[simcur] & 15;
+	team = TEAMOF(simcur);
 	if (n != 0 || n < 8 || team)
 		for (i = 0; i < simcpu.numtank; i++)
-			if ((simcpu.tkteams[i] & 15) == (team & 15)
-			    && (simcpu.tkteams[i] >> 4) == n
+			if (TEAMOF(i) == (team & TM_TEAM)
+			    && PLACEOF(i) == n
 			    && INVGet(i, R_ISDEAD))
 				branch();
 	simpc += 2;

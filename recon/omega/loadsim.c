@@ -29,7 +29,7 @@ VOID loadsim()
 	else {
 		i = 0;
 		while (i < simcpu.numtank) {
-			simcpu.tkteams[i] &= 15;
+			simcpu.tkteams[i] &= TM_TEAM;
 			i++;
 		}
 	}

@@ -96,7 +96,7 @@ VOID simkill()
 			curtnk->tr_reg[R_ISDEAD] = -1;
 			explode(simcur, (BYTE) -1);
 			if (curtnk->tr_reg[R_FUELLEVEL]) {
-				simstat.tmlive[simcpu.tkteams[simcur] & 15]--;
+				simstat.tmlive[TEAMOF(simcur)]--;
 				killist[simcpu.numtank - simstat.numlive] = simcur;
 				simstat.numlive--;
 			}

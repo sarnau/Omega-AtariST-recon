@@ -81,7 +81,7 @@ WORD n;
 	cursel = 0;
 	for (i = 0; i <= 2; i++)
 		lstdraw(i);
-	curteam = 1;
+	curteam = TEAM_1;
 	selbar(1);
 	selupd();
 	nxtscr = NX_STAY;

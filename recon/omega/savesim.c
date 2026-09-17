@@ -29,12 +29,12 @@ BOOLEAN savesim()
 	i = 0;
 	b = c = 1;
 	while (i < simcpu.numtank) {
-		if (simcpu.tkteams[i] == 1) {
-			simcpu.tkteams[i] |= b << 4;
+		if (simcpu.tkteams[i] == TEAM_1) {
+			simcpu.tkteams[i] |= b << TM_PLACE;
 			b++;
 		}
-		if (simcpu.tkteams[i] == 2) {
-			simcpu.tkteams[i] |= c << 4;
+		if (simcpu.tkteams[i] == TEAM_2) {
+			simcpu.tkteams[i] |= c << TM_PLACE;
 			c++;
 		}
 		i++;

@@ -123,7 +123,7 @@ VOID objehq()
 	WORD	n;
 
 	if (simcpu.tkteams[simcur]) {
-		n = 2 - (simcpu.tkteams[simcur] & 15);
+		n = 2 - TEAMOF(simcur);
 		simthen(curtnk->tr_reg[R_OBJY] == simcpu.strty[n]
 			&& curtnk->tr_reg[R_OBJX] == simcpu.strtx[n]);
 	} else
@@ -145,7 +145,7 @@ VOID objally()
 	WORD	n;
 
 	if (simcpu.tkteams[simcur]) {
-		n = (simcpu.tkteams[simcur] & 15) - 1;
+		n = TEAMOF(simcur) - 1;
 		simthen(curtnk->tr_reg[R_OBJY] == simcpu.strty[n]
 			&& curtnk->tr_reg[R_OBJX] == simcpu.strtx[n]);
 	} else
@@ -183,7 +183,7 @@ VOID obsenhq()
 	WORD	e;
 
 	if (simcpu.tkteams[simcur]) {
-		e = 2 - (simcpu.tkteams[simcur] & 15);
+		e = 2 - TEAMOF(simcur);
 		simthen(curtnk->tr_reg[R_OBSTACLEY] == simcpu.strty[e]
 		    && curtnk->tr_reg[R_OBSTACLEX] == simcpu.strtx[e]);
 	} else
@@ -199,7 +199,7 @@ VOID obsally()
 	WORD	n;
 
 	if (simcpu.tkteams[simcur]) {
-		n = (simcpu.tkteams[simcur] & 15) - 1;
+		n = TEAMOF(simcur) - 1;
 		simthen(curtnk->tr_reg[R_OBSTACLEY] == simcpu.strty[n]
 			&& curtnk->tr_reg[R_OBSTACLEX] == simcpu.strtx[n]);
 	} else

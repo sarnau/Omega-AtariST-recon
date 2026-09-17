@@ -51,5 +51,7 @@ WORD n;
 BOOLEAN simover()
 {
 	return (simstat.numlive <= 1 || simstat.stalltm >= STALL_MAX
-		|| (simstat.tmlive[0] <= 0 && (simstat.tmlive[1] <= 0 || simstat.tmlive[2] <= 0)));
+		|| (simstat.tmlive[TEAM_NONE] <= 0
+		&& (simstat.tmlive[TEAM_1] <= 0
+		|| simstat.tmlive[TEAM_2] <= 0)));
 }

@@ -28,7 +28,7 @@ VOID transmit()
 	if (curtnk->tr_spcl[1] && curtnk->tr_reg[R_COMMLINK] && simcpu.tkteams[simcur])
 		for (i = 0; i < simcpu.numtank; i++)
 			if (i != simcur && simcpu.tkteams[simcur]
-			    && (simcpu.tkteams[i] & 15) == (simcpu.tkteams[simcur] & 15)
+			    && TEAMOF(i) == TEAMOF(simcur)
 			    && INVGet(i, R_COMMLINK) && !INVGet(i, R_ISDEAD)
 			    && tnkptr[i]->tr_spcl[1]) {
 				INVSet(i, R_ALLYX, curtnk->tr_reg[R_TANKX]);
@@ -46,7 +46,7 @@ VOID transmit()
 					INVSet(i, R_ENEMYHQY, curtnk->tr_reg[R_ENEMYHQY]);
 				}
 				INVSet(i, R_ALLYCODE, code);
-				INVSet(i, R_ALLYNUM, simcpu.tkteams[simcur] >> 4);
+				INVSet(i, R_ALLYNUM, PLACEOF(simcur));
 				tnkdist(i);
 			}
 }

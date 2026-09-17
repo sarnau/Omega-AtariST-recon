@@ -74,7 +74,8 @@ BYTE batlset()
 	WORD	i;
 	WORD	n;
 
-	simstat.tmlive[0] = simstat.tmlive[1] = simstat.tmlive[2] = 0;
+	simstat.tmlive[TEAM_NONE] = simstat.tmlive[TEAM_1] =
+	    simstat.tmlive[TEAM_2] = 0;
 	i = 0;
 	while (i < simcpu.numtank) {
 		curtnk = tnkptr[i];
@@ -99,20 +100,20 @@ BYTE batlset()
 		curtnk->tr_reg[R_FUELLEVEL] = curtnk->tr_part[PART_FUEL] * 10;
 		tkclock[i] = cpuspd[curtnk->tr_part[PART_DRIVE]];
 		clrdest();
-		curtnk->tr_reg[R_TANKNUM] = (simcpu.tkteams[i] >> 4) & 15;
+		curtnk->tr_reg[R_TANKNUM] = PLACEOF(i) & TM_TEAM;
 		curtnk->tr_reg[R_TANKWEAPON] = curtnk->tr_part[PART_WEAPON];
 		if (curtnk->tr_spcl[2])
 			curtnk->tr_reg[R_KITSLEFT] = 4;
 		if (curtnk->tr_spcl[6])
 			curtnk->tr_reg[R_REMOTESLEFT] = 4;
 		if (simcpu.tkteams[i]) {
-			n = (simcpu.tkteams[i] & 15) - 1;
+			n = TEAMOF(i) - 1;
 			curtnk->tr_reg[R_ALLYHQY] = simcpu.strty[n];
 			curtnk->tr_reg[R_ALLYHQX] = simcpu.strtx[n];
 			(&simstat.tmlive[1])[n]++;
 			curtnk->tr_reg[R_COMMLINK] = 1;
 		} else
-			simstat.tmlive[0]++;
+			simstat.tmlive[TEAM_NONE]++;
 		i++;
 	}
 	simstat.simkey = 0;
