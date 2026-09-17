@@ -83,22 +83,22 @@ WORD y, x, ty, tx;
 {
 	if (ty < y) {
 		if (tx < x)
-			return 7;
+			return DIR_NW;
 		if (tx > x)
-			return 1;
-		return 8;
+			return DIR_NE;
+		return DIR_COUNT;
 	}
 	if (ty > y) {
 		if (tx < x)
-			return 5;
+			return DIR_SW;
 		if (tx > x)
-			return 3;
-		return 4;
+			return DIR_SE;
+		return DIR_S;
 	}
 	if (tx < x)
-		return 6;
+		return DIR_W;
 	if (tx > x)
-		return 2;
+		return DIR_E;
 	return -1;
 }
 
