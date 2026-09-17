@@ -23,24 +23,24 @@
 #include "sndload.h"
 #include "splanim.h"
 
-BYTE wavea[10] = {			/* 0x34a20 */
+BYTE wavea[NPHASEC + 3] = {		/* 0x34a20 */
 	SPL_BLUELAMP + 2, SPL_BLUELAMP + 2, SPL_BLUELAMP + 2, SPL_BLUELAMP + 2,
 	SPL_BLUELAMP + 1, SPL_BLUELAMP, SPL_BLUELAMP + 1, SPL_BLUELAMP + 2,
 	SPL_BLUELAMP + 2, SPL_BLUELAMP + 2
 };
-BYTE waveb[10] = {			/* 0x34a2a */
+BYTE waveb[NPHASEA] = {			/* 0x34a2a */
 	SPL_CROSSES + 4, SPL_CROSSES + 3, SPL_CROSSES + 2, SPL_CROSSES + 1,
 	SPL_CROSSES, SPL_BLANK, SPL_CROSSES, SPL_CROSSES + 1,
 	SPL_CROSSES + 2, SPL_CROSSES + 3
 };
-BYTE wavec[4] = {			/* 0x34a34 */
+BYTE wavec[NPHASED / 4] = {		/* 0x34a34 */
 	SPL_BUTTON, SPL_BUTTON + 1, SPL_BUTTON + 2, SPL_BUTTON + 1
 };
-BYTE waved[8] = {			/* 0x34a38 */
+BYTE waved[NPHASED / 2] = {		/* 0x34a38 */
 	SPL_DOTS + 4, SPL_DOTS, SPL_DOTS + 1, SPL_DOTS + 2,
 	SPL_DOTS + 3, SPL_DOTS + 2, SPL_DOTS + 1, SPL_DOTS
 };
-BYTE wavee[8] = {			/* 0x34a40 */
+BYTE wavee[NPHASEB] = {			/* 0x34a40 */
 	SPL_WHITE, SPL_WHITE + 1, SPL_WHITE + 2, SPL_WHITE + 3,
 	SPL_WHITE + 2, SPL_WHITE + 1, SPL_WHITE, SPL_WHITEEND
 };

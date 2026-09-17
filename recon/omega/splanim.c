@@ -56,13 +56,13 @@ BYTE step;
 	Tdraw(AT(6), AT(96), TG_SCREEN, wavee[phaseb]);
 	Tdraw(AT(87), AT(124), TG_SCREEN, SPL_RAINBOW + phasec);
 	if (step) {
-		if (++phasec >= 7)
+		if (++phasec >= NPHASEC)
 			phasec = 0;
-		if (++phaseb >= 8)
+		if (++phaseb >= NPHASEB)
 			phaseb = 0;
-		if (++phasea >= 10)
+		if (++phasea >= NPHASEA)
 			phasea = 0;
-		if (++phased >= 16)
+		if (++phased >= NPHASED)
 			phased = 0;
 	}
 }
