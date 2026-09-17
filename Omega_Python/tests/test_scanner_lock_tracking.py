@@ -7,8 +7,8 @@ combination of the two is what makes a tank that fired
 without auto-tracking, the locker would just keep shooting at where
 the enemy used to be.
 
-Reference: SIM_OPCODE_18_LOCK (decomp 15301) and
-SIM_tank_scanner_calculation (decomp 15871).
+Reference: ``lokscan()`` (lokscan.c:98-130) for the R_SCANLOCK
+encoding and ``scnlock()`` (scnlock.c:126-173) for the tracking pass.
 """
 
 import os
@@ -67,7 +67,9 @@ class LockEncodingTest(unittest.TestCase):
         self.attacker.set_var('WEAPDAMAGE', 0)
 
     def test_enemy_lock_encodes_index_in_low_nibble(self):
-        # Simulate a fresh enemy_tank scan: SCANMODE=SK_ENEMY (2), ENEMYTYPE=idx|0x80.
+        # A fresh enemy_tank scan: R_SCANMODE = SK_ENEMY (2),
+        # R_ENEMYTYPE = idx | FT_TANK, which lokscan.c:116-120 folds
+        # to (idx & FT_WHO) | LK_ENEMY.
         self.attacker.set_var('SCANMODE', 2)
         self.attacker.set_var('ENEMYTYPE', 1 | 0x80)
         op_lock_scanner(self.state, self.attacker)

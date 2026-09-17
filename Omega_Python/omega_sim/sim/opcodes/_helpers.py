@@ -1,7 +1,9 @@
 """Low-level VM helpers shared by every opcode group.
 
-These mirror the equivalent helpers in the original Ghidra-decompiled
-SIM_opcode_processing() and adjacent functions in OMEGA.PRG.
+These mirror the routines the opcodes are built out of: simexec.c
+(the round-robin and the optab dispatch), operand.c (opval/opset and
+the interpreter's tables), cansee.c (fldclip, stepto, stpline, cansee,
+tnkhere, calcdir), usefuel.c (usefuel, tnkhurt) and rand.c.
 """
 
 from omega_sim.config import (
@@ -386,10 +388,11 @@ def calc_distance(y1, x1, y2, x2):
 def calc_line_to_destination(start_y, start_x, mid_y, mid_x, end_y, end_x):
     """Advance ``(mid_y, mid_x)`` one tile along the line to ``(end_y, end_x)``.
 
-    Direct port of ``SIM_tank_calc_line_to_destination`` from OMEGA.PRG
-    (decomp line 13761). The function takes the current mid-point and
-    computes the next position one tile closer to the end, along the
-    straight line from start to end. Used by fire_weapon for projectile
+    Direct port of ``stpline()`` (cansee.c:114-158). It takes the
+    current mid-point and computes the next position one tile closer to
+    the end, along the straight line from start to end — the walk is
+    computed from the destination backwards, so ``n`` shrinks on every
+    call. Used by fire_weapon for projectile
     path tracing — projectiles fly in straight lines, not along the
     8-direction step grid that movement uses.
 

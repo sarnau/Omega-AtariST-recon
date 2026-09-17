@@ -45,16 +45,16 @@ LOCK_IS_OBJECT = 0x80
 # ================================================================
 
 class GetRandomFixTest(unittest.TestCase):
-    """RANDOMNUM is 1-indexed (not 0-indexed) in the binary."""
+    """R_RANDOMNUM is 1-based, not 0-based (fireops.c:350, :358)."""
 
     def setUp(self):
         self.state = make_state()
         self.tank = self.state.tanks[0]
 
     def test_get_random_range_is_1_to_99(self):
-        """SIM_OPCODE_68 = rand_value(99)+1, and rand_value(n) is
-        [0, n-1] (proven from the m68k at 0x25972), so RANDOMNUM is
-        [1, 99] — the binary never produces 100."""
+        """getrand() stores ``rand(99) + 1`` (fireops.c:350) and
+        rand(n) answers 0..n-1 (rand.c:114-125), so R_RANDOMNUM is
+        [1, 99] — the original never produces 100."""
         seen_min = 1000
         seen_max = -1
         # The game's rand() (conftest seeds it) advances on every call.
@@ -67,8 +67,8 @@ class GetRandomFixTest(unittest.TestCase):
         self.assertEqual(seen_max, 99, 'RANDOMNUM max should be 99, not 100')
 
     def test_get_random_to_range_is_1_to_n(self):
-        """SIM_OPCODE_69 = rand_value(N)+1, so operand N produces
-        values in [1, N] — not [1, N+1]."""
+        """getrndt() stores ``rand(opval()) + 1`` (fireops.c:358), so
+        operand N produces values in [1, N] — not [1, N+1]."""
         set_pcode(self.tank, [10])
         seen_min = 1000
         seen_max = -1
@@ -82,11 +82,11 @@ class GetRandomFixTest(unittest.TestCase):
         self.assertEqual(seen_max, 10, 'RANDOMNUM max should be N=10, not 11')
 
     def test_get_random_50_50_split_is_balanced(self):
-        """Manual: ``If RANDOMNUM > 50`` is roughly 50/50.
+        """The manual calls ``If RANDOMNUM > 50`` roughly 50/50.
 
-        With RANDOMNUM in [1, 99] it is actually 49/50 (49 values > 50,
-        50 values <= 50) — the original's one-short range. Still close
-        enough to balanced for the assertion's ±20% slack."""
+        fireops.c:350's [1, 99] makes it 49/50 (49 values > 50, 50
+        values <= 50) — the C's one-short range. Still close enough to
+        balanced for the assertion's ±20% slack."""
         gt_count = 0
         leq_count = 0
         for s in range(2000):
@@ -199,7 +199,7 @@ class JamScannerFixTest(unittest.TestCase):
 # ================================================================
 
 class IfBeingScannedFixTest(unittest.TestCase):
-    """Mirrors SIM_OPCODE_22_IF_BEING_SCANNED's simple low-nibble check."""
+    """Mirrors scanned()'s FT_WHO-only check (ifscan.c:131-146)."""
 
     def _make_listener(self):
         specials = [False] * 9
@@ -319,9 +319,9 @@ class CommLinkPushModelTest(unittest.TestCase):
                          'team-0 sender must not push')
 
     def test_transmit_overshares_enemy_hq(self):
-        """When sender has ENEMYHQX != 0, the receiver gets it copied
-        into its OWN ENEMYHQX/Y (not into ALLYENEMYHQ — there is no
-        such slot). Mirrors the binary's overshare detail."""
+        """comlink.c:45-48: when the sender's R_ENEMYHQX is non-zero
+        the receiver gets it in its OWN R_ENEMYHQX/Y, not in an
+        ALLYENEMYHQ slot — there is no such register."""
         state = self._team_state()
         sender = state.tanks[0]
         receiver = state.tanks[1]
@@ -337,8 +337,8 @@ class CommLinkPushModelTest(unittest.TestCase):
         self.assertEqual(receiver.get_var('ENEMYHQY'), 60)
 
     def test_copy_is_a_pure_snapshot(self):
-        """COPY just snapshots the receiver's ALLY* slots into COPY*.
-        It does NOT look up an ally — that's the binary semantics."""
+        """comcpy() (fireops.c:236-246) just snapshots the tank's own
+        ALLY* slots into COPY*; it never looks up an ally."""
         state = self._team_state()
         tank = state.tanks[0]
         # Pre-load ALLY* manually (simulating an earlier TRANSMIT).

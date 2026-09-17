@@ -68,17 +68,17 @@ def op_set_var_minus(state, tank):
 def op_branch_to(state, tank):
     """Opcode 49: BRANCH TO {LABEL}.
 
-    Mirrors SIM_OPCODE_31_GOTO from OMEGA.PRG (decomp line 14425):
+    branch.c:104-114 branch():
 
-        destAddr = read_label()
-        if (destAddr & 0x8000) == 0:
-            PC = pcode + destAddr   # plain jump
-        else:
-            SIM_OPCODE_DO(destAddr)  # push and jump
+        ofs = oplab();
+        if (ofs & 0x8000)
+            opcall(ofs);                        /* push and jump */
+        else
+            simpc = &curtnk->tr_mem[ofs];       /* plain jump */
 
     Bit 15 of the encoded label decides whether to push the return
-    address onto the call stack. The actual jump target is the
-    lower 15 bits of the label.
+    address onto the call stack. The actual jump target is the lower
+    15 bits (``opcall`` masks with 0x7fff, branch.c:89).
     """
     hi = read_byte(tank)
     lo = read_byte(tank)
@@ -91,9 +91,9 @@ def op_branch_to(state, tank):
 def op_do_gosub(state, tank):
     """Opcode 50: DO {LABEL}.
 
-    Mirrors SIM_OPCODE_32_DO (decomp line 14413): unconditionally
-    pushes the return address (with circular ring overflow) and
-    jumps to the lower 15 bits of the label.
+    branch.c:95-98 opdo() == ``opcall(oplab())``: unconditionally
+    pushes the return address (branch.c:84-88 shifts tr_seg[] down
+    once tr_depth hits 8) and jumps to the label's lower 15 bits.
     """
     hi = read_byte(tank)
     lo = read_byte(tank)
@@ -139,14 +139,12 @@ def op_gosub(state, tank):
 def op_get_random(state, tank):
     """Opcode 104: Get random value 1-99.
 
-    Mirrors SIM_OPCODE_68_GET_RANDOM:
+    fireops.c:350 getrand(): ``tr_reg[R_RANDOMNUM] = rand(99) + 1``.
 
-        RANDOMNUM = rand_value(99) + 1
-
-    ``rand_value(n)`` returns [0, n-1] (proven from the m68k at
-    0x25972: it divides a masked 30-bit LCG output into ``n`` buckets),
-    so ``rand_value(99)`` is [0, 98] and ``RANDOMNUM`` is [1, 99] — NOT
-    [1, 100]. The binary's "1-100 random" is a one-short quirk in the
+    ``rand(n)`` returns [0, n-1] (rand.c:115-125: a 30-bit LCG,
+    ``seed = seed * 27941 + 1``, whose masked output is divided into
+    ``n`` buckets), so ``rand(99)`` is [0, 98] and ``RANDOMNUM`` is
+    [1, 99] — NOT [1, 100]. The "1-100 random" is a one-short quirk in the
     original; the manual's ``If RandomNum > 50`` therefore splits 50/49
     rather than exactly 50/50. We reproduce the binary, not the manual.
     An earlier impl used ``randint(1, 100)`` which can return 100, a
@@ -158,13 +156,10 @@ def op_get_random(state, tank):
 def op_get_random_to(state, tank):
     """Opcode 105: Get random value 1-N.
 
-    Mirrors SIM_OPCODE_69_GET_RANDOM_TO:
+    fireops.c:358 getrndt(): ``tr_reg[R_RANDOMNUM] = rand(opval()) + 1``.
 
-        N = read_operand()
-        RANDOMNUM = rand_value(N) + 1
-
-    With ``rand_value(N)`` in [0, N-1], ``RANDOMNUM`` is [1, N]. For
-    N < 2 the binary's ``rand_value`` returns 0, so RANDOMNUM is 1.
+    With ``rand(N)`` in [0, N-1], ``RANDOMNUM`` is [1, N]. For N <= 1
+    rand() returns 0 outright (rand.c:119), so RANDOMNUM is 1.
     An earlier impl used ``n + 1`` as the upper bound, returning one
     value too high (the original never produces N+1).
     """

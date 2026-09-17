@@ -1,14 +1,13 @@
 """Verify that every opcode sets the correct CPU cycle cost.
 
-The canonical cycle costs come from the ``Cycle Cost Table`` in
-``Omega Game Code/SIM.md`` (itself derived from the Ghidra decompilation
-of OMEGA.PRG). Every CCL command has a fixed cycle cost that the VM
-charges after execution — the tank cannot execute another opcode until
-that many cycles have been counted down by the round-robin scheduler.
+The cycle costs are the ``CY_*`` constants in ``recon/omega/tnkrec.h``
+(lines 170-183); each opcode handler in recon/omega/ loads one of them
+into ``tr_wait``. The tank cannot execute another opcode until
+simexec() has counted that down one per pass (simexec.c:141-142).
 
 This file tests *every* opcode in the dispatch table (0x00–0x6B,
 108 opcodes) for the expected ``needed_cycles`` value after a single
-call. The expected values are organized by the SIM.md table:
+call, grouped by cost:
 
 | Cycles | Commands |
 |--------|----------|
@@ -122,8 +121,10 @@ def _dispatch(opcode, state=None, tank=None, pcode_tail=None,
 
 # Zero-cost opcodes: RESUME, NOP, Self Destruct, Beep, Break.
 # These set needed_cycles to 0 OR leave it untouched (default from prior op).
-# The canonical says "1 cycle" for Self Destruct / Beep; in code they don't
-# set needed_cycles at all (they're instant).
+# The manual bills Self Destruct and Beep at "1 cycle"; selfdst()
+# (scnfor.c:115-119), opbeep() (fireops.c:206-210), opbreak()
+# (fireops.c:217-223) and opresum() (rotscn.c:129-135) never touch
+# tr_wait, so the only cost is simexec()'s one pass.
 ZERO_COST_OPS = [
     # (opcode, description)
     (0x00, 'RESUME'),
@@ -277,12 +278,10 @@ class CycleCostTest(unittest.TestCase):
         self.assertEqual(cycles, 16)
 
     def test_rotate_scanner_to_face_enemy_hq_costs_16(self):
-        # 0x3A in the table is scan_for_enemy_tank, not rotate.
-        # The rotate-to-face-HQ is at a different position; let me
-        # check — it's not in the SIM.md list with its own entry.
-        # Actually from the table: 0x3A = SCAN FOR ENEMY TANK.
-        # Rotate to face enemy HQ is dispatched elsewhere. Skip if
-        # there's no separate opcode for this.
+        # There is no such opcode: optab (operand.c:133-242) goes
+        # OP_ROTXY (56), OP_ROTENEMY (57), OP_SCANENEMY (58) — 0x3A
+        # is SCAN FOR ENEMY TANK, and nothing rotates the scanner to
+        # face the enemy HQ. Nothing to assert.
         pass
 
     def test_align_scanner_with_tank_costs_16(self):
@@ -338,9 +337,10 @@ class CycleCostTest(unittest.TestCase):
         self.assertEqual(cycles, 15)
 
     # The repair opcodes only set ``needed_cycles = 60`` when an
-    # actual repair happens (KITSLEFT > 0 AND the target subsystem
-    # has nonzero damage). The Ghidra ``SIM_tank_repair`` returns
-    # without touching cycles when there's nothing to fix.
+    # actual repair happens (R_KITSLEFT > 0 AND the target subsystem
+    # has nonzero damage): repair() loads CY_REPAIR inside the inner
+    # ``if (n = curtnk->tr_reg[reg])`` (repair.c:107-110), so there is
+    # no cost when there's nothing to fix.
     # OPCODE_VERIFICATION.md Discrepancy 5 covers this.
 
     def _repair_test(self, opcode, var_name):
@@ -496,8 +496,9 @@ class CycleCostTest(unittest.TestCase):
 
     # ---------------------------------------------------------------
     # Conditionals — 0 needed_cycles (they don't set it)
-    # The VM treats them as 0-cost; the "1 cycle" in the manual refers
-    # to the round-robin scheduling slot, not needed_cycles.
+    # No conditional handler in recon/omega/ writes tr_wait; the "1
+    # cycle" the manual quotes is simexec()'s round-robin slot
+    # (simexec.c:141-142), not tr_wait.
     # ---------------------------------------------------------------
 
     def test_conditionals_do_not_set_needed_cycles(self):
@@ -575,7 +576,7 @@ class CycleCostTest(unittest.TestCase):
 
 
 class WeaponFireCycleTableTest(unittest.TestCase):
-    """The WEAPON_FIRE_CYCLES table matches the canonical decompilation."""
+    """WEAPON_FIRE_CYCLES matches dofire()'s switch (dofire.c:90-109)."""
 
     def test_table_length(self):
         self.assertEqual(len(WEAPON_FIRE_CYCLES), 9,

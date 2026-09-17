@@ -89,11 +89,13 @@ class Renderer:
 
         Each entry is stored as (texture, raw_bytes, (w, h), (xoff, yoff))
         where xoff/yoff are the per-tile pixel offsets from the TLB
-        element header. The canonical blt_draw_tile (decomp 13197-13201)
-        subtracts these from the requested draw position before blitting,
-        so each tile sprite is positioned relative to a notional anchor
-        point — without this, tank turrets and other multi-element
-        sprites don't sit on top of their bodies correctly.
+        element header. The C subtracts these from the requested draw
+        position before blitting: Tdrawp takes off the column hot spot
+        (tdraw.c:63, ``x -= h.th_x``) and Tdrawn the row hot spot before
+        handing the body to Trender (tdrawn.c). So each tile sprite is
+        positioned relative to a notional anchor point — without this,
+        tank turrets and other multi-element sprites don't sit on top of
+        their bodies correctly.
         """
         for filename, tiles in self.game_data.tiles.items():
             for idx, tile in enumerate(tiles):
@@ -229,16 +231,16 @@ class Renderer:
                         dst = sdl2.SDL_Rect(dx * ts * s, dy * ts * s, ts * s, ts * s)
                         sdl2.SDL_RenderFillRect(self.renderer, dst)
 
-        # Draw tanks. The original game (decomp lines 19159-19172) does
-        # NOT have separate team sprites in TANKS.TLB:
-        #   body sprites are at indices 0-7 (one per direction; N maps
-        #     to slot 7, NE to 0, E to 1, ..., NW to 6 — i.e.
-        #     ``(direction - 1) & 7``)
-        #   turret/gun sprites are at indices 8-15 with the same
-        #     remapping plus 8
-        #   indices 16-23 are MUZZLE-FLASH frames, not team-2 tanks —
-        #     drawing them as tank bodies is what produced the
-        #     "transmission wave" rendering bug.
+        # Draw tanks. drwtank() (drwtank.c:84-88) does NOT have separate
+        # team sprites in TANKS.TLB:
+        #   body sprites are TNK_BODY + 0..7 (one per direction; the C
+        #     writes ``face ? face - 1 : TNK_BODY + 7``, so N maps to
+        #     slot 7, NE to 0, E to 1, ..., NW to 6 — ``(dir - 1) & 7``)
+        #   turret/gun sprites are TNK_TURRET (8) + the same remapping
+        #   indices 16-23 are TNK_SCAN, the eight step arrows drwstep()
+        #     flashes on the square a tank is moving into
+        #     (drwstep.c:70-71) — not team-2 tanks. Drawing them as tank
+        #     bodies is what produced the "transmission wave" bug.
         # For team distinction we color-modulate the body texture per
         # team since the original sprite is monochromatic.
         for i, t in enumerate(self.state.tanks):
@@ -294,8 +296,8 @@ class Renderer:
         a fallback colored rectangle if the texture isn't loaded.
 
         Per-tile xOffset/yOffset from the TLB element header are
-        SUBTRACTED from the draw position, mirroring blt_draw_tile in
-        OMEGA.PRG (decomp 13197-13201). This is what positions tank
+        SUBTRACTED from the draw position, mirroring Tdrawp/Tdrawn
+        (tdraw.c:63, tdrawn.c). This is what positions tank
         turret sprites at the correct pixel relative to the body —
         each turret sprite has its own offsets baked in by the
         original artist.
@@ -324,13 +326,13 @@ class Renderer:
 
         WARNING: TANKS.TLB indices 24..43 are NOT directional projectile
         sprites — they're per-weapon animation frames keyed by sub-pixel
-        screen position. The canonical SIM_projectile_blt_to_screen
-        (decomp 18672) computes the index as
-        ``(x & 3) * 5 + itemIndex + 24`` where itemIndex is per-weapon
-        and the (x & 3) factor selects an animation frame from a 4-bank
-        x 5-frame grid. There's no direction-indexed sprite layout to
-        match here; the original game animates the projectile pixel by
-        pixel.
+        screen position. drwshot() (drwshot.c:59-67) computes the glyph
+        as ``TNK_SHOT + shotpic[kind] + 5 * (x & 3)``, plus one on the
+        odd steps of kinds 1 and 2: four copies of the five shapes, each
+        pre-shifted by one unit, with ``x & 3`` choosing the copy while
+        the x handed to Tdraw is rounded down to a multiple of four.
+        There's no direction-indexed sprite layout to match here; the
+        original game animates the projectile pixel by pixel.
 
         Our simpler model just queues a single visual event at the
         trace endpoint, so trying to pick a 'directional' sprite from

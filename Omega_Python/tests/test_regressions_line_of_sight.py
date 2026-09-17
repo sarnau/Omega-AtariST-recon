@@ -43,7 +43,7 @@ DISK = os.path.join(_REPO, 'disk')
 
 
 # ================================================================
-# check_line_of_sight (0x28b90): TRUE = clear, FALSE = blocked
+# cansee() (cansee.c:160-182): TRUE = clear, FALSE = blocked
 # ================================================================
 
 class LineOfSightHelperTest(unittest.TestCase):
@@ -75,7 +75,7 @@ class LineOfSightHelperTest(unittest.TestCase):
 
 
 # ================================================================
-# SCAN FOR ENEMY is LOS-gated (decompiler inverts the branch)
+# SCAN FOR ENEMY is LOS-gated (doscan.c:131-133)
 # ================================================================
 
 class ScanLineOfSightGateTest(unittest.TestCase):

@@ -52,13 +52,13 @@ def _move_tank(state, tank, y, x):
 
 
 # ============================================================
-# step_toward must match SIM_tank_calc_movement (decomp 13741)
+# step_toward must match stepto() (cansee.c:93-111)
 # ============================================================
 
 class StepTowardTest(unittest.TestCase):
 
-    def _ghidra_calc_movement(self, ty, tx, dy, dx):
-        """Verbatim port of SIM_tank_calc_movement."""
+    def _stepto(self, ty, tx, dy, dx):
+        """Verbatim port of stepto() (cansee.c:93-111)."""
         if ty < dy:
             ty += 1
         elif dy < ty:
@@ -69,7 +69,7 @@ class StepTowardTest(unittest.TestCase):
             tx -= 1
         return ty, tx
 
-    def test_matches_ghidra_for_all_8_directions(self):
+    def test_matches_stepto_for_all_8_directions(self):
         # The eight cardinal/diagonal neighbors and a few longer-range
         # cases that exposed the bug in the old Bresenham version.
         cases = [
@@ -90,12 +90,13 @@ class StepTowardTest(unittest.TestCase):
             with self.subTest(case=(cy, cx, dy, dx)):
                 self.assertEqual(
                     step_toward(cy, cx, dy, dx),
-                    self._ghidra_calc_movement(cy, cx, dy, dx),
+                    self._stepto(cy, cx, dy, dx),
                 )
 
     def test_step_clamps_to_battlefield(self):
-        # When the destination is outside [0, 63], the step still
-        # clamps the result so we never produce a negative coordinate.
+        # stepto() itself does not clamp; step_toward folds in
+        # fldclip()'s 0..MAPLAST clamp (cansee.c:75-91) so an
+        # off-board destination never produces a negative coordinate.
         self.assertEqual(step_toward(0, 0, -5, -5), (0, 0))
         self.assertEqual(step_toward(63, 63, 70, 70), (63, 63))
 
@@ -129,7 +130,7 @@ class ApplyDamagePlusOneTest(unittest.TestCase):
 
 
 # ============================================================
-# Diagonal scanner directions get double range (decomp 13983)
+# Diagonal scanner directions get double range (doscan.c:100-101)
 # ============================================================
 
 class DiagonalScanRangeTest(unittest.TestCase):
@@ -182,14 +183,14 @@ class DiagonalScanRangeTest(unittest.TestCase):
             diag_dist, cardinal_dist,
             f'diagonal scan should reach strictly further than cardinal '
             f'(diag={diag_dist}, cardinal={cardinal_dist}) — '
-            f'the (scan_dir & 1) range-doubling rule must be active',
+            f'doscan.c:100-101 (dir & DIR_DIAG) must be active',
         )
 
     def test_doubling_rule_consistent_across_pairs(self):
         """Verify the doubling rule is symmetric: every (angle, dir)
-        with dir & 1 set has scan_range *= 2 applied. We don't run a
-        full sweep — just check the helper logic by importing the
-        scanning module's range computation directly."""
+        with ``dir & DIR_DIAG`` set has the ray count doubled
+        (doscan.c:100-101, DIR_DIAG == 1). We don't run a full sweep —
+        just check the helper logic."""
         # Inline reproduction of the rule:
         for direction in range(8):
             base_range = 5
@@ -201,7 +202,7 @@ class DiagonalScanRangeTest(unittest.TestCase):
 
 
 # ============================================================
-# do_scan zeros result vars at start (decomp 13957-13961)
+# do_scan zeros result vars at start (doscan.c:74-78)
 # ============================================================
 
 class ScanZeroResultVarsTest(unittest.TestCase):

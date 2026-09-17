@@ -1,17 +1,19 @@
 """Two related correctness fixes:
 
 1. User variables and system variables must live in separate storage.
-   The byte ``0x86`` in the p-code stream means "user var 6" and must
-   NOT touch system variable OBJY (which is also at sysvar slot 6).
-   Verified against Tank_reader.py's PcodeDisassembler which uses
-   exactly this split (lines 374-379 of Scripts/Tank_reader.py).
+   opval() (operand.c:290-303) masks bit 7 off the operand and splits
+   at VAR_SYS (48): below it the byte is user variable n,
+   ``tr_reg[R_USER + n]``, from VAR_SYS on it is system register
+   ``n - VAR_SYS``. So ``0x86`` means "user var 6" and must NOT touch
+   system variable OBJY (sysvar slot 6).
 
 2. Scanner distance variables must refresh every tick. Without it,
    ENEMYDIST stays at whatever the last scan opcode wrote, so a CCL
    script that loops waiting for the distance to change (the OGRE
    'wait for closer enemy' inner loop is the canonical example)
    never makes progress and the tank stands still. Mirrors
-   SIM_tank_update_scanner_vars from OMEGA.PRG (decomp line 16063).
+   ``tnkdist()`` (tnkdist.c:41-55), which walks ``distreg[]`` and
+   rewrites each triple's Chebyshev range.
 """
 
 import os
@@ -188,10 +190,10 @@ class ScannerDistanceRefreshTest(unittest.TestCase):
                              f'{dist_var} should refresh to 5')
 
     def test_run_one_tick_does_not_refresh_stale_dist_when_still(self):
-        # The canonical SIM_opcode_processing (decomp 16249-16257)
-        # only calls SIM_tank_update_scanner_vars when the tank
-        # actually moved this tick. A tank sitting at its destination
-        # waiting on CPU cycles does NOT get its DIST vars refreshed.
+        # simexec.c:166-171 only calls tnkdist() when scnlock() or
+        # tnkmove() reported a change this pass. A tank sitting at its
+        # destination waiting on CPU cycles does NOT get its DIST vars
+        # refreshed.
         #
         # This is critical for OBSTACLEDIST: DETECT OBSTRUCTION writes
         # it to 0 when no obstacle is found in the probe range, but

@@ -34,11 +34,12 @@ R_COPYCODE = 56
 def op_raise_shield(state, tank):
     """Opcode 77: Raise defense shield.
 
-    Mirrors SIM_OPCODE_4D_RAISE_SHIELD (decomp ~line 14600):
-        burn_fuel_cycle()
-        if (Shield && FUELLEVEL > 0):
-            SHIELDUP = true
-            neededCPUCycles = 10
+    raishld() (movshld.c:228-235):
+        usefuel();
+        if (tr_spcl[SI_SHIELD] && tr_reg[R_FUELLEVEL]) {
+            tr_reg[R_SHIELDUP] = 1;
+            tr_wait = CY_RAISE;         /* 10 */
+        }
 
     Fuel always burns; the cycle cost and shield raise only apply
     when the special item is equipped and there's fuel left.
@@ -52,14 +53,15 @@ def op_raise_shield(state, tank):
 def op_lower_shield(state, tank):
     """Opcode 78: Lower defense shield.
 
-    Mirrors SIM_OPCODE_4E_LOWER_SHIELD (decomp ~line 14620):
-        burn_fuel_cycle()
-        if (Shield):
-            SHIELDUP = false
-            neededCPUCycles = 5
+    lowshld() (movshld.c:85-92):
+        usefuel();
+        if (tr_spcl[SI_SHIELD]) {
+            tr_reg[R_SHIELDUP] = 0;
+            tr_wait = CY_LOWER;         /* 5 */
+        }
 
     Fuel always burns; lowering and the 5-cycle cost only apply when
-    the Shield special is equipped (no FUELLEVEL gate).
+    the Shield special is equipped (no FUELLEVEL gate, unlike RAISE).
     """
     burn_fuel(tank, state)
     if tank.special_items[SPECIAL_SHIELD]:
@@ -74,19 +76,21 @@ def op_lower_shield(state, tank):
 def _repair(state, tank, var_name):
     """Apply one repair charge to a subsystem.
 
-    Mirrors SIM_tank_repair (decomp ~line 13800):
-        if (KITSLEFT == 0): return
-        KITSLEFT -= 1                # decremented BEFORE the damage check
-        cur = vars[varIndex]
-        if (cur != 0):
-            v = cur - rand_value(16) - rand_value(16) - 5
-            vars[varIndex] = max(0, v)
-            neededCPUCycles = 60
-            burn_fuel_cycle()        # 2 fuel
-            burn_fuel_cycle()
+    repair() (repair.c:100-115):
+        if (n = tr_reg[R_KITSLEFT]) {
+            tr_reg[R_KITSLEFT] = n - 1;   /* before the damage check */
+            if (n = tr_reg[reg]) {
+                tr_reg[reg] = max(0,
+                    n - rand(KIT_ROLL) - rand(KIT_ROLL) - KIT_BASE);
+                tr_wait = CY_REPAIR;      /* 60 */
+                usefuel();                /* 2 fuel */
+                usefuel();
+            }
+        }
 
-    Two rng.rand(16) rolls in [0, 15] plus a constant -5 give a damage
-    reduction in [5, 35] with a triangular-ish distribution. The
+    KIT_ROLL is 16 and KIT_BASE 5, so two rand(16) rolls in [0, 15]
+    plus the constant give a damage reduction in [5, 35] with a
+    triangular-ish distribution. The
     cycle cost and 2-fuel-burn only apply when an actual repair
     happened (kit available AND subsystem damaged).
     """

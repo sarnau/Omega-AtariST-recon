@@ -23,9 +23,10 @@ from omega_sim.sim.opcodes._helpers import (
 def step_toward(cur_y, cur_x, dest_y, dest_x):
     """Move one step toward destination using the 8-direction step.
 
-    Mirrors ``SIM_tank_calc_movement`` from OMEGA.PRG (decomp line 13741).
-    Used by per-tick movement only. Projectile tracing uses
-    ``calc_line_to_destination`` instead.
+    Mirrors ``stepto()`` (cansee.c:93-111). Used by per-tick movement
+    only; projectile tracing uses ``calc_line_to_destination``
+    (stpline) instead. The clamp is ours — the C's stepto does not
+    clamp, because setdest already keeps the destination on the board.
     """
     new_y = cur_y
     new_x = cur_x
@@ -73,13 +74,14 @@ def process_movement(state, tank, tank_index):
     burn_fuel(tank, state)
     state.stalltm = 0   # tnkmove.c:132
 
-    # Movement CPU cost = 40 + class modifier + drive modifier.
-    # Mirrors canonical omega.py line 626-628: the base is 40, the
-    # class table (Heavy chassis +5/+10) makes heavier tanks slower,
-    # and the drive table (Turbo..Ion: -3..-20) makes faster drives
-    # subtract from the total so the tank moves more often. An earlier
-    # version of this impl only added the class term, so a Flux-drive
-    # light tank moved at the same speed as a Standard-drive one.
+    # tnkmove.c:133-134:
+    #   tr_wait = CY_MOVE + mvcost[tr_part[PART_CLASS]]
+    #                     + cpuadj[tr_part[PART_DRIVE]]
+    # CY_MOVE is 40, mvcost (Heavy chassis +5/+10) makes heavier tanks
+    # slower, and cpuadj (Turbo..Ion: -3..-20) makes faster drives
+    # subtract so the tank moves more often. An earlier version of this
+    # impl only added the class term, so a Flux-drive light tank moved
+    # at the same speed as a Standard-drive one.
     drive = tank.drive_system
     if 0 <= drive < len(DRIVE_CPU_CYCLES):
         drive_mod = DRIVE_CPU_CYCLES[drive]
@@ -107,11 +109,10 @@ def process_movement(state, tank, tank_index):
 
     if tile_type == OBJECT_TYPE_WATER:
         if not amphib(tank.tank_class):
-            # SIM_tank_process_move (decomp ~line 13880) applies
-            # ARMORDAMAGE 2 ONCE, INTDAMAGE 25, TREADDAMAGE 4. An
-            # earlier impl doubled the ARMORDAMAGE call against an
-            # unrelated reference (omega.py); the actual binary makes
-            # one call per subsystem.
+            # tnkmove.c:153-157 applies ARMORDAMAGE 2 ONCE, INTDAMAGE
+            # 25, TREADDAMAGE 4. An earlier impl doubled the
+            # ARMORDAMAGE call against an unrelated reference
+            # (omega.py); the C makes one tnkhurt() per register.
             apply_damage(state, tank_index, 'ARMORDAMAGE', 2)
             apply_damage(state, tank_index, 'INTDAMAGE', 25)
             apply_damage(state, tank_index, 'TREADDAMAGE', 4)
@@ -121,17 +122,14 @@ def process_movement(state, tank, tank_index):
         apply_damage(state, tank_index, 'ARMORDAMAGE', 5)
         apply_damage(state, tank_index, 'INTDAMAGE', 2)
         apply_damage(state, tank_index, 'TREADDAMAGE', 3)
-        # SIM_tank_process_move, validated from raw m68k at 0x2bdfe:
+        # tnkmove.c:164-168:
         #
-        #     jsr rand_value(4)      ; -> 0..3
-        #     beq  crush_and_proceed ; rand == 0 (1/4): crush tree, MOVE
-        #     jsr reset_destination  ; rand != 0 (3/4): BOUNCE, stay put
+        #     if (rand(4)) { clrdest(); return (0); }
+        #     fldset(row, col, TR_STUMPS);
         #
-        # So the tank bounces 3/4 of the time and only crushes through
-        # 1/4 of the time. The Ghidra decompiler INVERTS this branch
-        # (rendering it ``if (!collided) bounce``), and an earlier
-        # "fix" cemented that wrong 1/4 bounce. ``rng.rand(4)`` is the
-        # game's rand(4), 0..3.
+        # rand(4) is 0..3, so the tank bounces 3/4 of the time and only
+        # crushes through 1/4 of the time. An earlier "fix" had this
+        # inverted at 1/4 bounce. ``rng.rand(4)`` is the game's rand(4).
         if rng.rand(4):  # tnkmove.c:164
             tank.set_var('TANKDESTX', cur_x)
             tank.set_var('TANKDESTY', cur_y)
@@ -142,8 +140,7 @@ def process_movement(state, tank, tank_index):
         apply_damage(state, tank_index, 'ARMORDAMAGE', 3)
         apply_damage(state, tank_index, 'INTDAMAGE', 2)
         apply_damage(state, tank_index, 'TREADDAMAGE', 2)
-        # Same 3/4 bounce as the tree branch (raw asm at 0x2be84) —
-        # see comment above. Bounce when rand_value(4) != 0.
+        # Same 3/4 bounce as the tree branch — see comment above.
         if rng.rand(4):  # tnkmove.c:175
             tank.set_var('TANKDESTX', cur_x)
             tank.set_var('TANKDESTY', cur_y)

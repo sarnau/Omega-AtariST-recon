@@ -84,10 +84,10 @@ def fire_weapon(state, tank, target_y, target_x):
         if state.battlefield.is_occupied_by_tank(iter_y, iter_x):
             hit_tank = True
             break
-        # SIM_tank_fire_weapon stops the projectile when the tile type
-        # is >= CRATER (``OBJECT_TYPE_CRATER - 1 < type`` in the binary,
-        # the same idiom asm-confirmed in SIM_tank_scan's closest-object
-        # detection). Craters therefore block shots and provide cover —
+        # dofire.c:116 stops the walk when the class is >= TT_DEBRIS
+        # (3 == OBJECT_TYPE_CRATER): ``(BYTE)(t = terrtyp[t]) >= 3``.
+        # doscan()'s closest-object arm uses the same bound
+        # (doscan.c:143-146). Craters therefore block shots and cover —
         # an earlier impl used ``>= TREE`` so projectiles flew through
         # craters.
         tile_type = state.battlefield.get_type(iter_y, iter_x)

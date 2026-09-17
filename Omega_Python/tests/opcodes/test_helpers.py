@@ -37,7 +37,7 @@ class HelpersCoverageTest(unittest.TestCase):
 
     def test_burn_fuel_drops_shield_when_fuel_runs_out(self):
         # FUELLEVEL=1 + weight tipping over should both burn the cell
-        # AND lower the shield (canonical SIM_tank_burn_fuel_cycle).
+        # AND lower the shield (usefuel.c:79-80).
         state = make_state()
         tank = state.tanks[0]
         tank.set_var('FUELLEVEL', 1)

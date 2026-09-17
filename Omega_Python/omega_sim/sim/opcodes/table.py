@@ -6,9 +6,10 @@ entry is tagged with the canonical description and the number of
 operand bytes the handler must consume to stay in sync with the
 disassembler.
 
-Previous revisions of this file had a dispatch table that did not
-match NEW_SYN.DAT — it was derived from an early Ghidra walk and
-happened to be correct only for a handful of opcodes. That meant most
+The handler order is operand.c:133 optab[] (0x32d2a), NOPCODE entries
+(opcodes.h). Previous revisions of this file had a dispatch table that
+did not match NEW_SYN.DAT and happened to be correct only for a
+handful of opcodes. That meant most
 campaign tanks (PANDA, MIRAGE) eventually hit "Invalid opcode" errors
 when their p-code walked past an incorrectly-sized handler. This table
 is verified against NEW_SYN.DAT and against the ``PcodeDisassembler``

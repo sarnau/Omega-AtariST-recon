@@ -1,12 +1,13 @@
 """Cross-checks between the OMEGA player manual and the rebuild.
 
-The manual (``Manual/Omega-Manual.txt``) and the canonical decompilation
-(``Omega Game Code/omega.py`` mirror of OMEGA.PRG) sometimes disagree;
-when they do, the binary wins. These tests pin down the points where
-the rebuild has been hand-verified against BOTH sources, so a future
-edit that drifts from one or the other gets caught.
+The manual (``Manual/Omega-Manual.txt``) and the byte-identical C
+reconstruction in ``recon/omega/`` sometimes disagree; when they do, the
+C wins — it is what OMEGA.PRG actually does. These tests pin down the
+points where the rebuild has been verified against BOTH sources, so a
+future edit that drifts from one or the other gets caught.
 
-Each test cites which side it is anchoring to.
+Every scan expectation here comes from ``doscan.c``; each test cites the
+line.
 """
 
 import os
@@ -30,15 +31,16 @@ from omega_sim.sim.opcodes import scanning  # noqa: E402
 
 
 # ----------------------------------------------------------------------
-# MOS (Detect Obstruction) — manual + canonical agree
+# MOS (Detect Obstruction) — manual and doscan.c agree
 # ----------------------------------------------------------------------
 #
 # Manual, page "MOS": "the MOS has a range of 3 hectometers".
-# Canonical SIM_TankCmd_Scan, obstacle branch: scanRange = 3.
+# doscan.c:88-89, the ``what >= SK_OBSDIR`` branch: ``range = 0; n = 3``.
 # Manual, page "MOS": "a cybertank's MOS is operational even when the
 #   Scanner is destroyed".
-# Canonical: the SCANDAMAGE/scanner==0 checks live only inside the
-#   ``scanningMode < AT_XY`` (real-scan) branch, NOT the obstacle branch.
+# doscan.c:91-95: the R_SCANDAMAGE / tr_part[PART_SCANNER] / R_FUELLEVEL
+#   refusals live only in the ``else`` (SCAN FOR) branch, never in the
+#   DETECT OBSTRUCTION one.
 #
 # These behaviors are pinned by the tests below.
 
@@ -57,7 +59,7 @@ class MOSRangeAndDamageTest(unittest.TestCase):
         self.assertEqual(tank.get_var('OBSTACLEX'), 33)
 
     def test_detect_does_not_reach_distance_4(self):
-        """Manual: MOS range is 3, not 4 — distance-4 obstruction is invisible."""
+        """doscan.c:89 walks n = 3 rays — a distance-4 obstruction is invisible."""
         state = make_state()
         tank = state.tanks[0]
         place(state, 0, 30, 30)
@@ -67,7 +69,7 @@ class MOSRangeAndDamageTest(unittest.TestCase):
         self.assertEqual(tank.get_var('OBSTACLEDIST'), 0)
 
     def test_detect_works_with_destroyed_scanner(self):
-        """Manual: MOS keeps working with the Scanner destroyed."""
+        """doscan.c:91-95 never checks R_SCANDAMAGE for a DETECT."""
         state = make_state()
         tank = state.tanks[0]
         place(state, 0, 30, 30)
@@ -78,15 +80,14 @@ class MOSRangeAndDamageTest(unittest.TestCase):
         self.assertEqual(tank.get_var('OBSTACLEDIST'), 2)
 
     def test_detect_runs_with_empty_fuel(self):
-        """Canonical: obstacle scans do NOT bail on FUELLEVEL == 0.
+        """doscan.c: DETECT OBSTRUCTION does NOT bail on R_FUELLEVEL == 0.
 
         The manual says "the MOS is...not [operational] when your
-        cybertank runs out of fuel", but SIM_TankCmd_Scan only honours
-        the FUELLEVEL == 0 check inside the ``scanningMode < AT_XY``
-        branch — the obstacle branch falls through and walks the scan
-        anyway. We anchor to the binary here. (If a future binary
-        re-decomp ever proves the manual right we can flip this; for
-        now, divergence is intentional.)
+        cybertank runs out of fuel", but the ``!curtnk->tr_reg[
+        R_FUELLEVEL]`` refusal at doscan.c:93 sits inside the
+        ``what < SK_OBSDIR`` else-branch only; ``what >= SK_OBSDIR``
+        takes doscan.c:83-89 and walks the rays anyway. The C wins, so
+        the divergence from the manual is intentional.
         """
         state = make_state()
         tank = state.tanks[0]
@@ -98,10 +99,10 @@ class MOSRangeAndDamageTest(unittest.TestCase):
         self.assertEqual(tank.get_var('OBSTACLEDIST'), 2)
 
     def test_detect_burns_fuel(self):
-        """Canonical: SIM_TankCmd_Scan burns one fuel cycle for ALL
-        scan modes (line 745, before the if/else split). Earlier
-        versions of _detect skipped this and never ticked the fuel
-        weight counter.
+        """doscan.c:81 calls usefuel() for ALL scan modes, before the
+        if/else split, and usefuel.c:73 takes CLK_STEP == 3 off the
+        clock. Earlier versions of _detect skipped this and never
+        ticked the fuel weight counter.
         """
         state = make_state()
         tank = state.tanks[0]
@@ -112,7 +113,7 @@ class MOSRangeAndDamageTest(unittest.TestCase):
         self.assertEqual(tank.fuel_cycle_weight, weight_before - 3)
 
     def test_detect_sets_cycle_cost_4(self):
-        """Manual + canonical: cycle cost for Detect is 4."""
+        """Manual and doscan.c:69 agree: CY_DETECT == 4 (tnkrec.h:170)."""
         state = make_state()
         tank = state.tanks[0]
         place(state, 0, 30, 30)
@@ -121,7 +122,7 @@ class MOSRangeAndDamageTest(unittest.TestCase):
 
 
 # ----------------------------------------------------------------------
-# Battlefield size — manual: "64 x 64 grid"
+# Battlefield size — manual "64 x 64 grid", MAPSIZE (commons.h:80)
 # ----------------------------------------------------------------------
 
 class BattlefieldGeometryTest(unittest.TestCase):
