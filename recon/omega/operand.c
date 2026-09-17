@@ -106,7 +106,7 @@ struct tnkrec *curtnk;			/* 0x36eea -- the tank now running */
 BYTE killist[16];			/* 0x36eee -- the dead in the order they died */
 BYTE *simpc;				/* 0x36efe -- its program counter */
 WORD simcur;				/* 0x36f02 -- its number */
-WORD tkclock[15];			/* 0x36f04 -- each tank's interpreter clock */
+WORD tkclock[NTANK];		/* 0x36f04 -- each tank's interpreter clock */
 
 /*
  * The interpreter's tables, 0x32cf2..0x32fa6, in front of this file's one

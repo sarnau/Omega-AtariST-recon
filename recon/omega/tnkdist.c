@@ -58,6 +58,6 @@ VOID posclr()
 {
 	WORD	i;
 
-	for (i = 0; i < 15; i++)
+	for (i = 0; i < NTANK; i++)
 		simstat.posrow[i] = POS_NONE;
 }
