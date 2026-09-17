@@ -1,0 +1,4 @@
+# byte-exact provenance: no eol conversion, no diff/merge munging
+* -text
+bin/** binary
+orig/** binary

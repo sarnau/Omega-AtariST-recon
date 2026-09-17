@@ -1,0 +1,76 @@
+Alcyon C toolchain for the Omega reconstruction.
+
+  bin/      native arm64 builds (th-otto's reconstruction of the DRI tools)
+  include/  the Atari Developer's Kit headers, plus as68's data files
+  orig/     the original Atari binaries, for running under Hatari
+
+The native chain in bin/ was checked against the emulated originals in orig/.
+Compiling recon/command both ways gives identical CODE - text, data and
+relocations match exactly, and so does every function - but not identical
+object files: the native c068 omits the "~" local and debug symbols the
+original emits by default, so C modules carry different symbol tables
+(cmd1.o 406 bytes against 532).  Assembly modules match completely, symbols
+included, since only as68 is involved.
+
+That matters for the end goal.  COMMAND.PRG is 1080 bytes of which 378 are its
+symbol table, so reproducing the whole file byte for byte needs the emulated
+chain.  Running the native c068 with -g does not close the gap: it emits
+~_EnD__ and ~_lE labels the original does not have.
+
+One caveat that cost a while to find. c068 and c168 must come from the SAME
+chain. The native and original pairs encode a long constant in the .1
+intermediate differently, so feeding the original c068's output to the native
+c168 turns 0x420 into 0x04200000 - the two words swapped. Each pair is
+self-consistent; mixing them is not.
+
+Vendored into the repository so a clone builds without further setup.  The
+Makefile defaults ALCYON to this folder; override it if you keep the toolchain
+elsewhere.
+
+Provenance: bin/ is th-otto's native reconstruction of the DRI tools, include/
+and orig/ come from the Atari Developer's Kit (January 1990).  Third-party
+components under their own terms, kept here for reproducibility.
+
+
+BUILDING THE TOOLS FROM SOURCE
+------------------------------
+
+  make tools         build src/ and install into bin/
+  make tools-clean   remove the objects
+
+src/ holds the C sources for all eight tools.  A from-scratch build takes about
+half a minute.  Freshly built tools produce byte-identical objects to the ones
+shipped in bin/, verified by compiling recon/command with both.  The binaries
+themselves differ, since they are built with different flags.
+
+Four changes were needed to build 1980s sources with a current clang.  They are
+confined to the per-directory GNUmakefiles; no C source was touched.
+
+  cpp, cgen, as   used -I$(INC), the *target* headers.  Their sys/types.h
+                  typedefs off_t as long, which collides with the macOS SDK.
+                  Switched to -I../hostinc, the host-side shim set, which is
+                  what parser and optimize already use.
+
+  cpp             uses __intptr_t, the glibc spelling; mapped to intptr_t.
+                  Losing the target stdlib.h also lost its mapping of
+                  lmalloc/lrealloc/lfree onto the host allocator, so that is
+                  supplied on the command line instead.
+
+  as              force-including unistd.h broke it: as68 defines its own
+                  static getmode(), and BSD declares one.  Left out.
+
+  util            needed -I../hostinc for cout.h.
+
+The Makefile passes a WARN override, since implicit declarations and loose
+pointer conversions are errors in modern C and were not when this was written.
+
+A caveat worth knowing: these tools keep their own program path in a
+fixed-size buffer and segfault if it is long.  Installing them somewhere with
+a deep path will produce mystifying crashes that look like miscompilation.
+
+LOCAL PATCH
+-----------
+parser/icode.c, outtstr(): emits OUTEVEN() before each string literal, so
+literals start on an even address as they do in the original COMMAND.PRG.
+This makes the native chain deliberately differ from orig/C068.PRG; `make
+compare` lists the affected sections as expected.

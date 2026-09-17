@@ -1,0 +1,131 @@
+/*
+ * MNUPROC.C - the pop-up menu dialog item, at 0x270ac..0x27444 (920 bytes).
+ *
+ * One function, a single link a6 frame and no tail gap, between teamkey.c
+ * (0x26fe6) and sldpos.c (0x27444).  tnkpane.c names it and is its only
+ * user: the path and drive pop-ups of the file list pane
+ * (`dlgadd(8, mnuproc, 35, dskmenu, 40, y, x, ...)', the longwords at
+ * 0x14d74 and 0x14da6).  mnukey.c, mnudraw.c and mnuwid.c already describe
+ * it as the procedure that "adopts" a menu descriptor.
+ *
+ * It is an item-type procedure in the shape of dlgradio.c's: the item, the
+ * message, and two message arguments; unknown messages go to dlgproc.  The
+ * item's +8 is the MENU it shows, di_w (+24) the selected entry (one-based)
+ * and di_h (+22) the least width.
+ *
+ *    0  set up: mark the menu as a pop-up (mn_flags bit 2), clamp the
+ *       selection to 1..count -- mnuget(md, 0, 36) is the entry count, as
+ *       in mnubar.c -- and hang the menu so the selected line sits on the
+ *       item: y - (sel - 1) * pitch, the pitch being 5 for a raised menu
+ *       (bit 4) and 4 otherwise.
+ *    1  draw: the selected entry alone, through mnuline(), with an empty
+ *       line for a null format; the width is mnuwid()'s but at least di_h.
+ *    2  hit test on the one line, in logical units.
+ *    3  press: save the screen, drop the whole menu, track until the button
+ *       comes up, restore; a pick becomes the selection and answers TRUE.
+ *    4  selected: re-hang the menu and call di_call(item index, selection).
+ *    5  a key: mnukey(); a match becomes the selection.
+ *   36  set the selection to y (tnkpane's DLItem(fsitem + 1, 36, drive)).
+ *
+ * The empty while in 3 is the nop at 0x272b0, as in mnurun.c.
+ *
+ * NAMES.  mnuproc is tnkpane.c's; MENU/MITEM are mnudraw.c's, struct
+ * dlgitem and dlgbase dlgradio.c's (+8, di_var there, is the menu here).
+ *
+ * Flags: c068 -j -Z (the default is reached by jmp; the chain opens with
+ * cmp #0).  c168: -W, -M (the tst.w d0 after r = mnutrak()), -J, -7,
+ * -@andneg (andi.b #$ff7f), -@relvh, -@relpchr (cmpi.w #1,24(a0) in
+ * place), -@rightvh with -@rightnr (the pitch product goes first, its ?: in
+ * d0), and -@rightsc, NEW: -@rightvh must not take a pointer's scaled
+ * subscript first -- `md->mn_item + item->di_w - 1' loads mn_item first.
+ * as68 -x.  NOT -@right: `c < md->mn_wide << 2' keeps c first.
+ */
+#include "portab.h"
+#include "commons.h"
+#include "dialog.h"
+#include "dlgproc.h"
+#include "menu.h"
+#include "mnudraw.h"
+#include "mnukey.h"
+#include "mnuline.h"
+#include "mnuproc.h"
+#include "mnuset.h"
+#include "mnutrak.h"
+#include "mnuwid.h"
+#include "scrcopy.h"
+#include "scrflip.h"
+#include "stdio.h"
+#include "unscale.h"
+
+WORD mnuproc(item, action, y, x)
+struct dlgitem *item;
+WORD action;
+WORD y;
+WORD x;
+{
+	MENU	*md;
+	MITEM	*mi;
+	WORD	r;
+	WORD	c;
+	BYTE	buf[42];
+
+	md = (MENU *) item->di_var;	/* a pop-up keeps its menu in di_var */
+	switch (action) {
+	case DM_INIT:
+		md->mn_flags |= MN_ATTACHED;
+		if (item->di_w < 1 || item->di_w > mnuget(md, 0, MA_COUNT))
+			item->di_w = 1;
+		md->mn_y = item->di_y - (item->di_w - 1) *
+		    ((md->mn_flags & MN_TALL) ? 5 : 4);
+		md->mn_x = item->di_x;
+		break;
+	case DM_DRAW:
+		item->di_flag |= DF_DRAWN;
+		mi = md->mn_item + item->di_w - 1;
+		if (mi->mi_text)
+			sprintf(buf, mi->mi_text, mi->mi_val);
+		else
+			buf[0] = 0;
+		if (mnuwid(md) < item->di_h)
+			md->mn_wide = item->di_h;
+		mnuline(item->di_y, item->di_x, md->mn_wide, buf, mi->mi_key,
+			mi->mi_flag, md->mn_img, md->mn_flags);
+		break;
+	case DM_HIT:
+		unscale(item->di_y, item->di_x, y, x, &r, &c);
+		return (r >= 0 && r < ((md->mn_flags & MN_TALL) ? 5 : 4) && c >= 0 &&
+			c < md->mn_wide << 2);
+	case DM_PRESS:
+		scrcopy();
+		mnudraw(md);
+		while ((r = mnutrak(md)) < 0)
+			;
+		scrflip();
+		if (r > 0) {
+			item->di_w = r;
+			return ((BYTE) -1);
+		}
+		break;
+	case DM_RUN:
+		md->mn_y = item->di_y - (item->di_w - 1) *
+		    ((md->mn_flags & MN_TALL) ? 5 : 4);
+		if (item->di_call)
+			(*item->di_call)((WORD) (item - dlgbase), item->di_w);
+		item->di_flag &= ~DF_DRAWN;
+		break;
+	case DM_KEY:
+		r = mnukey(md, y);
+		if (r > 0)
+			item->di_w = r;
+		return (r > 0);
+	case DA_W:
+		item->di_w = y;
+		md->mn_y = item->di_y - (item->di_w - 1) *
+		    ((md->mn_flags & MN_TALL) ? 5 : 4);
+		item->di_flag &= ~DF_DRAWN;
+		break;
+	default:
+		return (dlgproc(item, action, y, x));
+	}
+	return (0);
+}

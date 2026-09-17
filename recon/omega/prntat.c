@@ -1,0 +1,104 @@
+/*
+ * PRNTAT.C - print at a position, report an error, reset the sound system,
+ * at 0x15ba8..0x15d1a.
+ *
+ * Three link a6 frames and no tail gap, 370 bytes, and 14 bytes of .data at
+ * 0x32af8 -- "%r" and "Error: %r" -- ending exactly where committed tlib.c's
+ * data begins at 0x32b06.
+ *
+ *   0x15ba8  prntat   60  printf at a logical position, in a colour
+ *   0x15be4  Error   238  the error strip: print, beep, wait, maybe quit
+ *   0x15cd2  sndinit  72  silence the sound system and clear its slots
+ *
+ * prntat and Error are two of the most-referenced routines in the program,
+ * 68 and 56 references.  Both are varargs passed through one level: they
+ * hand their format and a pointer to their arguments to the formatter as
+ * "%r", which committed doprint.c implements as "take a format and an
+ * argument pointer and run doprnt on them".
+ *
+ * ERROR CAN QUIT THE GAME.  It paints the error on a strip, rings the bell
+ * and waits for a key; if that key is 'q' it shuts every subsystem down
+ * and calls Pterm(1).  Any other key clears the strip and carries on.
+ *
+ * NAMES.  prntat and Error are the committed callers'.  sndinit is committed
+ * kclick.c's "sound-system reset at 0x15cd2".  txtcolr 0x15a40, txtpos
+ * 0x15ab2 and txtprnt 0x15b70 are committed txtprnt.c's -- this file's agent
+ * first called two of them txtcol and scrprf.  sndslot, idleptr, clickon and
+ * planecnt are COINED from Ghidra leads and provisional.  0x15706 is committed
+ * savechg.c's systerm; this agent first called it sysexit.
+ *
+ * BYTE-IDENTICAL: 370 bytes of text, 0 masked and 0 strong mismatches, and
+ * 14 bytes of data identical to the image.
+ *
+ * FLAGS: the base plus c068 -c (Error's BYTE local), -W, -K (cmpi.w #113 for
+ * the 'q') and -@idxstore (sndinit's clr.l through the slot index).  as68 -k
+ * is load-bearing: Error's `while (!kbchk()) ;' keeps its nop.
+ */
+#include "portab.h"
+#include "commons.h"
+#include "coords.h"
+#include "cprot.h"
+#include "fillrec.h"
+#include "kbd.h"
+#include "kbwait.h"
+#include "kclick.h"
+#include "keyget.h"
+#include "osbind.h"
+#include "prntat.h"
+#include "savechg.h"
+#include "scrback.h"
+#include "scrdiss.h"
+#include "sound.h"
+#include "txtprnt.h"
+
+VOID prntat(y, x, colour, fmt, args)
+WORD y;
+WORD x;
+WORD colour;
+BYTE *fmt;
+WORD args;
+{
+	txtcolr(colour);
+	txtpos(y, x);
+	txtprnt("%r", fmt, &args);
+}
+
+VOID Error(fmt, args)
+BYTE *fmt;
+WORD args;
+{
+	BYTE back;
+
+	back = scrback();
+	setshow((BYTE) -1);
+	fillrec(CELL_FAR(-2), CELL(0), CELL_FAR(0), CELL_FAR(0), 1);
+	txtcolr(-2);
+	txtpos(CELL_FAR(-2), CELL(0));
+	txtprnt("Error: %r", fmt, &args);
+	Bell();
+	abtwait();
+	while (!kbchk())
+		;
+	if (kbd_stat()) {
+		if (keyget() == 'q') {
+			systerm();
+			Pterm(1);
+		}
+	}
+	abtwait();
+	txtcolr(-1);
+	fillrec(CELL_FAR(-2), CELL(0), CELL_FAR(0), CELL_FAR(0), 0);
+	setshow(back);
+}
+
+VOID sndinit()
+{
+	register WORD i;
+
+	snd_silence();
+	for (i = 0; i < 5; i++)
+		sndslot[i].size = 0;
+	planecnt = -1;
+	clickon = -1;
+	idleptr = 0;
+}

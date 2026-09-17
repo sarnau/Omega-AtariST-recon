@@ -1,0 +1,518 @@
+#include "omega_ccl_vm.h"
+
+#include <string.h>
+
+static OmegaCclResult read_byte(OmegaCclVm *vm, uint8_t *value)
+{
+    if (vm->pc >= vm->program_size) {
+        return OMEGA_CCL_PROGRAM_OVERRUN;
+    }
+    *value = vm->program[vm->pc++];
+    return OMEGA_CCL_OK;
+}
+
+static OmegaCclResult set_target(OmegaCclVm *vm, uint16_t target)
+{
+    if (target >= vm->program_size) {
+        return OMEGA_CCL_BAD_TARGET;
+    }
+    vm->pc = target;
+    return OMEGA_CCL_OK;
+}
+
+/* Macintosh ccl_assign_variable, 0x0002A24C. */
+static void assign_variable(OmegaCclVm *vm, uint8_t raw_index, uint16_t value)
+{
+    int16_t signed_value = (int16_t)value;
+    uint8_t index = (uint8_t)(raw_index & 0x1fu);
+
+    /* The native helper stores only 0..100; subtraction underflow is zero. */
+    if (signed_value < 0) {
+        value = 0;
+    } else if (signed_value > 100) {
+        value = 100;
+    }
+    vm->user_variables[index] = (uint8_t)value;
+}
+
+void omega_ccl_vm_init(OmegaCclVm *vm, const uint8_t *program,
+                       size_t program_size)
+{
+    memset(vm, 0, sizeof(*vm));
+    vm->program = program;
+    vm->program_size = program_size;
+}
+
+void omega_ccl_vm_set_random_source(OmegaCclVm *vm,
+                                    OmegaCclRandomBounded random_bounded,
+                                    void *context)
+{
+    vm->random_bounded = random_bounded;
+    vm->random_context = context;
+}
+
+void omega_ccl_vm_set_turn_sink(OmegaCclVm *vm, OmegaCclTurnTank turn_tank,
+                                void *context)
+{
+    vm->turn_tank = turn_tank;
+    vm->turn_context = context;
+}
+
+void omega_ccl_vm_set_scanner_sink(OmegaCclVm *vm,
+                                   OmegaCclTurnScanner turn_scanner,
+                                   void *context)
+{
+    vm->turn_scanner = turn_scanner;
+    vm->scanner_context = context;
+}
+
+/* Macintosh ccl_calc_direction_from_yx, 0x0002A9D6. */
+OmegaCclDirection omega_ccl_direction_from_yx(int16_t from_y, int16_t from_x,
+                                               int16_t to_y, int16_t to_x)
+{
+    if (from_x == to_x) {
+        return from_y < to_y ? OMEGA_CCL_SOUTH : OMEGA_CCL_NORTH;
+    }
+    if (from_x < to_x) {
+        if (from_y < to_y) {
+            return OMEGA_CCL_SOUTHEAST;
+        }
+        if (to_y < from_y) {
+            return OMEGA_CCL_NORTHEAST;
+        }
+        return OMEGA_CCL_EAST;
+    }
+    if (from_y < to_y) {
+        return OMEGA_CCL_SOUTHWEST;
+    }
+    if (to_y < from_y) {
+        return OMEGA_CCL_NORTHWEST;
+    }
+    return OMEGA_CCL_WEST;
+}
+
+/* Macintosh ccl_read_operand, 0x0002A1E8. */
+OmegaCclResult omega_ccl_read_operand(OmegaCclVm *vm, uint16_t *value)
+{
+    uint8_t encoded;
+    OmegaCclResult result = read_byte(vm, &encoded);
+    uint8_t index;
+
+    if (result != OMEGA_CCL_OK || (encoded & 0x80u) == 0) {
+        if (result == OMEGA_CCL_OK) {
+            *value = encoded;
+        }
+        return result;
+    }
+
+    index = (uint8_t)(encoded & 0x7fu);
+    if (index < 0x30u) {
+        if (index >= OMEGA_CCL_USER_VARIABLES) {
+            return OMEGA_CCL_BAD_VARIABLE;
+        }
+        *value = vm->user_variables[index];
+        return OMEGA_CCL_OK;
+    }
+
+    index = (uint8_t)(index - 0x30u);
+    if (index >= OMEGA_CCL_SYSTEM_VARIABLES) {
+        return OMEGA_CCL_BAD_VARIABLE;
+    }
+    *value = vm->system_variables[index];
+    return OMEGA_CCL_OK;
+}
+
+/* Macintosh ccl_read_address, 0x0002A28A. */
+OmegaCclResult omega_ccl_read_label(OmegaCclVm *vm, uint16_t *label)
+{
+    uint8_t hi;
+    uint8_t lo;
+    OmegaCclResult result = read_byte(vm, &hi);
+    if (result != OMEGA_CCL_OK) {
+        return result;
+    }
+    result = read_byte(vm, &lo);
+    if (result != OMEGA_CCL_OK) {
+        return result;
+    }
+    *label = (uint16_t)(((uint16_t)hi << 8) | lo);
+    return OMEGA_CCL_OK;
+}
+
+/* Macintosh ccl_if_then, 0x0002B572. */
+OmegaCclResult omega_ccl_if_then(OmegaCclVm *vm, bool condition)
+{
+    if (condition) {
+        return omega_ccl_branch_or_gosub(vm);
+    }
+    if ((size_t)vm->pc + 2u > vm->program_size) {
+        return OMEGA_CCL_PROGRAM_OVERRUN;
+    }
+    vm->pc = (uint16_t)(vm->pc + 2u);
+    return OMEGA_CCL_OK;
+}
+
+static OmegaCclResult gosub_to(OmegaCclVm *vm, uint16_t encoded_target)
+{
+    uint16_t target = (uint16_t)(encoded_target & 0x7fffu);
+    if (vm->return_depth >= OMEGA_CCL_RETURN_DEPTH) {
+        /* Native ccl_do_gosub (0x0002B4BE) discards the oldest frame. */
+        memmove(&vm->return_pc[0], &vm->return_pc[1],
+                (OMEGA_CCL_RETURN_DEPTH - 1u) * sizeof(vm->return_pc[0]));
+        vm->return_depth = OMEGA_CCL_RETURN_DEPTH - 1u;
+    }
+    if (target >= vm->program_size) {
+        return OMEGA_CCL_BAD_TARGET;
+    }
+    vm->return_pc[vm->return_depth++] = vm->pc;
+    vm->pc = target;
+    return OMEGA_CCL_OK;
+}
+
+/* Macintosh ccl_branch_or_gosub, 0x0002B53E. */
+OmegaCclResult omega_ccl_branch_or_gosub(OmegaCclVm *vm)
+{
+    uint16_t target;
+    OmegaCclResult result = omega_ccl_read_label(vm, &target);
+    if (result != OMEGA_CCL_OK) {
+        return result;
+    }
+    if ((target & 0x8000u) != 0) {
+        return gosub_to(vm, target);
+    }
+    return set_target(vm, target);
+}
+
+/* Macintosh opcode 0x32 handler, 0x0002B530. */
+OmegaCclResult omega_ccl_do(OmegaCclVm *vm)
+{
+    uint16_t target;
+    OmegaCclResult result = omega_ccl_read_label(vm, &target);
+    if (result != OMEGA_CCL_OK) {
+        return result;
+    }
+    return gosub_to(vm, target);
+}
+
+/* Macintosh opcode 0x33 handler, 0x0002C4EE. */
+OmegaCclResult omega_ccl_return(OmegaCclVm *vm)
+{
+    if (vm->return_depth != 0) {
+        vm->pc = vm->return_pc[--vm->return_depth];
+    }
+    return OMEGA_CCL_OK;
+}
+
+/* Macintosh opcode 0x34 handler, 0x0002C120. */
+static OmegaCclResult execute_assign(OmegaCclVm *vm)
+{
+    uint8_t destination;
+    uint16_t value;
+    OmegaCclResult result = read_byte(vm, &destination);
+    if (result != OMEGA_CCL_OK) {
+        return result;
+    }
+    result = omega_ccl_read_operand(vm, &value);
+    if (result != OMEGA_CCL_OK) {
+        return result;
+    }
+    assign_variable(vm, destination, value);
+    return OMEGA_CCL_OK;
+}
+
+/* Macintosh opcode 0x36 / 0x37 handlers, 0x0002C148 / 0x0002C17C. */
+static OmegaCclResult execute_add_or_subtract(OmegaCclVm *vm, bool subtract)
+{
+    uint8_t destination;
+    uint16_t lhs;
+    uint16_t rhs;
+    OmegaCclResult result = read_byte(vm, &destination);
+    if (result != OMEGA_CCL_OK) {
+        return result;
+    }
+    result = omega_ccl_read_operand(vm, &lhs);
+    if (result != OMEGA_CCL_OK) {
+        return result;
+    }
+    result = omega_ccl_read_operand(vm, &rhs);
+    if (result != OMEGA_CCL_OK) {
+        return result;
+    }
+    assign_variable(vm, destination,
+                    subtract ? (uint16_t)(lhs - rhs) : (uint16_t)(lhs + rhs));
+    return OMEGA_CCL_OK;
+}
+
+/*
+ * Macintosh ccl_compare, 0x0002A336.  Its code body is an A5-relative switch
+ * thunk in the flattened image.  Operator encodings were therefore recovered
+ * by correlating original .DSN conditions with their compiled .TNK streams:
+ * INTREPID establishes 0..3 and 5; CONTROLL establishes 4.
+ */
+static OmegaCclResult compare(uint16_t lhs, uint8_t op, uint16_t rhs,
+                              bool *condition)
+{
+    switch (op) {
+    case 0: /* =  */
+        *condition = lhs == rhs;
+        return OMEGA_CCL_OK;
+    case 1: /* <> */
+        *condition = lhs != rhs;
+        return OMEGA_CCL_OK;
+    case 2: /* <  */
+        *condition = lhs < rhs;
+        return OMEGA_CCL_OK;
+    case 3: /* >  */
+        *condition = lhs > rhs;
+        return OMEGA_CCL_OK;
+    case 4: /* >= */
+        *condition = lhs >= rhs;
+        return OMEGA_CCL_OK;
+    case 5: /* <= */
+        *condition = lhs <= rhs;
+        return OMEGA_CCL_OK;
+    default:
+        return OMEGA_CCL_BAD_COMPARISON;
+    }
+}
+
+/* Macintosh opcode 0x40 handler, 0x0002BDF6. */
+static OmegaCclResult execute_if_compare(OmegaCclVm *vm)
+{
+    uint16_t lhs;
+    uint16_t rhs;
+    uint8_t op;
+    bool condition;
+    OmegaCclResult result = omega_ccl_read_operand(vm, &lhs);
+    if (result != OMEGA_CCL_OK) {
+        return result;
+    }
+    result = read_byte(vm, &op);
+    if (result != OMEGA_CCL_OK) {
+        return result;
+    }
+    result = omega_ccl_read_operand(vm, &rhs);
+    if (result != OMEGA_CCL_OK) {
+        return result;
+    }
+    result = compare(lhs, op, rhs, &condition);
+    if (result != OMEGA_CCL_OK) {
+        return result;
+    }
+    return omega_ccl_if_then(vm, condition);
+}
+
+/* Macintosh opcode 0x59 handler, 0x0002B434. */
+static OmegaCclResult execute_get_distance_to_xy(OmegaCclVm *vm)
+{
+    uint16_t y;
+    uint16_t x;
+    int16_t dx;
+    int16_t dy;
+    OmegaCclResult result = omega_ccl_read_operand(vm, &y);
+    if (result != OMEGA_CCL_OK) {
+        return result;
+    }
+    result = omega_ccl_read_operand(vm, &x);
+    if (result != OMEGA_CCL_OK) {
+        return result;
+    }
+    dx = (int16_t)vm->system_variables[OMEGA_CCL_SYS_TANK_X] - (int16_t)x;
+    dy = (int16_t)vm->system_variables[OMEGA_CCL_SYS_TANK_Y] - (int16_t)y;
+    if (dx < 0) {
+        dx = (int16_t)-dx;
+    }
+    if (dy < 0) {
+        dy = (int16_t)-dy;
+    }
+    vm->system_variables[OMEGA_CCL_SYS_XY_DISTANCE] =
+        (uint8_t)(dx > dy ? dx : dy);
+    return OMEGA_CCL_OK;
+}
+
+/* Macintosh opcode 0x68 / 0x69 handlers, 0x0002B490 / 0x0002B4A6. */
+static OmegaCclResult execute_get_random(OmegaCclVm *vm, bool with_limit)
+{
+    uint16_t limit = 99;
+    OmegaCclResult result;
+
+    if (with_limit) {
+        result = omega_ccl_read_operand(vm, &limit);
+        if (result != OMEGA_CCL_OK) {
+            return result;
+        }
+    }
+    if (vm->random_bounded == NULL) {
+        return OMEGA_CCL_NO_RANDOM_SOURCE;
+    }
+    vm->system_variables[OMEGA_CCL_SYS_RANDOM_NUMBER] =
+        (uint8_t)(vm->random_bounded(vm->random_context, limit) + 1u);
+    return OMEGA_CCL_OK;
+}
+
+/* Macintosh ccl_set_move_destination, 0x0002C2A8. */
+static void set_move_destination(OmegaCclVm *vm, uint16_t distance,
+                                 OmegaCclDirection direction)
+{
+    static const int8_t delta_x[8] = {0, 1, 1, 1, 0, -1, -1, -1};
+    static const int8_t delta_y[8] = {-1, -1, 0, 1, 1, 1, 0, -1};
+    int32_t destination_x;
+    int32_t destination_y;
+
+    direction = (OmegaCclDirection)((uint16_t)direction & 7u);
+    vm->last_action_code = 0x28;
+    destination_x = (int32_t)vm->system_variables[OMEGA_CCL_SYS_TANK_X] +
+                    (int32_t)delta_x[direction] * distance;
+    destination_y = (int32_t)vm->system_variables[OMEGA_CCL_SYS_TANK_Y] +
+                    (int32_t)delta_y[direction] * distance;
+    if (destination_x < 0) {
+        destination_x = 0;
+    } else if (destination_x > 0x3f) {
+        destination_x = 0x3f;
+    }
+    if (destination_y < 0) {
+        destination_y = 0;
+    } else if (destination_y > 0x3f) {
+        destination_y = 0x3f;
+    }
+    vm->system_variables[OMEGA_CCL_SYS_DESTINATION_X] = (uint8_t)destination_x;
+    vm->system_variables[OMEGA_CCL_SYS_DESTINATION_Y] = (uint8_t)destination_y;
+}
+
+/* Macintosh opcode 0x01 / 0x02 handlers, 0x0002C36A / 0x0002C34A. */
+static OmegaCclResult execute_move(OmegaCclVm *vm, bool backward)
+{
+    uint16_t distance;
+    OmegaCclDirection direction =
+        (OmegaCclDirection)vm->system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION];
+    OmegaCclResult result = omega_ccl_read_operand(vm, &distance);
+    if (result != OMEGA_CCL_OK) {
+        return result;
+    }
+    if (backward) {
+        direction = (OmegaCclDirection)(((uint16_t)direction + 4u) & 7u);
+    }
+    set_move_destination(vm, distance, direction);
+    return OMEGA_CCL_OK;
+}
+
+/* Macintosh ccl_turn_tank, 0x0002AAAE, delegated to the simulation layer. */
+static OmegaCclResult turn_tank(OmegaCclVm *vm, uint16_t requested_direction)
+{
+    uint8_t direction = (uint8_t)(requested_direction & 7u);
+
+    vm->last_action_code = 0x10;
+    if (vm->turn_tank == NULL) {
+        return OMEGA_CCL_NO_TURN_SINK;
+    }
+    if (vm->turn_tank(vm->turn_context, direction)) {
+        vm->system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION] = direction;
+    }
+    return OMEGA_CCL_OK;
+}
+
+/* Macintosh opcode 0x05 / 0x06 / 0x07 handlers, 0x0002C8BA..0x0002C8EE. */
+static OmegaCclResult execute_turn(OmegaCclVm *vm, uint8_t opcode)
+{
+    uint16_t amount;
+    uint16_t current = vm->system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION];
+    OmegaCclResult result = omega_ccl_read_operand(vm, &amount);
+    if (result != OMEGA_CCL_OK) {
+        return result;
+    }
+    switch (opcode) {
+    case 0x05:
+        return turn_tank(vm, (uint16_t)(current - amount));
+    case 0x06:
+        return turn_tank(vm, (uint16_t)(current + amount));
+    default: /* 0x07 */
+        return turn_tank(vm, amount);
+    }
+}
+
+/* Macintosh ccl_turn_scanner, 0x0002AA5A, delegated to simulation. */
+static OmegaCclResult turn_scanner(OmegaCclVm *vm, uint16_t requested_direction)
+{
+    uint8_t direction = (uint8_t)(requested_direction & 7u);
+
+    vm->last_action_code = 0x10;
+    if (vm->turn_scanner == NULL) {
+        return OMEGA_CCL_NO_TURN_SINK;
+    }
+    if (vm->turn_scanner(vm->scanner_context, direction)) {
+        vm->system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] = direction;
+    }
+    return OMEGA_CCL_OK;
+}
+
+/* Macintosh opcode 0x15 / 0x16 / 0x17, 0x0002C53A..0x0002C56E. */
+static OmegaCclResult execute_rotate_scanner(OmegaCclVm *vm, uint8_t opcode)
+{
+    uint16_t amount;
+    uint16_t current = vm->system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION];
+    OmegaCclResult result = omega_ccl_read_operand(vm, &amount);
+    if (result != OMEGA_CCL_OK) {
+        return result;
+    }
+    switch (opcode) {
+    case 0x15:
+        return turn_scanner(vm, (uint16_t)(current - amount));
+    case 0x16:
+        return turn_scanner(vm, (uint16_t)(current + amount));
+    default: /* 0x17 */
+        return turn_scanner(vm, amount);
+    }
+}
+
+OmegaCclResult omega_ccl_execute_opcode(OmegaCclVm *vm, uint8_t opcode)
+{
+    switch (opcode) {
+    case 0x01:
+        return execute_move(vm, false);
+    case 0x02:
+        return execute_move(vm, true);
+    case 0x05:
+    case 0x06:
+    case 0x07:
+        return execute_turn(vm, opcode);
+    case 0x15:
+    case 0x16:
+    case 0x17:
+        return execute_rotate_scanner(vm, opcode);
+    case 0x31:
+        return omega_ccl_branch_or_gosub(vm);
+    case 0x32:
+        return omega_ccl_do(vm);
+    case 0x33:
+        return omega_ccl_return(vm);
+    case 0x34:
+        return execute_assign(vm);
+    case 0x36:
+        return execute_add_or_subtract(vm, false);
+    case 0x37:
+        return execute_add_or_subtract(vm, true);
+    case 0x40:
+        return execute_if_compare(vm);
+    case 0x59:
+        return execute_get_distance_to_xy(vm);
+    case 0x68:
+        return execute_get_random(vm, false);
+    case 0x69:
+        return execute_get_random(vm, true);
+
+    /*
+     * Directly verified Macintosh defects: each predicate is evaluated by its
+     * handler but the handler returns without ccl_if_then(), leaving both
+     * label bytes to be fetched as future opcodes.  The predicates themselves
+     * are intentionally not reconstructed here because they have no VM-level
+     * effect.
+     */
+    case 0x10: /* IF FUEL REMAINING */
+    case 0x11: /* IF FUEL EMPTY */
+    case 0x1f: /* IF WEAPON FUNCTIONAL */
+    case 0x20: /* IF WEAPON NOT FUNCTIONAL */
+        return OMEGA_CCL_OK;
+    default:
+        return OMEGA_CCL_UNIMPLEMENTED_OPCODE;
+    }
+}

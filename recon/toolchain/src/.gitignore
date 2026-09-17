@@ -1,0 +1,14 @@
+# built objects and binaries - the sources are what is tracked
+*.o
+*.a
+cpp/cp68
+parser/c068
+cgen/c168
+as/as68
+link68/link68
+link68/relmod
+optimize/optimize
+util/ar68
+util/nm68
+util/size68
+util/analyze

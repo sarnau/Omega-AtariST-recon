@@ -1,1 +1,11 @@
 *.pyc
+
+# Ghidra project lock, backup and temporary files
+*.lock
+*.lock~
+~index.bak
+~journal.bak
+**/~*.db/tmp*.ps
+
+# Claude Code's per-machine settings
+.claude/settings.local.json

@@ -1,0 +1,216 @@
+/*
+ * PROMO.C - the employee evaluation screen, at 0x1f682.
+ *
+ * One function, 1402 bytes, one link a6 frame and no tail gap: the rts at
+ * 0x1f680 ends the function above and the frame of the printed-results
+ * screen follows at 0x1fbfc.  Its .data is the 652 bytes at 0x33478 through
+ * 0x33703, which is exactly what this module emits, table included.
+ *
+ * The screen shown after a battle.  It reads the player's victory count out
+ * of the primary tank's register 40, draws the "ORGANIZATION OF STRATEGIC
+ * INTELLIGENCE" letterhead over resource "promo", fills in the name, the
+ * title, the clearance level and "%d out of 10 victories", picks a one-word
+ * performance rating out of a switch on the count, and at seven wins or more
+ * bumps usrrec.ur_clr by one, prints the new clearance, draws the second resource
+ * frame -- the stamp -- plays a sixteen-entry fanfare and writes the .UID
+ * file back.  Then, if prnask() said yes on the way in, the whole thing goes
+ * out to the printer as FORM 112634-A, with the P R O M O T I O N / A P P R
+ * O V E D block in place of eleven blank lines when the promotion happened.
+ * It ends on a key, frees the resource and returns 2 -- the screen code its
+ * only caller, the dispatcher at 0x2c794, stores as the next screen.
+ *
+ * The name: the resource it loads is "promo" (0x33484), the same relation
+ * credits() has to "credits".  "Evaluation" is the caption it hands prnask,
+ * and skip.c already calls this "the EMPLOYEE EVALUATION form".
+ *
+ * Three names coined here, none of which appears in a committed source:
+ *   prncovr  0x24272  the report's cover page: skip() then ctrline() of
+ *                     "O R G A N I Z A T I O N" and "S T R A T E G I C
+ *                     I N T E L L I G E N C E", then a switch on 0x38f8e
+ *                     for "[ ... PROTOTYPE DESIGN ]" and its two siblings.
+ *                     Takes no argument -- this call site pushes nothing
+ *                     and cleans nothing up, and the frame at 0x24272
+ *                     reads no 8(a6).  prhead (0x2466e) is the *section*
+ *                     heading and is already taken, so this is the title.
+ *   wrtuid   0x1356a  the fileact() callback: one Fwrite of the 20 bytes at
+ *                     usrrec.ur_clr, true on a full-length write -- wrtsim's twin
+ *                     for the user-identity record.  Also used at 0x1360c
+ *                     and 0x1376c.
+ *   uidfile  0x3af84  the path it writes: 0x135da builds it with strcpy()
+ *                     from simname and the extension "UID" at 0x326c2.  An
+ *                     empty first byte means there is no file yet, which is
+ *                     the test at 0x1f996.
+ * fileact() 0x2caec is the name ldfld.c and loadsim.c declare; the argument
+ * order is rdfld.c's.  play_sound_effect() 0x2f15e is sndplay.c's own name
+ * for it -- "sndplay" is the module, not the function -- and the tail of its
+ * variadic run is sixteen four-word entries and a negative group index.
+ *
+ * The empty default is not decoration.  The -T table's last slot -- the
+ * one an out-of-range value is clamped to -- holds 0x15e, the two-byte
+ * `bra' at 0x1f7e0, not 0x1f800 where the switch breaks to.  c068 labels
+ * that "just in case" goto only when the source names a default, so a
+ * default of its own must be there; `default: break;' would put a third
+ * bra in front of it and costs two bytes.  The neighbouring -T switch at
+ * 0x2c7a6 shows the other case: its last slot repeats case 1's body, i.e.
+ * a default sharing a case, and there the fall-through goto is unlabelled
+ * and short.
+ *
+ * BYTE-IDENTICAL: 1402 bytes of text and 652 bytes of data, and identical
+ * in every byte after all 105 relocations are resolved from the object's
+ * own symbol table and relocation stream and the real addresses patched in
+ * -- not merely consistent with the mask.
+ *
+ * Flags: the region's base set, plus c068 -c (doprn is a byte at the odd
+ * frame offset -7), -T (the clamp-and-word jump table) and -L, and as68 -D.
+ * The last two are new; see the report.
+ */
+#include "portab.h"
+#include "commons.h"
+#include "coords.h"
+#include "ctrline.h"
+#include "fileact.h"
+#include "gtclear.h"
+#include "imprint.h"
+#include "invget.h"
+#include "kbwait.h"
+#include "omega.h"
+#include "prnask.h"
+#include "prnclos.h"
+#include "prncovr.h"
+#include "prnopen.h"
+#include "prnt.h"
+#include "prntat.h"
+#include "promo.h"
+#include "prtline.h"
+#include "scrdiss.h"
+#include "scrflip.h"
+#include "skip.h"
+#include "sndplay.h"
+#include "tdraw.h"
+#include "tload.h"
+#include "tnkrec.h"
+#include "tsave.h"
+#include "user.h"
+
+WORD promo()
+{
+	WORD	wins;
+	BYTE	*rating;
+	BYTE	doprn;
+
+	doprn = prnask("Evaluation");
+	abtwait();
+	wins = INVGet(0, R_WINS);
+	TLoad(1, "promo", TG_SCREEN);
+	setshow(0);
+	Tdraw(AT(0), AT(0), TG_SCREEN, 0);
+	prntat(AT(26), AT_MID(-30), -2, "ORGANIZATION OF");
+	prntat(AT(30), AT_MID(-44), -2, "STRATEGIC INTELLIGENCE");
+	prntat(AT_MID(-1), AT(12), -2, "Employee Name  : %s", usrrec.ur_name);
+	prntat(AT_MID(4), AT(12), -2, "Employee Title : Cybertank Engineer");
+	prntat(AT_MID(9), AT(12), -2, "Clearance Level: %s", gtclear());
+	prntat(AT_MID(15), AT(12), -2, "Evaluation : %d out of 10 victories",
+	    wins);
+	switch (wins) {
+	case 0:
+	case 1:
+	case 2:
+		rating = "POOR";
+		break;
+	case 3:
+	case 4:
+	case 5:
+		rating = "FAIR";
+		break;
+	case 6:
+	case 7:
+	case 8:
+		rating = "GOOD";
+		break;
+	case 9:
+	case 10:
+		rating = "EXCELLENT";
+		break;
+	default:
+		;
+	}
+	prntat(AT_MID(20), AT(12), -2, "Performance: %s", rating);
+	prntat(AT(85), AT(100), -2, "-DIRECTOR-");
+	if (wins >= 7) {
+		usrrec.ur_clr++;
+		prntat(AT_MID(26), AT(12), -2, "New Clearance Level: %s",
+		    gtclear());
+		Tdraw(AT(0), AT(0), TG_SCREEN, 1);
+	}
+	scrflip();
+	if (wins >= 7) {
+		play_sound_effect(1,
+			15, 395, 14, 4,
+			15, 395, 42, 1,
+			15, 395, 42, 1,
+			15, 395, 42, 1,
+			15, 0, 0, 1,
+			15, 0, 0, 1,
+			15, 0, 184, 1,
+			15, 0, 28, 1,
+			15, 395, 14, 1,
+			15, 0, 184, 1,
+			15, 0, 28, 1,
+			15, 395, 14, 1,
+			15, 0, 367, 1,
+			15, 395, 42, 1,
+			15, 395, 14, 1,
+			15, 339, 28, 1,
+			-1);
+		if (uidfile[0])
+			fileact(2, uidfile, 1, wrtuid, 0);
+	}
+	if (doprn) {
+		prnopen(0);
+		prncovr();
+		prtline("%(_%)", 70);
+		skip(1);
+		ctrline("E M P L O Y E E    E V A L U A T I O N");
+		skip(1);
+		ctrline("FORM: 112634-A");
+		skip(1);
+		prtline("%(_%)", 70);
+		skip(4);
+		prnt("%28 Employee Name:%6 %s", usrrec.ur_name);
+		skip(1);
+		prnt("%27 Employee Title:%6 Cybertank Engineer");
+		skip(1);
+		if (wins >= 7)
+			usrrec.ur_clr--;
+		prnt("%26 Clearance Level:%6 %s", gtclear());
+		if (wins >= 7)
+			usrrec.ur_clr++;
+		skip(3);
+		prnt("%27 Evaluation : %d out of 10 victories", wins);
+		skip(1);
+		prnt("%27 Performance: %s", rating);
+		skip(3);
+		if (wins >= 7) {
+			prnt("%28 New Clearance Level:%6 %s", gtclear());
+			skip(3);
+			ctrline(">%(-%)<", 23);
+			ctrline(">%23 <");
+			ctrline(">   P R O M O T I O N   <");
+			ctrline(">%23 <");
+			ctrline(">    A P P R O V E D    <");
+			ctrline(">%23 <");
+			ctrline(">%(-%)<", 23);
+		} else
+			skip(11);
+		skip(3);
+		prnt("%60 -DIRECTOR-");
+		skip(1);
+		prnt("%58 STUART B. MARKS");
+		prnclos();
+	}
+	while (!kbchk())
+		;
+	abtwait();
+	Tfree(TG_SCREEN);
+	return (SCR_MAIN);
+}
