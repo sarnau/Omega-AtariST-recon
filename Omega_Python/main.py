@@ -75,10 +75,10 @@ def parse_args():
     p.add_argument('--web-port', type=int, default=8765,
                    help='Port for the --web server (default 8765).')
     p.add_argument('--headless', action='store_true',
-                   help='Run without any renderer. For --sim, runs every '
-                        'declared battle and prints a scoreboard. For '
-                        '--tankN lineups, runs one battle and prints the '
-                        'outcome.')
+                   help='Run without any renderer. For --sim, runs the '
+                        'number of battles given by --battles (or --eval) '
+                        'and prints a scoreboard. For --tankN lineups, '
+                        'runs one battle and prints the outcome.')
     p.add_argument('--battles', type=int, default=1,
                    help='Battles to run in a row (the game\'s "number of '
                         'battles" setting: 1 by default, 1..100; a '
@@ -114,7 +114,7 @@ def parse_args():
                         'with --tournament.')
     p.add_argument('--tournament-rounds', type=int, default=2,
                    help='Matches per pair in tournament mode (default 2 — '
-                        'home + away, balances spawn-quadrant bias).')
+                        'the two tanks swap sides on every other match).')
     p.add_argument('--tournament-matrix', action='store_true',
                    help='In tournament mode, also print a pairwise win '
                         'matrix after the ranking table.')

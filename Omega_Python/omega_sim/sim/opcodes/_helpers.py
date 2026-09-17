@@ -243,27 +243,12 @@ def burn_fuel(tank, state=None):
 # ---------------------------------------------------------------- branching
 
 def do_branch(tank, condition):
-    """Handle If...Then branching. Reads 2-byte label from p-code.
+    """simthen() and branch() (simthen.c, branch.c): the THEN of an IF.
 
-    Mirrors SIM_OPCODE_IF -> SIM_OPCODE_31_GOTO in OMEGA.PRG (decomp
-    line 14442-14452 / 14425-14438):
-
-      if (cond == false) PC += 2  // skip label, no jump
-      else { SIM_OPCODE_31_GOTO(); }
-
-    SIM_OPCODE_31_GOTO reads the 16-bit label and inspects bit 15:
-
-      if ((destAddr & 0x8000) == 0) PC = pcode + destAddr;  // jump
-      else SIM_OPCODE_DO(destAddr);                          // push+jump
-
-    Bit 15 set therefore means 'push the return address onto the
-    call stack, then jump' (DO semantics). Bit 15 clear means
-    'unconditional jump, no stack push' (goto). The actual jump
-    target is the lower 15 bits.
-
-    The CCL keyword names in source/disassembly are NOT a reliable
-    guide to which semantic is in effect — they're just decoration.
-    The canonical runtime is bit-15-driven and our impl now matches.
+    False: the 2-byte label is skipped.  True: the label is read with
+    oplab(); bit 15 set means a subroutine call (opcall(), the return
+    address is pushed), clear means a plain jump.  The compiler sets
+    bit 15 for THEN DO and THEN GOSUB (pstep.c, plabref.c).
     """
     hi = read_byte(tank)
     lo = read_byte(tank)
@@ -277,19 +262,10 @@ def do_branch(tank, condition):
 
 
 def _do_push(tank):
-    """Push the current PC onto the call stack.
+    """opcall() (branch.c): push the return address.
 
-    Mirrors SIM_OPCODE_DO from OMEGA.PRG (decomp line 14397):
-
-        if (stackIndex < 8) stackIndex += 1
-        else memmove(stack+1, stack, 0x20)   // shift everything down
-        stack[stackIndex - 1] = currentPC
-
-    When the stack is full, the canonical implementation rotates it:
-    the oldest entry is dropped and the new return address is written
-    at the top. The earlier impl just dropped pushes when full, which
-    quietly broke any tank script that relied on more than 8 pending
-    returns staying live.
+    At depth 8 the stack is shifted down, dropping the oldest entry,
+    and the new address is stored in the top slot.
     """
     if len(tank.call_stack) >= 8:
         tank.call_stack.pop(0)  # drop oldest
