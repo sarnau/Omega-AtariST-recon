@@ -2,9 +2,10 @@
  * RUNSIM.C - the battle simulation screen, at 0x04a62..0x05132 (1744 bytes).
  *
  * runsim(scr, mode) takes the previous screen and the simulation mode
- * (1, 2 or 3; 3 is the one with the variable pane and the Next/Prev
- * buttons) and returns nxtscr.  Its callers are the three forwarders at
- * 0x5132 (mode 3), 0x514a (mode 2) and 0x5162 (mode 1).
+ * (SM_SIM, SM_EVAL or SM_TEST, commons.h; the test run is the one with the
+ * variable pane and the Next/Prev buttons) and returns nxtscr.  Its callers
+ * are the three forwarders at 0x5132 (SM_TEST), 0x514a (SM_EVAL) and
+ * 0x5162 (SM_SIM).
  *
  * NAMES.  COINED: runsim, pgstep, simchar, simidle, rdscan.
  * batmenu 0x517a is batmenu.c's, txtwrap 0x3806 txtpane.c's.  0xbb34 is varproc.c's varproc.  simmenu was avoided: simset.c already uses it for
@@ -80,7 +81,7 @@ WORD scr, mode;
 	simmode = mode;
 	fileproc(1, "scantbl.dat", 0, rdscan);
 	TLoad(1, "DEBUG", TG_SCREEN);
-	if (mode == 3)
+	if (mode == SM_TEST)
 		TLoad(1, "mainscr", TG_PANEL);
 	else
 		TLoad(1, "combat", TG_PANEL);
@@ -98,7 +99,7 @@ WORD scr, mode;
 				nxtscr = SCR_MAIN;
 				goto done;
 			}
-			batltot = (mode == 2) ? 10 : nbattle;
+			batltot = (mode == SM_EVAL) ? 10 : nbattle;
 			batlcur = 0;
 		}
 		simrun = (BYTE) -1;
@@ -110,13 +111,15 @@ WORD scr, mode;
 		memset(lastval, 18, 127);
 		setshow(0);
 		Tdraw(AT(0), AT(0), TG_ALWAYS, 41);
-		if (mode == 3)
+		if (mode == SM_TEST)
 			Tdraw(AT(0), AT(0), TG_PANEL, 0);
 		Tdraw(AT(0), AT(0), TG_SCREEN, 0);
 		pnltitl(AT_FAR(-11), AT(8), 72, 0L);
-		mnubar(2, 0, (mode == 3) ? 9 : (mode == 1) ? 13 : 4);
-		mnuitms(2, 1, (mode == 3) ? 8 : (mode == 1) ? 9 : 5, MA_UNCHECK);
-		if (mode == 3) {
+		mnubar(2, 0,
+		    (mode == SM_TEST) ? 9 : (mode == SM_SIM) ? 13 : 4);
+		mnuitms(2, 1, (mode == SM_TEST) ? 8 : (mode == SM_SIM) ? 9 : 5,
+		    MA_UNCHECK);
+		if (mode == SM_TEST) {
 			Tdraw(AT(0), AT(0), TG_SCREEN, 1);
 			varlbls();
 			txtopen(AT(26), AT_MID(8), 16, 16, 1);
@@ -140,13 +143,14 @@ WORD scr, mode;
 			Tdraw(AT_FAR(-12), AT_FAR(-24), TG_PANEL, 2);
 		}
 		if (optchk(2))
-			mnuitem(2, (simmode == 1) ? 4 : (simmode == 2) ? 1 : 2, MA_CHECK);
-		else if (!optchk(1) && simmode != 3)
-			mnuitem(2, (simmode == 1) ? 6 : 2, MA_CHECK);
-		if (simmode == 1 && optchk(128))
+			mnuitem(2, (simmode == SM_SIM) ? 4
+			    : (simmode == SM_EVAL) ? 1 : 2, MA_CHECK);
+		else if (!optchk(1) && simmode != SM_TEST)
+			mnuitem(2, (simmode == SM_SIM) ? 6 : 2, MA_CHECK);
+		if (simmode == SM_SIM && optchk(128))
 			mnuitem(2, 5, MA_CHECK);
-		mnuitem(2, (simmode == 1) ? 7 : 3, MA_CHECK);
-		if (mode == 3) {
+		mnuitem(2, (simmode == SM_SIM) ? 7 : 3, MA_CHECK);
+		if (mode == SM_TEST) {
 			if (!varpage)
 				mnuitem(2, 5, MA_CHECK);
 			if (simstep)
@@ -158,7 +162,7 @@ WORD scr, mode;
 		dlgadd(DI_PROC, dlgnul, DS_EXIT,
 		       DI_PROC, tnkinfo,
 		       DI_KEY, simchar, DA_END);
-		if (mode == 3)
+		if (mode == SM_TEST)
 			dlgadd(DI_BUTTON, AT_FAR(-6), AT_FAR(-72), "Next",
 			       DA_IMG, IMG_SHORT, DA_COLOR, INK_LABEL,
 			       DA_CALL, pgstep, DA_KEY, '[',
@@ -178,7 +182,7 @@ done:
 	prtkind = 0;
 	Tfree(TG_TANKS);
 	Tfree(TG_TERRAIN);
-	if (mode == 3)
+	if (mode == SM_TEST)
 		Tfree(TG_PANEL);
 	else
 		Tfree(TG_PANEL);

@@ -29,7 +29,7 @@
 BYTE pgstep(item)
 WORD item;
 {
-	if (simmode != 3)
+	if (simmode != SM_TEST)
 		return (0);
 	if (item != RS_NEXT) {
 		if (varpage > 1)

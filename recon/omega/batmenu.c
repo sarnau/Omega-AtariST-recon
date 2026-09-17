@@ -46,19 +46,19 @@
 WORD tstscr(n)
 WORD n;
 {
-	return (runsim(n, 3));
+	return (runsim(n, SM_TEST));
 }
 
 WORD evlscr(n)
 WORD n;
 {
-	return (runsim(n, 2));
+	return (runsim(n, SM_EVAL));
 }
 
 WORD simscr(n)
 WORD n;
 {
-	return (runsim(n, 1));
+	return (runsim(n, SM_SIM));
 }
 
 VOID batmenu()
@@ -104,8 +104,9 @@ VOID batmenu()
 				mnuitem(2, key & 15, MA_CHECK);
 				drwdisp();
 			}
-			if (simmode != 3)
-				mnuitem(2, simmode == 1 ? 6 : 2, MA_CHECK);
+			if (simmode != SM_TEST)
+				mnuitem(2, simmode == SM_SIM ? 6 : 2,
+				    MA_CHECK);
 			break;
 		case 21:
 			if (optchk(128)) {
@@ -123,7 +124,8 @@ VOID batmenu()
 				optset(2, 0);
 				optset(1, (BYTE) -1);
 				mnuitem(2, key & 15, MA_UNCHECK);
-				mnuitem(2, simmode == 1 ? 4 : 1, MA_UNCHECK);
+				mnuitem(2, simmode == SM_SIM ? 4 : 1,
+				    MA_UNCHECK);
 				drwdisp();
 			} else {
 				optset(1, 0);
@@ -159,9 +161,9 @@ VOID batmenu()
 			break;
 		case 24:
 		case 36:
-			if (selsave(simmode == 1 ? "SIP" : "EIP", name)) {
+			if (selsave(simmode == SM_SIM ? "SIP" : "EIP", name)) {
 				strcpy(simname, name);
-				prtkind = simmode == 1 ? 6 : 7;
+				prtkind = simmode == SM_SIM ? 6 : 7;
 				fileact(2, simname, 4, wrtbatl, (BYTE) -1);
 			}
 			nxtscr = NX_REPAINT;

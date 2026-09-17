@@ -150,7 +150,7 @@ WORD n;
 {
 	LONG t;
 
-	if (!mnuqry(2, simmode == 1 ? 7 : 3, MA_CHECK))
+	if (!mnuqry(2, simmode == SM_SIM ? 7 : 3, MA_CHECK))
 		return(0);
 	switch (n) {
 	case 1:

@@ -39,12 +39,12 @@ VOID drwdisp()
 	if (mode == 0) {
 		drwfld(0, (BYTE) -1);
 		drwtnks();
-	} else if (mode == 1) {
+	} else if (mode == SM_SIM) {
 		drwbeg();
 		fillrec(AT(13), AT(8), AT(85), AT(80), 0);
 		for (i = 0, y = AT(39); i < 3; i++, y += 8)
 			ctrtext(y, AT(8), 72, 1,
-				simtxt[(!i && simmode == 2) ? 3 : i]);
+				simtxt[(!i && simmode == SM_EVAL) ? 3 : i]);
 		drwshow();
 	} else {
 		drwshow();

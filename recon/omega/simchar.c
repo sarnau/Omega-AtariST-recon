@@ -95,12 +95,12 @@ WORD key;
 		if (pgstep(3))
 			return ((BYTE) -1);
 	} else if (key == ' ') {
-		if (simmode == 3) {
+		if (simmode == SM_TEST) {
 			if (simstep) {
 				simrun = (BYTE) -1;
 				return ((BYTE) -1);
 			}
-		} else if (simmode == 1) {
+		} else if (simmode == SM_SIM) {
 			if (simrun) {
 				simrun = 0;
 				simstep = (BYTE) -1;
@@ -118,7 +118,7 @@ WORD key;
 WORD simidle()
 {
 	if (simrun) {
-		simexec(simmode == 3);
+		simexec(simmode == SM_TEST);
 		if (simover()) {
 			endbatl();
 			if (batlcur < 99)
@@ -127,10 +127,10 @@ WORD simidle()
 				batlcur = 0;
 			simval(3);
 			statdrw();
-			if (prtkind == 4 && simmode != 3)
+			if (prtkind == 4 && simmode != SM_TEST)
 				fileact(2, simname, 4, wrtsim, 0);
 			if (batlcur >= batltot) {
-				if (simmode == 2)
+				if (simmode == SM_EVAL)
 					nxtscr = SCR_PROMO;
 				else {
 					msgwait("Simulation Completed", 0L,

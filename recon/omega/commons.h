@@ -67,6 +67,13 @@ struct cybdsgn {
 #define SCR_PROMO	17	/* promo, the promotion board */
 #define SCR_QUIT	20
 
+/*
+ * simmode, runsim()'s mode: which of the three screens runs the machine.
+ */
+#define SM_SIM		1	/* SCR_SIM, the simulation */
+#define SM_EVAL		2	/* SCR_EVAL, the evaluation */
+#define SM_TEST		3	/* SCR_TEST, the test run */
+
 struct simcpu {
 	BYTE	numtank;		/* +0   entries in tkteams */
 	BYTE	sc_pad1;

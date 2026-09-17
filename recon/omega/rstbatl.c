@@ -62,7 +62,7 @@ VOID rstbatl()
 	BYTE	fname[80];
 	BYTE	opt;
 
-	if (simmode == 2) {
+	if (simmode == SM_EVAL) {
 		strcpy(fname, simcpu.fldname);
 		addext(fname, "FL", (BYTE) -1);
 	} else {
@@ -71,7 +71,7 @@ VOID rstbatl()
 		fs_replace_filename(fname, simcpu.fldname);
 		addext(fname, "FLD", (BYTE) -1);
 	}
-	if (ldfld(simmode == 2 ? 1 : 2, fname)) {
+	if (ldfld(simmode == SM_EVAL ? 1 : 2, fname)) {
 		opt = optchk(1);
 		optset(1, (BYTE) -1);
 		if (simcpu.strty[0])

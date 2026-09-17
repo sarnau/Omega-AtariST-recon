@@ -55,7 +55,7 @@ VOID statdrw()
 		lastval[6] = curtank;
 		pnltitl(AT_FAR(-11), AT(8), 72, "%s-%d", simcpu.tanknam[curtank], curtank + 1);
 	}
-	if (simmode == 3) {
+	if (simmode == SM_TEST) {
 		varshow(0);
 		return;
 	}

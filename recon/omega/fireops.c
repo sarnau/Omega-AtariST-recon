@@ -215,7 +215,7 @@ VOID opbeep()
  */
 VOID opbreak()
 {
-	if (simcur == curtank && simmode == 3) {
+	if (simcur == curtank && simmode == SM_TEST) {
 		simstep = -1;
 		simrun = 0;
 		mnuitem(2, 6, MA_CHECK);
