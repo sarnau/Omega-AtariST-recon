@@ -15,11 +15,54 @@ Verification approach (most-impact-first):
 
 Because many opcodes are thin wrappers around a small set of shared primitives (e.g. all 8 `SCAN FOR ...` opcodes call `SIM_tank_scan` with different mode arguments; all 7 `FIRE WEAPON AT ...` opcodes call `SIM_tank_fire_weapon` with different target sources; all 5 `REPAIR ...` opcodes call `SIM_tank_repair` with different `varIndex`), verifying the primitives once gives high confidence in the dispatchers that depend on them. Targeted checks on the dispatching opcodes themselves confirm operand decoding and target-variable selection.
 
+## ⚠️ Ghidra caveat: boolean-return inversion
+
+**Ghidra's m68k decompiler mis-renders any function whose return value is
+consumed as a boolean — it silently drops the result or inverts the
+caller's branch.** Decompiled C output for these call sites cannot be
+trusted; only the raw disassembly is authoritative. This affected three
+behaviors that the first verification pass got wrong by trusting the
+decompiler (see the **Second audit pass** below):
+
+- `SIM_tank_check_line_of_sight` (0x28b90) returns **TRUE = LOS clear**,
+  **FALSE = blocked**. Scan call sites are decompiled as `!bVar6`, which
+  inverts the sense.
+- `rand_value(4)` cast to bool in the tree/HQ bounce: the decompiler
+  renders `if (!collided) bounce`, but the raw `beq` (0x2be0a) shows the
+  opposite.
+
+When verifying any function below whose result feeds an `if`, a ternary,
+or a `|`/`&` flag merge, **disassemble it** rather than reading the
+decompiled branch.
+
 ## Status
 
-**All 5 documented discrepancies have been fixed.** A 6th issue (shield opcodes missing fuel burn) was found while implementing the fixes and has also been resolved. The Python simulator now matches OMEGA.PRG's P-code VM at the level verified.
+**First pass:** 5 documented discrepancies fixed, plus a 6th (shield fuel
+burn) found during the fix pass.
 
-The fixes are pinned by 18 new regression tests in `tests/test_ghidra_verification_fixes.py`. The full test suite remains green (684 tests).
+**Second audit pass (2026-05), raw-asm validated:** three more
+discrepancies found — two of them boolean-inversion bugs the first pass
+had "verified" against the (wrong) decompiler output:
+
+7. **Tree/HQ bounce is 3/4, not 1/4** — the first pass's "Discrepancy 3"
+   fix matched the inverted decompiler; the binary bounces 3/4 (crushes
+   through only on `rand_value(4) == 0`, raw asm 0x2bdfe). *Reversed.*
+8. **Scan for enemy tank / enemy HQ is LOS-gated** — the canonical
+   `_scantbl` path reported targets through walls; the binary requires a
+   clear `check_line_of_sight` (0x291d8 / 0x292ca).
+9. **Fire weapon stops at craters** (`>= CRATER`, not `>= TREE`), and
+   **GET RANDOM = [1,99] / GET RANDOM TO N = [1,N]** (the binary's
+   `rand_value(n)` is `[0, n-1]`, one short of the prior Python ranges).
+
+Doc-only corrections from the second pass: **LOWER SHIELD costs 5** (not
+10) and **scanner-rotate costs 16** (not 0) — the code was already right;
+this document was stale.
+
+All fixes are pinned by regression tests in
+`tests/test_ghidra_verification_fixes.py`,
+`tests/test_additional_verification_fixes.py`, and
+`tests/test_boolean_inversion_audit.py`. The full suite is green
+(724 tests, 333 subtests).
 
 ## Result Summary
 
@@ -28,16 +71,16 @@ The fixes are pinned by 18 new regression tests in `tests/test_ghidra_verificati
 | Category | Verified | Discrepancies |
 |----------|---------:|--------------:|
 | VM dispatch loop | 1/1 | 0 |
-| Primitive helpers | 8/8 | 2 |
-| Movement opcodes | 9/9 | 1 |
-| Combat opcodes | 8/8 | 0 |
-| Scanning opcodes | 11/11 | 0 |
+| Primitive helpers | 9/9 | 3 (incl. LOS) |
+| Movement opcodes | 9/9 | 2 |
+| Combat opcodes | 8/8 | 1 |
+| Scanning opcodes | 11/11 | 1 |
 | Conditional opcodes | 43/43 | 0 |
-| Control opcodes | 12/12 | 0 |
+| Control opcodes | 12/12 | 1 |
 | Special opcodes | 16/16 | 2 |
-| **Total** | **108/108** | **5** |
+| **Total** | **108/108** | **9** |
 
-Every opcode handler in `OPCODE_TABLE` was verified against the Ghidra-named function or the primitive it delegates to. The 5 discrepancies are documented in detail below; none change the *structure* of the VM, but two of them (fuel-out-kills-tank, water double-damage) measurably affect battle outcomes.
+Every opcode handler in `OPCODE_TABLE` was verified against the Ghidra-named function or the primitive it delegates to. The 9 discrepancies are documented in detail below. Several measurably affect battle outcomes — fuel-out-kills-tank, the **3/4 tree/HQ bounce**, and the **LOS-gated scan** in particular — and three 1v1 golden-battle winners flipped after the second-pass fixes (see `tests/test_golden_battles.py`).
 
 ---
 
@@ -300,8 +343,8 @@ def op_turn_tank_left(state, tank):
 | Tank-tank collision damages both (3/2/1 + 7/4/2) | ✓ | ✓ | ✓ |
 | Water (non-amphib): ARMOR 2 + INT 25 + TREAD 4 | ✓ ARMOR ×1 | ✗ ARMOR ×2 | ⚠️ Discrepancy 2 |
 | Crater: no damage | ✓ | ✓ | ✓ |
-| Tree: ARMOR 5 + INT 2 + TREAD 3, then `rand_value(4) == 0` bounce | 1/4 | ✗ 1/5 | ⚠️ Discrepancy 3 |
-| HQ: ARMOR 3 + INT 2 + TREAD 2, then `rand_value(4) == 0` bounce | 1/4 | ✗ 1/5 | ⚠️ Discrepancy 3 |
+| Tree: ARMOR 5 + INT 2 + TREAD 3, then bounce unless `rand_value(4) == 0` | **3/4** | ✓ (after 2nd pass) | ⚠️ Discrepancy 3 |
+| HQ: ARMOR 3 + INT 2 + TREAD 2, then bounce unless `rand_value(4) == 0` | **3/4** | ✓ (after 2nd pass) | ⚠️ Discrepancy 3 |
 | Buildings: ARMOR 9 + INT 7 + TREAD 6 + SCAN 3 + WPN 3, no movement | ✓ | ✓ | ✓ |
 | Update battlefield tank-flag on successful move | ✓ | ✓ | ✓ |
 
@@ -329,29 +372,50 @@ The Python implementation has a comment ("Canonical omega.py lines 645-648 apply
 
 **Fix:** remove the duplicated `apply_damage(state, tank_index, 'ARMORDAMAGE', 2)` line. Update the comment.
 
-#### ⚠️ Discrepancy 3: Tree/HQ bounce-off probability is 1/5 in Python, 1/4 in binary
+#### ⚠️ Discrepancy 3 (REVISED 2nd pass): Tree/HQ bounce is 3/4, not 1/4
+
+This is a **boolean-inversion bug** (see the caveat at the top). The
+Ghidra *decompiler* renders the bounce as:
 
 ```c
-// Ghidra
-collided = (bool)rand_value(4);     // returns 0..3 (4 outcomes)
-if (!collided) {                    // 1/4 chance
+// Ghidra DECOMPILE — INVERTED, do not trust
+collided = (bool)rand_value(4);
+if (!collided) {                    // appears to bounce on rand == 0 (1/4)
     SIM_tank_reset_destination_pos();
     return false;
 }
-SIM_change_tile(...);
+SIM_change_tile(...);               // crush + proceed
 ```
 
+The **raw m68k** (process_move @ 0x2bdfe, identical at 0x2be84 for HQ)
+tells the opposite story:
+
+```asm
+0002bdfe: move.w #0x4,-(SP)
+0002be02: jsr   rand_value          ; rand_value(4) -> 0..3
+0002be0a: beq.b 0x0002be1a          ; rand == 0  -> CRUSH + move through
+0002be0c: jsr   reset_destination   ; rand != 0  -> BOUNCE, stay put
+0002be16: return false
+0002be1a: ... SIM_change_tile(stump) ; proceed
+```
+
+So the tank **bounces when `rand_value(4) != 0` (3/4)** and crushes
+through only on `== 0` (1/4). `rand_value(n)` is `[0, n-1]` (proven from
+the divide at 0x25972), so `random.randint(0, 3)` mirrors it.
+
+The first verification pass trusted the decompiler and "fixed" Python to
+`randint(0, 3) == 0` → bounce (1/4), cementing the wrong direction.
+
+**Fix (current):** bounce when `random.randint(0, 3) != 0` in both the
+tree and HQ branches:
+
 ```python
-# Python
-if random.randint(0, 4) == 0:       # randint(0,4) returns 0..4 (5 outcomes), 1/5
+if random.randint(0, 3) != 0:      # 3/4: bounce, stay put
     tank.set_var('TANKDESTX', cur_x)
     tank.set_var('TANKDESTY', cur_y)
     return False
+state.battlefield.crush_tree(new_y, new_x)   # 1/4: crush + proceed
 ```
-
-`rand_value(4)` returns a value in `[0, 4)` = 0,1,2,3 (4 outcomes); `if (!collided)` is true exactly when the result is 0, so the bounce-off probability is **1/4 = 25 %**. Python's `random.randint(0, 4)` is INCLUSIVE on both ends, returning 0..4 (5 outcomes), giving **1/5 = 20 %**.
-
-**Fix:** change to `random.randint(0, 3) == 0` (or `random.randrange(4) == 0`) in both the tree and HQ branches.
 
 ---
 
@@ -385,10 +449,21 @@ All 8 fire opcodes delegate to `fire_weapon(state, tank, target_y, target_x)`. T
 | Cycle cost: Gauss/Plasma = **40** | ✓ | ✓ | ✓ |
 | Bresenham trace, max 4 tiles (`WEAPON_MAX_RANGE`) | ✓ | ✓ | ✓ |
 | Stop on tank tile (bit 7 set) → `damage_tank` | ✓ | ✓ | ✓ |
-| Stop on tile-type ≥ TREE (4) → `destroy_tile` | ✓ | ✓ | ✓ |
+| Stop on tile-type ≥ **CRATER (3)** → `destroy_tile` | ✓ | ✓ (after 2nd pass) | ⚠️ Discrepancy 9a |
 | Always queue projectile visual after trace | ✓ | ✓ (visual events) | ✓ |
 
-✓ **Match across all 8 fire opcodes.**
+#### ⚠️ Discrepancy 9a (2nd pass): fire stops at craters, not just trees
+
+`SIM_tank_fire_weapon` breaks the projectile trace on
+`OBJECT_TYPE_CRATER - 1 < type` → **type ≥ CRATER (3)** — the same idiom
+asm-confirmed in `SIM_tank_scan`'s closest-object detection. Python used
+`>= OBJECT_TYPE_TREE (4)`, so shots flew through craters. Craters now
+provide cover, matching the binary. (Note: a *destroyed* tile becomes
+`TILE_CRATER`, whose type is NONE, so only natural crater terrain blocks
+— consistent with the tile→type table in both the binary and Python.)
+
+✓ **Match across all 8 fire opcodes** (cycle costs, preconditions,
+trace) after the crater-threshold fix.
 
 ### `damage_tank_by_weapon` ↔ `SIM_tank_damage_tank`
 
@@ -418,7 +493,26 @@ All `SCAN FOR ...` and `DETECT OBSTRUCTION ...` opcodes call `SIM_tank_scan` (`d
 | 3-tile probe for AT_XY / OBSTRUCTION_AT_TANK_DIR / OBSTRUCTION_AT_SCANNER_DIR | ✓ | ✓ | ✓ |
 | ENEMYTYPE encoding: `(idx \| 0x80)` (LOST_LOCK bit) on tank hit | ✓ | ✓ | ✓ |
 | Team-skip in scan: same-team tanks not reported as enemies | ✓ | ✓ | ✓ |
-| LOS check via `SIM_tank_check_line_of_sight` for enemy tank scans | ✓ | ✓ | ✓ |
+| LOS check via `SIM_tank_check_line_of_sight` for enemy tank/HQ scans | ✓ (TRUE=clear) | ✓ (after 2nd pass) | ⚠️ Discrepancy 8 |
+| Closest-object detection threshold `>= CRATER` | ✓ | ✓ | ✓ |
+
+#### ⚠️ Discrepancy 8 (2nd pass): SCAN was not LOS-gated
+
+`SIM_tank_scan` calls `SIM_tank_check_line_of_sight` for both ENEMY_TANK
+(0x291d8) and ENEMY_HQ (0x292ca) modes and reports the target **only
+when the ray is clear**. The decompiler renders these as `!bVar6`
+(report when *blocked*) — the inversion described in the caveat;
+`check_line_of_sight` (0x28b90) actually returns TRUE=clear/FALSE=blocked.
+
+The canonical Python `_scantbl` walker had **no LOS check at all**, so it
+reported enemies and HQs straight through trees and buildings. (The
+`_cone` fallback approximates occlusion via `blocked_at`.)
+
+**Fix:** ported `check_line_of_sight` to `scanning/_walk.line_of_sight_clear`
+and gated the enemy-tank and enemy-HQ commits in `_scantbl.py` on a clear
+ray. Battles take longer to first contact as a result (tanks must
+manoeuvre into a clear line), which is why several golden-battle tick
+counts grew.
 
 ### Scanner Lock & MOS
 
@@ -484,12 +578,25 @@ The remaining 33 conditionals follow identical patterns: read state var(s), comp
 | 0x44 BEEP (per NEW_SYN.DAT actually 0x6A) | — | n/a | — | n/a |
 | 0x45 BREAK (per NEW_SYN.DAT actually 0x6B) | — | n/a | — | n/a |
 | 0x59 GET DISTANCE TO XY | `op_get_distance` | `XYDIST = max(|y-TANKY|, |x-TANKX|)` | 0 | ✓ |
-| 0x68 GET RANDOM | `op_get_random` | `RANDOMNUM = rand(100)` (0..99) | 0 | ✓ |
-| 0x69 GET RANDOM TO N | `op_get_random_to` | `RANDOMNUM = rand(N+1)` (0..N) | 0 | ✓ |
+| 0x68 GET RANDOM | `op_get_random` | `RANDOMNUM = rand_value(99) + 1` → **[1,99]** | 0 | ⚠️ Discrepancy 9b |
+| 0x69 GET RANDOM TO N | `op_get_random_to` | `RANDOMNUM = rand_value(N) + 1` → **[1,N]** | 0 | ⚠️ Discrepancy 9b |
 | 0x6A BEEP | `op_beep` | no-op (audio stripped) | 0 | ✓ (intentional) |
 | 0x6B BREAK | `op_break` | no-op (debugger breakpoint) | 0 | ✓ (intentional) |
 
-✓ **All 12 control opcodes verified.**
+#### ⚠️ Discrepancy 9b (2nd pass): GET RANDOM is off-by-one
+
+`rand_value(n)` returns `[0, n-1]` (the divide at 0x25972 buckets a
+masked 30-bit LCG; `n=4` → `[0,3]`, `n=99` → `[0,98]`). The handlers add
+1, so **GET RANDOM = `rand_value(99)+1` = [1,99]** and **GET RANDOM TO N
+= `rand_value(N)+1` = [1,N]**. Python used `randint(1, 100)` and
+`randint(1, n+1)`, each one too high at the top (the original never
+produces 100, or N+1). The binary's "1-100 random" only rolls 1-99 — a
+one-short quirk of the original; `If RandomNum > 50` therefore splits
+49/50, not exactly 50/50. We reproduce the binary, not the manual.
+
+**Fix:** `randint(1, 99)` and `randint(1, max(1, n))`.
+
+✓ **All 12 control opcodes verified** after the GET RANDOM fix.
 
 ---
 
@@ -506,7 +613,7 @@ The remaining 33 conditionals follow identical patterns: read state var(s), comp
 | 0x4A CLEAR COMMLINK | `op_clear_commlink_data` (0x58) | `SIM_OPCODE_58_CLEAR_COMMLINK_DATA` | 0 | 0 | ✓ |
 | 0x4B KEY PRESSED | `op_key_pressed` (0x5E) | `SIM_OPCODE_5E_KEY_PRESSED` | 0 | 0 | ✓ (False in headless) |
 | 0x4D RAISE SHIELD | `op_raise_shield` | `SIM_OPCODE_4D_RAISE_SHIELD` | **10** | 1 | ✓ |
-| 0x4E LOWER SHIELD | `op_lower_shield` | `SIM_OPCODE_4E_LOWER_SHIELD` | 10 | 1 | ✓ |
+| 0x4E LOWER SHIELD | `op_lower_shield` | `SIM_OPCODE_4E_LOWER_SHIELD` | **5** | 1 | ✓ |
 | 0x51 REPAIR INTERNAL | `op_repair_internal` | → `SIM_tank_repair(INTDAMAGE)` | 60 | **2 (Ghidra) / 0 (Python)** | ⚠️ Discrepancy 5 |
 | 0x52 REPAIR ARMOR | `op_repair_armor` | → `SIM_tank_repair(ARMORDAMAGE)` | 60 | **2 / 0** | ⚠️ |
 | 0x53 REPAIR TREADS | `op_repair_treads` | → `SIM_tank_repair(TREADDAMAGE)` | 60 | **2 / 0** | ⚠️ |
@@ -577,7 +684,7 @@ All 5 CommLink opcodes were verified against `SIM_OPCODE_4{6,7,8,9,A}_*` in the 
 ### Shield, Repair, Specials Summary
 
 - **Shield up** (0x4D): cycle 10, fuel 1, requires SPECIAL_SHIELD + FUELLEVEL > 0. ✓
-- **Shield down** (0x4E): cycle 10, fuel 1, no precondition. ✓
+- **Shield down** (0x4E): cycle **5** (raw asm `SIM_OPCODE_4E`, not 10), fuel 1, requires the Shield item. ✓
 - **Launch remote** (0x23): cycle 15, fuel 1, requires SPECIAL_LAUNCHER + REMOTESLEFT > 0. Decrements REMOTESLEFT. Sets ENEMYX/Y/DIST/TYPE to nearest enemy tank (Chebyshev). ✓
 
 ✓ **All 16 special opcodes verified, with Discrepancy 5 in the repair family.**
@@ -599,13 +706,14 @@ Authoritative table extracted from Ghidra and verified against Python `tests/tes
 | FIRE WEAPON Gauss/Plasma | 40 | 2 |
 | SCAN FOR ENEMY/OBJECT/HQ (sweep) | 8 | 1 |
 | SCAN AT XY / DETECT OBSTRUCTION (probe) | 4 | 1 |
-| ROTATE SCANNER L/R/TO/TO_XY/TO_FACE_ENEMY | 0 (set) | 1 (in scan) |
+| ROTATE SCANNER L/R/TO/TO_XY/TO_FACE_ENEMY | **16** (`SIM_turn_scanner`) | 1 |
 | ALIGN SCANNER WITH TANK (0x50) | 0 | 0 |
 | LOCK SCANNER (0x18) | varies (8 if scan happens) | 1 |
 | UNLOCK SCANNER (0x19) | 0 | 0 |
 | JAM SCANNER (0x21) | scan-cost-equivalent | 1 |
 | LAUNCH REMOTE (0x23) | 15 | 1 |
-| RAISE/LOWER SHIELD (0x4D, 0x4E) | 10 | 1 |
+| RAISE SHIELD (0x4D) | 10 | 1 |
+| LOWER SHIELD (0x4E) | **5** (raw asm, not 10) | 1 |
 | REPAIR (0x51–0x55) | 60 (only if useful) | **2** (Python missing) |
 | Conditionals (43 ops) | 0 | 0 |
 | Variable ops (0x34, 0x36, 0x37) | 4 | 0 |
@@ -623,21 +731,24 @@ Per-tick fuel drain when shield up: 1 cycle (in `vm.py`'s `_run_tank_step`). ✓
 |---|----------|----------|-------------|--------|
 | 1 | **High** | `_helpers.py` `burn_fuel` | Out-of-fuel doesn't decrement `active_count` or kill tank — battles never end when both tanks run dry | ✅ **Fixed** — sets `ISDEAD=1` when `FUELLEVEL` reaches 0; the VM death sweep then decrements `active_count` |
 | 2 | Medium | `movement.py` `process_movement` water branch | ARMORDAMAGE 2 applied twice instead of once | ✅ **Fixed** — single call, matching `SIM_tank_process_move` |
-| 3 | Low | `movement.py` `process_movement` tree/HQ branches | Bounce probability 1/5 instead of 1/4 (uses `randint(0,4)` instead of `randint(0,3)`) | ✅ **Fixed** — both branches now use `randint(0, 3)` for the canonical 25 % chance |
+| 3 | **High** | `movement.py` `process_movement` tree/HQ branches | **Bounce probability inverted.** Binary bounces 3/4 (crushes only on `rand_value(4)==0`, raw asm 0x2bdfe `beq`); the decompiler shows `if(!collided)` and the 1st-pass "fix" cemented 1/4 | ✅ **Fixed (2nd pass)** — both branches now bounce when `randint(0, 3) != 0` (3/4) |
 | 4 | Medium | `movement.py` all turn opcodes | No fuel burn, no precondition checks (treads/drive/fuel) | ✅ **Fixed** — extracted `_turn_tank` helper that mirrors `SIM_turn_tank`: cycle cost always set, but turn + fuel burn gated on `TREADDAMAGE < 100 && drive != None && FUELLEVEL > 0` |
 | 5 | Low | `special.py` `_repair` | Damage reduction distribution differs (uniform 10-30 vs triangular 5-35); no fuel burn; cycle cost set unconditionally | ✅ **Fixed** — now `rand(0,15) + rand(0,15) + 5`; burns 2 fuel cycles; `needed_cycles=60` only when an actual repair happens; KITSLEFT decremented before damage check |
 | 6 | Low | `special.py` shield opcodes | Missing fuel burn; missing FUELLEVEL check on raise; cycle cost set unconditionally | ✅ **Fixed** — both `op_raise_shield` and `op_lower_shield` now burn 1 fuel; raise additionally requires `FUELLEVEL > 0`; cycle cost only set when the body of the if runs |
+| 7 | **High** | `combat.py` `fire_weapon` | Projectile stopped at `>= TREE` instead of `>= CRATER` — shots flew through craters | ✅ **Fixed (2nd pass)** — stops at `>= OBJECT_TYPE_CRATER`, matching `SIM_tank_fire_weapon` / `SIM_tank_scan` |
+| 8 | **High** | `scanning/_scantbl.py` enemy/HQ detect | No line-of-sight check — reported targets through trees/buildings (decompiler inverts `check_line_of_sight` to `!bVar6`) | ✅ **Fixed (2nd pass)** — ported `line_of_sight_clear` (TRUE=clear) and gated enemy/HQ commits on a clear ray |
+| 9 | Low | `control.py` GET RANDOM / GET RANDOM TO | Ranges `[1,100]` / `[1,N+1]` — one too high (`rand_value(n)` is `[0,n-1]`) | ✅ **Fixed (2nd pass)** — `[1,99]` / `[1,N]` |
 
-**Regression coverage:** 18 new tests in `tests/test_ghidra_verification_fixes.py` pin the fixed behavior. They cover:
+**Regression coverage:** the fixes are pinned across
+`tests/test_ghidra_verification_fixes.py`,
+`tests/test_additional_verification_fixes.py`,
+`tests/opcodes/test_movement.py`, and the dedicated
+`tests/test_boolean_inversion_audit.py` (LOS helper, LOS-gated scan,
+crater cover). Behavioral shifts are pinned in
+`tests/test_golden_battles.py` (three 1v1 winners flipped; tick counts
+grew with LOS-gated acquisition).
 
-- Out-of-fuel sets `ISDEAD` and drops shield (2 tests)
-- Water collision applies ARMORDAMAGE exactly once (1 test)
-- Tree/HQ bounce uses `randint(0,3)` semantics (2 tests)
-- Turn opcodes burn fuel and skip on bad treads/drive/fuel (4 tests)
-- Repair fuel burn, conditional cycle cost, kit-decrement-before-damage-check, distribution range (5 tests)
-- Shield opcodes burn fuel and require correct preconditions (4 tests)
-
-The full simulator test suite is 684 tests, all green.
+The full simulator test suite is **724 tests** (333 subtests), all green.
 
 ---
 
@@ -678,19 +789,47 @@ decompile_function('SIM_turn_tank')
 decompile_function('SIM_tank_repair')
 ```
 
+### Boolean-returning functions — disassemble, don't decompile
+
+The decompiler inverts/drops boolean results, so verify these from raw
+assembly (`disassemble_function(<addr>)`):
+
+```python
+disassemble_function('0x00025972')  # rand_value -> [0, n-1] (LCG bucket divide)
+disassemble_function('0x00028b90')  # SIM_tank_check_line_of_sight -> TRUE=clear
+disassemble_function('0x0002bb32')  # SIM_tank_process_move (bounce beq @ 0x2bdfe/0x2be84)
+disassemble_function('0x00028e22')  # SIM_tank_scan (LOS calls @ 0x291d8 enemy, 0x292ca HQ)
+```
+
 ---
 
 ## Conclusion
 
 The Python implementation is a high-fidelity translation of OMEGA.PRG's P-code VM. The 108-opcode dispatch table, all primitive helpers, and every sampled opcode handler match the binary's structure, cycle costs, and fuel-burn behavior.
 
-**All 6 identified discrepancies have been fixed.** The fixes are:
+**All 9 identified discrepancies have been fixed.** The fixes are:
 
 1. **Fuel-out elimination** — out-of-fuel tanks are now marked dead, allowing tournaments to declare winners when one side runs dry rather than timing out.
 2. **Water single-damage** — non-amphibious tanks crossing water take the canonical armor damage instead of double.
-3. **1/4 bounce probability** — tree and HQ collisions now bounce off at the binary's 25 % rate.
+3. **3/4 bounce probability** — tree and HQ collisions bounce off 3/4 of the time (the binary crushes through only on `rand_value(4) == 0`); the first pass had this inverted to 1/4 by trusting the Ghidra decompiler.
 4. **Turn fuel + preconditions** — turn opcodes burn 1 fuel cycle and refuse to turn when treads, drive, or fuel are unavailable.
 5. **Repair semantics** — uses the binary's triangular damage distribution, burns 2 fuel cycles, only charges 60 cycles when something was actually repaired, and consumes the kit before the damage check.
 6. **Shield fuel + preconditions** — both raise and lower burn 1 fuel; raise additionally requires fuel > 0.
+7. **Crater cover** — weapon fire now stops at craters (`>= CRATER`), so craters block line-of-fire as in the binary.
+8. **LOS-gated scan** — SCAN FOR ENEMY TANK / ENEMY HQ only reports targets with a clear line of sight; the canonical scan path previously saw through walls.
+9. **GET RANDOM ranges** — `[1,99]` and `[1,N]`, matching `rand_value(n) ∈ [0, n-1]` plus the `+1`.
 
-After these fixes the Python simulator should produce battle outcomes statistically indistinguishable from the original Atari ST game on identical RNG seeds. The competitive impact of fix #1 alone should noticeably reduce the timeout count in tournament runs (see TANK_COMPARE.md baseline) — battles previously stalled by both tanks running out of fuel will now resolve to the side that lasted longer.
+**Methodology note:** discrepancies 3 and 8 were *introduced or missed* by
+the first pass because it read the Ghidra decompiler's rendering of
+boolean-returning functions, which inverts the branch sense. The second
+pass validated every boolean consumer against the raw m68k. Treat the
+decompiled C for any bool-returning function as unreliable (see the
+caveat at the top); always confirm against disassembly.
+
+After these fixes the Python simulator should produce battle outcomes
+statistically indistinguishable from the original Atari ST game on
+identical RNG seeds. The second-pass fixes measurably change battle
+trajectories — LOS-gated acquisition lengthens time-to-first-contact and
+the corrected 3/4 bounce slows tanks through terrain — flipping three of
+the six 1v1 golden matchups and growing several tick counts (all
+re-pinned in `tests/test_golden_battles.py`).

@@ -71,11 +71,11 @@ class MovementCoverageTest(unittest.TestCase):
         self.assertTrue(moved)
         self.assertEqual(tank.get_var('TANKX'), 21)
 
-    def test_tree_stops_tank_when_random_rolls_zero(self):
-        # The 25% tree-stop branch (random.randint(0,3)==0) is hard to
-        # hit reliably from a seed alone — apply_damage's intermediate
-        # randint calls shuffle the seed first. Monkey-patch randint to
-        # always return 0 so the stop branch is taken.
+    def test_tree_crushed_when_random_rolls_zero(self):
+        # Raw asm at 0x2bdfe: ``beq crush`` after rand_value(4) — a roll
+        # of 0 (1/4) CRUSHES the tree and the tank moves through; rolls
+        # 1..3 bounce. Monkey-patch randint to 0 so the crush branch is
+        # taken. (The Ghidra decompiler inverts this; see movement.py.)
         grid = empty_grid()
         grid[20][21] = 54       # tree
         state = make_state(grid=grid)
@@ -89,8 +89,8 @@ class MovementCoverageTest(unittest.TestCase):
             moved = movement.process_movement(state, tank, 0)
         finally:
             random.randint = original
-        self.assertFalse(moved)
-        self.assertEqual(tank.get_var('TANKX'), 20)  # stayed put
+        self.assertTrue(moved)
+        self.assertEqual(tank.get_var('TANKX'), 21)  # crushed through
 
     def test_hq_tile_damages_tank(self):
         grid = empty_grid()
@@ -105,8 +105,8 @@ class MovementCoverageTest(unittest.TestCase):
         movement.process_movement(state, tank, 0)
         self.assertGreater(tank.get_var('ARMORDAMAGE'), before_armor)
 
-    def test_hq_tile_stops_tank_when_random_rolls_zero(self):
-        # Same approach as the tree-stop test for the HQ-tile branch.
+    def test_hq_tile_crushed_when_random_rolls_zero(self):
+        # Same as the tree-crush test for the HQ-tile branch (0x2be84).
         grid = empty_grid()
         grid[20][21] = 65       # HQ houses
         state = make_state(grid=grid)
@@ -120,8 +120,8 @@ class MovementCoverageTest(unittest.TestCase):
             moved = movement.process_movement(state, tank, 0)
         finally:
             random.randint = original
-        self.assertFalse(moved)
-        self.assertEqual(tank.get_var('TANKX'), 20)
+        self.assertTrue(moved)
+        self.assertEqual(tank.get_var('TANKX'), 21)
 
     def test_building_blocks_tank_and_damages(self):
         grid = empty_grid()
@@ -205,12 +205,13 @@ class MovementCanonicalFidelityTest(unittest.TestCase):
         )
         self.assertLess(one_step(10), one_step(1))
 
-    def test_tree_bounce_probability_is_one_in_five(self):
-        # Canonical omega.py line 657 rolls ``random.randint(0, 4) == 0``
-        # — a 5-bucket roll, not 4. Only the 0 bucket should stop the
-        # tank; 1..4 should all let it through (crushing the tree).
+    def test_tree_bounce_probability_is_three_in_four(self):
+        # Raw asm 0x2bdfe: rand_value(4) -> [0,3]; ``beq`` crushes on 0
+        # and bounces on 1..3. So the tank bounces 3/4 of the time and
+        # crushes through only on the 0 roll. (rand_value is [0,n-1], so
+        # the Python roll is ``randint(0, 3)``.)
         stops = {}
-        for roll in range(5):
+        for roll in range(4):
             grid = empty_grid()
             grid[20][21] = 54       # tree
             state = make_state(grid=grid)
@@ -226,16 +227,16 @@ class MovementCanonicalFidelityTest(unittest.TestCase):
                 random.randint = original
             stops[roll] = not moved
 
-        self.assertTrue(stops[0], 'roll 0 should bounce (tank stops)')
-        for r in (1, 2, 3, 4):
-            self.assertFalse(
-                stops[r], f'roll {r} should pass through (bucket != 0)',
+        self.assertFalse(stops[0], 'roll 0 should crush through (tank moves)')
+        for r in (1, 2, 3):
+            self.assertTrue(
+                stops[r], f'roll {r} should bounce (tank stops)',
             )
 
-    def test_hq_bounce_probability_is_one_in_five(self):
-        # Same as the tree test but for HQ houses (line 666 of canonical).
+    def test_hq_bounce_probability_is_three_in_four(self):
+        # Same as the tree test but for HQ houses (raw asm 0x2be84).
         stops = {}
-        for roll in range(5):
+        for roll in range(4):
             grid = empty_grid()
             grid[20][21] = 65       # HQ houses
             state = make_state(grid=grid)
@@ -251,9 +252,9 @@ class MovementCanonicalFidelityTest(unittest.TestCase):
                 random.randint = original
             stops[roll] = not moved
 
-        self.assertTrue(stops[0])
-        for r in (1, 2, 3, 4):
-            self.assertFalse(stops[r])
+        self.assertFalse(stops[0])
+        for r in (1, 2, 3):
+            self.assertTrue(stops[r])
 
 
 if __name__ == '__main__':

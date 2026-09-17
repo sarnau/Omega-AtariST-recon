@@ -9,8 +9,8 @@ The seven issues addressed:
 
 #7  CommLink architecture is PUSH not pull. TRANSMIT writes into
     teammates' ALLY* slots; COPY snapshots ALLY* → COPY*.
-#8  GET RANDOM returns 1..100 (was 0..99 in Python).
-#9  GET RANDOM TO N returns 1..N+1 (was 0..N).
+#8  GET RANDOM returns 1..99 (rand_value(99)+1; rand_value is [0,n-1]).
+#9  GET RANDOM TO N returns 1..N (rand_value(N)+1).
 #10 UNLOCK SCANNER requires the Scanner Lock special item.
 #11 JAM SCANNER ignores team filter, clears own lock, and burns
     1 fuel cycle on every call.
@@ -56,8 +56,10 @@ class GetRandomFixTest(unittest.TestCase):
         self.state = make_state()
         self.tank = self.state.tanks[0]
 
-    def test_get_random_range_is_1_to_100(self):
-        """SIM_OPCODE_68 produces values in [1, 100]."""
+    def test_get_random_range_is_1_to_99(self):
+        """SIM_OPCODE_68 = rand_value(99)+1, and rand_value(n) is
+        [0, n-1] (proven from the m68k at 0x25972), so RANDOMNUM is
+        [1, 99] — the binary never produces 100."""
         seen_min = 1000
         seen_max = -1
         for s in range(500):
@@ -67,10 +69,11 @@ class GetRandomFixTest(unittest.TestCase):
             seen_min = min(seen_min, v)
             seen_max = max(seen_max, v)
         self.assertEqual(seen_min, 1, 'RANDOMNUM min should be 1, not 0')
-        self.assertEqual(seen_max, 100, 'RANDOMNUM max should be 100')
+        self.assertEqual(seen_max, 99, 'RANDOMNUM max should be 99, not 100')
 
-    def test_get_random_to_range_is_1_to_n_plus_1(self):
-        """SIM_OPCODE_69 with operand N produces values in [1, N+1]."""
+    def test_get_random_to_range_is_1_to_n(self):
+        """SIM_OPCODE_69 = rand_value(N)+1, so operand N produces
+        values in [1, N] — not [1, N+1]."""
         set_pcode(self.tank, [10])
         seen_min = 1000
         seen_max = -1
@@ -82,10 +85,14 @@ class GetRandomFixTest(unittest.TestCase):
             seen_min = min(seen_min, v)
             seen_max = max(seen_max, v)
         self.assertEqual(seen_min, 1, 'RANDOMNUM min should be 1, not 0')
-        self.assertEqual(seen_max, 11, 'RANDOMNUM max should be N+1=11')
+        self.assertEqual(seen_max, 10, 'RANDOMNUM max should be N=10, not 11')
 
     def test_get_random_50_50_split_is_balanced(self):
-        """Manual: ``If RANDOMNUM > 50`` is exactly 50/50."""
+        """Manual: ``If RANDOMNUM > 50`` is roughly 50/50.
+
+        With RANDOMNUM in [1, 99] it is actually 49/50 (49 values > 50,
+        50 values <= 50) — the original's one-short range. Still close
+        enough to balanced for the assertion's ±20% slack."""
         gt_count = 0
         leq_count = 0
         for s in range(2000):

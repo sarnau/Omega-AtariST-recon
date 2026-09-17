@@ -16,7 +16,7 @@ from omega_sim.config import (
 )
 
 from ._cone import _do_scan_cone
-from ._walk import _commit_scan_result
+from ._walk import _commit_scan_result, line_of_sight_clear
 
 
 def _scantbl_tiles_in_step(left_y, left_x, right_y, right_x):
@@ -119,7 +119,14 @@ def _do_scan_table(state, tank, scan_mode):
                     if (enemy_idx >= 0
                             and enemy_idx < len(state.tanks)
                             and state.tanks[enemy_idx].team != tank.team):
-                        if cheby < best_dist:
+                        # SIM_tank_scan gates ENEMY_TANK detection on a
+                        # clear line of sight (check_los at 0x291d8;
+                        # the binary reports the tank only when the ray
+                        # is unobstructed). The slab walk alone does not
+                        # model occlusion, so we ray-cast here.
+                        if (cheby < best_dist
+                                and line_of_sight_clear(
+                                    state, tank_y, tank_x, cy, cx)):
                             best_dist = cheby
                             found_y, found_x = cy, cx
                             # ENEMYTYPE = enemy_idx | 0x80
@@ -138,7 +145,11 @@ def _do_scan_table(state, tank, scan_mode):
             elif scan_mode == 'enemy_hq':
                 if tile_index in (TILE_HQ_PYRAMID, TILE_DAMAGED_HQ):
                     owner = state.hq_team_at(cy, cx)
-                    if owner != tank.team and cheby < best_dist:
+                    # ENEMY_HQ detection is also LOS-gated in the binary
+                    # (the second check_los call at 0x292ca).
+                    if (owner != tank.team and cheby < best_dist
+                            and line_of_sight_clear(
+                                state, tank_y, tank_x, cy, cx)):
                         best_dist = cheby
                         found_y, found_x = cy, cx
                         found = True

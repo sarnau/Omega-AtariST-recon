@@ -42,14 +42,20 @@ MAX_TICKS = 30_000
 # tank_a is team 1 (spawns NW), tank_b is team 2 (spawns SE). The
 # seed resets Python's random before SimState construction, so spawn
 # placements are byte-reproducible.
+# Updated after the 2026-05 boolean-inversion audit (validated against
+# OMEGA.PRG raw m68k): tree/HQ bounce is 3/4 not 1/4, enemy/HQ scan is
+# LOS-gated, weapon fire stops at craters, and GET RANDOM is [1,99].
+# These all legitimately shift battle trajectories — longer target
+# acquisition (LOS), more bounce-offs, crater cover — so several tick
+# counts grew and three winners flipped (OGRE/EIDOLON#1, BUSTER/MIRAGE).
 GOLDEN_BATTLES = {
     # ---- 1v1 campaign matchups ----
-    ('OGRE',     'EIDOLON',  42): (2, 5002, False),
-    ('OGRE',     'EIDOLON',   1): (1, 4467, False),
-    ('PANDA',    'EIDOLON',   7): (1, 1240, False),
-    ('INTREPID', 'DINKY',    42): (1, 7403, False),
-    ('BUSTER',   'MIRAGE',    5): (1, 1724, False),
-    ('DUCKY',    'OGRE',     42): (1, 6253, False),
+    ('OGRE',     'EIDOLON',  42): (2, 14576, False),
+    ('OGRE',     'EIDOLON',   1): (2, 7508, False),
+    ('PANDA',    'EIDOLON',   7): (1, 2683, False),
+    ('INTREPID', 'DINKY',    42): (1, 6397, False),
+    ('BUSTER',   'MIRAGE',    5): (2, 3193, False),
+    ('DUCKY',    'OGRE',     42): (1, 8462, False),
 }
 
 
@@ -57,8 +63,11 @@ GOLDEN_BATTLES = {
 # (tanks, teams, seed) → (winner_team, ticks, survivors).
 GOLDEN_FREEFORALL = [
     (
+        # Same winner/survivor as before; tick count grew with the
+        # 2026-05 LOS/bounce/crater/random fidelity fixes (see note
+        # on GOLDEN_BATTLES above).
         ('OGRE', 'EIDOLON', 'PANDA'), (1, 2, 3), 42,
-        2, 4492, ('EIDOLON',),
+        2, 9238, ('EIDOLON',),
     ),
 ]
 

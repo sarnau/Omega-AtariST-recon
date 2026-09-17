@@ -6,7 +6,7 @@ Mirrors SIM_tank_fire_weapon and the fire opcodes in OMEGA.PRG.
 from omega_sim.config import (
     DIR_DY, DIR_DX,
     HIT_DAMAGE, SHIELD_PROTECTION_SHIFT,
-    OBJECT_TYPE_TREE,
+    OBJECT_TYPE_CRATER,
     WEAPON_FIRE_CYCLES, WEAPON_MAX_RANGE,
 )
 from omega_sim.sim.opcodes._helpers import (
@@ -86,8 +86,14 @@ def fire_weapon(state, tank, target_y, target_x):
         if state.battlefield.is_occupied_by_tank(iter_y, iter_x):
             hit_tank = True
             break
+        # SIM_tank_fire_weapon stops the projectile when the tile type
+        # is >= CRATER (``OBJECT_TYPE_CRATER - 1 < type`` in the binary,
+        # the same idiom asm-confirmed in SIM_tank_scan's closest-object
+        # detection). Craters therefore block shots and provide cover —
+        # an earlier impl used ``>= TREE`` so projectiles flew through
+        # craters.
         tile_type = state.battlefield.get_type(iter_y, iter_x)
-        if tile_type >= OBJECT_TYPE_TREE:
+        if tile_type >= OBJECT_TYPE_CRATER:
             hit_obstacle = True
             break
 
