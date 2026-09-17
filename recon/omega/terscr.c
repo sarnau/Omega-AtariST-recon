@@ -150,14 +150,14 @@ WORD n;
 		Tdraw(AT(0), AT(0), TG_ALWAYS, AL_BACKDROP);
 		Tdraw(AT(0), AT(0), TG_SCREEN, TL_BACKDROP);
 		Tdraw(AT(0), AT(0), TG_PANEL,
-		    temode == 0 ? TED_TILES : TED_BLOCKS);
+		    temode == TEM_TILES ? TED_TILES : TED_BLOCKS);
 		for (i = 0, x = AT(11); i < 5; i++, x += 7) {
 			pnltitl(x, AT(100), 32, 0L);
 			Tdraw(x + 1, AT(136), TG_ALWAYS, AL_SHORTFIELD);
 		}
 		mnubar(4, MNU_DESK, MNU_FIELD, MNU_BLOCK, MNU_FIELDEDIT);
 		tereset();
-		if (temode == 0)
+		if (temode == TEM_TILES)
 			temnuf();
 		else
 			temnub();
@@ -172,8 +172,8 @@ WORD n;
 		       DA_CALL, ctlbump, DA_END);
 		dlgadd(DI_PROC, tmlist, DA_POS, AT(55), AT(148),
 		       DA_H, TE_PALLEN,
-		       DA_W, temode == 0 ? TE_NTILEROW : TE_NBLOCK,
-		       DA_VAR, temode == 0 ? &tefsel : &tebsel,
+		       DA_W, temode == TEM_TILES ? TE_NTILEROW : TE_NBLOCK,
+		       DA_VAR, temode == TEM_TILES ? &tefsel : &tebsel,
 		       DA_CALL, ctlbump,
 		       DI_AREA, AT(13), AT(8), TE_MAPH, TE_MAPW,
 		       DA_CALL, teclik, DA_KEY, ' ',

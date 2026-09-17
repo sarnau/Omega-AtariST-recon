@@ -36,6 +36,15 @@
 #define TE_NBLOCK	40		/* blocks */
 
 /*
+ * temode, the Terrain menu's choice, and teplop, the Edit menu's tool (the
+ * option bits OPT_BLOCKS and OPT_PLOP keep them).
+ */
+#define TEM_TILES	0	/* editing the map's tiles */
+#define TEM_BLOCKS	1	/* editing with 5x5 blocks */
+#define TEP_COPY	0	/* Copy mode */
+#define TEP_PLOP	1	/* Plop mode */
+
+/*
  * The undoable operations teuop records, named after the Edit menu's
  * "Undo ..." labels; UO_UNDONE is added once the operation is undone, and
  * the menu then offers to redo it.
