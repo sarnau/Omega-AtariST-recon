@@ -1,6 +1,7 @@
 """Weapon firing and damage application opcodes.
 
-Mirrors SIM_tank_fire_weapon and the fire opcodes in OMEGA.PRG.
+dofire.c (the shot), usefuel.c hittnk (the damage) and the fireops.c
+FIRE opcodes.
 """
 
 from omega_sim.config import (
@@ -20,22 +21,17 @@ from omega_sim.sim.opcodes._helpers import (
 # ================================================================
 
 def fire_weapon(state, tank, target_y, target_x):
-    """Fire the current tank's weapon at a target position.
+    """dofire.c dofire(): fire the running tank's weapon at (row, col).
 
-    Direct port of SIM_tank_fire_weapon from OMEGA.PRG (decomp line
-    14113). Two key details that an earlier impl got wrong:
+    Two usefuel() calls, then the gates (weapon damage, no weapon, no
+    fuel, shield up), the stall reset and the weapon's wait (CY_SHELL,
+    CY_BEAM or CY_GAUSS). The target is clipped to the map (fldclip)
+    and the shot walks at most four stpline() steps, stopping on a
+    tank bit or on terrain of class TT_DEBRIS or higher. The square it
+    ends on is hit: hittnk() for a tank, hitfld() for anything else.
 
-    1. The projectile path uses ``calc_line_to_destination`` (a
-       Bresenham-style line stepper) NOT ``step_toward`` (the
-       8-direction movement step). For non-diagonal targets, the
-       step_toward path snakes diagonally before going horizontal,
-       which makes shots feel like they're going to the wrong tile.
-
-    2. ``SIM_projectile_draw`` is always called after the trace loop,
-       independent of whether anything was hit. We queue a 'projectile'
-       visual event for every shot so the player sees the trace, then
-       optionally an 'explosion' on top if the projectile hit a tank
-       or destroyed a tile.
+    The trail and explosion events are for the renderer only
+    (tnkfire.c draws the shot).
     """
     burn_fuel(tank, state)
     burn_fuel(tank, state)
@@ -51,8 +47,10 @@ def fire_weapon(state, tank, target_y, target_x):
 
     state.stalltm = 0   # dofire.c:89
 
-    # Cycle cost depends on weapon type
-    tank.needed_cycles = WEAPON_FIRE_CYCLES[tank.weapon]
+    # dofire.c:90-107: the wait by weapon; a part number the switch
+    # has no case for leaves tr_wait alone.
+    if 1 <= tank.weapon < len(WEAPON_FIRE_CYCLES):
+        tank.needed_cycles = WEAPON_FIRE_CYCLES[tank.weapon]
 
     # Determine projectile animation type
     weapon = tank.weapon
@@ -105,18 +103,37 @@ def fire_weapon(state, tank, target_y, target_x):
     direction = dirto(tank_y, tank_x, iter_y, iter_x) & DIR_MASK
     state.add_visual_trail(anim_type, path, direction)
 
+    # dofire.c:121-124: ``if (t & FM_TANK) hittnk(r, c); else
+    # hitfld(r, c);`` -- the square the walk ended on is always hit,
+    # also when the shot ran its four steps or reached its target over
+    # open terrain: ground becomes a crater, a bridge falls into the
+    # water (hitfld leaves only walls and water alone).
     if hit_tank:
         target_idx = state.find_tank_at(iter_y, iter_x)
+        # hittnk() reports a missing tank through Error(); unreachable
+        # while FM_TANK follows the roster (see tnkmove).
         if target_idx >= 0:
             damage_tank_by_weapon(state, tank, target_idx)
             state.add_visual_event('explosion', iter_x, iter_y)
-    elif hit_obstacle:
+    else:
         state.hitfld(iter_y, iter_x)   # usefuel.c hitfld
-        state.add_visual_event('explosion', iter_x, iter_y)
+        if hit_obstacle:
+            state.add_visual_event('explosion', iter_x, iter_y)
 
 
 def damage_tank_by_weapon(state, attacker, target_idx):
-    """Apply weapon damage to target tank across all 5 subsystems."""
+    """usefuel.c hittnk(): the five tnkhurt() calls of a hit.
+
+        wpn = tr_part[PART_WEAPON] - 1;
+        for (i = 0; i < 5; i++) {
+            dmg = hitdmg[i][wpn];
+            if (INVGet(tank, R_SHIELDUP)) dmg >>= shldsft[wpn];
+            tnkhurt(tank, hitreg[i], dmg);
+        }
+
+    hitreg is INT, ARMOR, TREAD, WEAP, SCAN (operand.c:247). The nuke
+    has no area effect.
+    """
     target = state.tanks[target_idx]
     weapon_idx = attacker.weapon - 1
     damage_vars = ['INTDAMAGE', 'ARMORDAMAGE', 'TREADDAMAGE', 'WEAPDAMAGE', 'SCANDAMAGE']

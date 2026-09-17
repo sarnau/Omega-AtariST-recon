@@ -60,6 +60,13 @@ MAX_TICKS = 250_000
 # (STALL_MAX 5120), and a battle ends by simover(): a tank that runs
 # dry leaves the battle (OGRE/EIDOLON#1 now ends when EIDOLON, stuck
 # firing at a wall, runs out of fuel after 209,245 ticks).
+# Checked again after the movement/combat port (phase 3): crushed trees
+# become TR_STUMPS 80, every crushed class-5 square (an HQ too) becomes
+# TR_CRATER 79, a shot always ends in hitfld() (open ground -> 79,
+# bridge -> 52) and turns/rotations write R_DRAWDIR. None of these rows
+# crushes a tree or a house or drops a bridge, and craters on open
+# ground do not change the terrain class, so every expectation held
+# unchanged.
 GOLDEN_BATTLES = {
     # ---- 1v1 campaign matchups ----
     ('OGRE',     'EIDOLON',  42): (1, 7937, False),

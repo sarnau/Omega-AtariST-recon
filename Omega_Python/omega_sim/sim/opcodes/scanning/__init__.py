@@ -159,8 +159,11 @@ def _turn_scanner(state, tank, new_dir):
             or tank.weapon == 0
             or tank.get_var('FUELLEVEL') <= 0):
         return
+    new_dir &= 7
     burn_fuel(tank, state)
-    tank.set_var('SCANDIR', new_dir & 7)
+    # tnkrot.c ends with INVSet(tank, R_DRAWDIR, dir).
+    tank.set_var('GUNDIR', new_dir)
+    tank.set_var('SCANDIR', new_dir)
 
 
 def op_rotate_scanner_left(state, tank):

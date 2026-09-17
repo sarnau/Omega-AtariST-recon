@@ -297,7 +297,7 @@ BATTLEFIELD_SIZE = 64  # 64×64 tiles
 # and SIM_tank_process_move)
 # ================================================================
 TILE_WATER_DEEP = 52         # 0x34 — replacement when bridge is destroyed
-TILE_DAMAGED_STUMP = 61      # 0x3d — squashed tree (tank drives through tree)
+TILE_STUMPS = 80             # 0x50 — TR_STUMPS (tile.h), a tree a tank crushed (tnkmove.c:168)
 TILE_CRATER = 79             # 0x4f — general destruction crater
 TILE_BLAST = 81              # 0x51 — TR_BLAST (tile.h), wreck a destroyed tank leaves (explode.c)
 TILE_HQ_PYRAMID = 83         # 0x53 — team headquarters tile
