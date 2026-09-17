@@ -237,12 +237,20 @@ class IfBeingScannedFixTest(unittest.TestCase):
         self.assertFalse(_is_being_scanned(state, me))
 
     def test_no_listener_means_blind(self):
-        from omega_sim.sim.opcodes.conditionals import _is_being_scanned
+        # ifscan.c scanned(): without SI_LISTENER found stays 0;
+        # simthen.c notscan(): without it the answer is FALSE as well.
+        from omega_sim.sim.opcodes.conditionals import (
+            op_if_being_scanned, op_if_not_being_scanned,
+        )
         state, me, other = self._make_listener()
         me.special_items[SPECIAL_LISTENER] = False
         self_idx = me.index
         other.set_var('LOCKEDSTATE', LOCK_IS_ENEMY | self_idx)
-        self.assertFalse(_is_being_scanned(state, me))
+        for op in (op_if_being_scanned, op_if_not_being_scanned):
+            me.pcode = bytes([0x00, 0x40])
+            me.pc = 0
+            op(state, me)
+            self.assertEqual(me.pc, 2, op.__name__)
 
 
 # ================================================================
@@ -348,8 +356,8 @@ class CommLinkPushModelTest(unittest.TestCase):
         self.assertEqual(tank.get_var('COPYY'), 11)
         self.assertEqual(tank.get_var('COPYCODE'), 99)
 
-    def test_clear_does_not_touch_kits_or_remotes(self):
-        """We do NOT reproduce the binary's off-by-2 bug."""
+    def test_clear_also_zeroes_kits_and_remotes(self):
+        """fireops.c comclr(): ten registers, 29..38, as the original."""
         state = self._team_state()
         tank = state.tanks[0]
         tank.set_var('KITSLEFT', 4)
@@ -364,9 +372,9 @@ class CommLinkPushModelTest(unittest.TestCase):
                   'ALLYENEMYX', 'ALLYENEMYY', 'ALLYENEMYDIST',
                   'ALLYENEMYDIR'):
             self.assertEqual(tank.get_var(v), 0)
-        # KITSLEFT/REMOTESLEFT NOT touched (binary buggily zeros them).
-        self.assertEqual(tank.get_var('KITSLEFT'), 4)
-        self.assertEqual(tank.get_var('REMOTESLEFT'), 4)
+        # R_KITSLEFT (37) and R_REMOTESLEFT (38) go with them.
+        self.assertEqual(tank.get_var('KITSLEFT'), 0)
+        self.assertEqual(tank.get_var('REMOTESLEFT'), 0)
 
 
 if __name__ == '__main__':

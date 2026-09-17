@@ -3,7 +3,7 @@
 Covers the two halves of the scanner counterintelligence loop:
 
 * Listener (``SPECIAL_LISTENER``) — lets ``If Being Scanned`` /
-  ``If Not Being Scanned`` observe whether any alive enemy holds a
+  ``If Not Being Scanned`` observe whether any tank (dead ones too) holds a
   scanner lock on us. Without the Listener equipped the tank is
   blind to the lock.
 * Jammer (``SPECIAL_JAMMER``) — ``Jam Scanner Signal`` forces every
@@ -37,6 +37,7 @@ from omega_sim.sim.opcodes.scanning import (  # noqa: E402
 )
 from omega_sim.sim.opcodes.special import op_jam_scanner  # noqa: E402
 from omega_sim.sim.sim_state import SimState  # noqa: E402
+from omega_sim.sim.tank import TankState  # noqa: E402
 
 
 DISK = os.path.join(_REPO, 'disk')
@@ -53,44 +54,20 @@ def _two_tanks():
     ]
 
 
-class _StubTank:
-    """Minimal tank stub for ``_is_being_scanned`` callers.
-
-    Only the attributes that the conditionals touch are provided —
-    the production TankState is way too heavy to construct twice per
-    test, and the Listener predicate only reads
-    ``is_dead``, ``team``, ``special_items``, and TANKNUM / LOCKEDSTATE
-    via ``get_var``.
-    """
-
-    def __init__(self, idx, team, listener=False, jammer=False,
-                 locked_state=0):
-        self.is_dead = False
-        self.team = team
-        self.index = idx          # simcur
-        self.special_items = {
-            SPECIAL_LISTENER: listener,
-            SPECIAL_JAMMER: jammer,
-        }
-        self._vars = {
-            'TANKNUM': idx,
-            'LOCKEDSTATE': locked_state,
-            # branch_addr / branch_taken bookkeeping used by do_branch
-            'BRANCHTAKEN': 0,
-        }
-        self.pcode = b''
-        self.pc = 0
-        self.needed_cycles = 0
-        self.branch_target = None
-        # usefuel.c:71 runs the fuel clock even on an empty tank, so
-        # the stub needs one (large enough never to refill here).
-        self.fuel_cycle_weight = 1000
-
-    def get_var(self, name):
-        return self._vars.get(name, 0)
-
-    def set_var(self, name, value):
-        self._vars[name] = value
+def _StubTank(idx, team, listener=False, jammer=False, locked_state=0):
+    """A real TankState in roster slot ``idx`` (simcur)."""
+    from tests.opcodes._common import fake_tank_data
+    specials = [False] * 9
+    specials[SPECIAL_LISTENER] = listener
+    specials[SPECIAL_JAMMER] = jammer
+    tank = TankState(fake_tank_data(name=f'T{idx}', special_items=specials),
+                     idx, team=team)
+    tank.set_var('LOCKEDSTATE', locked_state)
+    tank.pcode = b''
+    # usefuel.c:71 runs the fuel clock even on an empty tank; large
+    # enough never to refill here.
+    tank.fuel_cycle_weight = 1000
+    return tank
 
 
 class _StubState:
@@ -137,9 +114,12 @@ class ListenerTest(unittest.TestCase):
         self.assertTrue(self._call(me, [enemy]))
 
     def test_no_listener_means_blind(self):
+        # ifscan.c scanned(): the walk only runs with SI_LISTENER.
         me = _StubTank(0, team=1, listener=False)
         enemy = _StubTank(1, team=2, locked_state=LOCK_IS_ENEMY | 0)
-        self.assertFalse(self._call(me, [enemy]))
+        me.pcode = bytes([0x00, 0x40])
+        op_if_being_scanned(_StubState([me, enemy]), me)
+        self.assertEqual(me.pc, 2)
 
     def test_friendly_lock_also_triggers_listener(self):
         # SIM_OPCODE_22_IF_BEING_SCANNED iterates ALL tanks, not just
@@ -151,11 +131,18 @@ class ListenerTest(unittest.TestCase):
         ally = _StubTank(1, team=1, locked_state=LOCK_IS_ENEMY | 0)
         self.assertTrue(self._call(me, [ally]))
 
-    def test_dead_enemy_lock_is_ignored(self):
+    def test_dead_enemy_lock_still_counts(self):
+        # ifscan.c:131-146 walks every roster slot with no R_ISDEAD
+        # test, and nothing clears a dead tank's R_SCANLOCK.
         me = _StubTank(0, team=1, listener=True)
         enemy = _StubTank(1, team=2, locked_state=LOCK_IS_ENEMY | 0)
         enemy.is_dead = True
-        self.assertFalse(self._call(me, [enemy]))
+        self.assertTrue(self._call(me, [enemy]))
+
+    def test_own_lock_counts(self):
+        # No i != simcur test either: our own lock on tank 0 (us) names us.
+        me = _StubTank(0, team=1, listener=True, locked_state=LOCK_IS_ENEMY | 0)
+        self.assertTrue(self._call(me, []))
 
 
 class ListenerOpcodeBranchTest(unittest.TestCase):
@@ -249,6 +236,14 @@ class JammerTest(unittest.TestCase):
         ally = _StubTank(1, team=1, locked_state=LOCK_IS_ENEMY | 0)
         op_jam_scanner(_StubState([me, ally]), me)
         self.assertEqual(ally.get_var('LOCKEDSTATE'), 0)
+
+    def test_jammer_clears_dead_tanks_lock(self):
+        # jamscan.c:76-79 walks all numtank slots, dead ones too.
+        me = _StubTank(0, team=1, jammer=True)
+        enemy = _StubTank(1, team=2, locked_state=LOCK_IS_ENEMY | 0)
+        enemy.is_dead = True
+        op_jam_scanner(_StubState([me, enemy]), me)
+        self.assertEqual(enemy.get_var('LOCKEDSTATE'), 0)
 
     def test_jammer_clears_own_lock(self):
         # SIM_OPCODE_21 ends with ``self.LOCKEDSTATE = 0``. A tank

@@ -81,6 +81,12 @@ class _TrackedPcode:
         return len(self._data)
 
 
+# The four IFs whose C handler never calls simthen() and so never reads
+# its THEN label (simthen.c hasfuel/nofuel, ifops.c wpnok, ifnot.c
+# nwpnok): the label bytes are run as code next.
+_NO_LABEL_READ = {0x10, 0x11, 0x1F, 0x20}
+
+
 class CanonicalOperandCountTest(unittest.TestCase):
     """Every handler must consume the expected number of p-code bytes."""
 
@@ -126,6 +132,10 @@ class CanonicalOperandCountTest(unittest.TestCase):
                 with self.subTest(opcode=f'0x{opcode:02x}'):
                     expected = self.operand_counts[opcode]
                     handler = OPCODE_TABLE[opcode]
+                    if opcode in _NO_LABEL_READ:
+                        self.assertEqual(expected, 2)
+                        self.assertEqual(self._run_opcode(opcode, expected), 1)
+                        continue
                     if handler.__name__ == 'op_nop':
                         # Unmapped slots must be empty in NEW_SYN as well.
                         self.assertEqual(

@@ -6,7 +6,7 @@ The opcode handlers themselves live in :mod:`omega_sim.sim.opcodes`.
 from omega_sim.config import SPECIAL_ACCELERATOR, SPECIAL_SCANNER_LOCK
 from omega_sim.sim.opcodes._helpers import (
     CY_LOCK, DEAD_GONE, DEAD_NO, FT_TANK, FT_WHO, LK_ENEMY, LK_SHIFT,
-    burn_fuel, calcdir, cansee, read_byte,
+    burn_fuel, calcdir, cansee, read_byte, tnkdist,
 )
 from omega_sim.sim.opcodes.movement import process_movement
 from omega_sim.sim.opcodes.table import OPCODE_TABLE
@@ -26,35 +26,8 @@ CY_FASTPASS = 10    # tnkrec.h
 _MAX_PASSES = 4096
 
 
-# operand.c distreg[]: the DIST registers tnkdist() refreshes, in
-# order. Each DIST register sits two above its X and one above its Y.
-_DISTREG = (7, 11, 15, 31, 35, 50, 54, 44)
-_R_TANKX = 22
-_R_TANKY = 23
-
-
-def update_scanner_distances(tank):
-    """tnkdist() (tnkdist.c): recompute the eight tracked distances.
-
-        for (i = 0; distreg[i]; i++) {
-            if (INVGet(t, distreg[i] - 2) != 0)
-                d = max(abs(TANKX - X), abs(TANKY - Y));
-            else
-                d = 0;
-            INVSet(t, distreg[i], d);
-        }
-
-    The "nothing recorded" test is on the X register.
-    """
-    tx = tank.reg(_R_TANKX)
-    ty = tank.reg(_R_TANKY)
-    for dist in _DISTREG:
-        x = tank.reg(dist - 2)
-        if x != 0:
-            d = max(abs(tx - x), abs(ty - tank.reg(dist - 1)))
-        else:
-            d = 0
-        tank.set_var(dist, max(0, min(d, 100)))
+# tnkdist() lives with the opcode helpers (TRANSMIT calls it too).
+update_scanner_distances = tnkdist
 
 
 def unlock_scanner(tank):
@@ -140,11 +113,13 @@ def _run_tank_step(state, tank, i):
             try:
                 OPCODE_TABLE[opcode](state, tank)
             except Exception as e:
+                # Not the game's: a Python-side failure of a handler.
                 print(f'VM error: tank={tank.name} '
                       f'opcode=0x{opcode:02x} pc={tank.pc}: {e}')
         else:
-            print(f'Opcode {opcode - 256 if opcode > 127 else opcode} '
-                  f'tnk {i + 1} off 0x{tank.pc:x}')
+            state.report_error(
+                f'Opcode {opcode - 256 if opcode > 127 else opcode} '
+                f'tnk {i + 1} off 0x{tank.pc:x}')
 
     if tank.get_var('SHIELDUP'):
         burn_fuel(tank, state)

@@ -16,11 +16,15 @@ call. The expected values are organized by the SIM.md table:
 | 1      | All IF…THEN conditionals, BRANCH TO, GOTO, DO, GOSUB, |
 |        | SET var, GET RANDOM, GET DISTANCE, |
 |        | CommLink (on/off/transmit/copy/clear), IF KEY PRESSED |
+|        | (none of these loads tr_wait: comlink.c, fireops.c   |
+|        | comclr/comcpy; they cost the one pass every opcode   |
+|        | costs)                                               |
 | 4      | DETECT OBSTRUCTION (all variants) |
 | 5      | LOCK SCANNER, UNLOCK SCANNER, LOWER SHIELD |
 | 8      | SCAN (enemy tank, closest object, enemy HQ), JAM SCANNER |
 | 10     | RAISE SHIELD |
-| 15     | LAUNCH REMOTE SCANNER |
+| 15     | LAUNCH REMOTE SCANNER (only when one is launched,  |
+|        | launscn.c:98-125)                                  |
 | 16     | TURN TANK (all), ALIGN TANK, ROTATE SCANNER (all), |
 |        | ALIGN SCANNER |
 | 40     | MOVE TANK FORWARD/BACKWARD |
@@ -132,7 +136,7 @@ ZERO_COST_OPS = [
 # commlink ops. Conditionals don't set needed_cycles (they're 0-cost in
 # the dispatcher since they're just a conditional + branch).
 ONE_CYCLE_OPS = [
-    # CommLink commands explicitly set needed_cycles = 1.
+    # CommLink commands leave tr_wait alone (comlink.c, fireops.c).
     (0x3D, 'SWITCH COMMLINK OFF', None),
     (0x3E, 'COPY COMMLINK DATA', None),
     (0x56, 'TRANSMIT CODE', [5]),     # operand: literal 5
@@ -370,28 +374,28 @@ class CycleCostTest(unittest.TestCase):
         self.assertEqual(cycles, 60)
 
     # ---------------------------------------------------------------
-    # CommLink — all 1 cycle
+    # CommLink -- no tr_wait (comlink.c comon/comoff/transmit,
+    # fireops.c comcpy/comclr): the one pass every opcode costs
     # ---------------------------------------------------------------
 
-    def test_commlink_on_costs_1(self):
-        cycles = _dispatch(0x57)
-        self.assertEqual(cycles, 1)
+    def test_commlink_ops_do_not_set_needed_cycles(self):
+        for opcode, name, tail in ONE_CYCLE_OPS:
+            cycles = _dispatch(opcode, pcode_tail=tail)
+            self.assertEqual(cycles, -1,
+                             f'0x{opcode:02x} ({name}) should not set '
+                             f'needed_cycles but got {cycles}')
 
-    def test_commlink_off_costs_1(self):
-        cycles = _dispatch(0x3D)
-        self.assertEqual(cycles, 1)
-
-    def test_transmit_code_costs_1(self):
-        cycles = _dispatch(0x56, pcode_tail=[5])
-        self.assertEqual(cycles, 1)
-
-    def test_copy_commlink_data_costs_1(self):
-        cycles = _dispatch(0x3E)
-        self.assertEqual(cycles, 1)
-
-    def test_clear_commlink_data_costs_1(self):
-        cycles = _dispatch(0x58)
-        self.assertEqual(cycles, 1)
+    def test_launch_without_remotes_costs_nothing(self):
+        # launscn.c:100: tr_wait = CY_REMOTE only inside the
+        # SI_LAUNCHER && R_REMOTESLEFT block.
+        state = make_state(special_items=_all_specials(), fuel_cells=50)
+        tank = state.tanks[0]
+        tank.set_var('REMOTESLEFT', 0)
+        set_pcode(tank, [0x23])
+        tank.pc = 1
+        tank.needed_cycles = -1
+        OPCODE_TABLE[0x23](state, tank)
+        self.assertEqual(tank.needed_cycles, -1)
 
     # ---------------------------------------------------------------
     # Fire weapon — varies by weapon type

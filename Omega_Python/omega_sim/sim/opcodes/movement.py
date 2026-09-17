@@ -11,12 +11,11 @@ from omega_sim.config import (
     DRIVE_CPU_CYCLES,
     OBJECT_TYPE_TREE, OBJECT_TYPE_HOUSES_HQ, OBJECT_TYPE_BUILDINGS,
     OBJECT_TYPE_WATER, OBJECT_TYPE_CRATER,
-    TANK_CLASS_CAN_SWIM, TANK_CLASS_CPU_CYCLES,
     TILE_CRATER, TILE_STUMPS,
 )
 from omega_sim.sim import rng
 from omega_sim.sim.opcodes._helpers import (
-    apply_damage, burn_fuel, clamp, dirto,
+    amphib, apply_damage, burn_fuel, clamp, dirto, mvcost,
     read_var_or_value,
 )
 
@@ -86,7 +85,7 @@ def process_movement(state, tank, tank_index):
         drive_mod = DRIVE_CPU_CYCLES[drive]
     else:
         drive_mod = 0
-    tank.needed_cycles = 40 + TANK_CLASS_CPU_CYCLES[tank.tank_class] + drive_mod
+    tank.needed_cycles = 40 + mvcost(tank.tank_class) + drive_mod
 
     # Tank-tank collision
     if state.battlefield.is_occupied_by_tank(new_y, new_x):
@@ -107,7 +106,7 @@ def process_movement(state, tank, tank_index):
     tile_type = state.battlefield.get_type(new_y, new_x)
 
     if tile_type == OBJECT_TYPE_WATER:
-        if not TANK_CLASS_CAN_SWIM[tank.tank_class]:
+        if not amphib(tank.tank_class):
             # SIM_tank_process_move (decomp ~line 13880) applies
             # ARMORDAMAGE 2 ONCE, INTDAMAGE 25, TREADDAMAGE 4. An
             # earlier impl doubled the ARMORDAMAGE call against an
@@ -179,7 +178,7 @@ def process_movement(state, tank, tank_index):
 # ================================================================
 
 def op_move_forward(state, tank):
-    """0x01: Move tank forward N hectometers."""
+    """Opcode 1: Move tank forward N hectometers."""
     distance = read_var_or_value(tank)
     direction = tank.get_var('TANKDIR')
     dest_y = clamp(tank.get_var('TANKY') + DIR_DY[direction] * distance, 0, 63)
@@ -190,7 +189,7 @@ def op_move_forward(state, tank):
 
 
 def op_move_backward(state, tank):
-    """0x02: Move tank backward N hectometers."""
+    """Opcode 2: Move tank backward N hectometers."""
     distance = read_var_or_value(tank)
     direction = (tank.get_var('TANKDIR') + 4) % 8  # reverse direction
     dest_y = clamp(tank.get_var('TANKY') + DIR_DY[direction] * distance, 0, 63)
@@ -233,25 +232,25 @@ def _turn_tank(state, tank, new_dir):
 
 
 def op_turn_tank_left(state, tank):
-    """0x05: Turn tank left N positions."""
+    """Opcode 5: Turn tank left N positions."""
     n = read_var_or_value(tank)
     _turn_tank(state, tank, tank.get_var('TANKDIR') - n)
 
 
 def op_turn_tank_right(state, tank):
-    """0x06: Turn tank right N positions."""
+    """Opcode 6: Turn tank right N positions."""
     n = read_var_or_value(tank)
     _turn_tank(state, tank, tank.get_var('TANKDIR') + n)
 
 
 def op_turn_to_direction(state, tank):
-    """0x07: Turn tank to specific direction."""
+    """Opcode 7: Turn tank to specific direction."""
     direction = read_var_or_value(tank)
     _turn_tank(state, tank, direction)
 
 
 def op_turn_to_xy(state, tank):
-    """0x08: Turn tank to face coordinates."""
+    """Opcode 8: Turn tank to face coordinates."""
     x = read_var_or_value(tank)
     y = read_var_or_value(tank)
     d = dirto(tank.get_var('TANKY'), tank.get_var('TANKX'), y, x)
@@ -259,19 +258,19 @@ def op_turn_to_xy(state, tank):
 
 
 def op_turn_to_face_enemy_hq(state, tank):
-    """0x0B: Turn tank to face enemy HQ."""
+    """Opcode 11: Turn tank to face enemy HQ."""
     d = dirto(tank.get_var('TANKY'), tank.get_var('TANKX'),
                           tank.get_var('ENEMYHQY'), tank.get_var('ENEMYHQX'))
     _turn_tank(state, tank, d)
 
 
 def op_turn_to_face_enemy_tank(state, tank):
-    """0x0C: Turn tank to face last scanned enemy."""
+    """Opcode 12: Turn tank to face last scanned enemy."""
     d = dirto(tank.get_var('TANKY'), tank.get_var('TANKX'),
                           tank.get_var('ENEMYY'), tank.get_var('ENEMYX'))
     _turn_tank(state, tank, d)
 
 
 def op_align_tank_with_scanner(state, tank):
-    """0x26: Align tank direction with scanner direction."""
+    """Opcode 38: Align tank direction with scanner direction."""
     _turn_tank(state, tank, tank.get_var('SCANDIR'))

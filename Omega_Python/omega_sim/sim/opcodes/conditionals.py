@@ -4,45 +4,29 @@ from omega_sim.config import (
     SPECIAL_LISTENER, WEAPON_MAX_RANGE,
 )
 from omega_sim.sim.opcodes._helpers import (
-    DIR_MASK, dirto, do_branch, is_ally, read_byte, read_var_or_value,
+    DIR_MASK, DMG_MAX, FT_WHO, R_ENEMYDIST, R_ENEMYHQDIST, R_ISDEAD,
+    R_OBJDIST, R_OBJX, R_OBJY, R_OBSTACLEX, R_OBSTACLEY, R_SCANDAMAGE,
+    R_SCANLOCK,
+    dirto, do_branch, read_byte, read_var_or_value,
 )
 
 
 def _is_being_scanned(state, tank):
-    """True if any alive tank has its scanner locked onto ``tank``.
+    """The roster walk of ifscan.c scanned() / simthen.c notscan().
 
-    Mirrors SIM_OPCODE_22_IF_BEING_SCANNED from OMEGA.PRG (decomp
-    ~line 15580):
+        for (i = 0; i < numtank; i++)
+            if ((lock = INVGet(i, R_SCANLOCK)) && (lock & FT_WHO) == simcur)
+                -> found
 
-        if (Listener):
-            for each tank:
-                if (lockedState != 0 && (lockedState & 0xf) == self_idx):
-                    return true
-        return false
-
-    Requires the Listener special item — without it the tank has no
-    way to sense that a lock has been established. Per the manual:
-    the LD LED "turns on when an enemy cybertank has locked its
-    scanner onto the cybertank", and the LED is wired to the
-    Listener device.
-
-    The binary's filter is JUST the low-nibble check on a non-zero
-    LOCKEDSTATE — it doesn't restrict to enemy locks or to enemy
-    tanks. Object locks whose low nibble (the tile-type byte)
-    coincidentally matches our index also report as "being scanned".
-    Tank indices are 0..N-1 (small) and tile types are 0..7, so
-    coincidental matches are rare but possible. An earlier impl
-    over-restricted to ``(locked >> 4) == 2 && other.team != self.team``
-    which missed both same-team scans and object-lock collisions.
+    Every slot is asked: the tank itself and dead tanks too (a dead
+    tank keeps its lock). Only the low nibble is compared, so a
+    terrain lock (class | FT_TANK) names the tank whose number is that
+    class. The Listener test is the callers'.
     """
-    if not tank.special_items[SPECIAL_LISTENER]:
-        return False
-    self_idx = tank.index   # simcur
+    simcur = tank.index
     for other in state.tanks:
-        if other is tank or other.is_dead:
-            continue
-        locked = other.get_var('LOCKEDSTATE')
-        if locked != 0 and (locked & 0x0F) == self_idx:
+        lock = other.reg(R_SCANLOCK)
+        if lock and (lock & FT_WHO) == simcur:
             return True
     return False
 
@@ -63,21 +47,21 @@ COMPARE_OPS = {
 # ================================================================
 
 def op_if_not_being_scanned(state, tank):
-    """0x09: If tank is not being scanned then branch.
+    """OP_IFNOTSCANNED (9) -- simthen.c notscan().
 
-    Branches when no enemy currently has a scanner lock on us (or
-    when this tank lacks the Listener device to detect it).
+    Without the Listener the answer is FALSE; with it, TRUE when no
+    lock names us.
     """
-    do_branch(tank, not _is_being_scanned(state, tank))
+    if not tank.special_items[SPECIAL_LISTENER]:
+        do_branch(tank, False)
+    else:
+        do_branch(tank, not _is_being_scanned(state, tank))
 
 
 def op_if_being_scanned(state, tank):
-    """0x22: If tank is being scanned then branch.
-
-    Requires the Listener special item to observe enemy scanner
-    locks — see :func:`_is_being_scanned`.
-    """
-    do_branch(tank, _is_being_scanned(state, tank))
+    """OP_IFSCANNED (34) -- ifscan.c scanned(): needs the Listener."""
+    do_branch(tank, bool(tank.special_items[SPECIAL_LISTENER])
+              and _is_being_scanned(state, tank))
 
 
 def _scanner_is_unlocked(tank):
@@ -93,7 +77,7 @@ def _scanner_is_unlocked(tank):
 
 
 def op_if_scanner_locked(state, tank):
-    """0x1A: If scanner is locked then branch.
+    """Opcode 26: If scanner is locked then branch.
 
     Branches only when the scanner is undamaged, equipped, AND holds
     a live lock — see ``_scanner_is_unlocked``.
@@ -102,7 +86,7 @@ def op_if_scanner_locked(state, tank):
 
 
 def op_if_scanner_unlocked(state, tank):
-    """0x1B: If scanner is unlocked then branch.
+    """Opcode 27: If scanner is unlocked then branch.
 
     Branches if any of damaged/missing/no-lock is true — see
     ``_scanner_is_unlocked``.
@@ -111,22 +95,22 @@ def op_if_scanner_unlocked(state, tank):
 
 
 def op_if_scanner_functional(state, tank):
-    """0x1C: If scanner is functional then branch."""
-    do_branch(tank, tank.get_var('SCANDAMAGE') < 100)
+    """OP_IFSCANOK (28) -- ifscan.c scnfunc(): undamaged and fitted."""
+    do_branch(tank, tank.reg(R_SCANDAMAGE) < DMG_MAX and tank.scanner != 0)
 
 
 def op_if_scanner_not_functional(state, tank):
-    """0x1D: If scanner is not functional then branch."""
-    do_branch(tank, tank.get_var('SCANDAMAGE') >= 100)
+    """OP_IFSCANBAD (29) -- ifnot.c nscnfnc(): wrecked or not fitted."""
+    do_branch(tank, tank.reg(R_SCANDAMAGE) >= DMG_MAX or tank.scanner == 0)
 
 
 def op_if_scanner_aligned(state, tank):
-    """0x29: If scanner is aligned with tank then branch."""
+    """Opcode 41: If scanner is aligned with tank then branch."""
     do_branch(tank, tank.get_var('SCANDIR') == tank.get_var('TANKDIR'))
 
 
 def op_if_scanner_not_aligned(state, tank):
-    """0x2A: If scanner is not aligned then branch."""
+    """Opcode 42: If scanner is not aligned then branch."""
     do_branch(tank, tank.get_var('SCANDIR') != tank.get_var('TANKDIR'))
 
 
@@ -135,33 +119,35 @@ def op_if_scanner_not_aligned(state, tank):
 # ================================================================
 
 def op_if_treads_functional(state, tank):
-    """0x0E: If treads are functional then branch."""
+    """Opcode 14: If treads are functional then branch."""
     do_branch(tank, tank.get_var('TREADDAMAGE') < 100)
 
 
 def op_if_treads_not_functional(state, tank):
-    """0x0F: If treads are not functional then branch."""
+    """Opcode 15: If treads are not functional then branch."""
     do_branch(tank, tank.get_var('TREADDAMAGE') >= 100)
 
 
+# The four IFs below never call simthen() and never move simpc past
+# their THEN label. The label's two bytes are then run as the next
+# opcode(s) on the following pass -- the original's behaviour (simthen.c
+# hasfuel/nofuel, ifops.c wpnok, ifnot.c nwpnok; wpnok and nwpnok
+# return a value optab[] throws away).
+
 def op_if_fuel_remaining(state, tank):
-    """0x10: If fuel is remaining then branch."""
-    do_branch(tank, tank.get_var('FUELLEVEL') > 0)
+    """OP_IFFUEL (16) -- simthen.c hasfuel(): an empty body."""
 
 
 def op_if_fuel_empty(state, tank):
-    """0x11: If fuel is empty then branch."""
-    do_branch(tank, tank.get_var('FUELLEVEL') <= 0)
+    """OP_IFNOFUEL (17) -- simthen.c nofuel(): an empty body."""
 
 
 def op_if_weapon_functional(state, tank):
-    """0x2B: If weapon is functional then branch."""
-    do_branch(tank, tank.get_var('WEAPDAMAGE') < 100)
+    """OP_IFWEAPOK (31) -- ifops.c wpnok(): tests, branches nowhere."""
 
 
 def op_if_weapon_not_functional(state, tank):
-    """0x2C: If weapon is not functional then branch."""
-    do_branch(tank, tank.get_var('WEAPDAMAGE') >= 100)
+    """OP_IFWEAPBAD (32) -- ifnot.c nwpnok(): tests, branches nowhere."""
 
 
 # ================================================================
@@ -169,12 +155,12 @@ def op_if_weapon_not_functional(state, tank):
 # ================================================================
 
 def op_if_shield_up(state, tank):
-    """0x12: If shield is up then branch."""
+    """Opcode 18: If shield is up then branch."""
     do_branch(tank, tank.shield_up)
 
 
 def op_if_shield_down(state, tank):
-    """0x13: If shield is down then branch."""
+    """Opcode 19: If shield is down then branch."""
     do_branch(tank, not tank.shield_up)
 
 
@@ -183,7 +169,7 @@ def op_if_shield_down(state, tank):
 # ================================================================
 
 def op_if_movement_obstructed(state, tank):
-    """0x27: If movement is obstructed then branch.
+    """Opcode 39: If movement is obstructed then branch.
 
     Mirrors SIM_OPCODE_27 in OMEGA.PRG (decomp line 14923):
 
@@ -197,39 +183,52 @@ def op_if_movement_obstructed(state, tank):
 
 
 def op_if_movement_not_obstructed(state, tank):
-    """0x28: If movement is not obstructed then branch.
+    """Opcode 40: If movement is not obstructed then branch.
 
     Mirrors SIM_OPCODE_28 (decomp line 14696): OBSTACLEDIST != 1.
     """
     do_branch(tank, tank.get_var('OBSTACLEDIST') != 1)
 
 
-def _at_start_square(state, tank, n, y_var, x_var):
-    """``R_Y == strty[n] && R_X == strtx[n]`` (ifobj.c)."""
-    return (tank.get_var(y_var) == state.strty[n]
-            and tank.get_var(x_var) == state.strtx[n])
+def _simcpu_start(state, n):
+    """``(simcpu.strty[n], simcpu.strtx[n])`` as the C indexes them.
+
+    ifobj.c tests the whole tkteams byte, so a TEAM_NONE tank with a
+    place nibble (never written by savesim.c, but a .SIM can hold one)
+    indexes n = 2 (enemy) or n = -1 (ally), reading the neighbours in
+    struct simcpu (commons.h): strty[2] is strtx[0], strtx[2] is
+    tkranks[0][0]; strty[-1] is fldname[8] (the name's NUL) and
+    strtx[-1] is strty[1].
+    """
+    if n == 2:
+        ranks = getattr(state, 'tkranks', None)
+        return state.strtx[0], (ranks[0][0] if ranks else 0)
+    if n == -1:
+        return 0, state.strty[1]
+    return state.strty[n], state.strtx[n]
+
+
+def _hq_test(state, tank, enemy, y_var, x_var):
+    """ifobj.c objehq/objally/obsenhq/obsally."""
+    if not tank.tkteams:
+        return False
+    n = 2 - tank.team if enemy else tank.team - 1
+    sy, sx = _simcpu_start(state, n)
+    return tank.reg(y_var) == sy and tank.reg(x_var) == sx
 
 
 def op_if_obstruction_is_enemy_hq(state, tank):
-    """IF OBSTRUCTION IS ENEMY HQ -- ifobj.c obsenhq().
+    """OP_IFOBSTREHQ (97) -- ifobj.c obsenhq().
 
     A team tank asks whether OBSTACLEY/X is the other team's start
     square (``strty[2 - team]``); a TEAM_NONE tank answers FALSE.
     """
-    if tank.team:
-        do_branch(tank, _at_start_square(
-            state, tank, 2 - tank.team, 'OBSTACLEY', 'OBSTACLEX'))
-    else:
-        do_branch(tank, False)
+    do_branch(tank, _hq_test(state, tank, True, R_OBSTACLEY, R_OBSTACLEX))
 
 
 def op_if_obstruction_ally_hq(state, tank):
-    """IF OBSTRUCTION IS ALLY HQ -- ifobj.c obsally(): own start square."""
-    if tank.team:
-        do_branch(tank, _at_start_square(
-            state, tank, tank.team - 1, 'OBSTACLEY', 'OBSTACLEX'))
-    else:
-        do_branch(tank, False)
+    """OP_IFOBSTRALLYHQ (98) -- ifobj.c obsally(): own start square."""
+    do_branch(tank, _hq_test(state, tank, False, R_OBSTACLEY, R_OBSTACLEX))
 
 
 # ================================================================
@@ -237,7 +236,7 @@ def op_if_obstruction_ally_hq(state, tank):
 # ================================================================
 
 def op_if_enemy_found(state, tank):
-    """0x3B: If enemy tank was found (by scan) then branch.
+    """Opcode 59: If enemy tank was found (by scan) then branch.
 
     Mirrors SIM_OPCODE_3B in OMEGA.PRG (decomp line 15033):
     ``SIM_OPCODE_IF(ENEMYTYPE)``. The check is on the ENEMYTYPE
@@ -251,7 +250,7 @@ def op_if_enemy_found(state, tank):
 
 
 def op_if_enemy_not_found(state, tank):
-    """0x3C: If enemy tank was not found then branch.
+    """Opcode 60: If enemy tank was not found then branch.
 
     Mirrors SIM_OPCODE_3C (decomp line 14755): ``ENEMYTYPE == 0``.
     """
@@ -259,7 +258,7 @@ def op_if_enemy_not_found(state, tank):
 
 
 def op_if_object_found(state, tank):
-    """0x3F: If closest object was found (by scan) then branch.
+    """Opcode 63: If closest object was found (by scan) then branch.
 
     Mirrors SIM_OPCODE_3F (decomp line 14809): ``OBJTYPE != 0``.
     """
@@ -267,7 +266,7 @@ def op_if_object_found(state, tank):
 
 
 def op_if_object_not_found(state, tank):
-    """0x46: If closest object was not found then branch.
+    """Opcode 70: If closest object was not found then branch.
 
     Mirrors SIM_OPCODE_46 (decomp line 14855): ``OBJTYPE == 0``.
     """
@@ -275,7 +274,7 @@ def op_if_object_not_found(state, tank):
 
 
 def op_if_enemy_hq_found(state, tank):
-    """0x41: If enemy HQ was found (by scan) then branch.
+    """Opcode 65: If enemy HQ was found (by scan) then branch.
 
     Mirrors SIM_OPCODE_41 (decomp line 14541): ``ENEMYHQX != 0``.
     Note ENEMY HQ has no TYPE variable; the canonical check is on
@@ -286,7 +285,7 @@ def op_if_enemy_hq_found(state, tank):
 
 
 def op_if_enemy_hq_not_found(state, tank):
-    """0x44: If enemy HQ was not found then branch.
+    """Opcode 68: If enemy HQ was not found then branch.
 
     Mirrors SIM_OPCODE_44 (decomp line 14565): ``ENEMYHQX == 0``.
     """
@@ -294,66 +293,70 @@ def op_if_enemy_hq_not_found(state, tank):
 
 
 def op_if_object_is_enemy_hq(state, tank):
-    """IF CLOSEST OBJECT IS ENEMY HQ -- ifobj.c objehq().
-
-    OBJY/X against the other team's start square; FALSE without a team.
-    """
-    if tank.team:
-        do_branch(tank, _at_start_square(
-            state, tank, 2 - tank.team, 'OBJY', 'OBJX'))
-    else:
-        do_branch(tank, False)
+    """OP_IFOBJEHQ (95) -- ifobj.c objehq(): OBJY/X at the enemy start square."""
+    do_branch(tank, _hq_test(state, tank, True, R_OBJY, R_OBJX))
 
 
 def op_if_object_is_ally_hq(state, tank):
-    """IF CLOSEST OBJECT IS ALLY HQ -- ifobj.c objally()."""
-    if tank.team:
-        do_branch(tank, _at_start_square(
-            state, tank, tank.team - 1, 'OBJY', 'OBJX'))
-    else:
-        do_branch(tank, False)
+    """OP_IFOBJALLYHQ (96) -- ifobj.c objally()."""
+    do_branch(tank, _hq_test(state, tank, False, R_OBJY, R_OBJX))
 
 
 def op_if_any_key_pressed(state, tank):
-    """0x5D: If any key was pressed then branch.
+    """OP_IFKEY (93) -- ifkey.c keypres(): ``simthen(simstat.simkey)``.
 
-    Always False in headless simulator mode (no keyboard).
+    The key stays waiting (only IF LAST KEY PRESSED = k takes it).
     """
-    do_branch(tank, False)
+    do_branch(tank, state.simkey != 0)
+
+
+def _ally_walk(state, tank, want_dead):
+    """simthen.c alyact()/alyinac().
+
+        n = opval();
+        team = TEAMOF(simcur);
+        if (n != 0 || n < 8 || team)          -- always true
+            for (i = 0; i < numtank; i++)
+                if (TEAMOF(i) == (team & TM_TEAM) && PLACEOF(i) == n
+                    && [!]INVGet(i, R_ISDEAD))
+                    branch();                  -- no break
+        simpc += 2;
+
+    n is a place within the caller's team (the caller itself and
+    TEAM_NONE tanks, all of place 0, included). Every match calls
+    branch(), which reads a label at the current pc -- the second
+    match reads the target's own bytes. The unconditional ``simpc +=
+    2`` then lands a taken branch two bytes past its target.
+    """
+    n = read_var_or_value(tank)
+    team = tank.team
+    for other in state.tanks:
+        if (other.team == (team & 15) and other.placeof == n
+                and bool(other.reg(R_ISDEAD)) == want_dead):
+            do_branch(tank, True)
+    tank.pc += 2
 
 
 def op_if_ally_active(state, tank):
-    """0x66: If ally tank N is active (alive) then branch.
-
-    Reads a 1-byte VARNUM operand (ally team slot index). Compares
-    against the list of alive friendly tanks.
-    """
-    ally_num = read_var_or_value(tank)
-    allies_alive = [
-        t for t in state.tanks
-        if is_ally(tank, t) and t is not tank and not t.is_dead
-    ]
-    do_branch(tank, 0 < ally_num <= len(allies_alive))
+    """OP_IFALLYACTIVE (102) -- simthen.c alyact()."""
+    _ally_walk(state, tank, False)
 
 
 def op_if_ally_inactive(state, tank):
-    """0x67: If ally tank N is inactive (dead or missing) then branch."""
-    ally_num = read_var_or_value(tank)
-    allies_alive = [
-        t for t in state.tanks
-        if is_ally(tank, t) and t is not tank and not t.is_dead
-    ]
-    do_branch(tank, not (0 < ally_num <= len(allies_alive)))
+    """OP_IFALLYINACTIVE (103) -- simthen.c alyinac()."""
+    _ally_walk(state, tank, True)
 
 
 def op_if_within_weapon_range(state, tank):
-    """0x31: If enemy is within weapon range then branch."""
-    do_branch(tank, 0 < tank.get_var('ENEMYDIST') <= WEAPON_MAX_RANGE)
+    """Opcode 71: If enemy is within weapon range then branch."""
+    d = tank.reg(R_ENEMYDIST)
+    do_branch(tank, d != 0 and d <= WEAPON_MAX_RANGE)
 
 
 def op_if_beyond_weapon_range(state, tank):
-    """0x32: If enemy is beyond weapon range then branch."""
-    do_branch(tank, tank.get_var('ENEMYDIST') > WEAPON_MAX_RANGE)
+    """OP_IFENEMYFAR (72) -- ifrange.c enmbeyd(): nothing seen is beyond."""
+    d = tank.reg(R_ENEMYDIST)
+    do_branch(tank, d == 0 or d > WEAPON_MAX_RANGE)
 
 
 def _is_facing(tank, target_y, target_x):
@@ -368,39 +371,39 @@ def _is_facing(tank, target_y, target_x):
 
 
 def op_if_tank_facing_enemy(state, tank):
-    """0x2F: If tank is facing enemy tank then branch."""
+    """Opcode 43: If tank is facing enemy tank then branch."""
     do_branch(tank, _is_facing(tank, tank.get_var('ENEMYY'),
                                tank.get_var('ENEMYX')))
 
 
 def op_if_tank_not_facing_enemy(state, tank):
-    """0x3B: If tank is not facing enemy then branch."""
+    """Opcode 44: If tank is not facing enemy then branch."""
     do_branch(tank, not _is_facing(tank, tank.get_var('ENEMYY'),
                                    tank.get_var('ENEMYX')))
 
 
 def op_if_facing_xy(state, tank):
-    """0x58: If tank is facing X,Y then branch."""
+    """Opcode 69: If tank is facing X,Y then branch."""
     x = read_var_or_value(tank)
     y = read_var_or_value(tank)
     do_branch(tank, _is_facing(tank, y, x))
 
 
 def op_if_not_facing_xy(state, tank):
-    """0x59: If tank is not facing X,Y then branch."""
+    """Opcode 79: If tank is not facing X,Y then branch."""
     x = read_var_or_value(tank)
     y = read_var_or_value(tank)
     do_branch(tank, not _is_facing(tank, y, x))
 
 
 def op_if_facing_enemy_hq(state, tank):
-    """0x5A: If tank is facing enemy HQ then branch."""
+    """Opcode 47: If tank is facing enemy HQ then branch."""
     do_branch(tank, _is_facing(tank, tank.get_var('ENEMYHQY'),
                                tank.get_var('ENEMYHQX')))
 
 
 def op_if_not_facing_enemy_hq(state, tank):
-    """0x5B: If tank is not facing enemy HQ then branch."""
+    """Opcode 48: If tank is not facing enemy HQ then branch."""
     do_branch(tank, not _is_facing(tank, tank.get_var('ENEMYHQY'),
                                    tank.get_var('ENEMYHQX')))
 
@@ -410,23 +413,27 @@ def op_if_not_facing_enemy_hq(state, tank):
 # ================================================================
 
 def op_if_obj_within_range(state, tank):
-    """0x52: If closest object is within weapon range then branch."""
-    do_branch(tank, 0 < tank.get_var('OBJDIST') <= WEAPON_MAX_RANGE)
+    """Opcode 73: If closest object is within weapon range then branch."""
+    d = tank.reg(R_OBJDIST)
+    do_branch(tank, d != 0 and d <= WEAPON_MAX_RANGE)
 
 
 def op_if_obj_beyond_range(state, tank):
-    """0x53: If closest object is beyond weapon range then branch."""
-    do_branch(tank, tank.get_var('OBJDIST') > WEAPON_MAX_RANGE)
+    """OP_IFOBJFAR (74) -- ifobj.c objbeyd(): nothing seen is beyond."""
+    d = tank.reg(R_OBJDIST)
+    do_branch(tank, d == 0 or d > WEAPON_MAX_RANGE)
 
 
 def op_if_hq_within_range(state, tank):
-    """0x54: If enemy HQ is within weapon range then branch."""
-    do_branch(tank, 0 < tank.get_var('ENEMYHQDIST') <= WEAPON_MAX_RANGE)
+    """Opcode 100: If enemy HQ is within weapon range then branch."""
+    d = tank.reg(R_ENEMYHQDIST)
+    do_branch(tank, d != 0 and d <= WEAPON_MAX_RANGE)
 
 
 def op_if_hq_beyond_range(state, tank):
-    """0x55: If enemy HQ is beyond weapon range then branch."""
-    do_branch(tank, tank.get_var('ENEMYHQDIST') > WEAPON_MAX_RANGE)
+    """OP_IFEHQFAR (101) -- simthen.c ehqbeyd(): nothing seen is beyond."""
+    d = tank.reg(R_ENEMYHQDIST)
+    do_branch(tank, d == 0 or d > WEAPON_MAX_RANGE)
 
 
 # ================================================================
@@ -434,23 +441,23 @@ def op_if_hq_beyond_range(state, tank):
 # ================================================================
 
 def op_if_remote_available(state, tank):
-    """0x5C: If remote scanner is available then branch."""
-    do_branch(tank, tank.get_var('REMOTESLEFT') > 0)
+    """Opcode 45: If remote scanner is available then branch."""
+    do_branch(tank, tank.get_var('REMOTESLEFT') != 0)   # ifobstr.c remavl()
 
 
 def op_if_remote_unavailable(state, tank):
-    """0x5D: If remote scanner is unavailable then branch."""
-    do_branch(tank, tank.get_var('REMOTESLEFT') <= 0)
+    """Opcode 46: If remote scanner is unavailable then branch."""
+    do_branch(tank, tank.get_var('REMOTESLEFT') == 0)   # simthen.c remunav()
 
 
 def op_if_kit_available(state, tank):
-    """0x5E: If repair kit is available then branch."""
-    do_branch(tank, tank.get_var('KITSLEFT') > 0)
+    """Opcode 75: If repair kit is available then branch."""
+    do_branch(tank, tank.get_var('KITSLEFT') != 0)   # simthen.c haskit()
 
 
 def op_if_kit_unavailable(state, tank):
-    """0x5F: If repair kit is unavailable then branch."""
-    do_branch(tank, tank.get_var('KITSLEFT') <= 0)
+    """Opcode 76: If repair kit is unavailable then branch."""
+    do_branch(tank, tank.get_var('KITSLEFT') == 0)   # simthen.c nokit()
 
 
 # ================================================================
@@ -458,7 +465,7 @@ def op_if_kit_unavailable(state, tank):
 # ================================================================
 
 def op_if_var_cmp_value(state, tank):
-    """0x33: If var op value then branch."""
+    """Opcode 64: If var op value then branch."""
     a = read_var_or_value(tank)
     cmp_op = read_byte(tank)
     b = read_var_or_value(tank)
@@ -467,7 +474,7 @@ def op_if_var_cmp_value(state, tank):
 
 
 def op_if_var_cmp_var_plus(state, tank):
-    """0x60: If var = varA + # then branch."""
+    """Opcode 66: If var = varA + # then branch."""
     a = read_var_or_value(tank)
     cmp_op = read_byte(tank)
     b = read_var_or_value(tank)
@@ -477,10 +484,12 @@ def op_if_var_cmp_var_plus(state, tank):
 
 
 def op_if_var_cmp_var_minus(state, tank):
-    """0x61: If var = varA - # then branch."""
+    """Opcode 67: If var = varA - # then branch."""
     a = read_var_or_value(tank)
     cmp_op = read_byte(tank)
     b = read_var_or_value(tank)
     c = read_var_or_value(tank)
-    result = COMPARE_OPS.get(cmp_op, lambda x, y: False)(a & 0xFF, max(0, b - c) & 0xFF)
+    # ifops.c ifsub(): oprel(v, rel, w - opval()) masks the difference
+    # to a byte, so 5 - 10 compares as 251.
+    result = COMPARE_OPS.get(cmp_op, lambda x, y: False)(a & 0xFF, (b - c) & 0xFF)
     do_branch(tank, result)

@@ -150,24 +150,24 @@ def damage_tank_by_weapon(state, attacker, target_idx):
 # ================================================================
 
 def op_fire_at_closest_object(state, tank):
-    """0x03: Fire weapon at last scanned closest object."""
+    """Opcode 3: Fire weapon at last scanned closest object."""
     fire_weapon(state, tank, tank.get_var('OBJY'), tank.get_var('OBJX'))
 
 
 def op_fire_at_obstruction(state, tank):
-    """0x04: Fire weapon at last detected obstruction."""
+    """Opcode 92: Fire weapon at last detected obstruction."""
     fire_weapon(state, tank, tank.get_var('OBSTACLEY'), tank.get_var('OBSTACLEX'))
 
 
 def op_fire_at_xy(state, tank):
-    """0x05: Fire weapon at specific coordinates."""
+    """Opcode 53: Fire weapon at specific coordinates."""
     x = read_var_or_value(tank)
     y = read_var_or_value(tank)
     fire_weapon(state, tank, y, x)
 
 
 def op_fire_at_enemy_tank(state, tank):
-    """0x1E: Fire at last scanned enemy tank position."""
+    """Opcode 30: Fire at last scanned enemy tank position."""
     fire_weapon(state, tank, tank.get_var('ENEMYY'), tank.get_var('ENEMYX'))
 
 
@@ -187,15 +187,15 @@ def _fire_along_direction(state, tank, dir_var):
 
 
 def op_fire_at_tank_dir(state, tank):
-    """0x3E: Fire at tank direction."""
+    """Opcode 90: Fire at tank direction."""
     _fire_along_direction(state, tank, 'TANKDIR')
 
 
 def op_fire_at_scanner_dir(state, tank):
-    """0x3F: Fire at scanner direction."""
+    """Opcode 91: Fire at scanner direction."""
     _fire_along_direction(state, tank, 'SCANDIR')
 
 
 def op_fire_at_enemy_hq(state, tank):
-    """0x3D: Fire at enemy HQ."""
+    """Opcode 99: Fire at enemy HQ."""
     fire_weapon(state, tank, tank.get_var('ENEMYHQY'), tank.get_var('ENEMYHQX'))

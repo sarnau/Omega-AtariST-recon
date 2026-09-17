@@ -4,7 +4,10 @@ These mirror the equivalent helpers in the original Ghidra-decompiled
 SIM_opcode_processing() and adjacent functions in OMEGA.PRG.
 """
 
-from omega_sim.config import TANK_CLASS_DAMAGE_REDUCTION, TILE_TO_TYPE
+from omega_sim.config import (
+    HIT_DAMAGE_RAW, TANK_CLASS_DAMAGE_REDUCTION, TANK_CLASS_CAN_SWIM,
+    TANK_CLASS_CPU_CYCLES, TILE_TO_TYPE,
+)
 from omega_sim.sim import rng
 from omega_sim.sim.tank import R_USER
 
@@ -29,9 +32,90 @@ LK_OBJECT = 0x10
 LK_ENEMY = 0x20
 LK_SHIFT = 4
 SK_OBJECT, SK_ENEMY, SK_HQ, SK_OBSDIR, SK_OBSTANK, SK_OBSSCAN = range(1, 7)
+OB_TANK = 7
+CY_DETECT = 4
+CY_SCAN = 8
+CY_JAM = 8
+CY_REMOTE = 15
 
-# commons.h TT_TREES
+# tnkrec.h register numbers
+R_SCANDIR = 1
+R_SCANRANGE = 2
+R_SCANANGLE = 3
+R_SCANDAMAGE = 4
+R_OBJX, R_OBJY, R_OBJDIST, R_OBJTYPE = 5, 6, 7, 8
+R_ENEMYX, R_ENEMYY, R_ENEMYDIST, R_ENEMYTYPE = 9, 10, 11, 12
+R_OBSTACLEX, R_OBSTACLEY, R_OBSTACLEDIST, R_OBSTACLETYPE = 13, 14, 15, 16
+R_FUELLEVEL = 18
+R_TANKDIR = 19
+R_TANKX = 22
+R_TANKY = 23
+R_ALLYX = 29
+R_KITSLEFT = 37
+R_REMOTESLEFT = 38
+R_ENEMYHQX, R_ENEMYHQY, R_ENEMYHQDIST, R_RANDOMNUM = 42, 43, 44, 45
+R_SCANLOCK = 59
+R_SHIELDUP = 60
+R_ISDEAD = 61
+R_DRAWDIR = 62
+R_SCANMODE = 63
+
+# tile.h terrain classes
+TT_WATER = 2
+TT_DEBRIS = 3
 _TT_TREES = 4
+MAPLAST = 63
+
+# operand.c terrtyp[] (0x32f1e) as the image has it: the 96 terrain
+# classes, followed by hitdmg[][] (0x32f7e). A map code of 96..127
+# (never on a shipped map; fldset refuses to write one) reads its class
+# from there.
+TERRTYP_IMAGE = tuple(TILE_TO_TYPE) + tuple(HIT_DAMAGE_RAW)
+
+
+# operand.c's byte tables as the image lays them out from 0x32cf2, the
+# even-alignment pads included: mvcost[11], pad, cpuadj[11], pad,
+# clsred[10], amphib[11], pad, distreg[9]. A part number outside a
+# table (a hand-edited .TNK that ldtnk.c still accepts, like class 11)
+# reads the neighbouring byte, as the C does.
+_TABLES_32CF2 = bytes.fromhex(
+    '00050a000505000a050500' '00' '000804' '00fdfaf9f6f3efec' '00'
+    '00000002000201020101' '0000010000010000010101' '00'
+    '070b0f1f2332362c00')
+_MVCOST, _CLSRED, _AMPHIB = 0x32cf2, 0x32d0a, 0x32d14
+
+
+def _table_byte(addr, i):
+    k = addr - 0x32cf2 + i
+    if 0 <= k < len(_TABLES_32CF2):
+        v = _TABLES_32CF2[k]
+        return v - 256 if v > 127 else v
+    return 0
+
+
+assert list(_TABLES_32CF2[0:11]) == TANK_CLASS_CPU_CYCLES
+assert list(_TABLES_32CF2[24:34]) == TANK_CLASS_DAMAGE_REDUCTION
+assert list(_TABLES_32CF2[34:45]) == [int(b) for b in TANK_CLASS_CAN_SWIM]
+
+
+def mvcost(part):
+    """operand.c mvcost[part] (tnkmove.c:133)."""
+    return _table_byte(_MVCOST, part)
+
+
+def clsred(i):
+    """operand.c clsred[i] (usefuel.c:95 indexes it by class - 1)."""
+    return _table_byte(_CLSRED, i)
+
+
+def amphib(part):
+    """operand.c amphib[part] (tnkmove.c:153)."""
+    return _table_byte(_AMPHIB, part)
+
+
+def terrtyp(t):
+    """``terrtyp[t]`` for a map byte whose FM_TANK bit is clear."""
+    return TERRTYP_IMAGE[t & 0x7F]
 
 
 # ---------------------------------------------------------------- arithmetic
@@ -98,10 +182,10 @@ def is_enemy(tank, other):
     """doscan.c:127-130: ``!tkteams[simcur] || TEAMOF(t) != TEAMOF(simcur)``.
 
     A TEAM_NONE tank takes every other tank for an enemy; a team tank
-    everything outside its team. (launscn.c:104-105 words it from the
-    other side and agrees.)
+    everything outside its team. The first test is on the whole
+    tkteams byte (team and place), as in the C.
     """
-    return tank.team == 0 or other.team != tank.team
+    return not tank.tkteams or other.team != tank.team
 
 
 def is_ally(tank, other):
@@ -284,8 +368,38 @@ def cansee(state, r, c, r2, c2):
         t = grid[r][c]
         if t & 0x80:
             return False
-        if TILE_TO_TYPE[t] >= _TT_TREES:
+        if terrtyp(t) >= _TT_TREES:
             return False
+
+
+# operand.c distreg[]: the DIST registers tnkdist() refreshes, in
+# order. Each DIST register sits two above its X and one above its Y.
+DISTREG = (7, 11, 15, 31, 35, 50, 54, 44)
+
+
+def tnkdist(tank):
+    """tnkdist() (tnkdist.c): recompute the eight tracked distances.
+
+        for (i = 0; distreg[i]; i++) {
+            if (INVGet(t, distreg[i] - 2) != 0)
+                d = max(abs(TANKX - X), abs(TANKY - Y));
+            else
+                d = 0;
+            INVSet(t, distreg[i], d);
+        }
+
+    The "nothing recorded" test is on the X register; INVSet clamps
+    to 0..100.
+    """
+    tx = tank.reg(R_TANKX)
+    ty = tank.reg(R_TANKY)
+    for dist in DISTREG:
+        x = tank.reg(dist - 2)
+        if x != 0:
+            d = max(abs(tx - x), abs(ty - tank.reg(dist - 1)))
+        else:
+            d = 0
+        tank.set_var(dist, clamp(d, 0, 100))
 
 
 def calc_distance(y1, x1, y2, x2):
@@ -352,13 +466,11 @@ def apply_damage(state, tank_index, var_name, max_damage):
     ``rand(n)`` is 0..n-1 and 0 for n <= 1, so the hit adds 1..amt.
     """
     tank = state.tanks[tank_index]
-    cls = tank.tank_class
-    if cls >= 1:
-        amt = max_damage >> TANK_CLASS_DAMAGE_REDUCTION[cls - 1]
-    else:
-        # clsred[-1] is cpuadj[10] = -20 (operand.c); a 68000 shift
-        # count is taken mod 64, so a class-0 hull shifts by 44.
-        amt = 0
+    # clsred[class - 1]; a class-0 hull reads the pad byte in front of
+    # clsred (0x32d09), which is 0. A negative BYTE would shift by its
+    # low six bits on the 68000.
+    shift = clsred(tank.tank_class - 1) & 63
+    amt = max_damage >> shift
     amt = rng.rand(amt) + 1
     amt = min(DMG_MAX, amt + tank.get_var(var_name))
     tank.set_var(var_name, clamp(amt, 0, DMG_MAX))

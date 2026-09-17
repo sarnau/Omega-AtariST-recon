@@ -28,7 +28,7 @@ from omega_sim.sim.opcodes._helpers import (
 # scan-search loop run forever and the tanks stand still on the map.
 
 def op_set_var(state, tank):
-    """0x34: {ASSIGNABLE} = {VARNUM}  (asgops.c opasgn).
+    """Opcode 52: {ASSIGNABLE} = {VARNUM}  (asgops.c opasgn).
 
     Bytes: ``target_byte source_byte``. The value is opval()'s signed
     register read; opset clamps it to 0..100 and always stores to user
@@ -40,7 +40,7 @@ def op_set_var(state, tank):
 
 
 def op_set_var_plus(state, tank):
-    """0x36: {ASSIGNABLE} = {VAR} + {VARNUM}.
+    """Opcode 54: {ASSIGNABLE} = {VAR} + {VARNUM}.
 
     Bytes: ``target_byte source_byte value_byte``.
     """
@@ -51,7 +51,7 @@ def op_set_var_plus(state, tank):
 
 
 def op_set_var_minus(state, tank):
-    """0x37: {ASSIGNABLE} = {VAR} - {VARNUM}.
+    """Opcode 55: {ASSIGNABLE} = {VAR} - {VARNUM}.
 
     Bytes: ``target_byte source_byte value_byte``.
     """
@@ -66,7 +66,7 @@ def op_set_var_minus(state, tank):
 # ================================================================
 
 def op_branch_to(state, tank):
-    """0x31: BRANCH TO {LABEL}.
+    """Opcode 49: BRANCH TO {LABEL}.
 
     Mirrors SIM_OPCODE_31_GOTO from OMEGA.PRG (decomp line 14425):
 
@@ -89,7 +89,7 @@ def op_branch_to(state, tank):
 
 
 def op_do_gosub(state, tank):
-    """0x32: DO {LABEL}.
+    """Opcode 50: DO {LABEL}.
 
     Mirrors SIM_OPCODE_32_DO (decomp line 14413): unconditionally
     pushes the return address (with circular ring overflow) and
@@ -103,13 +103,13 @@ def op_do_gosub(state, tank):
 
 
 def op_resume(state, tank):
-    """0x33: RESUME -- repops.c opret(): pop and return; nothing at depth 0."""
+    """Opcode 51: RESUME -- repops.c opret(): pop and return; nothing at depth 0."""
     if tank.call_stack:
         tank.pc = tank.call_stack.pop()
 
 
 def op_end(state, tank):
-    """0x00: OP_END -- rotscn.c opresum().
+    """Opcode 0: OP_END -- rotscn.c opresum().
 
         if (curtnk->tr_depth) opret();
         else simpc = curtnk->tr_mem;
@@ -123,12 +123,12 @@ def op_end(state, tank):
 
 
 def op_goto(state, tank):
-    """0x50: alias for branch_to."""
+    """Not an opcode: alias for branch_to."""
     op_branch_to(state, tank)
 
 
 def op_gosub(state, tank):
-    """0x51: alias for do_gosub."""
+    """Not an opcode: alias for do_gosub."""
     op_do_gosub(state, tank)
 
 
@@ -137,7 +137,7 @@ def op_gosub(state, tank):
 # ================================================================
 
 def op_get_random(state, tank):
-    """0x68: Get random value 1-99.
+    """Opcode 104: Get random value 1-99.
 
     Mirrors SIM_OPCODE_68_GET_RANDOM:
 
@@ -156,7 +156,7 @@ def op_get_random(state, tank):
 
 
 def op_get_random_to(state, tank):
-    """0x69: Get random value 1-N.
+    """Opcode 105: Get random value 1-N.
 
     Mirrors SIM_OPCODE_69_GET_RANDOM_TO:
 
@@ -173,7 +173,7 @@ def op_get_random_to(state, tank):
 
 
 def op_get_distance(state, tank):
-    """0x6A: Get distance to X,Y coordinates."""
+    """Opcode 89: Get distance to X,Y coordinates."""
     x = read_var_or_value(tank)
     y = read_var_or_value(tank)
     dist = calc_distance(tank.get_var('TANKY'), tank.get_var('TANKX'), y, x)
@@ -185,7 +185,7 @@ def op_get_distance(state, tank):
 # ================================================================
 
 def op_self_destruct(state, tank):
-    """0x04: Self-destruct the cybertank.
+    """Opcode 4: Self-destruct the cybertank.
 
     scnfor.c selfdst(): ``if (!R_ISDEAD) R_ISDEAD = DEAD_HIT;``. That is
     all; simkill() blows the tank up at the end of the pass.
@@ -195,15 +195,15 @@ def op_self_destruct(state, tank):
 
 
 def op_beep(state, tank):
-    """0x44: Beep (no audio in this implementation)."""
+    """Opcode 106: Beep (no audio in this implementation)."""
     pass
 
 
 def op_break(state, tank):
-    """0x45: Debugger breakpoint (no-op)."""
+    """Opcode 107: Debugger breakpoint (no-op)."""
     pass
 
 
 def op_nop(state, tank):
-    """0x00: No operation."""
+    """Not an opcode: No operation."""
     pass

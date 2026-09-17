@@ -1,17 +1,30 @@
 """Special-item opcodes: shield, repair, launcher, jammer, CommLink, key.
 
-Several of these are intentionally simplified — see the per-opcode notes.
+movshld.c (shield), repair.c/repops.c (repair), launscn.c (launcher),
+jamscan.c (jammer), comlink.c and fireops.c comclr/comcpy (CommLink),
+ifkey.c keyeq (IF LAST KEY PRESSED = k).
 """
 
 
 from omega_sim.config import (
-    SPECIAL_COMMLINK, SPECIAL_JAMMER, SPECIAL_SHIELD,
+    SPECIAL_COMMLINK, SPECIAL_JAMMER, SPECIAL_LAUNCHER, SPECIAL_SHIELD,
 )
 from omega_sim.sim import rng
 from omega_sim.sim.opcodes._helpers import (
-    burn_fuel, calc_distance, calcdir, do_branch, is_enemy, read_byte,
-    read_var_or_value,
+    CY_JAM, CY_REMOTE, FT_TANK, FT_WHO, R_ALLYX, R_ENEMYDIST, R_ENEMYHQX,
+    R_ENEMYHQY, R_ENEMYTYPE, R_ENEMYX, R_ENEMYY, R_ISDEAD, R_REMOTESLEFT,
+    R_SCANLOCK, R_SCANMODE, R_TANKX, R_TANKY, SK_ENEMY,
+    burn_fuel, calcdir, clamp, do_branch, read_byte, read_var_or_value,
+    tnkdist,
 )
+
+# tnkrec.h
+R_ALLYY, R_ALLYDIR, R_ALLYENEMYX, R_ALLYENEMYY, R_ALLYENEMYDIR = 30, 32, 33, 34, 36
+R_ALLYCODE = 39
+R_COPYNUM = 46
+R_ALLYNUM = 47
+R_COPYX = 48
+R_COPYCODE = 56
 
 
 # ================================================================
@@ -19,7 +32,7 @@ from omega_sim.sim.opcodes._helpers import (
 # ================================================================
 
 def op_raise_shield(state, tank):
-    """0x4D: Raise defense shield.
+    """Opcode 77: Raise defense shield.
 
     Mirrors SIM_OPCODE_4D_RAISE_SHIELD (decomp ~line 14600):
         burn_fuel_cycle()
@@ -37,7 +50,7 @@ def op_raise_shield(state, tank):
 
 
 def op_lower_shield(state, tank):
-    """0x4E: Lower defense shield.
+    """Opcode 78: Lower defense shield.
 
     Mirrors SIM_OPCODE_4E_LOWER_SHIELD (decomp ~line 14620):
         burn_fuel_cycle()
@@ -95,27 +108,27 @@ def _repair(state, tank, var_name):
 
 
 def op_repair_treads(state, tank):
-    """0x16: Repair treads."""
+    """Opcode 83: Repair treads."""
     _repair(state, tank, 'TREADDAMAGE')
 
 
 def op_repair_scanner(state, tank):
-    """0x4C: Repair scanner."""
+    """Opcode 84: Repair scanner."""
     _repair(state, tank, 'SCANDAMAGE')
 
 
 def op_repair_internal(state, tank):
-    """0x4D: Repair internal damage."""
+    """Opcode 81: Repair internal damage."""
     _repair(state, tank, 'INTDAMAGE')
 
 
 def op_repair_armor(state, tank):
-    """0x4E: Repair armor damage."""
+    """Opcode 82: Repair armor damage."""
     _repair(state, tank, 'ARMORDAMAGE')
 
 
 def op_repair_weapon(state, tank):
-    """0x4F: Repair weapon damage."""
+    """Opcode 85: Repair weapon damage."""
     _repair(state, tank, 'WEAPDAMAGE')
 
 
@@ -124,22 +137,60 @@ def op_repair_weapon(state, tank):
 # ================================================================
 
 def op_launch_remote(state, tank):
-    """0x19: Launch remote scanner."""
-    if tank.get_var('REMOTESLEFT') > 0:
-        tank.set_var('REMOTESLEFT', tank.get_var('REMOTESLEFT') - 1)
-        tank_y = tank.get_var('TANKY')
-        tank_x = tank.get_var('TANKX')
-        best_dist = 999
-        for other in state.tanks:
-            if other.is_dead or not is_enemy(tank, other):
-                continue
-            d = calc_distance(tank_y, tank_x, other.get_var('TANKY'), other.get_var('TANKX'))
-            if d < best_dist:
-                best_dist = d
-                tank.set_var('ENEMYX', other.get_var('TANKX'))
-                tank.set_var('ENEMYY', other.get_var('TANKY'))
-                tank.set_var('ENEMYDIST', d)
-    tank.needed_cycles = 15
+    """OP_LAUNCH (35) -- launscn.c launscn().
+
+        usefuel();
+        if (tr_spcl[SI_LAUNCHER] && R_REMOTESLEFT) {
+            R_REMOTESLEFT--;
+            tank = best = x = y = 0;
+            for (i = 0; i < numtank; i++)
+                if (!INVGet(i, R_ISDEAD) && i != simcur
+                    && (tkteams[i] == 0 || TEAMOF(i) != TEAMOF(simcur))) {
+                    dx = abs(INVGet(tank, R_TANKX) - TANKX);
+                    dy = abs(INVGet(tank, R_TANKY) - TANKY);
+                    dist = max(dx, dy);
+                    if (dist < best || best == 0) {
+                        tank = i; best = dist;
+                        x = INVGet(tank, R_TANKX); y = INVGet(tank, R_TANKY);
+                    }
+                }
+            R_SCANMODE = SK_ENEMY; tr_wait = CY_REMOTE;
+            ENEMYX = x; ENEMYY = y; ENEMYDIST = best;
+            ENEMYTYPE = best ? (tank | FT_TANK) : 0;
+        }
+
+    The original measures the distance to ``tank`` -- the tank chosen
+    so far, starting with tank 0 -- and not to ``i``; that is kept.
+    Nothing is charged when nothing is launched.
+    """
+    burn_fuel(tank, state)
+    if not (tank.special_items[SPECIAL_LAUNCHER]
+            and tank.reg(R_REMOTESLEFT)):
+        return
+    reg = tank.vars
+    reg[R_REMOTESLEFT] = (tank.reg(R_REMOTESLEFT) - 1) & 0xFF
+    tanks = state.tanks
+    simcur = tank.index
+    me_x = tank.reg(R_TANKX)
+    me_y = tank.reg(R_TANKY)
+    chosen = best = x = y = 0
+    for i, other in enumerate(tanks):
+        if (not other.reg(R_ISDEAD) and i != simcur
+                and (other.tkteams == 0 or other.team != tank.team)):
+            dx = abs(tanks[chosen].reg(R_TANKX) - me_x)
+            dy = abs(tanks[chosen].reg(R_TANKY) - me_y)
+            dist = max(dx, dy)
+            if dist < best or best == 0:
+                chosen = i
+                best = dist
+                x = tanks[chosen].reg(R_TANKX)
+                y = tanks[chosen].reg(R_TANKY)
+    reg[R_SCANMODE] = SK_ENEMY
+    tank.needed_cycles = CY_REMOTE
+    reg[R_ENEMYX] = x & 0xFF
+    reg[R_ENEMYY] = y & 0xFF
+    reg[R_ENEMYDIST] = best & 0xFF
+    reg[R_ENEMYTYPE] = (chosen | FT_TANK) if best else 0
 
 
 # ================================================================
@@ -147,284 +198,171 @@ def op_launch_remote(state, tank):
 # ================================================================
 
 def op_jam_scanner(state, tank):
-    """0x21: Jam enemy scanner signal.
+    """OP_JAM (33) -- jamscan.c jamscan().
 
-    Mirrors SIM_OPCODE_21_JAM_SCANNER_SIGNAL from OMEGA.PRG (decomp
-    ~line 15500):
+        usefuel();
+        if (tr_spcl[SI_JAMMER]) {
+            for (i = 0; i < numtank; i++)
+                if ((INVGet(i, R_SCANLOCK) & FT_WHO) == simcur)
+                    INVSet(i, R_SCANLOCK, 0);
+            R_SCANLOCK = 0;
+            tr_wait = CY_JAM;
+        }
 
-        burn_fuel_cycle()
-        if (Jammer):
-            for each tank:
-                if (tank.LOCKEDSTATE & 0xf) == self_idx:
-                    tank.LOCKEDSTATE = 0
-            self.LOCKEDSTATE = 0
-            neededCPUCycles = 8
-
-    The binary's filter is JUST the low-nibble check — it doesn't
-    discriminate between enemy locks, object locks, or ally locks.
-    Any tank whose LOCKEDSTATE low nibble equals our index loses
-    the lock. JAM also burns 1 fuel cycle (always) and zeros our
-    OWN scanner lock too. Per the manual (ii-22):
-
-        "The Jammer will automatically unlock all enemy cybertank
-        scanners which have locked onto your cybertank."
-
-    The manual omits the side-effects on ally locks and own lock,
-    but the binary applies them.
+    Every roster slot is asked, dead tanks and the jammer itself
+    included, and only the low nibble is compared: a terrain lock
+    (class | FT_TANK) whose class equals our number is cleared too.
     """
     burn_fuel(tank, state)
     if not tank.special_items[SPECIAL_JAMMER]:
         return
-    self_idx = tank.index   # simcur
+    simcur = tank.index
     for other in state.tanks:
-        if other.is_dead:
-            continue
-        locked = other.get_var('LOCKEDSTATE')
-        if (locked & 0x0F) == self_idx:
-            other.set_var('LOCKEDSTATE', 0)
-    # Also zero our own lock (mirrors binary's last assignment).
-    tank.set_var('LOCKEDSTATE', 0)
-    tank.needed_cycles = 8
+        if (other.reg(R_SCANLOCK) & FT_WHO) == simcur:
+            other.vars[R_SCANLOCK] = 0
+    tank.vars[R_SCANLOCK] = 0
+    tank.needed_cycles = CY_JAM
 
 
 # ================================================================
-# COMMLINK (push model — matches OMEGA.PRG)
+# COMMLINK -- comlink.c, fireops.c comclr/comcpy
 # ================================================================
 #
-# Ally coordination. The CommLink uses a PUSH model in the original:
-#
-#   Switch CommLink On / Off  — toggles broadcasting (persisted on
-#                               the tank's "switched-on" flag, which
-#                               we mirror via ``state.commlink_enabled``)
-#   Transmit Code N           — pushes sender's position, scan target,
-#                               and the code value INTO every alive
-#                               teammate's ALLY* system variables
-#                               (only when both sender and receiver
-#                               have CommLink ON, sender is on a
-#                               non-zero team, and the receiver is
-#                               same-team)
-#   Copy Data From Ally       — snapshots this tank's ALLY* slots
-#                               into its COPY* slots so the script
-#                               can compare new vs previous
-#   Clear CommLink Data       — zeros this tank's own ALLY* slots
-#
-# The CommLink special item must be equipped on BOTH ends for any
-# data to flow. Without TRANSMIT being called by some teammate, a
-# tank's ALLY* slots stay at whatever value they had before.
-#
-# ``tank.index`` is this tank's slot in ``state.tanks`` (simcur).
-
-
-def _tank_index(tank):
-    """simcur, the roster slot (TANKNUM is the place within the team)."""
-    return tank.index
+# None of these loads tr_wait: each costs the one pass every opcode
+# costs. R_COMMLINK (register 64, ``TankState.commlink``) is set for
+# every team tank by batlset.c:109-114.
 
 
 def op_commlink_on(state, tank):
-    """0x57 SWITCH COMMLINK ON.
-
-    Mirrors SIM_OPCODE_57_SWITCH_COMMLINK_ON: only flips the
-    "switched on" flag when the Shield-class CommLink special is
-    equipped. We track the flag in ``state.commlink_enabled`` rather
-    than as a per-tank sysvar; the semantics are equivalent because
-    no CCL keyword exposes it directly.
-    """
+    """OP_COMMON (87) -- comlink.c comon()."""
     if tank.special_items[SPECIAL_COMMLINK]:
-        state.commlink_enabled.add(_tank_index(tank))
-    tank.needed_cycles = 1
+        tank.commlink = 1
 
 
 def op_commlink_off(state, tank):
-    """0x3D SWITCH COMMLINK OFF.
-
-    Mirrors SIM_OPCODE_3D_SWITCH_COMMLINK_OFF: only flips the flag
-    when the CommLink item is equipped (matches the binary's gate;
-    earlier impl always discarded which let no-CommLink tanks
-    "disable" something they never had).
-    """
+    """OP_COMMOFF (61) -- comlink.c comoff()."""
     if tank.special_items[SPECIAL_COMMLINK]:
-        state.commlink_enabled.discard(_tank_index(tank))
-    tank.needed_cycles = 1
+        tank.commlink = 0
 
 
 def op_transmit_code(state, tank):
-    """0x56 TRANSMIT CODE N TO TEAM — push sender's data to teammates.
+    """OP_TRANSMIT (86) -- comlink.c transmit().
 
-    Mirrors SIM_OPCODE_56_TRANSMIT_CODE_TO_TEAM (decomp ~line 15700):
+        code = opval();
+        if (tr_spcl[SI_COMMLINK] && R_COMMLINK && tkteams[simcur])
+            for (i = 0; i < numtank; i++)
+                if (i != simcur && tkteams[simcur]
+                    && TEAMOF(i) == TEAMOF(simcur)
+                    && INVGet(i, R_COMMLINK) && !INVGet(i, R_ISDEAD)
+                    && tnkptr[i]->tr_spcl[SI_COMMLINK]) {
+                    INVSet(i, R_ALLYX, TANKX);
+                    INVSet(i, R_ALLYY, TANKY);
+                    INVSet(i, R_ALLYDIR, calcdir(its square, our square));
+                    INVSet(i, R_ALLYENEMYX, ENEMYX);
+                    INVSet(i, R_ALLYENEMYY, ENEMYY);
+                    INVSet(i, R_ALLYENEMYDIR, calcdir(its square, ENEMYY/X));
+                    if (ENEMYHQX) { INVSet(i, R_ENEMYHQX/Y, ...); }
+                    INVSet(i, R_ALLYCODE, code);
+                    INVSet(i, R_ALLYNUM, PLACEOF(simcur));
+                    tnkdist(i);
+                }
 
-        value = read_operand()
-        if (CommLink && SWITCHED_ON && team != 0):
-            for each tank:
-                if (tank != self && tank.team == self.team
-                    && tank.alive && tank.has_CommLink
-                    && tank.SWITCHED_ON):
-                    tank.ALLYX = self.TANKX
-                    tank.ALLYY = self.TANKY
-                    tank.ALLYDIR = direction_from(tank, self)
-                    tank.ALLYENEMYX = self.ENEMYX
-                    tank.ALLYENEMYY = self.ENEMYY
-                    tank.ALLYENEMYDIR = direction_from(tank, self.ENEMYX/Y)
-                    if (self.ENEMYHQX != 0):
-                        tank.ENEMYHQX = self.ENEMYHQX  # also overshare HQ
-                        tank.ENEMYHQY = self.ENEMYHQY
-                    tank.ALLYCODE = value
-                    tank.ALLYNUM = (self.team_byte >> 4)  # order nibble
-                    refresh receiver's distance vars
-
-    Three preconditions on the SENDER:
-      - CommLink special equipped
-      - CommLink switched on
-      - non-zero team (free-for-all sends are no-ops)
-
-    Each receiver must independently have CommLink + switched on +
-    alive + same team. The receiver's ``ALLY*`` slots get OVERWRITTEN
-    on every TRANSMIT — the most recent transmitter wins.
-
-    Note: also sets ``ALLYDIST`` (computed Chebyshev distance) — the
-    binary's ``update_scanner_vars`` call recomputes that from the
-    fresh ALLYX/Y, and we do the equivalent inline here.
-
-    ``ALLYNUM`` in our impl uses the sender's tank index because we
-    don't propagate the ``.SIM`` order-nibble through TankState. For
-    most CCL scripts that just check ``ALLYNUM != 0`` this is
-    indistinguishable.
+    INVSet clamps every value to 0..100. The receiver's distances
+    (ALLYDIST, ALLYENEMYDIST, ENEMYHQDIST and the rest) come from
+    tnkdist().
     """
     code = read_var_or_value(tank)
-    tank.needed_cycles = 1
-    if not tank.special_items[SPECIAL_COMMLINK]:
+    if not (tank.special_items[SPECIAL_COMMLINK] and tank.commlink
+            and tank.tkteams):
         return
-    self_idx = _tank_index(tank)
-    if self_idx not in state.commlink_enabled:
-        return
-    if tank.team == 0:
-        return  # FFA mode — TRANSMIT is a no-op in the binary
-
-    sender_x = tank.get_var('TANKX')
-    sender_y = tank.get_var('TANKY')
-    sender_enemy_x = tank.get_var('ENEMYX')
-    sender_enemy_y = tank.get_var('ENEMYY')
-    sender_enemy_hq_x = tank.get_var('ENEMYHQX')
-    sender_enemy_hq_y = tank.get_var('ENEMYHQY')
-
+    simcur = tank.index
+    tx = tank.reg(R_TANKX)
+    ty = tank.reg(R_TANKY)
+    ex = tank.reg(R_ENEMYX)
+    ey = tank.reg(R_ENEMYY)
     for i, other in enumerate(state.tanks):
-        if other is tank or other.is_dead:
-            continue
-        if other.team != tank.team:
-            continue
-        if not other.special_items[SPECIAL_COMMLINK]:
-            continue
-        if i not in state.commlink_enabled:
-            continue
+        if (i != simcur and other.team == tank.team
+                and other.commlink and not other.reg(R_ISDEAD)
+                and other.special_items[SPECIAL_COMMLINK]):
+            oy = other.reg(R_TANKY)
+            ox = other.reg(R_TANKX)
+            _invset(other, R_ALLYX, tx)
+            _invset(other, R_ALLYY, ty)
+            _invset(other, R_ALLYDIR, calcdir(oy, ox, ty, tx))
+            _invset(other, R_ALLYENEMYX, ex)
+            _invset(other, R_ALLYENEMYY, ey)
+            _invset(other, R_ALLYENEMYDIR, calcdir(oy, ox, ey, ex))
+            if tank.reg(R_ENEMYHQX):
+                _invset(other, R_ENEMYHQX, tank.reg(R_ENEMYHQX))
+                _invset(other, R_ENEMYHQY, tank.reg(R_ENEMYHQY))
+            _invset(other, R_ALLYCODE, code)
+            _invset(other, R_ALLYNUM, tank.placeof)
+            tnkdist(other)
 
-        ox = other.get_var('TANKX')
-        oy = other.get_var('TANKY')
 
-        other.set_var('ALLYX', sender_x)
-        other.set_var('ALLYY', sender_y)
-        other.set_var('ALLYDIST', calc_distance(oy, ox, sender_y, sender_x))
-        other.set_var('ALLYDIR', calcdir(oy, ox, sender_y, sender_x))
-
-        other.set_var('ALLYENEMYX', sender_enemy_x)
-        other.set_var('ALLYENEMYY', sender_enemy_y)
-        if sender_enemy_x != 0 or sender_enemy_y != 0:
-            other.set_var('ALLYENEMYDIST',
-                          calc_distance(oy, ox, sender_enemy_y, sender_enemy_x))
-            other.set_var('ALLYENEMYDIR',
-                          calcdir(oy, ox, sender_enemy_y, sender_enemy_x))
-        else:
-            other.set_var('ALLYENEMYDIST', 0)
-            other.set_var('ALLYENEMYDIR', 0)
-
-        if sender_enemy_hq_x != 0:
-            # Binary overshares HQ location into the receiver's own
-            # ENEMYHQX/Y (NOT a separate ALLYENEMYHQ slot).
-            other.set_var('ENEMYHQX', sender_enemy_hq_x)
-            other.set_var('ENEMYHQY', sender_enemy_hq_y)
-
-        other.set_var('ALLYCODE', code & 0xFF)
-        other.set_var('ALLYNUM', self_idx & 0xFF)
+def _invset(tank, r, v):
+    """invget.c INVSet(): store ``v`` clamped to 0..100."""
+    tank.vars[r] = clamp(v, 0, 100)
 
 
 def op_copy_commlink_data(state, tank):
-    """0x3E COPY DATA — snapshot ALLY* slots into COPY* slots.
+    """OP_COPYDATA (62) -- fireops.c comcpy().
 
-    Mirrors SIM_OPCODE_3E_COPY_COMMLINK_DATA (decomp ~line 15600):
-
-        if (CommLink):
-            for i = 0..7:
-                vars[COPYX + i] = vars[ALLYX + i]
-            COPYCODE = ALLYCODE
-            COPYNUM = ALLYNUM
-
-    The binary's loop covers 8 contiguous slots
-    (ALLYX, ALLYY, ALLYDIST, ALLYDIR, ALLYENEMYX, ALLYENEMYY,
-    ALLYENEMYDIST, ALLYENEMYDIR), then handles ALLYCODE and ALLYNUM
-    separately. The original architecture is "TRANSMIT pushes data
-    in, COPY snapshots the latest received frame so the script can
-    compare new vs previous." There's no lookup here — if no
-    teammate has called TRANSMIT, COPY snapshots whatever stale
-    values are in ALLY* (typically zeros at battle start).
+        if (tr_spcl[SI_COMMLINK]) {
+            for (i = 0; i < 8; i++) tr_reg[R_COPYX + i] = tr_reg[R_ALLYX + i];
+            R_COPYCODE = R_ALLYCODE;
+            R_COPYNUM = R_ALLYNUM;
+        }
     """
-    tank.needed_cycles = 1
     if not tank.special_items[SPECIAL_COMMLINK]:
         return
-
-    # The 8 contiguous ALLY[0..7] → COPY[0..7] slots.
-    ally_to_copy = (
-        ('ALLYX', 'COPYX'),
-        ('ALLYY', 'COPYY'),
-        ('ALLYDIST', 'COPYDIST'),
-        ('ALLYDIR', 'COPYDIR'),
-        ('ALLYENEMYX', 'COPYENEMYX'),
-        ('ALLYENEMYY', 'COPYENEMYY'),
-        ('ALLYENEMYDIST', 'COPYENEMYDIST'),
-        ('ALLYENEMYDIR', 'COPYENEMYDIR'),
-    )
-    for src, dst in ally_to_copy:
-        tank.set_var(dst, tank.get_var(src))
-    tank.set_var('COPYCODE', tank.get_var('ALLYCODE'))
-    tank.set_var('COPYNUM', tank.get_var('ALLYNUM'))
+    reg = tank.vars
+    for i in range(8):
+        reg[R_COPYX + i] = reg[R_ALLYX + i]
+    reg[R_COPYCODE] = reg[R_ALLYCODE]
+    reg[R_COPYNUM] = reg[R_ALLYNUM]
 
 
 def op_clear_commlink_data(state, tank):
-    """0x58 CLEAR COMMLINK DATA — zero ALLY* slots.
+    """OP_COMMCLEAR (88) -- fireops.c comclr().
 
-    Mirrors SIM_OPCODE_58_CLEAR_COMMLINK_DATA, with one deliberate
-    deviation. The binary contains a known off-by-2 bug:
+        if (tr_spcl[SI_COMMLINK])
+            for (i = 0; i < 10; i++) tr_reg[R_ALLYX + i] = 0;
 
-        if (CommLink):
-            for (i = 0; i < 10; i++):     // ← should be 8, but isn't!
-                vars[ALLYX + i] = 0
-
-    The 8 ALLY* slots are followed in memory by KITSLEFT (0x25) and
-    REMOTESLEFT (0x26). Calling CLEAR DATA in the original game
-    therefore zaps the tank's repair-kit charges and launcher
-    charges as a side effect — a real bug acknowledged by the
-    decompiler's inline ``/* This should be 8, not 10! */`` note.
-
-    We deliberately do NOT reproduce the bug. Mirroring buggy
-    behavior would silently break tanks that legitimately call
-    CLEAR DATA followed by REPAIR or LAUNCH. Authors writing CCL for
-    the original game learned to work around the bug; we just clear
-    the 8 ALLY* slots as the manual intends.
+    Ten registers, 29..38: the eight ALLY registers and, as the
+    original has it, KITSLEFT and REMOTESLEFT. ALLYCODE (39) stays.
     """
     if not tank.special_items[SPECIAL_COMMLINK]:
         return
-    for var in ('ALLYX', 'ALLYY', 'ALLYDIST', 'ALLYDIR',
-                'ALLYENEMYX', 'ALLYENEMYY', 'ALLYENEMYDIST',
-                'ALLYENEMYDIR'):
-        tank.set_var(var, 0)
-    tank.needed_cycles = 1
+    for i in range(10):
+        tank.vars[R_ALLYX + i] = 0
 
 
 # ================================================================
-# KEYBOARD
+# KEYBOARD -- ifkey.c
 # ================================================================
+
+def _toupper(c):
+    """tolower.c toupper()."""
+    return c - 32 if ord('a') <= c <= ord('z') else c
+
 
 def op_key_pressed(state, tank):
-    """0x4B: If key is pressed then branch (manual control).
+    """OP_IFKEYEQ (94) -- ifkey.c keyeq().
 
-    Always False in headless simulator mode.
+        c = *simpc++ & 127;
+        if (toupper(simstat.simkey) == toupper(c)) {
+            simstat.simkey = 0;
+            simthen((BYTE) -1);
+        } else
+            simthen(0);
+
+    simkey is 0 with no key waiting, so a key byte of 0 (or 0x80)
+    matches it.
     """
-    _ = read_byte(tank)  # consume key code
-    do_branch(tank, False)
+    c = read_byte(tank) & 127
+    if _toupper(state.simkey) == _toupper(c):
+        state.simkey = 0
+        do_branch(tank, True)
+    else:
+        do_branch(tank, False)

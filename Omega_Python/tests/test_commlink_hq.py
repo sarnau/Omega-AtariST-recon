@@ -97,30 +97,41 @@ class HQOwnershipTest(unittest.TestCase):
         self.assertEqual(state.tanks[0].get_var('ALLYHQX'), 0)
 
     def test_enemy_hq_scan_finds_enemy_and_not_own(self):
+        # doscan.c:149-157: only TR_HQ on the other team's start square
+        # counts. The own HQ (27, 50) lies in the sweep before the enemy
+        # one and is passed over.
         grid = _make_empty_grid()
         tanks = _load_some_tanks(2)
         state = SimState(grid, tanks, teams=[1, 2],
-                         start_squares=((5, 5), (58, 58)))
+                         start_squares=((27, 50), (50, 50)))
 
         t1, t2 = state.tanks
-        # Move t1 to the top-left corner and t2 out of the SE diagonal
-        # so the cone has a clear line to the enemy HQ.
-        _move_tank(state, t1, 3, 3)
+        _move_tank(state, t1, 25, 40)
         _move_tank(state, t2, 60, 10)
 
         t1.set_var('SCANDIR', 3)       # SE
-        t1.set_var('SCANRANGE', 64)
-        t1.set_var('ENEMYHQX', 0)
-        t1.set_var('ENEMYHQY', 0)
-        t1.set_var('ENEMYHQDIST', 0)
 
         do_scan(state, t1, 'enemy_hq')
 
-        # Should have found the south-east HQ (team 2's), not the
-        # friendly one at (5,5).
-        self.assertEqual(t1.get_var('ENEMYHQX'), 58)
-        self.assertEqual(t1.get_var('ENEMYHQY'), 58)
-        self.assertGreater(t1.get_var('ENEMYHQDIST'), 0)
+        self.assertEqual(t1.get_var('ENEMYHQX'), 50)
+        self.assertEqual(t1.get_var('ENEMYHQY'), 50)
+        self.assertEqual(t1.get_var('ENEMYHQDIST'), 25)
+
+    def test_widest_scanner_misses_squares_past_the_clipped_ray(self):
+        # doscan.c:113-121: the SCANANGLE 4 ray for SE moves its ends
+        # by (+1, 0) and (0, +1) and fldclip() clamps them in place, so
+        # from (20, 20) no ray gets past row + column = 83: the enemy
+        # HQ at (50, 50), in plain sight on the diagonal, is not found.
+        grid = _make_empty_grid()
+        state = SimState(grid, _load_some_tanks(2), teams=[1, 2],
+                         start_squares=((5, 5), (50, 50)))
+        t1, t2 = state.tanks
+        _move_tank(state, t1, 20, 20)
+        _move_tank(state, t2, 60, 10)
+        self.assertEqual(t1.get_var('SCANANGLE'), 4)
+        t1.set_var('SCANDIR', 3)
+        do_scan(state, t1, 'enemy_hq')
+        self.assertEqual(t1.get_var('ENEMYHQX'), 0)
 
     def test_enemy_hq_scan_ignores_own_when_adjacent(self):
         # Regression for the old "dist > 2" fudge: place friendly HQ
