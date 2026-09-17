@@ -192,7 +192,7 @@ WORD	x;
 			continue;
 		if (INVGet(i, R_TANKX) != x)
 			continue;
-		if (INVGet(i, R_ISDEAD) < 0)
+		if (INVGet(i, R_ISDEAD) < DEAD_NO)
 			continue;
 		return (i);
 	}

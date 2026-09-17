@@ -111,7 +111,7 @@ WORD msg, y, x;
 			case R_ARMORDAMAGE:
 				if (val >= DMG_MAX
 				    && !INVGet(curtank, R_ISDEAD))
-					INVSet(curtank, R_ISDEAD, 1);
+					INVSet(curtank, R_ISDEAD, DEAD_HIT);
 			default:
 				INVSet(curtank, reg, val);
 				break;
