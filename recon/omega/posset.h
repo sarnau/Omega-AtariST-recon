@@ -18,6 +18,7 @@
  * posgrid() adds the group to them.
  */
 #define POSIT_SET	TG_PANEL
+#define PT_PANEL	1	/* the side panel the buttons sit on */
 #define PT_NE		2	/* north-east */
 #define PT_NW		4
 #define PT_SE		6

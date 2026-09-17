@@ -128,8 +128,8 @@ WORD n;
 	first = (BYTE) -1;
 	do {
 		setshow(0);
-		Tdraw(AT(0), AT(0), TG_ALWAYS, 41);
-		Tdraw(AT(0), AT(0), TG_PANEL, 0);
+		Tdraw(AT(0), AT(0), TG_ALWAYS, AL_BACKDROP);
+		Tdraw(AT(0), AT(0), TG_PANEL, TL_BACKDROP);
 		mnubar(4, MNU_DESK, MNU_EMPLOYEE, MNU_SIMULATE, MNU_DESIGN);
 		if (usrrec.ur_clr >= 10)
 			mnuitms(MB_EMPLOYEE, EMP_EVAL, EMP_CONTINUE,

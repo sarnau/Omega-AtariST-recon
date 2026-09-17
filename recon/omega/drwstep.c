@@ -67,7 +67,8 @@ WORD	tank;
 	tnkcur(tank);
 	if (fldstep(tnkrow, tnkcol, tnkdir, &y, &x, 1) && fldvis(y, x)) {
 		fldxy(y, x, &sy, &sx);
-		Tdraw(sy, sx, TG_TANKS, tnkdir ? 15 + tnkdir : 23);
+		Tdraw(sy, sx, TG_TANKS,
+		    tnkdir ? TNK_SCAN - 1 + tnkdir : TNK_SCAN + 7);
 		delay(8L);
 		fldrdw(y, x, 2);
 	}

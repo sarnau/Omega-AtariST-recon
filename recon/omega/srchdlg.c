@@ -62,7 +62,7 @@ VOID bartitl()
 {
 	pnlnrow = 0;
 	ttldraw();
-	Tdraw(AT_FAR(-18), AT_MID(0), TG_ALWAYS, 47);
+	Tdraw(AT_FAR(-18), AT_MID(0), TG_ALWAYS, AL_FIELD);
 	if (synkind() == 2) {
 		pnltitl(AT_FAR(-21), AT(24), 44, "Branch To");
 		selmark(AT_FAR(-21), AT(24), 44);
@@ -116,9 +116,9 @@ VOID srchttl()
 {
 	pnlnrow = 0;
 	strcpy(titlbuf, "Search/Replace");
-	Tdraw(AT(0), AT(0), TG_SCREEN, 4);
+	Tdraw(AT(0), AT(0), TG_SCREEN, EDT_PANEL);
 	ttldraw();
-	Tdraw(AT_FAR(-18), AT_MID(0), TG_ALWAYS, 47);
+	Tdraw(AT_FAR(-18), AT_MID(0), TG_ALWAYS, AL_FIELD);
 	pnltitl(AT_FAR(-19), AT(20), 52, "Search For:");
 }
 

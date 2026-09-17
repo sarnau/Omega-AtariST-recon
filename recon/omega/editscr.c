@@ -149,9 +149,9 @@ WORD prev;
 	abtwait();
 	do {
 		setshow(0);
-		Tdraw(AT(0), AT(0), TG_ALWAYS, 41);
-		Tdraw(AT(0), AT(0), TG_PANEL, 0);
-		Tdraw(AT(0), AT(0), TG_SCREEN, 0);
+		Tdraw(AT(0), AT(0), TG_ALWAYS, AL_BACKDROP);
+		Tdraw(AT(0), AT(0), TG_PANEL, TL_BACKDROP);
+		Tdraw(AT(0), AT(0), TG_SCREEN, TL_BACKDROP);
 		if (prtkind == 1)
 			strcpy(name, cybdsgn.cybname);
 		else

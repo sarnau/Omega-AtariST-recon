@@ -4,6 +4,9 @@
 #ifndef FILESEL_H
 #define FILESEL_H
 
+#define IO_BOX		0	/* IOBOX.TLB: the selector's box */
+#define IO_SAVEBOX	1	/* the same with the Save As field */
+
 /*
  * The file selector's items, counted from 0.
  */

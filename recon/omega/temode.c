@@ -89,7 +89,8 @@ WORD	*valp;
 	tepen(1);
 	fldclr();
 	drwbeg();
-	Tdraw(AT(0), AT(0), TG_PANEL, temode == 0 ? 0 : 1);
+	Tdraw(AT(0), AT(0), TG_PANEL,
+	    temode == 0 ? TED_TILES : TED_BLOCKS);
 	DLItem(TE_PALSCR, DA_W, n);
 	DLItem(TE_PALSCR, DA_VAR, valp);
 	DLItem(TE_MAPX, DM_DRAW);

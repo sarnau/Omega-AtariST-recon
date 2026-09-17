@@ -21,7 +21,7 @@ VOID drwstrt()
 		x = simcpu.strtx[i];
 		if (y && x && inview(y, x)) {
 			fldxy(y, x, &sy, &sx);
-			Tdraw(sy, sx, TG_TERRAIN, 83);
+			Tdraw(sy, sx, TG_TERRAIN, TR_HQ);
 		}
 	}
 }

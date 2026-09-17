@@ -53,9 +53,9 @@ VOID edrpset()
 	DLItem(SR_DOONE, DC_HIDDEN);
 	DLItem(SR_DOALL, DC_HIDDEN);
 	DLItem(SR_REPLACE, DS_HIDDEN);
-	Tdraw(AT(0), AT(0), TG_SCREEN, 4);
+	Tdraw(AT(0), AT(0), TG_SCREEN, EDT_PANEL);
 	dlgdraw((BYTE) -1);
-	Tdraw(AT_FAR(-18), AT_MID(0), TG_ALWAYS, 47);
+	Tdraw(AT_FAR(-18), AT_MID(0), TG_ALWAYS, AL_FIELD);
 	pnltitl(AT_FAR(-19), AT(16), 60, "Replace With:");
 	winset(1, 3, AT_FAR(-18), AT_MID(0), 1, 12);
 	edsel(3);

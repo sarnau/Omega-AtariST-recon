@@ -76,7 +76,7 @@ BYTE *path;
 	getname(path, name);
 	scrcopy();
 	setshow((BYTE) -1);
-	Tdraw(AT_MID(0), AT_MID(0), TG_ALWAYS, 40);
+	Tdraw(AT_MID(0), AT_MID(0), TG_ALWAYS, AL_BOX);
 	pnltitl(AT_MID(-9), AT_MID(-44), 56, "Save changes");
 	pnltitl(AT_MID(-3), AT_MID(-44), 56, "to");
 	pnltitl(AT_MID(3), AT_MID(-44), 56, "%s?", name);

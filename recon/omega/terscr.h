@@ -5,6 +5,15 @@
 #define TERSCR_H
 
 /*
+ * TEREDIT.TLB (TG_PANEL): the palette's frame for tiles or for blocks,
+ * and the mark on the chosen tile and the frame that clears it.
+ */
+#define TED_TILES	0
+#define TED_BLOCKS	1
+#define TED_MARK	6
+#define TED_UNMARK	7
+
+/*
  * The terrain editor's items, counted from 0.  ctlbump() takes the scroll
  * bars' numbers, and TE_MAPX / TE_MAPY double as its column and row axes.
  */

@@ -4,6 +4,8 @@
 #ifndef EDITSCR_H
 #define EDITSCR_H
 
+#define EDT_PANEL	4	/* EDIT.TLB: the button panel's backdrop */
+
 EXTERN WORD editscr();			/* 0x0fb94 */
 EXTERN VOID edbinit();			/* 0x0fd58 */
 EXTERN VOID edbhold();			/* 0x0fe3e */

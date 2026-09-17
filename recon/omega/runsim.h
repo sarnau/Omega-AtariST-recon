@@ -5,6 +5,15 @@
 #define RUNSIM_H
 
 /*
+ * The tiles runsim() draws besides the backdrops: DEBUG.TLB's rule under
+ * the test run's variable pane, and COMBAT.TLB's number boxes and the
+ * battle count's bar plate (setbatl).
+ */
+#define DBG_RULE	1
+#define CB_BARPLATE	1
+#define CB_NUMBOX	2
+
+/*
  * The simulation screen's page buttons, counted from 0.
  */
 #define RS_NEXT		3	/* Next */

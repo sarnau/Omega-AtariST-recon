@@ -103,7 +103,7 @@ WORD promo()
 	wins = INVGet(0, R_WINS);
 	TLoad(1, "promo", TG_SCREEN);
 	setshow(0);
-	Tdraw(AT(0), AT(0), TG_SCREEN, 0);
+	Tdraw(AT(0), AT(0), TG_SCREEN, TL_BACKDROP);
 	prntat(AT(26), AT_MID(-30), -2, "ORGANIZATION OF");
 	prntat(AT(30), AT_MID(-44), -2, "STRATEGIC INTELLIGENCE");
 	prntat(AT_MID(-1), AT(12), -2, "Employee Name  : %s", usrrec.ur_name);
@@ -140,7 +140,7 @@ WORD promo()
 		usrrec.ur_clr++;
 		prntat(AT_MID(26), AT(12), -2, "New Clearance Level: %s",
 		    gtclear());
-		Tdraw(AT(0), AT(0), TG_SCREEN, 1);
+		Tdraw(AT(0), AT(0), TG_SCREEN, PRO_STAMP);
 	}
 	scrflip();
 	if (wins >= 7) {

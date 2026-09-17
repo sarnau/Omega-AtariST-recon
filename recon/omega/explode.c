@@ -81,7 +81,7 @@ BYTE	crater;
 	if (fldvis(y, x)) {
 		fldxy(y, x, &sy, &sx);
 		for (i = 0; i < 5; i++) {
-			Tdraw(sy, sx, TG_TERRAIN, 81);
+			Tdraw(sy, sx, TG_TERRAIN, TR_BLAST);
 			delay(6L);
 			shwtank(tank, (BYTE) -1);
 			delay(6L);

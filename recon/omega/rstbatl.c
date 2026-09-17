@@ -76,9 +76,9 @@ VOID rstbatl()
 		opt = optchk(1);
 		optset(1, (BYTE) -1);
 		if (simcpu.strty[0])
-			fldset(simcpu.strty[0], simcpu.strtx[0], 83);
+			fldset(simcpu.strty[0], simcpu.strtx[0], TR_HQ);
 		if (simcpu.strty[1])
-			fldset(simcpu.strty[1], simcpu.strtx[1], 83);
+			fldset(simcpu.strty[1], simcpu.strtx[1], TR_HQ);
 		optset(1, opt);
 		batlset();
 		simrun = (BYTE) -1;

@@ -110,22 +110,22 @@ WORD scr, mode;
 	do {
 		memset(lastval, 18, 127);
 		setshow(0);
-		Tdraw(AT(0), AT(0), TG_ALWAYS, 41);
+		Tdraw(AT(0), AT(0), TG_ALWAYS, AL_BACKDROP);
 		if (mode == SM_TEST)
-			Tdraw(AT(0), AT(0), TG_PANEL, 0);
-		Tdraw(AT(0), AT(0), TG_SCREEN, 0);
+			Tdraw(AT(0), AT(0), TG_PANEL, TL_BACKDROP);
+		Tdraw(AT(0), AT(0), TG_SCREEN, TL_BACKDROP);
 		pnltitl(AT_FAR(-11), AT(8), 72, 0L);
 		mnubar(2, MNU_DESK, (mode == SM_TEST) ? MNU_DEBUG
 		    : (mode == SM_SIM) ? MNU_SIM : MNU_EVAL);
 		mnuitms(RS_MENU, 1, (mode == SM_TEST) ? DB_EXIT
 		    : (mode == SM_SIM) ? SN_EXIT : EV_EXIT, MA_UNCHECK);
 		if (mode == SM_TEST) {
-			Tdraw(AT(0), AT(0), TG_SCREEN, 1);
+			Tdraw(AT(0), AT(0), TG_SCREEN, DBG_RULE);
 			varlbls();
 			txtopen(AT(26), AT_MID(8), 16, 16, 1);
 			txtwrap(2);
 		} else {
-			Tdraw(AT(0), AT(0), TG_PANEL, 0);
+			Tdraw(AT(0), AT(0), TG_PANEL, TL_BACKDROP);
 			pnltitl(AT(14), AT_MID(16), 12, "F");
 			pnltitl(AT(22), AT_MID(16), 12, "I");
 			pnltitl(AT(28), AT_MID(16), 12, "A");
@@ -137,10 +137,10 @@ WORD scr, mode;
 			pnltitl(AT(73), AT_MID(40), 12, "B");
 			pnltitl(AT(80), AT_MID(40), 12, "S");
 			pnltitl(AT(87), AT_MID(40), 12, "A");
-			Tdraw(AT_FAR(-33), AT_FAR(-24), TG_PANEL, 2);
-			Tdraw(AT_FAR(-26), AT_FAR(-24), TG_PANEL, 2);
-			Tdraw(AT_FAR(-19), AT_FAR(-24), TG_PANEL, 2);
-			Tdraw(AT_FAR(-12), AT_FAR(-24), TG_PANEL, 2);
+			Tdraw(AT_FAR(-33), AT_FAR(-24), TG_PANEL, CB_NUMBOX);
+			Tdraw(AT_FAR(-26), AT_FAR(-24), TG_PANEL, CB_NUMBOX);
+			Tdraw(AT_FAR(-19), AT_FAR(-24), TG_PANEL, CB_NUMBOX);
+			Tdraw(AT_FAR(-12), AT_FAR(-24), TG_PANEL, CB_NUMBOX);
 		}
 		if (optchk(2))
 			mnuitem(RS_MENU, (simmode == SM_SIM) ? SN_SATVIEW

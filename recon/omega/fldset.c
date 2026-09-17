@@ -52,7 +52,7 @@ BYTE	code;
 	if (!onmap(y, x))
 		return;
 	fldmap[y][x] = code;
-	if (code != 83 && tnkat(y, x))
+	if (code != TR_HQ && tnkat(y, x))
 		fldmap[y][x] |= 0x80;
 	fldrdw(y, x, 2);
 }

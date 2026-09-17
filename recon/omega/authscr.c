@@ -122,9 +122,9 @@ BYTE save;
 	first = (BYTE) -1;
 	do {
 		setshow(0);
-		Tdraw(AT(0), AT(0), TG_ALWAYS, 41);
-		Tdraw(AT(0), AT(0), TG_PANEL, 0);
-		Tdraw(AT(0), AT(0), TG_SCREEN, 0);
+		Tdraw(AT(0), AT(0), TG_ALWAYS, AL_BACKDROP);
+		Tdraw(AT(0), AT(0), TG_PANEL, TL_BACKDROP);
+		Tdraw(AT(0), AT(0), TG_SCREEN, TL_BACKDROP);
 		mnubar(4, MNU_DESK, MNU_CYBERTANK, MNU_CAPEDIT, MNU_CAPSULE);
 		mnuitms(MB_CYBERTANK, CYB_NEW, CYB_EXIT, MA_DISABLE);
 		mnuitms(MB_CAPEDIT, CED_UNDO, CED_EXPAND, MA_DISABLE);
