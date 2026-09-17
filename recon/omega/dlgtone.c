@@ -22,6 +22,8 @@
 #include "sndmute.h"
 #include "timrd.h"
 
+#define DT_STEP		5	/* dtone()'s period falls this much a tick */
+
 BYTE func_return_n1()
 {
 	return ((BYTE) -1);
@@ -54,7 +56,7 @@ VOID dtone()
 	t = timrd();
 	while (!kbchk()) {
 		sndfrq(SV_A, f, SND_FULL);
-		f -= 5;
+		f -= DT_STEP;
 		if (f <= NOTE_A6)
 			f = NOTE_A4;
 		while (timrd() == t)
