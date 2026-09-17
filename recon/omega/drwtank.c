@@ -75,7 +75,7 @@ BYTE	erase;
 
 	fldxy(row, col, &y, &x);
 	if (erase)
-		Tdraw(y, x, TG_TERRAIN, fldmap[row][col] & 0x7f);
+		Tdraw(y, x, TG_TERRAIN, fldmap[row][col] & FM_CODE);
 	if (INVGet(t, R_ISDEAD) < 0)
 		return;
 	if (optchk(OPT_NUMBERS))

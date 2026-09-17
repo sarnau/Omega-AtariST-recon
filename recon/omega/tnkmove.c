@@ -133,7 +133,7 @@ BYTE tnkmove()
 	curtnk->tr_wait = 40 + mvcost[curtnk->tr_part[PART_CLASS]]
 	    + cpuadj[curtnk->tr_part[PART_DRIVE]];
 	t = fldmap[row][col];
-	if (t & 0x80) {
+	if (t & FM_TANK) {
 		tnkhurt(simcur, R_ARMORDAMAGE, 3);
 		tnkhurt(simcur, R_INTDAMAGE, 2);
 		tnkhurt(simcur, R_TREADDAMAGE, 1);

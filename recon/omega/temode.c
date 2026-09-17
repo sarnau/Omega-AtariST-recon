@@ -277,8 +277,8 @@ VOID teblkin()
 	BYTE	row;
 	BYTE	col;
 
-	for (row = 0; row < 64; row++)
-		for (col = 0; col < 64; col++)
+	for (row = 0; row < MAPSIZE; row++)
+		for (col = 0; col < MAPSIZE; col++)
 			fldmap[row][col] = notedge(row, col) ? 0 : TR_EDGE;
 	memset(&BLKCELL(blkbuf, 0, 0), 1000, -1);
 }

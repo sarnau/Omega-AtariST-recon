@@ -59,5 +59,5 @@ VOID posclr()
 	WORD	i;
 
 	for (i = 0; i < 15; i++)
-		simstat.posrow[i] = 127;
+		simstat.posrow[i] = POS_NONE;
 }

@@ -113,12 +113,12 @@ WORD	col;
 	for (i = 0; i < 4; i++) {
 		stpline(sr, sc, &r, &c, row, col);
 		t = fldmap[r][c];
-		if (t & 128 || (BYTE)(t = terrtyp[t]) >= TT_DEBRIS) {
+		if (t & FM_TANK || (BYTE)(t = terrtyp[t]) >= TT_DEBRIS) {
 			break;
 		}
 	}
 	tnkfire(simcur, r, c, kind);
-	if (t & 128)
+	if (t & FM_TANK)
 		hittnk(r, c);
 	else
 		hitfld(r, c);

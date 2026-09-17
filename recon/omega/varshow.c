@@ -132,7 +132,8 @@ BYTE full;
 					}
 				} else {
 					pc = tnkptr[curtank]->tr_pc - tnkptr[curtank]->tr_mem;
-					if ((BYTE) (v = lastval[n]) == 127 || v < 0 || pc < varofs[v]
+					if ((BYTE) (v = lastval[n]) == LV_UNSET
+					    || v < 0 || pc < varofs[v]
 					    || (&varofs[1])[v] <= pc) {
 						v = pcvar(pc);
 						lastval[n] = v;

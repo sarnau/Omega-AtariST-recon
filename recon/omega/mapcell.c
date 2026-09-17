@@ -58,13 +58,13 @@ WORD	x;
 	BYTE	c;
 
 	c = fldmap[y][x];
-	if (c & 0x80) {
+	if (c & FM_TANK) {
 		if (tnkat(y, x) == curtank + 1)
 			c = blink ? 4 : 7;
 		else
 			c = blink;
 	} else
-		c = terrcol[c & 0x7f];
+		c = terrcol[c & FM_CODE];
 	y += AT(21);
 	x += AT(12);
 	fillrec(y, x, y + 1, x + 1, c);

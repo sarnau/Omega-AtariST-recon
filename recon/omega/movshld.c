@@ -73,6 +73,7 @@
  * OPTFLAGS flag is inert here.
  */
 #include "portab.h"
+#include "commons.h"
 #include "movshld.h"
 #include "operand.h"
 #include "tnkrec.h"
@@ -103,14 +104,14 @@ WORD	dir;
 	t = simdrow[dir] * dist + curtnk->tr_reg[R_TANKY];
 	if (t < 0)
 		t = 0;
-	else if (t > 63)
-		t = 63;
+	else if (t > MAPLAST)
+		t = MAPLAST;
 	curtnk->tr_reg[R_TANKDESTY] = t;
 	t = simdcol[dir] * dist + curtnk->tr_reg[R_TANKX];
 	if (t < 0)
 		t = 0;
-	else if (t > 63)
-		t = 63;
+	else if (t > MAPLAST)
+		t = MAPLAST;
 	curtnk->tr_reg[R_TANKDESTX] = t;
 }
 

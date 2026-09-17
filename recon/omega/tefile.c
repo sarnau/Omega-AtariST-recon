@@ -123,8 +123,8 @@ BYTE tefsave()
 	nxtscr = NX_REPAINT;
 	fldclr();
 	n = 0;
-	for (y = 1; y < 63 && n < 30; y++)
-		for (x = 1; x < 63 && n < 30; x++)
+	for (y = 1; y < MAPLAST && n < 30; y++)
+		for (x = 1; x < MAPLAST && n < 30; x++)
 			if (fldok(y, x, -1))
 				n++;
 	if (n < 30) {
@@ -157,9 +157,9 @@ VOID tefprt()
 		prnopen(0);
 		prncovr();
 		memset(margin, 10, 32);
-		row[64] = 0;
-		for (y = 0; y < 64; y++) {
-			for (x = 0; x < 64; x++)
+		row[MAPSIZE] = 0;
+		for (y = 0; y < MAPSIZE; y++) {
+			for (x = 0; x < MAPSIZE; x++)
 				row[x] = teprchr[fldmap[y][x]];
 			prnt("%s", margin);
 		}
@@ -188,8 +188,8 @@ BYTE	clear;
 	else
 		teuop = 3;
 	teuprep();
-	for (y = 1; y < 63; y++)
-		for (x = 1; x < 63; x++)
+	for (y = 1; y < MAPLAST; y++)
+		for (x = 1; x < MAPLAST; x++)
 			fldmap[y][x] = tetile;
 	if (clear) {
 		currow = curcol = 1;
@@ -212,7 +212,7 @@ VOID tefills()
 	teuprep();
 	for (y = top = vwtop(); y < top + MAPVIEW; y++)
 		for (x = left = vwleft(); x < left + MAPVIEW; x++)
-			if (y >= 1 && y < 63 && x >= 1 && x < 63)
+			if (y >= 1 && y < MAPLAST && x >= 1 && x < MAPLAST)
 				fldmap[y][x] = tetile;
 	drwfld(teshblk, (BYTE) -1);
 	tefdirt = (BYTE) -1;

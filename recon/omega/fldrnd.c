@@ -57,8 +57,8 @@ WORD n;
 		ok = fldok(row, col, -1);
 	}
 	if (!ok) {
-		for (row = 1; row < 63; row++) {
-			for (col = 1; col < 63; col++) {
+		for (row = 1; row < MAPLAST; row++) {
+			for (col = 1; col < MAPLAST; col++) {
 				if (ok = fldok(row, col, -1)) {
 					break;
 				}

@@ -97,10 +97,10 @@ BYTE	show;
 		     col++, x += 8)
 			if (onmap(row, col)) {
 				c = fldmap[row][col];
-				Tdraw(y, x, TG_TERRAIN, c & 0x7f);
+				Tdraw(y, x, TG_TERRAIN, c & FM_CODE);
 				if (mark) {
 					if ((mode == 0 && row == currow && col == curcol)
-					 || (mode == 1 && (c & 0x80)))
+					 || (mode == 1 && (c & FM_TANK)))
 						fldmark(row, col);
 				}
 			}
