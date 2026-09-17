@@ -39,16 +39,20 @@ def build(src, work):
     """Compile one .c with the Alcyon chain; return the object path or None."""
     stem = src.stem
     shutil.copy(src, work / src.name)
+    if not (work / "t").exists():   # see alcyon_cc.py: a short argv[0]
+        (work / "t").symlink_to(ALCYON.resolve(), target_is_directory=True)
+    tool = pathlib.Path("t") / "bin"
     steps = [
-        [BIN / "cp68", "-I", str(SRC / "include"), "-I", str(SRC / "libsrc"),
+        [tool / "cp68", "-I", str(SRC / "include"), "-I", str(SRC / "libsrc"),
          f"{stem}.c", f"{stem}.i"],   # libsrc holds a private lib.h
-        [BIN / "c068", f"{stem}.i", f"{stem}.1", f"{stem}.2", f"{stem}.3"],
-        [BIN / "c168", f"{stem}.1", f"{stem}.2", f"{stem}.s"],
-        [BIN / "optimize", f"{stem}.s"],
-        [BIN / "as68", "-u", f"{stem}.s"],
+        [tool / "c068", f"{stem}.i", f"{stem}.1", f"{stem}.2", f"{stem}.3"],
+        [tool / "c168", f"{stem}.1", f"{stem}.2", f"{stem}.s"],
+        [tool / "optimize", f"{stem}.s"],
+        [tool / "as68", "-u", f"{stem}.s"],
     ]
     for cmd in steps:
-        r = subprocess.run([str(c) for c in cmd], cwd=work,
+        r = subprocess.run([f"./{cmd[0]}"] + [str(c) for c in cmd[1:]],
+                           cwd=work,
                            capture_output=True, text=True)
         if r.returncode != 0:
             return None

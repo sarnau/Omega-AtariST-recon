@@ -15,6 +15,11 @@ reserve the (sp) argument slot only where a call uses it (CFLAGS goes to
 c068, CGFLAGS to c168), and OPTFLAGS=-r
 to zero a data register with move #0 rather than clr.
 
+The tools are run as ./t/bin/<tool> from the work folder, where t links to
+$ALCYON.  cp68 derives its include folder from argv[0] into a 128-byte
+buffer, so an absolute path from a deep checkout overflowed it and crashed
+the build (cp68: exit -10); the short relative name always fits.
+
 IMPORTANT: c068 and c168 must come from the same chain.  The native and
 original pairs encode a long constant differently in the .1 intermediate, so
 mixing them silently swaps the two halves of every long constant.
@@ -23,6 +28,7 @@ import os, pathlib, re, shutil, subprocess, sys, tempfile
 
 ALCYON = pathlib.Path(os.environ["ALCYON"])   # supplied by the Makefile
 BIN, INC = ALCYON / "bin", ALCYON / "include"
+TOOL = pathlib.Path("t", "bin")   # relative to the work folder
 ASFLAGS = [f for f in os.environ.get("ASFLAGS", "").split() if f]
 CFLAGS  = [f for f in os.environ.get("CFLAGS", "").split() if f]   # c068
 CGFLAGS = [f for f in os.environ.get("CGFLAGS", "").split() if f]  # c168
@@ -33,7 +39,8 @@ NOISE = re.compile(r"^\s*(\d+ Total\b|\d+\.\s|$)")
 
 
 def run(args, work, what):
-    r = subprocess.run([str(a) for a in args], cwd=work,
+    args = [f"./{args[0]}"] + [str(a) for a in args[1:]]
+    r = subprocess.run(args, cwd=work,
                        capture_output=True, text=True)
     for line in (r.stdout + r.stderr).splitlines():
         if line.strip() and not NOISE.match(line):   # optimize's tally is noise
@@ -50,18 +57,19 @@ def main(src, outdir):
 
     work = pathlib.Path(tempfile.mkdtemp(prefix="alcyon-"))
     try:
+        (work / "t").symlink_to(ALCYON.resolve(), target_is_directory=True)
         shutil.copy(src, work / src.name)
         if is_c:
             for h in src.parent.glob("*.h"):
                 shutil.copy(h, work / h.name)
             shutil.copy(INC / "PORTAB.H", work / "portab.h")
-            run([BIN / "cp68", f"{stem}.c", f"{stem}.i"], work, "cp68")
-            run([BIN / "c068", f"{stem}.i", f"{stem}.1", f"{stem}.2", f"{stem}.3",
+            run([TOOL / "cp68", f"{stem}.c", f"{stem}.i"], work, "cp68")
+            run([TOOL / "c068", f"{stem}.i", f"{stem}.1", f"{stem}.2", f"{stem}.3",
                  *CFLAGS], work, "c068")
-            run([BIN / "c168", f"{stem}.1", f"{stem}.2", f"{stem}.s", *CGFLAGS],
+            run([TOOL / "c168", f"{stem}.1", f"{stem}.2", f"{stem}.s", *CGFLAGS],
                 work, "c168")
-            run([BIN / "optimize", *OPTFLAGS, f"{stem}.s"], work, "optimize")
-        run([BIN / "as68", "-u", *ASFLAGS, f"{stem}.s"], work, "as68")
+            run([TOOL / "optimize", *OPTFLAGS, f"{stem}.s"], work, "optimize")
+        run([TOOL / "as68", "-u", *ASFLAGS, f"{stem}.s"], work, "as68")
 
         for ext in (("1", "2", "s", "o") if is_c else ("o",)):
             f = work / f"{stem}.{ext}"
