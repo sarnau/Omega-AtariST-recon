@@ -104,6 +104,7 @@
  * OPTFLAGS are inert here and are kept only because the region shares them.
  */
 #include "portab.h"
+#include "commons.h"
 #include "operand.h"
 #include "oprot.h"
 #include "tnkrec.h"
@@ -123,7 +124,7 @@ WORD dir;
 	if (curtnk->tr_reg[R_WEAPDAMAGE] < DMG_MAX
 	    && curtnk->tr_part[PART_WEAPON]
 	    && curtnk->tr_reg[R_FUELLEVEL]) {
-		dir &= 7;
+		dir &= DIR_MASK;
 		usefuel();
 		tnkrot(simcur, dir);
 		curtnk->tr_reg[R_SCANDIR] = dir;
@@ -142,7 +143,7 @@ WORD dir;
 	if (curtnk->tr_reg[R_TREADDAMAGE] < DMG_MAX
 	    && curtnk->tr_part[PART_DRIVE]
 	    && curtnk->tr_reg[R_FUELLEVEL]) {
-		dir &= 7;
+		dir &= DIR_MASK;
 		usefuel();
 		tnkturn(simcur, dir, (BYTE) -1);
 		curtnk->tr_reg[R_TANKDIR] = dir;

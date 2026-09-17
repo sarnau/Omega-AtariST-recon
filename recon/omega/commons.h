@@ -46,6 +46,24 @@ struct cybdsgn {
 #define PLACEOF(i)	(simcpu.tkteams[i] >> TM_PLACE)
 
 /*
+ * The eight compass headings (R_TANKDIR, R_SCANDIR, the DIR operands),
+ * clockwise from north; the odd ones are the diagonals.  dirto() answers
+ * 1..DIR_COUNT, north as DIR_COUNT, which DIR_MASK folds to DIR_N.
+ */
+#define DIR_N		0
+#define DIR_NE		1
+#define DIR_E		2
+#define DIR_SE		3
+#define DIR_S		4
+#define DIR_SW		5
+#define DIR_W		6
+#define DIR_NW		7
+#define DIR_COUNT	8
+#define DIR_MASK	7
+#define DIR_DIAG	1	/* set on a diagonal */
+#define DIR_BACK	4	/* added for the opposite heading */
+
+/*
  * The map view shows MAPVIEW squares each way, centred on currow, curcol:
  * vwtop() and vwleft() are the centre less MAPVIEW / 2.
  */

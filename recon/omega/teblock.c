@@ -194,7 +194,8 @@ BYTE	show;
 				currow += step;
 			else
 				curcol += step;
-			if (draw && temode == 0 && teplop == 0) {
+			if (draw && temode == TEM_TILES
+			    && teplop == TEP_COPY) {
 				if (tetile != teptile
 				    || teuop == UO_UNDONE + UO_PEN) {
 					teuop = UO_PEN;

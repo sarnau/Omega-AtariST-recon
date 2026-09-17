@@ -96,7 +96,7 @@ WORD	amt;
 	INVSet(tank, reg, amt);
 	if (amt >= DMG_MAX && (reg == R_INTDAMAGE || reg == R_ARMORDAMAGE)
 	    && !INVGet(tank, R_ISDEAD))
-		INVSet(tank, R_ISDEAD, 1);
+		INVSet(tank, R_ISDEAD, DEAD_HIT);
 }
 
 VOID hittnk(row, col)

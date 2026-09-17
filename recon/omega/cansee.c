@@ -192,7 +192,7 @@ WORD	x;
 			continue;
 		if (INVGet(i, R_TANKX) != x)
 			continue;
-		if (INVGet(i, R_ISDEAD) < 0)
+		if (INVGet(i, R_ISDEAD) < DEAD_NO)
 			continue;
 		return (i);
 	}
@@ -208,17 +208,17 @@ WORD	c2;
 	WORD	dir;
 
 	if (c == c2) {
-		dir = 0;
+		dir = DIR_N;
 		if (r < r2)
-			dir = 4;
+			dir = DIR_S;
 	} else if (c < c2) {
-		dir = 2;
+		dir = DIR_E;
 		if (r < r2)
 			dir++;
 		else if (r > r2)
 			dir--;
 	} else {
-		dir = 6;
+		dir = DIR_W;
 		if (r < r2)
 			dir--;
 		else if (r > r2)

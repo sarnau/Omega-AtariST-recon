@@ -211,7 +211,7 @@ WORD	dir;
  */
 VOID movback()
 {
-	setdest(opval(), (curtnk->tr_reg[R_TANKDIR] + 4) & 7);
+	setdest(opval(), (curtnk->tr_reg[R_TANKDIR] + DIR_BACK) & DIR_MASK);
 }
 
 /*

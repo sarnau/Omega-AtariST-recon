@@ -23,6 +23,7 @@
  * excludes: see the note in cskels.c on ctrel01v.
  */
 #include "portab.h"
+#include "commons.h"
 #include "flddir.h"
 #include "fldxy.h"
 #include "rand.h"
@@ -43,7 +44,7 @@ WORD tcol;
 	fldxy(trow, tcol, &ty, &tx);
 	if ((dir = dirto(y, x, ty, tx)) == 0)
 		dir--;
-	if (dir == 8)
-		dir = 0;
+	if (dir == DIR_COUNT)
+		dir = DIR_N;
 	return (dir);
 }

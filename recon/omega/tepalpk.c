@@ -78,7 +78,7 @@ BYTE	new;
 		tetile = new;
 		tepalxy(tetile, &y, &x);
 		Tdraw(y, x, TG_PANEL, TED_MARK);
-		if (teplop == 0) {
+		if (teplop == TEP_COPY) {
 			fldmap[currow][curcol] = tetile;
 			drwfld(teshblk, (BYTE) -1);
 		}

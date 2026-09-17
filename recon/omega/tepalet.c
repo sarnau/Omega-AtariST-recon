@@ -112,7 +112,7 @@ BYTE	show;
 	BYTE	n;
 
 	drwbeg();
-	if (temode == 0) {
+	if (temode == TEM_TILES) {
 		for (i = 0, n = te6496 * 4; i < 4; i++)
 			for (j = 0; j < 4; j++)
 				Tdraw(AT(50) + i * 12 + 0 + 8,
@@ -134,7 +134,7 @@ WORD	n;
 
 	redraw = (BYTE) -1;
 	drwbeg();
-	if (temode == 0) {
+	if (temode == TEM_TILES) {
 		tetilsl(tetile, -1);
 		if (n < te6496)
 			te6496 = n;
@@ -144,7 +144,7 @@ WORD	n;
 	} else {
 		if (n != teblkno) {
 			teblkno = n;
-			if (teplop == 1)
+			if (teplop == TEP_PLOP)
 				drwfld(teshblk, 0);
 		} else
 			redraw = 0;

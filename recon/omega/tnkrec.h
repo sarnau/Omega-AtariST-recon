@@ -91,7 +91,7 @@
 #define R_ALLYHQY	58		/* ALLYHQY */
 #define R_SCANLOCK	59		/* the tank the scanner is locked on, low nibble */
 #define R_SHIELDUP	60		/* the shield is raised */
-#define R_ISDEAD	61		/* 0 alive, 1 destroyed, -1 once removed */
+#define R_ISDEAD	61		/* DEAD_NO, DEAD_HIT, DEAD_GONE */
 #define R_DRAWDIR	62		/* the direction the tank is drawn facing */
 #define R_SCANMODE	63		/* what the last scan looked for */
 #define R_COMMLINK	64		/* the CommLink is switched on */
@@ -137,6 +137,16 @@
  * armour or the internals the tank with it.
  */
 #define DMG_MAX		100
+
+/*
+ * R_ISDEAD: a tank whose armour or internals are destroyed, or that
+ * self-destructs, is marked DEAD_HIT; simkill() blows it up at the end of
+ * the cycle and leaves DEAD_GONE.
+ * Most tests only ask whether it is nonzero.
+ */
+#define DEAD_NO		0
+#define DEAD_HIT	1
+#define DEAD_GONE	(-1)
 
 /*
  * The special items, parts[]'s PART_SPECIAL row, each a flag in tr_spcl[].

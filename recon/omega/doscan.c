@@ -82,7 +82,7 @@ WORD	lastreg;
 	dir = curtnk->tr_reg[R_SCANDIR];
 	if (what >= SK_OBSDIR) {
 		if (what == SK_OBSDIR)
-			dir = opval() & 7;
+			dir = opval() & DIR_MASK;
 		else if (what == SK_OBSTANK)
 			dir = curtnk->tr_reg[R_TANKDIR];
 		range = 0;
@@ -97,7 +97,7 @@ WORD	lastreg;
 		n = curtnk->tr_reg[R_SCANRANGE];
 		if (curtnk->tr_reg[R_SHIELDUP])
 			n = n >> 1;
-		if (dir & 1)
+		if (dir & DIR_DIAG)
 			n = n << 1;
 	}
 	tnkrot(simcur, dir);

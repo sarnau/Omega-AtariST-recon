@@ -193,7 +193,8 @@ VOID facing(row, col)
 WORD row;
 WORD col;
 {
-	simthen((dirto(curtnk->tr_reg[R_TANKY], curtnk->tr_reg[R_TANKX], row, col) & 7)
+	simthen((dirto(curtnk->tr_reg[R_TANKY], curtnk->tr_reg[R_TANKX],
+	    row, col) & DIR_MASK)
 		== curtnk->tr_reg[R_TANKDIR]);
 }
 
@@ -206,7 +207,8 @@ VOID nfacing(row, col)
 WORD row;
 WORD col;
 {
-	simthen((dirto(curtnk->tr_reg[R_TANKY], curtnk->tr_reg[R_TANKX], row, col) & 7)
+	simthen((dirto(curtnk->tr_reg[R_TANKY], curtnk->tr_reg[R_TANKX],
+	    row, col) & DIR_MASK)
 		!= curtnk->tr_reg[R_TANKDIR]);
 }
 

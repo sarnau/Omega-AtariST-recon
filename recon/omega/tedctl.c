@@ -77,7 +77,7 @@ BYTE	on;
 {
 	teplop = on;
 	optset(OPT_PLOP, on);
-	teshblk = (on == 1 && temode == 1);
+	teshblk = (on == TEP_PLOP && temode == TEM_BLOCKS);
 }
 
 VOID tesetmd(on)
@@ -85,7 +85,7 @@ BYTE	on;
 {
 	temode = on;
 	optset(OPT_BLOCKS, on);
-	teshblk = (on == 1 && teplop == 1);
+	teshblk = (on == TEM_BLOCKS && teplop == TEP_PLOP);
 }
 
 VOID teinit()
@@ -93,8 +93,8 @@ VOID teinit()
 	fldclr();
 	optword = 0;
 	optset(OPT_TERRED, (BYTE) -1);
-	tepen(1);
-	tesetmd(0);
+	tepen(TEP_PLOP);
+	tesetmd(TEM_TILES);
 	currow = curcol = 1;
 	tetile = teblkno = 0;
 	te6496 = 0;
@@ -114,7 +114,7 @@ WORD	delta;
 	if (!opt)
 		tectlup = 0;
 	idx = which - TE_MAPX;
-	if (which == TE_PALSCR && temode == 1)
+	if (which == TE_PALSCR && temode == TEM_BLOCKS)
 		idx++;
 	val = *tectvar[idx];
 	if (abs(delta) == SL_FWD)
@@ -147,8 +147,8 @@ WORD	y;
 	BYTE	t;
 
 	if (x < 0) {
-		if (temode == 1) {
-			if (teplop == 1)
+		if (temode == TEM_BLOCKS) {
+			if (teplop == TEP_PLOP)
 				teblkpl();
 			else
 				tecpblk();
@@ -158,8 +158,8 @@ WORD	y;
 		r += AT(0);
 		c += AT(0);
 		if (which == TE_MAP) {
-			if (temode == 0) {
-				if (teplop == 1) {
+			if (temode == TEM_TILES) {
+				if (teplop == TEP_PLOP) {
 					while ((BYTE) -1) {
 						if (tetile != teptile
 						    || teuop
@@ -177,12 +177,12 @@ WORD	y;
 						c += AT(0);
 					}
 				}
-			} else if (teplop == 1)
+			} else if (teplop == TEP_PLOP)
 				teblkpl();
 			else
 				temark(r, c);
 		} else if (which == TE_PALETTE) {
-			if (temode == 0) {
+			if (temode == TEM_TILES) {
 				if ((t = tepalpk(r, c)) >= 0) {
 					DLItem(TE_PALSCR, DA_VALUE,
 					    tefsel + (t / 4 - tetile / 4));
@@ -190,7 +190,7 @@ WORD	y;
 					otefsel = tefsel;
 				} else
 					beep();
-			} else if (teplop == 0)
+			} else if (teplop == TEP_COPY)
 				tecpblk();
 		}
 	}

@@ -266,19 +266,19 @@ VOID tebclr()
 {
 	BYTE	blank;
 
-	blank = 0 == teplop;
+	blank = TEP_COPY == teplop;
 	teuop = UO_CLEARBLK;
 	teuprep();
 	memset(&BLKCELL(BLOCK(teblkno), 0, 0), 25, -1);
 	tepalet(blank);
-	if (teplop == 1)
+	if (teplop == TEP_PLOP)
 		drwfld(teshblk, (BYTE) -1);
 	return;
 }
 
 VOID tecpclr()
 {
-	if (teplop == 0) {
+	if (teplop == TEP_COPY) {
 		fldclr();
 		drwfld(teshblk, (BYTE) -1);
 	}

@@ -115,5 +115,5 @@ VOID scnenm()
 VOID selfdst()
 {
 	if (!curtnk->tr_reg[R_ISDEAD])
-		curtnk->tr_reg[R_ISDEAD] = 1;
+		curtnk->tr_reg[R_ISDEAD] = DEAD_HIT;
 }

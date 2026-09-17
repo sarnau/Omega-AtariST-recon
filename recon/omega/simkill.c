@@ -92,8 +92,8 @@ VOID simkill()
 {
 	for (simcur = 0; simcur < simcpu.numtank; simcur++) {
 		curtnk = tnkptr[simcur];
-		if (curtnk->tr_reg[R_ISDEAD] > 0) {
-			curtnk->tr_reg[R_ISDEAD] = -1;
+		if (curtnk->tr_reg[R_ISDEAD] > DEAD_NO) {
+			curtnk->tr_reg[R_ISDEAD] = DEAD_GONE;
 			explode(simcur, (BYTE) -1);
 			if (curtnk->tr_reg[R_FUELLEVEL]) {
 				simstat.tmlive[TEAMOF(simcur)]--;

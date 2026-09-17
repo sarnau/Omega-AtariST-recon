@@ -86,11 +86,11 @@ VOID temodst(n, valp)
 WORD	n;
 WORD	*valp;
 {
-	tepen(1);
+	tepen(TEP_PLOP);
 	fldclr();
 	drwbeg();
 	Tdraw(AT(0), AT(0), TG_PANEL,
-	    temode == 0 ? TED_TILES : TED_BLOCKS);
+	    temode == TEM_TILES ? TED_TILES : TED_BLOCKS);
 	DLItem(TE_PALSCR, DA_W, n);
 	DLItem(TE_PALSCR, DA_VAR, valp);
 	DLItem(TE_MAPX, DM_DRAW);
@@ -104,12 +104,12 @@ WORD	*valp;
 
 VOID temapmd()
 {
-	if (temode == 1) {
+	if (temode == TEM_BLOCKS) {
 		if (teuop == UO_CLEARBLK || teuop == UO_COPYBLK
 		    || teuop == UO_UNDONE + UO_CLEARBLK
 		    || teuop == UO_UNDONE + UO_COPYBLK)
 			tereset();
-		tesetmd(0);
+		tesetmd(TEM_TILES);
 		temodst(TE_NTILEROW, &tefsel);
 		DLItem(TE_PALETTE, DA_W, TE_PALTILESW);
 		temnuf();
@@ -119,8 +119,8 @@ VOID temapmd()
 
 VOID teblkmd()
 {
-	if (temode == 0) {
-		tesetmd(1);
+	if (temode == TEM_TILES) {
+		tesetmd(TEM_BLOCKS);
 		temodst(TE_NBLOCK, &tebsel);
 		DLItem(TE_PALETTE, DA_W, TE_PALBLOCKW);
 		temnub();
@@ -130,13 +130,13 @@ VOID teblkmd()
 
 VOID teplot()
 {
-	if (teplop == 1) {
+	if (teplop == TEP_PLOP) {
 		if (tetile != teptile || teuop == UO_UNDONE + UO_PEN) {
 			teuop = UO_PEN;
 			teuprep();
 			teptile = tetile;
 		}
-		tepen(0);
+		tepen(TEP_COPY);
 		fldmap[currow][curcol] = tetile;
 		drwfld(teshblk, (BYTE) -1);
 		teplmnu((BYTE) -1);
@@ -146,12 +146,12 @@ VOID teplot()
 
 VOID tepenon()
 {
-	if (teplop == 0) {
-		tepen(1);
+	if (teplop == TEP_COPY) {
+		tepen(TEP_PLOP);
 		fldclr();
 		drwfld(teshblk, (BYTE) -1);
 		mnuitem(MB_FIELDEDIT, BED_PLOP, MA_CHECK);
-		if (temode == 0)
+		if (temode == TEM_TILES)
 			teplmnu(0);
 		else {
 			mnuitem(MB_FIELDEDIT, BED_COPY, MA_UNCHECK);
@@ -163,8 +163,8 @@ VOID tepenon()
 
 VOID tepenof()
 {
-	if (teplop == 1) {
-		tepen(0);
+	if (teplop == TEP_PLOP) {
+		tepen(TEP_COPY);
 		mnuitem(MB_FIELDEDIT, BED_PLOP, MA_UNCHECK);
 		mnuitem(MB_FIELDEDIT, BED_COPY, MA_CHECK);
 		mnuitem(MB_BLOCK, BLK_CLEARCOPY, MA_ENABLE);
