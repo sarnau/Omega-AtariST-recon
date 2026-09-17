@@ -112,11 +112,11 @@ WORD quit;
 		if (kbchk()) {
 			break;
 		}
-		splchar(-2, 0);
+		splchar(OM_DRAWLOGO, 0);
 		scrdiss();
 		for (i = 0; i < 100; i++)
-			splchar(-1, (BYTE) -1);
-		splchar(-1, 0);
+			splchar(OM_SHOWLOGO, (BYTE) -1);
+		splchar(OM_SHOWLOGO, 0);
 		Trect(AT_MID(-3), AT_MID(0), TG_ALWAYS, OM_LOGO,
 		    &y1, &x1, &y2, &x2);
 		fillrec(y1, x1, y2, x2, 0);

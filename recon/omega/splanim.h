@@ -31,11 +31,14 @@
 /*
  * OMEGA.TLB's tiles, which the title sequence loads as group TG_ALWAYS:
  * a wire-frame tank seen from OM_NVIEW angles as it turns, and the logo.
- * splchar(n) shows view n, or the logo for a negative n.
+ * splchar(n) shows view n, or the logo for a negative n: OM_SHOWLOGO with
+ * the tone, page flip and pause of a view, OM_DRAWLOGO drawn and no more.
  */
 #define OM_TANK		0	/* view 0, facing the viewer */
 #define OM_NVIEW	8
 #define OM_LOGO		8	/* the OMEGA logo */
+#define OM_SHOWLOGO	-1
+#define OM_DRAWLOGO	-2
 
 EXTERN VOID splanim();			/* 0x284a6 */
 

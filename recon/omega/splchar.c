@@ -25,7 +25,7 @@ BYTE anim;
 		Tdraw(AT_MID(-3), AT_MID(0), TG_ALWAYS, OM_LOGO);
 	else
 		Tdraw(AT_MID(0), AT_MID(0), TG_ALWAYS, OM_TANK + n);
-	if (n == -2) {
+	if (n == OM_DRAWLOGO) {
 		return;
 	}
 	if (splicon == n || splicon < 0 || n < 0)
