@@ -244,7 +244,7 @@ BYTE crdchk()
 	}
 	for (i = 0; i < 9; i++) {
 		if (cybdsgn.cybspcl[i])
-			credits -= parts[5].pt_cost[i];
+			credits -= parts[PART_SPECIAL].pt_cost[i];
 	}
 	if (credits < 0) {
 		txtmsg(BTX_TEXT, ER_BUDGET);

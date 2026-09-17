@@ -69,9 +69,9 @@ WORD idx;
 		edchg = -1;
 	} else {
 		if (DLGet(idx + CH_GROUP + 1, DS_ON))
-			crdleft = crdleft - parts[5].pt_cost[idx];
+			crdleft = crdleft - parts[PART_SPECIAL].pt_cost[idx];
 		else
-			crdleft = crdleft + parts[5].pt_cost[idx];
+			crdleft = crdleft + parts[PART_SPECIAL].pt_cost[idx];
 		cybdsgn.cybspcl[idx] = DLGet(idx + CH_GROUP + 1, DS_ON);
 		edchg = -1;
 		DLItem(CH_GROUP, DS_HIDDEN);

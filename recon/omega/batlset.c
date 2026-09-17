@@ -90,17 +90,17 @@ BYTE batlset()
 			fldocc(simstat.posrow[i], simstat.poscol[i]);
 		} else if (!fldrnd(i))
 			return (FALSE);
-		n = curtnk->tr_part[4];
+		n = curtnk->tr_part[PART_SCANNER];
 		if (n == 10)
 			curtnk->tr_reg[R_SCANANGLE] = 4;
 		else
 			curtnk->tr_reg[R_SCANANGLE] = (n - 1) % 3 + 1;
 		curtnk->tr_reg[R_SCANRANGE] = n < 4 ? 20 : n < 7 ? 35 : 50;
-		curtnk->tr_reg[R_FUELLEVEL] = curtnk->tr_part[1] * 10;
-		tkclock[i] = cpuspd[curtnk->tr_part[2]];
+		curtnk->tr_reg[R_FUELLEVEL] = curtnk->tr_part[PART_FUEL] * 10;
+		tkclock[i] = cpuspd[curtnk->tr_part[PART_DRIVE]];
 		clrdest();
 		curtnk->tr_reg[R_TANKNUM] = (simcpu.tkteams[i] >> 4) & 15;
-		curtnk->tr_reg[R_TANKWEAPON] = curtnk->tr_part[3];
+		curtnk->tr_reg[R_TANKWEAPON] = curtnk->tr_part[PART_WEAPON];
 		if (curtnk->tr_spcl[2])
 			curtnk->tr_reg[R_KITSLEFT] = 4;
 		if (curtnk->tr_spcl[6])

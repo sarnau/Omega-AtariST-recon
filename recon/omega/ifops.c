@@ -155,5 +155,5 @@ BYTE wpnok()
 {
 	if (curtnk->tr_reg[R_WEAPDAMAGE] >= 100)
 		return;
-	return (curtnk->tr_part[3]);
+	return (curtnk->tr_part[PART_WEAPON]);
 }

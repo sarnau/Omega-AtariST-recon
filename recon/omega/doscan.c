@@ -88,7 +88,8 @@ WORD	lastreg;
 		range = 0;
 		n = 3;
 	} else {
-		if (curtnk->tr_reg[R_SCANDAMAGE] >= 100 || !curtnk->tr_part[4]
+		if (curtnk->tr_reg[R_SCANDAMAGE] >= 100
+		    || !curtnk->tr_part[PART_SCANNER]
 		    || !curtnk->tr_reg[R_FUELLEVEL]) {
 			return;
 		}

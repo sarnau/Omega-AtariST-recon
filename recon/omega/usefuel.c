@@ -70,7 +70,7 @@ VOID usefuel()
 
 	tkclock[simcur] -= 3;
 	if (tkclock[simcur] <= 0) {
-		tkclock[simcur] = cpuspd[curtnk->tr_part[2]];
+		tkclock[simcur] = cpuspd[curtnk->tr_part[PART_DRIVE]];
 		if (curtnk->tr_spcl[0])
 			tkclock[simcur] = tkclock[simcur] << 1;
 		fuel = curtnk->tr_reg[R_FUELLEVEL] - 1;
@@ -90,7 +90,7 @@ WORD	tank;
 WORD	reg;
 WORD	amt;
 {
-	amt >>= clsred[tnkptr[tank]->tr_part[0] - 1];
+	amt >>= clsred[tnkptr[tank]->tr_part[PART_CLASS] - 1];
 	amt = rand(amt) + 1;
 	amt = min(100, amt + INVGet(tank, reg));
 	INVSet(tank, reg, amt);
@@ -112,7 +112,7 @@ WORD	col;
 		Error("Tank not found at %d %d %x", row, col, fldmap[row][col]);
 		tank = tnkhere(row, col);
 	}
-	wpn = curtnk->tr_part[3] - 1;
+	wpn = curtnk->tr_part[PART_WEAPON] - 1;
 	for (i = 0; i < 5; i++) {
 		dmg = hitdmg[i][wpn];
 		if (INVGet(tank, R_SHIELDUP))

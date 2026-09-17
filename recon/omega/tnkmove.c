@@ -120,7 +120,8 @@ BYTE tnkmove()
 	t = curtnk->tr_reg[R_TANKDESTX];
 	if (row == drow && col == t)
 		return (0);
-	if (curtnk->tr_reg[R_TREADDAMAGE] >= 100 || !curtnk->tr_part[2]) {
+	if (curtnk->tr_reg[R_TREADDAMAGE] >= 100
+	    || !curtnk->tr_part[PART_DRIVE]) {
 		clrdest();
 		return (0);
 	}
@@ -129,7 +130,8 @@ BYTE tnkmove()
 	usefuel();
 	usefuel();
 	simstat.stalltm = 0;
-	curtnk->tr_wait = 40 + mvcost[curtnk->tr_part[0]] + cpuadj[curtnk->tr_part[2]];
+	curtnk->tr_wait = 40 + mvcost[curtnk->tr_part[PART_CLASS]]
+	    + cpuadj[curtnk->tr_part[PART_DRIVE]];
 	t = fldmap[row][col];
 	if (t & 0x80) {
 		tnkhurt(simcur, R_ARMORDAMAGE, 3);
@@ -148,7 +150,7 @@ BYTE tnkmove()
 		simsfx(SFX_CRASH);
 		break;
 	case TT_WATER:
-		if (!amphib[curtnk->tr_part[0]]) {
+		if (!amphib[curtnk->tr_part[PART_CLASS]]) {
 			tnkhurt(simcur, R_ARMORDAMAGE, 2);
 			tnkhurt(simcur, R_INTDAMAGE, 25);
 			tnkhurt(simcur, R_TREADDAMAGE, 4);

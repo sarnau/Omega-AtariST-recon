@@ -48,6 +48,7 @@
 #include "sndfx.h"
 #include "tdraw.h"
 #include "tile.h"
+#include "tnkrec.h"
 
 VOID drwshot(y, x, kind, step)
 WORD	y;
@@ -57,7 +58,7 @@ WORD	step;
 {
 	WORD	pic;
 
-	if (kind >= 0 && kind < 3) {
+	if (kind >= SH_SHELL && kind < SH_BEAM) {
 		pic = shotpic[kind];
 		if (kind != 0 && step / 2 == (step - 1) / 2)
 			pic++;
