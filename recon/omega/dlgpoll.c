@@ -4,7 +4,8 @@
  *
  *   0x0d5aa  dlgpoll  522  one pass: draw, hit-test the mouse (message 2),
  *                          on a click highlight/press (3/4); set the pointer
- *                          tile from di_20; then offer a key (message 5)
+ *                          (the item's di_cursor, else PTR_ITEM, or PTR_IDLE
+ *                          off every item); then offer a key (message 5)
  *   0x0d7b4  dlghit   182  hit-test only, set the pointer tile; no callers
  *   0x0d86a  dlgend    38  message 6 to every item, then dlglive = 0
  *   0x0d890  DLItem   118  message to one item, range-checked
@@ -76,12 +77,12 @@ WORD dlgpoll()
 			Bell();
 	}
 	if (i < ndlg) {
-		if (p->di_20)
-			k = p->di_20;
+		if (p->di_cursor)
+			k = p->di_cursor;
 		else
-			k = 1;
+			k = PTR_ITEM;
 	} else
-		k = 2;
+		k = PTR_IDLE;
 	if (k >= 0)
 		Tmouse(TG_ALWAYS, k);
 	else
@@ -117,12 +118,12 @@ WORD dlghit()
 	     i < ndlg && !(*p->di_proc)(p, DM_HIT, y, x); i++, p++)
 		;
 	if (i < ndlg) {
-		if (p->di_20)
-			k = p->di_20;
+		if (p->di_cursor)
+			k = p->di_cursor;
 		else
-			k = 1;
+			k = PTR_ITEM;
 	} else {
-		k = 2;
+		k = PTR_IDLE;
 		i = -1;
 	}
 	if (k >= 0)

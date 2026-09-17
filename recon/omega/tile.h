@@ -33,4 +33,14 @@ typedef struct {
 #define TG_TANKS	4	/* TANKS.TLB */
 #define TG_IOBOX	5	/* IOBOX.TLB, loaded for the whole run */
 
+/*
+ * The mouse pointers, Tmouse(TG_ALWAYS, n).  A dialog item may set its own
+ * in di_cursor (DA_CURSOR); a negative one restores the system arrow.  In
+ * the ST's ALWAYS.TLB the first two are the same pointing hand.
+ */
+#define PTR_ITEM	1	/* over a dialog item or menu entry */
+#define PTR_IDLE	2	/* over nothing */
+#define PTR_BUSY	3	/* the hourglass, while the disk works */
+#define PTR_BLANK	4	/* none: a message box is up */
+
 #endif

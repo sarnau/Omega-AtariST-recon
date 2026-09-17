@@ -95,7 +95,7 @@ BYTE mode;
 	if (!mode)
 		winset(1, -1);
 	fsdone();
-	Tmouse(TG_ALWAYS, 3);
+	Tmouse(TG_ALWAYS, PTR_BUSY);
 	return (item != FL_CANCEL);
 }
 

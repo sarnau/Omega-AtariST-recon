@@ -87,7 +87,7 @@
 #define DA_COLOR	38		/* di_color, its text colour */
 #define DA_TEXT		39		/* di_text, its label */
 #define DA_POS		40		/* di_y and di_x */
-#define DA_CURSOR	41		/* di_20, the pointer tile over it */
+#define DA_CURSOR	41		/* di_cursor, its mouse pointer */
 #define DA_H		42		/* di_h: a height or a list's length */
 #define DA_CHOSEN	42		/* a button's colour when disabled */
 #define DA_MINW		42		/* a pop-up's least width (mnuproc) */
@@ -160,7 +160,8 @@ struct dlgitem {
 	BYTE	*di_text;		/* +12 */
 	WORD	di_y;			/* +16 */
 	WORD	di_x;			/* +18 */
-	WORD	di_20;			/* +20 */
+	WORD	di_cursor;		/* +20 its own mouse pointer (PTR_...),
+					   or 0 for PTR_ITEM */
 	WORD	di_h;			/* +22 a height; see DA_H's aliases */
 	WORD	di_w;			/* +24 a pop-up's selected entry */
 	WORD	di_img;			/* +26 */

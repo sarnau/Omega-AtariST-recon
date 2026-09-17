@@ -135,7 +135,7 @@ capopen()
 VOID
 capsave()
 {
-	Tmouse(TG_ALWAYS, 3);
+	Tmouse(TG_ALWAYS, PTR_BUSY);
 	edsel(0);
 	if (fileact(2, simname, 4, wrtsrc))
 		edchg = 0;

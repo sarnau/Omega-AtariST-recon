@@ -86,7 +86,7 @@ BYTE *argv[];
 	TLoad(0, "iobox", TG_IOBOX);
 	sndload();
 	fileproc(1, "disk.cfg", 0, fileio_read_disk_config);
-	Tmouse(TG_ALWAYS, 1);
+	Tmouse(TG_ALWAYS, PTR_ITEM);
 	edbinit(5120, 5120, 5120, 15);
 	fsinit();
 	moudraw();

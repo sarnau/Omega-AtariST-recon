@@ -27,5 +27,5 @@ BYTE *s6;
 		pnltitl(AT_MID(-4), AT_MID(-48), 96, s5);
 	if (s6)
 		pnltitl(AT_MID(1), AT_MID(-48), 96, s6);
-	Tmouse(TG_ALWAYS, 4);
+	Tmouse(TG_ALWAYS, PTR_BLANK);
 }

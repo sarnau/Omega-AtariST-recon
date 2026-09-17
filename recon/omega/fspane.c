@@ -52,7 +52,7 @@ EXTERN WORD edchar();			/* 0x10842 */
 
 VOID fsreset()
 {
-	Tmouse(TG_ALWAYS, 3);
+	Tmouse(TG_ALWAYS, PTR_BUSY);
 	mnuset(&dskmenu, 0, MA_COUNT, dsknum(selblk));
 	DLItem(fsitem + FP_PATH, DA_W, 1);
 	edcursw(0);

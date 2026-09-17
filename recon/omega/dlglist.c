@@ -196,7 +196,7 @@ WORD tag;
 			item->di_x = *ap++;
 			break;
 		case DA_CURSOR:
-			item->di_20 = *ap++;
+			item->di_cursor = *ap++;
 			break;
 		case DA_H:
 			item->di_h = *ap++;

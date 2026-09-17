@@ -98,7 +98,7 @@ MENU *mn;
 			}
 			last = cur;
 		}
-		Tmouse(TG_ALWAYS, sel ? 1 : 2);
+		Tmouse(TG_ALWAYS, sel ? PTR_ITEM : PTR_IDLE);
 		dohook();
 	} while (!hit && sel >= 0);
 	if (hit && sel < 0)

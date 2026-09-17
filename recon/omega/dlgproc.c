@@ -200,7 +200,7 @@ union {
 		item->di_flag &= ~DF_DRAWN;
 		break;
 	case DA_CURSOR:
-		item->di_20 = v.w.hi;
+		item->di_cursor = v.w.hi;
 		break;
 	case DA_H:
 		item->di_h = v.w.hi;

@@ -51,7 +51,7 @@ WORD drive;
 	if (dskdrv(blk) == dskdrv(selblk)) {
 		return;
 	}
-	Tmouse(TG_ALWAYS, 3);
+	Tmouse(TG_ALWAYS, PTR_BUSY);
 	if (dskok(blk)) {
 		memmove_src2dest(blk, selblk, 212);
 		fsreset();

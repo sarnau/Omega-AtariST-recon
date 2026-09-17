@@ -81,6 +81,7 @@ BYTE *mp;
 				;
 			return (item);
 		}
-		Tmouse(TG_ALWAYS, mnuhit(mp, y, x, &item) ? 1 : 2);
+		Tmouse(TG_ALWAYS,
+		    mnuhit(mp, y, x, &item) ? PTR_ITEM : PTR_IDLE);
 	}
 }
