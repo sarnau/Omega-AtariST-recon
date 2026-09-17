@@ -12,8 +12,8 @@
  *   0x159f4  clrscrn   46  fill the whole screen with one colour -- DEAD
  *   0x15a22  txtfgbg   30  text colour from foreground and background -- DEAD
  *
- * bonk turns the key click off through 0x15d9e, plays period 189 at volume
- * 127 on channel 2 for five ticks, silences it for one more, and turns the
+ * bonk turns the key click off through 0x15d9e, plays NOTE_E5 at SND_FULL
+ * on voice SV_C for five ticks, silences it for one more, and turns the
  * click back on.  Its only reference is committed mnukey.c's.
  *
  * dirto compares signs only, exactly like cansee.c's calcdir: no slope is
@@ -69,10 +69,10 @@ VOID bonk()
 
 	t = timrd();
 	sndclik(0);
-	sndfrq(2, 189, 127);
+	sndfrq(SV_C, NOTE_E5, SND_FULL);
 	while (timrd() < t + 5)
 		idle_tick();
-	sndfrq(2, 0, 0);
+	sndfrq(SV_C, 0, SND_OFF);
 	while (timrd() < t + 6)
 		idle_tick();
 	sndclik((BYTE) -1);

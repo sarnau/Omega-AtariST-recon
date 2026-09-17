@@ -38,10 +38,10 @@ VOID beep()
 	LONG ct;
 
 	ct = timrd() + 3;
-	sndfrq(0, 284, 127);
+	sndfrq(SV_A, NOTE_A4, SND_FULL);
 	while (ct > timrd())
 		;
-	sndfrq(0, 0, 0);
+	sndfrq(SV_A, 0, SND_OFF);
 }
 
 VOID dtone()
@@ -50,13 +50,13 @@ VOID dtone()
 	WORD f;
 
 	abtwait();
-	f = 284;
+	f = NOTE_A4;
 	t = timrd();
 	while (!kbchk()) {
-		sndfrq(0, f, 127);
+		sndfrq(SV_A, f, SND_FULL);
 		f -= 5;
-		if (f <= 71)
-			f = 284;
+		if (f <= NOTE_A6)
+			f = NOTE_A4;
 		while (timrd() == t)
 			;
 		t += 1;

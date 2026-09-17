@@ -15,7 +15,10 @@
 #define SND_OFF		0	/* volume: silent */
 #define SND_FULL	127	/* volume: loudest */
 #define NOTE_A3		568	/* 220 Hz */
+#define NOTE_A4		284	/* 440 Hz */
+#define NOTE_E5		189	/* 661 Hz, near E5's 659 */
 #define NOTE_A5		142	/* 880 Hz */
+#define NOTE_A6		71	/* 1760 Hz */
 
 EXTERN VOID sndfrq();			/* 0x2aece */
 
