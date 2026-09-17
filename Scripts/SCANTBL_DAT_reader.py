@@ -5,10 +5,15 @@ import struct
 import binascii
 import os
 
-rootpath = "../Disk Images/Omega (Atari ST)/Omega - Omega/"
+rootpath = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'Disk Images', 'Omega (Atari ST)', 'Omega - Omega')
 
-angleTab = ['0º','30º','45º','60º','90º']
-dirTab = ['N','NW','W','SW','S','SE','E','NE']
+# row 0 is no scanner angle: it is the obstruction detector's single-square ray
+# (doscan.c: range = 0, n = 3); rows 1-4 are the scanner angles (batlset.c)
+angleTab = ['DETECT','30º','45º','60º','90º']
+# the game's headings run clockwise from north, the odd ones are the diagonals
+# (commons.h DIR_N..DIR_NW, operand.c simdrow/simdcol)
+dirTab = ['N','NE','E','SE','S','SW','W','NW']
+DIR_DIAG = 1
 def processScantbl(filename):
 	data = open(filename,'rb').read()
 	for angle in range(0,5):
@@ -25,14 +30,27 @@ def processScantbl(filename):
 				offset += 1
 			#print(l)
 			soffs = 0
-			distance = 0
+			# the ray's two end squares relative to the tank; the distance is
+			# the square count max(|row|,|col|) of the end squares (doscan.c's
+			# found distance), so on diagonal streams one square can take two records;
+			# printed as left/right when the two end squares differ
+			leftY = leftX = rightY = rightX = 0
 			while soffs < len(l):
-				distance += 1
 				if (l[soffs] & 0xF0) == 0x80:
 					soffs = l[soffs] & 0xF
 					print('JUMP %d' % soffs)
 					break
-				print('%d Y:%d,X:%d - Y:%d,X:%d' % (distance, l[soffs+0],l[soffs+1],l[soffs+2],l[soffs+3]))
+				leftY += l[soffs+0]
+				leftX += l[soffs+1]
+				rightY += l[soffs+2]
+				rightX += l[soffs+3]
+				leftDistance = max(abs(leftY),abs(leftX))
+				rightDistance = max(abs(rightY),abs(rightX))
+				if leftDistance == rightDistance:
+					distance = '%d' % leftDistance
+				else:
+					distance = '%d/%d' % (leftDistance,rightDistance)
+				print('%s Y:%d,X:%d - Y:%d,X:%d' % (distance, l[soffs+0],l[soffs+1],l[soffs+2],l[soffs+3]))
 				soffs += 4
 		print('-' * 30)
 
@@ -123,7 +141,18 @@ setField(tankX,tankY,'T')
 scanDir = 0 & 7
 scanningAngle = 3
 scanningRange = 7
+shieldUp = False
 print('ANGLE %s, DIRECTION:%s' % (angleTab[scanningAngle], dirTab[scanDir]))
+# the game's ray count (doscan.c): the scan range, halved with the shield up,
+# doubled on a diagonal; the obstruction detector (row 0) always casts 3 rays
+if scanningAngle == 0:
+	rayCount = 3
+else:
+	rayCount = scanningRange
+	if shieldUp:
+		rayCount >>= 1
+	if scanDir & DIR_DIAG:
+		rayCount <<= 1
 
 scantblFileData = open(os.path.join(rootpath,'SCANTBL.DAT'),'rb').read()
 scantableStartOffset = struct.unpack('>H',scantblFileData[(scanningAngle * 8 + scanDir) * 2:(scanningAngle * 8 + scanDir + 1) * 2])[0]
@@ -133,7 +162,7 @@ leftTileY = tankY
 rightTileX = tankX
 rightTileY = tankY
 scantablePos = scantableStartOffset
-for _ in range(scanningRange):
+for _ in range(rayCount):
 	if (scanTable[scantablePos] & 0xf0) == 0x80:
 		scantablePos = scantableStartOffset + (scanTable[scantablePos] & 0xF)
 	leftTileY += scanTable[scantablePos]
