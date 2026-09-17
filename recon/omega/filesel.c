@@ -51,7 +51,7 @@ BYTE mode;
 
 	scrcopy();
 	setshow(0);
-	Tdraw(AT_MID(0), AT_MID(0), TG_IOBOX, mode ? 0 : 1);
+	Tdraw(AT_MID(0), AT_MID(0), TG_IOBOX, mode ? IO_BOX : IO_SAVEBOX);
 	dlgnew();
 	dlgadd(DI_PROC, tnkinfo,
 	       DI_KEY, fslist, DA_END);
@@ -71,7 +71,7 @@ BYTE mode;
 		dlgadd(DI_PROC, fsedit, DA_POS, AT_MID(13), AT_MID(-48),
 		       DA_H, FL_NAMEH, DA_W, FL_NAMEW, DA_END);
 		pnltitl(AT_MID(5), AT_MID(-52), 60, "Save As:");
-		Tdraw(AT_MID(13), AT_MID(-52), TG_ALWAYS, 47);
+		Tdraw(AT_MID(13), AT_MID(-52), TG_ALWAYS, AL_FIELD);
 	}
 	fsext(ext);
 	dlgdraw(0);

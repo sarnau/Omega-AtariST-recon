@@ -136,9 +136,9 @@ WORD n;
 	} else {
 		while ((BYTE) -1 != 0) {
 			setshow(0);
-			Tdraw(AT(0), AT(0), TG_ALWAYS, 41);
-			Tdraw(AT(0), AT(0), TG_SCREEN, 0);
-			Tdraw(AT(0), AT(0), TG_PANEL, 1);
+			Tdraw(AT(0), AT(0), TG_ALWAYS, AL_BACKDROP);
+			Tdraw(AT(0), AT(0), TG_SCREEN, TL_BACKDROP);
+			Tdraw(AT(0), AT(0), TG_PANEL, PT_PANEL);
 			mnubar(2, MNU_DESK, MNU_SETUP);
 			mnuitem(MB_SETUP, STP_POSITION, MA_DISABLE);
 			mnuitem(MB_SETUP, STP_LOAD, MA_DISABLE);

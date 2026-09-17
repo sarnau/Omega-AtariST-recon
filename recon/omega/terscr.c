@@ -146,12 +146,13 @@ WORD n;
 	nxtscr = NX_STAY;
 	do {
 		setshow(0);
-		Tdraw(AT(0), AT(0), TG_ALWAYS, 41);
-		Tdraw(AT(0), AT(0), TG_SCREEN, 0);
-		Tdraw(AT(0), AT(0), TG_PANEL, temode == 0 ? 0 : 1);
+		Tdraw(AT(0), AT(0), TG_ALWAYS, AL_BACKDROP);
+		Tdraw(AT(0), AT(0), TG_SCREEN, TL_BACKDROP);
+		Tdraw(AT(0), AT(0), TG_PANEL,
+		    temode == 0 ? TED_TILES : TED_BLOCKS);
 		for (i = 0, x = AT(11); i < 5; i++, x += 7) {
 			pnltitl(x, AT(100), 32, 0L);
-			Tdraw(x + 1, AT(136), TG_ALWAYS, 46);
+			Tdraw(x + 1, AT(136), TG_ALWAYS, AL_SHORTFIELD);
 		}
 		mnubar(4, MNU_DESK, MNU_FIELD, MNU_BLOCK, MNU_FIELDEDIT);
 		tereset();

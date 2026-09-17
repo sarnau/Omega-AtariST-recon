@@ -52,8 +52,8 @@ WORD args;
 	if (scrhigh() >= 300)
 		y2++;
 	fillrec(y1, x, y2, x + w, 8);
-	Tdraw(y + 1, x, TG_ALWAYS, 36);
-	Tdraw(y + 1, x + w - 4, TG_ALWAYS, 37);
+	Tdraw(y + 1, x, TG_ALWAYS, AL_TITLEL);
+	Tdraw(y + 1, x + w - 4, TG_ALWAYS, AL_TITLER);
 	if (fmt)
 		ctrtext(y + 1, x, w, 16, "%r", fmt, &args);
 }

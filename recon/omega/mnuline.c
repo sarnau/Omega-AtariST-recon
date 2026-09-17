@@ -39,6 +39,7 @@
  */
 #include "portab.h"
 #include "ctype.h"
+#include "dialog.h"
 #include "fillrec.h"
 #include "keyget.h"
 #include "menu.h"
@@ -89,8 +90,8 @@ WORD mflag;
 	}
 	if (img)
 	{
-		Tdraw(ty, x, img >> 7, img & 127);
-		Tdraw(ty, x + pwid - 4, img >> 7, (img & 127) + 1);
+		Tdraw(ty, x, IMG_SET(img), IMG_NUM(img));
+		Tdraw(ty, x + pwid - 4, IMG_SET(img), IMG_NUM(img) + 1);
 	}
 	if (str[0] == '(')
 	{

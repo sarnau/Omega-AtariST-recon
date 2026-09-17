@@ -14,7 +14,7 @@ BYTE *s4;
 BYTE *s5;
 BYTE *s6;
 {
-	Tdraw(AT_MID(-10), AT_MID(0), TG_ALWAYS, 40);
+	Tdraw(AT_MID(-10), AT_MID(0), TG_ALWAYS, AL_BOX);
 	if (s1)
 		pnltitl(AT_MID(-24), AT_MID(-48), 96, s1);
 	if (s2)

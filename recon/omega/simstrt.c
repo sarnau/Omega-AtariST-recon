@@ -131,8 +131,8 @@ BYTE kind;
 	BYTE	fixed;
 
 	setshow(0);
-	Tdraw(AT(0), AT(0), TG_ALWAYS, 41);
-	Tdraw(AT(0), AT(0), TG_PANEL, 0);
+	Tdraw(AT(0), AT(0), TG_ALWAYS, AL_BACKDROP);
+	Tdraw(AT(0), AT(0), TG_PANEL, TL_BACKDROP);
 	mnubar(4, MNU_DESK, MNU_EMPLOYEE, MNU_SIMULATE, MNU_DESIGN);
 	scrflip();
 	txtopen(AT(14), AT(8), 20, 36, 1);
@@ -159,9 +159,9 @@ BYTE kind;
 		return (FALSE);
 	optset(1, (BYTE) -1);
 	if (simcpu.strty[0])
-		fldset(simcpu.strty[0], simcpu.strtx[0], 83);
+		fldset(simcpu.strty[0], simcpu.strtx[0], TR_HQ);
 	if (simcpu.strty[1])
-		fldset(simcpu.strty[1], simcpu.strtx[1], 83);
+		fldset(simcpu.strty[1], simcpu.strtx[1], TR_HQ);
 	optset(1, 0);
 	txtprt("\n");
 	tnkptr[0] = (struct tnkrec *) (mempool + 1024L);

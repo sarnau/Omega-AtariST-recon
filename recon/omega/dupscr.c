@@ -63,9 +63,9 @@ WORD n;
 	dupnams = fldmap;
 	do {
 		setshow(0);
-		Tdraw(AT(0), AT(0), TG_ALWAYS, 41);
-		Tdraw(AT(0), AT(0), TG_SCREEN, 0);
-		Tdraw(AT(12), AT(12), TG_ALWAYS, 47);
+		Tdraw(AT(0), AT(0), TG_ALWAYS, AL_BACKDROP);
+		Tdraw(AT(0), AT(0), TG_SCREEN, TL_BACKDROP);
+		Tdraw(AT(12), AT(12), TG_ALWAYS, AL_FIELD);
 		pnltitl(AT(12), AT_MID(12), 56, "Categories");
 		pnltitl(AT_FAR(-34), AT(12), 60, "Information");
 		mnubar(2, MNU_DESK, MNU_DUP);

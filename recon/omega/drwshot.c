@@ -62,6 +62,6 @@ WORD	step;
 		if (kind != 0 && step / 2 == (step - 1) / 2)
 			pic++;
 		pic += 5 * (x & 3);
-		Tdraw(y + 4, (x & ~3) - 4, TG_TANKS, 24 + pic, 2);
+		Tdraw(y + 4, (x & ~3) - 4, TG_TANKS, TNK_SHOT + pic, 2);
 	}
 }

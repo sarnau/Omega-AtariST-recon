@@ -175,7 +175,7 @@ WORD	kind;
 		scrflip();
 	}
 	if (fldvis(row, col)) {
-		Tdraw(sy2 + 4, sx2 - 4, TG_TANKS, 44);
+		Tdraw(sy2 + 4, sx2 - 4, TG_TANKS, TNK_BLAST);
 		if (!sndfx(4))
 			delay(32L);
 		fldrdw(row, col, 2);

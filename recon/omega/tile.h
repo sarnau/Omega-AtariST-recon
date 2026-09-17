@@ -34,6 +34,39 @@ typedef struct {
 #define TG_IOBOX	5	/* IOBOX.TLB, loaded for the whole run */
 
 /*
+ * Tile 0 of every screen and panel library is its backdrop, drawn at
+ * AT(0), AT(0) over ALWAYS.TLB's plate.
+ */
+#define TL_BACKDROP	0
+
+/*
+ * ALWAYS.TLB's screen furniture (TG_ALWAYS); dialog.h names its buttons
+ * and scroll bar tiles.
+ */
+#define AL_PLATE	15	/* a 128-pixel plate for a line of figures */
+#define AL_TITLEL	36	/* a title bar's left end (pnltitl) */
+#define AL_TITLER	37	/* and its right end */
+#define AL_BOX		40	/* a message box's plate */
+#define AL_BACKDROP	41	/* the plate under every screen */
+#define AL_SHORTFIELD	46	/* a 40-pixel text field */
+#define AL_FIELD	47	/* a 136-pixel text field */
+
+/*
+ * TANKS.TLB (TG_TANKS): each run holds the eight compass directions.
+ */
+#define TNK_BODY	0	/* a tank's hull */
+#define TNK_TURRET	8	/* its turret */
+#define TNK_SCAN	16	/* its scanner arc */
+#define TNK_SHOT	24	/* the shots: TNK_SHOT + pic (drwshot) */
+#define TNK_BLAST	44	/* the big explosion */
+
+/*
+ * Two of TERRAIN.TLB's squares (TG_TERRAIN), which are fldmap's codes too.
+ */
+#define TR_BLAST	81	/* an explosion */
+#define TR_HQ		83	/* a team's headquarters */
+
+/*
  * The mouse pointers, Tmouse(TG_ALWAYS, n).  A dialog item may set its own
  * in di_cursor (DA_CURSOR); a negative one restores the system arrow.  In
  * the ST's ALWAYS.TLB the first two are the same pointing hand.

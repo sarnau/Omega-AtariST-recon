@@ -79,7 +79,8 @@ BYTE	erase;
 	if (optchk(128))
 		prntat(y + -6, x + 0, -1, "%02d", t + 1);
 	else {
-		Tdraw(y, x, TG_TANKS, face ? face - 1 : 7);
-		Tdraw(y, x, TG_TANKS, turn ? 7 + turn : 15);
+		Tdraw(y, x, TG_TANKS, face ? face - 1 : TNK_BODY + 7);
+		Tdraw(y, x, TG_TANKS,
+		    turn ? TNK_TURRET - 1 + turn : TNK_TURRET + 7);
 	}
 }

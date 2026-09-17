@@ -44,6 +44,7 @@
 #include "dlgpoll.h"
 #include "dupmode.h"
 #include "dupscr.h"
+#include "editscr.h"
 #include "edtloop.h"
 #include "fillrec.h"
 #include "keyget.h"
@@ -69,7 +70,7 @@ BYTE flip;
 		setshow(0);
 		scrcopy();
 	}
-	Tdraw(AT(0), AT(0), TG_SCREEN, 4);
+	Tdraw(AT(0), AT(0), TG_SCREEN, EDT_PANEL);
 	butrows = butsub() ? 6 : 0;
 	if (syntype == 0 || synarg == 0 || syntype == BT_TEMPLATE || syntype == BT_VARLIST)
 		pnlnrow = pnlncol = 0;

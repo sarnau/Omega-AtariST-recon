@@ -43,6 +43,7 @@
 #include "fillrec.h"
 #include "kbwait.h"
 #include "keyget.h"
+#include "login.h"
 #include "scanner.h"
 #include "scrcopy.h"
 #include "scrdiss.h"
@@ -105,7 +106,7 @@ WORD	x;
 	x = max(x, AT(8));
 	scalexy(y, x, &py, &px);
 	setshow(0);
-	Tdraw(AT(68), AT(8), TG_SCREEN, 3);
+	Tdraw(AT(68), AT(8), TG_SCREEN, ST_RETINA);
 	fillrec(AT(68), AT(8), y, x, 129);
 	fillrec(py - 1, AT(8), py, AT(50), 0);
 	fillrec(py, AT(8), py + 1, AT(50), 2);
@@ -135,7 +136,7 @@ VOID scanvfy()
 	for (y = AT(91), x = AT(52); y >= AT(68) && !kbchk(); y--, x -= 2)
 		scanat(y, x);
 	scrfull();
-	Tdraw(AT(68), AT(8), TG_SCREEN, 3);
+	Tdraw(AT(68), AT(8), TG_SCREEN, ST_RETINA);
 	scrflip();
 	setshow((BYTE) -1);
 }
@@ -144,11 +145,11 @@ VOID scanvfy()
 VOID scanner()
 {
 	ctrtext(AT(81), AT(57), 50, 16, " Focusing  ");
-	scanlns(1);
+	scanlns(ST_EYE);
 	if (!kbchk())
-		scanlns(2);
+		scanlns(ST_FOCUS);
 	if (!kbchk())
-		scanlns(3);
+		scanlns(ST_RETINA);
 	if (!kbchk())
 		scanvfy();
 	abtwait();
@@ -160,6 +161,6 @@ VOID scanner()
 VOID idclear()
 {
 	Tclip(AT(27), AT(8), AT(37), AT(108));
-	Tdraw(AT(0), AT(0), TG_SCREEN, 0);
+	Tdraw(AT(0), AT(0), TG_SCREEN, TL_BACKDROP);
 	Tnoclip();
 }
