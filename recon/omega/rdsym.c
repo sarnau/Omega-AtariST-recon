@@ -57,7 +57,7 @@ WORD fh;
 	WORD len;
 	BYTE hdr[2];
 
-	if (Fread(fh, hdr, 2) != 2)
+	if (Fread(fh, hdr, sizeof(hdr)) != sizeof(hdr))
 		return (FALSE);
 	numlbl = hdr[0];
 	numvar = hdr[1];

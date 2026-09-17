@@ -51,11 +51,11 @@ BYTE group;
 	addext(path, "TLB", (BYTE) -1);
 	if (!grpresrv(path, group)) {
 		tcurgrp = group;
-		fileproc(disk, path, 0, Tlbread);
+		fileproc(disk, path, FA_READ, Tlbread);
 		Tconvgrp(group);
 		return;
 	}
-	memmove_src2dest(group_get_ptr(group), sizes, 194);
+	memmove_src2dest(group_get_ptr(group), sizes, sizeof(sizes));
 	n = tlbhdr[group].tl_count = sizes[0];
 	toffset[group][0] = (UWORD)((n + 1) * 2);
 	for (i = 1; i <= n; i++)

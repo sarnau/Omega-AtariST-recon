@@ -59,6 +59,7 @@
 #include "dlgpoll.h"
 #include "dlgtone.h"
 #include "drwdisp.h"
+#include "fileact.h"
 #include "fillrec.h"
 #include "invget.h"
 #include "keyget.h"
@@ -130,12 +131,12 @@ VOID btlopts()
 WORD btlscr(n)
 WORD n;
 {
-	TLoad(1, "DEBUG", TG_SCREEN);
+	TLoad(DISK_OPS, "DEBUG", TG_SCREEN);
 	Tsetmap(tmapb);
-	TLoad(1, "TERRAIN", TG_TERRAIN);
+	TLoad(DISK_OPS, "TERRAIN", TG_TERRAIN);
 	Tsetmap(tmapa);
-	TLoad(1, "POSIT", TG_PANEL);
-	TLoad(1, "TANKS", TG_TANKS);
+	TLoad(DISK_OPS, "POSIT", TG_PANEL);
+	TLoad(DISK_OPS, "TANKS", TG_TANKS);
 	setshow(0);
 	Tdraw(AT(0), AT(0), TG_ALWAYS, AL_BACKDROP);
 	Tdraw(AT(0), AT(0), TG_SCREEN, TL_BACKDROP);

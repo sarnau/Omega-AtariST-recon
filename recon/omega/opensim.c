@@ -74,7 +74,7 @@ BYTE debug;
 		return (FALSE);
 	strcpy(simname, fname);
 	prtkind = PK_SIM;
-	if (!fileact(2, simname, 0, rdsim2, (BYTE) -1))
+	if (!fileact(DISK_USER, simname, FA_READ, rdsim2, (BYTE) -1))
 		return (FALSE);
 	return (simstrt(debug ? 2 : 1));
 }

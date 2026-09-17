@@ -43,7 +43,7 @@ WORD group;
 	strcpy(path, filename);
 	addext(path, "btx", (BYTE) -1);
 	if (!grpresrv(path, group))
-		fileproc(disk, path, 0, txt_resource);
+		fileproc(disk, path, FA_READ, txt_resource);
 }
 
 VOID btx_release(group)

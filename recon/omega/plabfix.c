@@ -66,7 +66,7 @@ WORD *tok;
 		getdir(simname, path);
 		ptokfn(path, tok[1]);
 		addext(path, "CAP", (BYTE) -1);
-		if (fileact(2, path, 0, rdsrc, (BYTE) -1)) {
+		if (fileact(DISK_USER, path, FA_READ, rdsrc, (BYTE) -1)) {
 			edmark(MK_START);
 			EdInsChr(10);
 			edmark(MK_START);

@@ -171,7 +171,8 @@ VOID batmenu()
 				strcpy(simname, name);
 				prtkind = simmode == SM_SIM ? PK_SAVEDSIM
 				    : PK_SAVEDEVAL;
-				fileact(2, simname, 4, wrtbatl, (BYTE) -1);
+				fileact(DISK_USER, simname, FA_CREATE, wrtbatl,
+				    (BYTE) -1);
 			}
 			nxtscr = NX_REPAINT;
 			break;

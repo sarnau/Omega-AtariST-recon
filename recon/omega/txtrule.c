@@ -196,8 +196,8 @@ WORD pages;
 	LONG size;
 
 	grpnum = 0;
-	memset(grpslot, 30, -1);
-	memset(grpname, 420, 0);
+	memset(grpslot, sizeof(grpslot), -1);
+	memset(grpname, sizeof(grpname), 0);
 	size = lmin(lmax((LONG) pages << 2 << 8,
 			 (LONG) &size - (LONG) alloc(0) - 6144), 600000L);
 	base = lalloc(size);

@@ -172,7 +172,7 @@ BYTE kind;
 		getdir(simname, fname);
 		fs_replace_filename(fname, simcpu.tanknam[0]);
 		addext(fname, "SYM", (BYTE) -1);
-		if (!fileact(2, fname, 0, rdsym, 0)) {
+		if (!fileact(DISK_USER, fname, FA_READ, rdsym, 0)) {
 			txtprt("\nThe cybertank to be tested is not one authorized by the current employee.  ");
 			txtprt("Please authorize the cybertank to be tested.");
 			beep();
@@ -198,8 +198,9 @@ BYTE kind;
 			}
 		}
 		if (fixed) {
-			fileproc(1, fname, 0, ldtnk);
-		} else if (!fileact(2, fname, 0, ldtnk, (BYTE) -1))
+			fileproc(DISK_OPS, fname, FA_READ, ldtnk);
+		} else if (!fileact(DISK_USER, fname, FA_READ, ldtnk,
+		    (BYTE) -1))
 			return (FALSE);
 		if (!kind && !tnkfnd) {
 			addext(fname, "SYM", (BYTE) -1);

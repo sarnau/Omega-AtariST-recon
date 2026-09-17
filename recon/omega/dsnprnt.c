@@ -129,7 +129,7 @@ VOID
 capopen()
 {
 	edsel(EB_TEXT);
-	if (fileact(2, simname, 0, rdsrc, (BYTE) -1))
+	if (fileact(DISK_USER, simname, FA_READ, rdsrc, (BYTE) -1))
 		edchg = 0;
 }
 
@@ -138,7 +138,7 @@ capsave()
 {
 	Tmouse(TG_ALWAYS, PTR_BUSY);
 	edsel(EB_TEXT);
-	if (fileact(2, simname, 4, wrtsrc))
+	if (fileact(DISK_USER, simname, FA_CREATE, wrtsrc))
 		edchg = 0;
 }
 

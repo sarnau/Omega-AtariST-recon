@@ -8,6 +8,10 @@
 #include "seltank.h"
 #include "tnkrec.h"
 
+/*
+ * The record sizes stay literal: sizeof(fldmap), sizeof(size) and
+ * sizeof(tail) each change this function's code.
+ */
 BYTE rdbatl(fh)
 WORD fh;
 {

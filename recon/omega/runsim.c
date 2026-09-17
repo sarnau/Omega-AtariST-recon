@@ -80,15 +80,15 @@ WORD scr, mode;
 {
 	simmode = mode;
 	fileproc(1, "scantbl.dat", 0, rdscan);
-	TLoad(1, "DEBUG", TG_SCREEN);
+	TLoad(DISK_OPS, "DEBUG", TG_SCREEN);
 	if (mode == SM_TEST)
-		TLoad(1, "mainscr", TG_PANEL);
+		TLoad(DISK_OPS, "mainscr", TG_PANEL);
 	else
-		TLoad(1, "combat", TG_PANEL);
+		TLoad(DISK_OPS, "combat", TG_PANEL);
 	Tsetmap(tmapb);
-	TLoad(1, "TERRAIN", TG_TERRAIN);
+	TLoad(DISK_OPS, "TERRAIN", TG_TERRAIN);
 	Tsetmap(tmapa);
-	TLoad(1, "TANKS", TG_TANKS);
+	TLoad(DISK_OPS, "TANKS", TG_TANKS);
 	if (scr == SCR_MAIN) {
 		if (prtkind != PK_SAVEDSIM && prtkind != PK_SAVEDEVAL) {
 			posclr();

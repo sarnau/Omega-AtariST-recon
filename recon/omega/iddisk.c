@@ -94,7 +94,8 @@ WORD mode;
 				seldrv(0);
 		}
 		if (ok) {
-			if ((UWORD) Fread(fd, &usrrec, 20) < 20)
+			if ((UWORD) Fread(fd, &usrrec,
+			    sizeof(usrrec)) < sizeof(usrrec))
 				ok = 0;
 			Fclose(fd);
 		}

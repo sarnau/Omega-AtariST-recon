@@ -40,6 +40,7 @@
 #include "dupgo.h"
 #include "dupmode.h"
 #include "dupscr.h"
+#include "fileact.h"
 #include "fillrec.h"
 #include "keyget.h"
 #include "menu.h"
@@ -58,7 +59,7 @@
 WORD dupscr(n)
 WORD n;
 {
-	TLoad(1, "dup", TG_SCREEN);
+	TLoad(DISK_OPS, "dup", TG_SCREEN);
 	dupdest = -1;
 	dupnams = fldmap;
 	do {

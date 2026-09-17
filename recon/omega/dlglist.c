@@ -131,7 +131,7 @@ WORD tag;
 			}
 			ndlg++;
 			item++;
-			memset(item, 32, 0);
+			memset(item, sizeof(struct dlgitem), 0);
 			if (tag == DI_PROC)
 				item->di_proc = *((LONG *) ap)++;
 			else {

@@ -103,7 +103,8 @@ VOID dupgo()
 				kbwait();
 			}
 			dupwait();
-			if (fileact(2, from, 0, rdcopy, (BYTE) -1)) {
+			if (fileact(DISK_USER, from, FA_READ, rdcopy,
+			    (BYTE) -1)) {
 				if (swap) {
 					dupmsg("Insert the DEST.", "disc and press a", "key to continue.");
 					kbwait();
@@ -116,7 +117,8 @@ VOID dupgo()
 					}
 					memset(mempool + 9 + 5 + 9, 9, 0);
 				}
-				fileact(2, to, 4, wrcopy, (BYTE) -1);
+				fileact(DISK_USER, to, FA_CREATE, wrcopy,
+				    (BYTE) -1);
 			}
 		}
 		dupmode(0);

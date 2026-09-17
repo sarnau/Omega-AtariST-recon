@@ -112,8 +112,8 @@ BYTE save;
 	BYTE	name[80];
 	BYTE	first;
 
-	TLoad(1, "mainscr", TG_PANEL);
-	TLoad(1, "edit", TG_SCREEN);
+	TLoad(DISK_OPS, "mainscr", TG_PANEL);
+	TLoad(DISK_OPS, "edit", TG_SCREEN);
 	btx_load(1, "errors", 8);
 	if (save)
 		save = 1;
@@ -175,9 +175,11 @@ BYTE save;
 			if (save) {
 				strcpy(name, simname);
 				addext(name, "TNK", (BYTE) -1);
-				if (fileact(2, name, 4, wrttnk, (BYTE) -1)) {
+				if (fileact(DISK_USER, name, FA_CREATE, wrttnk,
+				    (BYTE) -1)) {
 					addext(name, "SYM", (BYTE) -1);
-					fileact(2, name, 4, wrtsym, (BYTE) -1);
+					fileact(DISK_USER, name, FA_CREATE,
+					    wrtsym, (BYTE) -1);
 				}
 			}
 		}

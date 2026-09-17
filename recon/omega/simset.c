@@ -37,6 +37,7 @@
 #include "dlglist.h"
 #include "dlgnul.h"
 #include "dlgpoll.h"
+#include "fileact.h"
 #include "fixmenu.h"
 #include "fldbar.h"
 #include "fldbutn.h"
@@ -89,8 +90,8 @@ WORD n;
 	WORD	i;
 
 	if (n == SCR_MAIN)
-		memset(&simcpu.numtank, 272, 0);
-	TLoad(1, "simulat", TG_SCREEN);
+		memset(&simcpu.numtank, sizeof(simcpu), 0);
+	TLoad(DISK_OPS, "simulat", TG_SCREEN);
 	setshow(0);
 	Tdraw(AT(0), AT(0), TG_ALWAYS, AL_BACKDROP);
 	Tdraw(AT(0), AT(0), TG_SCREEN, TL_BACKDROP);

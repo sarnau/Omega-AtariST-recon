@@ -39,7 +39,7 @@ BOOLEAN savesim()
 		}
 		i++;
 	}
-	memset(simcpu.tkranks, 105, 0);
+	memset(simcpu.tkranks, sizeof(simcpu.tkranks), 0);
 	simcpu.numbatl = 0;
-	return (fileact(2, simname, 4, wrtsim, (BYTE)-1));
+	return (fileact(DISK_USER, simname, FA_CREATE, wrtsim, (BYTE)-1));
 }

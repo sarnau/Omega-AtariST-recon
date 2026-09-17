@@ -59,7 +59,7 @@
 BOOLEAN wrtuid(fh)
 WORD fh;
 {
-	return (Fwrite(fh, &usrrec, 20) == 20);
+	return (Fwrite(fh, &usrrec, sizeof(usrrec)) == sizeof(usrrec));
 }
 
 VOID imprint()
@@ -74,7 +74,7 @@ VOID imprint()
 		fldpath(usrrec.ur_name, simname);
 		strcpy(uidfile, simname);
 		addext(uidfile, "UID", (BYTE) -1);
-		fileproc(2, uidfile, 4, wrtuid);
+		fileproc(DISK_USER, uidfile, FA_CREATE, wrtuid);
 		nullproc(simname);
 		seldir("PROTO.USR");
 		setdirs(0);
@@ -88,8 +88,10 @@ VOID imprint()
 			edcopy(line, 19);
 			fs_replace_filename(from, line + 2);
 			fldpath(line + 2, to);
-			if (fileact(2, from, 0, rdcopy, (BYTE) -1))
-				fileact(2, to, 4, wrcopy, (BYTE) -1);
+			if (fileact(DISK_USER, from, FA_READ, rdcopy,
+			    (BYTE) -1))
+				fileact(DISK_USER, to, FA_CREATE, wrcopy,
+				    (BYTE) -1);
 			else {
 				Error("f'%s'", from);
 				Error("t'%s'", to);
@@ -97,5 +99,5 @@ VOID imprint()
 			ednextl();
 		}
 	} else
-		fileproc(2, uidfile, 1, wrtuid);
+		fileproc(DISK_USER, uidfile, FA_RECREATE, wrtuid);
 }

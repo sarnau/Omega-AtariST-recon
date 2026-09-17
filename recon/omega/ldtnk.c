@@ -139,7 +139,7 @@ WORD fh;
 			"Any stroke to cancel.");
 		return (FALSE);
 	}
-	if (Fread(fh, hdr, 128) != 128)
+	if (Fread(fh, hdr, sizeof(hdr)) != sizeof(hdr))
 		return (FALSE);
 	memmove_src2dest(hdr + 2L, tk->tr_part, 5);
 	memmove_src2dest(hdr + 7L, tk->tr_spcl, 9);

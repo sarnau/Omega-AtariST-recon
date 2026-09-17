@@ -50,6 +50,7 @@
 #include "dlgpoll.h"
 #include "dsgscr.h"
 #include "edcmds.h"
+#include "fileact.h"
 #include "gtclear.h"
 #include "mainscr.h"
 #include "menu.h"
@@ -132,7 +133,7 @@ WORD n;
 				prtkind = PK_NONE;
 		}
 	}
-	TLoad(1, "mainscr", TG_PANEL);
+	TLoad(DISK_OPS, "mainscr", TG_PANEL);
 	do {
 		setshow(0);
 		Tdraw(AT(0), AT(0), TG_ALWAYS, AL_BACKDROP);

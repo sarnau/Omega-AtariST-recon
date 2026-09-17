@@ -29,6 +29,7 @@
  */
 #include "portab.h"
 #include "coords.h"
+#include "fileact.h"
 #include "fillrec.h"
 #include "kbwait.h"
 #include "omega.h"
@@ -60,12 +61,12 @@ WORD quit;
 		return;
 	}
 	Tsetmap(splmap);
-	TLoad(0, "SPLASH", TG_SCREEN);
+	TLoad(DISK_SYSTEM, "SPLASH", TG_SCREEN);
 	if (kbchk()) {
 		Tfree(TG_SCREEN);
 		return;
 	}
-	TLoad(0, "OMEGA", TG_ALWAYS);
+	TLoad(DISK_SYSTEM, "OMEGA", TG_ALWAYS);
 	if (kbchk()) {
 		Tfree(TG_ALWAYS);
 		Tfree(TG_SCREEN);

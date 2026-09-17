@@ -101,7 +101,8 @@ WORD a, b;
 		return;
 	}
 	cpyswap(edbufs[a].eb_text, edbufs[b].eb_text, len, swap);
-	cpyswap(edbufs[a].eb_mk, edbufs[b].eb_mk, 24, swap);
+	cpyswap(edbufs[a].eb_mk, edbufs[b].eb_mk, sizeof(edbufs[a].eb_mk),
+	    swap);
 	edend = edbase + edbufp->eb_mk[MK_END].mk_pos;
 	edmark(MK_POINT);
 }

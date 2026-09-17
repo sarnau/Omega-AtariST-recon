@@ -106,7 +106,7 @@ BYTE sim;
 		return (FALSE);
 	strcpy(simname, fname);
 	prtkind = sim ? PK_SAVEDSIM : PK_SAVEDEVAL;
-	if (!fileact(2, simname, 0, rdbatl, (BYTE) -1))
+	if (!fileact(DISK_USER, simname, FA_READ, rdbatl, (BYTE) -1))
 		return (FALSE);
 	if (!sim && savclr != usrrec.ur_clr) {
 		error_illegal_cybertank();
@@ -117,12 +117,13 @@ BYTE sim;
 			getdir(simname, fname);
 			fs_replace_filename(fname, simcpu.tanknam[tnkfnd]);
 			addext(fname, "TNK", (BYTE) -1);
-			if (!fileact(2, fname, 0, rdtnk, (BYTE) -1))
+			if (!fileact(DISK_USER, fname, FA_READ, rdtnk,
+			    (BYTE) -1))
 				return (FALSE);
 		} else {
 			strcpy(fname, simcpu.tanknam[tnkfnd]);
 			addext(fname, "TN", (BYTE) -1);
-			fileproc(1, fname, 0, rdtnk);
+			fileproc(DISK_OPS, fname, FA_READ, rdtnk);
 		}
 	}
 	return ((BYTE) -1);

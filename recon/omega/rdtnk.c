@@ -111,7 +111,7 @@ WORD fh;
 
 	tk = (BYTE *) tnkptr[tnkfnd];
 	Fseek(fh, 16L, 0);
-	if (Fread(fh, hdr, 2) != 2)
+	if (Fread(fh, hdr, sizeof(hdr)) != sizeof(hdr))
 		return (FALSE);
 	len = (hdr[0] & 255) + ((hdr[1] & 255) << 8) - 128;
 	if ((&tnkptr[1])[tnkfnd] != (struct tnkrec *)(tk + 170L - 2L + len + 1L & -2L)) {

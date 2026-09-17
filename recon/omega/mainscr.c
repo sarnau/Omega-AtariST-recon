@@ -90,6 +90,7 @@
 #include "dlglist.h"
 #include "dlgnul.h"
 #include "dlgpoll.h"
+#include "fileact.h"
 #include "mainmnu.h"
 #include "mainscr.h"
 #include "menu.h"
@@ -123,7 +124,7 @@ WORD n;
 	WORD	i;
 	BYTE	first;
 
-	TLoad(1, "mainscr", TG_PANEL);
+	TLoad(DISK_OPS, "mainscr", TG_PANEL);
 	btx_load(1, "messages", 8);
 	first = (BYTE) -1;
 	do {

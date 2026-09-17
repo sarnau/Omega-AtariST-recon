@@ -50,6 +50,7 @@ EXTERN WORD idinfo();			/* 0x14092 */
 #include "dskcurr.h"
 #include "eddisp.h"
 #include "edinsdel.h"
+#include "fileact.h"
 #include "fsinit.h"
 #include "idinfo.h"
 #include "logdlg.h"
@@ -66,7 +67,7 @@ WORD prev;
 	WORD	item;
 	WORD	res;
 
-	TLoad(1, "start", TG_SCREEN);
+	TLoad(DISK_OPS, "start", TG_SCREEN);
 	logdraw();
 	dsgpath[0] = 0;
 	nbattle = 1;

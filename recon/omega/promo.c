@@ -102,7 +102,7 @@ WORD promo()
 	doprn = prnask("Evaluation");
 	abtwait();
 	wins = INVGet(0, R_WINS);
-	TLoad(1, "promo", TG_SCREEN);
+	TLoad(DISK_OPS, "promo", TG_SCREEN);
 	setshow(0);
 	Tdraw(AT(0), AT(0), TG_SCREEN, TL_BACKDROP);
 	prntat(AT(26), AT_MID(-30), -2, "ORGANIZATION OF");
@@ -164,7 +164,7 @@ WORD promo()
 			SG_WINLOOP, 339, 28, 1,
 			SND_END);
 		if (uidfile[0])
-			fileact(2, uidfile, 1, wrtuid, 0);
+			fileact(DISK_USER, uidfile, FA_RECREATE, wrtuid, 0);
 	}
 	if (doprn) {
 		prnopen(0);

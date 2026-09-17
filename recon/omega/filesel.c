@@ -115,7 +115,8 @@ BYTE *name;
 
 	if (name)
 		*name = 0;
-	if (filesel(ext, buf, 2) && fileact(2, buf, 3, 0L, (BYTE) -1) && name)
+	if (filesel(ext, buf, 2) && fileact(DISK_USER, buf, FA_DELETE, 0L,
+	    (BYTE) -1) && name)
 		strcpy(name, buf);
 }
 

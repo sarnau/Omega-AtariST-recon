@@ -104,7 +104,7 @@ VOID prnsim()
 
 	if (!selopen("SIM", fname))
 		return;
-	if (!fileact(2, fname, 0, rdsim2, (BYTE) -1))
+	if (!fileact(DISK_USER, fname, FA_READ, rdsim2, (BYTE) -1))
 		return;
 	if (!prnask("Simulation"))
 		return;

@@ -38,6 +38,7 @@
 #include "dlgnul.h"
 #include "dlgpoll.h"
 #include "drwfld.h"
+#include "fileact.h"
 #include "kbwait.h"
 #include "mapset.h"
 #include "menu.h"
@@ -136,11 +137,11 @@ WORD n;
 	teblkin();
 	simname[0] = 0;
 	prtkind = PK_FIELD;
-	TLoad(1, "DEBUG", TG_SCREEN);
+	TLoad(DISK_OPS, "DEBUG", TG_SCREEN);
 	Tsetmap(tmapb);
-	TLoad(1, "TERRAIN", TG_TERRAIN);
+	TLoad(DISK_OPS, "TERRAIN", TG_TERRAIN);
 	Tsetmap(tmapa);
-	TLoad(1, "TEREDIT", TG_PANEL);
+	TLoad(DISK_OPS, "TEREDIT", TG_PANEL);
 	mapset(0, 0);
 	tebsel = tefsel = otebsel = otefsel = 0;
 	nxtscr = NX_STAY;

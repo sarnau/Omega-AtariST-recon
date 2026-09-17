@@ -104,7 +104,7 @@ VOID tefload()
 	}
 	if (selopen("FLD", name)) {
 		strcpy(simname, name);
-		if (fileact(2, name, 0, rdfld, (BYTE) -1)) {
+		if (fileact(DISK_USER, name, FA_READ, rdfld, (BYTE) -1)) {
 			fldclr();
 			tefdirt = 0;
 			currow = curcol = 1;
@@ -134,7 +134,7 @@ BYTE tefsave()
 	}
 	if (selsave("FLD", name)) {
 		strcpy(simname, name);
-		if (fileact(2, name, 4, tefldwr, (BYTE) -1))
+		if (fileact(DISK_USER, name, FA_CREATE, tefldwr, (BYTE) -1))
 			tefdirt = 0;
 	}
 	return ((BYTE) -1);
@@ -237,7 +237,7 @@ VOID tebload()
 		return;
 	}
 	if (selopen("BLK", name)) {
-		if (fileact(2, name, 0, teblkrd, (BYTE) -1)) {
+		if (fileact(DISK_USER, name, FA_READ, teblkrd, (BYTE) -1)) {
 			tebdirt = 0;
 			teblkno = 0;
 			tebsel = otebsel = 0;
@@ -251,7 +251,7 @@ VOID tebsave()
 
 	nxtscr = NX_REPAINT;
 	if (selsave("BLK", name)) {
-		if (fileact(2, name, 4, teblkwr, (BYTE) -1))
+		if (fileact(DISK_USER, name, FA_CREATE, teblkwr, (BYTE) -1))
 			tebdirt = 0;
 	}
 }

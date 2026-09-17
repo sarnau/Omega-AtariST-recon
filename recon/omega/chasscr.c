@@ -42,6 +42,7 @@
 #include "dsnpage.h"
 #include "dsnpick.h"
 #include "edcmds.h"
+#include "fileact.h"
 #include "menu.h"
 #include "menucmd.h"
 #include "mnubar.h"
@@ -61,7 +62,7 @@ WORD n;
 {
 	WORD	i;
 
-	TLoad(1, "chassis", TG_SCREEN);
+	TLoad(DISK_OPS, "chassis", TG_SCREEN);
 	do {
 		if (usrrec.ur_clr >= 10)
 			crdleft = 15000;
