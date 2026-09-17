@@ -15,6 +15,8 @@ from omega_sim.config import (
     TILE_HQ_PYRAMID, TILE_DAMAGED_HQ,
 )
 
+from omega_sim.sim.opcodes._helpers import is_enemy
+
 from ._cone import _do_scan_cone
 from ._walk import _commit_scan_result, line_of_sight_clear
 
@@ -118,7 +120,7 @@ def _do_scan_table(state, tank, scan_mode):
                     enemy_idx = state.find_tank_at(cy, cx)
                     if (enemy_idx >= 0
                             and enemy_idx < len(state.tanks)
-                            and state.tanks[enemy_idx].team != tank.team):
+                            and is_enemy(tank, state.tanks[enemy_idx])):
                         # SIM_tank_scan gates ENEMY_TANK detection on a
                         # clear line of sight (check_los at 0x291d8;
                         # the binary reports the tank only when the ray

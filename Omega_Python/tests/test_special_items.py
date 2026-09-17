@@ -33,6 +33,7 @@ from omega_sim.config import (
     SPECIAL_SHIELD,
 )
 from omega_sim.sim.opcodes import special, combat
+from omega_sim.sim.opcodes._helpers import burn_fuel
 from omega_sim.sim.opcodes.conditionals import (
     op_if_being_scanned,
     op_if_kit_available,
@@ -428,7 +429,7 @@ class ScannerLockTest(unittest.TestCase):
         state = self._locked_state()
         tank = state.tanks[0]
         # Simulate a prior scan that found an enemy.
-        tank.set_var('SCANMODE', 0)  # enemy_tank
+        tank.set_var('SCANMODE', 2)  # SK_ENEMY
         tank.set_var('ENEMYTYPE', 0x81)  # high bit set, target idx 1
         op_lock_scanner(state, tank)
         locked = tank.get_var('LOCKEDSTATE')
@@ -445,20 +446,20 @@ class ScannerLockTest(unittest.TestCase):
         self.assertEqual(locked, (0x03 | LOCK_IS_OBJECT))
 
     def test_lock_lost_when_high_bit_clear(self):
-        """When target type has high bit clear, encode as LOST_LOCK."""
+        """A type without FT_TANK is stored as ``type | FT_TANK`` (lokscan.c)."""
         state = self._locked_state()
         tank = state.tanks[0]
-        tank.set_var('SCANMODE', 0)
+        tank.set_var('SCANMODE', 2)
         tank.set_var('ENEMYTYPE', 0x05)  # high bit clear
         op_lock_scanner(state, tank)
         locked = tank.get_var('LOCKEDSTATE')
-        self.assertEqual(locked, (0x05 | LOCK_LOST_LOCK))
+        self.assertEqual(locked, 0x85)
 
     def test_lock_requires_scanner_lock_item(self):
         state = _make_state()
         tank = state.tanks[0]
         tank.special_items[SPECIAL_SCANNER_LOCK] = False
-        tank.set_var('SCANMODE', 0)
+        tank.set_var('SCANMODE', 2)
         tank.set_var('ENEMYTYPE', 0x81)
         op_lock_scanner(state, tank)
         self.assertEqual(tank.get_var('LOCKEDSTATE'), 0)
@@ -467,7 +468,7 @@ class ScannerLockTest(unittest.TestCase):
         state = self._locked_state()
         tank = state.tanks[0]
         tank.set_var('SCANDAMAGE', 100)
-        tank.set_var('SCANMODE', 0)
+        tank.set_var('SCANMODE', 2)
         tank.set_var('ENEMYTYPE', 0x81)
         op_lock_scanner(state, tank)
         self.assertEqual(tank.get_var('LOCKEDSTATE'), 0)
@@ -476,7 +477,7 @@ class ScannerLockTest(unittest.TestCase):
         state = self._locked_state()
         tank = state.tanks[0]
         tank.set_var('WEAPDAMAGE', 100)
-        tank.set_var('SCANMODE', 0)
+        tank.set_var('SCANMODE', 2)
         tank.set_var('ENEMYTYPE', 0x81)
         op_lock_scanner(state, tank)
         self.assertEqual(tank.get_var('LOCKEDSTATE'), 0)
@@ -491,7 +492,7 @@ class ScannerLockTest(unittest.TestCase):
     def test_lock_does_nothing_when_no_target(self):
         state = self._locked_state()
         tank = state.tanks[0]
-        tank.set_var('SCANMODE', 0)
+        tank.set_var('SCANMODE', 2)
         tank.set_var('ENEMYTYPE', 0)
         op_lock_scanner(state, tank)
         self.assertEqual(tank.get_var('LOCKEDSTATE'), 0)
@@ -538,7 +539,7 @@ class JammerTest(unittest.TestCase):
         state = self._jam_state()
         us = state.tanks[0]
         enemy = state.tanks[1]
-        our_idx = us.get_var('TANKNUM')
+        our_idx = us.index
         enemy.set_var('LOCKEDSTATE', LOCK_IS_ENEMY | our_idx)
         special.op_jam_scanner(state, us)
         self.assertEqual(enemy.get_var('LOCKEDSTATE'), 0)
@@ -570,7 +571,7 @@ class JammerTest(unittest.TestCase):
         us = state.tanks[0]
         us.special_items[SPECIAL_JAMMER] = False
         enemy = state.tanks[1]
-        our_idx = us.get_var('TANKNUM')
+        our_idx = us.index
         enemy.set_var('LOCKEDSTATE', LOCK_IS_ENEMY | our_idx)
         special.op_jam_scanner(state, us)
         self.assertNotEqual(enemy.get_var('LOCKEDSTATE'), 0,
@@ -596,7 +597,7 @@ class JammerTest(unittest.TestCase):
         us = state.tanks[0]
         enemy = state.tanks[1]
         enemy.is_dead = True
-        our_idx = us.get_var('TANKNUM')
+        our_idx = us.index
         enemy.set_var('LOCKEDSTATE', LOCK_IS_ENEMY | our_idx)
         special.op_jam_scanner(state, us)
         # Dead enemy's lock shouldn't be touched (though it doesn't matter).
@@ -611,7 +612,7 @@ class JammerTest(unittest.TestCase):
         state = _team_state([2, 1], special_items=specials)
         us = state.tanks[0]
         ally = state.tanks[1]
-        our_idx = us.get_var('TANKNUM')
+        our_idx = us.index
         ally.set_var('LOCKEDSTATE', LOCK_IS_ENEMY | our_idx)
         special.op_jam_scanner(state, us)
         self.assertEqual(ally.get_var('LOCKEDSTATE'), 0,
@@ -635,7 +636,7 @@ class ListenerTest(unittest.TestCase):
         state = self._listener_state()
         us = state.tanks[0]
         enemy = state.tanks[1]
-        our_idx = us.get_var('TANKNUM')
+        our_idx = us.index
         enemy.set_var('LOCKEDSTATE', LOCK_IS_ENEMY | our_idx)
         _set_pcode(us, BRANCH_PCODE_SUFFIX)
         op_if_being_scanned(state, us)
@@ -646,7 +647,7 @@ class ListenerTest(unittest.TestCase):
         us = state.tanks[0]
         us.special_items[SPECIAL_LISTENER] = False
         enemy = state.tanks[1]
-        our_idx = us.get_var('TANKNUM')
+        our_idx = us.index
         enemy.set_var('LOCKEDSTATE', LOCK_IS_ENEMY | our_idx)
         _set_pcode(us, BRANCH_PCODE_SUFFIX)
         op_if_being_scanned(state, us)
@@ -680,7 +681,7 @@ class ListenerTest(unittest.TestCase):
         state = self._listener_state()
         us = state.tanks[0]
         enemy = state.tanks[1]
-        our_idx = us.get_var('TANKNUM')
+        our_idx = us.index
         enemy.set_var('LOCKEDSTATE', LOCK_IS_OBJECT | our_idx)
         _set_pcode(us, BRANCH_PCODE_SUFFIX)
         op_if_being_scanned(state, us)
@@ -692,7 +693,7 @@ class ListenerTest(unittest.TestCase):
         state = self._listener_state()
         us = state.tanks[0]
         enemy = state.tanks[1]
-        our_idx = us.get_var('TANKNUM')
+        our_idx = us.index
         enemy.set_var('LOCKEDSTATE', LOCK_IS_ENEMY | our_idx)
         enemy.is_dead = True
         _set_pcode(us, BRANCH_PCODE_SUFFIX)
@@ -721,18 +722,27 @@ class CommLinkTest(unittest.TestCase):
     def test_on_off_toggle(self):
         state = self._comm_state()
         tank = state.tanks[0]
-        idx = tank.get_var('TANKNUM')
+        idx = tank.index
         special.op_commlink_on(state, tank)
         self.assertIn(idx, state.commlink_enabled)
         special.op_commlink_off(state, tank)
         self.assertNotIn(idx, state.commlink_enabled)
 
-    def test_on_without_item_is_noop(self):
+    def test_team_tanks_start_switched_on(self):
+        # batlset.c:109-114: R_COMMLINK = 1 for every tank with a team.
+        state = _team_state([2, 1])
+        self.assertEqual(set(state.commlink_enabled), {0, 1, 2})
+
+    def test_on_off_without_item_is_noop(self):
+        # comlink.c comon/comoff test tr_spcl[SI_COMMLINK] first.
         state = _team_state([2, 1])
         tank = state.tanks[0]
         tank.special_items[SPECIAL_COMMLINK] = False
+        special.op_commlink_off(state, tank)
+        self.assertIn(0, state.commlink_enabled)
+        tank.commlink = 0
         special.op_commlink_on(state, tank)
-        self.assertEqual(len(state.commlink_enabled), 0)
+        self.assertNotIn(0, state.commlink_enabled)
 
     # The CommLink semantics now match the binary's PUSH model
     # (see ADDITIONAL_VERIFICATION.md #7):
@@ -788,7 +798,8 @@ class CommLinkTest(unittest.TestCase):
         sender = state.tanks[0]
         receiver = state.tanks[1]
         special.op_commlink_on(state, receiver)
-        # sender has CL item but never switched on
+        # sender has the CL item but switched it off
+        special.op_commlink_off(state, sender)
         sender.set_var('TANKX', 99)
         _set_pcode(sender, [7])
         special.op_transmit_code(state, sender)
@@ -799,7 +810,8 @@ class CommLinkTest(unittest.TestCase):
         sender = state.tanks[0]
         receiver = state.tanks[1]
         special.op_commlink_on(state, sender)
-        # Receiver has CL item but did not switch on.
+        # Receiver has the CL item but switched it off.
+        special.op_commlink_off(state, receiver)
         sender.set_var('TANKX', 33)
         _set_pcode(sender, [5])
         special.op_transmit_code(state, sender)
@@ -898,7 +910,7 @@ class CommLinkTest(unittest.TestCase):
     def test_clear_does_not_disable_broadcast(self):
         state = self._comm_state()
         tank = state.tanks[0]
-        idx = tank.get_var('TANKNUM')
+        idx = tank.index
         special.op_commlink_on(state, tank)
         special.op_clear_commlink_data(state, tank)
         self.assertIn(idx, state.commlink_enabled,
@@ -936,12 +948,16 @@ class EnergyMiserTest(unittest.TestCase):
     """Energy Miser — doubles drive weight (halves fuel drain)."""
 
     def test_fuel_cycle_weight_doubled(self):
+        # batlset.c:101 fills tkclock without the Miser; only the
+        # refill in usefuel.c:74-77 doubles it.
         specials = [False] * 9
         specials[SPECIAL_ENERGY_MISER] = True
         state = _make_state(special_items=specials, drive=3)
         tank = state.tanks[0]
-        expected = DRIVE_WEIGHTS[3] * 2
-        self.assertEqual(tank.fuel_cycle_weight, expected,
+        self.assertEqual(tank.fuel_cycle_weight, DRIVE_WEIGHTS[3])
+        tank.fuel_cycle_weight = 1
+        burn_fuel(tank, state)
+        self.assertEqual(tank.fuel_cycle_weight, DRIVE_WEIGHTS[3] * 2,
                          'energy miser should double drive weight')
 
     def test_without_energy_miser_normal_weight(self):
@@ -1052,10 +1068,10 @@ class LockJamListenerIntegrationTest(unittest.TestCase):
         listener = state.tanks[0]
         jammer = state.tanks[1]
         locker = state.tanks[2]
-        listener_idx = listener.get_var('TANKNUM')
+        listener_idx = listener.index
 
         # Step 1: T2 locks on T0.
-        locker.set_var('SCANMODE', 0)
+        locker.set_var('SCANMODE', 2)
         locker.set_var('ENEMYTYPE', 0x80 | listener_idx)
         op_lock_scanner(state, locker)
         self.assertEqual(locker.get_var('LOCKEDSTATE'),
@@ -1074,10 +1090,10 @@ class LockJamListenerIntegrationTest(unittest.TestCase):
         # and the lock to be on T1. Let me fix the scenario:
         # Actually, jammer breaks locks on ITSELF, not on allies.
         # So let's have locker lock on the jammer instead.
-        locker.set_var('ENEMYTYPE', 0x80 | jammer.get_var('TANKNUM'))
+        locker.set_var('ENEMYTYPE', 0x80 | jammer.index)
         op_lock_scanner(state, locker)
         self.assertEqual(locker.get_var('LOCKEDSTATE'),
-                         LOCK_IS_ENEMY | jammer.get_var('TANKNUM'))
+                         LOCK_IS_ENEMY | jammer.index)
 
         # Jammer jams — breaks locker's lock on jammer.
         special.op_jam_scanner(state, jammer)

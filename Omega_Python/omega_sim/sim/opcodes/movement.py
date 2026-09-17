@@ -66,7 +66,7 @@ def process_movement(state, tank, tank_index):
 
     burn_fuel(tank, state)
     burn_fuel(tank, state)
-    state.idle_counter = 0
+    state.stalltm = 0   # tnkmove.c:132
 
     # Movement CPU cost = 40 + class modifier + drive modifier.
     # Mirrors canonical omega.py line 626-628: the base is 40, the

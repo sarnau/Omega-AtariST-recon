@@ -1,16 +1,18 @@
 """Golden-battle regression tests.
 
 Pins down the exact outcome (winner, tick count, timeout flag) of a
-handful of known campaign matchups at fixed RNG seeds. Every future
+handful of known campaign matchups at fixed RNG seeds. The expectations
+were regenerated after the phase-2 port of the battle loop, setup and
+end (see the note on GOLDEN_BATTLES). Every future
 VM / movement / scanner change must either keep these passing or
 deliberately update the golden table — making this file the early
 warning bell for "I shifted a damage formula and now EIDOLON no
 longer beats OGRE the way it used to".
 
-The seeds and tanks were picked so the full table runs in under a
-second on a laptop: short-tick pairings are preferred over long
-stalemates, and we deliberately skip OGRE-vs-PANDA which is the one
-known-timeout matchup from the tournament CLI output.
+The seeds and tanks were picked so the full table runs in a few
+seconds; one long row (OGRE/EIDOLON seed 1) is kept on purpose because
+it ends the way the game ends a battle nobody can win outright: the
+busy tank runs out of fuel.
 
 Updating a golden row is a *policy decision*: if a VM change
 legitimately improves fidelity and the old number is wrong, update
@@ -34,49 +36,56 @@ from omega_sim.tools.battle import build_state, run_headless_battle  # noqa: E40
 
 DISK = os.path.join(_REPO, 'disk')
 BATTLEFIELD = 'AUSTIN'
-MAX_TICKS = 30_000
+# The game has no tick limit; this only guards against a hang. The
+# longest row below ends at ~209k ticks, when EIDOLON runs dry.
+MAX_TICKS = 250_000
 
 
-# (tank_a, tank_b, seed) → (winner_team, ticks, timed_out)
+# (tank_a, tank_b, seed) -> (winner_team, ticks, timed_out)
 #
-# tank_a is team 1 (spawns NW), tank_b is team 2 (spawns SE). The
-# seed resets Python's random before SimState construction, so spawn
-# placements are byte-reproducible.
+# tank_a is roster slot 0 on TEAM_1, tank_b slot 1 on TEAM_2. The seed
+# is the game's rand() seed (rand.c), which also places the tanks.
 # Updated after the 2026-05 boolean-inversion audit (validated against
 # OMEGA.PRG raw m68k): tree/HQ bounce is 3/4 not 1/4, enemy/HQ scan is
 # LOS-gated, weapon fire stops at craters, and GET RANDOM is [1,99].
-# These all legitimately shift battle trajectories — longer target
-# acquisition (LOS), more bounce-offs, crater cover — so several tick
-# counts grew and three winners flipped (OGRE/EIDOLON#1, BUSTER/MIRAGE).
 # Updated again for the C-reconstruction foundations: the game's own
-# rand() (rand.c, seeded with the same value) replaces Python's random
-# inside the battle, tnkhurt rolls 1..amt with clsred[class - 1]
-# (usefuel.c:95-96; OGRE is class 8 and now takes a quarter of every
-# hit instead of half), directions come from dirto/calcdir, and dead
-# tanks leave TR_BLAST wrecks. OGRE now wins both OGRE/EIDOLON rows
-# and DUCKY/OGRE; tick counts shift everywhere. Placement still uses
-# Python's random until the battle-setup port.
+# rand() (rand.c) inside the battle, tnkhurt with clsred[class - 1]
+# (usefuel.c:95-96), dirto/calcdir, TR_BLAST wrecks.
+# Regenerated for the battle loop/setup/end port (phase 2): fldrnd.c
+# places every tank anywhere on the map from rand(62) (no team
+# quadrants), TANKDIR/SCANDIR start at 0, team tanks start with the
+# CommLink on and TANKNUM = place, LOCK/scnlock use the C lock encoding
+# and charge CY_LOCK on a lost lock, tnkdist refreshes all eight
+# distances, OP_END restarts the program, the stall timer counts passes
+# (STALL_MAX 5120), and a battle ends by simover(): a tank that runs
+# dry leaves the battle (OGRE/EIDOLON#1 now ends when EIDOLON, stuck
+# firing at a wall, runs out of fuel after 209,245 ticks).
 GOLDEN_BATTLES = {
     # ---- 1v1 campaign matchups ----
-    ('OGRE',     'EIDOLON',  42): (1, 12438, False),
-    ('OGRE',     'EIDOLON',   1): (1, 7675, False),
-    ('PANDA',    'EIDOLON',   7): (1, 2862, False),
-    ('INTREPID', 'DINKY',    42): (1, 3796, False),
-    ('BUSTER',   'MIRAGE',    5): (2, 2717, False),
-    ('DUCKY',    'OGRE',     42): (2, 9680, False),
+    ('OGRE',     'EIDOLON',  42): (1, 7937, False),
+    ('OGRE',     'EIDOLON',   1): (1, 209245, False),
+    ('PANDA',    'EIDOLON',   7): (1, 1850, False),
+    ('INTREPID', 'DINKY',    42): (1, 5895, False),
+    ('BUSTER',   'MIRAGE',    5): (2, 2139, False),
+    ('DUCKY',    'OGRE',     42): (2, 6130, False),
+    ('EIDOLON',  'INTREPID',  5): (2, 1585, False),
 }
 
 
-# 3-way free-for-all: a separate table because the schema is
-# (tanks, teams, seed) → (winner_team, ticks, survivors).
-GOLDEN_FREEFORALL = [
-    (
-        # Winner flipped from EIDOLON to OGRE with the C-foundation
-        # fixes (game rand(), clsred[class - 1]; see the note on
-        # GOLDEN_BATTLES above). Kill order: PANDA, then EIDOLON.
-        ('OGRE', 'EIDOLON', 'PANDA'), (1, 2, 3), 42,
-        1, 18616, ('OGRE',),
-    ),
+# Multi-tank battles: (tanks, teams, seed) -> (winners, ticks, stalled,
+# placings). ``winners`` and ``placings`` are endbatl.c's, by roster
+# slot; placings are 0-based (0 = first).
+GOLDEN_MULTI = [
+    # Three TEAM_NONE tanks: PANDA leaves the battle, then OGRE and
+    # EIDOLON sit it out until the stall rule ends it without a winner.
+    (('OGRE', 'EIDOLON', 'PANDA'), (0, 0, 0), 42,
+     (), 2487, True, (0, 0, 2)),
+    # Three TEAM_NONE tanks: PANDA, then BUSTER; MIRAGE wins.
+    (('PANDA', 'BUSTER', 'MIRAGE'), (0, 0, 0), 42,
+     (2,), 9541, False, (2, 1, 0)),
+    # Two against two: DUCKY, PANDA, BUSTER fall; team 2's MIRAGE wins.
+    (('PANDA', 'BUSTER', 'MIRAGE', 'DUCKY'), (1, 1, 2, 2), 4,
+     (2,), 1946, False, (2, 1, 0, 3)),
 ]
 
 
@@ -109,19 +118,20 @@ class GoldenBattleTest(unittest.TestCase):
                 )
                 self.assertEqual(result.timed_out, exp_timeout)
 
-    def test_free_for_all_golden_outcomes(self):
-        for (names, teams, seed,
-             exp_winner, exp_ticks, exp_survivors) in GOLDEN_FREEFORALL:
+    def test_multi_tank_golden_outcomes(self):
+        for (names, teams, seed, exp_winners, exp_ticks, exp_stalled,
+             exp_places) in GOLDEN_MULTI:
             with self.subTest(matchup=f'{names} seed={seed}'):
                 state = build_state(
                     self.gd, list(names), BATTLEFIELD,
                     teams=list(teams), seed=seed,
                 )
                 result = run_headless_battle(state, max_ticks=MAX_TICKS)
-                self.assertEqual(result.winner_team, exp_winner)
+                self.assertFalse(result.timed_out)
+                self.assertEqual(tuple(result.winners), exp_winners)
                 self.assertEqual(result.ticks, exp_ticks)
-                survivors = tuple(o.name for o in result.outcomes if o.alive)
-                self.assertEqual(survivors, exp_survivors)
+                self.assertEqual(result.stalled, exp_stalled)
+                self.assertEqual(tuple(result.placings), exp_places)
 
 
 class GoldenReproducibilityTest(unittest.TestCase):

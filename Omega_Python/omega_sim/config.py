@@ -155,8 +155,9 @@ SCANNER_NAMES = [
 ]
 SCANNER_COSTS = [0, 100, 150, 225, 300, 375, 500, 650, 750, 850, 1000]
 
-# Scanner initialization values (from SIM_startup decompilation)
-SCANNER_RANGES = [0, 20, 20, 20, 35, 35, 35, 50, 50, 50, 50]
+# Scanner initialization values, batlset.c:94-99. SCANRANGE is
+# ``n < 4 ? 20 : n < 7 ? 35 : 50``, so part 0 (no scanner) gets 20 too.
+SCANNER_RANGES = [20, 20, 20, 20, 35, 35, 35, 50, 50, 50, 50]
 SCANNER_ANGLES = [0, 1, 2, 3, 1, 2, 3, 1, 2, 3, 4]  # 1=30°, 2=45°, 3=60°, 4=90°
 
 # ================================================================
@@ -235,7 +236,7 @@ SYSVAR = {
     0x1E: 'ALLYY',          0x1F: 'ALLYDIST',       0x20: 'ALLYDIR',
     0x21: 'ALLYENEMYX',     0x22: 'ALLYENEMYY',     0x23: 'ALLYENEMYDIST',
     0x24: 'ALLYENEMYDIR',   0x25: 'KITSLEFT',       0x26: 'REMOTESLEFT',
-    0x27: 'ALLYCODE',       0x28: 'KEEPVAL',        0x29: 'XYDIST',
+    0x27: 'ALLYCODE',       0x28: 'WINS',           0x29: 'XYDIST',
     0x2A: 'ENEMYHQX',       0x2B: 'ENEMYHQY',       0x2C: 'ENEMYHQDIST',
     0x2D: 'RANDOMNUM',      0x2E: 'COPYNUM',        0x2F: 'ALLYNUM',
     0x30: 'COPYX',          0x31: 'COPYY',          0x32: 'COPYDIST',
@@ -248,7 +249,7 @@ SYSVAR = {
     # in the same vars[] array, accessed via the named API only.
     0x3C: 'SHIELDUP',
     0x3D: 'ISDEAD',
-    0x3E: 'GUNDIR',
+    0x3E: 'GUNDIR',         # R_DRAWDIR
     0x3F: 'SCANMODE',
 }
 # Reverse lookup so ``TankState.get_var('FUELLEVEL')`` is an O(1) dict
@@ -301,6 +302,9 @@ TILE_CRATER = 79             # 0x4f — general destruction crater
 TILE_BLAST = 81              # 0x51 — TR_BLAST (tile.h), wreck a destroyed tank leaves (explode.c)
 TILE_HQ_PYRAMID = 83         # 0x53 — team headquarters tile
 TILE_DAMAGED_HQ = 84         # 0x54 — destroyed headquarters
+
+# status.h: passes without a move step or a shot that end a battle.
+STALL_MAX = 5120
 TILE_BRIDGE_NS = 90          # 0x5a — north-south bridge
 TILE_BRIDGE_EW = 91          # 0x5b — east-west bridge
 

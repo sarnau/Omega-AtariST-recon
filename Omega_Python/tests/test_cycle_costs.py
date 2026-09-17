@@ -87,7 +87,7 @@ def _dispatch(opcode, state=None, tank=None, pcode_tail=None,
     tank.set_var('OBJY', 28)
     tank.set_var('OBJTYPE', 0x83)
     tank.set_var('OBSTACLEDIST', 3)
-    tank.set_var('SCANMODE', 0)
+    tank.set_var('SCANMODE', 2)   # SK_ENEMY, so LOCK has a target
     tank.set_var('KITSLEFT', 4)
     tank.set_var('REMOTESLEFT', 4)
 

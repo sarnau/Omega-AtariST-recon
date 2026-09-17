@@ -124,18 +124,15 @@ class ScantblScanTest(unittest.TestCase):
 
     def test_enemy_hq_scan_uses_table(self):
         grid = _make_grid()
-        grid[10][20] = TILE_HQ_PYRAMID    # team-2-owned HQ
-        grid[10][3] = TILE_HQ_PYRAMID     # adjacent to t1's spawn
+        # Team 1's HQ next to t1, team 2's to the east (start squares).
         state = SimState(grid, _load_two_tanks(), teams=[1, 2],
-                         scan_table=self.scantbl)
+                         scan_table=self.scantbl,
+                         start_squares=((10, 3), (10, 20)))
+        self.assertEqual(state.battlefield.get_tile(10, 20), TILE_HQ_PYRAMID)
         t1 = state.tanks[0]
         t2 = state.tanks[1]
         _move_tank(state, t1, 10, 5)
         _move_tank(state, t2, 10, 22)
-        # Re-run HQ ownership now that we moved both tanks
-        state.hq_owners = {}
-        state.team_hqs = {}
-        state._assign_hq_ownership()
 
         t1.set_var('SCANDIR', 2)         # E
         t1.set_var('SCANANGLE', 4)       # 90°

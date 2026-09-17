@@ -49,7 +49,7 @@ def fire_weapon(state, tank, target_y, target_x):
     if tank.shield_up:
         return
 
-    state.idle_counter = 0
+    state.stalltm = 0   # dofire.c:89
 
     # Cycle cost depends on weapon type
     tank.needed_cycles = WEAPON_FIRE_CYCLES[tank.weapon]
@@ -111,7 +111,7 @@ def fire_weapon(state, tank, target_y, target_x):
             damage_tank_by_weapon(state, tank, target_idx)
             state.add_visual_event('explosion', iter_x, iter_y)
     elif hit_obstacle:
-        state.battlefield.destroy_tile(iter_y, iter_x)
+        state.hitfld(iter_y, iter_x)   # usefuel.c hitfld
         state.add_visual_event('explosion', iter_x, iter_y)
 
 

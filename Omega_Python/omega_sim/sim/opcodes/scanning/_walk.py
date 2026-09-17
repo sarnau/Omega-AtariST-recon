@@ -95,4 +95,5 @@ def _commit_scan_result(state, tank, scan_mode, found, best_dist,
     tank.set_var(dist_var, best_dist)
     if type_var is not None:
         tank.set_var(type_var, found_type)
-    state.idle_counter = 0
+    # No stall-timer reset here: only dofire.c:89 and tnkmove.c:132
+    # clear simstat.stalltm.

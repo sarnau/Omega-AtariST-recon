@@ -1,231 +1,290 @@
-"""Global simulation state."""
+"""Global simulation state: the battlefield, the roster and simstat.
 
-import random
+The battle setup follows batlset.c (with fldrnd.c/fldok.c for random
+placement and simstrt.c/rstbatl.c for the HQ squares), the end test is
+simctl.c simover() and the scoring is endbatl.c.
+"""
+
+from collections.abc import MutableSet
 
 from omega_sim.config import (
-    BATTLEFIELD_SIZE, OBJECT_TYPE_TANK_FLAG, OBJECT_TYPE_WATER, TILE_BLAST,
-    TILE_DAMAGED_HQ, TILE_HQ_PYRAMID, TILE_TO_TYPE,
+    BATTLEFIELD_SIZE, OBJECT_TYPE_BUILDINGS, OBJECT_TYPE_TANK_FLAG,
+    OBJECT_TYPE_WATER, STALL_MAX, TILE_BLAST, TILE_BRIDGE_EW,
+    TILE_BRIDGE_NS, TILE_CRATER, TILE_DAMAGED_HQ, TILE_HQ_PYRAMID,
+    TILE_TO_TYPE, TILE_WATER_DEEP,
 )
+from omega_sim.sim import rng
 from omega_sim.sim.battlefield import Battlefield
 from omega_sim.sim.tank import TankState
 
 
-class SimState:
-    """Top-level simulation state — battlefield + all tanks.
+# commons.h
+TEAM_NONE, TEAM_1, TEAM_2 = 0, 1, 2
+TM_TEAM = 15
+TM_PLACE = 4
+MAPSIZE = BATTLEFIELD_SIZE
+MAPLAST = MAPSIZE - 1
+POS_NONE = 127          # tnkdist.c posclr(): "no fixed square"
+NTANK = 15
 
-    Supports 1–15 cybertanks per battle. The optional ``teams`` argument
-    is a list of integers (0–15) parallel to ``tank_data_list``:
+# fldok.c: terrain codes no tank may enter, and codes a tank may not
+# start on (noenter at 0x3388c, nostart at 0x337ea without its NUL).
+NOENTER = frozenset(b'=>?@ABCDHIJKRSUVWX\\^')
+NOSTART = frozenset(b',-./01234FG')
 
-    - team == 0 → unique-team-per-tank (free-for-all). Each such tank
-      gets ``tank_index + 1`` as its team so opponents from the same
-      .SIM file with team 0 still fight each other.
-    - team > 0 → real team affiliation. Tanks sharing a non-zero team
-      number cooperate (cannot win by killing each other; the team only
-      loses when all of its members are dead).
+
+class InvalidBattlefield(RuntimeError):
+    """batlset() failed: fldrnd() found no square (runsim.c:96-101)."""
+
+
+class _CommLinkView(MutableSet):
+    """``commlink_enabled``: the roster slots whose R_COMMLINK is set.
+
+    The flag itself lives on each tank (``TankState.commlink``,
+    register 64); this set-like view keeps the older call sites
+    (``i in state.commlink_enabled``, ``.add(i)``, ``.discard(i)``)
+    working.
     """
 
-    def __init__(self, grid, tank_data_list, teams=None, scan_table=None):
-        """Construct a battle.
+    def __init__(self, tanks):
+        self._tanks = tanks
 
-        scan_table: optional ``(offsets, scan_data)`` tuple loaded from
-        ``SCANTBL.DAT`` (see ``GameData.scantbl``). When supplied,
-        ``do_scan()`` walks the original game's precomputed line-of-sight
-        sweeps instead of falling back to the simplified 5-wide cone.
-        """
-        self.battlefield = Battlefield(grid)
+    def __contains__(self, i):
+        return (isinstance(i, int) and 0 <= i < len(self._tanks)
+                and self._tanks[i].commlink != 0)
+
+    def __iter__(self):
+        return (i for i, t in enumerate(self._tanks) if t.commlink)
+
+    def __len__(self):
+        return sum(1 for t in self._tanks if t.commlink)
+
+    def add(self, i):
+        if 0 <= i < len(self._tanks):
+            self._tanks[i].commlink = 1
+
+    def discard(self, i):
+        if isinstance(i, int) and 0 <= i < len(self._tanks):
+            self._tanks[i].commlink = 0
+
+    def __repr__(self):
+        return f'{{{", ".join(str(i) for i in self)}}}'
+
+
+def _split_team(entry):
+    """A roster team entry: an int tkteams byte or a (team, place) pair."""
+    if isinstance(entry, (tuple, list)):
+        team, place = entry[0], entry[1]
+        return team & TM_TEAM, place & TM_TEAM
+    return entry & TM_TEAM, (entry >> TM_PLACE) & TM_TEAM
+
+
+class SimState:
+    """Top-level simulation state: battlefield, tanks and simstat.
+
+    ``teams`` is parallel to ``tank_data_list``. Each entry is the .SIM
+    team byte (team in the low nibble, place in the high nibble) or a
+    ``(team, place)`` pair. The game knows TEAM_NONE (0), TEAM_1 and
+    TEAM_2 only; a TEAM_NONE tank is everybody's enemy.
+
+    ``places`` overrides the place nibble (PLACEOF, which becomes
+    TANKNUM). When neither ``teams`` nor ``places`` carries one, the
+    team tanks are numbered 1, 2, ... in roster order, as savesim.c
+    numbers them when a .SIM is saved; TEAM_NONE tanks get 0.
+
+    ``start_squares`` is ``((strty[0], strtx[0]), (strty[1], strtx[1]))``,
+    the two teams' HQ squares; a row of 0 means no HQ.
+
+    ``positions`` gives each tank a fixed start square (simstat.posrow /
+    poscol); ``None`` or a row >= 64 means a random square (fldrnd).
+
+    ``wins`` carries R_WINS from the previous battle of a series.
+
+    ``scan_table``: optional ``(offsets, scan_data)`` tuple loaded from
+    ``SCANTBL.DAT`` (see ``GameData.scantbl``).
+
+    Raises ``InvalidBattlefield`` when a tank cannot be placed.
+    """
+
+    def __init__(self, grid, tank_data_list, teams=None, scan_table=None,
+                 *, places=None, start_squares=None, positions=None,
+                 wins=None):
+        numtank = len(tank_data_list)
+        if not 1 <= numtank <= NTANK:
+            raise ValueError(f'a battle has 1..{NTANK} tanks, got {numtank}')
+        if teams is None:
+            teams = [0] * numtank
+        if len(teams) != numtank:
+            raise ValueError(
+                f'teams length {len(teams)} != tank count {numtank}'
+            )
+        split = [_split_team(e) for e in teams]
+        for team, _ in split:
+            if team not in (TEAM_NONE, TEAM_1, TEAM_2):
+                raise ValueError(f'team {team}: the game has teams 0..2 only')
+        team_list = [t for t, _ in split]
+        if places is None:
+            place_list = [p for _, p in split]
+            if not any(place_list):
+                place_list = self._savesim_places(team_list)
+        else:
+            place_list = [p & TM_TEAM for p in places]
+
+        # ldfld() loads a fresh map for every battle (simstrt.c,
+        # rstbatl.c); work on a copy so the caller's grid stays clean.
+        self.battlefield = Battlefield([list(row) for row in grid])
         self.tanks = []
-        self.idle_counter = 0
-        # Monotonic counter incremented once per ``run_one_tick`` call.
-        # Not part of the canonical simulation state — just a cheap
-        # "how many ticks have elapsed" readout for the renderer's
-        # status line. Visible in the bottom strip as ``Tick N``.
+        # Monotonic counter incremented once per ``run_one_tick`` call
+        # (one simexec() call). Not part of the game's state; the
+        # renderers show it.
         self.tick_count = 0
-        self.toggle_flag = False
         self.tracked_tank = 0
         self.visual_events = []  # for rendering projectiles/explosions
-
-        # Optional precomputed scanner sweep table from SCANTBL.DAT.
         self.scan_table = scan_table
-
-        # CommLink state (see _handle_* methods in opcodes/special.py).
-        # commlink_enabled is a set of tank indices that have had
-        # ``Switch CommLink On`` executed. broadcast_codes holds the
-        # most recent ``Transmit Code N`` value for each tank.
-        self.commlink_enabled = set()
         self.broadcast_codes = {}
+        self.commlink_enabled = _CommLinkView(self.tanks)
 
-        # HQ ownership (populated by _assign_hq_ownership). Keys are
-        # (y, x) tuples of HQ pyramid tiles; values are the owning
-        # team id. Also maintained in team_hqs for fast per-team lookup.
-        self.hq_owners = {}
-        self.team_hqs = {}
+        # simcpu.strty / strtx (commons.h).
+        if start_squares is None:
+            start_squares = ((0, 0), (0, 0))
+        self.strty = [int(start_squares[0][0]), int(start_squares[1][0])]
+        self.strtx = [int(start_squares[0][1]), int(start_squares[1][1])]
+        # simstrt.c:162-165 / rstbatl.c:81-84: paint the HQ squares.
+        for k in range(2):
+            if self.strty[k]:
+                self.fldset(self.strty[k], self.strtx[k], TILE_HQ_PYRAMID)
 
-        if teams is None:
-            teams = [0] * len(tank_data_list)
-        if len(teams) != len(tank_data_list):
-            raise ValueError(
-                f'teams length {len(teams)} != tank count {len(tank_data_list)}'
-            )
-
-        # Resolve team 0 → unique team per tank (preserves the old 1v1
-        # behavior when no .SIM is loaded).
-        resolved_teams = []
-        for i, t in enumerate(teams):
-            resolved_teams.append(t if t > 0 else i + 1)
-
-        # Live-tank bookkeeping, as batlset.c:77-121 sets it up and
-        # usefuel.c:79-84 / simkill.c:98-102 maintain it:
-        #   tmlive[TEAMOF(i)]  live tanks per C team (0 = no team),
-        #   numlive            live tanks in all,
-        #   killist            roster slots in the order they left the
-        #                      battle (destroyed, or out of fuel).
-        # The game only has teams 0..2 (tmlive[3]); Python accepts up
-        # to 15, so the list is sized for TEAMOF's whole nibble.
-        self.tmlive = [0] * 16
-        self.numlive = len(tank_data_list)
+        # simstat (rdstat.c): the stall timer, live counts, the fast
+        # pass flag; killist is operand.c's roll of the dead.
+        self.stalltm = 0
+        self.tmlive = [0, 0, 0]
+        self.numlive = numtank
         self.killist = []
+        self.toggle_flag = False     # simstat.simflip
+        self.placings = None         # set by endbatl()
 
+        if positions is None:
+            positions = [None] * numtank
+        if wins is None:
+            wins = [0] * numtank
+        self._batlset(tank_data_list, team_list, place_list, positions, wins)
+
+    @staticmethod
+    def _savesim_places(teams):
+        """savesim.c:28-37: number each team's tanks 1, 2, ... in order."""
+        counters = {TEAM_1: 1, TEAM_2: 1}
+        places = []
+        for team in teams:
+            if team in counters:
+                places.append(counters[team])
+                counters[team] += 1
+            else:
+                places.append(0)
+        return places
+
+    # ---------------------------------------------------------------- setup
+
+    def _batlset(self, tank_data_list, teams, places, positions, wins):
+        """batlset.c: set every tank up, in roster order."""
         for i, td in enumerate(tank_data_list):
-            tank = TankState(td, i, resolved_teams[i])
-            # TEAMOF(i): the team as the .SIM stores it, 0 = no team.
-            tank.c_team = teams[i] & 15
-            self.tmlive[tank.c_team] += 1
-            self._place_tank_in_quadrant(tank, i, resolved_teams[i], len(tank_data_list))
+            tank = TankState(td, i, teams[i], places[i], wins[i])
             self.tanks.append(tank)
+            pos = positions[i]
+            if pos is not None and pos[0] < MAPSIZE:
+                # INVSet clamps to 0..100; fldocc() marks the square.
+                tank.set_var('TANKY', max(0, min(pos[0], 100)))
+                tank.set_var('TANKX', max(0, min(pos[1], 100)))
+                self.battlefield.set_tank_flag(pos[0], pos[1])
+            elif not self.fldrnd(i):
+                raise InvalidBattlefield(
+                    f'Invalid Battlefield: no start square for tank {i}')
+            # clrdest(): the destination is the square the tank is on.
+            tank.set_var('TANKDESTY', tank.get_var('TANKY'))
+            tank.set_var('TANKDESTX', tank.get_var('TANKX'))
+            if tank.team:
+                n = tank.team - 1
+                tank.set_var('ALLYHQY', self.strty[n])
+                tank.set_var('ALLYHQX', self.strtx[n])
+                self.tmlive[tank.team] += 1
+                tank.commlink = 1
+            else:
+                self.tmlive[TEAM_NONE] += 1
 
-        # After all tanks are placed, assign HQ ownership by proximity
-        # and initialize each tank's ALLYHQX/ALLYHQY system variables.
-        self._assign_hq_ownership()
+    def fldok(self, y, x, t):
+        """fldok.c: may tank ``t`` stand on (y, x)? ``t < 0``: a start square."""
+        cell = self.battlefield.grid[y][x]
+        ok = True
+        if cell & OBJECT_TYPE_TANK_FLAG:
+            if self.tnkat(y, x) - 1 != t:
+                ok = False
+        for i in range(2):
+            if ok and y == self.strty[i] and x == self.strtx[i]:
+                ok = False
+        if ok and cell in NOENTER:
+            ok = False
+        if ok and t < 0 and cell in NOSTART:
+            ok = False
+        return ok
 
-    # ---------------------------------------------------------------- spawn
+    def fldrnd(self, n):
+        """fldrnd.c: put tank ``n`` on a random square; False if none.
 
-    def _team_quadrant(self, team, tank_count):
-        """Return ``(y_lo, y_hi, x_lo, x_hi)`` spawn rect for a team.
-
-        Two-team battles get opposite corners. Anything else (including
-        the legacy 1v1 case where each tank is its own team) gets
-        per-team quadrants in row-major order so different teams stay
-        away from each other.
+        500 darts of ``rand(62) + 1`` (row first), then the first good
+        square in row-major order.
         """
-        size = BATTLEFIELD_SIZE
-        if tank_count <= 2:
-            # Original 1v1 behavior: opposite corners.
-            if team == 1:
-                return (1, size // 2, 1, size // 2)
-            return (size // 2, size - 2, size // 2, size - 2)
+        ok = False
+        row = col = 0
+        for _ in range(500):
+            row = rng.rand(62) + 1
+            col = rng.rand(62) + 1
+            ok = self.fldok(row, col, -1)
+            if ok:
+                break
+        if not ok:
+            for row in range(1, MAPLAST):
+                for col in range(1, MAPLAST):
+                    ok = self.fldok(row, col, -1)
+                    if ok:
+                        break
+                if ok:
+                    break
+        if ok:
+            if n < 0:
+                self.strty[-1 - n] = row
+                self.strtx[-1 - n] = col
+            else:
+                tank = self.tanks[n]
+                tank.set_var('TANKY', row)
+                tank.set_var('TANKX', col)
+                self.battlefield.grid[row][col] |= OBJECT_TYPE_TANK_FLAG
+        return ok
 
-        # General case: 4-quadrant rotation by team index. Tanks on the
-        # same team share a quadrant, tanks on different teams don't.
-        quadrants = [
-            (1, size // 2, 1, size // 2),
-            (size // 2, size - 2, size // 2, size - 2),
-            (1, size // 2, size // 2, size - 2),
-            (size // 2, size - 2, 1, size // 2),
-        ]
-        return quadrants[(team - 1) % 4]
+    # ---------------------------------------------------------------- HQs
 
-    def _try_place_tank(self, tank, y_lo, y_hi, x_lo, x_hi, attempts=2000):
-        """Roll up to ``attempts`` random tiles in the rect; place on first hit.
-
-        A tile is "open" if its type is ``<= 1`` (road/grass) and no
-        other tank already occupies it. Returns True on success.
-        """
-        for _ in range(attempts):
-            x = random.randint(x_lo, x_hi)
-            y = random.randint(y_lo, y_hi)
-            tile_type = self.battlefield.get_type(y, x)
-            if tile_type <= 1 and not self.battlefield.is_occupied_by_tank(y, x):
-                tank.set_var('TANKX', x)
-                tank.set_var('TANKY', y)
-                tank.set_var('TANKDESTX', x)
-                tank.set_var('TANKDESTY', y)
-                # TODO(phase 2): batlset.c:86 zeroes every register, so the
-                # game starts every tank facing north with its scanner north
-                # (0). These headings and the quadrant placement above
-                # (fldrnd.c, which draws from the game's rand()) are setup
-                # work left for the battle-setup port.
-                tank.set_var('TANKDIR', random.randint(0, 7))
-                tank.set_var('SCANDIR', random.randint(0, 7))
-                self.battlefield.set_tank_flag(y, x)
-                return True
-        return False
-
-    def _place_tank_in_quadrant(self, tank, index, team, tank_count):
-        """Place a tank at a random open position in its team's quadrant.
-
-        Tries the team's quadrant first; falls back to the whole map if
-        the quadrant has no openings (e.g. it's solid building tiles).
-        Raises ``RuntimeError`` only if BOTH searches fail — the spawn
-        is unrecoverable, not silently broken.
-        """
-        y_lo, y_hi, x_lo, x_hi = self._team_quadrant(team, tank_count)
-        if self._try_place_tank(tank, y_lo, y_hi, x_lo, x_hi):
-            return
-        if self._try_place_tank(tank, 1, BATTLEFIELD_SIZE - 2,
-                                1, BATTLEFIELD_SIZE - 2):
-            return
-        raise RuntimeError(f'Could not find open position for tank {index}')
-
-    # ---------------------------------------------------------------- HQ ownership
-
-    def _assign_hq_ownership(self):
-        """Scan the battlefield for HQ pyramid tiles and assign them to teams.
-
-        Each HQ tile is assigned to whichever team has the nearest tank
-        at placement time. After assignment every tank gets ``ALLYHQX``
-        and ``ALLYHQY`` set to the nearest friendly HQ (0 if none).
-
-        This replaces the previous "any HQ > 2 tiles away is enemy"
-        fudge used in ``do_scan()``.
-        """
-        size = BATTLEFIELD_SIZE
-        hq_tiles = []
-        for y in range(size):
-            for x in range(size):
-                idx = self.battlefield.get_tile_index(y, x)
-                if idx in (TILE_HQ_PYRAMID, TILE_DAMAGED_HQ):
-                    hq_tiles.append((y, x))
-
-        for hy, hx in hq_tiles:
-            best_team = 0
-            best_dist = 10 ** 9
-            for t in self.tanks:
-                tx = t.get_var('TANKX')
-                ty = t.get_var('TANKY')
-                d = max(abs(ty - hy), abs(tx - hx))  # Chebyshev
-                if d < best_dist:
-                    best_dist = d
-                    best_team = t.team
-            if best_team:
-                self.hq_owners[(hy, hx)] = best_team
-                self.team_hqs.setdefault(best_team, []).append((hy, hx))
-
-        # Populate per-tank friendly HQ coordinates.
-        for t in self.tanks:
-            hqs = self.team_hqs.get(t.team, [])
-            if not hqs:
-                continue
-            tx = t.get_var('TANKX')
-            ty = t.get_var('TANKY')
-            # Pick the friendly HQ nearest to this specific tank.
-            nearest = min(hqs, key=lambda pt: max(abs(pt[0] - ty), abs(pt[1] - tx)))
-            t.set_var('ALLYHQX', nearest[1])
-            t.set_var('ALLYHQY', nearest[0])
+    @property
+    def hq_owners(self):
+        """{(row, col): team} for the HQ start squares that are set."""
+        return {(self.strty[k], self.strtx[k]): k + 1
+                for k in range(2) if self.strty[k]}
 
     def hq_team_at(self, y, x):
-        """Return the team that owns the HQ at (y, x), or 0 if unowned."""
-        return self.hq_owners.get((y, x), 0)
+        """The team whose start square is (y, x), or 0."""
+        for k in range(2):
+            if self.strty[k] and (y, x) == (self.strty[k], self.strtx[k]):
+                return k + 1
+        return 0
 
     # ---------------------------------------------------------------- CommLink
 
     def nearest_ally_with_commlink(self, tank):
         """Find the nearest alive ally (same team, CommLink on, not self).
 
-        Returns ``(index, ally_tank)`` or ``(-1, None)`` if no eligible
-        ally exists. Distance is Chebyshev (matches the scanner's
-        distance metric).
+        Returns ``(index, ally_tank)`` or ``(-1, None)``. A TEAM_NONE
+        tank has no allies.
         """
         self_team = tank.team
+        if not self_team:
+            return -1, None
         tank_y = tank.get_var('TANKY')
         tank_x = tank.get_var('TANKX')
         best_idx = -1
@@ -234,7 +293,7 @@ class SimState:
         for i, other in enumerate(self.tanks):
             if other is tank or other.is_dead or other.team != self_team:
                 continue
-            if i not in self.commlink_enabled:
+            if not other.commlink:
                 continue
             d = max(
                 abs(other.get_var('TANKY') - tank_y),
@@ -249,9 +308,25 @@ class SimState:
     # ---------------------------------------------------------------- live counts
 
     @property
+    def idle_counter(self):
+        """Old name of ``stalltm``."""
+        return self.stalltm
+
+    @idle_counter.setter
+    def idle_counter(self, value):
+        self.stalltm = value
+
+    @property
     def active_count(self):
         """``simstat.numlive``: tanks not yet destroyed or out of fuel."""
         return self.numlive
+
+    def is_live(self, tank):
+        """Still in the battle: not booked out (destroyed or out of fuel).
+
+        An out-of-fuel tank is out of the battle but stays on the map.
+        """
+        return tank.index not in self.killist and not tank.is_dead
 
     def book_out(self, tank):
         """Take ``tank`` out of the live counts.
@@ -262,9 +337,72 @@ class SimState:
             killist[simcpu.numtank - simstat.numlive] = simcur;
             simstat.numlive--;
         """
-        self.tmlive[tank.c_team] -= 1
+        self.tmlive[tank.team] -= 1
         self.killist.append(tank.index)
         self.numlive -= 1
+
+    def alive_teams(self):
+        """The sides still in the battle, for status displays.
+
+        A team tank's side is its team; each TEAM_NONE tank is a side
+        of its own (``-(index + 1)``).
+        """
+        return {t.team if t.team else -(t.index + 1)
+                for t in self.tanks if self.is_live(t)}
+
+    # ---------------------------------------------------------------- end
+
+    def simover(self):
+        """simctl.c simover(): is the battle over?"""
+        return (self.numlive <= 1 or self.stalltm >= STALL_MAX
+                or (self.tmlive[TEAM_NONE] <= 0
+                    and (self.tmlive[TEAM_1] <= 0
+                         or self.tmlive[TEAM_2] <= 0)))
+
+    @property
+    def stalled(self):
+        """The battle ran STALL_MAX passes without a move step or a shot."""
+        return self.stalltm >= STALL_MAX
+
+    def winners(self):
+        """The roster slots endbatl.c:78-82 awards a win to.
+
+        Not stalled, R_ISDEAD clear, fuel left, and ``tmlive`` of the
+        tank's team non-zero -- a C truth test, so a count that went
+        negative (an HQ loss zeroed it, then a team tank died) still
+        pays out.
+        """
+        if self.stalled:
+            return []
+        return [t.index for t in self.tanks
+                if not t.get_var('ISDEAD') and t.get_var('FUELLEVEL')
+                and self.tmlive[t.team]]
+
+    def endbatl(self):
+        """endbatl.c: award the wins and return the finishing places.
+
+        The result is parallel to ``tanks``: 0 for a survivor, and
+        ``min(6, numtank - j - 1)`` for the j-th tank to leave the
+        battle. The tkranks/numbatl half belongs to the .SIM runner.
+        Calling it twice scores the battle once.
+        """
+        if self.placings is not None:
+            return self.placings
+        for i in self.winners():
+            tank = self.tanks[i]
+            tank.set_var('WINS', min(100, tank.wins + 1))   # INVSet clamps
+        numtank = len(self.tanks)
+        gone = numtank - self.numlive
+        roll = self.killist[:max(0, gone)]
+        placings = []
+        for tank in self.tanks:
+            n = roll.index(tank.index) if tank.index in roll else gone
+            if n >= gone:
+                placings.append(0)
+            else:
+                placings.append(min(6, numtank - n - 1))
+        self.placings = placings
+        return placings
 
     # ---------------------------------------------------------------- field
 
@@ -281,8 +419,32 @@ class SimState:
             return
         grid = self.battlefield.grid
         grid[y][x] = code
-        if code != TILE_HQ_PYRAMID and self.find_tank_at(y, x) >= 0:
+        if code != TILE_HQ_PYRAMID and self.tnkat(y, x):
             grid[y][x] |= OBJECT_TYPE_TANK_FLAG
+
+    def hitfld(self, row, col):
+        """usefuel.c hitfld(): a shot hits the terrain at (row, col).
+
+        Walls and water are unhurt. An HQ becomes TR_HQRUIN and zeroes
+        a team's live count: team 1's if it is start square 0, team 2's
+        for any other HQ square. A bridge falls into the water, anything
+        else becomes a crater.
+        """
+        t = self.battlefield.grid[row][col]
+        cls = TILE_TO_TYPE[t] if t < len(TILE_TO_TYPE) else 0
+        if cls == OBJECT_TYPE_BUILDINGS or cls == OBJECT_TYPE_WATER:
+            return
+        if t == TILE_HQ_PYRAMID:
+            if self.strty[0] == row and self.strtx[0] == col:
+                self.tmlive[TEAM_1] = 0
+            else:
+                self.tmlive[TEAM_2] = 0
+            sq = TILE_DAMAGED_HQ
+        elif t in (TILE_BRIDGE_NS, TILE_BRIDGE_EW):
+            sq = TILE_WATER_DEEP
+        else:
+            sq = TILE_CRATER
+        self.fldset(row, col, sq)
 
     def explode(self, tank, crater=True):
         """explode.c: blow up ``tank`` on its square.
@@ -303,12 +465,11 @@ class SimState:
     # ---------------------------------------------------------------- queries
 
     def find_tank_at(self, y, x):
-        """tnkhere()/tnkat(): the first tank at (y, x), or -1.
+        """tnkhere() (cansee.c): the first tank at (y, x), or -1.
 
         Only a tank whose R_ISDEAD is negative (DEAD_GONE) is passed
-        over (cansee.c tnkhere, tnkat.c). A DEAD_HIT tank waiting for
-        the end-of-pass sweep, and a tank that ran out of fuel, are
-        still found.
+        over. A DEAD_HIT tank waiting for the end-of-pass sweep, and a
+        tank that ran out of fuel, are still found.
         """
         for i, t in enumerate(self.tanks):
             if (t.get_var('TANKY') == y and t.get_var('TANKX') == x
@@ -316,63 +477,9 @@ class SimState:
                 return i
         return -1
 
-    def alive_teams(self):
-        """Return the set of team ids that still have a live tank.
-
-        A tank is live until it is destroyed or books out of the battle
-        by running dry (``killist``).
-        """
-        return {t.team for i, t in enumerate(self.tanks)
-                if not t.is_dead and i not in self.killist}
-
-    def teams_with_intact_hq(self):
-        """Return the set of teams that still have at least one intact HQ.
-
-        Checks the actual battlefield tile at each owned HQ position.
-        A team whose HQs have ALL been destroyed (converted from
-        ``TILE_HQ_PYRAMID`` to ``TILE_DAMAGED_HQ``) is not in the
-        returned set.  Teams that were never assigned any HQ tiles are
-        also absent — they are unaffected by HQ-based elimination.
-        """
-        intact = set()
-        for team, hq_list in self.team_hqs.items():
-            for hy, hx in hq_list:
-                if self.battlefield.get_tile_index(hy, hx) == TILE_HQ_PYRAMID:
-                    intact.add(team)
-                    break  # one intact HQ is enough
-        return intact
-
-    def battle_winner(self):
-        """Return the winning team id, or 0 if the battle is not over.
-
-        Two routes to victory (per the OMEGA manual, Section 3):
-
-        1. Terminate all opposing team members.
-        2. Destroy the enemy team's headquarters.
-
-        A team is considered eliminated if all its tanks are dead **or**
-        if every HQ tile assigned to it has been destroyed (converted
-        to ``TILE_DAMAGED_HQ``). Teams that were never assigned any HQ
-        tiles can only be eliminated by route 1.
-
-        Returns ``-1`` for a draw (no teams left).
-        """
-        alive = self.alive_teams()
-
-        # HQ elimination: a team whose HQs have ALL been destroyed
-        # is removed from the alive set even if it still has tanks.
-        if self.team_hqs:
-            hq_intact = self.teams_with_intact_hq()
-            # Only penalize teams that actually *had* HQs assigned.
-            hq_teams = set(self.team_hqs.keys())
-            hq_eliminated = hq_teams - hq_intact
-            alive = alive - hq_eliminated
-
-        if len(alive) > 1:
-            return 0
-        if len(alive) == 1:
-            return next(iter(alive))
-        return -1
+    def tnkat(self, y, x):
+        """tnkat.c: ``tnkhere(y, x) + 1``, 0 for no tank."""
+        return self.find_tank_at(y, x) + 1
 
     # Lifetime in ticks for each visual event kind. Explosions linger
     # the longest so the bloom is visible for several frames; lasers

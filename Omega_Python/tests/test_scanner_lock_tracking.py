@@ -67,8 +67,8 @@ class LockEncodingTest(unittest.TestCase):
         self.attacker.set_var('WEAPDAMAGE', 0)
 
     def test_enemy_lock_encodes_index_in_low_nibble(self):
-        # Simulate a fresh enemy_tank scan: SCANMODE=0, ENEMYTYPE=idx|0x80.
-        self.attacker.set_var('SCANMODE', 0)
+        # Simulate a fresh enemy_tank scan: SCANMODE=SK_ENEMY (2), ENEMYTYPE=idx|0x80.
+        self.attacker.set_var('SCANMODE', 2)
         self.attacker.set_var('ENEMYTYPE', 1 | 0x80)
         op_lock_scanner(self.state, self.attacker)
         locked = self.attacker.get_var('LOCKEDSTATE')
@@ -85,13 +85,14 @@ class LockEncodingTest(unittest.TestCase):
 
     def test_lock_skips_when_no_special_item(self):
         self.attacker.special_items[SPECIAL_SCANNER_LOCK] = False
-        self.attacker.set_var('SCANMODE', 0)
+        self.attacker.set_var('SCANMODE', 2)
         self.attacker.set_var('ENEMYTYPE', 1 | 0x80)
         op_lock_scanner(self.state, self.attacker)
         self.assertEqual(self.attacker.get_var('LOCKEDSTATE'), 0)
 
     def test_lock_skips_when_obstacle_scanmode(self):
-        # SCANMODE 3..5 = obstacle variants — LOCK is a no-op for those.
+        # lokscan.c: only SK_OBJECT/SK_ENEMY lock; SK_HQ (3) and the
+        # obstacle modes 4..6 return.
         self.attacker.set_var('SCANMODE', 3)
         self.attacker.set_var('ENEMYTYPE', 1 | 0x80)
         op_lock_scanner(self.state, self.attacker)

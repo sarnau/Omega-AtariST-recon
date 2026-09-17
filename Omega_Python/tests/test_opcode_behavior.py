@@ -470,10 +470,11 @@ class ScanBehaviorTest(unittest.TestCase):
     def test_scan_wrappers_set_scanmode(self):
         """All scan opcodes dispatch to do_scan with the right mode."""
         cases = [
-            (op_scan_for_enemy_tank, 0),
+            # tnkrec.h SK_OBJECT 1, SK_ENEMY 2, SK_HQ 3 (doscan.c:67)
+            (op_scan_for_enemy_tank, 2),
             (op_scan_for_closest_object, 1),
-            (op_scan_for_enemy_hq, 2),
-            (op_scan_for_enemy_hq_xy, 2),
+            (op_scan_for_enemy_hq, 3),
+            (op_scan_for_enemy_hq_xy, 3),
         ]
         for fn, expected_mode in cases:
             fn(self.state, self.tank)
@@ -586,16 +587,33 @@ class ConditionalBranchLogicTest(unittest.TestCase):
                      lambda t: t.set_var('OBSTACLEDIST', 2),
                      lambda t: t.set_var('OBSTACLEDIST', 1))
 
-    def test_obstruction_is_enemy_hq(self):
-        self._check(op_if_obstruction_is_enemy_hq,
-                     lambda t: t.set_var('OBSTACLETYPE', OBJECT_TYPE_HOUSES_HQ),
-                     lambda t: t.set_var('OBSTACLETYPE', OBJECT_TYPE_TREE))
+    def _obstacle_at(self, y, x):
+        def setup(t):
+            t.set_var('OBSTACLEY', y)
+            t.set_var('OBSTACLEX', x)
+        return setup
 
-    def test_obstruction_ally_hq_always_false(self):
-        self.tank.set_var('OBSTACLETYPE', OBJECT_TYPE_HOUSES_HQ)
-        set_pcode(self.tank, _label())
-        op_if_obstruction_ally_hq(self.state, self.tank)
-        self.assertEqual(self.tank.pc, 2)
+    def test_obstruction_is_enemy_hq(self):
+        # ifobj.c obsenhq(): OBSTACLEY/X == the other team's start square.
+        self.state.strty[:] = [10, 50]
+        self.state.strtx[:] = [11, 51]
+        self._check(op_if_obstruction_is_enemy_hq,     # tank 0 is TEAM_1
+                     self._obstacle_at(50, 51), self._obstacle_at(10, 11))
+
+    def test_obstruction_ally_hq(self):
+        # ifobj.c obsally(): the tank's own start square.
+        self.state.strty[:] = [10, 50]
+        self.state.strtx[:] = [11, 51]
+        self._check(op_if_obstruction_ally_hq,
+                     self._obstacle_at(10, 11), self._obstacle_at(50, 51))
+
+    def test_obstruction_hq_tests_false_without_team(self):
+        state = make_state(n=3)          # TEAM_NONE tanks
+        tank = state.tanks[0]
+        for op in (op_if_obstruction_ally_hq, op_if_obstruction_is_enemy_hq):
+            set_pcode(tank, _label())
+            op(state, tank)
+            self.assertEqual(tank.pc, 2)
 
     # ---- Enemy / object found ----
 

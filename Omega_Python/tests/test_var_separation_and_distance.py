@@ -103,16 +103,19 @@ class UserSystemVarSeparationTest(unittest.TestCase):
         self.assertEqual(tank.get_var('OBJDIST'), 0,
                          'writing UserVar3 should not affect any sysvar')
 
-    def test_write_var_system_branch(self):
+    def test_write_var_system_byte_writes_user_var(self):
+        # operand.c opset(): the target is always R_USER + (reg & 31).
+        # 0xB3 is SCANANGLE's operand byte; 0xB3 & 31 = 19.
         state = _state()
         tank = state.tanks[0]
         tank.user_vars[3] = 88
-        tank.pcode = bytes([0xB3])  # target = SYSVAR slot 3 = SCANRANGE
+        angle = tank.get_var('SCANANGLE')
+        tank.pcode = bytes([0xB3])
         tank.pc = 0
         write_var(tank, 50)
-        self.assertEqual(tank.get_var('SCANRANGE'), 50)
-        self.assertEqual(tank.user_vars[3], 88,
-                         'writing SCANRANGE should not touch UserVar3')
+        self.assertEqual(tank.get_var('SCANANGLE'), angle)
+        self.assertEqual(tank.user_vars[19], 50)
+        self.assertEqual(tank.user_vars[3], 88)
 
 
 # ============================================================
@@ -141,44 +144,46 @@ class ScannerDistanceRefreshTest(unittest.TestCase):
         update_scanner_distances(tank)
         self.assertEqual(tank.get_var('ENEMYDIST'), 5)
 
-    def test_zero_y_means_no_target(self):
-        # If ENEMYY is 0, we never had a scan — ENEMYDIST stays 0 even
-        # if the X coordinate suggests otherwise.
+    def test_zero_x_means_no_target(self):
+        # tnkdist.c:47: ``if (INVGet(t, distreg[i] - 2) != 0)`` -- the
+        # X register decides. X 0 gives DIST 0; Y 0 does not.
         state = _state()
         tank = state.tanks[0]
         tank.set_var('TANKX', 10)
         tank.set_var('TANKY', 10)
-        tank.set_var('ENEMYX', 50)
-        tank.set_var('ENEMYY', 0)
+        tank.set_var('ENEMYX', 0)
+        tank.set_var('ENEMYY', 50)
         tank.set_var('ENEMYDIST', 99)
         update_scanner_distances(tank)
         self.assertEqual(tank.get_var('ENEMYDIST'), 0)
+        tank.set_var('ENEMYX', 50)
+        tank.set_var('ENEMYY', 0)
+        update_scanner_distances(tank)
+        self.assertEqual(tank.get_var('ENEMYDIST'), 40)
 
     def test_all_tracked_vars_refresh(self):
-        # Same logic must apply to OBJ, OBSTACLE, ALLY, ENEMYHQ, COPY.
+        # operand.c distreg[]: OBJ, ENEMY, OBSTACLE, ALLY, ALLYENEMY,
+        # COPY, COPYENEMY, ENEMYHQ.
+        triples = (
+            ('OBJX', 'OBJY', 'OBJDIST'),
+            ('OBSTACLEX', 'OBSTACLEY', 'OBSTACLEDIST'),
+            ('ALLYX', 'ALLYY', 'ALLYDIST'),
+            ('ALLYENEMYX', 'ALLYENEMYY', 'ALLYENEMYDIST'),
+            ('ENEMYHQX', 'ENEMYHQY', 'ENEMYHQDIST'),
+            ('COPYX', 'COPYY', 'COPYDIST'),
+            ('COPYENEMYX', 'COPYENEMYY', 'COPYENEMYDIST'),
+        )
         state = _state()
         tank = state.tanks[0]
         tank.set_var('TANKX', 30)
         tank.set_var('TANKY', 30)
-        for x_var, y_var, dist_var in (
-            ('OBJX', 'OBJY', 'OBJDIST'),
-            ('OBSTACLEX', 'OBSTACLEY', 'OBSTACLEDIST'),
-            ('ALLYX', 'ALLYY', 'ALLYDIST'),
-            ('ENEMYHQX', 'ENEMYHQY', 'ENEMYHQDIST'),
-            ('COPYX', 'COPYY', 'COPYDIST'),
-        ):
+        for x_var, y_var, dist_var in triples:
             tank.set_var(x_var, 35)
             tank.set_var(y_var, 32)
             tank.set_var(dist_var, 99)
         update_scanner_distances(tank)
         # Chebyshev (30,30)->(32,35) = max(2, 5) = 5
-        for x_var, y_var, dist_var in (
-            ('OBJX', 'OBJY', 'OBJDIST'),
-            ('OBSTACLEX', 'OBSTACLEY', 'OBSTACLEDIST'),
-            ('ALLYX', 'ALLYY', 'ALLYDIST'),
-            ('ENEMYHQX', 'ENEMYHQY', 'ENEMYHQDIST'),
-            ('COPYX', 'COPYY', 'COPYDIST'),
-        ):
+        for x_var, y_var, dist_var in triples:
             self.assertEqual(tank.get_var(dist_var), 5,
                              f'{dist_var} should refresh to 5')
 

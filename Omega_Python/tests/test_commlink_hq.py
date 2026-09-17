@@ -65,36 +65,44 @@ def _move_tank(state, tank, y, x):
 
 
 class HQOwnershipTest(unittest.TestCase):
+    """HQs are the .SIM start squares (commons.h strty/strtx)."""
 
     def setUp(self):
         random.seed(99)
 
-    def test_two_hqs_two_teams_assigned_by_proximity(self):
+    def test_start_squares_get_hq_tiles_and_ally_hq(self):
+        # simstrt.c:162-165 paints TR_HQ on each non-zero start square;
+        # batlset.c:109-112 hands team tanks their own square.
         grid = _make_empty_grid()
-        _place_hq(grid, 5, 5)      # upper-left HQ
-        _place_hq(grid, 58, 58)    # lower-right HQ
-        tanks = _load_some_tanks(2)
-        state = SimState(grid, tanks, teams=[1, 2])
-
-        # Tank 1 is in upper-left quadrant, tank 2 in lower-right
+        tanks = _load_some_tanks(3)
+        state = SimState(grid, tanks, teams=[1, 2, 0],
+                         start_squares=((5, 5), (58, 58)))
+        self.assertEqual(state.battlefield.get_tile(5, 5), TILE_HQ_PYRAMID)
+        self.assertEqual(state.battlefield.get_tile(58, 58), TILE_HQ_PYRAMID)
         self.assertEqual(state.hq_team_at(5, 5), 1)
         self.assertEqual(state.hq_team_at(58, 58), 2)
-
-        # Each tank's ALLYHQX/Y points at its friendly HQ
-        t1 = [t for t in state.tanks if t.team == 1][0]
-        t2 = [t for t in state.tanks if t.team == 2][0]
+        self.assertEqual(state.hq_team_at(6, 6), 0)
+        t1, t2, t0 = state.tanks
         self.assertEqual((t1.get_var('ALLYHQY'), t1.get_var('ALLYHQX')), (5, 5))
         self.assertEqual((t2.get_var('ALLYHQY'), t2.get_var('ALLYHQX')), (58, 58))
+        self.assertEqual((t0.get_var('ALLYHQY'), t0.get_var('ALLYHQX')), (0, 0))
+        # The input grid is not touched (ldfld loads a fresh map).
+        self.assertEqual(grid[5][5], 0)
+
+    def test_map_hq_tiles_are_not_start_squares(self):
+        grid = _make_empty_grid()
+        _place_hq(grid, 5, 5)
+        state = SimState(grid, _load_some_tanks(2), teams=[1, 2])
+        self.assertEqual(state.hq_team_at(5, 5), 0)
+        self.assertEqual(state.tanks[0].get_var('ALLYHQX'), 0)
 
     def test_enemy_hq_scan_finds_enemy_and_not_own(self):
         grid = _make_empty_grid()
-        _place_hq(grid, 5, 5)
-        _place_hq(grid, 58, 58)
         tanks = _load_some_tanks(2)
-        state = SimState(grid, tanks, teams=[1, 2])
+        state = SimState(grid, tanks, teams=[1, 2],
+                         start_squares=((5, 5), (58, 58)))
 
-        t1 = [t for t in state.tanks if t.team == 1][0]
-        t2 = [t for t in state.tanks if t.team == 2][0]
+        t1, t2 = state.tanks
         # Move t1 to the top-left corner and t2 out of the SE diagonal
         # so the cone has a clear line to the enemy HQ.
         _move_tank(state, t1, 3, 3)
@@ -118,13 +126,11 @@ class HQOwnershipTest(unittest.TestCase):
         # Regression for the old "dist > 2" fudge: place friendly HQ
         # right next to the tank, verify the scan doesn't pick it up.
         grid = _make_empty_grid()
-        _place_hq(grid, 2, 2)       # team 1 HQ
-        _place_hq(grid, 61, 61)     # team 2 HQ
         tanks = _load_some_tanks(2)
-        state = SimState(grid, tanks, teams=[1, 2])
+        state = SimState(grid, tanks, teams=[1, 2],
+                         start_squares=((2, 2), (61, 61)))
 
-        t1 = [t for t in state.tanks if t.team == 1][0]
-        t2 = [t for t in state.tanks if t.team == 2][0]
+        t1, t2 = state.tanks
         _move_tank(state, t1, 3, 2)  # directly south of own HQ, 1 tile away
         _move_tank(state, t2, 60, 60)
         t1.set_var('SCANDIR', 0)  # N (toward own HQ)
@@ -149,8 +155,16 @@ class CommLinkTest(unittest.TestCase):
         for t in self.state.tanks:
             _enable_commlink_item(t)
 
+    def test_team_tanks_start_with_commlink_on(self):
+        # batlset.c:109-114: R_COMMLINK = 1 for every tank with a team,
+        # whether or not it carries the item.
+        self.assertEqual(set(self.state.commlink_enabled), {0, 1, 2, 3})
+        state = SimState(self.grid, _load_some_tanks(2), teams=[0, 0])
+        self.assertEqual(set(state.commlink_enabled), set())
+
     def test_commlink_on_adds_to_enabled_set(self):
         t = self.state.tanks[0]
+        self.state.commlink_enabled.discard(0)
         self.assertNotIn(0, self.state.commlink_enabled)
         op_commlink_on(self.state, t)
         self.assertIn(0, self.state.commlink_enabled)
@@ -164,6 +178,7 @@ class CommLinkTest(unittest.TestCase):
     def test_commlink_without_item_does_nothing(self):
         t = self.state.tanks[0]
         t.special_items[SPECIAL_COMMLINK] = False
+        self.state.commlink_enabled.discard(0)
         op_commlink_on(self.state, t)
         self.assertNotIn(0, self.state.commlink_enabled)
 

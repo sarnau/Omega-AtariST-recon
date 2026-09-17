@@ -19,8 +19,12 @@ class VMCoverageTest(unittest.TestCase):
     def test_lock_drops_when_target_index_out_of_range(self):
         # 0x2F encodes target index 15, which doesn't exist in a 2-tank
         # battle → drop the lock.
+        # (INVGet would stop the game with an Error(); the port treats
+        # it as a lost lock, unlscn()).
         state = make_state(n=2)
         tank = state.tanks[0]
+        tank.special_items[3] = True     # SI_LOCK
+        tank.set_var('ENEMYTYPE', 0x8F)
         tank.set_var('LOCKEDSTATE', 0x20 | 15)
         self.assertFalse(scanner_lock_calculation(state, tank))
         self.assertEqual(tank.get_var('LOCKEDSTATE'), 0)
@@ -34,9 +38,17 @@ class VMCoverageTest(unittest.TestCase):
         locker = state.tanks[0]
         locker.set_var('ENEMYTYPE', 1 | 0x80)
         locker.set_var('LOCKEDSTATE', 0x20 | 1)
+        # unlscn() (trnface.c:106-112) only acts with the Scanner Lock
+        # item: without it the lock byte stays.
+        self.assertFalse(scanner_lock_calculation(state, locker))
+        self.assertEqual(locker.get_var('LOCKEDSTATE'), 0x21)
+        locker.special_items[3] = True   # SI_LOCK
+        locker.needed_cycles = 40
         result = scanner_lock_calculation(state, locker)
         self.assertFalse(result)
         self.assertEqual(locker.get_var('LOCKEDSTATE'), 0)
+        # CY_LOCK overwrites the wait the opcode left.
+        self.assertEqual(locker.needed_cycles, 5)
 
     def test_lock_with_target_at_same_square_returns_true(self):
         # Degenerate case: target shares the locker's tile, so the LOS
@@ -60,14 +72,15 @@ class VMCoverageTest(unittest.TestCase):
         self.assertEqual(locker.get_var('ENEMYY'), 30)
 
     def test_run_one_tick_swallows_opcode_handler_exception(self):
-        # An invalid opcode (0xFF, outside the 0..0x6B table) should
-        # log and reset the PC, NOT crash the simulation thread.
+        # An invalid opcode (0xFF, outside the 0..0x6B table) is
+        # reported and skipped: simexec.c:150-157 stores tr_pc one past
+        # the bad byte and executes nothing.
         state = make_state()
         bad = state.tanks[0]
-        bad.pcode = bytes([0xFF])
+        bad.pcode = bytes([0xFF, 0x00])
         bad.pc = 0
         run_one_tick(state)  # must not raise
-        self.assertEqual(bad.pc, 0)
+        self.assertEqual(bad.pc, 1)
 
     def test_run_one_tick_swallows_handler_internal_exception(self):
         # Stub a valid opcode slot to raise — the run loop should

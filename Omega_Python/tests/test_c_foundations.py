@@ -127,8 +127,8 @@ class TnkhurtTest(unittest.TestCase):
 
     def test_roll_is_rand_amt_plus_one(self):
         seen = []
+        state, tank = self._tank(1)
         with _pinned_rand(lambda n: seen.append(n) or 0):
-            state, tank = self._tank(1)
             apply_damage(state, 0, 'ARMORDAMAGE', 1)
             apply_damage(state, 0, 'ARMORDAMAGE', 23)
         self.assertEqual(seen, [1, 23])
@@ -177,7 +177,9 @@ class EmptyTankTest(unittest.TestCase):
         self.assertEqual(tank.get_var('ISDEAD'), 0)
         self.assertEqual(state.numlive, 2)
         self.assertEqual(state.killist, [1])
-        self.assertEqual(state.tmlive[tank.c_team], 0)
+        # three TEAM_NONE tanks share tmlive[0]
+        self.assertEqual(tank.c_team, 0)
+        self.assertEqual(state.tmlive[0], 2)
 
     def test_empty_tank_stays_on_map_and_runs(self):
         state = make_state()

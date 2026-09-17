@@ -76,13 +76,16 @@ class SystemVariableTest(unittest.TestCase):
         write_var_at(self.tank, 0x80 | 0x05, 33)
         self.assertEqual(self.tank.user_vars[5], 33)
 
-    def test_write_var_at_system_bank_clamps_to_0_100(self):
-        # SYSVAR INTDAMAGE = 0x11 → encoded 0x30+0x11 = 0x41
+    def test_write_var_at_system_byte_lands_in_a_user_variable(self):
+        # operand.c opset(): tr_reg[R_USER + (reg & 31)] = clamp(val).
+        # INTDAMAGE's operand byte 0x80|(0x30+0x11) = 0xC1 writes user
+        # variable 0xC1 & 31 = 1, never the system register.
         encoded = 0x80 | (0x30 + 0x11)
         write_var_at(self.tank, encoded, 250)  # over 100 → clamp
-        self.assertEqual(self.tank.get_var('INTDAMAGE'), 100)
-        write_var_at(self.tank, encoded, -50)  # under 0 → clamp
+        self.assertEqual(self.tank.user_vars[1], 100)
         self.assertEqual(self.tank.get_var('INTDAMAGE'), 0)
+        write_var_at(self.tank, encoded, -50)  # under 0 → clamp
+        self.assertEqual(self.tank.user_vars[1], 0)
 
     def test_user_and_system_vars_have_separate_storage(self):
         # User var 6 must NOT alias with sysvar OBJY (also slot 6).

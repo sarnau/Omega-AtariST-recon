@@ -32,6 +32,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from omega_sim.data.game_data import GameData
 from omega_sim.sim.sim_state import SimState
 from omega_sim.sim.vm import run_one_tick
+from omega_sim.tools.battle import score_battle
 
 # Renderer is imported lazily inside main(): the SDL2 import has a
 # native-library cost (and fails if pysdl2-dll isn't installed), but
@@ -78,8 +79,18 @@ def parse_args():
                         'declared battle and prints a scoreboard. For '
                         '--tankN lineups, runs one battle and prints the '
                         'outcome.')
-    p.add_argument('--max-ticks', type=int, default=100_000,
-                   help='Tick budget per headless battle (default 100000)')
+    p.add_argument('--battles', type=int, default=1,
+                   help='Battles to run in a row (the game\'s "number of '
+                        'battles" setting: 1 by default, 1..100; a '
+                        'clearance evaluation runs 10). R_WINS and the '
+                        '.SIM placings accumulate over the series.')
+    p.add_argument('--eval', action='store_true',
+                   help='Run a --tank1/--tank2 pairing like the game\'s '
+                        'clearance evaluation (neweval.c, runsim.c:103): '
+                        'both tanks without a team, 10 battles.')
+    p.add_argument('--max-ticks', type=int, default=1_000_000,
+                   help='Safety tick budget per headless battle '
+                        '(default 1000000; the game has none)')
     p.add_argument('--seed', type=int, default=None,
                    help='RNG seed for headless runs. Omitted = nondeterministic.')
     p.add_argument('--record', metavar='FILE',
@@ -121,23 +132,23 @@ def _resolve_battle_setup(args, game_data):
     """Resolve CLI args into ``(tank_data_list, teams, battlefield_name, sim)``.
 
     The fourth return value is the loaded ``SimConfig`` when ``--sim``
-    was used, or ``None`` for an ad-hoc ``--tankN`` line-up. Callers
-    that need to know the battle count (e.g. the live renderer loops)
-    read ``sim.number_of_battles``; callers that only care about the
-    first battle can ignore it.
+    was used (its start squares place the HQs), or ``None`` for an
+    ad-hoc ``--tankN`` line-up. For a .SIM, ``teams`` holds
+    ``(team, place)`` pairs. The number of battles is ``--battles``.
     """
     if args.sim:
+        from omega_sim.tools.sim_runner import _load_roster, sim_roster
         sim = game_data.load_sim(args.sim)
-        names = sim.active_tank_names()
-        teams = [t for t, _order in sim.tank_teams[:sim.number_of_tanks]]
+        names, teams, _start = sim_roster(sim)
         battlefield_name = sim.battlefield_name
         print(f'Loaded {args.sim}.SIM: {sim.number_of_tanks} tank(s), '
-              f'battlefield={battlefield_name}, battles={sim.number_of_battles}')
-        if not names:
+              f'battlefield={battlefield_name}, '
+              f'battles fought={sim.number_of_battles}')
+        if not names or not all(names):
             raise SystemExit(f'.SIM {args.sim!r} declares no tanks')
         if not battlefield_name:
             raise SystemExit(f'.SIM {args.sim!r} has no battlefield')
-        tank_data_list = [game_data.load_tank(name) for name in names]
+        tank_data_list = _load_roster(game_data, sim, names)
         return tank_data_list, teams, battlefield_name, sim
 
     # Ad-hoc tankN line-up
@@ -158,6 +169,8 @@ def _resolve_battle_setup(args, game_data):
                 f'tanks were specified'
             )
         teams = [int(t) for t in team_strings]
+        if any(t not in (0, 1, 2) for t in teams):
+            raise SystemExit('--teams: the game has team 0 (none), 1 and 2')
     else:
         teams = [0] * len(tank_names)  # free-for-all
 
@@ -194,6 +207,11 @@ def main():
 
     if args.sim and (args.tank1 or args.tank2 or args.teams):
         raise SystemExit('--sim is mutually exclusive with --tankN / --teams')
+    if getattr(args, 'eval', False):
+        from omega_sim.tools.sim_runner import EVAL_BATTLES
+        if args.sim or args.teams or args.tank3:
+            raise SystemExit('--eval takes exactly --tank1 and --tank2')
+        args.battles = EVAL_BATTLES
 
     if args.record:
         if args.sim:
@@ -216,24 +234,31 @@ def main():
     print(f'Loading battlefield: {battlefield_name}')
     battlefield = game_data.load_battlefield(battlefield_name)
 
+    def _team_label(entry):
+        team = entry[0] if isinstance(entry, (tuple, list)) else entry & 15
+        return f't{team}' if team else 'no team'
+
     tank_summary = ', '.join(
-        f'{td.name}(t{teams[i] or i + 1})' for i, td in enumerate(tank_data_list)
+        f'{td.name}({_team_label(teams[i])})'
+        for i, td in enumerate(tank_data_list)
     )
     print(f'Tanks: {tank_summary}')
 
     # Headless mode: no renderer, no window. For --sim inputs we defer
-    # to the SimRunner which iterates ``number_of_battles`` and prints
-    # an aggregate scoreboard. For ad-hoc --tankN inputs we just run
-    # one battle and print its outcome — useful for CI smoke checks
-    # and for the golden-battle tests.
+    # to the SimRunner, which runs ``--battles`` battles and prints an
+    # aggregate scoreboard. For ad-hoc --tankN inputs we run the same
+    # series and print the last battle's outcome.
     if args.headless:
         return _run_headless(args, game_data, tank_data_list, teams,
                              battlefield_name)
 
-    # Battle count: --sim honors ``number_of_battles`` (treating 0 as
-    # "at least one", matching ``run_sim_file``); ad-hoc --tankN always
-    # runs exactly one battle.
-    total_battles = max(1, sim.number_of_battles) if sim is not None else 1
+    # The number of battles is the user's setting (setbatl.c), not a
+    # .SIM field; the .SIM only counts the battles already fought.
+    total_battles = max(1, args.battles)
+    start_squares = None
+    if sim is not None:
+        from omega_sim.tools.sim_runner import sim_roster
+        _names, _teams, start_squares = sim_roster(sim)
 
     # Optional live P-code trace. Constructed once and shared across
     # every battle in a --sim lineup; the hook is re-attached to each
@@ -248,23 +273,22 @@ def main():
             from omega_sim.render.code_trace import LiveCodeTrace
             code_trace = LiveCodeTrace(game_data.newsyn)
 
-    def make_state(battle_index):
+    def make_state(battle_index, previous=None):
         """Construct a fresh ``SimState`` for battle #``battle_index``.
 
-        Each battle gets its own SimState — this drops the ``visual_events``
-        queue, re-places tanks, re-rolls equipment RNG, and generally
-        behaves the way the headless runner already does. The RNG seed
-        derives from ``args.seed + battle_index`` when a base seed was
-        supplied so repeats are reproducible; otherwise each battle is
-        nondeterministic, matching the 1-battle behavior.
+        As rstbatl.c does: a freshly loaded map and every register reset
+        except R_WINS, which ``previous`` (the battle before) hands on.
+        The game's generator is seeded once, before the first battle.
         """
-        if args.seed is not None:
+        if args.seed is not None and battle_index == 0:
             import random as _rnd
-            _rnd.seed(args.seed + battle_index)
+            _rnd.seed(args.seed)
             from omega_sim.sim import rng as _game_rng
-            _game_rng.seed(args.seed + battle_index)
+            _game_rng.seed(args.seed)
+        wins = [t.wins for t in previous.tanks] if previous is not None else None
         state = SimState(battlefield, tank_data_list, teams=teams,
-                         scan_table=game_data.scantbl)
+                         scan_table=game_data.scantbl,
+                         start_squares=start_squares, wins=wins)
         if code_trace is not None:
             # Wire the live trace to the VM dispatch hook. Clearing
             # the per-tank buffers here means the new battle doesn't
@@ -289,12 +313,13 @@ def main():
         # ``next_battle_factory`` is called by the sim thread each time
         # a battle ends while more battles remain in the lineup. It
         # returns (new_state, None) or (None, None) to stop.
-        def advance_battle(current_battle_index):
+        def advance_battle(current_battle_index, current_state=None):
             nxt = current_battle_index + 1
             if nxt >= total_battles:
                 return None
             print(f'Starting battle {nxt + 1}/{total_battles}...')
-            return make_state(nxt)
+            # R_WINS carries over from the battle that just ended.
+            return make_state(nxt, current_state or server.runner.state)
 
         server = WebPreviewServer(
             state=state, renderer=web_renderer, run_one_tick=run_one_tick,
@@ -357,7 +382,7 @@ def _run_sdl2_multi_battle(renderer, make_state, total_battles,
         battle_index += 1
         if battle_index >= total_battles:
             return
-        state = make_state(battle_index)
+        state = make_state(battle_index, state)
         renderer.state = state
         print(f'\n--- Battle {battle_index + 1}/{total_battles} starting ---')
 
@@ -420,18 +445,11 @@ def _run_sdl2_battle(state, renderer, ticks_per_frame, *,
         if not paused and not battle_over:
             for _ in range(ticks_per_frame):
                 run_one_tick(state)
-                winner_team = state.battle_winner()
-                if winner_team != 0:
+                if state.simover():
                     battle_over = True
                     tag = f'Battle {battle_index + 1}/{total_battles}' \
                         if total_battles > 1 else 'BATTLE OVER'
-                    if winner_team < 0:
-                        print(f'\n=== {tag} === Draw!')
-                    else:
-                        survivors = [t.name for t in state.tanks
-                                     if not t.is_dead and t.team == winner_team]
-                        print(f'\n=== {tag} === Winning team {winner_team}: '
-                              f'{", ".join(survivors)}')
+                    print(f'\n=== {tag} === {score_battle(state)}')
                     break
 
         if battle_over and has_more:
@@ -453,9 +471,11 @@ def _run_headless(args, game_data, tank_data_list, teams, battlefield_name):
     argument/config problem. Output goes to stdout so CI and the
     regression tests can capture it.
     """
-    from omega_sim.tools.battle import build_state, run_headless_battle
+    from omega_sim.tools.battle import (
+        build_state, outcome_line, run_headless_battle,
+    )
     from omega_sim.tools.sim_runner import (
-        format_sim_scoreboard, run_sim_file,
+        format_sim_scoreboard, run_sim_file, sim_roster,
     )
 
     # --sim path: iterate every declared battle via the SimRunner,
@@ -469,20 +489,18 @@ def _run_headless(args, game_data, tank_data_list, teams, battlefield_name):
             return 2
 
         def progress(i, total, battle):
-            tag = 'TIMEOUT' if (battle.timed_out and battle.winner_team <= 0) \
-                else ('DRAW' if battle.winner_team == -1
-                      else f'team{battle.winner_team}')
-            print(f'[{i:3d}/{total}] {tag:<8} ticks={battle.ticks}',
-                  flush=True)
+            print(f'[{i:3d}/{total}] {outcome_line(battle)}  '
+                  f'ticks={battle.ticks}', flush=True)
 
+        battles = max(1, args.battles)
         print(f'Running {args.sim}.SIM: {len(names)} tanks, '
-              f'{max(1, sim.number_of_battles)} battle(s)')
+              f'{battles} battle(s)')
         result = run_sim_file(
-            game_data, sim,
+            game_data, sim, battles=battles,
             max_ticks=args.max_ticks, seed=args.seed,
             progress=progress,
         )
-        resolved_teams = [t for t, _order in sim.tank_teams[:len(names)]]
+        resolved_teams = [t for t, _place in sim_roster(sim)[1]]
         print()
         print(format_sim_scoreboard(result, names, resolved_teams))
         return 0
@@ -491,11 +509,21 @@ def _run_headless(args, game_data, tank_data_list, teams, battlefield_name):
     # Reuses ``build_state`` so seed semantics match the tournament
     # runner and the golden tests.
     tank_names = [td.name for td in tank_data_list]
-    state = build_state(
-        game_data, tank_names, battlefield_name,
-        teams=teams, seed=args.seed,
-    )
-    result = run_headless_battle(state, max_ticks=args.max_ticks)
+    battles = max(1, args.battles)
+    if battles > 1 and args.record:
+        raise SystemExit('--record supports a single battle only')
+    wins = None
+    for b in range(battles):
+        state = build_state(
+            game_data, tank_names, battlefield_name,
+            teams=teams, seed=args.seed if b == 0 else None, wins=wins,
+            tank_data_list=tank_data_list,
+        )
+        result = run_headless_battle(state, max_ticks=args.max_ticks)
+        wins = [t.wins for t in state.tanks]
+        if battles > 1:
+            print(f'[{b + 1:3d}/{battles}] {outcome_line(result)}  '
+                  f'ticks={result.ticks}', flush=True)
 
     # Optional --record: recompute pcode hashes + assemble a
     # BattleRecord and write it out. We can't use ``record_battle``
@@ -525,21 +553,20 @@ def _run_headless(args, game_data, tank_data_list, teams, battlefield_name):
         print(f'Recorded battle → {args.record}')
     print(f'Battlefield: {battlefield_name}')
     print(f'Ticks: {result.ticks}  timed_out={result.timed_out}')
-    if result.timed_out and result.winner_team <= 0:
-        print('Outcome: TIMEOUT (no winner)')
-    elif result.winner_team == -1:
-        print('Outcome: DRAW')
-    elif result.winner_team > 0:
-        survivors = [o.name for o in result.outcomes
-                     if o.alive and o.team == result.winner_team]
-        print(f'Outcome: team {result.winner_team} wins '
-              f'({", ".join(survivors) or "no survivors"})')
-    for o in result.outcomes:
+    print(f'Outcome: {outcome_line(result)}')
+    for i, o in enumerate(result.outcomes):
         dmg = (o.armor_dmg + o.int_dmg + o.tread_dmg
                + o.scan_dmg + o.weap_dmg)
-        print(f'  {o.name:<12} team={o.team} '
-              f'{"ALIVE" if o.alive else "DEAD "} '
-              f'fuel={o.fuel:3d} dmg={dmg:3d}')
+        if o.destroyed:
+            status = 'DEAD '
+        elif not o.alive:
+            status = 'EMPTY'        # out of fuel: out of the battle
+        else:
+            status = 'ALIVE'
+        place = (f' place={result.placings[i] + 1}'
+                 if result.placings else '')
+        print(f'  {o.name:<12} team={o.team} {status} '
+              f'fuel={o.fuel:3d} dmg={dmg:3d}{place} wins={o.wins}')
     return 0
 
 
@@ -558,7 +585,7 @@ def _run_tournament(args, game_data):
     import glob
     from omega_sim.tools.battle import DEFAULT_MAX_TICKS
     from omega_sim.tools.tournament import (
-        format_matrix, format_ranking_table, run_tournament,
+        format_matrix, format_ranking_table, match_tag, run_tournament,
     )
 
     if args.tournament_all:
@@ -582,13 +609,7 @@ def _run_tournament(args, game_data):
           f'round(s) on {args.battlefield}  (seed={seed})')
 
     def progress(n, total, a, b, result):
-        if result.timed_out and result.winner_team <= 0:
-            tag = 'TIMEOUT'
-        elif result.winner_team == -1:
-            tag = 'DRAW'
-        else:
-            winner_name = a if result.winner_team == 1 else b
-            tag = f'WIN {winner_name}'
+        tag = match_tag(a, b, result)
         print(f'[{n:3d}/{total}] {a:<12} vs {b:<12} {tag:<14} '
               f'ticks={result.ticks}', flush=True)
 

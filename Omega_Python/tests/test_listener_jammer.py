@@ -67,6 +67,7 @@ class _StubTank:
                  locked_state=0):
         self.is_dead = False
         self.team = team
+        self.index = idx          # simcur
         self.special_items = {
             SPECIAL_LISTENER: listener,
             SPECIAL_JAMMER: jammer,
