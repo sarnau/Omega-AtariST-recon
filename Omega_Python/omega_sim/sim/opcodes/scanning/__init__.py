@@ -20,6 +20,8 @@ from omega_sim.config import (
     SPECIAL_SCANNER_LOCK,
 )
 from omega_sim.sim.opcodes._helpers import (
+    CY_LOCK, FT_TANK, FT_WHO, LK_ENEMY, LK_OBJECT, SK_ENEMY, SK_HQ,
+    SK_OBJECT, SK_OBSDIR, SK_OBSSCAN, SK_OBSTANK,
     burn_fuel, dirto, read_var_or_value,
 )
 
@@ -31,6 +33,7 @@ from ._walk import _SCAN_RESULT_VARS, _commit_scan_result
 __all__ = [
     # Public dispatcher and constants
     'do_scan', 'LOCK_LOST_LOCK', 'LOCK_IS_ENEMY', 'LOCK_IS_OBJECT',
+    'LOCK_NOT_TANK',
     # Scan opcodes
     'op_scan_for_enemy_tank', 'op_scan_for_closest_object',
     'op_scan_for_enemy_hq', 'op_scan_for_enemy_hq_xy',
@@ -53,6 +56,16 @@ __all__ = [
 # CORE SCAN — top-level dispatcher
 # ================================================================
 
+# R_SCANMODE values per scan kind (tnkrec.h SK_OBJECT..SK_OBSSCAN).
+_SCANMODE_NUMERIC = {
+    'closest_object': SK_OBJECT,
+    'enemy_tank': SK_ENEMY,
+    'enemy_hq': SK_HQ,
+    'obstacle_at_xy': SK_OBSDIR,
+    'obstacle_at_tank_dir': SK_OBSTANK,
+    'obstacle_at_scanner_dir': SK_OBSSCAN,
+}
+
 def do_scan(state, tank, scan_mode):
     """Perform a scanner sweep.
 
@@ -65,29 +78,11 @@ def do_scan(state, tank, scan_mode):
     tank.needed_cycles = 8
     burn_fuel(tank, state)
 
-    # Track the active scan mode in SCANMODE so the rest of the VM and
-    # the renderer can introspect what kind of scan was last issued.
-    # Mirrors line 13948 of SIM_tank_scan in OMEGA.PRG.
-    _SCANMODE_NUMERIC = {
-        'enemy_tank': 0,
-        'closest_object': 1,
-        'enemy_hq': 2,
-        'obstacle_at_xy': 3,
-        'obstacle_at_tank_dir': 4,
-        'obstacle_at_scanner_dir': 5,
-    }
+    # doscan.c:67-72: R_SCANMODE = what (tnkrec.h SK_* numbering);
+    # a real scan (what < SK_OBSDIR) also drops the scanner lock.
     mode_num = _SCANMODE_NUMERIC.get(scan_mode, 0)
     tank.set_var('SCANMODE', mode_num)
-
-    # The canonical SIM_tank_scan (decomp line 13950) clears LOCKEDSTATE
-    # at the start of every "real" scan (mode < AT_XY = 3 — that is,
-    # enemy_tank, closest_object, enemy_hq) but NOT for the obstacle
-    # detection variants. Issuing a fresh scan logically invalidates
-    # any prior lock-on, since the lock targeted the *previous* scan
-    # result. Without this, a tank that was locked onto an enemy that
-    # later moved out of LOS would never re-lock, because LOCKEDSTATE
-    # stayed pointing at the stale target index.
-    if mode_num < 3:
+    if mode_num < SK_OBSDIR:
         tank.set_var('LOCKEDSTATE', 0)
 
     # Zero result vars at scan start so a no-find leaves them at 0.
@@ -219,76 +214,56 @@ def op_align_scanner_with_tank(state, tank):
 # SCANNER LOCK
 # ================================================================
 
-# LOCKEDSTATE encoding (mirrors OBJECT_TYPE constants in OMEGA.PRG):
-#   0x00         = no lock
-#   0x10..0x1F   = lock that lost sight (LOST_LOCK marker, bit 4)
-#   0x20..0x2F   = enemy tank lock; low nibble = target tank index
-#   0x80..0x8F   = closest-object lock; low nibble = object tile type
-# SIM_tank_scanner_calculation walks (state >> 4) == 2 to detect the
-# enemy-tank case so it can read the target tank's CURRENT position
-# each tick.
-LOCK_LOST_LOCK = 0x10
-LOCK_IS_ENEMY  = 0x20
-LOCK_IS_OBJECT = 0x80
+# R_SCANLOCK encoding (tnkrec.h, lokscan.c):
+#   0                    no lock
+#   tank | LK_OBJECT     a tank found by SCAN FOR OBJECT (0x10..0x1F)
+#   tank | LK_ENEMY      a tank found by SCAN FOR ENEMY  (0x20..0x2F)
+#   type | FT_TANK       anything that is not a tank     (0x80..)
+# scnlock() (vm.scanner_lock_calculation) follows the two tank forms and
+# drops the last.
+LOCK_IS_OBJECT = LK_OBJECT
+LOCK_IS_ENEMY = LK_ENEMY
+LOCK_NOT_TANK = FT_TANK
+LOCK_LOST_LOCK = FT_TANK      # old name
 
 
 def op_lock_scanner(state, tank):
-    """0x18: Lock scanner on target.
+    """0x18: LOCK SCANNER -- lokscan.c.
 
-    Mirrors SIM_OPCODE_18_LOCK from OMEGA.PRG (decomp line 15301).
-    Requires the ScannerLock special item, a working scanner and a
-    working weapon. Encoding depends on what was last scanned:
-
-    - SCANMODE = enemy_tank (0):
-        if (ENEMYTYPE & 0x80) == 0:  # high bit clear → "lost"
-            LOCKEDSTATE = ENEMYTYPE | LOST_LOCK    (0x10)
-        else:
-            LOCKEDSTATE = (ENEMYTYPE & 0x0F) | IS_ENEMY    (0x20)
-        # ENEMYTYPE for our scans is ``enemy_idx | 0x80``, so the
-        # else branch fires and stores ``enemy_idx | 0x20``. The
-        # low nibble holds the target tank index for the per-tick
-        # auto-tracker (scanner_lock_calculation in vm.py) to use.
-
-    - SCANMODE = closest_object (1):
-        if (OBJTYPE & 0x80) == 0:
-            LOCKEDSTATE = OBJTYPE | LOST_LOCK
-        else:
-            LOCKEDSTATE = (OBJTYPE & 0x0F) | IS_OBJECT     (0x80)
-
-    - Any other SCANMODE: returns without locking. The canonical
-      explicitly excludes obstacle scans because LOCK piggybacks on
-      the LAST scan kind (it has no operands of its own).
+        usefuel();
+        if (tr_spcl[SI_LOCK] && SCANDAMAGE != DMG_MAX
+            && WEAPDAMAGE != DMG_MAX) {
+            switch (R_SCANMODE) {
+            case SK_OBJECT: lock = R_OBJTYPE;   ... LK_OBJECT
+            case SK_ENEMY:  lock = R_ENEMYTYPE; ... LK_ENEMY
+            default: return;
+            }
+            -- a zero type returns; FT_TANK | n becomes n | LK_*,
+            -- any other type becomes type | FT_TANK
+            R_SCANLOCK = lock;
+            tr_wait = CY_LOCK;
+        }
     """
     burn_fuel(tank, state)
     if not tank.special_items[SPECIAL_SCANNER_LOCK]:
         return
-    if tank.get_var('SCANDAMAGE') >= 100:
+    if tank.get_var('SCANDAMAGE') == 100 or tank.get_var('WEAPDAMAGE') == 100:
         return
-    if tank.get_var('WEAPDAMAGE') >= 100:
-        return
-
     scan_mode = tank.get_var('SCANMODE')
-    if scan_mode == 1:  # closest_object
-        type_val = tank.get_var('OBJTYPE')
-        if type_val == 0:
-            return
-        if (type_val & 0x80) == 0:
-            locked = (type_val | LOCK_LOST_LOCK) & 0xFF
-        else:
-            locked = (type_val & 0x0F) | LOCK_IS_OBJECT
-    elif scan_mode == 0:  # enemy_tank
-        type_val = tank.get_var('ENEMYTYPE')
-        if type_val == 0:
-            return
-        if (type_val & 0x80) == 0:
-            locked = (type_val | LOCK_LOST_LOCK) & 0xFF
-        else:
-            locked = (type_val & 0x0F) | LOCK_IS_ENEMY
+    if scan_mode == SK_OBJECT:
+        lock, kind = tank.get_var('OBJTYPE'), LK_OBJECT
+    elif scan_mode == SK_ENEMY:
+        lock, kind = tank.get_var('ENEMYTYPE'), LK_ENEMY
     else:
         return
-
-    tank.set_var('LOCKEDSTATE', locked)
-    tank.needed_cycles = 5
+    if lock == 0:
+        return
+    if lock & FT_TANK:
+        lock = (lock & FT_WHO) | kind
+    else:
+        lock = lock | FT_TANK
+    tank.set_var('LOCKEDSTATE', lock)
+    tank.needed_cycles = CY_LOCK
 
 
 def op_unlock_scanner(state, tank):
@@ -309,7 +284,7 @@ def op_unlock_scanner(state, tank):
     if not tank.special_items[SPECIAL_SCANNER_LOCK]:
         return
     tank.set_var('LOCKEDSTATE', 0)
-    tank.needed_cycles = 5
+    tank.needed_cycles = CY_LOCK
 
 
 # ================================================================

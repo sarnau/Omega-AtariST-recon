@@ -53,6 +53,7 @@ if _REPO not in sys.path:
     sys.path.insert(0, _REPO)
 
 from omega_sim.data.game_data import GameData  # noqa: E402
+from omega_sim.sim import rng  # noqa: E402
 from omega_sim.sim.sim_state import SimState  # noqa: E402
 from omega_sim.sim.vm import run_one_tick  # noqa: E402
 
@@ -103,12 +104,10 @@ class ScoutStrikerCommLinkTest(unittest.TestCase):
         teams = [t for t, _order in sim.tank_teams[:len(names)]]
         battlefield = self.game_data.load_battlefield(sim.battlefield_name)
 
-        # Fixed seed so spawn quadrants are reproducible. Any non-zero
-        # seed that places an enemy within SCOUT's scanner range
-        # (default 10 on AUSTIN's 64×64 map) will do; we pin 7 because
-        # that's the seed used in the manual verification during the
-        # slice's implementation.
+        # The game's rand() places the tanks (fldrnd.c); seed 11 puts
+        # an enemy where SCOUT sees it early (handoff at tick ~344).
         random.seed(7)
+        rng.seed(11)
         state = SimState(battlefield, tanks, teams=teams,
                          scan_table=self.game_data.scantbl)
 
@@ -119,7 +118,7 @@ class ScoutStrikerCommLinkTest(unittest.TestCase):
         # up after the budget. Scan detection is LOS-gated (mirrors
         # check_line_of_sight), so scout must manoeuvre into a clear
         # line on the real SCOUTSTR map before it can broadcast — on
-        # this scenario the handoff lands around tick ~2100.
+        # this scenario the handoff lands around tick ~344.
         TICK_BUDGET = 6000
         handoff_tick = None
         for tick in range(TICK_BUDGET):
@@ -183,6 +182,7 @@ class ScoutStrikerCommLinkTest(unittest.TestCase):
         battlefield = self.game_data.load_battlefield(sim.battlefield_name)
 
         random.seed(7)
+        rng.seed(11)
         state = SimState(battlefield, tanks, teams=teams,
                          scan_table=self.game_data.scantbl)
 

@@ -21,6 +21,7 @@ import sys
 from omega_sim.data.game_data import GameData
 from omega_sim.tools.battle import DEFAULT_MAX_TICKS
 from omega_sim.tools.tournament import (
+    match_tag,
     format_matrix, format_ranking_table, run_tournament,
 )
 
@@ -84,13 +85,7 @@ def main(argv=None):
     def progress(n, total, a, b, result):
         if args.quiet:
             return
-        if result.timed_out and result.winner_team <= 0:
-            tag = 'TIMEOUT'
-        elif result.winner_team == -1:
-            tag = 'DRAW'
-        else:
-            winner_name = a if result.winner_team == 1 else b
-            tag = f'WIN {winner_name}'
+        tag = match_tag(a, b, result)
         print(f'[{n:3d}/{total}] {a:<12} vs {b:<12} {tag:<14} '
               f'ticks={result.ticks}', flush=True)
 

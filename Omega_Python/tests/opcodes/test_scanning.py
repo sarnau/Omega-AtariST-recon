@@ -169,24 +169,26 @@ class ScanningCoverageTest(unittest.TestCase):
         scanning.op_lock_scanner(state, tank)
         self.assertEqual(tank.get_var('LOCKEDSTATE'), 0)
 
-    def test_lock_lost_lock_encoding_for_enemy(self):
-        # If ENEMYTYPE high bit is clear, the canonical writes the
-        # LOST_LOCK marker into LOCKEDSTATE rather than the live index.
+    def test_lock_non_tank_enemy_type_gets_ft_tank(self):
+        # lokscan.c:116-121: a found type without FT_TANK is stored as
+        # ``type | FT_TANK``, the "not a tank" lock scnlock drops.
         state = make_state()
         tank = state.tanks[0]
         tank.special_items[SPECIAL_SCANNER_LOCK] = True
-        tank.set_var('SCANMODE', 0)
-        tank.set_var('ENEMYTYPE', 0x05)  # bit 7 clear
+        tank.set_var('SCANMODE', 2)          # SK_ENEMY
+        tank.set_var('ENEMYTYPE', 0x05)      # bit 7 clear
         scanning.op_lock_scanner(state, tank)
-        self.assertEqual(tank.get_var('LOCKEDSTATE') & 0xF0, LOCK_LOST_LOCK)
+        self.assertEqual(tank.get_var('LOCKEDSTATE'), 0x85)
 
-    def test_lock_object_encoding_for_object(self):
+    def test_lock_object_scan_tank_gets_lk_object(self):
+        # lokscan.c:107-111: FT_TANK | n from SCAN FOR OBJECT -> n | LK_OBJECT.
         state = make_state()
         tank = state.tanks[0]
         tank.special_items[SPECIAL_SCANNER_LOCK] = True
-        tank.set_var('SCANMODE', 1)
+        tank.set_var('SCANMODE', 1)          # SK_OBJECT
         tank.set_var('OBJTYPE', 5 | 0x80)
         scanning.op_lock_scanner(state, tank)
+        self.assertEqual(tank.get_var('LOCKEDSTATE'), 0x15)
         self.assertEqual(tank.get_var('LOCKEDSTATE') & 0xF0, LOCK_IS_OBJECT)
 
     def test_detect_breaks_at_battlefield_edge(self):

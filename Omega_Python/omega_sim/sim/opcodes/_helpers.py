@@ -4,8 +4,9 @@ These mirror the equivalent helpers in the original Ghidra-decompiled
 SIM_opcode_processing() and adjacent functions in OMEGA.PRG.
 """
 
-from omega_sim.config import TANK_CLASS_DAMAGE_REDUCTION
+from omega_sim.config import TANK_CLASS_DAMAGE_REDUCTION, TILE_TO_TYPE
 from omega_sim.sim import rng
+from omega_sim.sim.tank import R_USER
 
 
 # commons.h compass headings
@@ -18,6 +19,19 @@ DMG_MAX = 100
 DEAD_NO = 0
 DEAD_HIT = 1
 DEAD_GONE = -1
+
+# tnkrec.h
+VAR_SYS = 48
+CY_LOCK = 5
+FT_TANK = 0x80
+FT_WHO = 15
+LK_OBJECT = 0x10
+LK_ENEMY = 0x20
+LK_SHIFT = 4
+SK_OBJECT, SK_ENEMY, SK_HQ, SK_OBSDIR, SK_OBSTANK, SK_OBSSCAN = range(1, 7)
+
+# commons.h TT_TREES
+_TT_TREES = 4
 
 
 # ---------------------------------------------------------------- arithmetic
@@ -38,50 +52,61 @@ def read_byte(tank):
 
 
 def read_var_or_value(tank):
-    """Read next operand: bit 7 set = variable reference, clear = literal value.
+    """opval() (operand.c): one value operand.
 
-    The encoded variable index is split between two banks:
+        v = *simpc++;                       -- a signed BYTE
+        if (v & 0x80) {
+            v &= 0x7f;
+            if (v >= VAR_SYS) v = curtnk->tr_reg[v - VAR_SYS];
+            else              v = curtnk->tr_reg[R_USER + v];
+        }
 
-    - ``idx >= 0x30`` is a system variable (read from ``tank.vars``
-      at the canonical SYSVAR index ``idx - 0x30 + 0x00``... actually,
-      stored at ``idx - 0x30`` because our SYSVAR table starts at 0).
-    - ``idx <  0x30`` is a user variable (read from ``tank.user_vars``).
-
-    User and system variables are SEPARATE storage in the original
-    game — the byte stream ``0x86`` means user var 6, which is NOT
-    the same memory cell as system variable OBJY (also at sysvar
-    index 6). An earlier version of this helper collapsed them
-    together, which made every CCL script that used both UserVar0..F
-    and the equivalent system vars walk on each other.
+    A literal is 0..127. A register is read as the signed BYTE it is
+    stored as (OBJTYPE/ENEMYTYPE after a tank sighting, FT_TANK | n,
+    read negative). System operand n reaches tr_reg[n - 48] (0..79), a
+    user operand tr_reg[66 + n]; see ``TankState.reg``.
     """
     b = read_byte(tank)
     if b & 0x80:
         idx = b & 0x7F
-        if idx >= 0x30:
-            return tank.vars[idx - 0x30]
-        return tank.user_vars[idx]
+        if idx >= VAR_SYS:
+            return tank.reg(idx - VAR_SYS)
+        return tank.reg(R_USER + idx)
     return b
 
 
 def write_var(tank, value):
-    """Read a variable index from p-code and write a value to it."""
+    """Read a variable operand byte from p-code and ``opset`` it."""
     b = read_byte(tank)
     write_var_at(tank, b, value)
 
 
 def write_var_at(tank, target_byte, value):
-    """Write ``value`` into the variable named by ``target_byte``.
+    """opset() (operand.c): store ``value`` clamped to 0..100.
 
-    See ``read_var_or_value`` for the user/system var split. Both
-    banks clamp writes to [0, 100] to match the original game's
-    INVSet which range-checks before storing.
+        curtnk->tr_reg[R_USER + (reg & 31)] = val;
+
+    The destination is always a user variable: a system-variable
+    byte ``0x80 | (48 + k)`` lands in user variable ``(48 + k) & 31``.
     """
-    idx = target_byte & 0x7F
-    clamped = clamp(value, 0, 100)
-    if idx >= 0x30:
-        tank.vars[idx - 0x30] = clamped
-    else:
-        tank.user_vars[idx] = clamped
+    tank.user_vars[target_byte & 31] = clamp(value, 0, 100)
+
+
+# ---------------------------------------------------------------- teams
+
+def is_enemy(tank, other):
+    """doscan.c:127-130: ``!tkteams[simcur] || TEAMOF(t) != TEAMOF(simcur)``.
+
+    A TEAM_NONE tank takes every other tank for an enemy; a team tank
+    everything outside its team. (launscn.c:104-105 words it from the
+    other side and agrees.)
+    """
+    return tank.team == 0 or other.team != tank.team
+
+
+def is_ally(tank, other):
+    """Same team, and a team at all (comlink.c:29-32)."""
+    return tank.team != 0 and other.team == tank.team
 
 
 # ---------------------------------------------------------------- fuel
@@ -241,6 +266,26 @@ def calcdir(r, c, r2, c2):
         elif r > r2:
             d += 1
     return d
+
+
+def cansee(state, r, c, r2, c2):
+    """cansee.c cansee(): is the line from (r, c) to (r2, c2) clear?
+
+    Steps with stpline; reaching (r2, c2) is a yes, a square with a
+    tank on it or terrain of class TT_TREES or higher on the way is a
+    no. The target square itself is never tested.
+    """
+    grid = state.battlefield.grid
+    sr, sc = r, c
+    while True:
+        r, c = calc_line_to_destination(sr, sc, r, c, r2, c2)
+        if r == r2 and c == c2:
+            return True
+        t = grid[r][c]
+        if t & 0x80:
+            return False
+        if TILE_TO_TYPE[t] >= _TT_TREES:
+            return False
 
 
 def calc_distance(y1, x1, y2, x2):

@@ -245,14 +245,14 @@ class ScanZeroResultVarsTest(unittest.TestCase):
         t1 = state.tanks[0]
         t1.set_var('SCANMODE', 99)  # garbage
         do_scan(state, t1, 'enemy_tank')
-        # SCANMODE should now be the numeric code for enemy_tank (0)
-        self.assertEqual(t1.get_var('SCANMODE'), 0)
+        # doscan.c:67 stores tnkrec.h's SK_ENEMY (2)
+        self.assertEqual(t1.get_var('SCANMODE'), 2)
 
         do_scan(state, t1, 'closest_object')
-        self.assertEqual(t1.get_var('SCANMODE'), 1)
+        self.assertEqual(t1.get_var('SCANMODE'), 1)   # SK_OBJECT
 
         do_scan(state, t1, 'enemy_hq')
-        self.assertEqual(t1.get_var('SCANMODE'), 2)
+        self.assertEqual(t1.get_var('SCANMODE'), 3)   # SK_HQ
 
 
 # ============================================================

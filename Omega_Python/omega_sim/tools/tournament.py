@@ -5,16 +5,16 @@ multiple rounds, and aggregates wins/losses/draws/timeouts into a
 ranking table plus a pairwise win matrix. Used by
 ``tournament_cli`` and by the regression tests.
 
+Each match is set up like the game's clearance evaluation
+(neweval.c:53,71): two TEAM_NONE tanks and no HQ squares. A win is
+endbatl.c's award (the tank is still in the battle when it ends).
+
 Scoring (borrowed from round-robin chess tournaments):
 
     1.0   per win
-    0.5   per draw
-    0.25  per timeout survival (neither side died; tick budget exhausted)
-
-Draws are rare in OMEGA — both tanks must die on exactly the same
-opcode round — but timeouts are common for passive tanks like DINKY
-that never close with the enemy, and we want those to rank below
-tanks that actually kill something.
+    0.5   per draw (the battle ended and nobody won)
+    0.25  per stalemate (STALL_MAX passes without action, status.h) or
+          timeout (the Python tick budget ran out)
 """
 
 from dataclasses import dataclass, field
@@ -101,9 +101,8 @@ def run_tournament(game_data, tank_names: List[str], *,
     for i in range(len(tank_names)):
         for j in range(i + 1, len(tank_names)):
             for r in range(rounds):
-                # Alternate which tank spawns as team 1 vs team 2 so
-                # the one with the lexicographically earlier name
-                # doesn't always own the NW quadrant.
+                # Alternate the roster order: slot 0 is placed first
+                # (fldrnd.c) and runs first in every pass (simexec.c).
                 if r % 2 == 0:
                     a, b = tank_names[i], tank_names[j]
                 else:
@@ -112,7 +111,7 @@ def run_tournament(game_data, tank_names: List[str], *,
                 match_seed = None if seed is None else seed + pair_count
                 state = build_state(
                     game_data, [a, b], battlefield_name,
-                    teams=[1, 2], seed=match_seed,
+                    teams=[0, 0], seed=match_seed,
                 )
                 result = run_headless_battle(state, max_ticks=max_ticks)
                 _record_result(records, matrix, a, b, result)
@@ -130,32 +129,45 @@ def _record_result(records: Dict[str, TankRecord],
                    a: str, b: str, result: BattleResult) -> None:
     """Fold one ``BattleResult`` into the running tournament tallies.
 
-    ``a`` is team 1, ``b`` is team 2, matching the ``teams=[1, 2]``
-    wiring in ``run_tournament``.
+    ``a`` is roster slot 0 and ``b`` slot 1.
     """
     ra, rb = records[a], records[b]
     ra.total_ticks += result.ticks
     rb.total_ticks += result.ticks
 
-    if result.timed_out and result.winner_team <= 0:
-        # Tick budget exhausted with nobody dead (or with an undecided
-        # multi-team mess). Both tanks get a quarter-point — more than
-        # nothing (they survived) but well below an actual kill.
+    if result.timed_out or result.stalled:
         ra.timeouts += 1
         rb.timeouts += 1
         return
-    if result.winner_team == -1:
+    a_won = 0 in result.winners
+    b_won = 1 in result.winners
+    if a_won == b_won:
         ra.draws += 1
         rb.draws += 1
         return
-    if result.winner_team == 1:
+    if a_won:
         ra.wins += 1
         rb.losses += 1
         matrix[(a, b)] = matrix.get((a, b), 0) + 1
-    elif result.winner_team == 2:
+    else:
         rb.wins += 1
         ra.losses += 1
         matrix[(b, a)] = matrix.get((b, a), 0) + 1
+
+
+def match_tag(a: str, b: str, result: BattleResult) -> str:
+    """Short outcome label of one match, for progress lines."""
+    if result.timed_out:
+        return 'TIMEOUT'
+    if result.stalled:
+        return 'STALEMATE'
+    a_won = 0 in result.winners
+    b_won = 1 in result.winners
+    if a_won and not b_won:
+        return f'WIN {a}'
+    if b_won and not a_won:
+        return f'WIN {b}'
+    return 'DRAW'
 
 
 def format_ranking_table(result: TournamentResult) -> str:

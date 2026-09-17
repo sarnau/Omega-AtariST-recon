@@ -40,8 +40,8 @@ class _StubState:
     def alive_teams(self):
         return set()
 
-    def battle_winner(self):
-        return self._winner
+    def simover(self):
+        return False
 
 
 class _StubRenderer:

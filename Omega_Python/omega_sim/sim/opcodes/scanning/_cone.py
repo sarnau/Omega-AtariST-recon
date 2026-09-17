@@ -13,6 +13,8 @@ from omega_sim.config import (
     TILE_HQ_PYRAMID, TILE_DAMAGED_HQ,
 )
 
+from omega_sim.sim.opcodes._helpers import is_enemy
+
 from ._walk import _commit_scan_result
 
 
@@ -62,7 +64,7 @@ def _do_scan_cone(state, tank, scan_mode):
                 enemy_idx = state.find_tank_at(cy, cx)
                 if (enemy_idx >= 0
                         and enemy_idx < len(state.tanks)
-                        and state.tanks[enemy_idx].team != tank.team):
+                        and is_enemy(tank, state.tanks[enemy_idx])):
                     if dist < best_dist:
                         best_dist = dist
                         found_y, found_x = cy, cx
@@ -92,10 +94,8 @@ def _do_scan_cone(state, tank, scan_mode):
                 continue
 
             # ENEMY HQ detection: HQ pyramid tiles owned by an enemy team.
-            # HQ ownership is assigned by SimState._assign_hq_ownership()
-            # at spawn time based on nearest-tank proximity. Unowned HQs
-            # (e.g. on a map with no tanks near them) are treated as
-            # enemy so neutral HQs still become valid targets.
+            # SimState.hq_team_at() names the team whose start square
+            # this is (0 for any other HQ tile).
             #
             # Friendly HQs on the line do NOT block LOS (the tank's
             # own base is transparent to its enemy-HQ scanner). Enemy

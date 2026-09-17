@@ -205,17 +205,11 @@ class _SimRunner:
                 for _ in range(self.ticks_per_frame):
                     self.run_one_tick(self.state)
                     self.tick_count += 1
-                    winner_team = self.state.battle_winner()
-                    if winner_team != 0:
+                    if self.state.simover():
+                        from omega_sim.tools.battle import score_battle
                         self.battle_over = True
                         self._post_battle_frames = 0
-                        if winner_team < 0:
-                            self.winner = 'Draw'
-                        else:
-                            survivors = [t.name for t in self.state.tanks
-                                         if not t.is_dead and t.team == winner_team]
-                            self.winner = (f'Team {winner_team}: '
-                                           f'{", ".join(survivors)}')
+                        self.winner = score_battle(self.state)
                         break
             elif self.battle_over and self._advance_battle is not None:
                 # Linger on the winner screen, then try to advance.

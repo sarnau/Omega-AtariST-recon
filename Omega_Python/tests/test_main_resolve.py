@@ -81,7 +81,7 @@ def _ns(**kwargs):
         teams=None, battlefield='AUSTIN',
         disk_path=None, speed=5, scale=3,
         web=False, web_host='127.0.0.1', web_port=8765,
-        headless=False, max_ticks=100_000, seed=None,
+        headless=False, max_ticks=100_000, seed=None, battles=1, eval=False,
     )
     defaults.update(kwargs)
     return argparse.Namespace(**defaults)
@@ -166,7 +166,8 @@ class ResolveSimTest(unittest.TestCase):
             _ns(sim='TESTSIM'), gd,
         )
         self.assertEqual([t.name for t in tdl], ['OGRE', 'EIDOLON'])
-        self.assertEqual(teams, [1, 2])
+        # (team, place) pairs: the place nibble becomes TANKNUM.
+        self.assertEqual(teams, [(1, 0), (2, 0)])
         self.assertEqual(bf, 'AUSTIN')
         self.assertIs(sim, fixture)
 
@@ -192,7 +193,7 @@ class ResolveSimTest(unittest.TestCase):
         _tdl, teams, _bf, sim = main._resolve_battle_setup(
             _ns(sim='TEAMTEST'), gd,
         )
-        self.assertEqual(teams, [1, 1, 2])
+        self.assertEqual(teams, [(1, 0), (1, 0), (2, 0)])
         # Resolver must hand the caller the SAME SimConfig instance so
         # downstream code can read number_of_battles / name without
         # having to re-load the file.

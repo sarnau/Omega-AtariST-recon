@@ -128,8 +128,8 @@ class _WebStubState:
     def alive_teams(self):
         return set()
 
-    def battle_winner(self):
-        return 0
+    def simover(self):
+        return False
 
 
 class _WebStubRenderer:

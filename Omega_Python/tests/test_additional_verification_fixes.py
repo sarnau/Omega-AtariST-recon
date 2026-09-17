@@ -166,7 +166,7 @@ class JamScannerFixTest(unittest.TestCase):
         # Force friend onto same team as jammer.
         ally = state.tanks[1]
         ally.team = jammer.team
-        self_idx = jammer.get_var('TANKNUM')
+        self_idx = jammer.index
         ally.set_var('LOCKEDSTATE', LOCK_IS_ENEMY | self_idx)
         special.op_jam_scanner(state, jammer)
         self.assertEqual(ally.get_var('LOCKEDSTATE'), 0,
@@ -175,7 +175,7 @@ class JamScannerFixTest(unittest.TestCase):
     def test_jam_clears_object_lock_with_matching_low_nibble(self):
         state, jammer = self._make_jammer()
         other = state.tanks[1]
-        self_idx = jammer.get_var('TANKNUM')
+        self_idx = jammer.index
         # Object lock whose low nibble (tile-type) coincidentally
         # matches the jammer's index.
         other.set_var('LOCKEDSTATE', LOCK_IS_OBJECT | self_idx)
@@ -217,7 +217,7 @@ class IfBeingScannedFixTest(unittest.TestCase):
     def test_object_lock_with_matching_low_nibble_triggers(self):
         from omega_sim.sim.opcodes.conditionals import _is_being_scanned
         state, me, other = self._make_listener()
-        self_idx = me.get_var('TANKNUM')
+        self_idx = me.index
         other.set_var('LOCKEDSTATE', LOCK_IS_OBJECT | self_idx)
         self.assertTrue(_is_being_scanned(state, me))
 
@@ -225,7 +225,7 @@ class IfBeingScannedFixTest(unittest.TestCase):
         from omega_sim.sim.opcodes.conditionals import _is_being_scanned
         state, me, other = self._make_listener()
         other.team = me.team  # same team
-        self_idx = me.get_var('TANKNUM')
+        self_idx = me.index
         other.set_var('LOCKEDSTATE', LOCK_IS_ENEMY | self_idx)
         self.assertTrue(_is_being_scanned(state, me),
                         'friendly locks now trigger (binary behavior)')
@@ -240,7 +240,7 @@ class IfBeingScannedFixTest(unittest.TestCase):
         from omega_sim.sim.opcodes.conditionals import _is_being_scanned
         state, me, other = self._make_listener()
         me.special_items[SPECIAL_LISTENER] = False
-        self_idx = me.get_var('TANKNUM')
+        self_idx = me.index
         other.set_var('LOCKEDSTATE', LOCK_IS_ENEMY | self_idx)
         self.assertFalse(_is_being_scanned(state, me))
 

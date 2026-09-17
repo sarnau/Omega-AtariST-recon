@@ -6,12 +6,11 @@ Covers:
    back to a 272-byte file must produce the same ``SimConfig`` when
    reloaded.
 
-2. ``rank_tanks_from_battle`` — placement algorithm matches the
-   manual's "Simulation Statistics" semantics (alive > dead, less
-   damaged > more damaged).
+2. ``rank_tanks_from_battle`` — the game's rule (endbatl.c): survivors
+   score column 0, the j-th tank to die ``min(6, numtank - j - 1)``.
 
 3. ``update_sim_rankings`` — ranking grid increments in the correct
-   column for each tank's placement.
+   column for each tank's placement, and numbatl counts the battle.
 """
 
 import os
@@ -25,7 +24,7 @@ if _REPO not in sys.path:
     sys.path.insert(0, _REPO)
 
 from omega_sim.data.file_readers import (  # noqa: E402
-    SimConfig, load_sim, save_sim,
+    SimConfig, finishing_places, load_sim, record_battle, save_sim,
 )
 from omega_sim.tools.battle import BattleResult, TankOutcome  # noqa: E402
 from omega_sim.tools.sim_runner import (  # noqa: E402
@@ -74,6 +73,7 @@ class SaveSimRoundTripTest(unittest.TestCase):
         self.assertEqual(reloaded.active_tank_names(), ['ALPHA', 'BETA', 'GAMMA'])
         self.assertEqual(reloaded.battlefield_name, 'AUSTIN')
         self.assertEqual(reloaded.tank_teams[:3], [(1, 0), (1, 1), (2, 0)])
+        self.assertEqual(reloaded.start_rows, [0, 0])
         self.assertEqual(reloaded.tank_rankings[0][0], 3)
         self.assertEqual(reloaded.tank_rankings[1][1], 2)
         self.assertEqual(reloaded.tank_rankings[2][2], 1)
@@ -110,6 +110,20 @@ class SaveSimRoundTripTest(unittest.TestCase):
         self.assertEqual(reloaded.tank_teams, original.tank_teams)
         self.assertEqual(reloaded.tank_rankings, original.tank_rankings)
 
+    def test_hq_squares_survive(self):
+        # commons.h strty/strtx at +163/+165 (the player's HQ squares)
+        sim = SimConfig(
+            number_of_tanks=2, number_of_battles=0,
+            tank_names=['A', 'B'] + [''] * 13,
+            tank_teams=[(1, 1), (2, 1)] + [(0, 0)] * 13,
+            battlefield_name='AUSTIN',
+            tank_rankings=[[0] * 7 for _ in range(15)],
+            start_rows=[5, 60], start_cols=[7, 58],
+        )
+        reloaded = self._roundtrip(sim)
+        self.assertEqual(reloaded.start_rows, [5, 60])
+        self.assertEqual(reloaded.start_cols, [7, 58])
+
     def test_save_produces_272_bytes(self):
         sim = SimConfig(
             number_of_tanks=2, number_of_battles=1,
@@ -141,80 +155,65 @@ def _make_outcome(name, team, alive, fuel=100,
     )
 
 
-def _fake_state_with_tanks(n):
+def _fake_state_with_tanks(n, killist=None):
     """Return a minimal stand-in for SimState with ``n`` tanks."""
     import types
-    return types.SimpleNamespace(
+    state = types.SimpleNamespace(
         tanks=[types.SimpleNamespace(name=f'T{i}', team=i + 1)
                for i in range(n)]
     )
+    if killist is not None:
+        state.killist = list(killist)
+        state.endbatl = lambda: finishing_places(n, state.killist)
+    return state
+
+
+class FinishingPlacesTest(unittest.TestCase):
+    """endbatl.c: n = memchr(killist, dead, i); min(6, numtank - n - 1)."""
+
+    def test_survivors_share_first_place(self):
+        self.assertEqual(finishing_places(3, []), [0, 0, 0])
+        self.assertEqual(finishing_places(3, [1]), [0, 2, 0])
+
+    def test_death_order(self):
+        # the first to die is last
+        self.assertEqual(finishing_places(3, [2, 0, 1]), [1, 0, 2])
+
+    def test_places_past_seventh_share_column_six(self):
+        places = finishing_places(10, [0, 1, 2, 3, 4])
+        self.assertEqual(places[:5], [6, 6, 6, 6, 5])
+        self.assertEqual(places[5:], [0] * 5)
+
+    def test_record_battle_counts(self):
+        sim = SimConfig(2, 255, ['A', 'B'] + [''] * 13, [(0, 0)] * 15,
+                        'AUSTIN', [[0] * 7 for _ in range(15)])
+        record_battle(sim, [1])
+        self.assertEqual(sim.tank_rankings[0][0], 1)
+        self.assertEqual(sim.tank_rankings[1][1], 1)
+        self.assertEqual(sim.number_of_battles, 0)   # a byte
 
 
 class RankTanksTest(unittest.TestCase):
-    """Pin the placement algorithm."""
+    """rank_tanks_from_battle follows endbatl.c given the kill order."""
 
-    def test_alive_outranks_dead(self):
-        state = _fake_state_with_tanks(3)
-        battle = BattleResult(
+    def _battle(self, n, alive):
+        return BattleResult(
             winner_team=1, ticks=100, timed_out=False,
-            outcomes=[
-                _make_outcome('T0', 1, alive=True, armor_dmg=50),
-                _make_outcome('T1', 2, alive=False, armor_dmg=10),
-                _make_outcome('T2', 3, alive=False, armor_dmg=90),
-            ],
+            outcomes=[_make_outcome(f'T{i}', i + 1, alive=alive[i],
+                                    armor_dmg=10 * i) for i in range(n)],
         )
-        placements = rank_tanks_from_battle(state, battle)
-        # T0 alive → 1st, T1 dead with low damage → 2nd, T2 dead high damage → 3rd
-        self.assertEqual(placements[0], 0)  # T0: 1st
-        self.assertEqual(placements[1], 1)  # T1: 2nd
-        self.assertEqual(placements[2], 2)  # T2: 3rd
 
-    def test_less_damaged_alive_tank_ranks_higher(self):
-        state = _fake_state_with_tanks(2)
-        battle = BattleResult(
-            winner_team=1, ticks=100, timed_out=False,
-            outcomes=[
-                _make_outcome('T0', 1, alive=True, armor_dmg=80),
-                _make_outcome('T1', 2, alive=True, armor_dmg=10),
-            ],
-        )
-        placements = rank_tanks_from_battle(state, battle)
-        # T1 has less damage → ranked higher
-        self.assertEqual(placements[0], 1)  # T0: 2nd
-        self.assertEqual(placements[1], 0)  # T1: 1st
+    def test_survivors_all_first(self):
+        state = _fake_state_with_tanks(3, killist=[])
+        placements = rank_tanks_from_battle(state, self._battle(3, [True] * 3))
+        self.assertEqual(placements, [0, 0, 0])
 
-    def test_dead_tanks_ranked_by_fuel(self):
-        """Among dead tanks, higher remaining fuel = died later = ranked higher."""
-        state = _fake_state_with_tanks(3)
-        battle = BattleResult(
-            winner_team=0, ticks=100, timed_out=True,
-            outcomes=[
-                _make_outcome('T0', 1, alive=False, fuel=50,
-                              armor_dmg=100, int_dmg=100),
-                _make_outcome('T1', 2, alive=False, fuel=80,
-                              armor_dmg=100, int_dmg=100),
-                _make_outcome('T2', 3, alive=False, fuel=20,
-                              armor_dmg=100, int_dmg=100),
-            ],
-        )
-        placements = rank_tanks_from_battle(state, battle)
-        # All dead, same damage. T1 has most fuel → 1st among dead.
-        self.assertEqual(placements[1], 0)  # T1: 1st
-        self.assertEqual(placements[0], 1)  # T0: 2nd
-        self.assertEqual(placements[2], 2)  # T2: 3rd
-
-    def test_tiebreak_by_index(self):
-        state = _fake_state_with_tanks(2)
-        battle = BattleResult(
-            winner_team=0, ticks=100, timed_out=True,
-            outcomes=[
-                _make_outcome('T0', 1, alive=True, fuel=100),
-                _make_outcome('T1', 2, alive=True, fuel=100),
-            ],
-        )
-        placements = rank_tanks_from_battle(state, battle)
-        self.assertEqual(placements[0], 0)  # T0: 1st (lower index)
-        self.assertEqual(placements[1], 1)  # T1: 2nd
+    def test_dead_by_death_order(self):
+        state = _fake_state_with_tanks(3, killist=[1, 2])
+        placements = rank_tanks_from_battle(
+            state, self._battle(3, [True, False, False]))
+        # T1 died first -> 3rd (column 2), T2 second -> 2nd (column 1)
+        self.assertEqual(placements, [0, 2, 1])
 
 
 class UpdateSimRankingsTest(unittest.TestCase):
@@ -228,7 +227,7 @@ class UpdateSimRankingsTest(unittest.TestCase):
             battlefield_name='AUSTIN',
             tank_rankings=[[0] * 7 for _ in range(15)],
         )
-        state = _fake_state_with_tanks(2)
+        state = _fake_state_with_tanks(2, killist=[1])
         battle = BattleResult(
             winner_team=1, ticks=100, timed_out=False,
             outcomes=[
@@ -237,6 +236,7 @@ class UpdateSimRankingsTest(unittest.TestCase):
             ],
         )
         update_sim_rankings(sim, state, battle)
+        self.assertEqual(sim.number_of_battles, 2)   # endbatl.c numbatl++
         # ALPHA (idx 0) → 1st place → column 0
         self.assertEqual(sim.tank_rankings[0][0], 1)
         # BETA (idx 1) → 2nd place → column 1
@@ -250,7 +250,7 @@ class UpdateSimRankingsTest(unittest.TestCase):
             battlefield_name='AUSTIN',
             tank_rankings=[[0] * 7 for _ in range(15)],
         )
-        state = _fake_state_with_tanks(2)
+        state = _fake_state_with_tanks(2, killist=[1])
 
         # Run 3 battles where A always wins.
         for _ in range(3):
@@ -265,6 +265,7 @@ class UpdateSimRankingsTest(unittest.TestCase):
 
         self.assertEqual(sim.tank_rankings[0][0], 3)  # A: 3 first-place finishes
         self.assertEqual(sim.tank_rankings[1][1], 3)  # B: 3 second-place finishes
+        self.assertEqual(sim.number_of_battles, 6)
 
 
 if __name__ == '__main__':

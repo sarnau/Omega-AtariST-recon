@@ -28,9 +28,11 @@ from omega_sim.sim.opcodes._helpers import (
 # scan-search loop run forever and the tanks stand still on the map.
 
 def op_set_var(state, tank):
-    """0x34: {ASSIGNABLE} = {VARNUM}.
+    """0x34: {ASSIGNABLE} = {VARNUM}  (asgops.c opasgn).
 
-    Bytes: ``target_byte source_byte``.
+    Bytes: ``target_byte source_byte``. The value is opval()'s signed
+    register read; opset clamps it to 0..100 and always stores to user
+    variable ``target & 31``.
     """
     target_byte = read_byte(tank)
     val = read_var_or_value(tank)
@@ -45,7 +47,7 @@ def op_set_var_plus(state, tank):
     target_byte = read_byte(tank)
     source = read_var_or_value(tank)
     value = read_var_or_value(tank)
-    write_var_at(tank, target_byte, (source + value) & 0xFF)
+    write_var_at(tank, target_byte, source + value)   # asgops.c opadd
 
 
 def op_set_var_minus(state, tank):
@@ -56,7 +58,7 @@ def op_set_var_minus(state, tank):
     target_byte = read_byte(tank)
     source = read_var_or_value(tank)
     value = read_var_or_value(tank)
-    write_var_at(tank, target_byte, max(0, source - value))
+    write_var_at(tank, target_byte, source - value)   # asgops.c opsub
 
 
 # ================================================================
@@ -101,14 +103,23 @@ def op_do_gosub(state, tank):
 
 
 def op_resume(state, tank):
-    """0x00 / 0x33: RESUME — pop the call stack and return.
+    """0x33: RESUME -- repops.c opret(): pop and return; nothing at depth 0."""
+    if tank.call_stack:
+        tank.pc = tank.call_stack.pop()
 
-    Mirrors SIM_OPCODE_00_RESUME / SIM_OPCODE_33_RETURN (decomp
-    lines 15554 / 15542). Pops only if the stack is non-empty;
-    otherwise it's a no-op (the canonical doesn't reset PC).
+
+def op_end(state, tank):
+    """0x00: OP_END -- rotscn.c opresum().
+
+        if (curtnk->tr_depth) opret();
+        else simpc = curtnk->tr_mem;
+
+    At the end of the main program (depth 0) the program starts over.
     """
     if tank.call_stack:
         tank.pc = tank.call_stack.pop()
+    else:
+        tank.pc = 0
 
 
 def op_goto(state, tank):

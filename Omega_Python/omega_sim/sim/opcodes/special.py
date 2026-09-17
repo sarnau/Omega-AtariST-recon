@@ -9,7 +9,7 @@ from omega_sim.config import (
 )
 from omega_sim.sim import rng
 from omega_sim.sim.opcodes._helpers import (
-    burn_fuel, calc_distance, calcdir, do_branch, read_byte,
+    burn_fuel, calc_distance, calcdir, do_branch, is_enemy, read_byte,
     read_var_or_value,
 )
 
@@ -131,7 +131,7 @@ def op_launch_remote(state, tank):
         tank_x = tank.get_var('TANKX')
         best_dist = 999
         for other in state.tanks:
-            if other.is_dead or other.team == tank.team:
+            if other.is_dead or not is_enemy(tank, other):
                 continue
             d = calc_distance(tank_y, tank_x, other.get_var('TANKY'), other.get_var('TANKX'))
             if d < best_dist:
@@ -175,7 +175,7 @@ def op_jam_scanner(state, tank):
     burn_fuel(tank, state)
     if not tank.special_items[SPECIAL_JAMMER]:
         return
-    self_idx = tank.get_var('TANKNUM')
+    self_idx = tank.index   # simcur
     for other in state.tanks:
         if other.is_dead:
             continue
@@ -212,12 +212,12 @@ def op_jam_scanner(state, tank):
 # data to flow. Without TRANSMIT being called by some teammate, a
 # tank's ALLY* slots stay at whatever value they had before.
 #
-# ``tank.get_var('TANKNUM')`` is this tank's index within
-# ``state.tanks`` (set in ``TankState._init_vars``).
+# ``tank.index`` is this tank's slot in ``state.tanks`` (simcur).
 
 
 def _tank_index(tank):
-    return tank.get_var('TANKNUM')
+    """simcur, the roster slot (TANKNUM is the place within the team)."""
+    return tank.index
 
 
 def op_commlink_on(state, tank):

@@ -1,10 +1,10 @@
 """Branch conditionals (every ``If ... Then`` opcode)."""
 
 from omega_sim.config import (
-    OBJECT_TYPE_HOUSES_HQ, SPECIAL_LISTENER, WEAPON_MAX_RANGE,
+    SPECIAL_LISTENER, WEAPON_MAX_RANGE,
 )
 from omega_sim.sim.opcodes._helpers import (
-    DIR_MASK, dirto, do_branch, read_byte, read_var_or_value,
+    DIR_MASK, dirto, do_branch, is_ally, read_byte, read_var_or_value,
 )
 
 
@@ -37,7 +37,7 @@ def _is_being_scanned(state, tank):
     """
     if not tank.special_items[SPECIAL_LISTENER]:
         return False
-    self_idx = tank.get_var('TANKNUM')
+    self_idx = tank.index   # simcur
     for other in state.tanks:
         if other is tank or other.is_dead:
             continue
@@ -204,26 +204,32 @@ def op_if_movement_not_obstructed(state, tank):
     do_branch(tank, tank.get_var('OBSTACLEDIST') != 1)
 
 
+def _at_start_square(state, tank, n, y_var, x_var):
+    """``R_Y == strty[n] && R_X == strtx[n]`` (ifobj.c)."""
+    return (tank.get_var(y_var) == state.strty[n]
+            and tank.get_var(x_var) == state.strtx[n])
+
+
 def op_if_obstruction_is_enemy_hq(state, tank):
-    """0x56: If last obstruction is enemy HQ then branch."""
-    do_branch(tank, tank.get_var('OBSTACLETYPE') == OBJECT_TYPE_HOUSES_HQ)
+    """IF OBSTRUCTION IS ENEMY HQ -- ifobj.c obsenhq().
+
+    A team tank asks whether OBSTACLEY/X is the other team's start
+    square (``strty[2 - team]``); a TEAM_NONE tank answers FALSE.
+    """
+    if tank.team:
+        do_branch(tank, _at_start_square(
+            state, tank, 2 - tank.team, 'OBSTACLEY', 'OBSTACLEX'))
+    else:
+        do_branch(tank, False)
 
 
 def op_if_obstruction_ally_hq(state, tank):
-    """0x57: If obstruction is ally HQ then branch.
-
-    Checks whether the last detected obstruction is an HQ tile owned
-    by this tank's team. Requires both that OBSTACLETYPE indicates an
-    HQ and that SimState's ``hq_team_at`` resolves the tile to the
-    tank's own team.
-    """
-    if tank.get_var('OBSTACLETYPE') != OBJECT_TYPE_HOUSES_HQ:
+    """IF OBSTRUCTION IS ALLY HQ -- ifobj.c obsally(): own start square."""
+    if tank.team:
+        do_branch(tank, _at_start_square(
+            state, tank, tank.team - 1, 'OBSTACLEY', 'OBSTACLEX'))
+    else:
         do_branch(tank, False)
-        return
-    ox = tank.get_var('OBSTACLEX')
-    oy = tank.get_var('OBSTACLEY')
-    owner = state.hq_team_at(oy, ox)
-    do_branch(tank, owner == tank.team)
 
 
 # ================================================================
@@ -288,30 +294,24 @@ def op_if_enemy_hq_not_found(state, tank):
 
 
 def op_if_object_is_enemy_hq(state, tank):
-    """0x5F: If closest object is an enemy HQ then branch.
+    """IF CLOSEST OBJECT IS ENEMY HQ -- ifobj.c objehq().
 
-    Requires that the scanner has populated OBJX/OBJY and that HQ
-    ownership is tracked in SimState. Returns False if either is
-    missing.
+    OBJY/X against the other team's start square; FALSE without a team.
     """
-    ox = tank.get_var('OBJX')
-    oy = tank.get_var('OBJY')
-    if tank.get_var('OBJDIST') == 0:
+    if tank.team:
+        do_branch(tank, _at_start_square(
+            state, tank, 2 - tank.team, 'OBJY', 'OBJX'))
+    else:
         do_branch(tank, False)
-        return
-    owner = state.hq_team_at(oy, ox)
-    do_branch(tank, owner != 0 and owner != tank.team)
 
 
 def op_if_object_is_ally_hq(state, tank):
-    """0x60: If closest object is an ally HQ then branch."""
-    ox = tank.get_var('OBJX')
-    oy = tank.get_var('OBJY')
-    if tank.get_var('OBJDIST') == 0:
+    """IF CLOSEST OBJECT IS ALLY HQ -- ifobj.c objally()."""
+    if tank.team:
+        do_branch(tank, _at_start_square(
+            state, tank, tank.team - 1, 'OBJY', 'OBJX'))
+    else:
         do_branch(tank, False)
-        return
-    owner = state.hq_team_at(oy, ox)
-    do_branch(tank, owner == tank.team)
 
 
 def op_if_any_key_pressed(state, tank):
@@ -331,7 +331,7 @@ def op_if_ally_active(state, tank):
     ally_num = read_var_or_value(tank)
     allies_alive = [
         t for t in state.tanks
-        if t.team == tank.team and t is not tank and not t.is_dead
+        if is_ally(tank, t) and t is not tank and not t.is_dead
     ]
     do_branch(tank, 0 < ally_num <= len(allies_alive))
 
@@ -341,7 +341,7 @@ def op_if_ally_inactive(state, tank):
     ally_num = read_var_or_value(tank)
     allies_alive = [
         t for t in state.tanks
-        if t.team == tank.team and t is not tank and not t.is_dead
+        if is_ally(tank, t) and t is not tank and not t.is_dead
     ]
     do_branch(tank, not (0 < ally_num <= len(allies_alive)))
 

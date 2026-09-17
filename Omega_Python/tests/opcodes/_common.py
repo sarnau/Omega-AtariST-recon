@@ -36,11 +36,14 @@ def fake_tank_data(name='T', pcode=b'\x00', drive=3, weapon=1, scanner=1,
 
 def make_state(grid=None, n=2, **tank_kwargs):
     """Build a SimState with N synthetic tanks on an (optionally
-    pre-populated) grid. Each tank is on its own team."""
+    pre-populated) grid. Each tank is on its own side: TEAM_1 and
+    TEAM_2 for one or two tanks, TEAM_NONE for all of them beyond that
+    (the game has two teams only)."""
     random.seed(0)
     grid = grid or empty_grid()
     tanks = [fake_tank_data(name=f'T{i}', **tank_kwargs) for i in range(n)]
-    return SimState(grid, tanks, teams=list(range(1, n + 1)))
+    teams = list(range(1, n + 1)) if n <= 2 else [0] * n
+    return SimState(grid, tanks, teams=teams)
 
 
 def place(state, idx, y, x):

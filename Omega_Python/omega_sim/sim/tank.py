@@ -1,16 +1,33 @@
-"""Tank simulation state."""
+"""Tank simulation state (struct tnkrec, tnkrec.h)."""
 
 from omega_sim.config import (
-    SYSVAR_NAME_TO_INDEX, VAR_COUNT, SCANNER_RANGES, SCANNER_ANGLES,
+    SYSVAR_NAME_TO_INDEX, VAR_COUNT,
     SPECIAL_REPAIR_KIT, SPECIAL_LAUNCHER, SPECIAL_ENERGY_MISER,
     DRIVE_WEIGHTS,
 )
 
+# tnkrec.h register numbers the named table does not cover.
+R_COMMLINK = 64
+R_USER = 66
+NUSERVAR = 32
+NREG = 98
+
+
+def _c_mod(a, b):
+    """C's ``%``: the result takes the sign of the dividend."""
+    r = abs(a) % abs(b)
+    return -r if a < 0 else r
+
 
 class TankState:
-    """Runtime state for one cybertank during simulation."""
+    """Runtime state for one cybertank during simulation.
 
-    def __init__(self, tank_data, tank_index, team=0):
+    ``team`` is TEAMOF(i), the .SIM team nibble: 0 (TEAM_NONE), 1 or 2.
+    ``place`` is PLACEOF(i), the tank's number within its team.
+    ``wins`` is R_WINS, the one register batlset.c keeps across battles.
+    """
+
+    def __init__(self, tank_data, tank_index, team=0, place=0, wins=0):
         self.name = tank_data.name
         self.tank_class = tank_data.tank_class
         self.fuel_cells = tank_data.fuel_cells
@@ -18,92 +35,113 @@ class TankState:
         self.weapon = tank_data.weapon
         self.scanner = tank_data.scanner
         self.special_items = list(tank_data.special_items)
-        self.team = team  # 0 = no team, 1 or 2
+        self.team = team
+        self.place = place
         # Roster slot (simcur in the C).
         self.index = tank_index
 
         # P-code
         self.pcode = tank_data.pcode
         self.pc = 0
-        self.call_stack = []  # max 8 levels
+        self.call_stack = []  # tr_seg[8] / tr_depth
 
-        # CPU cycles remaining for current action
+        # tr_wait: CPU cycles still owed for the last opcode
         self.needed_cycles = 0
 
-        # System variables. Indexed by the SYSVAR table (0..0x3B);
-        # the named accessors get_var/set_var go through this array.
+        # Registers 0..63, indexed like tr_reg[] (config.SYSVAR).
         self.vars = [0] * VAR_COUNT
 
-        # User variables. CCL programs allocate up to 48 of these
-        # (indices 0..0x2F). They MUST live in separate storage from
-        # system variables: in the byte stream, ``var = 0x86`` means
-        # "user var 6", which a CCL script using OBJY (sysvar at index
-        # 6) must NOT collide with. The original game stores them in
-        # a separate 48-byte region of the TANK_SIMULATOR_STRUCT.
+        # R_COMMLINK (64): the CommLink is switched on. SimState's
+        # ``commlink_enabled`` set is a view over this flag.
+        self.commlink = 0
+
+        # User variables, tr_reg[R_USER + n]. The game has 32
+        # (tnkrec.h NUSERVAR); OP_SET stores to ``reg & 31`` (operand.c
+        # opset). The list is kept 48 long so that an operand byte for
+        # user variable 32..47, which the C reads past the register file
+        # (see ``reg``), still indexes; those 16 slots are never written
+        # by a program.
         self.user_vars = [0] * 0x30
 
-        # Per-tank fuel-burn counter. SIM_tank_burn_fuel_cycle decrements
-        # this by 3 every call, and only when it drops below 1 does the
-        # actual FUELLEVEL go down by 1. The counter then resets to the
-        # drive system's weight (doubled if Energy Miser is equipped).
-        # This makes fuel drain proportional to drive type — heavy
-        # drives have higher weight = slower drain. The earlier
-        # implementation burned 1 fuel per call, ~30-50x faster than
-        # canonical, which is why EIDOLON ran out of fuel in seconds.
-        self.fuel_cycle_weight = self._reset_fuel_cycle_weight()
+        # tkclock[i]: batlset.c:101 fills it from cpuspd[] WITHOUT the
+        # Energy Miser doubling; only usefuel's refill doubles it.
+        self.fuel_cycle_weight = self._initial_fuel_clock()
 
-        # Initialize system variables
-        self._init_vars(tank_index)
+        self._init_vars(wins)
+
+    def _initial_fuel_clock(self):
+        """batlset.c:101: ``tkclock[i] = cpuspd[tr_part[PART_DRIVE]]``."""
+        if 0 <= self.drive_system < len(DRIVE_WEIGHTS):
+            return DRIVE_WEIGHTS[self.drive_system]
+        return 0
 
     def _reset_fuel_cycle_weight(self):
-        """Return the per-tank weight reset value used by burn_fuel.
-
-        Mirrors the reset path of SIM_tank_burn_fuel_cycle (decomp
-        line 13619-13624): the canonical weight is the drive
-        system's table entry, doubled when Energy Miser is equipped.
-        """
-        if 0 < self.drive_system < len(DRIVE_WEIGHTS):
-            weight = DRIVE_WEIGHTS[self.drive_system]
-        else:
-            weight = 0
+        """usefuel.c:74-77, the refill: cpuspd[drive], doubled by the Miser."""
+        weight = self._initial_fuel_clock()
         if self.special_items[SPECIAL_ENERGY_MISER]:
             weight <<= 1
         return weight
 
-    def _init_vars(self, tank_index):
-        """Initialize system variables from chassis data (mirrors SIM_startup)."""
-        # Scanner setup
-        if self.scanner > 0:
-            scanner_type = self.scanner
-            if scanner_type == 10:  # 50Hm-90°
-                self.set_var('SCANANGLE', 4)
-            else:
-                self.set_var('SCANANGLE', ((scanner_type - 1) % 3) + 1)
-            self.set_var('SCANRANGE', SCANNER_RANGES[scanner_type])
+    def _init_vars(self, wins):
+        """The per-tank register setup of batlset.c:82-116.
 
-        # Fuel
+        ``memset(tr_reg, NREG, 0)`` keeps only R_WINS; placement, the
+        destination (clrdest) and the team registers (ALLYHQ, COMMLINK)
+        are SimState's part of batlset.
+        """
+        self.set_var('WINS', wins)
+        n = self.scanner
+        if n == 10:
+            self.set_var('SCANANGLE', 4)
+        else:
+            # (n - 1) % 3 + 1 with C's truncating %: part 0 gives 0.
+            self.set_var('SCANANGLE', _c_mod(n - 1, 3) + 1)
+        self.set_var('SCANRANGE', 20 if n < 4 else 35 if n < 7 else 50)
         self.set_var('FUELLEVEL', self.fuel_cells * 10)
-
-        # Tank identity
-        self.set_var('TANKNUM', tank_index)
-
-        # Weapon type (stored for reference)
-        # self.set_var('TANKWEAPON', self.weapon)  # internal var
-
-        # Repair kits: 4 charges
+        # batlset.c:103: TANKNUM = PLACEOF(i) & TM_TEAM.
+        self.set_var('TANKNUM', self.place & 15)
+        # batlset.c:104
+        self.set_var('TANKWEAPON', self.weapon)
         if self.special_items[SPECIAL_REPAIR_KIT]:
             self.set_var('KITSLEFT', 4)
-
-        # Remote launcher: 4 charges
         if self.special_items[SPECIAL_LAUNCHER]:
             self.set_var('REMOTESLEFT', 4)
 
-        # Destination = current position (no movement)
-        self.set_var('TANKDESTX', 0)
-        self.set_var('TANKDESTY', 0)
+    # ------------------------------------------------------------ registers
+
+    @property
+    def c_team(self):
+        """TEAMOF(i) (commons.h), the same as ``team``."""
+        return self.team
+
+    @c_team.setter
+    def c_team(self, value):
+        self.team = value
+
+    def reg(self, n):
+        """``tr_reg[n]`` read as the C's signed BYTE, for n in 0..113.
+
+        opval() (operand.c) reaches registers 0..79 through a system
+        operand and 66..113 through a user operand. tr_reg[] is 98 bytes
+        and tr_mem (the program) follows it in struct tnkrec, so
+        ``tr_reg[98 + k]`` is program byte k.
+        """
+        if n < VAR_COUNT:
+            v = self.vars[n]
+        elif n == R_COMMLINK:
+            v = self.commlink
+        elif n < R_USER:
+            v = 0                       # R_UNUSED65
+        elif n < R_USER + len(self.user_vars) and n < NREG:
+            v = self.user_vars[n - R_USER]
+        else:
+            k = n - NREG
+            v = self.pcode[k] if 0 <= k < len(self.pcode) else 0
+        v &= 0xFF
+        return v - 256 if v > 127 else v
 
     def get_var(self, name_or_index):
-        """Get a variable by name or index."""
+        """Get a register by name or index (unsigned byte)."""
         if isinstance(name_or_index, str):
             try:
                 idx = SYSVAR_NAME_TO_INDEX[name_or_index]
@@ -120,7 +158,7 @@ class TankState:
     _DIRECTION_VARS = frozenset({'TANKDIR', 'SCANDIR'})
 
     def set_var(self, name_or_index, value):
-        """Set a variable by name or index."""
+        """Set a register by name or index."""
         if isinstance(name_or_index, str):
             try:
                 idx = SYSVAR_NAME_TO_INDEX[name_or_index]
@@ -132,6 +170,11 @@ class TankState:
                 self.vars[idx] = value & 0xFF
             return
         self.vars[name_or_index] = value & 0xFF
+
+    @property
+    def wins(self):
+        """R_WINS (40): battles won, kept across battles."""
+        return self.get_var('WINS')
 
     @property
     def dead_state(self):
