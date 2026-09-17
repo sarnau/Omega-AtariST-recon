@@ -29,14 +29,14 @@ BYTE anim;
 		return;
 	}
 	if (splicon == n || splicon < 0 || n < 0)
-		sndfrq(0, 142, 127);
+		sndfrq(SV_A, NOTE_A5, SND_FULL);
 	else
-		sndfrq(0, 568, 127);
+		sndfrq(SV_A, NOTE_A3, SND_FULL);
 	splicon = n;
 	scrflip();
 	while (t + 1 >= timrd())
 		;
-	sndfrq(0, 0, 0);
+	sndfrq(SV_A, 0, SND_OFF);
 	while (t + 20 > timrd() && !kbchk())
 		;
 }
