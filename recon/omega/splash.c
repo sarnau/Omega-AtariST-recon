@@ -76,7 +76,7 @@ WORD quit;
 	setshow(0);
 	if (!kbchk()) {
 		fillrec(AT(0), AT(0), AT_FAR(0), AT_FAR(0), 0);
-		Tdraw(AT(0), AT(0), TG_SCREEN, 1);
+		Tdraw(AT(0), AT(0), TG_SCREEN, SPL_BACKDROP);
 		TPallette(TG_SCREEN, 0, (BYTE) -1, (BYTE) -1);
 		scrcopy();
 	}

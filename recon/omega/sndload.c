@@ -21,21 +21,28 @@
 #include "portab.h"
 #include "grpmem.h"
 #include "sndload.h"
+#include "splanim.h"
 
 BYTE wavea[10] = {			/* 0x34a20 */
-	0x15, 0x15, 0x15, 0x15, 0x14, 0x13, 0x14, 0x15, 0x15, 0x15
+	SPL_BLUELAMP + 2, SPL_BLUELAMP + 2, SPL_BLUELAMP + 2, SPL_BLUELAMP + 2,
+	SPL_BLUELAMP + 1, SPL_BLUELAMP, SPL_BLUELAMP + 1, SPL_BLUELAMP + 2,
+	SPL_BLUELAMP + 2, SPL_BLUELAMP + 2
 };
 BYTE waveb[10] = {			/* 0x34a2a */
-	0x20, 0x1f, 0x1e, 0x1d, 0x1c, 0x21, 0x1c, 0x1d, 0x1e, 0x1f
+	SPL_CROSSES + 4, SPL_CROSSES + 3, SPL_CROSSES + 2, SPL_CROSSES + 1,
+	SPL_CROSSES, SPL_BLANK, SPL_CROSSES, SPL_CROSSES + 1,
+	SPL_CROSSES + 2, SPL_CROSSES + 3
 };
 BYTE wavec[4] = {			/* 0x34a34 */
-	0x37, 0x38, 0x39, 0x38
+	SPL_BUTTON, SPL_BUTTON + 1, SPL_BUTTON + 2, SPL_BUTTON + 1
 };
 BYTE waved[8] = {			/* 0x34a38 */
-	0x3e, 0x3a, 0x3b, 0x3c, 0x3d, 0x3c, 0x3b, 0x3a
+	SPL_DOTS + 4, SPL_DOTS, SPL_DOTS + 1, SPL_DOTS + 2,
+	SPL_DOTS + 3, SPL_DOTS + 2, SPL_DOTS + 1, SPL_DOTS
 };
 BYTE wavee[8] = {			/* 0x34a40 */
-	0x44, 0x45, 0x46, 0x47, 0x46, 0x45, 0x44, 0x4f
+	SPL_WHITE, SPL_WHITE + 1, SPL_WHITE + 2, SPL_WHITE + 3,
+	SPL_WHITE + 2, SPL_WHITE + 1, SPL_WHITE, SPL_WHITEEND
 };
 
 WORD phasea = 0;			/* 0x34a48 */
