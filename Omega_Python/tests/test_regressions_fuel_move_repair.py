@@ -110,7 +110,7 @@ class WaterDamageTest(unittest.TestCase):
         finally:
             movement.apply_damage = original
 
-        # Exactly one ARMORDAMAGE call with max=2 (matching Ghidra).
+        # Exactly one ARMORDAMAGE call with max=2 (tnkmove.c:154).
         armor_calls = [m for (v, m) in applied if v == 'ARMORDAMAGE']
         self.assertEqual(armor_calls, [2])
 
@@ -122,9 +122,10 @@ class WaterDamageTest(unittest.TestCase):
 class BounceProbabilityTest(unittest.TestCase):
     """Tree/HQ bounce-off: crush through only on ``randint(0, 3) == 0``.
 
-    Raw asm 0x2bdfe / 0x2be84: ``beq`` after ``rand_value(4)`` jumps to
-    the crush-and-move path, so roll 0 (1/4) crushes through and rolls
-    1..3 (3/4) bounce. The Ghidra decompiler inverts the branch.
+    tnkmove.c:164 (TT_TREES) and :175 (TT_HOUSE) both read
+    ``if (rand(4)) { clrdest(); return (0); }``, and rand() answers
+    0..n-1 (rand.c:114-125), so roll 0 (1/4) crushes through and rolls
+    1..3 (3/4) bounce.
     """
 
     TREE_TILE = 54  # OBJECT_TYPE_TREE
@@ -194,7 +195,8 @@ class TurnOpcodeFuelTest(unittest.TestCase):
         movement.op_turn_tank_left(state, tank)
         self.assertEqual(tank.get_var('TANKDIR'), original_dir,
                          'destroyed treads must prevent turning')
-        # Cycle cost still set (matches Ghidra: cycles = 16 always).
+        # Cycle cost still set: oprot.c:142 loads CY_ROTATE (16)
+        # ahead of the refusal test.
         self.assertEqual(tank.needed_cycles, 16)
 
     def test_turn_skips_when_no_drive(self):
@@ -219,7 +221,7 @@ class TurnOpcodeFuelTest(unittest.TestCase):
 # ================================================================
 
 class RepairBehaviorTest(unittest.TestCase):
-    """Repair must match SIM_tank_repair from OMEGA.PRG."""
+    """Repair must match repair() (repair.c:100-115)."""
 
     def _equipped_tank(self, kits=4):
         state = make_state(fuel_cells=50)
@@ -284,7 +286,7 @@ class RepairBehaviorTest(unittest.TestCase):
 # ================================================================
 
 class ShieldOpcodeTest(unittest.TestCase):
-    """SIM_OPCODE_4D_RAISE_SHIELD / 4E_LOWER_SHIELD must burn fuel."""
+    """raishld() and lowshld() (movshld.c:228-235, :85-92) burn fuel."""
 
     def test_raise_shield_burns_fuel(self):
         state = make_state(fuel_cells=50)

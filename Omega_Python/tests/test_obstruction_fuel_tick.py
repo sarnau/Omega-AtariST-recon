@@ -1,12 +1,13 @@
 """Three more correctness fixes from live runtime debugging:
 
-1. op_if_movement_obstructed reads OBSTACLEDIST == 1 (canonical),
-   not its own neighbor check.
-2. burn_fuel uses the per-tank weight counter (canonical):
-   weight -= 3 each call, fuel only decrements when weight reaches 0,
-   then resets to drive system table value (doubled for Energy Miser).
+1. op_if_movement_obstructed reads OBSTACLEDIST == 1 (obstrct(),
+   ifobstr.c:143-146), not its own neighbor check.
+2. burn_fuel uses the per-tank weight counter (usefuel.c:73-77):
+   weight -= CLK_STEP (3) each call, fuel only decrements when the
+   weight runs out, then reloads from cpuspd[] (doubled for the
+   Energy Miser).
 3. run_one_tick spins the round-robin until at least one tank
-   actually executes an opcode (canonical SIM_opcode_processing).
+   actually executes an opcode (simexec.c:133-144).
 """
 
 import os

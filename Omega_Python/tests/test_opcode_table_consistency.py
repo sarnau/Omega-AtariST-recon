@@ -1,8 +1,8 @@
 """Regression test: OPCODE_TABLE must match NEW_SYN.DAT operand counts.
 
 A previous version of this codebase shipped a dispatch table whose
-opcode-to-handler mapping was derived from an early Ghidra pass and did
-not match NEW_SYN.DAT. The VM happened to work for tanks whose p-code
+opcode-to-handler mapping did not match NEW_SYN.DAT or ``optab[]``
+(operand.c:133-242). The VM happened to work for tanks whose p-code
 used only the handful of opcodes that lined up by accident, but hit
 "Invalid opcode" errors on anything else (PANDA, MIRAGE).
 

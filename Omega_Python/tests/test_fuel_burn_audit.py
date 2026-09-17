@@ -42,8 +42,9 @@ def _fuel_consumed(tank, action):
 # ================================================================
 
 class ScannerRotationFuelTest(unittest.TestCase):
-    """Mirrors SIM_turn_scanner: cycle=16 always; fuel + dir set
-    only when WEAPDAMAGE<100, weapon!=None, FUELLEVEL>0."""
+    """Mirrors oprot() (oprot.c:120-132): CY_ROTATE always; the
+    usefuel() and the R_SCANDIR store only when R_WEAPDAMAGE < 100,
+    a weapon is fitted and R_FUELLEVEL is nonzero."""
 
     def _make(self, **kwargs):
         state = make_state(fuel_cells=50, **kwargs)
@@ -86,7 +87,8 @@ class ScannerRotationFuelTest(unittest.TestCase):
         scanning.op_rotate_scanner_left(state, tank)
         self.assertEqual(tank.get_var('SCANDIR'), original_dir,
                          'destroyed weapon must prevent scanner rotation')
-        # Cycle cost still set (matches Ghidra: cycles=16 always).
+        # Cycle cost still set: oprot.c:123 loads CY_ROTATE (16)
+        # ahead of the refusal test.
         self.assertEqual(tank.needed_cycles, 16)
 
     def test_rotate_scanner_skips_when_no_weapon(self):
@@ -119,7 +121,7 @@ class FuelBurnCountAudit(unittest.TestCase):
         return state
 
     def test_scan_burns_one_fuel(self):
-        # SIM_tank_scan calls burn_fuel_cycle exactly once.
+        # doscan.c:81 calls usefuel() exactly once.
         state = self._setup()
         tank = state.tanks[0]
         burns = _fuel_consumed(tank, lambda t: scanning.do_scan(state, t, 'enemy_tank'))

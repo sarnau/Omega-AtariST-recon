@@ -18,7 +18,7 @@ References:
   SCANNER_ANGLES, SPECIAL_* indices.
 - ``omega_sim/data/file_readers.py``: ``load_tank``.
 - ``omega_sim/sim/tank.py:_reset_fuel_cycle_weight``: the burn-fuel
-  weight reset path (decomp 13619-13624).
+  weight reset path (usefuel.c:75-77).
 """
 
 import os
@@ -187,9 +187,9 @@ class TankPropertyTest(unittest.TestCase):
                     self.assertIsInstance(v, bool)
 
     def test_scanner_index_resolves_to_documented_range_and_angle(self):
-        # The scanner index is what SIM_startup uses to seed SCANRANGE
-        # and SCANANGLE — make sure every tank's scanner is reachable
-        # from the SCANNER_RANGES / SCANNER_ANGLES tables.
+        # The scanner index is what batlset.c:94-99 uses to seed
+        # R_SCANRANGE and R_SCANANGLE — make sure every tank's scanner
+        # is reachable from the SCANNER_RANGES / SCANNER_ANGLES tables.
         for name in EXPECTED:
             with self.subTest(tank=name):
                 t = load_tank(os.path.join(DISK, f'{name}.TN'))
@@ -216,11 +216,11 @@ class TankPropertyTest(unittest.TestCase):
 class DriveWeightsTableTest(unittest.TestCase):
     """Lock down DRIVE_WEIGHTS and the burn-fuel reset path that reads it."""
 
-    # Captured from the original ``OMEGA.PRG`` decompilation
-    # (SIM_tank_burn_fuel_cycle, decomp 13619-13624).
+    # ``cpuspd[]`` (operand.c:244-246), the table usefuel() reloads
+    # the tank's interpreter clock from (usefuel.c:75-77).
     EXPECTED_WEIGHTS = [0, 159, 116, 95, 116, 159, 95, 116, 159, 116, 159]
 
-    def test_drive_weights_match_decompiled_table(self):
+    def test_drive_weights_match_cpuspd_table(self):
         self.assertEqual(DRIVE_WEIGHTS, self.EXPECTED_WEIGHTS)
 
     def test_drive_weights_length_matches_drive_names(self):
@@ -262,21 +262,20 @@ class WaterTraversalTest(unittest.TestCase):
     """Verify amphibious vs land-only behavior class-by-class.
 
     Drives a single tank one step east into a water tile and checks
-    that swimmers cross unharmed while non-swimmers take the canonical
-    SIM_tank_process_move damage (ARMOR+2, INT+25, TREAD+4) per the
-    Ghidra decompilation. The non-swimmer still ends up *on* the water
-    tile — the original game punishes the trespass but doesn't refuse
-    the move.
+    that swimmers cross unharmed while non-swimmers take tnkmove()'s
+    water damage (ARMOR+2, INT+25, TREAD+4; tnkmove.c:152-157). The
+    non-swimmer still ends up *on* the water tile — the original game
+    punishes the trespass but doesn't refuse the move.
     """
 
     # Tile index 44 is water (OBJECT_TYPE_WATER); used by the existing
     # water test in test_opcode_coverage.
     WATER_TILE = 44
 
-    # Per-class swim flag captured from the OMEGA.PRG decompilation
-    # at cSimCPU_TankClassCanSwim (0x42d14). Locked here in the
-    # readable name form so a future refactor of TANK_CLASS_NAMES or
-    # the boolean table fails this test loudly.
+    # Per-class swim flag is ``amphib[]`` (operand.c:125-127), which
+    # tnkmove.c:153 tests. Locked here in the readable name form so a
+    # future refactor of TANK_CLASS_NAMES or the boolean table fails
+    # this test loudly.
     EXPECTED_SWIMMERS = {
         'Sherman M7',  # idx 2
         'Mercury',     # idx 5
@@ -320,7 +319,7 @@ class WaterTraversalTest(unittest.TestCase):
         state.battlefield.set_tank_flag(60, 60)
         return state, a
 
-    def test_can_swim_table_matches_decompiled_layout(self):
+    def test_can_swim_table_matches_amphib_table(self):
         self.assertEqual(
             TANK_CLASS_CAN_SWIM, [0, 0, 1, 0, 0, 1, 0, 0, 1, 1, 1],
         )
@@ -375,9 +374,9 @@ class WaterTraversalTest(unittest.TestCase):
     }
 
     def test_non_swimmer_classes_take_canonical_damage_in_water(self):
-        # Damage values from SIM_tank_process_move's water branch:
-        # ARMOR += 2, INT += 25, TREAD += 4 — passed through
-        # apply_damage with the per-class right-shift reduction.
+        # Damage values from tnkmove()'s TT_WATER branch
+        # (tnkmove.c:152-157): ARMOR += 2, INT += 25, TREAD += 4 —
+        # each passed through tnkhurt()'s per-class right-shift.
         for idx, (a, i, t) in self.EXPECTED_NON_SWIMMER_DAMAGE.items():
             with self.subTest(tank_class=TANK_CLASS_NAMES[idx]):
                 state, tank = self._build_state_with_water(idx)

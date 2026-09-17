@@ -119,10 +119,10 @@ class ShieldTest(unittest.TestCase):
     def test_lower_shield_requires_item(self):
         """Lower shield no-ops without the Shield special item.
 
-        Mirrors SIM_OPCODE_4E_LOWER_SHIELD in OMEGA.PRG: only flips
-        SHIELDUP and sets the 5-cycle cost when the Shield special is
-        equipped (the conditional drop only matters for tanks that
-        could have raised one in the first place).
+        Mirrors lowshld() (movshld.c:85-92): only clears R_SHIELDUP
+        and charges CY_LOWER (5) when SI_SHIELD is equipped (the
+        conditional drop only matters for tanks that could have raised
+        one in the first place).
         """
         state = _make_state()
         tank = state.tanks[0]
@@ -252,8 +252,8 @@ class RepairKitTest(unittest.TestCase):
         without the repair kit item has KITSLEFT=0 at init, so repairs
         are inherently no-ops.
 
-        SIM_tank_repair returns immediately when KITSLEFT == 0 — no
-        cycle cost, no fuel burn (Discrepancy 5 fix in
+        repair() (repair.c:100-115) does nothing when R_KITSLEFT is 0
+        — no cycle cost, no fuel burn (Discrepancy 5 fix in
         OPCODE_VERIFICATION.md).
         """
         state = _make_state()
@@ -290,10 +290,11 @@ class RepairKitTest(unittest.TestCase):
                          'damage should clamp to 0, not go negative')
 
     def test_repair_consumes_charge_even_when_damage_is_zero(self):
-        """SIM_tank_repair decrements KITSLEFT before checking damage,
-        so a wasted-on-healthy repair still costs a kit. The cycle
-        cost and fuel burn however do NOT apply when there's nothing
-        to fix (the early return inside the ``if (cur != 0)`` block).
+        """repair.c:106 decrements R_KITSLEFT before repair.c:107
+        tests the damage register, so a wasted-on-healthy repair still
+        costs a kit. CY_REPAIR and the two usefuel() calls sit inside
+        that inner ``if`` (repair.c:110-112), so nothing is charged
+        when there was nothing to fix.
         """
         state, tank = self._equipped_tank()
         tank.set_var('SCANDAMAGE', 0)
@@ -595,8 +596,9 @@ class JammerTest(unittest.TestCase):
         self.assertEqual(state.tanks[0].needed_cycles, 8)
 
     def test_jam_no_cycle_cost_without_item(self):
-        # SIM_OPCODE_21 only sets needed_cycles inside the
-        # ``if (Jammer)`` block — see ADDITIONAL_VERIFICATION.md #11.
+        # jamscan.c:82 sets tr_wait = CY_JAM only inside the
+        # ``if (curtnk->tr_spcl[SI_JAMMER])`` block — see
+        # ADDITIONAL_VERIFICATION.md #11.
         state = _team_state([1, 1])
         us = state.tanks[0]
         us.special_items[SPECIAL_JAMMER] = False
@@ -616,9 +618,9 @@ class JammerTest(unittest.TestCase):
         self.assertEqual(enemy.get_var('LOCKEDSTATE'), 0)
 
     def test_jam_clears_friendly_locks_too(self):
-        # SIM_OPCODE_21 doesn't filter on team — any tank whose
-        # LOCKEDSTATE low nibble matches the jammer's index loses
-        # the lock. See ADDITIONAL_VERIFICATION.md #11.
+        # jamscan.c:78-80 doesn't filter on team — any tank whose
+        # R_SCANLOCK low nibble matches simcur loses the lock. See
+        # ADDITIONAL_VERIFICATION.md #11.
         specials = [False] * 9
         specials[SPECIAL_JAMMER] = True
         state = _team_state([2, 1], special_items=specials)
@@ -685,11 +687,10 @@ class ListenerTest(unittest.TestCase):
         self.assertNotEqual(us.pc, 2, 'should branch when not scanned')
 
     def test_object_lock_with_matching_low_nibble_triggers_listener(self):
-        """Per ADDITIONAL_VERIFICATION.md #12, the binary's listener
-        check is just ``locked != 0 && (locked & 0xf) == self_idx``.
-        Object locks whose low nibble (the tile-type) coincidentally
-        matches our index DO trigger the listener alarm — quirky but
-        accurate to the original."""
+        """scanned()'s check is just ``lock && (lock & FT_WHO) ==
+        simcur`` (ifscan.c:140-141) — see ADDITIONAL_VERIFICATION.md
+        #12. Object locks whose low nibble coincidentally matches our
+        index DO trigger the listener alarm."""
         state = self._listener_state()
         us = state.tanks[0]
         enemy = state.tanks[1]
@@ -757,15 +758,16 @@ class CommLinkTest(unittest.TestCase):
         special.op_commlink_on(state, tank)
         self.assertNotIn(0, state.commlink_enabled)
 
-    # The CommLink semantics now match the binary's PUSH model
-    # (see ADDITIONAL_VERIFICATION.md #7):
+    # The CommLink semantics are the C's PUSH model (see
+    # ADDITIONAL_VERIFICATION.md #7):
     #   - TRANSMIT writes the sender's data INTO every alive teammate's
-    #     ALLY* system variables (only when both ends have CL on, the
-    #     sender is on a non-zero team, and they're same-team).
-    #   - COPY snapshots the receiver's own ALLY* slots into its
-    #     COPY* slots so scripts can compare new vs previous frames.
-    #   - CLEAR zeros the 8 ALLY* slots (NOT 10 — the original has a
-    #     known off-by-2 bug that we deliberately don't reproduce).
+    #     ALLY* registers (comlink.c:22-53: both ends need SI_COMMLINK
+    #     and R_COMMLINK, the sender a non-zero team, and same team).
+    #   - COPY snapshots the tank's own ALLY* slots into its COPY*
+    #     slots (comcpy(), fireops.c:236-246).
+    #   - CLEAR zeros TEN registers from R_ALLYX (comclr(),
+    #     fireops.c:227-234) -- the eight ALLY* plus KITSLEFT and
+    #     REMOTESLEFT, which is what the original does.
 
     def test_transmit_pushes_position_to_teammate(self):
         state = self._comm_state()

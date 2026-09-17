@@ -72,10 +72,10 @@ class MovementCoverageTest(unittest.TestCase):
         self.assertEqual(tank.get_var('TANKX'), 21)
 
     def test_tree_crushed_when_random_rolls_zero(self):
-        # Raw asm at 0x2bdfe: ``beq crush`` after rand_value(4) — a roll
-        # of 0 (1/4) CRUSHES the tree and the tank moves through; rolls
-        # 1..3 bounce. Monkey-patch the game's rand() to 0 so the crush branch is
-        # taken. (The Ghidra decompiler inverts this; see movement.py.)
+        # tnkmove.c:164: ``if (rand(4)) { clrdest(); return (0); }``
+        # — a roll of 0 (1/4) falls through and CRUSHES the tree, rolls
+        # 1..3 bounce. Monkey-patch the game's rand() to 0 so the crush
+        # branch is taken.
         grid = empty_grid()
         grid[20][21] = 54       # tree
         state = make_state(grid=grid)
@@ -106,7 +106,8 @@ class MovementCoverageTest(unittest.TestCase):
         self.assertGreater(tank.get_var('ARMORDAMAGE'), before_armor)
 
     def test_hq_tile_crushed_when_random_rolls_zero(self):
-        # Same as the tree-crush test for the HQ-tile branch (0x2be84).
+        # Same as the tree-crush test, for tnkmove.c's TT_HOUSE
+        # branch (tnkmove.c:175).
         grid = empty_grid()
         grid[20][21] = 65       # HQ houses
         state = make_state(grid=grid)
@@ -139,20 +140,19 @@ class MovementCoverageTest(unittest.TestCase):
 
 
 class MovementCanonicalFidelityTest(unittest.TestCase):
-    """Pin the movement fixes extracted from ``Omega Game Code/omega.py``.
+    """Pin the movement fixes read out of ``recon/omega/tnkmove.c``.
 
     Each test anchors one specific deviation the earlier Python impl
-    had from the canonical binary-mirror. If the Python code drifts
-    back to the pre-fix form one of these will start failing.
+    had from the C. If the Python code drifts back to the pre-fix form
+    one of these will start failing.
     """
 
     def test_water_collision_applies_armor_damage_once(self):
-        # SIM_tank_process_move (Ghidra decomp ~line 13880) issues a
-        # SINGLE SIM_tank_specific_damage(ARMORDAMAGE, 2) call when a
-        # non-swimmer drives into water (verified in
-        # OPCODE_VERIFICATION.md). An earlier impl issued two against
-        # an unrelated reference; this test pins the binary-correct
-        # single call.
+        # tnkmove.c:152-157, the TT_WATER branch, makes a SINGLE
+        # tnkhurt(simcur, R_ARMORDAMAGE, 2) call when a non-swimmer
+        # drives into water (verified in OPCODE_VERIFICATION.md). An
+        # earlier impl issued two against an unrelated reference; this
+        # test pins the single call the C makes.
         grid = empty_grid()
         grid[20][21] = 44       # water tile
         state = make_state(grid=grid)
@@ -172,8 +172,8 @@ class MovementCanonicalFidelityTest(unittest.TestCase):
         armor_calls = [m for (v, m) in applied if v == 'ARMORDAMAGE']
         self.assertEqual(
             armor_calls, [2],
-            'water should apply ARMORDAMAGE 2 ONCE (Ghidra '
-            'SIM_tank_process_move water branch)',
+            'water should apply ARMORDAMAGE 2 ONCE '
+            '(tnkmove.c:154)',
         )
         # Sanity: the other water-damage vars each hit once.
         int_calls = [m for (v, m) in applied if v == 'INTDAMAGE']
@@ -182,7 +182,8 @@ class MovementCanonicalFidelityTest(unittest.TestCase):
         self.assertEqual(tread_calls, [4])
 
     def test_drive_system_modifies_movement_cycles(self):
-        # canonical omega.py line 628 adds a per-drive cycle modifier.
+        # tnkmove.c:133-134 adds mvcost[class] AND cpuadj[drive] to
+        # CY_MOVE (40); cpuadj is operand.c:119-121.
         # Light drive (idx 1) adds +8; Ion drive (idx 10) adds -20.
         # Two tanks with the same chassis but different drives should
         # end up with different ``needed_cycles`` after a single step.
@@ -206,10 +207,10 @@ class MovementCanonicalFidelityTest(unittest.TestCase):
         self.assertLess(one_step(10), one_step(1))
 
     def test_tree_bounce_probability_is_three_in_four(self):
-        # Raw asm 0x2bdfe: rand_value(4) -> [0,3]; ``beq`` crushes on 0
-        # and bounces on 1..3. So the tank bounces 3/4 of the time and
-        # crushes through only on the 0 roll. (rand_value is [0,n-1], so
-        # the Python roll is ``rng.rand(4)``, tnkmove.c:164.)
+        # tnkmove.c:164: ``if (rand(4)) { clrdest(); return (0); }``
+        # and rand() answers 0..n-1 (rand.c:114-125), so the tank
+        # bounces 3/4 of the time and crushes through only on the 0
+        # roll.
         stops = {}
         for roll in range(4):
             grid = empty_grid()
@@ -234,7 +235,7 @@ class MovementCanonicalFidelityTest(unittest.TestCase):
             )
 
     def test_hq_bounce_probability_is_three_in_four(self):
-        # Same as the tree test but for HQ houses (raw asm 0x2be84).
+        # Same as the tree test, for tnkmove.c:175 (TT_HOUSE).
         stops = {}
         for roll in range(4):
             grid = empty_grid()

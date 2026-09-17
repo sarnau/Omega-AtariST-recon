@@ -213,14 +213,15 @@ class SpriteIndexTest(unittest.TestCase):
     """All visual event kinds map to SPRITE_EXPLOSION.
 
     TANKS.TLB indices 24..43 are per-weapon animation frames keyed
-    by sub-pixel screen position, NOT directional sprites. The
-    canonical SIM_projectile_blt_to_screen (decomp 18672) computes
-    the index as ``(x & 3) * 5 + itemIndex + 24``, picking a frame
-    from a 4-bank x 5-frame animation grid. Our simpler model can't
-    do per-pixel projectile animation, so every visual event uses
-    the explosion sprite (index 44, non-directional). The fallback
-    colored rect (when the texture isn't loaded) is what visually
-    distinguishes the weapon types.
+    by sub-pixel screen position, NOT directional sprites. drwshot()
+    (drwshot.c:53-68) picks the glyph as ``TNK_SHOT + shotpic[kind]
+    + 5 * (x & 3)`` — a 4-bank x 5-frame grid chosen by the low two
+    bits of the interpolated x. Our simpler model can't do per-pixel
+    projectile animation, so every visual event uses the explosion
+    sprite (44 == 24 + 5 * 4, one past the twenty, and the glyph
+    drwshot.c's caller uses for the burst). The fallback colored rect
+    (when the texture isn't loaded) is what visually distinguishes
+    the weapon types.
     """
 
     def _index(self, kind, direction):

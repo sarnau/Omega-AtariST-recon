@@ -422,7 +422,8 @@ class DetectObstructionTest(unittest.TestCase):
         self.assertEqual(self.tank.get_var('OBSTACLEDIST'), 1)
 
     def test_works_with_destroyed_scanner(self):
-        """MOS works even with destroyed scanner (canonical)."""
+        """MOS works with a destroyed scanner: doscan.c:91-95 tests
+        R_SCANDAMAGE only in the ``what < SK_OBSDIR`` branch."""
         self.tank.set_var('SCANDAMAGE', 100)
         self.tank.set_var('SCANDIR', 2)
         self.state.battlefield.grid[30][31] = 54
