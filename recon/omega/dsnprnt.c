@@ -38,6 +38,7 @@
 #include "dsnprnt.h"
 #include "edcmds.h"
 #include "edinsdel.h"
+#include "editor.h"
 #include "editscr.h"
 #include "edmarks.h"
 #include "edsel.h"
@@ -127,7 +128,7 @@ dsnprnt()
 VOID
 capopen()
 {
-	edsel(0);
+	edsel(EB_TEXT);
 	if (fileact(2, simname, 0, rdsrc, (BYTE) -1))
 		edchg = 0;
 }
@@ -136,7 +137,7 @@ VOID
 capsave()
 {
 	Tmouse(TG_ALWAYS, PTR_BUSY);
-	edsel(0);
+	edsel(EB_TEXT);
 	if (fileact(2, simname, 4, wrtsrc))
 		edchg = 0;
 }
@@ -144,10 +145,10 @@ capsave()
 VOID
 capnew()
 {
-	edsel(0);
+	edsel(EB_TEXT);
 	edcursw(0);
-	edmark(0);
-	delrgn(1);
+	edmark(MK_START);
+	delrgn(MK_END);
 	edchg = 0;
 }
 

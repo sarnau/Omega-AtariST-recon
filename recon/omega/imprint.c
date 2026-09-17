@@ -37,6 +37,7 @@
 #include "portab.h"
 #include "commons.h"
 #include "dupmode.h"
+#include "editor.h"
 #include "edmarks.h"
 #include "edsel.h"
 #include "fileact.h"
@@ -82,7 +83,7 @@ VOID imprint()
 		fldpath("a", from);
 		seldrv(0);
 		seldir(usrrec.ur_name);
-		while (edmkpos(1) > 0) {
+		while (edmkpos(MK_END) > 0) {
 			getdir(from, from);
 			edcopy(line, 19);
 			fs_replace_filename(from, line + 2);

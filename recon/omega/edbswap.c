@@ -87,14 +87,14 @@ WORD a, b;
 {
 	WORD len;
 
-	edsetmk(2);
+	edsetmk(MK_POINT);
 	for (len = 0; len < 2; len++)
 		if (edwins[len].ew_0 == a && swap || edwins[len].ew_0 == b)
 			edwins[len].ew_17 = (BYTE) -1;
-	if (edbufs[a].eb_mk[1].mk_pos < edbufs[b].eb_mk[1].mk_pos)
-		len = edbufs[b].eb_mk[1].mk_pos;
+	if (edbufs[a].eb_mk[MK_END].mk_pos < edbufs[b].eb_mk[MK_END].mk_pos)
+		len = edbufs[b].eb_mk[MK_END].mk_pos;
 	else
-		len = edbufs[a].eb_mk[1].mk_pos;
+		len = edbufs[a].eb_mk[MK_END].mk_pos;
 	if (len > edbufs[a].eb_size || len > edbufs[b].eb_size) {
 		Error("EdBuffSwap: Len longer than buffer");
 		beep();
@@ -102,17 +102,19 @@ WORD a, b;
 	}
 	cpyswap(edbufs[a].eb_text, edbufs[b].eb_text, len, swap);
 	cpyswap(edbufs[a].eb_mk, edbufs[b].eb_mk, 24, swap);
-	edend = edbase + edbufp->eb_mk[1].mk_pos;
-	edmark(2);
+	edend = edbase + edbufp->eb_mk[MK_END].mk_pos;
+	edmark(MK_POINT);
 }
 
 VOID
 paneswp()
 {
 	edblink(0);
-	edpane = 5 - edpane;
-	DLItem(edpane == 2 ? LG_EDIT : LG_PASS, DA_POS, AT(46), AT(12));
-	DLItem(edpane == 2 ? LG_PASS : LG_EDIT, DA_POS, AT(46), AT(64));
+	edpane = EB_ALTFIELD + EB_FIELD - edpane;
+	DLItem(edpane == EB_ALTFIELD ? LG_EDIT : LG_PASS, DA_POS,
+	    AT(46), AT(12));
+	DLItem(edpane == EB_ALTFIELD ? LG_PASS : LG_EDIT, DA_POS,
+	    AT(46), AT(64));
 	edsel(edpane);
 	edblink((BYTE) -1);
 }

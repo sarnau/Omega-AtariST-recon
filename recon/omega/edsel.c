@@ -146,7 +146,7 @@ WORD edcol()
 
 WORD edtopln()
 {
-	return edbufp->eb_mk[3].mk_line;
+	return edbufp->eb_mk[MK_TOP].mk_line;
 }
 
 WORD edselon()
@@ -165,12 +165,12 @@ WORD n;
 	WORD i;
 
 	if (edbufp)
-		edsetmk(2);
+		edsetmk(MK_POINT);
 	edbufp = &edbufs[n];
 	edbase = edbufp->eb_text;
-	edcur = edbase + edbufp->eb_mk[2].mk_pos;
-	edline = edbufp->eb_mk[2].mk_line;
-	edend = edbase + edbufp->eb_mk[1].mk_pos;
+	edcur = edbase + edbufp->eb_mk[MK_POINT].mk_pos;
+	edline = edbufp->eb_mk[MK_POINT].mk_line;
+	edend = edbase + edbufp->eb_mk[MK_END].mk_pos;
 	for (i = 0, edwin = 0L; i < 2; i++)
 		if (edwins[i].ew_0 == n)
 			edwin = &edwins[i];
@@ -179,13 +179,13 @@ WORD n;
 VOID edgoto(line)
 WORD line;
 {
-	if (line < 0 || line > edbufp->eb_mk[1].mk_line)
+	if (line < 0 || line > edbufp->eb_mk[MK_END].mk_line)
 		Error("Goto invalid line %d/%d", line,
-			edbufp->eb_mk[1].mk_line);
+			edbufp->eb_mk[MK_END].mk_line);
 	if (line < (edline >> 1))
-		edmark(0);
-	else if (line > ((edbufp->eb_mk[1].mk_line + edline) >> 1))
-		edmark(1);
+		edmark(MK_START);
+	else if (line > ((edbufp->eb_mk[MK_END].mk_line + edline) >> 1))
+		edmark(MK_END);
 	edlnbeg();
 	while (edline < line)
 		if (!ednextl()) {

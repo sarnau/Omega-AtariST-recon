@@ -1,5 +1,6 @@
 #include "portab.h"
 #include "commons.h"
+#include "editor.h"
 #include "edsel.h"
 #include "fileact.h"
 #include "newsim.h"
@@ -9,7 +10,7 @@
 VOID newsim()
 {
 	Tmouse(TG_ALWAYS, PTR_BUSY);
-	edsel(0);
+	edsel(EB_TEXT);
 	if (fileact(2, simname, 4, wrtdsn, (BYTE)-1))
 		edchg = FALSE;
 }

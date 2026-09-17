@@ -43,6 +43,7 @@
 #include "drawbox.h"
 #include "dupmode.h"
 #include "edinsdel.h"
+#include "editor.h"
 #include "editscr.h"
 #include "edmarks.h"
 #include "edsel.h"
@@ -103,20 +104,20 @@ BOOLEAN chkpass()
 	ctrtext(AT(42), AT(8), 100, 16, "Enter Personal Password");
 	drawbox(AT(47), AT(37), AT(55), AT(79), 2);
 	ctrtext(AT(57), AT(8), 100, 16, "Press Enter to authorize!");
-	edfmt((BYTE) -1, 8);
-	edsel(3);
-	edmark(0);
-	delrgn(1);
+	edfmt(EF_NAME, EDLEN_NAME);
+	edsel(EB_FIELD);
+	edmark(MK_START);
+	delrgn(MK_END);
 	DLItem(LG_EDIT, DA_POS, AT(49), AT(40));
-	winset(0, 3, AT(49), AT(40), 1, 9);
+	winset(WIN_PANE, EB_FIELD, AT(49), AT(40), 1, 9);
 	DLItem(LG_EDIT, DC_HIDDEN);
 	dlgres = dlgrun(0L, pwmask);
 	if (dlgres == LG_BUTTON2)
 		return 0;
 	DLItem(LG_EDIT, DS_HIDDEN);
-	winset(0, -1);
-	edmark(0);
-	edcopy(pass, 8);
+	winset(WIN_PANE, EB_NONE);
+	edmark(MK_START);
+	edcopy(pass, EDLEN_NAME);
 	if (stricmp(pass, usrrec.ur_pass)) {
 		return retscan(1);
 	} else {

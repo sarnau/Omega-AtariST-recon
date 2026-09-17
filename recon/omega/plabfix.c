@@ -39,6 +39,7 @@
 #include "commons.h"
 #include "cyberr.h"
 #include "edinsdel.h"
+#include "editor.h"
 #include "editscr.h"
 #include "edmarks.h"
 #include "edsel.h"
@@ -61,16 +62,16 @@ WORD *tok;
 	else if (!tok[1] || tok[2])
 		preserr(13, 0, ptoktxt(tok));
 	else {
-		edsel(1);
+		edsel(EB_CLIP);
 		getdir(simname, path);
 		ptokfn(path, tok[1]);
 		addext(path, "CAP", (BYTE) -1);
 		if (fileact(2, path, 0, rdsrc, (BYTE) -1)) {
-			edmark(0);
+			edmark(MK_START);
 			EdInsChr(10);
-			edmark(0);
+			edmark(MK_START);
 		} else {
-			edsel(0);
+			edsel(EB_TEXT);
 			preserr(13, 0, ptoktxt(&tok[1]));
 		}
 	}

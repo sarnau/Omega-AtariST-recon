@@ -81,8 +81,8 @@ WORD n;
 	WORD moved;
 
 	moved = n;
-	edsetmk(2);
-	edmark(3);
+	edsetmk(MK_POINT);
+	edmark(MK_TOP);
 	for (; n < 0; n++)
 		if (!edbol()) {
 			moved -= n;
@@ -94,8 +94,8 @@ WORD n;
 			moved -= n;
 			break;
 		}
-	edsetmk(3);
-	edmark(2);
+	edsetmk(MK_TOP);
+	edmark(MK_POINT);
 	return moved;
 }
 
@@ -104,14 +104,14 @@ WORD *row, *col;
 {
 	if (!edwin)
 		Error("No window in EdGetSPos");
-	if (edmkpos(3) > 0) {
+	if (edmkpos(MK_TOP) > 0) {
 		*row = 0;
 		*col = 0;
-	} else if (edline >= edbufp->eb_mk[3].mk_line + edwin->ew_rows) {
+	} else if (edline >= edbufp->eb_mk[MK_TOP].mk_line + edwin->ew_rows) {
 		*row = edwin->ew_rows;
 		*col = 0;
 	} else {
-		*row = edline - edbufp->eb_mk[3].mk_line;
+		*row = edline - edbufp->eb_mk[MK_TOP].mk_line;
 		*col = edcol();
 	}
 }

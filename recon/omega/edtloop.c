@@ -37,6 +37,7 @@
 #include "edarea.h"
 #include "edcmds.h"
 #include "edinsdel.h"
+#include "editor.h"
 #include "editscr.h"
 #include "edmarks.h"
 #include "edsel.h"
@@ -55,16 +56,16 @@ VOID oprdlg()
 
 	dlgend();
 	pnlnrow = 0;
-	edsel(3);
+	edsel(EB_FIELD);
 	if (synkind() == 3)
-		edfmt(3, 12);
+		edfmt(EF_FIELD, EDLEN_FIELD);
 	else
-		edfmt(3, 12);
-	edmark(0);
-	delrgn(1);
+		edfmt(EF_FIELD, EDLEN_FIELD);
+	edmark(MK_START);
+	delrgn(MK_END);
 	butnext((BYTE) -1);
 	bartitl();
-	winset(1, 3, AT_FAR(-18), AT_MID(0), 1, 12);
+	winset(WIN_LINE, EB_FIELD, AT_FAR(-18), AT_MID(0), 1, 12);
 	dlgnew();
 	dlgadd(DI_PROC, dlgnul, DS_EXIT,
 	       DI_PROC, tnkinfo,
@@ -85,10 +86,10 @@ VOID oprdlg()
 	nxtscr = NX_STAY;
 	while (!nxtscr && !(r = dlgrun(0L, edaidle)))
 		menucmd(SCR_EDITOR);
-	winset(1, -1);
-	edmark(0);
-	edcopy(butnum, 15);
-	edsel(0);
+	winset(WIN_LINE, EB_NONE);
+	edmark(MK_START);
+	edcopy(butnum, EB_FIELDSIZE);
+	edsel(EB_TEXT);
 	if (r == OD_OK) {
 		if (syntype == BT_TEMPLATE) {
 			butthen = (BYTE) -1;
@@ -108,14 +109,15 @@ VOID oprdlg()
 	}
 	if (!nxtscr)
 		nxtscr = NX_REDIALOG;
-	edfmt(0, prtkind == PK_CAPSULE ? 4096 : 5120);
+	edfmt(EF_TEXT,
+	    prtkind == PK_CAPSULE ? EDLEN_CAPSULE : EDLEN_TEXT);
 }
 
 VOID edtloop()
 {
 	edreset();
 	do {
-		winset(0, 0, AT(13), AT(8), ED_ROWS, ED_COLS);
+		winset(WIN_PANE, EB_TEXT, AT(13), AT(8), ED_ROWS, ED_COLS);
 		if (edshpnt) {
 			EdShowPnt();
 			edshpnt = 0;
@@ -144,6 +146,6 @@ VOID edtloop()
 			menucmd(SCR_EDITOR);
 		}
 		dlgend();
-		winset(0, -1);
+		winset(WIN_PANE, EB_NONE);
 	} while (nxtscr < NX_REPAINT);
 }

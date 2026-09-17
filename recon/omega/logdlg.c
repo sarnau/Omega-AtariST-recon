@@ -52,6 +52,7 @@
 #include "edbswap.h"
 #include "eddisp.h"
 #include "edinsdel.h"
+#include "editor.h"
 #include "edsel.h"
 #include "edshow.h"
 #include "fillrec.h"
@@ -78,7 +79,7 @@ WORD y;
 		}
 		break;
 	case DM_PRESS:
-		edsel(5 - edpane);
+		edsel(EB_ALTFIELD + EB_FIELD - edpane);
 		if (edarea(item, action, x, y)) {
 			edsel(edpane);
 			paneswp();
@@ -94,7 +95,7 @@ WORD y;
 
 WORD edidle()
 {
-	edsel(5 - edpane);
+	edsel(EB_ALTFIELD + EB_FIELD - edpane);
 	EdDisplay(0);
 	if (edpane == 3)
 		DLItem(LG_BUTTON1, edempty() ? DC_DISABLED : DS_DISABLED);

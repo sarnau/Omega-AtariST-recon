@@ -114,7 +114,7 @@ BOOLEAN ednextp()
 	do {
 		if (!ednextl())
 			return (0);
-	} while (edmkpos(1) > 0 && (BYTE) edchar() == 1);
+	} while (edmkpos(MK_END) > 0 && (BYTE) edchar() == 1);
 	return ((BYTE) -1);
 }
 
@@ -167,7 +167,7 @@ BYTE c;
 		edcur += n;
 		return ((BYTE) -1);
 	}
-	edmark(1);
+	edmark(MK_END);
 	return (0);
 }
 

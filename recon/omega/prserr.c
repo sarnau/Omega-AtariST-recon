@@ -42,6 +42,7 @@
 #include "dialog.h"
 #include "dlglist.h"
 #include "dlgpoll.h"
+#include "editor.h"
 #include "edmarks.h"
 #include "edsel.h"
 #include "osbind.h"
@@ -105,8 +106,8 @@ BYTE save;
 	BYTE line[160];
 
 	prsline = line;
-	edsel(0);
-	edmark(0);
+	edsel(EB_TEXT);
+	edmark(MK_START);
 	pcend = pcbase;
 	prsok = pcontfl = (BYTE) -1;
 	prswarn = 0;
@@ -128,7 +129,7 @@ BYTE save;
 		}
 		if (!ednextp()) {
 			if (save && edbufno()) {
-				edsel(0);
+				edsel(EB_TEXT);
 				if (!ednextp()) {
 					break;
 				}
@@ -138,9 +139,9 @@ BYTE save;
 	}
 	if (prsok)
 		chklbls();
-	edsel(0);
+	edsel(EB_TEXT);
 	if (prsok && !prswarn)
-		edmark(0);
+		edmark(MK_START);
 	return (prsok && prswarn == 0);
 }
 

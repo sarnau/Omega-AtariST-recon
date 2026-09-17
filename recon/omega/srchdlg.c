@@ -45,6 +45,7 @@
 #include "edarea.h"
 #include "eddisp.h"
 #include "edinsdel.h"
+#include "editor.h"
 #include "editscr.h"
 #include "edmarks.h"
 #include "edsel.h"
@@ -134,12 +135,12 @@ BYTE *s;
 {
 	if (!edsrch(s)) {
 		beep();
-		edmark(0);
-		edsetmk(4);
+		edmark(MK_START);
+		edsetmk(MK_ANCHOR);
 		edcursw(0);
 		return (0);
 	} else {
-		edsetmk(4);
+		edsetmk(MK_ANCHOR);
 		edmove(strlen(s));
 		edcursw((BYTE) -1);
 		return ((BYTE) -1);
@@ -148,9 +149,9 @@ BYTE *s;
 
 VOID srchdo()
 {
-	edmark(0);
+	edmark(MK_START);
 	edcopy(srchstr, 15);
-	edsel(0);
+	edsel(EB_TEXT);
 	edcursw(0);
 	if (edspcl = edfind(srchstr)) {
 		DLItem(SR_SEARCH, DA_TEXT, "Next");
@@ -162,8 +163,8 @@ VOID srchdo()
 		dlgdraw(0);
 	}
 	EdShowPnt();
-	edsel(3);
-	edmark(1);
+	edsel(EB_FIELD);
+	edmark(MK_END);
 }
 
 VOID srchdlg()
@@ -173,16 +174,16 @@ VOID srchdlg()
 	edfound = 0;
 	dlgend();
 	srchttl();
-	edsel(3);
-	edfmt(3, 12);
-	edmark(0);
-	delrgn(1);
-	winset(1, 3, AT_FAR(-18), AT_MID(0), 1, 12);
+	edsel(EB_FIELD);
+	edfmt(EF_FIELD, EDLEN_FIELD);
+	edmark(MK_START);
+	delrgn(MK_END);
+	winset(WIN_LINE, EB_FIELD, AT_FAR(-18), AT_MID(0), 1, 12);
 	if (!stricmp(srchstr, "")) {
 		(BYTE) EdInsStr(srchstr);
-		edmark(1);
-		edsetmk(4);
-		edmark(0);
+		edmark(MK_END);
+		edsetmk(MK_ANCHOR);
+		edmark(MK_START);
 		edcursw((BYTE) -1);
 	} else
 		edcursw(0);
