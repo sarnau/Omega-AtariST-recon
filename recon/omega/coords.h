@@ -13,18 +13,35 @@
 #ifndef COORDS_H
 #define COORDS_H
 
-#define AT(n)		(8000 + (n))	/* half cells from the top or left */
-#define AT_FAR(n)	(10000 + (n))	/* from the bottom or right; n <= 0 */
-#define AT_MID(n)	(12000 + (n))	/* from the centre */
+/*
+ * Each anchor is a base; the decoders take anything within CO_SPAN of it
+ * as counted from that anchor.  A cell is CELLPX pixels, CELLPX_LOW in
+ * low resolution (iscolor).
+ */
+#define CO_SPAN		1000
+#define CO_CELL		2000	/* whole cells */
+#define CO_CELLFAR	4000
+#define CO_CELLMID	6000
+#define CO_HALF		8000	/* half cells */
+#define CO_HALFFAR	10000
+#define CO_HALFMID	12000
+#define CELLPX		8
+#define CELLPX_LOW	4
 
-#define CELL(n)		(2000 + (n))	/* whole cells from the top or left */
-#define CELL_FAR(n)	(4000 + (n))	/* from the bottom or right */
-					/* (6000 + n: from the centre) */
+#define AT(n)		(CO_HALF + (n))	/* half cells from the top or left */
+#define AT_FAR(n)	(CO_HALFFAR + (n)) /* from the bottom/right, n <= 0 */
+#define AT_MID(n)	(CO_HALFMID + (n)) /* from the centre */
+
+#define CELL(n)		(CO_CELL + (n))	/* whole cells from the top or left */
+#define CELL_FAR(n)	(CO_CELLFAR + (n)) /* from the bottom or right */
+#define CELL_MID(n)	(CO_CELLMID + (n)) /* from the centre */
 
 /*
- * An extent, as scalrel() adds it to a corner: above 3000 in half cells,
- * above 1000 in whole cells (2000 + n), pixels otherwise.
+ * An extent, as scalrel() adds it to a corner: near EX_HALF in half cells,
+ * near EX_CELL in whole cells, pixels otherwise.
  */
-#define HALVES(n)	(4000 + (n))
+#define EX_CELL		2000
+#define EX_HALF		4000
+#define HALVES(n)	(EX_HALF + (n))
 
 #endif
