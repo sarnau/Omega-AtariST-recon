@@ -122,7 +122,7 @@ VOID statdrw()
 		drwlamp(-2, v ? 5 : 0);
 	}
 	v = 0;
-	if (tnkptr[curtank]->tr_spcl[4])
+	if (tnkptr[curtank]->tr_spcl[SI_LISTENER])
 		for (t = 0; t < simcpu.numtank; t++)
 			if ((w = INVGet(t, R_SCANLOCK))
 			    && (w & FT_WHO) == curtank) {

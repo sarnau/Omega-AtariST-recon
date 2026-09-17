@@ -9,13 +9,13 @@
 
 VOID comoff()
 {
-	if (curtnk->tr_spcl[1])
+	if (curtnk->tr_spcl[SI_COMMLINK])
 		curtnk->tr_reg[R_COMMLINK] = 0;
 }
 
 VOID comon()
 {
-	if (curtnk->tr_spcl[1])
+	if (curtnk->tr_spcl[SI_COMMLINK])
 		curtnk->tr_reg[R_COMMLINK] = 1;
 }
 
@@ -25,12 +25,13 @@ VOID transmit()
 	WORD	i;
 
 	code = opval();
-	if (curtnk->tr_spcl[1] && curtnk->tr_reg[R_COMMLINK] && simcpu.tkteams[simcur])
+	if (curtnk->tr_spcl[SI_COMMLINK] && curtnk->tr_reg[R_COMMLINK]
+	    && simcpu.tkteams[simcur])
 		for (i = 0; i < simcpu.numtank; i++)
 			if (i != simcur && simcpu.tkteams[simcur]
 			    && TEAMOF(i) == TEAMOF(simcur)
 			    && INVGet(i, R_COMMLINK) && !INVGet(i, R_ISDEAD)
-			    && tnkptr[i]->tr_spcl[1]) {
+			    && tnkptr[i]->tr_spcl[SI_COMMLINK]) {
 				INVSet(i, R_ALLYX, curtnk->tr_reg[R_TANKX]);
 				INVSet(i, R_ALLYY, curtnk->tr_reg[R_TANKY]);
 				INVSet(i, R_ALLYDIR, calcdir(INVGet(i, R_TANKY),

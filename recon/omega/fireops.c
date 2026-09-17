@@ -228,7 +228,7 @@ VOID comclr()
 {
 	WORD	i;
 
-	if (curtnk->tr_spcl[1])
+	if (curtnk->tr_spcl[SI_COMMLINK])
 		for (i = 0; i < 10; i++)
 			curtnk->tr_reg[R_ALLYX + i] = 0;
 }
@@ -237,7 +237,7 @@ VOID comcpy()
 {
 	WORD	i;
 
-	if (curtnk->tr_spcl[1]) {
+	if (curtnk->tr_spcl[SI_COMMLINK]) {
 		for (i = 0; i < 8; i++)
 			curtnk->tr_reg[R_COPYX + i] = curtnk->tr_reg[R_ALLYX + i];
 		curtnk->tr_reg[R_COPYCODE] = curtnk->tr_reg[R_ALLYCODE];

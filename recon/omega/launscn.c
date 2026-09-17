@@ -96,7 +96,7 @@ VOID launscn()
 	WORD	tank;			/* the tank the remote settles on */
 
 	usefuel();
-	if (curtnk->tr_spcl[6] && curtnk->tr_reg[R_REMOTESLEFT]) {
+	if (curtnk->tr_spcl[SI_LAUNCHER] && curtnk->tr_reg[R_REMOTESLEFT]) {
 		curtnk->tr_reg[R_REMOTESLEFT] = curtnk->tr_reg[R_REMOTESLEFT] - 1;
 		tank = best = x = y = 0;
 		for (i = 0; i < simcpu.numtank; i++)

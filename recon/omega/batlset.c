@@ -102,9 +102,9 @@ BYTE batlset()
 		clrdest();
 		curtnk->tr_reg[R_TANKNUM] = PLACEOF(i) & TM_TEAM;
 		curtnk->tr_reg[R_TANKWEAPON] = curtnk->tr_part[PART_WEAPON];
-		if (curtnk->tr_spcl[2])
+		if (curtnk->tr_spcl[SI_REPAIR])
 			curtnk->tr_reg[R_KITSLEFT] = 4;
-		if (curtnk->tr_spcl[6])
+		if (curtnk->tr_spcl[SI_LAUNCHER])
 			curtnk->tr_reg[R_REMOTESLEFT] = 4;
 		if (simcpu.tkteams[i]) {
 			n = TEAMOF(i) - 1;

@@ -100,7 +100,7 @@ VOID lokscan()
 	WORD	lock;			/* register 59's new value */
 
 	usefuel();
-	if (curtnk->tr_spcl[3] && curtnk->tr_reg[R_SCANDAMAGE] != DMG_MAX
+	if (curtnk->tr_spcl[SI_LOCK] && curtnk->tr_reg[R_SCANDAMAGE] != DMG_MAX
 	    && curtnk->tr_reg[R_WEAPDAMAGE] != DMG_MAX) {
 		switch (curtnk->tr_reg[R_SCANMODE]) {
 		case SK_OBJECT:

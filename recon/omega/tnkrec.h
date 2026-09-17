@@ -139,6 +139,19 @@
 #define DMG_MAX		100
 
 /*
+ * The special items, parts[]'s PART_SPECIAL row, each a flag in tr_spcl[].
+ */
+#define SI_MISER	0	/* Energy Miser: burns fuel half as often */
+#define SI_COMMLINK	1	/* Comm-Link */
+#define SI_REPAIR	2	/* Repair Kit */
+#define SI_LOCK		3	/* Scanner Lock */
+#define SI_LISTENER	4	/* Listener: hears scanner locks */
+#define SI_JAMMER	5	/* Jammer */
+#define SI_LAUNCHER	6	/* Launcher: remote scanners */
+#define SI_SHIELD	7	/* Shield */
+#define SI_ACCEL	8	/* Accelerator: also runs on the fast pass */
+
+/*
  * doscan()'s kinds, also kept in R_SCANMODE: the three SCAN FORs and the
  * three DETECT OBSTRUCTIONs, looking along a heading given in the
  * statement, the hull's or the scanner's.
