@@ -114,7 +114,7 @@ VOID launscn()
 				}
 			}
 		curtnk->tr_reg[R_SCANMODE] = SK_ENEMY;
-		curtnk->tr_wait = 15;
+		curtnk->tr_wait = CY_REMOTE;
 		curtnk->tr_reg[R_ENEMYX] = x;
 		curtnk->tr_reg[R_ENEMYY] = y;
 		if (simcur == curtank) {

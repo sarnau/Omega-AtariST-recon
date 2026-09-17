@@ -119,7 +119,7 @@
 VOID oprot(dir)
 WORD dir;
 {
-	curtnk->tr_wait = 16;
+	curtnk->tr_wait = CY_ROTATE;
 	if (curtnk->tr_reg[R_WEAPDAMAGE] < DMG_MAX
 	    && curtnk->tr_part[PART_WEAPON]
 	    && curtnk->tr_reg[R_FUELLEVEL]) {
@@ -138,7 +138,7 @@ WORD dir;
 VOID opturn(dir)
 WORD dir;
 {
-	curtnk->tr_wait = 16;
+	curtnk->tr_wait = CY_ROTATE;
 	if (curtnk->tr_reg[R_TREADDAMAGE] < DMG_MAX
 	    && curtnk->tr_part[PART_DRIVE]
 	    && curtnk->tr_reg[R_FUELLEVEL]) {

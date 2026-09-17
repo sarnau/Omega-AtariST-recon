@@ -100,7 +100,7 @@ WORD reg;
 		curtnk->tr_reg[R_KITSLEFT] = n - 1;
 		if (n = curtnk->tr_reg[reg]) {
 			curtnk->tr_reg[reg] = max(0, n - rand(16) - rand(16) - 5);
-			curtnk->tr_wait = 60;
+			curtnk->tr_wait = CY_REPAIR;
 			usefuel();
 			usefuel();
 		}

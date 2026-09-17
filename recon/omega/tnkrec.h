@@ -152,6 +152,27 @@
 #define SI_ACCEL	8	/* Accelerator: also runs on the fast pass */
 
 /*
+ * What the opcodes cost, in battle cycles loaded into tr_wait.  A move
+ * costs CY_MOVE plus the chassis's and the drive's shares (tnkmove.c); an
+ * accelerated tank runs on the fast pass only while it owes no more than
+ * CY_FASTPASS.
+ */
+#define CY_DETECT	4	/* DETECT OBSTRUCTION */
+#define CY_SCAN		8	/* SCAN FOR */
+#define CY_LOCK		5	/* LOCK and UNLOCK SCANNER */
+#define CY_JAM		8	/* JAM SCANNERS */
+#define CY_REMOTE	15	/* LAUNCH REMOTE SCANNER */
+#define CY_ROTATE	16	/* ROTATE SCANNER, TURN TANK */
+#define CY_MOVE		40	/* MOVE */
+#define CY_SHELL	50	/* FIRE: a shell or the nuke */
+#define CY_BEAM		30	/* FIRE: a laser */
+#define CY_GAUSS	40	/* FIRE: gauss or plasma */
+#define CY_RAISE	10	/* RAISE SHIELD */
+#define CY_LOWER	5	/* LOWER SHIELD */
+#define CY_REPAIR	60	/* REPAIR */
+#define CY_FASTPASS	10
+
+/*
  * doscan()'s kinds, also kept in R_SCANMODE: the three SCAN FORs and the
  * three DETECT OBSTRUCTIONs, looking along a heading given in the
  * statement, the hull's or the scanner's.

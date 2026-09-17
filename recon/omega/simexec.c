@@ -136,7 +136,7 @@ BYTE trace;
 			curtnk = tnkptr[simcur];
 			if (curtnk->tr_reg[R_ISDEAD] || (simstat.simflip
 				&& (!curtnk->tr_spcl[SI_ACCEL]
-				|| curtnk->tr_wait > 10)))
+				|| curtnk->tr_wait > CY_FASTPASS)))
 				;
 			else if (curtnk->tr_wait > 0)
 				curtnk->tr_wait--;

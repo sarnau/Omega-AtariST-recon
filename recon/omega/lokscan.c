@@ -125,6 +125,6 @@ VOID lokscan()
 			return;
 		}
 		curtnk->tr_reg[R_SCANLOCK] = lock;
-		curtnk->tr_wait = 5;
+		curtnk->tr_wait = CY_LOCK;
 	}
 }

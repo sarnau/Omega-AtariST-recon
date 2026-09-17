@@ -87,7 +87,7 @@ VOID lowshld()
 	usefuel();
 	if (curtnk->tr_spcl[SI_SHIELD]) {
 		curtnk->tr_reg[R_SHIELDUP] = 0;
-		curtnk->tr_wait = 5;
+		curtnk->tr_wait = CY_LOWER;
 	}
 }
 
@@ -100,7 +100,7 @@ WORD	dir;
 {
 	WORD	t;
 
-	curtnk->tr_wait = 40;
+	curtnk->tr_wait = CY_MOVE;
 	t = simdrow[dir] * dist + curtnk->tr_reg[R_TANKY];
 	if (t < 0)
 		t = 0;
@@ -230,6 +230,6 @@ VOID raishld()
 	usefuel();
 	if (curtnk->tr_spcl[SI_SHIELD] && curtnk->tr_reg[R_FUELLEVEL]) {
 		curtnk->tr_reg[R_SHIELDUP] = 1;
-		curtnk->tr_wait = 10;
+		curtnk->tr_wait = CY_RAISE;
 	}
 }
