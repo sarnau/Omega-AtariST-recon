@@ -43,6 +43,7 @@
 #include "scrback.h"
 #include "scrwide.h"
 #include "skip.h"
+#include "tile.h"
 #include "tplane.h"
 
 VOID Tplane(data, y, x, rowsz, rows, w, nplane, skip, mode)
@@ -62,7 +63,7 @@ BYTE	mode;
 	if (scrback())
 		mouhide(y, x, y + rows, x + (w << pixshft()));
 	switch (mode & 0xff) {
-	case 0:
+	case TY_COPY:
 		if (!(w & 1)) {
 			for (plane = 0; plane < nplane; plane++) {
 				setplan(plane);
@@ -72,7 +73,7 @@ BYTE	mode;
 			}
 			break;
 		}
-	case 1:
+	case TY_COPYB:
 		for (plane = 0; plane < nplane; plane++) {
 			setplan(plane);
 			drwmove(y, x);
@@ -80,7 +81,7 @@ BYTE	mode;
 			data += rowsz;
 		}
 		break;
-	case 2:
+	case TY_MASK:
 		if (!(w & 1)) {
 			mask = data;
 			for (plane = 0; plane < nplane; plane++) {
@@ -91,7 +92,7 @@ BYTE	mode;
 			}
 			break;
 		}
-	case 3:
+	case TY_MASKB:
 		mask = data;
 		for (plane = 0; plane < nplane; plane++) {
 			data += rowsz;

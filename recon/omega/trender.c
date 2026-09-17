@@ -47,6 +47,7 @@
 #include "scrback.h"
 #include "scrwide.h"
 #include "stdlib.h"
+#include "tile.h"
 #include "tlib.h"
 #include "tplane.h"
 #include "trender.h"
@@ -72,15 +73,17 @@ BYTE	type;
 	    x + (width << pixshft()) <= cliplft) {
 		return;
 	}
-	planes = ((type & 0xff) & 128) ? 1 : numplan();
-	type &= 15;
-	if ((type & 0xff) == 14) {
+	planes = ((type & 0xff) & TY_MONO) ? 1 : numplan();
+	type &= TY_KIND;
+	if ((type & 0xff) == TY_TALL) {
 		if (rows > 36)
-			Trender(data, rows - 36, width, y, x, 130);
-		Trender(data + 2 * width * (rows - 36), 36, width, y + rows - 36, x, 128);
+			Trender(data, rows - 36, width, y, x,
+			    TY_MONO | TY_MASK);
+		Trender(data + 2 * width * (rows - 36), 36, width,
+		    y + rows - 36, x, TY_MONO | TY_COPY);
 		return;
 	}
-	if ((type & 0xff) == 15) {
+	if ((type & 0xff) == TY_SPLIT) {
 		switch (planes) {
 		case 1:
 			if (pixshft() == 3)
@@ -88,7 +91,7 @@ BYTE	type;
 			else
 				top = 24;
 			size = 2 * width * (rows - top);
-			i = 128;
+			i = TY_MONO;
 			break;
 		case 4:
 			top = 24;
@@ -97,8 +100,9 @@ BYTE	type;
 			break;
 		}
 		if (rows > top)
-			Trender(data, rows - top, width, y, x, 2 + i);
-		Trender(data + size, top, width, y + rows - top, x, 0 + i);
+			Trender(data, rows - top, width, y, x, TY_MASK + i);
+		Trender(data + size, top, width, y + rows - top, x,
+		    TY_COPY + i);
 		return;
 	}
 	size = rows * width;
@@ -119,7 +123,7 @@ BYTE	type;
 	y += top;
 	x = max(x, cliplft);
 	rows -= top;
-	if ((type & 0xff) == 7) {
+	if ((type & 0xff) == TY_PACKED) {
 		rle = Tdim(data, &hdr, &size);
 		data = rle + hdr;
 		if (scrback())
@@ -134,7 +138,7 @@ BYTE	type;
 			moudraw();
 		return;
 	}
-	if ((type & 0xff) == 5) {
+	if ((type & 0xff) == TY_RLE) {
 		Trle(y, x, rows, width, planes, top, skipl, skipr, data);
 		return;
 	}
