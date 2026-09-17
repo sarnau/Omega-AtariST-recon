@@ -23,7 +23,7 @@
 #include "sndload.h"
 #include "splanim.h"
 
-BYTE wavea[NPHASEC + 3] = {		/* 0x34a20 */
+BYTE wavea[NPHASEC + WAVE_LEAD] = {	/* 0x34a20 */
 	SPL_BLUELAMP + 2, SPL_BLUELAMP + 2, SPL_BLUELAMP + 2, SPL_BLUELAMP + 2,
 	SPL_BLUELAMP + 1, SPL_BLUELAMP, SPL_BLUELAMP + 1, SPL_BLUELAMP + 2,
 	SPL_BLUELAMP + 2, SPL_BLUELAMP + 2

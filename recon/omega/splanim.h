@@ -39,7 +39,7 @@
  * light runs down the column.
  */
 #define SPL_NBEAM	4
-#define SPL_NBLUE	4	/* the blue lamps' rows, top first */
+#define SPL_NBLUE	(WAVE_LEAD + 1)	/* the blue lamps' rows, top first */
 #define SPL_BLUEAHEAD(r)	(SPL_NBLUE - 1 - (r))	/* row r's lead */
 #define SPL_NGREEN	5
 #define SPL_REDPEAK	5
