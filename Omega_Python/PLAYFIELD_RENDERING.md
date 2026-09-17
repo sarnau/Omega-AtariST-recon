@@ -1,590 +1,621 @@
-# OMEGA Playfield Rendering — how the battlefield is drawn and updated
+# OMEGA Playfield Rendering: how the battle screen is drawn
 
-This document describes how `OMEGA.PRG` draws and incrementally refreshes the
-battle playfield while the simulation is running. All references are grounded
-in the Ghidra decompilation at the given virtual addresses (TEXT base
-`0x10000`). A shared summary of the p-code VM is in `OPCODE_DISASSEMBLY.md`.
+This document describes how `OMEGA.PRG` draws the battlefield and the status
+panel while a battle runs. The only reference is the byte-identical C
+reconstruction in `recon/omega/`: every function below is named as its C file
+names it. The addresses are text offsets as the C file headers give them; add
+`0x10000` to get the Ghidra address, so `drwfld` at `0x2059e` is `0x3059e` in
+Ghidra. The last section says how the Python renderer (`omega_sim/render`)
+compares.
 
-## 1. Screen layout and display modes
+Several C file headers were written before the names were settled, and a few
+of them still say "colour 3" where the code passes the tile group `TG_TERRAIN`
+(3) to `Tdraw`. Where a header and the code disagree, this document follows
+the code.
 
-The SDM arena uses an Atari ST 320×200 low-resolution screen. The battlefield
-panel is a **9×9 tile window** at the left of the screen. Each tile is 8×8
-pixels, so the viewport is 72×72 pixels. The right side holds the status
-panel (bargraphs, compass LEDs, tank-name label, enemy marker).
+## 1. Coordinates
 
-Three display modes are selectable at any time during a battle:
+### Logical screen coordinates (`coords.h`)
 
-| Mode | Constant | What's drawn |
+Every drawing call takes logical coordinates, and `scalexy()` (`keyget.c`)
+turns them into pixels:
+
+| Value range | Meaning | Macro |
 |---|---|---|
-| **Battlefield** | `SIMULATION_DISPLAY_BATTLEFIELD` | 9×9 zoomed tile view centred on the tracked tank, plus all tank/HQ/projectile sprites |
-| **Satellite**   | `SIMULATION_DISPLAY_SATELLITE`   | 64×64-pixel bird's-eye map of the whole battlefield, with blinking tank pixels |
-| **Text only**   | `SIMULATION_DISPLAY_TEXT_ONLY`   | Battlefield panel is wiped and replaced with 3 short status strings (used to turn off graphics for speed) |
+| up to 1000 | pixels | — |
+| around 2000 / 4000 / 6000 | whole cells from the top-left / bottom-right / centre | `CELL`, `CELL_FAR`, `CELL_MID` |
+| around 8000 / 10000 / 12000 | half cells from the top-left / bottom-right / centre | `AT`, `AT_FAR`, `AT_MID` |
 
-The active mode is returned by `SIM_get_display_mode()`. The menu handlers
-that flip between them are `CSM_toggle_graphics_display` (`0x00018ab0`),
-`CSM_toggle_satellite_view` (`0x00018b10`), and
-`CSM_toggle_display_numbers` (`0x00018ad0`).
+A cell is `CELLPX` = 8 pixels, or `CELLPX_LOW` = 4 pixels when `iscolor` is
+set (the colour low-resolution screen). So `AT(n)` is `n` half cells: 2 pixels
+each in colour, 4 pixels each on the monochrome screen. `CHR` = 4 half cells
+is the height of one text line.
 
-## 2. Battlefield data structures
+### Battlefield squares
 
-### `gBattlefield` — the tile array
-
-The map is a single row-major 64×64 byte array at the global
-`gBattlefield[0]`. Rows are stored consecutively, so a cell at `(y, x)` is
-indexed by `gBattlefield[0][x + (y << 6)]`.
-
-Each byte packs two fields:
+The map is `fldmap[64][64]` (`MAPSIZE`), one byte per square:
 
 | Bits | Meaning |
 |---|---|
-| 0..6 | **Tile index** (0–127) into the TERRAIN.TLB library, e.g. `TILE_CRATER`, `TILE_HQ_PYRAMID`, `TILE_BRIDGE_NS`, `TILE_DAMAGED_STUMP`, `TILE_WATER_DEEP` |
-| 7    | `TILE_FLAG_TANK` — set if a living tank currently occupies this square |
+| 0..6 (`FM_CODE`) | the terrain code, which is also the tile number in `TERRAIN.TLB` (0..95) |
+| 7 (`FM_TANK`) | a cybertank stands on this square |
 
-`SIM_battlefield_remove_all_tankmarkers` (`0x0003041a`) clears the flag
-across all 4096 cells in one pass (`*bp &= 0x7f`), and
-`SIM_battlefield_mark_field_with_tank` (`0x000321e4`) sets it for an
-individual cell. This allows the per-cell "is a tank here?" check to be done
-in constant time against the tile byte itself, without scanning every tank.
+Row 0, row 63, column 0 and column 63 are the brick edge (`TR_EDGE` 82).
+`terrtyp[96]` (`operand.c`) sorts the codes into the classes of `tile.h`:
+`TT_ROAD` 0, `TT_GROUND` 1, `TT_WATER` 2, `TT_DEBRIS` 3, `TT_TREES` 4,
+`TT_HOUSE` 5, `TT_WALL` 6. The codes the battle itself writes are
+`TR_CRATER` 79, `TR_STUMPS` 80, `TR_BLAST` 81, `TR_HQ` 83 and `TR_HQRUIN` 84.
 
-### Lookup tables
+The tank bit is maintained by:
 
-* `cSimCPU_BattlefieldTile2Type[128]` — classifies each tile index as
-  `OBJECT_TYPE_NONE`, `OBJECT_TYPE_TREE`, `OBJECT_TYPE_WATER`,
-  `OBJECT_TYPE_CRATER`, `OBJECT_TYPE_HOUSES_HQ`, or
-  `OBJECT_TYPE_BUILDINGS_BARRIERS`. Used both by the scanner and by collision
-  damage in `SIM_tank_process_move`.
-* `cSimCPU_Tile_Color_Satellite[128]` — one ST palette index per tile, used by
-  the satellite draw to render a 1-pixel summary of each tile.
-* `cSimCPU_TankDir2YOffset` / `cSimCPU_TankDir2XOffset` — 8-entry Δy/Δx tables
-  for the 8 compass directions. Used by the fire-in-direction opcodes and by
-  the projectile direction calculator.
-* `cSimCPU_TankProjectileSpeedY/X` — per-direction start offsets for
-  projectile animations.
-* `cProjectileImageIndex` — per-weapon base index into TANKS.TLB for
-  projectile sprite selection.
+* `fldocc(row, col)` (`0x221e4`): sets bit 7 at battle setup;
+* `tnkmov(t, row, col)` (`0x2124a`): sets bit 7 on the new square, then clears
+  it on the old one;
+* `fldset(y, x, code)` (`0x208b6`): writes a new terrain code and puts bit 7
+  back if `tnkat()` still finds a tank there (except for `TR_HQ`);
+* `fldclr()` (`0x2041a`): clears bit 7 on all 4096 squares. Its callers are
+  `clrtnks.c`, `ldfld.c` and the terrain editor.
 
-### Tile/sprite library
+`tnkat(y, x)` (`0x20762`) walks the roster and returns the index plus one of
+the tank whose registers 23/22 (`R_TANKY`/`R_TANKX`) are that square. It skips
+a tank whose `R_ISDEAD` is negative (`DEAD_GONE`) and returns 0 when no tank is
+there.
 
-Tiles and tank sprites come from two tile-library groups:
+### The 9x9 view (`MAPVIEW`)
 
-* **`GROUPIDX_TERRAIN_TLB`** — the 96-tile terrain set loaded from
-  `TERRAIN.TLB` by `fileio_read_tile_library` (`0x0002628e`).
-* **`GROUPIDX_TANKS_TLB`** — tank bodies (indices 0..7 for the 8 body
-  orientations), gun turrets (8..15), scanner-cone overlays (16..23),
-  projectile frames (24..n), and the explosion sprite (index `0x2c`).
-
-All tile rendering goes through `blt_render_tile(y, x, group, offset)` at
-`0x00027208`, which:
-
-1. Calls `Screen_scale_coordinates` to turn the virtual y/x into physical
-   pixel coordinates (they are stored with a fixed offset — see §3).
-2. Calls `blt_render_group_element` → `blt_render_standard_element` →
-   `blt_render_by_format`, which dispatches based on the tile's encoding
-   (direct bitmap, RLE, multi-sprite, composite, group) to the matching
-   low-level blitter.
-
-The whole render stack ultimately calls `blt_blit_bytes_masked` /
-`blt_blit_words_masked` (`0x0003a424` / `0x0003aa34`) against the current
-draw target.
-
-## 3. Coordinate systems
-
-OMEGA mixes three coordinate systems which the render helpers convert between:
-
-1. **Tile coordinates** — integer `(y, x)` on the 64×64 map.
-2. **Virtual screen coordinates** — stored with the constant `8000` offset
-   (e.g. `8013` is the top of the battlefield panel; `8008` is its left edge;
-   `8085` is the bottom; `8080` is the right edge). These constants appear
-   unchanged throughout the codebase and are the "logical" coordinates the
-   draw API accepts.
-3. **Physical pixel coordinates** — derived by `Screen_scale_coordinates`
-   (`0x0003be24`) inside `blt_render_tile`. The scaling converts virtual-8000
-   coordinates into actual ST screen addresses, which is how OMEGA supports a
-   full-screen mode toggle.
-
-Converters:
-
-* `SIM_tank_TilePos2ScreenCoord(yt, xt, &y, &x)` (`0x00030518`) — tile →
-  virtual screen. The formula is:
-  ```
-  x =  (xt - trackedTank_tileX) * 8 + 8008
-  y = ((yt - trackedTank_tileY) + 1) * 8 + 8013
-  ```
-  The viewport origin always keeps the tracked tank near the centre; the
-  anchoring is computed by `SIM_tracked_tank_get_tile_x/y`, which clamp the
-  raw tank position to `max(tankX - 4, -3)` (the clamp is why the viewport
-  can partially leave the map at the edges — off-map cells are simply not
-  drawn).
-* `SIM_tracked_tank_to_screencoord(y, x, &yt, &xt)` (`0x000304d0`) — virtual
-  screen → tile (the inverse).
-* `SIM_coord_is_visible_on_mapview(y, x)` (`0x000303b4`) — returns true iff
-  `(y, x)` is outside the current 9×9 window. **Beware**: the function is
-  named "is_visible" but it actually returns true when **not** visible;
-  callers invert with `if (!…)`.
-* `SIM_projectile_is_visible(y, x)` (`0x00030984`) — works in virtual screen
-  coords, not tile coords, and has the same inverted polarity.
-
-## 4. Per-tick rendering pipeline
-
-The simulation main loop is `SIM_opcode_processing` (`0x0002c496`). It runs
-the p-code VM, movement, and scanner updates, but it does **not** call the
-renderer directly. Drawing is driven two ways:
-
-1. **State-triggered writes.** Individual opcodes and helpers that change
-   something on the map call a targeted redraw for the affected cell(s),
-   never the whole screen. Examples:
-   * `SIM_change_tile(y, x, newTile)` calls
-     `SIM_tank_draw_map_or_satellite(y, x, DRAW_TANK)` after writing to
-     `gBattlefield[0]`.
-   * `SIM_tank_set_to_new_position` (inside `SIM_tank_process_move`) updates
-     the tank bookkeeping and then calls the redraw for both the old and new
-     tiles.
-   * `SIM_projectile_draw` saves the screen, animates the projectile pixel
-     by pixel, redraws only the 4 tiles the projectile might overlap, and
-     then restores.
-2. **Full redraws on mode changes.** `SIM_simulation_render_all` (`0x0003167c`)
-   repaints from scratch when the player toggles Satellite/Text-only mode,
-   when a new battle starts, or after a dialog closes and needs to uncover
-   the playfield.
-
-### `SIM_simulation_render_all` (`0x0003167c`)
+`commons.h` defines `MAPVIEW` = 9. The view is centred on the global square
+`currow`/`curcol`, which is the followed tank's square:
 
 ```c
-mode = SIM_get_display_mode();
-if (mode == BATTLEFIELD) {
-    SIM_map_draw_battlefield(0, true);
-    SIM_tank_render_all();
-}
-else if (mode == TEXT_ONLY) {
-    SIM_screen_save();                        // flip to back buffer
-    blt_fill_rect(8013, 8008, 8085, 8080, BLACK);
-    // print 3 status lines via printf_to_scr_sp
-    SIM_screen_restore();                     // flip back
-}
-else /* SATELLITE */ {
-    SIM_screen_restore();
-    SIM_satellite_map_draw();
-}
+WORD vwtop()  { return max(currow - MAPVIEW / 2, -3); }   /* 0x204b0 */
+WORD vwleft() { return max(curcol - MAPVIEW / 2, -3); }   /* 0x20490 */
+
+WORD inview(row, col)                                     /* 0x203b4 */
+{   return row >= vwtop() && row < vwtop() + MAPVIEW
+        && col >= vwleft() && col < vwleft() + MAPVIEW; }
+
+WORD fldvis(y, x)                                         /* 0x20730 */
+{   return !optchk(OPT_NOGRAPH) && inview(y, x); }
+
+WORD onmap(row, col)                                      /* 0x2037a */
+{   return row >= 0 && row < MAPSIZE && col >= 0 && col < MAPSIZE; }
 ```
 
-Tanks, projectiles, and tile damage are layered on top by the state-triggered
-calls; the renderer does not hold any persistent scene graph.
+`inview()` returns true when the square is inside the view. `fldvis()` also
+requires that the graphic view is up. The window can hang over the map edge,
+which is why every square goes through `onmap()` before `fldmap` is read.
 
-## 5. Drawing the 9×9 battlefield window
-
-`SIM_map_draw_battlefield(forceRedraw, scrRestoreFlag)` (`0x0003059e`) is the
-terrain half of the battlefield view. It:
-
-1. Flips drawing to the back buffer via `SIM_screen_save` (`0x00030470`,
-   which calls `blt_save_screen` and sets the back-buffer draw target).
-2. Wipes the panel to black with `blt_fill_rect(8013, 8008, 8085, 72, 0)`.
-3. Computes the top-left tile `(ty, tx)` of the viewport from
-   `SIM_tracked_tank_get_tile_y/x`.
-4. Walks a 9×9 window `(y, x) ∈ [ty..ty+9) × [tx..tx+9)`, computing screen
-   offsets `(y2, x2)` with a step of 8 pixels per tile. For each cell in
-   range it:
-   * reads the tile byte with the `& 0x7f` mask (stripping the tank flag),
-   * calls `blt_render_tile(y2, x2, GROUPIDX_TERRAIN_TLB, tileIndex)`,
-   * if the "plop mode" (SIMULATION_OPTIONS_PLOB_MODE) and
-     DISPLAY_BLOCKS flags allow it, draws an XOR highlight via
-     `SIM_draw_tile_selection(y, x)` when the cell matches the current tank
-     position or has the tile-block marker bit set.
-5. If `forceRedraw` is non-zero, redraws the block-configuration overlay
-   (`blockconfig_draw(false)`).
-6. `SIM_screen_restore` (`0x0003044a`) copies the back buffer to the visible
-   page.
-
-Off-map cells (outside the 64×64 map) are skipped entirely via
-`SIM_coord_is_valid_range`. They stay black from step 2.
-
-## 6. Drawing tanks
-
-### `SIM_tank_render_all` (`0x00031896`)
-
-Iterates all tanks in `gSIMCPU_File.numberOfTanks`. For each:
-
-1. `SIM_tracked_tank_update_variables(tankIndex)` copies the tank's
-   `TANKX/TANKY/TANKDIR/GUNDIR` into the globals
-   `gSim_TrackedTankX/Y/Dir/GunDir` (despite the name, this is used as a
-   temporary register block by the renderer, not just for the
-   user-selected tank).
-2. If the tile is on-screen, calls
-   `SIM_tank_render_in_battlefield(y, x, dir, gunDir, tankIndex, false)`.
-
-### `SIM_tank_render_in_battlefield` (`0x0003178e`)
+`fldxy(y, x, &py, &px)` (`0x20518`) turns a square into the logical corner
+`Tdraw` takes:
 
 ```c
-SIM_tank_TilePos2ScreenCoord(y, x, &ys, &xs);
-if (redrawTile)  // caller wants terrain restored first
-    blt_render_tile(ys, xs, TERRAIN_TLB, tile & 0x7f);
-
-if (!ISDEAD) {
-    if (SHOW_NUMBERS option is off) {
-        bodyIdx = (dir == 0 ? 7 : dir - 1);     // TANKS_TLB 0..7
-        blt_render_tile(ys, xs, TANKS_TLB, bodyIdx);
-        gunIdx  = (gun == 0 ? u4  : gun + 7);   // TANKS_TLB 8..15
-        blt_render_tile(ys, xs, TANKS_TLB, gunIdx);
-    } else {
-        printf_to_scr(ys - 6, xs, STANDARD, "%02d", tankIndex + 1);
-    }
-}
+*px = AT(8)  + (x - vwleft()) * 8;
+*py = AT(13) + (y - vwtop() + 1) * 8;
 ```
 
-A live tank is therefore **two overlaid sprites**: body (direction 0–7) and
-gun turret (direction 0–7). If the player has toggled "show numbers" instead
-of graphics (via `CSM_toggle_display_numbers`), the body+gun pair is
-replaced by the two-digit tank slot printed at the same screen position.
-Dead tanks render neither — they appear only as a crater tile (set by
-`SIM_tank_damage_battlefield_tile`).
+A square is 8 half cells, which is 16 pixels in colour. The `+ 1` makes `py`
+the square's lower edge. The view therefore covers `AT(13)..AT(85)` by
+`AT(8)..AT(80)`, which is 144 by 144 pixels in colour.
 
-### `SIM_tank_redraw` (`0x0003174c`)
+The functions that go the other way are:
 
-Thin wrapper used by incremental updates: refresh the tracked-tank globals,
-then call `SIM_tank_render_in_battlefield(…, redrawTile = true)`. Passing
-`redrawTile=true` first re-blits the terrain underneath, erasing whatever was
-there (enemy sprite, crater, etc.) before drawing the tank on top.
+* `fldrc(y, x, &row, &col)` (`0x204d0`): turns a logical point back into a
+  square, as `currow - MAPVIEW/2 + (y - AT(13)) / 8`. It does not apply the
+  `-3` clamp that `vwtop()`/`vwleft()` apply. The clamp only matters when the
+  followed tank stands on row or column 0.
+* `fldin(sy, sx)` (`0x20984`): tests whether a logical point lies inside the
+  view rectangle.
 
-### `SIM_tank_draw_map_or_satellite(y, x, mode)` (`0x000307d2`)
+`fldstep(row, col, dir, &nrow, &ncol, lim)` (`0x21a3c`) gives the neighbouring
+square in compass direction `dir`, using `stpdrow`/`stpdcol` (N = 0,
+clockwise). It returns false and hands back the old square when the result
+falls outside the limit pair `stplo[lim]`/`stphi[lim]`.
 
-This is the single-point refresh called by every cell mutation. It does the
-correct thing for all three display modes:
+## 2. Display modes and options
 
-```c
-if (tank is currently invisible /* off-map or in text-only mode */) {
-    if (!satellite_view_option) return;      // nothing to draw
-    SIM_satellite_draw_pixel(y, x);          // 1-pixel satellite update
-} else if (coord is on-screen) {
-    tankIdx = (mode == DRAW_TANK) ? SIM_tank_find_on_tile(y, x) : 0;
-    SIM_tank_TilePos2ScreenCoord(y, x, &sy, &sx);
-    if (tankIdx == 0)
-        blt_render_tile(sy, sx, TERRAIN_TLB, tile & 0x7f);
-    else
-        SIM_tank_redraw(tankIdx - 1, true);   // redraws tile then tank+gun
-}
-```
+The display options are bits in one option word, which `optchk(mask)`
+(`0x202ac`) tests (all bits of the mask must be set) and `optset()` writes
+(`options.h`):
 
-In the battlefield mode this is the only cell-level repaint path: whether the
-cell had a tank, terrain, crater, or HQ, the same function re-blits the right
-thing.
-
-## 7. Drawing the HQ
-
-`SIM_draw_HQ` (`0x0003220a`) paints both team HQs on top of the tile layer.
-For each of the two HQ positions in `gSIMCPU_File.HQx/HQy`:
-
-* skip if the position is `(0,0)` (i.e. not placed),
-* skip if the tile is off the viewport,
-* otherwise `blt_render_tile(ys, xs, TERRAIN_TLB, TILE_HQ_PYRAMID)`.
-
-HQ destruction is modelled in `SIM_tank_damage_battlefield_tile` (`0x000288b0`)
-which turns the HQ tile into `TILE_DAMAGED_HQ` and clears the owning team's
-`teamMemberCount`, effectively ending the battle for that side.
-
-## 8. Drawing the scanner cone
-
-`SIM_tank_draw_scanner` (`0x00031110`) renders the scanner overlay one tile
-in front of the gun direction. It:
-
-1. Computes `(y, x) = tank_pos + unit_vector(GUNDIR)` via
-   `SIM_tank_offset_by_angle`.
-2. Skips if the result is off-map or the tank is invisible.
-3. Picks the scanner-cone sprite index from TANKS_TLB using `gunDir` (with a
-   special wrap for NORTH).
-4. `blt_render_tile` the cone.
-5. `SIM_delay_75Hz(8)` — blocks for 8 ticks at the 75 Hz timer, so the cone
-   flash is visible to the player.
-6. Redraws the tile it covered via `SIM_tank_draw_map_or_satellite(y, x,
-   DRAW_TANK)` so the cone doesn't linger.
-
-That delay is what makes scans visible as brief flashes; without it the
-sprite would be overwritten faster than the screen could refresh.
-
-## 9. Projectiles and explosions
-
-`SIM_projectile_draw(tankIndex, posY, posX, weapon)` (`0x00030b44`) owns the
-animation of weapon fire. It:
-
-1. Checks `SIMULATION_OPTIONS_DISPLAY_GRAPHICS`; if graphics is off, returns
-   immediately (no animation is drawn and the damage is still applied by the
-   caller).
-2. Computes the shot direction with `SIM_projectile_calc_yx1_yx2_direction_for_shot`
-   — this is the 8-compass bearing from the firing tank to the impact tile.
-3. `SIM_tank_animate_gun(tankIndex, dir)` snaps the gun turret to the shot
-   direction for a couple of frames so it looks like the gun recoiled.
-4. Converts both the tank and target tiles into virtual screen coords and
-   offsets them using `cSimCPU_TankProjectileSpeedY/X` so the projectile is
-   launched from the muzzle, not the tile centre.
-5. `blt_save_screen()` saves the current frame so the animation can be
-   wiped without redrawing everything.
-6. **HEAT** weapons use a different path — a single `line_draw` from the
-   tank to the target in colour 1 (white), a 40-tick beep, then
-   `blt_restore_screen()`. No projectile travels.
-7. All other weapons animate frame-by-frame:
-   * compute `stepCount = max(|dx|, |dy|) / 2`,
-   * at each step:
-     * draw the projectile sprite on the front buffer via
-       `SIM_projectile_blt_to_screen` (`0x000309c2`), which picks the correct
-       weapon-specific TANKS_TLB index and advances a 2-frame animation using
-       `(x & 3)` to pick one of 5 sub-positions within a tile,
-     * `blt_restore_screen()` wipes it from the back buffer again,
-     * `SIM_delay_75Hz` synchronises to ~37 fps,
-     * `SIM_projectile_redraw_battlefield(tempY+4, tempX-4)` repaints the 4
-       tiles surrounding the projectile's previous position so the next
-       frame starts from a clean background.
-8. On impact, draws the explosion sprite `GROUPIDX_TANKS_TLB:0x2c`, beeps
-   `SOUND_EFFECT_EXPL_2`, delays 32 ticks, and finally calls
-   `SIM_tank_draw_map_or_satellite(posY, posX, DRAW_TANK)` to repaint the
-   impact tile (which the damage code may have just mutated into a crater).
-
-`SIM_projectile_redraw_battlefield` (`0x00030ac2`) is the neat incremental
-trick: it only repaints **four** tiles — the two rows (current and above)
-spanning the 2-tile wide path of the projectile — rather than the whole
-window. This keeps the animation cheap enough to run at 75 Hz.
-
-## 10. Tile mutation (damage, craters, HQ destruction)
-
-`SIM_change_tile(y, x, newTile)` (`0x000308b6`) is the central mutator:
-
-```c
-if (newTile is valid && (y,x) on map) {
-    gBattlefield[0][x + (y<<6)] = newTile;
-    if (newTile != HQ_PYRAMID && tank_on_tile) {
-        // preserve the "tank here" marker
-        gBattlefield[0][x + (y<<6)] |= TILE_FLAG_TANK;
-    }
-    SIM_tank_draw_map_or_satellite(y, x, DRAW_TANK);  // 1-cell repaint
-}
-```
-
-Callers:
-
-* `SIM_tank_damage_battlefield_tile(y, x)` (`0x000288b0`) — called when a
-  weapon hits a cell. Maps tile-type to new tile:
-  * trees/houses → `TILE_CRATER`,
-  * bridges N/S / E/W → `TILE_WATER_DEEP`,
-  * HQ → `TILE_DAMAGED_HQ` **and** zeroes the owning team's tank counter,
-  * water/buildings → not crater-able (function returns without change).
-* `SIM_tank_process_move` (`0x0002bb32`) — collision with trees/houses turns
-  the tile into `TILE_DAMAGED_STUMP` or `TILE_CRATER` on a `rand_value(4)`
-  coin flip, and collisions also damage the tank's ARM/INT/TREADS.
-
-Because `SIM_change_tile` always calls `SIM_tank_draw_map_or_satellite`, the
-correct mode is automatically redrawn — no other code path needs to know
-whether the player is in battlefield or satellite view.
-
-## 11. Satellite view
-
-`SIM_satellite_map_draw` (`0x00031dee`) renders the entire map to a 64×64
-pixel region at `(8021..8085) × (8012..8076)`:
-
-1. Clears the panel.
-2. Prints the header strings `"OSICOM I Orbital"` / `"Satellite  Relay"`
-   above it.
-3. Walks the map row by row; at each cell, fills the corresponding 1-pixel
-   rect with `cSimCPU_Tile_Color_Satellite[tile & 0x7f]`. After every row
-   the code busy-waits on `time_read_hz75` (and pumps the 200 Hz idle
-   timer) so the map paints progressively rather than instantaneously —
-   this is the "scanning" animation the player sees when entering
-   satellite mode.
-4. If graphics is on, draws a yellow 9×9 outline box around the tracked
-   tank's tile window via `blt_draw_rect_outline`.
-5. Resets the tank-blink timer so the next idle update redraws the tank
-   pixels.
-
-`SIM_satellite_draw_pixel(y, x)` (`0x00032126`) is the per-cell update used
-from `SIM_tank_draw_map_or_satellite`:
-
-* If the `TILE_FLAG_TANK` bit is clear, paint the cell with its static
-  satellite colour.
-* Otherwise, look up which tank is there. If it is the tracked tank, blink
-  between dark-blue and yellow. Otherwise blink with the global
-  `gSimSatelliteBlinkColor`.
-
-`SIM_satellite_idle` (`0x00032066`) runs off the dispatch loop's idle timer.
-Every 30 × (1/75 s) ≈ 0.4 s it toggles the blink colour (`WHITE - colour`
-flips between 0 and 1) and redraws all live tank pixels via
-`SIM_satellite_idle_draw_tank`. Dead tanks are also repainted in a second
-pass so their kill markers persist.
-
-## 12. Double-buffering and update cadence
-
-OMEGA uses a small back-buffer that the renderer flips to for heavy repaints:
-
-* `SIM_screen_save` (`0x00030470`) — if currently drawing to the visible
-  page, saves the page and switches target to the back buffer.
-* `SIM_screen_restore` (`0x0003044a`) — if currently drawing to the back
-  buffer, blits the buffer back to the visible page and switches target.
-* The predicate `blt_is_drawing_to_back_buffer` guards against redundant
-  switches so nested calls (e.g. `SIM_map_draw_battlefield` invoked by
-  `SIM_simulation_render_all`) are idempotent.
-
-The back-buffer switch is used by three operations that would otherwise
-flicker: full-panel fills, the "text only" mode repaint, and the projectile
-animation. Individual per-cell redraws (`SIM_tank_draw_map_or_satellite`)
-write directly to the visible page, which is safe because they touch only a
-single 8×8 tile.
-
-Timing is driven by `time_read_hz75()` (the ST vertical-blank clock, 75 Hz in
-this configuration) and `SIM_delay_75Hz(n)` — a spin-loop waiting for the
-counter to advance by `n`. That's how scanner cones flash for ~100 ms,
-projectiles animate at ~37 fps, and the satellite map unfolds one row at a
-time.
-
-## 13. Status panel — `SIM_display_update_if_changed`
-
-`SIM_display_update_if_changed` (`0x00016024`) is the incremental-diff
-renderer for the right-hand status panel. It runs every simulation frame but
-only issues draw calls for values that changed since the last frame, using
-`gBattleDispValueTable` as a shadow-copy cache.
-
-Things it tracks per frame:
-
-* **Tank name / slot label** — redraws only when the tracked tank changes.
-* **6 bargraphs** (FUEL, INT, ARM, TREADS, SCAN, WEAP) — one call to
-  `SIM_display_bargraph` per changed bar.
-* **Battle counters** — `gSimulationNumBattlesToRun`, battle index,
-  `VICTORIES` for the current tank, and the active-tank counter.
-* **Compass LEDs** — two LEDs (body direction red, scanner direction blue)
-  that merge into a single violet LED when aligned. On a direction change
-  the old LEDs are cleared with `BLT_COLORS_0_BLACK` and the new ones drawn.
-* **LOCKEDSTATE LED** — lights green when the tank has a target lock.
-* **SHIELDUP LED** — lights green when the shield is up.
-* **"Being scanned" LED** — lights green if any other tank's LOCKEDSTATE
-  low-nibble equals this tank's slot and this tank has the Listener item.
-* **Enemy marker** — a 16×16 radar-style blob at the enemy's bearing. Old
-  marker is erased (black) before the new one is drawn.
-
-In Test Simulation mode the panel switches to the full variable-page listing
-`CTM_draw_varpage_values(false)` instead of the bargraph set.
-
-The caching is why the simulator can run tens of thousands of ticks per
-second even when drawing — most ticks only redraw the two compass LEDs, and
-most of those only when the tracked tank actually turns.
-
-## 14. Order of operations per simulation tick
-
-Putting it all together, one simulation tick (driven by the dispatcher in
-`SIM_opcode_processing`) produces the following render work in a typical
-frame:
-
-1. `SIM_opcode_processing` executes one opcode per tank whose
-   `neededCPUCycles == 0`. Opcodes that change tile state (`FIRE …`,
-   explosions, `REPAIR*`, `RAISE SHIELD`) reach into `SIM_change_tile`,
-   `SIM_tank_damage_battlefield_tile`, or `SIM_projectile_draw`, each of
-   which does its own incremental draw through
-   `SIM_tank_draw_map_or_satellite` or the projectile path.
-2. After opcode dispatch, the outer loop runs per-tank:
-   * if fuel > 0, `SIM_tank_scanner_lock_tracking` may flash the scanner
-     cone and, on a state change, update the tank's scanner vars,
-   * `SIM_tank_process_move` advances the tank one tile toward
-     `TANKDEST`, which calls `SIM_tank_set_to_new_position` →
-     `SIM_tank_draw_map_or_satellite(old)` then `…(new)` to repaint both
-     tiles.
-3. When the player tracks a different tank (keyboard), the renderer
-   recentres the 9×9 window on the new tank, fires a full
-   `SIM_map_draw_battlefield` + `SIM_tank_render_all`, then resumes
-   incremental mode.
-4. `SIM_display_update_if_changed` runs each frame and pushes only the
-   diffed values to the status panel.
-5. In satellite mode the animation is almost entirely driven by
-   `SIM_satellite_idle`'s 30-tick blink cadence; tile mutations still
-   reach the view via `SIM_satellite_draw_pixel`.
-
-There is **no** single "refresh frame" function that repaints the whole
-scene on every tick. All steady-state updates are driven by cell-level
-writes through `SIM_tank_draw_map_or_satellite`, and full redraws happen
-only at viewport changes, mode toggles, and battle start/end.
-
-## 15. Quirks worth knowing
-
-1. **"is_visible" returns true when not visible.** Both
-   `SIM_coord_is_visible_on_mapview` and `SIM_projectile_is_visible` are
-   off-by-one in naming — callers always use `if (!is_visible)`. Preserve
-   this if you mirror the API in a port.
-2. **Tank marker is stored inside the tile byte.** If you serialise the
-   battlefield, mask off bit 7 unless you deliberately want to round-trip
-   tank occupancy. `SIM_battlefield_remove_all_tankmarkers` is the single
-   purge path; the game calls it between battles.
-3. **The "text only" mode still runs the simulation.** It only skips the
-   battlefield draw. This is what makes OMEGA faster when graphics are off —
-   the opcode loop, scanner tracking, damage, and fuel burn all still run.
-4. **Projectile animation is gated on `SIMULATION_OPTIONS_DISPLAY_GRAPHICS`.**
-   With graphics off, `SIM_projectile_draw` returns immediately; damage is
-   still applied by `SIM_tank_fire_weapon`, but the weapon-engine sound, the
-   line-of-sight animation, and the explosion are all skipped. That is why
-   CCL programs running at speed-5 with graphics off can burn through
-   thousands of ticks per visible frame.
-5. **The 9×9 window scrolls only when the tracked tank moves.** The
-   viewport's top-left is `max(trackedTank_tileX - 4, -3)`. There's no
-   smooth scroll — when the tracked tank crosses the midpoint, the whole
-   panel jumps 8 pixels and a full `SIM_map_draw_battlefield` is issued.
-6. **HEAT uses `line_draw`, not a sprite.** A HEAT weapon hit draws a
-   single white line from tank to target. It is the only weapon path that
-   does not go through `blt_render_tile` for the projectile.
-7. **Scanner cones are synchronous.** `SIM_tank_draw_scanner` uses
-   `SIM_delay_75Hz(8)` to block the entire simulation while the cone is
-   visible. This is how the original achieves a consistent ~100 ms flash
-   regardless of simulation speed — drawing is part of the logical update,
-   not decoupled.
-8. **Satellite draws HQ pyramids as coloured pixels, not icons.** The HQ
-   "icon" only exists in the 9×9 battlefield mode via `SIM_draw_HQ`; on the
-   satellite map the HQ is whatever colour
-   `cSimCPU_Tile_Color_Satellite[TILE_HQ_PYRAMID]` is.
-9. **Damaged bridges turn into deep water permanently.** There is no repair
-   opcode for terrain. Destroyed bridges become impassable for non-swimming
-   tanks (`cSimCPU_TankClassCanSwim[tankClass] == 0`), which is a persistent
-   battlefield change that affects path-finding for the rest of the battle.
-10. **The `u4`, `u5`, `u7`, etc. names in the decompile are Ghidra globals**
-    — typically small constants (padding, tile sizes, panel edges) that
-    Ghidra hasn't yet been retyped. Treat them as integer constants in
-    `0..80` range for porting purposes.
-
-## 16. Source map
-
-| Function | Address | Role |
+| Bit | Name | Meaning |
 |---|---|---|
-| `SIM_simulation_render_all` | `0x0003167c` | Dispatch full redraw by mode |
-| `SIM_map_draw_battlefield` | `0x0003059e` | 9×9 terrain panel |
-| `SIM_tank_render_all` | `0x00031896` | All tanks in the window |
-| `SIM_tank_render_in_battlefield` | `0x0003178e` | Body + gun sprites |
-| `SIM_tank_redraw` | `0x0003174c` | Per-tank refresh |
-| `SIM_tank_draw_map_or_satellite` | `0x000307d2` | Universal 1-cell refresh |
-| `SIM_tank_TilePos2ScreenCoord` | `0x00030518` | Tile → virtual screen |
-| `SIM_tracked_tank_to_screencoord` | `0x000304d0` | Screen → tile |
-| `SIM_coord_is_visible_on_mapview` | `0x000303b4` | Viewport bounds check |
-| `SIM_tracked_tank_update_variables` | `0x0003031a` | Refresh tracked-tank globals |
-| `SIM_tracked_tank_get_tile_x` | `0x00030490` | Viewport anchor |
-| `SIM_draw_tile_selection` | `0x00030556` | XOR tile highlight |
-| `SIM_draw_HQ` | `0x0003220a` | Draw both team HQs |
-| `SIM_change_tile` | `0x000308b6` | Mutate + redraw single cell |
-| `SIM_tank_damage_battlefield_tile` | `0x000288b0` | Weapon impact tile mutation |
-| `SIM_battlefield_mark_field_with_tank` | `0x000321e4` | Set bit-7 flag |
-| `SIM_battlefield_remove_all_tankmarkers` | `0x0003041a` | Clear bit-7 flags |
-| `SIM_tank_find_on_tile` | `0x00030762` | Occupancy query |
-| `SIM_tank_draw_scanner` | `0x00031110` | Scanner cone flash |
-| `SIM_projectile_draw` | `0x00030b44` | Main projectile animation |
-| `SIM_projectile_is_visible` | `0x00030984` | Inverted viewport check |
-| `SIM_projectile_blt_to_screen` | `0x000309c2` | One projectile frame |
-| `SIM_projectile_redraw_battlefield` | `0x00030ac2` | Clean 4-tile footprint |
-| `SIM_satellite_map_draw` | `0x00031dee` | Full satellite render |
-| `SIM_satellite_idle` | `0x00032066` | Blink loop |
-| `SIM_satellite_idle_draw_tank` | `0x00031f94` | Blink one tank pixel |
-| `SIM_satellite_draw_pixel` | `0x00032126` | Per-cell satellite update |
-| `SIM_screen_save` / `SIM_screen_restore` | `0x00030470` / `0x0003044a` | Back-buffer flip |
-| `SIM_display_update_if_changed` | `0x00016024` | Status panel diff render |
-| `SIM_tilewind_set_position` | `0x00031d16` | Set viewport origin globals |
-| `blt_render_tile` | `0x00027208` | Core tile blitter |
-| `Screen_scale_coordinates` | `0x0003be24` | Virtual → pixel conversion |
-| `blt_save_screen` / `blt_restore_screen` | `0x00039e16` / `0x00039d6c` | Back-buffer primitives |
-| `CSM_toggle_graphics_display` | `0x00018ab0` | Toggle text-only mode |
-| `CSM_toggle_satellite_view` | `0x00018b10` | Toggle satellite mode |
-| `CSM_toggle_display_numbers` | `0x00018ad0` | Toggle tank-number labels |
+| 0x01 | `OPT_NOGRAPH` | no graphic view (the text view, and also set together with `OPT_SATVIEW`) |
+| 0x02 | `OPT_SATVIEW` | the satellite view |
+| 0x04 | `OPT_TERRED` | the battlefield editor is running |
+| 0x08 | `OPT_BLOCKS` | the editor edits blocks |
+| 0x10 | `OPT_PLOP` | the editor's plop mode |
+| 0x80 | `OPT_NUMBERS` | tanks are drawn as numbers instead of icons |
 
-## Reference
+`dspmode()` (`0x202ca`) folds these into one of three views (`dspmode.h`):
 
-* Binary: `Omega Game Code/OMEGA.PRG` (Atari ST, OMEGA by Origin Systems, 1989)
-* Ghidra project: `Omega Game Code/OMEGA.rep`
-* Dispatch loop that drives these renders: `SIM_opcode_processing` at
-  `0x0002c496` (see `OPCODE_DISASSEMBLY.md`).
-* Tile-library loader: `fileio_read_tile_library` at `0x0002628e`, reading
-  `TERRAIN.TLB` and `TANKS.TLB`.
+```c
+return optchk(OPT_SATVIEW) ? DV_SATELLITE : optchk(OPT_NOGRAPH);
+/* DV_CLOSE 0, DV_FIGURES 1, DV_SATELLITE 2 */
+```
+
+`btlopts()` (`btlscr.c`, the "default display options" menu item) clears both view bits. `batmenu()`
+(`batmenu.c`) changes them from the menu:
+
+* **Satellite** sets both `OPT_SATVIEW` and `OPT_NOGRAPH` and calls
+  `drwdisp()`. Turning it off clears both and calls
+  `seltank(curtank, TRUE)`, which redraws the close view.
+* **Graphics** switches between the close view (both bits clear) and the text
+  view (`OPT_NOGRAPH` only).
+* **Numbers** toggles `OPT_NUMBERS` and calls `drwdisp()`.
+
+Because the satellite view also sets `OPT_NOGRAPH`, `fldvis()` is false
+whenever the satellite view is up. So no tactical-view drawing happens in
+satellite mode.
+
+## 3. The whole-view redraw: `drwdisp` (`0x2167c`)
+
+```c
+mode = dspmode();
+if (mode == DV_CLOSE) {
+    drwfld(0, TRUE);          /* the terrain */
+    drwtnks();                /* the tanks on top */
+} else if (mode == DV_FIGURES) {
+    drwbeg();
+    fillrec(AT(13), AT(8), AT(85), AT(80), CLR_BLACK);
+    /* three centred lines at AT(39), AT(47), AT(55), white on black:
+       "SIMULATION" / "IN" / "PROGRESS", or "EVALUATION" / "IN" /
+       "PROGRESS" in an evaluation (simtxt[]) */
+    drwshow();
+} else {
+    drwshow();
+    mapdraw();                /* the satellite map */
+}
+```
+
+`drwdisp()` is called in these places:
+
+* when the battle screen is built (`runsim.c`);
+* after `rstbatl()` starts the next battle of a series (`simidle`, and the
+  Restart menu item);
+* from `seltank()` when the followed tank changes;
+* from `tnkmov()` each time the followed tank moves (§6).
+
+`drwbeg()` and `drwshow()` bracket drawing on the hidden page:
+
+* `drwbeg()`: if `scrback()` says drawing goes to the back page, it copies the
+  page (`scrcopy`) and calls `setshow(0)`;
+* `drwshow()`: otherwise it presents the page with `scrflip()` and
+  `setshow(TRUE)`.
+
+### `drwfld(blocks, show)` (`0x2059e`): the terrain
+
+```c
+mark = optchk(OPT_TERRED) && !optchk(OPT_PLOP);
+mode = optchk(OPT_BLOCKS);
+drwbeg();
+fillrec(AT(13), AT(8), AT(85), AT(80), CLR_BLACK);
+for (row = trow = vwtop(), y = AT(21); row < trow + MAPVIEW; row++, y += 8)
+    for (col = lcol = vwleft(), x = AT(8); col < lcol + MAPVIEW; col++, x += 8)
+        if (onmap(row, col)) {
+            c = fldmap[row][col];
+            Tdraw(y, x, TG_TERRAIN, c & FM_CODE);
+            if (mark && ((mode == 0 && row == currow && col == curcol)
+                      || (mode == 1 && (c & FM_TANK))))
+                fldmark(row, col);
+        }
+if (blocks) drwblk(0);
+if (show)   drwshow();
+```
+
+Squares off the map stay black. The marker is only used by the battlefield
+editor (`OPT_TERRED`). `fldmark()` (`0x20556`) XORs the square with
+`CLR_INVERT`. In battle `drwfld` is always called as `drwfld(0, TRUE)`; the
+other callers are the editor (`temode.c`, `teblock.c`, `tepalet.c`) and the
+HQ placement screen (`posset.c`).
+
+### `drwtnks()` (`0x21896`) and `drwtank()` (`0x2178e`): the tanks
+
+`drwtnks()` loops over every tank. For each one it calls `tnkcur(i)`, and if
+`inview(tnkrow, tnkcol)` is true it calls
+`drwtank(tnkrow, tnkcol, tnkhul, tnkdir, i, FALSE)`.
+
+`tnkcur(t)` (`0x2031a`) caches four registers of tank `t` in globals:
+
+| Global | Register |
+|---|---|
+| `tnkrow` | 23 (`R_TANKY`) |
+| `tnkcol` | 22 (`R_TANKX`) |
+| `tnkhul` | 19 (`R_TANKDIR`) |
+| `tnkdir` | 62 (`R_DRAWDIR`, the direction the turret is drawn facing) |
+
+```c
+VOID drwtank(row, col, face, turn, t, erase)
+{
+    fldxy(row, col, &y, &x);
+    if (erase)
+        Tdraw(y, x, TG_TERRAIN, fldmap[row][col] & FM_CODE);
+    if (INVGet(t, R_ISDEAD) < DEAD_NO)     /* DEAD_GONE: nothing to draw */
+        return;
+    if (optchk(OPT_NUMBERS))
+        prntat(y - 6, x, TX_NORMAL, "%02d", t + 1);
+    else {
+        Tdraw(y, x, TG_TANKS, face ? face - 1 : TNK_BODY + 7);
+        Tdraw(y, x, TG_TANKS, turn ? TNK_TURRET - 1 + turn : TNK_TURRET + 7);
+    }
+}
+```
+
+A live tank is two `TANKS.TLB` tiles on top of each other:
+
+* the hull, tile `(dir - 1) mod 8` (0..7);
+* the turret, `8 + (dir - 1) mod 8` (8..15).
+
+With `OPT_NUMBERS` set, the hull and turret are replaced by the tank's 1-based
+number. A tank that has been blown up (`DEAD_GONE`) is not drawn at all; its
+square shows the wreck tile that `explode()` wrote (§6).
+
+`shwtank(t, bg)` (`0x2174c`) is `tnkcur(t)` followed by
+`drwtank(..., t, bg)`. The incremental paths use it with `bg = TRUE`, so the
+terrain is repainted first.
+
+`TANKS.TLB` (`TG_TANKS`, `tile.h`) holds, eight compass directions per run:
+
+| Tiles | Contents |
+|---|---|
+| 0..7 (`TNK_BODY`) | hulls |
+| 8..15 (`TNK_TURRET`) | turrets |
+| 16..23 (`TNK_SCAN`) | scanner arcs |
+| 24..43 (`TNK_SHOT` + pic) | shot frames |
+| 44 (`TNK_BLAST`) | the big explosion |
+
+### HQ squares
+
+In a battle, a team's HQ is simply terrain code `TR_HQ` on its start square,
+which `batlset.c` writes. `drwfld` draws it like any other square, and a
+destroyed HQ becomes `TR_HQRUIN` through `hitfld()`/`fldset()`. `drwstrt()`
+(`0x2220a`) draws `TR_HQ` on both start squares, but its only caller is the
+HQ placement screen (`posset.c`), not the battle. A clearance evaluation
+places no HQs.
+
+## 4. One-square repaint: `fldrdw(row, col, mode)` (`0x207d2`)
+
+```c
+t = 0;
+if (!fldvis(row, col)) {
+    if (optchk(OPT_SATVIEW))
+        mapcell(row, col);                 /* the satellite map's pixel */
+} else if (onmap(row, col)) {
+    if (mode == 2)
+        t = tnkat(row, col);
+    fldxy(row, col, &y, &x);
+    if (t)
+        shwtank(--t, TRUE);                /* terrain, then the tank */
+    else
+        Tdraw(y, x, TG_TERRAIN, fldmap[row][col] & FM_CODE);
+}
+```
+
+Callers pass `mode` 2, which means a tank on the square is redrawn with it,
+or 0. The main callers are:
+
+* `fldset()`, which repaints every terrain change;
+* `drwstep()`;
+* `fldrdp()`, which repaints four squares;
+* `tnkfire()`;
+* `tnkmov()`, for the square a tank has left.
+
+The same call does the right thing in all three views:
+
+* **close view:** the square is redrawn if it is in the window;
+* **satellite view:** its pixel is repainted;
+* **text view:** nothing is drawn.
+
+## 5. The satellite view
+
+### `mapdraw()` (`0x21dee`)
+
+1. Clears the view rectangle `AT(13)..AT(85)` by `AT(8)..AT(80)`, then prints
+   "OSICOM I Orbital" at `AT(13), AT(12)` and "Satellite  Relay" at
+   `AT(17), AT(12)`.
+2. Paints all 4096 squares. Square `(y, x)` becomes a one-unit `fillrec` at
+   `AT(21) + y, AT(12) + x` in colour `terrcol[code]`. `terrcol[96]`, defined
+   in `sndfx.c`, is the terrain colour table. One unit is 2 pixels in colour,
+   so the map is 128 by 128 pixels. After each row the loop waits for the next
+   75 Hz tick (`timrd()`, calling `idle_tick()`), so the map builds up row by
+   row at 75 rows a second.
+3. If `OPT_NOGRAPH` is clear, it draws a yellow `drawbox` one unit outside the
+   9x9 window, clipped to the map. In practice this never happens, because
+   the satellite view always sets `OPT_NOGRAPH`.
+4. Resets the blink timer: `blinktm = 0` and `blink = 0`.
+
+The routines that keep the map up to date are:
+
+* **`mapcell(y, x)` (`0x22126`)** repaints one square. A square with the tank
+  bit blinks: the followed tank alternates colour 4 (yellow) with colour 7
+  (dark blue), and any other tank alternates `blink`, which is colour 0 or 1.
+  Any other square gets `terrcol[code]`.
+* **`mapblnk()` (`0x22066`)** runs from `simidle()` while the satellite view
+  is up. At most every 30 ticks (0.4 s) it flips `blink` and repaints every
+  tank's blip. It paints the dead tanks first, then the live ones, and the
+  followed tank last.
+* **`drwblip(n)` (`0x21f94`)** paints one blip, a one-unit `fillrec` at the
+  tank's square:
+
+  | Tank | Colour |
+  |---|---|
+  | `R_ISDEAD` set | 2 (red), or 3 on the bright phase when it is the followed tank |
+  | live, followed | 4 / 7 |
+  | live, other | `blink` (0 / 1) |
+
+  A destroyed tank therefore stays on the map as a red blip.
+
+When `OPT_SATVIEW` is set, `tnkmov()` repaints only the old and the new
+square with `mapcell()`.
+
+## 6. What the battle draws as it runs
+
+Nothing redraws the view once per tick. The simulation draws while it runs,
+from inside the routines that change the state, and all the waiting is
+synchronous: `delay(n)` (`0x2095a`) calls `idle_tick()` until the 75 Hz clock
+`timrd()` has advanced `n` ticks, and the battle does not advance meanwhile.
+
+### Moves: `tnkmov(t, row, col)` (`0x2124a`)
+
+`tnkmove()` calls this for each square a tank steps into. After updating
+registers 23/22 and the tank bits:
+
+```c
+if (optchk(OPT_SATVIEW)) {
+    mapcell(orow, ocol);
+    mapcell(row, col);
+} else if (t == curtank) {           /* the followed tank */
+    currow = row; curcol = col;
+    mapset(curcol - 1, currow - 1);
+    drwdisp();                       /* the whole view, re-centred */
+} else {
+    if (fldvis(orow, ocol)) fldrdw(orow, ocol, 0);
+    if (fldvis(row, col))   shwtank(t, TRUE);
+    delay(12L);
+}
+```
+
+Each step of the followed tank redraws the whole view, so there is no
+scrolling: the window jumps one square. In the text view that means
+redrawing the three text lines. A step by any other tank costs a 12-tick
+(160 ms) `delay`. That `delay` is outside the visibility tests, so it happens
+even in the text view; only the satellite view skips it.
+
+### Turns and turret rotation
+
+* **`tnkturn(tank, dir, turret)` (`0x20ff0`)** turns the hull. `opturn()`
+  calls it for every TURN statement, with `turret` set. If the tank is
+  visible (`fldvis`):
+  1. With `turret` set, it first swings the turret round to the hull's
+     heading using `tnkrot`.
+  2. It then steps the hull one notch (45°) at a time with `dirstep()`
+     (`0x20e9e`). Each step redraws the tank, plays `SFX_TURN` if it is the
+     followed tank, and waits 20 ticks (the last step does not wait).
+
+  At the end it writes `R_TANKDIR`, and with `turret` also `R_DRAWDIR`.
+* **`tnkrot(tank, dir)` (`0x20f16`)** swings the drawn turret the same way,
+  one notch at a time with `SFX_TURRET` and 12 ticks per notch, and then
+  writes `R_DRAWDIR`. It is called:
+  * by `oprot()` (the ROTATE SCANNER statements);
+  * by `doscan()` for every DETECT, and for every SCAN the scanner can make
+    (a wrecked or missing scanner, or an empty tank, returns first), turned to
+    the direction being looked at;
+  * by `tnkfire()` before a shot.
+
+`R_DRAWDIR` (register 62) is what `drwtank` draws as the turret. It is not
+the scanner register `R_SCANDIR` (1). For example, a DETECT at another
+heading turns the drawn turret but leaves `SCANDIR` alone.
+
+### The scan arrow: `drwstep(tank)` (`0x21110`)
+
+`doscan()` calls this right after `tnkrot()`. It takes the square next to the
+tank in direction `R_DRAWDIR` (`fldstep(..., 1)`). If that square is visible,
+it draws the scanner-arc tile `TNK_SCAN + (dir - 1) mod 8` (16..23) there,
+waits 8 ticks, and puts the square back with `fldrdw(y, x, 2)`. Every SCAN and
+every DETECT flashes this arrow once.
+
+### Shots: `tnkfire(tank, row, col, kind)` (`0x20b44`)
+
+`dofire()` calls this with the square where the shot stopped and the shot
+kind. The shot walks at most four squares along the line and stops early at a
+tank or at terrain of class `TT_DEBRIS` or higher (`dofire.c`). The kinds are:
+
+| Kind | Weapons |
+|---|---|
+| `SH_SHELL` 0 | Piercing, Explosive, HEAT, Nuke |
+| `SH_GAUSS` 1 | Gauss Gun |
+| `SH_PLASMA` 2 | Plasma Gun |
+| `SH_BEAM` 3 | Laser, Turbo Laser |
+
+The routine runs in this order:
+
+1. With `OPT_NOGRAPH` set it returns at once. This covers the text and
+   satellite views, so the turret is not turned and `R_DRAWDIR` is not
+   written for this shot. The damage is still done by `dofire()`, which
+   calls `hittnk()`/`hitfld()` after `tnkfire()` returns.
+2. It sets the clip rectangle to the view. `flddir()` (`0x20a52`) works out
+   the compass direction between the two squares from their screen corners;
+   an unexpected result is reported as "Bad Shot from %d,%d to %d,%d". Then
+   `tnkrot()` swings the turret round.
+3. It computes the start point: the centre of the firing square
+   (`y - 4, x + 4`), moved half a square (`shtdrow`/`shtdcol`, ±4) along the
+   heading to the muzzle. The end point is the centre of the target square.
+   Then `scrcopy()`.
+4. It draws the shot:
+   * **Beam** (Laser and Turbo Laser), only if the firing square or the
+     target is in the view: one white line from the muzzle to the target
+     (`drwline`, `0x1d9c8`), `SFX_BEAM`, a 40-tick delay, `scrflip()`.
+   * **Every other kind** travels. The number of steps is
+     `n = max(|dy|, |dx|) / 2` in half-cell units, which is four steps per
+     square. Each step whose point is inside the view (`fldin`):
+     1. plays `SFX_SHOT + kind` (first step only);
+     2. calls `drwshot()` on the hidden page and `scrflip()`s;
+     3. waits out the rest of two ticks;
+     4. `scrcopy()`s and repaints the four squares under the sprite with
+        `fldrdp(y + 4, x - 4)` (`0x20ac2`), which calls `fldrdw(..., 2)` on
+        (row-1, col), (row, col), (row-1, col+1) and (row, col+1).
+5. If the target square is visible, it draws `TNK_BLAST` (tile 44) on it. If
+   `sndfx(SFX_BLAST)` played nothing (sound off), it waits 32 ticks instead,
+   so the sound is the timing. Then it repaints the square with
+   `fldrdw(row, col, 2)`.
+6. It ends with `scrfull()`, which lifts the clip.
+
+`drwshot(y, x, kind, step)` (`0x209c2`) draws one frame. It handles only
+kinds 0..2; the beam has no sprite. It computes
+
+```
+pic = shotpic[kind]              (0, 1, 3)
+    + 1 on alternating steps     (Gauss and Plasma only)
+    + 5 * (x & 3)
+```
+
+and draws tile `TNK_SHOT + pic` at `(y + 4, (x & ~3) - 4)`. The sprite's
+position is snapped to a 4-unit grid, and the low two bits of `x` choose one
+of four banks of five frames, so the sub-square position is encoded in the
+frame choice.
+
+### Terrain changes
+
+`hitfld()` (`usefuel.c`) and `tnkmove()` change terrain through `fldset()`,
+and `fldset()` repaints the square through `fldrdw(y, x, 2)`, so every change
+shows at once in whichever view is up. The changes are:
+
+* a shot that stops on terrain turns the square into `TR_CRATER` 79, except
+  for water and walls (classes 2 and 6);
+* bridges 90/91 become water 52;
+* an HQ becomes `TR_HQRUIN`;
+* a tank that crushes trees leaves `TR_STUMPS` 80;
+* a tank that crushes a house or HQ leaves crater 79.
+
+### Deaths: `explode(tank, crater)` (`0x213ca`)
+
+At the end of every pass in which a tank acted, `simkill()` (`0x1b80e`)
+handles each tank whose `R_ISDEAD` is positive (`DEAD_HIT`). It sets the tank
+to `DEAD_GONE` and calls `explode(t, TRUE)`, which does the following:
+
+1. Writes `TR_BLAST` 81 to the tank's square with `fldset()`, unless the
+   square is water. This is the permanent wreck.
+2. If the square is visible, flashes it five times: the blast tile for 6
+   ticks, then `shwtank()` for 6 ticks. Because the tank is already
+   `DEAD_GONE`, `shwtank()` only repaints the terrain.
+3. Draws the square's final terrain.
+
+A tank that runs out of fuel is not exploded. It stays on the map, drawn
+normally.
+
+## 7. The status panel: `statdrw()` (`0x6024`)
+
+`simidle()` (`simchar.c`, `0x05936`), the battle screen's idle step, calls
+`statdrw()` after every `simexec()` call. The key handler `simchar()` calls it
+too when the followed tank changes. Each item keeps its last drawn value in
+`lastval[]` and is redrawn only when that value changes:
+
+| Item | Drawn as |
+|---|---|
+| panel title | `"%s-%d"`: the followed tank's name and 1-based number |
+| six gauges (`gaugreg`: registers 18, 17, 25, 24, 4, 28 = FUEL, INTDAMAGE, ARMORDAMAGE, TREADDAMAGE, SCANDAMAGE, WEAPDAMAGE) | `drwgaug(row, v, i)` (`0x5f24`) draws a bar at rows `AT(15)`, `AT(23)`, `AT(29)` and on in steps of 6. The fuel gauge (i = 0) has a full scale of 70, green for what is left and red for the rest. The damage gauges have a full scale of 100, red for damage and green for the rest. |
+| battles in the series | `"%2d"`, or two special glyphs from 100 up |
+| number of this battle | `batlcur % 100` |
+| `R_WINS` of the followed tank | `"%2d"`, or `"--"` from 100 up |
+| live tanks | `simval(0)` = `numlive` |
+| direction lamps | `drwlamp()` (`0x5d80`). The hull direction (`R_TANKDIR`, 0 shown as 8) is lit in colour 2; the scanner direction (`R_SCANDIR`) in colour 6; one lamp in colour 10 when they agree. |
+| lock lamp | `R_SCANLOCK` non-zero, colour 5 |
+| shield lamp | `R_SHIELDUP` non-zero, colour 5 |
+| "being scanned" lamp | the followed tank carries the Listener and some tank's `R_SCANLOCK` names it in its low nibble, colour 5 |
+| scanner blip | `scnblip(delrow, delcol, 1)` (`0x5e1a`) marks where the last scan by the followed tank found something (`simval(1)`, `simval(2)`). Offsets up to ±4 squares are drawn one unit per square; beyond that they are compressed to a third, up to 20 squares. The old blip is erased first. |
+
+In test mode (`SM_TEST`) the title is drawn and then `varshow(0)` draws the
+register page instead of the gauges and lamps.
+
+`delrow`/`delcol` are set by `doscan()`, `launscn()` and `scnlock()` when the
+running tank is the followed one. `simval(3)` clears them after each battle,
+and `picktnk()` clears them when the followed tank changes.
+
+## 8. Order of events in one idle step
+
+1. `simidle()` calls `simexec()`, which runs passes over the roster until one
+   tank executes an opcode. The drawing described in §6 happens inside that
+   call: `tnkmove` → `tnkmov`, `oprot`/`opturn` → `tnkrot`/`tnkturn`,
+   `doscan` → `tnkrot` + `drwstep`, `dofire` → `tnkfire` + `fldset`, and at
+   the end of the pass `simkill` → `explode`.
+2. If `simover()` says the battle is over, `simidle()` calls `endbatl()`,
+   counts the battle, clears the blip, calls `statdrw()`, and either ends the
+   series or calls `rstbatl()` + `drwdisp()` for the next battle.
+3. `statdrw()` runs.
+4. In the satellite view, `mapblnk()` runs.
+
+## 9. Other files in the brief
+
+* `simdraw.c` (`0x25022`) is not battle drawing. It repaints the name fields
+  ("Primary Tank", the "Other Tanks" list, "Battlefield") of the simulation
+  setup screen.
+* `scanner.c` (`0x1378e..0x13cc2`) is the identification disk's retina-scan
+  animation, not the tank scanner. The tank scanner is drawn by `drwstep()`.
+
+## 10. The Python renderer (`omega_sim/render`)
+
+The Python renderers are a debugging view, not a copy of the game's screen.
+`renderer.py` (SDL2) and `web_renderer.py` (PIL, served by `web_server.py`)
+share `_layout.py`. They correspond to the game as follows:
+
+| Game (C) | Python |
+|---|---|
+| 9x9 view centred on the followed tank (`vwtop`/`vwleft`, clamp -3), redrawn whole when that tank moves | `VIEW_TILES_X/Y` = 24 squares centred on `state.tracked_tank`, redrawn every frame (`draw_frame`); squares off the map are filled with `OOB_COLOR` |
+| `Tdraw(TG_TERRAIN, fldmap & FM_CODE)` | `TERRAIN.TLB` tile `battlefield.get_tile_index()` (the byte & 0x7f), 16 pixels a square (`TILE_SIZE`) times `scale`, with each tile's hot spot subtracted; a missing texture falls back to a colour by `get_type()` (`TILE_TO_TYPE`, 7 for a tank square) |
+| hull tile `(R_TANKDIR - 1) mod 8`, turret `8 + (R_DRAWDIR - 1) mod 8` | the same hull tile; the turret is taken from `SCANDIR`, not from register 62 |
+| `OPT_NUMBERS` shows the tank number | not implemented; tanks are tinted by team (`TEAM_TINTS`) and the tracked tank gets a white ring |
+| a `DEAD_GONE` tank is not drawn, its square shows `TR_BLAST` | the wreck tile is in the map as in the game, but `is_dead` tanks are still drawn, tinted grey (`DEAD_TINT`) |
+| synchronous turn, turret and scan-arrow animations, `delay()` pacing | none; the simulation never waits for drawing |
+| `tnkfire`: travelling sprites 24..43, a white line for lasers, blast tile 44 | `SimState.visual_events`, a queue of point and trail events with lifetimes in frames (explosion 8, projectile 4 or the path length, laser 2, plasma 3), aged by `vm._advance_visual_events()`. Projectiles are drawn with tile 44 (`SPRITE_EXPLOSION`) sliding along the path, beams as a coloured line. |
+| satellite map: `terrcol[]` colours, 1 unit a square, blinking blips (`mapcell`, `mapblnk`, `drwblip`) | `_draw_satellite`: colours by terrain class (`FALLBACK_TILE_COLORS`), live tanks as steady team-coloured 2x2 squares, dead tanks omitted; `renderer.py` also draws a minimap in the panel |
+| `statdrw` gauges, lamps and blip | a debug panel with each tank's parts, damage bars, special items and, optionally, a live code trace (`code_trace.py`) |
+
+The simulation itself (`omega_sim/sim`) keeps the game's state that drawing
+depends on: the tank bit in the map byte, `R_DRAWDIR` written by turns,
+rotations and scans, and the terrain changes made through
+`SimState.fldset`/`hitfld`/`explode`. The renderers only read that state.
+
+## 11. Source map
+
+| C function | File | Text offset | Role |
+|---|---|---|---|
+| `drwdisp` | drwdisp.c | `0x2167c` | redraw the view for the current mode |
+| `drwfld` | drwfld.c | `0x2059e` | 9x9 terrain |
+| `drwtnks` | drwtnks.c | `0x21896` | all tanks in the view |
+| `drwtank` | drwtank.c | `0x2178e` | hull and turret, or the number |
+| `shwtank` | shwtank.c | `0x2174c` | `tnkcur` + `drwtank` |
+| `tnkcur` | tnkcur.c | `0x2031a` | cache registers 23, 22, 19, 62 |
+| `fldrdw` | fldrdw.c | `0x207d2` | repaint one square in any view |
+| `fldrdp` | fldrdp.c | `0x20ac2` | repaint four squares under a shot |
+| `fldset` | fldset.c | `0x208b6` | write terrain and repaint |
+| `fldocc` / `fldclr` | fldocc.c / fldclr.c | `0x221e4` / `0x2041a` | set / clear tank bits |
+| `tnkat` | tnkat.c | `0x20762` | which tank is on a square (+1) |
+| `onmap` | onmap.c | `0x2037a` | square is on the map |
+| `inview` / `fldvis` | inview.c / fldvis.c | `0x203b4` / `0x20730` | square is in the view (/ and graphics on) |
+| `vwtop` / `vwleft` | vwtop.c / vwleft.c | `0x204b0` / `0x20490` | view origin |
+| `fldxy` / `fldrc` | fldxy.c / fldrc.c | `0x20518` / `0x204d0` | square to screen and back |
+| `fldin` | fldin.c | `0x20984` | screen point in the view |
+| `fldstep` | fldstep.c | `0x21a3c` | neighbouring square |
+| `fldmark` | fldmark.c | `0x20556` | XOR marker (editor) |
+| `dspmode` / `optchk` | dspmode.c / optchk.c | `0x202ca` / `0x202ac` | view mode / option bits |
+| `seltank` | seltank.c | `0x211ca` | follow a tank |
+| `tnkmov` | tnkmov.c | `0x2124a` | move a tank and draw it |
+| `tnkturn` / `tnkrot` | tnkturn.c / tnkrot.c | `0x20ff0` / `0x20f16` | animated hull / turret turn |
+| `dirstep` | dirstep.c | `0x20e9e` | one notch toward a heading |
+| `drwstep` | drwstep.c | `0x21110` | scan arrow flash |
+| `tnkfire` | tnkfire.c | `0x20b44` | shot animation |
+| `flddir` | flddir.c | `0x20a52` | direction of a shot |
+| `drwshot` | drwshot.c | `0x209c2` | one shot frame |
+| `explode` | explode.c | `0x213ca` | wreck and blast flashes |
+| `simkill` | simkill.c | `0x1b80e` | explode the dead after a pass |
+| `mapdraw` | mapdraw.c | `0x21dee` | satellite map |
+| `mapcell` | mapcell.c | `0x22126` | one satellite square |
+| `mapblnk` | mapblnk.c | `0x22066` | blink timer |
+| `drwblip` | drwblip.c | `0x21f94` | one satellite blip |
+| `drwstrt` | drwstrt.c | `0x2220a` | HQ markers (placement screen) |
+| `drwshow` | drwshow.c | `0x2044a` | present the hidden page |
+| `delay` | delay.c | `0x2095a` | wait n 75 Hz ticks |
+| `statdrw` | statdrw.c | `0x6024` | status panel |
+| `drwlamp` / `scnblip` / `drwgaug` | setbatl.c | `0x5d80` / `0x5e1a` / `0x5f24` | lamps, blip, gauges |
+| `simval` | simval.c | `0x1c8e6` | live count and blip offsets |
+| `simidle` / `simchar` | simchar.c | `0x05936` / `0x056f0` | idle step / key handler |
+| `batmenu` | batmenu.c | `0x0517a` | view menu items |
