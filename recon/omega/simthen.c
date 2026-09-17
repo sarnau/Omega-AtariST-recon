@@ -427,7 +427,7 @@ VOID notscan()
 	WORD	lock;
 	BYTE	found;
 
-	if (!curtnk->tr_spcl[4])
+	if (!curtnk->tr_spcl[SI_LISTENER])
 		found = 0;
 	else {
 		found = -1;

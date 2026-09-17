@@ -66,10 +66,10 @@ WORD	lastreg;
 
 	curtnk->tr_reg[R_SCANMODE] = what;
 	if (what >= SK_OBSDIR)
-		curtnk->tr_wait = 4;
+		curtnk->tr_wait = CY_DETECT;
 	else {
 		curtnk->tr_reg[R_SCANLOCK] = 0;
-		curtnk->tr_wait = 8;
+		curtnk->tr_wait = CY_SCAN;
 	}
 	if (what != SK_HQ)
 		curtnk->tr_reg[lastreg] = 0;

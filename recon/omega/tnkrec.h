@@ -139,6 +139,40 @@
 #define DMG_MAX		100
 
 /*
+ * The special items, parts[]'s PART_SPECIAL row, each a flag in tr_spcl[].
+ */
+#define SI_MISER	0	/* Energy Miser: burns fuel half as often */
+#define SI_COMMLINK	1	/* Comm-Link */
+#define SI_REPAIR	2	/* Repair Kit */
+#define SI_LOCK		3	/* Scanner Lock */
+#define SI_LISTENER	4	/* Listener: hears scanner locks */
+#define SI_JAMMER	5	/* Jammer */
+#define SI_LAUNCHER	6	/* Launcher: remote scanners */
+#define SI_SHIELD	7	/* Shield */
+#define SI_ACCEL	8	/* Accelerator: also runs on the fast pass */
+
+/*
+ * What the opcodes cost, in battle cycles loaded into tr_wait.  A move
+ * costs CY_MOVE plus the chassis's and the drive's shares (tnkmove.c); an
+ * accelerated tank runs on the fast pass only while it owes no more than
+ * CY_FASTPASS.
+ */
+#define CY_DETECT	4	/* DETECT OBSTRUCTION */
+#define CY_SCAN		8	/* SCAN FOR */
+#define CY_LOCK		5	/* LOCK and UNLOCK SCANNER */
+#define CY_JAM		8	/* JAM SCANNERS */
+#define CY_REMOTE	15	/* LAUNCH REMOTE SCANNER */
+#define CY_ROTATE	16	/* ROTATE SCANNER, TURN TANK */
+#define CY_MOVE		40	/* MOVE */
+#define CY_SHELL	50	/* FIRE: a shell or the nuke */
+#define CY_BEAM		30	/* FIRE: a laser */
+#define CY_GAUSS	40	/* FIRE: gauss or plasma */
+#define CY_RAISE	10	/* RAISE SHIELD */
+#define CY_LOWER	5	/* LOWER SHIELD */
+#define CY_REPAIR	60	/* REPAIR */
+#define CY_FASTPASS	10
+
+/*
  * doscan()'s kinds, also kept in R_SCANMODE: the three SCAN FORs and the
  * three DETECT OBSTRUCTIONs, looking along a heading given in the
  * statement, the hull's or the scanner's.

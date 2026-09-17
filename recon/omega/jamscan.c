@@ -74,11 +74,11 @@ VOID jamscan()
 	WORD	i;
 
 	usefuel();
-	if (curtnk->tr_spcl[5]) {
+	if (curtnk->tr_spcl[SI_JAMMER]) {
 		for (i = 0; i < simcpu.numtank; i++)
 			if ((INVGet(i, R_SCANLOCK) & FT_WHO) == simcur)
 				INVSet(i, R_SCANLOCK, 0);
 		curtnk->tr_reg[R_SCANLOCK] = 0;
-		curtnk->tr_wait = 8;
+		curtnk->tr_wait = CY_JAM;
 	}
 }

@@ -105,8 +105,8 @@ VOID trntoxy()
 
 VOID unlscn()
 {
-	if (curtnk->tr_spcl[3]) {
+	if (curtnk->tr_spcl[SI_LOCK]) {
 		curtnk->tr_reg[R_SCANLOCK] = 0;
-		curtnk->tr_wait = 5;
+		curtnk->tr_wait = CY_LOCK;
 	}
 }

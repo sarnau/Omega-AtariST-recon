@@ -71,7 +71,7 @@ VOID usefuel()
 	tkclock[simcur] -= 3;
 	if (tkclock[simcur] <= 0) {
 		tkclock[simcur] = cpuspd[curtnk->tr_part[PART_DRIVE]];
-		if (curtnk->tr_spcl[0])
+		if (curtnk->tr_spcl[SI_MISER])
 			tkclock[simcur] = tkclock[simcur] << 1;
 		fuel = curtnk->tr_reg[R_FUELLEVEL] - 1;
 		if (fuel <= 0 && curtnk->tr_reg[R_FUELLEVEL]) {

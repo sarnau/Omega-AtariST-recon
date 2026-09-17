@@ -130,7 +130,7 @@ BYTE tnkmove()
 	usefuel();
 	usefuel();
 	simstat.stalltm = 0;
-	curtnk->tr_wait = 40 + mvcost[curtnk->tr_part[PART_CLASS]]
+	curtnk->tr_wait = CY_MOVE + mvcost[curtnk->tr_part[PART_CLASS]]
 	    + cpuadj[curtnk->tr_part[PART_DRIVE]];
 	t = fldmap[row][col];
 	if (t & FM_TANK) {

@@ -75,58 +75,58 @@ VOID teundmn()
 	mnuitem(MB_FIELDEDIT, BED_UNDO, MA_ENABLE);
 	op = teuop;
 	if (teredo)
-		op -= 20;
+		op -= UO_UNDONE;
 	switch (op) {
-	case 0:
+	case UO_NONE:
 		mnuitem(MB_FIELDEDIT, BED_UNDO, MA_DISABLE);
 		mnuitem(MB_FIELDEDIT, BED_UNDO, MA_TEXT, "Can't Undo");
 		break;
-	case 2:
+	case UO_FILLMAP:
 		mnuitem(MB_FIELDEDIT, BED_UNDO, MA_TEXT, "Undo Fill Map");
 		break;
-	case 4:
+	case UO_FILLSCR:
 		mnuitem(MB_FIELDEDIT, BED_UNDO, MA_TEXT, "Undo Fill Screen");
 		break;
-	case 3:
+	case UO_CLEARMAP:
 		mnuitem(MB_FIELDEDIT, BED_UNDO, MA_TEXT, "Undo Clear Map");
 		break;
-	case 9:
+	case UO_CLEARBLK:
 		mnuitem(MB_FIELDEDIT, BED_UNDO, MA_TEXT, "Undo Clear Block");
 		break;
-	case 5:
+	case UO_TILEPLOP:
 		mnuitem(MB_FIELDEDIT, BED_UNDO, MA_TEXT, "Undo Tile Plop");
 		break;
-	case 7:
+	case UO_BLOCKPLOP:
 		mnuitem(MB_FIELDEDIT, BED_UNDO, MA_TEXT, "Undo Block Plop");
 		break;
-	case 6:
+	case UO_PEN:
 		mnuitem(MB_FIELDEDIT, BED_UNDO, MA_TEXT, "Undo Pen Down");
 		break;
-	case 10:
+	case UO_COPYBLK:
 		mnuitem(MB_FIELDEDIT, BED_UNDO, MA_TEXT, "Undo Copy Block");
 		break;
-	case 22:
+	case UO_UNDONE + UO_FILLMAP:
 		mnuitem(MB_FIELDEDIT, BED_UNDO, MA_TEXT, "Redo Fill Map");
 		break;
-	case 24:
+	case UO_UNDONE + UO_FILLSCR:
 		mnuitem(MB_FIELDEDIT, BED_UNDO, MA_TEXT, "Redo Fill Screen");
 		break;
-	case 23:
+	case UO_UNDONE + UO_CLEARMAP:
 		mnuitem(MB_FIELDEDIT, BED_UNDO, MA_TEXT, "Redo Clear Map");
 		break;
-	case 29:
+	case UO_UNDONE + UO_CLEARBLK:
 		mnuitem(MB_FIELDEDIT, BED_UNDO, MA_TEXT, "Redo Clear Block");
 		break;
-	case 25:
+	case UO_UNDONE + UO_TILEPLOP:
 		mnuitem(MB_FIELDEDIT, BED_UNDO, MA_TEXT, "Redo Tile Plop");
 		break;
-	case 27:
+	case UO_UNDONE + UO_BLOCKPLOP:
 		mnuitem(MB_FIELDEDIT, BED_UNDO, MA_TEXT, "Redo Block Plop");
 		break;
-	case 26:
+	case UO_UNDONE + UO_PEN:
 		mnuitem(MB_FIELDEDIT, BED_UNDO, MA_TEXT, "Redo Pen Down");
 		break;
-	case 30:
+	case UO_UNDONE + UO_COPYBLK:
 		mnuitem(MB_FIELDEDIT, BED_UNDO, MA_TEXT, "Redo Copy Block");
 		break;
 	default:
@@ -144,7 +144,7 @@ BYTE set;
 
 VOID tereset()
 {
-	teuop = 0;
+	teuop = UO_NONE;
 	(BYTE) teumark((BYTE) -1);
 	teuplop = 1;
 	teumode = 0;
@@ -181,7 +181,7 @@ VOID teuprep()
 	teupos(0);
 	teumode = temode;
 	teuplop = teplop;
-	if (teuop != (BYTE) teumark(0) || teuop == 6)
+	if (teuop != (BYTE) teumark(0) || teuop == UO_PEN)
 		undocpy(0);
 	(BYTE) teumark((BYTE) -1);
 	teundmn();
@@ -189,16 +189,17 @@ VOID teuprep()
 
 BYTE teundo()
 {
-	if (!temode && teumode && teuop != 7 && teuop != 27)
-		teuop = 0;
-	else if (teuop < 20) {
-		teuop += 20;
+	if (!temode && teumode && teuop != UO_BLOCKPLOP
+	    && teuop != UO_UNDONE + UO_BLOCKPLOP)
+		teuop = UO_NONE;
+	else if (teuop < UO_UNDONE) {
+		teuop += UO_UNDONE;
 		teredo = 0;
 	} else
 		teredo = teredo == 0;
 	teumark((BYTE) -1);
 	teundmn();
-	if (teuop == 0)
+	if (teuop == UO_NONE)
 		return (0);
 	teupos((BYTE) -1);
 	undocpy((BYTE) -1);

@@ -112,7 +112,7 @@ VOID teblkpl()
 	BYTE	j;
 	BYTE	c;
 
-	teuop = 7;
+	teuop = UO_BLOCKPLOP;
 	teuprep();
 	for (i = 0; i < 5; i++)
 		for (j = 0; j < 5; j++)
@@ -133,7 +133,7 @@ WORD	x;
 	WORD	col;
 	WORD	row;
 
-	teuop = 5;
+	teuop = UO_TILEPLOP;
 	teuprep();
 	fldrc(y, x, &row, &col);
 	if (notedge(row, col) && row >= mapy - 3 && row < mapy + 6
@@ -195,8 +195,9 @@ BYTE	show;
 			else
 				curcol += step;
 			if (draw && temode == 0 && teplop == 0) {
-				if (tetile != teptile || teuop == 26) {
-					teuop = 6;
+				if (tetile != teptile
+				    || teuop == UO_UNDONE + UO_PEN) {
+					teuop = UO_PEN;
 					teuprep();
 					teptile = tetile;
 				}

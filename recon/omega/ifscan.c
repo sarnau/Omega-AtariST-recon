@@ -135,7 +135,7 @@ VOID scanned()
 	BYTE	found;
 
 	found = 0;
-	if (curtnk->tr_spcl[4])
+	if (curtnk->tr_spcl[SI_LISTENER])
 		for (i = 0; i < simcpu.numtank; i++)
 			if ((lock = INVGet(i, R_SCANLOCK))
 			    && (lock & FT_WHO) == simcur) {

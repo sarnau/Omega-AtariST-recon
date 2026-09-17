@@ -72,7 +72,7 @@ BYTE full;
 			case -2:
 				break;
 			case -3:
-				if (tnkptr[curtank]->tr_spcl[7])
+				if (tnkptr[curtank]->tr_spcl[SI_SHIELD])
 					c = INVGet(curtank, R_SHIELDUP) ? 2 : 1;
 				else
 					c = 0;
@@ -85,7 +85,7 @@ BYTE full;
 					n++;
 				break;
 			case -4:
-				if (tnkptr[curtank]->tr_spcl[3])
+				if (tnkptr[curtank]->tr_spcl[SI_LOCK])
 					c = INVGet(curtank, R_SCANLOCK) ? 2 : 1;
 				else
 					c = 0;
@@ -98,7 +98,7 @@ BYTE full;
 					n++;
 				break;
 			case -5:
-				if (tnkptr[curtank]->tr_spcl[4]) {
+				if (tnkptr[curtank]->tr_spcl[SI_LISTENER]) {
 					c = 1;
 					for (i = 0; i < simcpu.numtank; i++)
 						if ((v = INVGet(i, R_SCANLOCK))

@@ -92,17 +92,17 @@ WORD	col;
 	case WP_EXPLOSIVE:
 	case WP_HEAT:
 	case WP_NUKE:
-		curtnk->tr_wait = 50;
+		curtnk->tr_wait = CY_SHELL;
 		kind = SH_SHELL;
 		break;
 	case WP_LASER:
 	case WP_TURBOLASER:
-		curtnk->tr_wait = 30;
+		curtnk->tr_wait = CY_BEAM;
 		kind = SH_BEAM;
 		break;
 	case WP_GAUSS:
 	case WP_PLASMA:
-		curtnk->tr_wait = 40;
+		curtnk->tr_wait = CY_GAUSS;
 		kind = curtnk->tr_part[PART_WEAPON]
 		    - (WP_GAUSS - SH_GAUSS);
 		break;
