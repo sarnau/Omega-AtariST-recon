@@ -79,6 +79,6 @@ MENU *mn;
 	if (mnustat.flag & MN_TALL)
 		mn->mn_y++;
 	mn->mn_x = x;
-	mnubtab[mnustat.cnt].mb_wide = strlen(mn->mn_text) * 4 + 8;
+	mnubtab[mnustat.cnt].mb_wide = TITLEW(strlen(mn->mn_text));
 	mnustat.cnt++;
 }

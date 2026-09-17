@@ -51,4 +51,10 @@
 #define CHR		4
 #define CHRSH		2
 
+/*
+ * A title plate's width (pnltitl, the menu bar, the syntax buttons): the
+ * text and a character either side.
+ */
+#define TITLEW(n)	((n) * CHR + 2 * CHR)
+
 #endif

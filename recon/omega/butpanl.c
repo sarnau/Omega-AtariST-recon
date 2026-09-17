@@ -89,7 +89,7 @@ BYTE flip;
 	else {
 		pnlnrow = syntype;
 		pnlncol = synarg;
-		pnlbw = butwid * 4 + 8;
+		pnlbw = TITLEW(butwid);
 		vgap = (PN_AREAH - butrows - pnlnrow * PN_BTNH)
 		    / (pnlnrow + (pnlnrow > 2 ? -1 : 1));
 		hgap = (PN_AREAW - pnlncol * pnlbw) / (pnlncol
