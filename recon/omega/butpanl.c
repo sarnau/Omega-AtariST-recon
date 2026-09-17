@@ -116,7 +116,7 @@ WORD x;
 	WORD	px;
 	WORD	py;
 
-	if (action == -2) {
+	if (action == AM_HIT) {
 		if (butsub() && ttlhit(y, x))
 			return (BN_TITLE);
 		unscale(pnly, align4(pnlx), y, x, &y, &x);
@@ -125,7 +125,7 @@ WORD x;
 				if (y >= ry && y < ry + 5 && x >= align4(cx)
 				    && x < align4(cx + pnlbw))
 					return (r * pnlncol + c + 1);
-	} else if (action == -3) {
+	} else if (action == AM_MARK) {
 		if (y == BN_TITLE)
 			ttlmark();
 		else {
@@ -137,7 +137,7 @@ WORD x;
 				px++;
 			fillrec(px, py, ry + 5, cx + pnlbw, CLR_INVERT);
 		}
-	} else if (action == -4) {
+	} else if (action == AM_RUN) {
 		if (y == BN_TITLE)
 			butback();
 		else

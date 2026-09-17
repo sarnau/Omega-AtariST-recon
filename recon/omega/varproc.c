@@ -59,7 +59,7 @@ WORD msg, y, x;
 	WORD val;
 	BYTE *p;
 
-	if (msg == -2) {
+	if (msg == AM_HIT) {
 		unscale(AT(14), AT_MID(8), y, x, &row, &col);
 		row = row >> 2;
 		if (col >= 0 && col <= 65) {
@@ -68,11 +68,11 @@ WORD msg, y, x;
 			if (*p >= 0)
 				return (row);
 		}
-	} else if (msg == -3) {
+	} else if (msg == AM_MARK) {
 		y = y << 2;
 		fillrec(AT(14) + y, AT_FAR(-20), AT(18) + y, AT_FAR(-8),
 		    CLR_INVERT);
-	} else if (msg == -4) {
+	} else if (msg == AM_RUN) {
 		for (i = 0, p = varlist[varpage]; i < y && *p != -1; i++, p++)
 			;
 		y = AT(14) + y * 4;

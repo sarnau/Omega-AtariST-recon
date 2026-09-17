@@ -126,7 +126,7 @@ VOID srchttl()
 VOID ttlclik(n)
 WORD n;
 {
-	if (n == -3)
+	if (n == AM_MARK)
 		ttlmark();
 }
 
