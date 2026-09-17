@@ -1,653 +1,862 @@
 # Architecture
 
-This document describes the internal structure and implementation details of the OMEGA Python simulator. For usage instructions see [README.md](README.md).
+This document covers how the simulator is organised, the file formats it
+reads and writes, and the battle rules as it implements them. For usage,
+see [README.md](README.md).
 
-## Overview
+The reference for every rule is the byte-identical C reconstruction in
+[`../recon/omega/`](../recon/omega/); file names such as `simexec.c`
+refer to it. The C function names (`simexec`, `doscan`, `tnkhurt`, ...)
+are the names used here and in the code's docstrings. The address in a C
+file's header is an offset into the text segment of `OMEGA.PRG`. The same
+function in Ghidra sits 0x10000 higher.
 
-The simulator is organized into four subsystems:
-
-1. **Data layer** (`omega_sim/data/`) -- binary file parsers and the unified asset loader
-2. **Simulation engine** (`omega_sim/sim/`) -- P-code VM, battle state, tank state, and 108 opcode handlers
-3. **Rendering** (`omega_sim/render/`) -- SDL2 desktop and PIL web renderers with a shared layout module
-4. **Tools** (`omega_sim/tools/`) -- CLI utilities for disassembly, compilation, tracing, inspection, and tournaments
-
-The entry point is `main.py`, which parses command-line arguments and dispatches to the appropriate mode (SDL2 battle, web server, headless runner, tournament, or replay).
-
-```
-main.py
-  |
-  +-- omega_sim.data.game_data.GameData     # loads all game files
-  +-- omega_sim.sim.sim_state.SimState      # constructs a battle
-  +-- omega_sim.sim.vm.run_one_tick()       # advances the simulation
-  +-- omega_sim.render.renderer             # draws frames (SDL2)
-  +-- omega_sim.render.web_server           # serves frames (HTTP)
-  +-- omega_sim.tools.battle                # headless battle runner
-  +-- omega_sim.tools.tournament            # round-robin tournaments
-  +-- omega_sim.tools.replay                # deterministic replay
-```
-
----
-
-## Data Layer
-
-### File Readers (`omega_sim/data/file_readers.py`)
-
-All binary file formats from the original Atari ST disk are supported. Each reader takes a file path and returns a Python data structure. Every format was verified against the Ghidra decompilation of `OMEGA.PRG` and the original game manual.
-
-| Function | Format | Returns |
-|----------|--------|---------|
-| `load_tank(path)` | `.TN` / `.TNK` | `SimpleNamespace` with pcode, equipment, special items |
-| `load_battlefield(path)` | `.FL` / `.FLD` | 64x64 list-of-lists of tile indices |
-| `load_sim(path)` | `.SIM` (272 bytes) | `SimConfig` with tanks, teams, battlefield, rankings |
-| `save_sim(path, sim)` | `.SIM` | Writes a SimConfig back to disk |
-| `load_scantbl(path)` | `SCANTBL.DAT` | `(offsets, scan_data)` tuple for scanner sweeps |
-| `load_newsyn(path)` | `NEW_SYN.DAT` | List of 108 opcode description byte sequences |
-| `load_syntax(path)` | `SYNTAX.DAT` | Parser state-transition table for the CCL compiler |
-| `load_font(path)` | `OMEGA.FON` | Dict of ASCII code to PIL RGBA image (8x8 glyphs) |
-| `load_btx(path)` | `.BTX` | List of message strings |
-| `TLBReader.load(path)` | `.TLB` | List of `OmegaTile` objects (PIL images with metadata) |
-
-### .TN Tank File Format
+## Layout
 
 ```
-Offset  Size  Field
-0x00    2     Password hash (zeroed during checksum validation)
-0x02    1     Tank class (1--10)
-0x03    1     Fuel cells (0--7)
-0x04    1     Drive system (0--10)
-0x05    1     Weapon (0--8)
-0x06    1     Scanner (0--10)
-0x07    9     Special items (9 bytes; non-zero = equipped)
-0x10    2     File size (little-endian -- unique exception in OMEGA)
-0x12    1     Checksum (all bytes including this one must sum to 0)
-0x13    1     Version (must be 1)
-0x14    108   Reserved padding
-0x80    ...   P-code bytecode (rest of file)
+main.py                    CLI: battle, .SIM line-up, tournament, replay
+omega_sim/
+  config.py                part tables, terrain classes, register names, tile codes
+  data/
+    file_readers.py        .TN/.TNK, .SYM, .DSN, .FL/.FLD, .SIM, SCANTBL.DAT,
+                           NEW_SYN.DAT, SYNTAX.DAT, .BTX, OMEGA.FON, .TLB
+    game_data.py           GameData: loads the disk once; finds files by name
+  sim/
+    rng.py                 rand.c: the game's generator (rseed, rand(n))
+    tank.py                TankState: struct tnkrec (registers, program, stack, wait, fuel clock)
+    battlefield.py         the 64x64 map bytes (terrain code + tank bit)
+    sim_state.py           SimState: the roster, simstat (live counts, stall timer,
+                           kill list), batlset/fldrnd/fldok, simover/endbatl,
+                           fldset/hitfld/explode
+    vm.py                  run_one_tick = simexec(): passes, lock following, moves, simkill
+    opcodes/
+      table.py             the 108-slot dispatch table (optab)
+      _helpers.py          opval/opset, simthen/branch, usefuel, tnkhurt, dirto,
+                           calcdir, cansee, stpline, tnkdist, operand.c byte tables
+      movement.py          tnkmove (the step), MOVE, TURN, ALIGN TANK          (9 opcodes)
+      combat.py            dofire, hittnk, the FIRE opcodes                    (7)
+      scanning/            doscan (_scantbl.py, with a built-in copy of SCANTBL.DAT
+                           in _scantbl_data.py), ROTATE, LOCK/UNLOCK, DETECT    (14)
+      conditionals.py      all IF opcodes                                      (50)
+      control.py           END, BRANCH, DO, RESUME, assignments, GET, SELF DESTRUCT,
+                           BEEP, BREAK                                         (13)
+      special.py           shield, repair, CommLink, jammer, launcher, keys   (15)
+  tools/
+    battle.py              build_state, run_headless_battle, BattleResult
+    sim_runner.py          a series over a .SIM line-up; tkranks/numbatl updates
+    tournament.py          round robin (+ tournament_cli.py)
+    replay.py              BattleRecord JSON; record and verify
+    trace.py               opcode tracer (+ trace_cli.py)
+    disasm.py              listing (shwcode.c, NEW_SYN.DAT) (+ disasm_cli.py)
+    inspect_cli.py         parts and opcode histogram
+    ccl/                   the compiler: tokenizer, symbols, compiler (the game's
+                           parser), keywords, tank_writer (.TNK), formatter, sourcemap (.MAP)
+    ccl_compile_cli.py, ccl_format_cli.py
+  render/
+    renderer.py            SDL2 window
+    web_renderer.py        PIL frames; web_server.py serves them over HTTP
+    _layout.py             shared layout constants
+    code_trace.py          LiveCodeTrace for --show-code
+verification/              C-style model of scan/lock/IF handlers + brute-force comparison
+tests/                     pytest suite (925 tests); tests/opcodes/ unit tests
 ```
 
-### .SIM Configuration File Format
+The display, the tournament, the replay records, the tracer and the
+`.MAP` source maps are this project's own additions. Everything under
+`sim/` follows the C.
 
-```
-Offset  Size  Field
-0x00    2     Number of tanks (little-endian)
-0x02    2     Number of battles (little-endian)
-0x04    135   Tank names (15 x 9 bytes, null-padded ASCII)
-0x8B    15    Tank teams (low nibble = team 1--2, high nibble = order)
-0x9A    9     Battlefield name (null-padded ASCII)
-0xA3    4     Padding
-0xA7    105   Tank rankings (15 x 7 bytes -- placement counts)
-0x10C   4     Trailing padding
-```
+## Data layer
 
-Total: 272 bytes. The rankings grid tracks how many times each tank placed 1st through 7th across all simulations (per the manual's "Simulation Statistics" screen).
+`GameData(disk_path, load_assets=True)` reads `SCANTBL.DAT`,
+`NEW_SYN.DAT` and the `.BTX` texts. With `load_assets`, it also reads the
+`.TLB` tile libraries and `OMEGA.FON`, which need Pillow. It finds files
+as follows:
 
-### GameData (`omega_sim/data/game_data.py`)
+- **Case.** Names match regardless of letter case.
+- **`load_tank(name)`** tries `NAME.TN`, then `NAME.TNK`, each first in
+  the disk folder and then in `USER/`.
+- **`load_battlefield(name)`** tries `.FL`, then `.FLD`, in the same two
+  folders.
+- **`load_roster_tank(sim, name)`** loads `NAME.TNK` from the `.SIM`
+  file's own folder, as `simstrt.c` does. The runner falls back to
+  `load_tank` when that file doesn't exist.
 
-The `GameData` class loads and caches all game files at startup. It provides case-insensitive file lookup with automatic fallback to the `USER/` subdirectory where player-authored content lives. Asset loading (TLB tiles, OMEGA.FON) requires Pillow; set `load_assets=False` for headless tools.
+### .TN / .TNK: authorized tank
 
-```python
-gd = GameData('./disk', load_assets=True)
-tank = gd.load_tank('OGRE')       # loads OGRE.TN
-bf   = gd.load_battlefield('AUSTIN')  # loads AUSTIN.FL
-sim  = gd.load_sim('ORIENTAT')    # loads USER/ORIENTAT.SIM
-gd.save_sim('ORIENTAT', sim)      # writes back to USER/ORIENTAT.SIM
-```
+The game writes the file in `prserr.c` wrttnk and reads it in `ldtnk.c`.
+Byte 0 is the start of the file.
 
----
+| Offset | Size | Field |
+|--------|------|-------|
+| 0x00 | 2 | Written as 0. `ldtnk.c` leaves both bytes out of the checksum |
+| 0x02 | 5 | Parts: class, fuel cells, drive (the CPU part), weapon, scanner |
+| 0x07 | 9 | Special items (non-zero means fitted), in `SI_*` order: Miser, CommLink, Repair Kit, Scanner Lock, Listener, Jammer, Launcher, Shield, Accelerator |
+| 0x10 | 2 | File length including the header, **little-endian** |
+| 0x12 | 1 | Checksum: bytes 2 to the end of the file sum to 0 mod 256 |
+| 0x13 | 1 | Version, must be 1 |
+| 0x14 | 108 | Zero |
+| 0x80 | length − 128 | Program |
 
-## Simulation Engine
+The program ends with the **four zero bytes** that `authscr.c` appends
+after compiling. An `END` (opcode 0) at nesting depth 0 restarts the
+program, so a program that runs off its end starts over.
 
-### Battle State (`omega_sim/sim/sim_state.py`)
+`ldtnk.c` refuses a file whose version isn't 1 ("Wrong version of tank
+file") or whose checksum is wrong ("Bad checksum"). `parse_tank(strict=True)`,
+the default, raises `TankFileError` for those two cases and for a file
+shorter than its stored length. With `strict=False` the problems are
+listed in `TankData.problems` instead.
 
-`SimState` is the top-level container for a running battle. It holds:
+The game loads O.S.I. tanks as `.TN` from the game disk, and user tanks
+as `.TNK` from the folder that holds the `.SIM` file.
 
-- **Battlefield grid** -- a `Battlefield` wrapping the 64x64 tile array
-- **Tank list** -- 1 to 15 `TankState` instances, each on a team
-- **CommLink state** -- `commlink_enabled` set and `broadcast_codes` dict
-- **HQ ownership** -- `hq_owners` dict mapping `(y, x)` to owning team, and `team_hqs` for fast per-team lookup
-- **Visual events** -- projectile trails, beam flashes, and explosions for the renderer
-- **Tick counter** and **idle counter** for timeout detection
+### .SYM: symbol table
 
-#### Team Assignment
+`wrtsym.c` writes the file when a tank is authorized, and `rdsym.c` reads
+it. It is laid out as follows:
 
-Teams are resolved at construction time:
+- **Byte 0:** the number of user variables (`numlbl` in the C).
+- **Byte 1:** the number of labels, `count`.
+- **`count + 1` big-endian words:** the label offsets in ascending
+  order. The first is 0; if no label sits at offset 0, a `START` entry is
+  added for it. The last word is the program length (with the four zero
+  bytes).
+- **One 14-byte, NUL-padded name per user variable**, in slot order.
+- **`count` 14-byte names**, one per label, in offset order.
 
-- `team == 0` is converted to a unique team per tank (free-for-all mode)
-- `team > 0` groups tanks into cooperating teams
-- Tanks are placed in team-specific quadrants: 2-team battles get opposite corners; 3+ teams get 4-quadrant rotation
+The game refuses a test run or a clearance evaluation when the tested
+tank has no `.SYM` file (`simstrt.c`). Python code: `parse_symbols`, and
+`CCLCompiler.sym_file` for writing.
 
-#### HQ Ownership
+### .SIM: simulation image
 
-At construction, every HQ pyramid tile on the battlefield is assigned to the team with the nearest tank (Chebyshev distance). Each tank's `ALLYHQX`/`ALLYHQY` system variables are set to the nearest friendly HQ. Ownership is stored in `hq_owners` and queried by `hq_team_at(y, x)`.
+A `.SIM` file is `struct simcpu` from `commons.h`, 272 bytes, which
+`rdsim.c` and `wrtsim.c` read and write whole.
 
-#### Victory Conditions
+| Offset | Size | Field |
+|--------|------|-------|
+| 0 | 1 | `numtank` (signed byte) |
+| 1 | 1 | Pad |
+| 2 | 1 | `numbatl`: battles fought so far. It is not the number of battles to run |
+| 3 | 1 | Pad |
+| 4 | 135 | `tanknam`: 15 × 9 names, NUL-padded |
+| 139 | 15 | `tkteams`: team in the low nibble (0 none, 1, 2), place within the team in the high nibble |
+| 154 | 9 | `fldname`: map name |
+| 163 | 2 | `strty`: HQ start row of team 1 and of team 2 (0 = no HQ) |
+| 165 | 2 | `strtx`: their columns |
+| 167 | 105 | `tkranks`: 15 × 7, how often each tank finished in places 1-7 |
 
-`battle_winner()` implements two routes per the OMEGA manual:
+The file doesn't say how many battles to run. That is a setting in the
+game: 1 by default, 10 for a clearance evaluation (`runsim.c`); here it
+is `--battles`.
 
-1. **Tank elimination** -- a team loses when all its tanks are dead
-2. **HQ destruction** -- a team loses when every HQ tile it owns has been destroyed (converted from `TILE_HQ_PYRAMID` to `TILE_DAMAGED_HQ`)
+When the editor saves a line-up, `savesim.c` numbers each team's tanks
+1, 2, ... in roster order, and clears `tkranks` and `numbatl`. After each
+battle the game rewrites the file with the new placings
+(`simchar.c` simidle).
 
-Both routes are checked simultaneously. Teams without HQ tiles are only affected by route 1. The method returns:
+Python code: `load_sim`/`save_sim`, and `prepare_sim_for_save`, which is
+`savesim.c`.
 
-- `> 0` -- winning team id
-- `0` -- battle still in progress
-- `-1` -- draw (no teams remaining)
+### Maps: .FL / .FLD
 
-#### CommLink
+A map is 4096 bytes, row-major, one terrain code (0-95) per square.
+Loading clears bit 7 of every square (`fldclr.c`).
 
-The CommLink system enables team communication:
+During a battle, bit 7 (`FM_TANK`) marks a square with a tank on it.
+`terrtyp[]` (`operand.c`) sorts the codes into classes:
 
-- `commlink_enabled` -- set of tank indices that have executed `Switch CommLink On`
-- `broadcast_codes` -- dict mapping tank index to last transmitted code value
-- `nearest_ally_with_commlink(tank)` -- finds the closest alive teammate with CommLink enabled (Chebyshev distance), used by `Copy CommLink Data`
+| Class | Name | Effect |
+|-------|------|--------|
+| 0 | TT_ROAD | Open |
+| 1 | TT_GROUND | Open |
+| 2 | TT_WATER | Damages hulls that can't swim. Shots don't change it; detects report it |
+| 3 | TT_DEBRIS | Passable, stops shots |
+| 4 | TT_TREES | Stops shots and sight; can be crushed (becomes 80, stumps) |
+| 5 | TT_HOUSE | Stops shots and sight; can be crushed (becomes 79, crater). Code 83 is the HQ |
+| 6 | TT_WALL | Impassable; shots don't damage it |
 
-### Tank State (`omega_sim/sim/tank.py`)
+Special codes (`tile.h`):
 
-Each cybertank has:
+| Code | Name | Meaning |
+|------|------|---------|
+| 52 | | Water left by a destroyed bridge |
+| 79 | TR_CRATER | Crater |
+| 80 | TR_STUMPS | Stumps |
+| 81 | TR_BLAST | Wreck |
+| 83 | TR_HQ | HQ |
+| 84 | TR_HQRUIN | Ruined HQ |
+| 90, 91 | | Bridges |
 
-| Property | Description |
-|----------|-------------|
-| `pcode` | P-code bytecode (from .TN file, offset 0x80+) |
-| `pc` | Program counter (current byte offset into pcode) |
-| `call_stack` | Up to 8 return addresses for GOSUB/RETURN |
-| `needed_cycles` | CPU cycle debt (multi-tick actions like firing or turning) |
-| `vars[64]` | System variables (scanner results, damage, position, etc.) |
-| `user_vars[48]` | User-defined variables (CCL script storage) |
-| `fuel_cycle_weight` | Fuel drain rate counter (based on drive weight) |
-| `is_dead` | Death flag |
-| `shield_up` | Property reading `SHIELDUP` system variable |
+### SCANTBL.DAT
 
-#### Variable Encoding
+The file is 1024 bytes (`rdscan.c`):
 
-P-code operands encode variable references as single bytes:
+- **Bytes 0-79:** 40 big-endian word offsets, indexed by
+  `angle * 8 + heading`. `angle` is the `SCANANGLE` register (1-4 for a
+  scanner); detects use entry group 0. Each offset is counted from
+  byte 80.
+- **From byte 80:** each entry is a stream of 4-byte records,
+  `(dr1, dc1, dr2, dc2)`, signed deltas that move the two ends of the
+  current scan line. A record whose first byte is 0x80-0x8F instead
+  restarts the stream `n` bytes (its low nibble) into the entry.
 
-- `0x00--0x3F` -- literal values (0--63)
-- `0x80--0xAF` -- user variables 0--47
-- `0xB0--0xEB` -- system variables 0--59
+See *Scanning* below for how the lines are walked. If a `SimState` has no
+table, the built-in copy in `scanning/_scantbl_data.py` is used.
 
-Direction variables (`TANKDIR`, `SCANDIR`) are auto-normalized to 0--7 on write. All other variables are masked to 8 bits (0--255).
+### SYNTAX.DAT and NEW_SYN.DAT
 
-#### System Variables
+- **`SYNTAX.DAT`**, 1364 bytes: the compiler's parse table. It holds 952
+  bytes of state data followed by 206 big-endian offsets (205 states and
+  the end of the last). The meaning of the state bytes is documented at
+  the top of `tools/ccl/compiler.py`.
+- **`NEW_SYN.DAT`**, 1024 bytes: 109 big-endian offsets (108 opcodes and
+  an end mark), followed by each opcode's text for listings (`shwcode.c`).
+  `load_newsyn` returns the 108 texts; the disassembler and the code view
+  use them.
 
-64 system variables track all runtime state. Key groups:
+## Simulation engine
 
-| Vars | Purpose |
+### Objects
+
+- **`TankState`** is one `struct tnkrec`:
+  - registers 0-63 in `vars`, R_COMMLINK (64) in `commlink`, and the 32
+    user variables (`tr_reg[66..97]`) in `user_vars`;
+  - `pcode` and `pc`;
+  - `call_stack` (8 deep), `needed_cycles` (`tr_wait`) and
+    `fuel_cycle_weight` (`tkclock[i]`);
+  - `team` (TEAMOF) and `place` (PLACEOF).
+
+  `reg(n)` reads a register as the C's signed byte. Because the program
+  follows the 98 registers in the record, `reg(98 + k)` reads program
+  byte k.
+- **`SimState`** holds the map, the roster, the start squares
+  (`strty`/`strtx`) and `simstat`:
+  - `stalltm`, the stall timer;
+  - `tmlive[0..2]` and `numlive`, the live counts;
+  - `killist`, the tanks in the order they left the battle;
+  - `toggle_flag` (`simflip`) and `simkey`.
+
+  It also has the map helpers `fldset`, `hitfld`, `explode`, `tnkat` and
+  `find_tank_at` (`tnkhere`).
+- **Register names.** Python's names are in `config.SYSVAR`. Two differ
+  from `tnkrec.h`: `LOCKEDSTATE` is R_SCANLOCK (59) and `GUNDIR` is
+  R_DRAWDIR (62).
+
+### Operands and program flow (`operand.c`, `branch.c`, `simthen.c`)
+
+**Values.** A value operand is one byte:
+
+| Byte | Meaning |
 |------|---------|
-| `TANKX`, `TANKY`, `TANKDIR` | Tank position and facing direction |
-| `TANKDESTX`, `TANKDESTY` | Movement destination |
-| `ENEMYX`, `ENEMYY`, `ENEMYDIST`, `ENEMYTYPE` | Last scanned enemy tank |
-| `OBJX`, `OBJY`, `OBJDIST`, `OBJTYPE` | Last scanned closest object |
-| `OBSTACLEX`, `OBSTACLEY`, `OBSTACLEDIST`, `OBSTACLETYPE` | Last detected obstruction |
-| `ENEMYHQX`, `ENEMYHQY`, `ENEMYHQDIST` | Last scanned enemy HQ |
-| `ALLYHQX`, `ALLYHQY` | Nearest friendly HQ (set at spawn) |
-| `ALLYX`..`ALLYCODE`, `COPYX`..`COPYCODE` | CommLink ally data (two slots) |
-| `INTDAMAGE`, `ARMORDAMAGE`, `TREADDAMAGE`, `WEAPDAMAGE`, `SCANDAMAGE` | Five damage subsystems |
-| `FUELLEVEL` | Current fuel (0--100) |
-| `LOCKEDSTATE` | Scanner lock encoding |
-| `KITSLEFT`, `REMOTESLEFT` | Repair kit and launcher charges |
-| `SHIELDUP`, `ISDEAD`, `SCANMODE` | Status flags |
-
-### Battlefield (`omega_sim/sim/battlefield.py`)
-
-The 64x64 tile grid uses the original Atari ST encoding:
-
-- Bits 0--6: terrain tile index (0--95)
-- Bit 7: tank presence flag (0x80)
-
-Tile indices map to 7 object types via the `TILE_TO_TYPE` table extracted from OMEGA.PRG:
-
-| Type | Name | Passable | Destructible | Blocks LOS |
-|------|------|----------|--------------|------------|
-| 0 | Open ground | Yes | -- | No |
-| 1 | Road/grass | Yes | -- | No |
-| 2 | Water | Only amphibious | No | No |
-| 3 | Crater/rubble | Yes | -- | No |
-| 4 | Trees | Yes (crushable) | Yes | Yes |
-| 5 | Houses/HQ | No | Yes | Yes |
-| 6 | Buildings | No | No | Yes |
-
-Destruction replaces tiles:
-
-- HQ pyramids (tile 83) become damaged HQ (tile 84)
-- Bridges become deep water (tile 52)
-- All other destructible tiles become craters (tile 79)
-- Tank presence flags are preserved through destruction
-
-### P-code Virtual Machine (`omega_sim/sim/vm.py`)
-
-`run_one_tick(state)` is the simulation heartbeat. One call advances the battle by one logical tick. The implementation is a direct translation of `SIM_opcode_processing()` from the Ghidra decompilation.
-
-#### Tick Loop Structure
-
-```
-run_one_tick(state):
-    increment tick_count and idle_counter
-    for up to 4096 spins:                        # spin until something happens
-        for each tank (round-robin):
-            if dead: skip
-            if toggle_flag and no accelerator: skip    # alternating-round gating
-            if needed_cycles > 0: decrement and skip   # burning cycle debt
-            if at destination:
-                read opcode byte
-                dispatch via OPCODE_TABLE[opcode]       # execute one instruction
-            if shield_up: burn 1 fuel
-            if fuel > 0:
-                auto-track scanner lock
-                process movement toward destination
-                refresh scanner distance variables
-        process deaths                            # promote ISDEAD flags
-        flip toggle_flag
-        if any tank executed an opcode: break     # at least one action this tick
-    advance visual event frame counters
-```
-
-Key details:
-
-- **Spin loop**: prevents wasted ticks when all tanks are burning cycle debt. The loop repeats the round-robin until at least one tank actually executes an opcode.
-- **Accelerator gating**: tanks without the Accelerator special item are skipped on alternating rounds (the `toggle_flag`). Accelerated tanks with cycle debt < 11 run every round.
-- **Scanner distance refresh**: only runs when the tank moved or its scanner lock updated this tick. An earlier version refreshed unconditionally, which stomped on `OBSTACLEDIST=0` and caused `IF OBSTRUCTED` loops to hang.
-
-#### Scanner Lock Auto-Tracking
-
-Each tick, `scanner_lock_calculation()` updates any held scanner lock:
-
-- `LOCKEDSTATE` encoding: `0x20 | target_index` for enemy locks, `0x80 | type` for object locks, `0x10` for lost-lock marker, `0x00` for no lock
-- For enemy locks: verifies the target is alive, checks line-of-sight via Bresenham, then updates `ENEMYX`/`ENEMYY` and `SCANDIR` to track the target
-- Drops the lock if the target dies, moves out of LOS, or the tank's scanner is destroyed
-
-### Opcode Handlers (`omega_sim/sim/opcodes/`)
-
-The 108 opcodes (0x00--0x6B) are split across six modules by function:
-
-| Module | Opcodes | Examples |
-|--------|---------|---------|
-| `movement.py` | 9 | Move Forward, Turn Left, Align With Scanner |
-| `combat.py` | 8 | Fire At Enemy, Fire At XY, Fire At Obstruction |
-| `scanning/` | 20+ | Scan For Enemy, Rotate Scanner, Detect Obstruction, Lock Scanner |
-| `conditionals.py` | 43 | If Enemy Found, If Fuel Low, If Obstruction Is Ally HQ |
-| `control.py` | 12 | Branch To, Gosub, Resume, Set Variable, Get Random |
-| `special.py` | 16 | Raise Shield, Repair, CommLink On/Off, Transmit Code, Jam Scanner |
-
-All handlers have the signature `handler(state, tank)` and are registered in `table.py`'s `OPCODE_TABLE` list. The table is validated at import time against `NEW_SYN.DAT` to ensure all 108 slots are filled.
-
-#### Shared Helpers (`_helpers.py`)
-
-| Function | Purpose |
-|----------|---------|
-| `read_byte(tank)` | Read next byte from pcode, wrapping PC to 0 at end |
-| `read_var_or_value(tank)` | Decode a variable-or-literal operand byte |
-| `write_var_at(tank, slot, value)` | Write to a system or user variable |
-| `do_branch(tank, condition)` | Consume a 2-byte label; jump if condition is true |
-| `burn_fuel(tank)` | Decrement fuel cycle counter; drain fuel level when it expires |
-| `calc_direction_to(y1, x1, y2, x2)` | 8-direction from (y1,x1) toward (y2,x2) via dot-product |
-| `calc_distance(y1, x1, y2, x2)` | Chebyshev distance (max of abs deltas) |
-| `calc_line_to_destination(...)` | Bresenham integer step along a line |
-| `apply_damage(state, idx, var, amount)` | Apply random 0--amount damage, flag death at 100 |
-
-#### Scanner Architecture (`scanning/`)
-
-The scanner subsystem supports 6 scan modes:
-
-| Mode | Description | Result Variables |
-|------|-------------|-----------------|
-| `enemy_tank` | Find closest alive enemy in scan cone | ENEMYX/Y/DIST/TYPE |
-| `closest_object` | Find closest terrain object (tree, building, etc.) | OBJX/Y/DIST/TYPE |
-| `enemy_hq` | Find closest enemy HQ tile | ENEMYHQX/Y/DIST |
-| `obstacle_at_xy` | Check specific coordinates | OBSTACLEX/Y/DIST/TYPE |
-| `obstacle_at_tank_dir` | Probe ahead in TANKDIR | OBSTACLEX/Y/DIST/TYPE |
-| `obstacle_at_scanner_dir` | Probe ahead in SCANDIR | OBSTACLEX/Y/DIST/TYPE |
-
-Two scan implementations exist:
-
-- **`_scantbl.py`** -- Uses the original SCANTBL.DAT precomputed sweep tables (5 angles x 8 directions). Each entry is a list of `(dy, dx)` signed-byte pairs defining the line-of-sight path. This is the primary implementation when `state.scan_table` is loaded.
-- **`_cone.py`** -- A simplified 5-tile-wide cone fallback used by tests that don't load full game data, or when `SCANANGLE` is out of the valid 0--4 range.
-
-#### Conditional Branch Opcodes (`conditionals.py`)
-
-43 `If...Then` opcodes covering:
-
-- Comparison operators: `=`, `<>`, `<`, `>`, `<=`, `>=` on variable pairs
-- Scan results: enemy found/not found, object found, HQ found
-- Damage thresholds: specific subsystem damage levels
-- State checks: shield up, being scanned (requires Listener), fuel level, key pressed
-- Obstruction type: ally HQ, enemy HQ, specific object types
-- Ally status: ally active, ally within range
-
-Each conditional reads a 2-byte branch label. Bit 15 of the label controls whether the current PC is pushed onto the call stack (gosub-style) or not.
-
-#### Combat (`combat.py`)
-
-`fire_weapon()` traces a Bresenham line from the tank to the target for up to `WEAPON_MAX_RANGE` (4) tiles:
-
-- If the line hits a tank: `damage_tank_by_weapon()` applies the `HIT_DAMAGE` table values across all 5 damage subsystems, reduced by `SHIELD_PROTECTION_SHIFT` if the target's shield is up, and by `TANK_CLASS_REDUCTION` based on chassis
-- If the line hits a destructible tile: `battlefield.destroy_tile()` replaces it with rubble
-- Every shot queues a visual trail event for the renderer (projectile, laser, or plasma beam)
-
-Shield effects when raised:
-
-- Reduces incoming damage (weapon-type-specific shift: >>1 for nuke/plasma, >>2 for laser, >>3 for piercing)
-- Halves scanner range
-- Prevents weapon firing
-- Burns 1 fuel per tick
-
-#### Movement (`movement.py`)
-
-`process_movement()` steps the tank one tile toward its destination each time it's called:
-
-- **Water**: non-amphibious tanks take double armor damage (2 hits of up to `ARMORDAMAGE 2`)
-- **Trees**: 1-in-5 chance of being blocked; otherwise the tree is crushed to a stump
-- **Buildings and water for non-amphibious**: movement blocked, tank stays in place
-- **Fuel burn**: every step triggers `burn_fuel()`
-
-Movement cycle cost = 40 + drive weight + chassis modifier (from config tables).
-
----
-
-## Game Constants (`omega_sim/config.py`)
-
-All numeric values were extracted from the Atari ST binary and verified against the game manual.
-
-### Damage Table
-
-8 weapon types x 5 damage categories (extracted from `cSimCPU_HitDamageTable` at 0x42f7e):
-
-| Weapon | Armor | Internal | Treads | Scanner | Weapon |
-|--------|-------|----------|--------|---------|--------|
-| 1. Piercing | 10 | 8 | 4 | 4 | 4 |
-| 2. Explosive | 15 | 10 | 10 | 10 | 10 |
-| 3. HEAT | 18 | 23 | 15 | 15 | 15 |
-| 4. Laser | 23 | 28 | 18 | 10 | 10 |
-| 5. Turbo Laser | 28 | 40 | 35 | 15 | 15 |
-| 6. Gauss Gun | 15 | 56 | 15 | 15 | 61 |
-| 7. Plasma Gun | 40 | 23 | 45 | 61 | 61 |
-| 8. Nuke | 61 | 61 | 45 | 45 | 45 |
-
-### Shield Protection Shifts
-
-| Weapon | Shift | Damage Reduction |
-|--------|-------|-----------------|
-| Piercing, Explosive, HEAT | >>3 | 87.5% |
-| Laser, Turbo Laser | >>2 | 75% |
-| Gauss, Plasma, Nuke | >>1 | 50% |
-
-### Tank Chassis (10 types)
-
-| # | Name | Cost | Armor Reduction | Amphibious | CPU Modifier |
-|---|------|------|-----------------|------------|--------------|
-| 1 | Cougar X | 200 | 0 | No | +0 |
-| 2 | Sherman M7 | 350 | 0 | Yes | +5 |
-| 3 | Olympia | 500 | 2 | No | +10 |
-| 4 | Bradley M4 | 650 | 0 | No | +0 |
-| 5 | Mercury | 750 | 2 | Yes | +5 |
-| 6 | Centaur | 825 | 0 | No | +5 |
-| 7 | Challenger | 975 | 2 | No | +0 |
-| 8 | M5 Turtle | 1100 | 1 | Yes | +10 |
-| 9 | Britannia | 1500 | 1 | Yes | +5 |
-| 10 | Bentley | 2000 | 0 | No | +0 |
-
-### Drive Systems (10 types)
-
-| # | Name | Cost | Weight | CPU Modifier | Speed |
-|---|------|------|--------|--------------|-------|
-| 1 | Light | 150 | 159 | +8 | 1 |
-| 2 | Standard | 275 | 116 | +4 | 2 |
-| 3 | Heavy | 400 | 95 | +0 | 3 |
-| 4 | Turbo | 525 | 116 | -3 | 3 |
-| 5 | Dual-Turbo | 700 | 159 | -6 | 3 |
-| 6 | Gyro | 900 | 95 | -7 | 4 |
-| 7 | Flux | 1200 | 116 | -10 | 4 |
-| 8 | Fission | 1500 | 159 | -13 | 4 |
-| 9 | Fusion | 2000 | 116 | -17 | 5 |
-| 10 | Ion | 2500 | 159 | -20 | 5 |
-
-Drive weight determines fuel drain rate: higher weight = faster burn. The Energy Miser special item doubles the effective weight counter, halving drain rate.
-
-### Weapons (8 types)
-
-| # | Name | Cost | Fire Cycles |
-|---|------|------|-------------|
-| 1 | Piercing | 175 | 50 |
-| 2 | Explosive | 250 | 50 |
-| 3 | HEAT | 475 | 50 |
-| 4 | Laser | 675 | 30 |
-| 5 | Turbo Laser | 750 | 30 |
-| 6 | Gauss Gun | 900 | 40 |
-| 7 | Plasma Gun | 1300 | 40 |
-| 8 | Nuke | 1800 | 50 |
-
-All weapons have a maximum range of 4 hectometers (tiles).
-
-### Scanners (10 types)
-
-| # | Cost | Range | Angle |
-|---|------|-------|-------|
-| 1 | 100 | 20 | 30 deg |
-| 2 | 150 | 20 | 45 deg |
-| 3 | 225 | 20 | 60 deg |
-| 4 | 300 | 35 | 30 deg |
-| 5 | 375 | 35 | 45 deg |
-| 6 | 500 | 35 | 60 deg |
-| 7 | 650 | 50 | 30 deg |
-| 8 | 750 | 50 | 45 deg |
-| 9 | 850 | 50 | 60 deg |
-| 10 | 1000 | 50 | 90 deg |
-
-### Special Items (9 types)
-
-| # | Name | Cost | Effect |
-|---|------|------|--------|
-| 0 | Energy Miser | 250 | Halves fuel drain rate |
-| 1 | Comm-Link | 325 | Team data sharing |
-| 2 | Repair Kit | 375 | 4 charges; partially restores a damaged subsystem |
-| 3 | Scanner Lock | 450 | Auto-tracks scanned targets between ticks |
-| 4 | Listener | 500 | Detects when an enemy has locked their scanner on you |
-| 5 | Jammer | 750 | Breaks enemy scanner locks on this tank |
-| 6 | Launcher | 800 | 4 remote scanner charges (instant full-map scan) |
-| 7 | Shield | 1450 | Damage reduction; burns fuel while active |
-| 8 | Accelerator | 1975 | Eligible for execution on alternating rounds |
-
-### Direction System
-
-8 directions encoded as integers 0--7:
-
-```
-       7=NW  0=N   1=NE
-         \    |    /
-    6=W  --- + ---  2=E
-         /    |    \
-       5=SW  4=S   3=SE
-```
-
-Direction deltas (extracted from binary at 0x42ef6/0x42f06):
-
-```
-Direction:  N   NE   E   SE   S   SW   W   NW
-       DY: -1   -1   0    1   1    1   0   -1
-       DX:  0    1   1    1   0   -1  -1   -1
-```
-
----
-
-## Rendering
-
-### Architecture
-
-The simulator provides two parallel renderer implementations sharing a common layout module:
-
-- **`renderer.py`** (734 lines) -- SDL2-based desktop renderer using PySDL2. Renders terrain tiles from TLB sprite sheets, team-tinted tank sprites, projectile/beam trail animations, and a debug panel.
-- **`web_renderer.py`** (693 lines) -- PIL-based renderer that generates PNG frames. Served by `web_server.py` as an HTTP endpoint for browser-based preview.
-- **`_layout.py`** (119 lines) -- Shared constants: viewport dimensions, panel geometry, color palettes, damage subsystem labels, and special-item abbreviations.
-- **`code_trace.py`** -- Per-tank ring-buffered execution trace that feeds the optional live P-code view overlay in both renderers.
-
-Both renderers produce identical layouts. The split is necessary because SDL2 and PIL have fundamentally different drawing APIs (texture blitting vs. pixel drawing).
-
-### Display Layout
-
-```
-+---------------------------------------+
-|                                        |
-|        Battlefield Viewport            |
-|        (24 x 24 tiles, centered        |
-|         on tracked tank)               |
-|                                        |
-+---------------------------------------+
-|  Tank 1 Debug Panel  | Tank 2 Panel   |
-|  Name, Team, Status  | Name, Team...  |
-|  Fuel bar             | Fuel bar       |
-|  Damage bars (5)      | Damage bars    |
-|  Special items        | Special items  |
-|  Enemy scan info      | Enemy scan     |
-+------------------+----+---------------+
-|                  | Minimap (64x64)     |
-| Tick: N          | 3px per cell        |
-| Active: A/T      | 192x192 pixels      |
-| Teams alive: K   |                     |
-+------------------+--------------------+
-```
-
-For battles with more than 2 tanks, the tracked tank gets a full debug column; other tanks get compact 1-line rows showing name, fuel bar, and average damage.
-
-### Visual Events
-
-Combat actions queue visual events that the renderer animates:
-
-| Type | Style | Duration |
-|------|-------|----------|
-| `projectile` | Single dot sliding along path | `max(4, path_length)` frames |
-| `laser` | Full line flash, then fade | 2 frames |
-| `plasma` | Full line flash, then fade | 3 frames |
-| `explosion` | Point bloom, then fade | 8 frames |
-
-Trail events carry a `path` (list of `(y, x)` tiles) that the renderer interpolates for sliding projectiles or flashes for beams.
-
-### Live P-code View
-
-When the user passes `--show-code`, the main entry point constructs a `LiveCodeTrace` (from `code_trace.py`) and wires it into every SimState via `state.trace_hook`. The VM dispatcher in `vm.py` invokes this hook once per opcode dispatch (only when the attribute is present -- zero cost otherwise):
-
-```python
-hook = getattr(state, 'trace_hook', None)
-if hook is not None:
-    hook(state, tank, pc_before, opcode)
-```
-
-The `LiveCodeTrace` maintains a per-tank `collections.deque(maxlen=N)` (default 16 entries). Each entry is `(tick, pc, disassembled_text)`. The renderer queries `trace.get_lines(tank_name)` each frame to populate the code panel, which replaces the minimap region when toggled on.
-
-Between battles in a `.SIM` lineup, `make_state()` calls `trace.clear()` so the new battle starts with an empty trace rather than showing stale opcodes from the previous matchup.
-
-The toggle surface:
-
-- **SDL2 keyboard** -- press `C` in the window; `renderer.toggle_code()` flips `show_code` and the next `draw_frame()` swaps the minimap for the code panel.
-- **SDL2 button** -- click the `CODE: ON / CODE: OFF` button drawn in the top-center of the debug panel. `_draw_code_button()` records its hit rectangle in `_code_btn_rect`; `poll_events()` yields `CLICK` events for every left mouse-button press; `handle_click(x, y)` checks the rect and calls `toggle_code()` on a hit.
-- **Web keyboard** -- press `C` in the browser; JavaScript sends `POST /control` with `action=toggle_code`.
-- **Web button** -- click the HTML `<button id="btnCode">` below the frame. The browser polls `/state.json` every 100 ms and updates the button's label (`CODE: ON` / `CODE: OFF`) and active-state CSS class from the `show_code` and `code_available` fields. The button hides itself entirely when `code_available` is false, so running without `--show-code` doesn't surface a dead control.
-
----
-
-## CCL Compiler (`omega_sim/tools/ccl/`)
-
-The CCL (Cybertank Command Language) compiler translates human-readable tank programs into P-code bytecode. The compilation pipeline mirrors the original game's compiler.
-
-### Pipeline
-
-```
-CCL Source Text
-    |
-    v
-[Tokenizer]  tokenizer.py  -- Lexer: keywords, operators, literals, whitespace
-    |
-    v
-[Symbol Collector]  symbols.py  -- Allocate user vars, register labels
-    |
-    v
-[Compiler]  compiler.py  -- SYNTAX.DAT-driven state walker, emits P-code
-    |
-    v
-[Tank Writer]  tank_writer.py  -- Writes .TN file with header + P-code
-    |
-    v
-[Source Map]  sourcemap.py  -- Optional P-code offset to source line mapping
-```
-
-### SYNTAX.DAT-Driven Compilation
-
-The compiler uses the same SYNTAX.DAT state-transition table that the original game used. Starting from state 0, each CCL keyword token advances the walker to the next state. States contain meta-byte directives:
-
-- `0xEE` -- emit the following byte as a P-code opcode
-- `0xAD` -- consume a numeric literal operand
-- `0xAB` -- optional keyword (skip if not present)
-- `0xB0` -- consume a variable reference operand
-- `0xED` -- fall through to the next state without consuming a token
-
-This data-driven approach means the compiler doesn't hard-code any CCL grammar -- it's entirely driven by the binary table, ensuring fidelity to the original game's parser.
-
-### Round-Trip Guarantee
-
-The compiler and disassembler are verified to round-trip: disassembling any `.TN` file and recompiling the output produces byte-identical P-code. This is tested across the entire shipped `.TN` corpus in `test_ccl_tn_roundtrip.py`.
-
----
+| 0x00-0x7F | A literal (0-127) |
+| 0x80 + n, n < 48 | User variable n (`tr_reg[66 + n]`) |
+| 0x80 + n, n ≥ 48 | Register n − 48 |
+
+Registers are read as signed bytes.
+
+**Assignments.** Every assignment goes through `opset`: the value is
+clamped to 0-100 and stored in user variable `reg & 31`, even when the
+target byte names a system register. Registers written through `INVSet`
+are clamped to 0-100 as well.
+
+**Labels.** A label is two bytes, big-endian. `branch()` jumps to it; if
+bit 15 is set, the jump is a call, which pushes the return address.
+`simthen(cond)` takes the branch when `cond` is true and otherwise skips
+the two bytes. Every IF opcode goes through it, except the four listed in
+the README.
+
+**Calls.**
+
+- **Stack.** The call stack is 8 deep. A call on a full stack drops the
+  oldest entry (`opcall`).
+- **`RESUME`** returns from a call and does nothing at depth 0.
+- **`END` (opcode 0)** returns when the depth is above 0 and otherwise
+  restarts the program at offset 0 (`opresum`).
+
+**Randomness.** `GET RANDOM` stores `rand(99) + 1`, and `GET RANDOM TO n`
+stores `rand(n) + 1`.
+
+### The battle loop (`simexec.c`)
+
+`run_one_tick(state)` is one `simexec()` call, and `state.tick_count`
+counts these calls. One call runs passes over the roster until a pass in
+which at least one tank acted. Each pass works as follows:
+
+1. **Stall timer.** `stalltm` goes up by one.
+2. **Each tank in roster order:**
+   - **Skip it** if its R_ISDEAD is set. On the fast pass (`simflip`
+     set), also skip it unless it carries the Accelerator and its wait is
+     at most `CY_FASTPASS` (10). A tank without the Accelerator therefore
+     runs only on every other pass.
+   - **If its wait is above 0,** decrement the wait and go on to the next
+     tank.
+   - **Otherwise the tank acts:**
+     - If it stands on its destination, it fetches one opcode and runs
+       it. A byte of 108 or more is reported (`Error()`, printed for the
+       first few) and skipped.
+     - If its shield is up, it burns fuel (`usefuel`).
+     - If it has fuel, and its scanner is under 100% damage with a
+       non-zero `SCANANGLE`, it follows its scanner lock (`scnlock`).
+       With fuel, it also takes one move step (`tnkmove`). If the lock
+       was followed or the tank moved, and the scanner test holds, the
+       eight tracked distances are recomputed (`tnkdist`).
+3. **Death sweep.** If any tank acted, `simkill` runs.
+4. **Fast-pass flag.** `simflip` flips. The call ends if any tank acted.
+
+After each call the driver asks `state.simover()`, as `simidle()`
+(`simchar.c`) does.
+
+**Stall limit.**
+
+- **Reset.** Only two things reset `stalltm` to 0: a move step (reached
+  whenever a tank still has a destination to go to, even if the step then
+  bounces off something) and a shot that passes its gates.
+- **Limit.** At `STALL_MAX` = 5120 passes the battle ends as a
+  stalemate.
+- **Tick budget.** The Python tick budget (`--max-ticks`) only guards
+  against runaway loops; a battle that hits it isn't scored.
+
+### Setup (`batlset.c`, `fldrnd.c`, `fldok.c`, `simstrt.c`, `rstbatl.c`)
+
+Every battle starts from a freshly loaded map. The HQ code 83 is painted
+on each start square whose row isn't 0. Then, for each tank in roster
+order:
+
+- **Registers.** All registers are cleared except R_WINS. The program
+  counter, stack depth and wait are reset. The heading is 0 (north).
+- **Start square.** A fixed start square (`positions=`) is used if one is
+  given. Otherwise `fldrnd` places the tank:
+  1. Up to 500 tries of `rand(62) + 1` for the row, then the same for the
+     column.
+  2. If none of those squares is valid, the first valid square in
+     row-major order within rows and columns 1-62.
+
+  `fldok` rejects a square that:
+  - holds another tank,
+  - is one of the two start squares,
+  - has a code in the `noenter` list, or
+  - has a code in the `nostart` list.
+
+  If no square is valid, setup fails with `InvalidBattlefield` (the
+  game's "Invalid Battlefield").
+- **Part-derived registers:**
+  - `SCANANGLE`: 4 for scanner 10, otherwise `(n-1) % 3 + 1`.
+  - `SCANRANGE`: 20, 35 or 50 for scanners 1-3, 4-6 and 7-10.
+  - `FUELLEVEL`: fuel cells × 10.
+  - `TANKNUM`: the place nibble.
+  - `TANKWEAPON`: the weapon part.
+  - `KITSLEFT`: 4 with a Repair Kit.
+  - `REMOTESLEFT`: 4 with a Launcher.
+- **Fuel clock.** It starts at `cpuspd[drive]` and is not doubled for the
+  Energy Miser.
+- **Destination.** Set to the tank's own square (`clrdest`).
+- **Team tanks** (team 1 or 2): `ALLYHQX/Y` is set to the own team's
+  start square and R_COMMLINK is switched on, with or without a CommLink
+  item. The tank is counted into `tmlive[team]`.
+- **Tanks without a team** are counted into `tmlive[0]`.
+
+After the roster, `numlive` is set to the number of tanks, and `stalltm`,
+`simflip` and `simkey` are cleared.
+
+**Teams.** A `SimState` accepts only teams 0, 1 and 2. The `places=`
+argument sets the place nibbles. Without it, team tanks are numbered 1,
+2, ... per team as `savesim.c` numbers them, and tanks without a team get
+place 0.
+
+**Series.** In a series, `wins=` carries R_WINS over from the previous
+battle, and the RNG runs on without being reseeded.
+
+### Fuel (`usefuel.c`)
+
+Each `usefuel()` call subtracts 3 from the tank's clock. When the clock
+reaches 0 or less:
+
+1. The clock is refilled from `cpuspd[drive]`, doubled with the Energy
+   Miser.
+2. One unit of fuel is burnt.
+
+A tank that burns its last unit drops its shield and is booked out of the
+battle: `tmlive[team]` goes down, the tank is appended to `killist`, and
+`numlive` goes down. R_ISDEAD is not set. Such a tank:
+
+- stays on its square and can still be hit;
+- keeps executing opcodes;
+- can no longer move, turn, rotate, scan, fire or raise its shield,
+  because all of those check the fuel.
+
+Where `usefuel()` is called:
+
+| Call site | Calls |
+|-----------|-------|
+| Each acting pass with the shield up | 1 |
+| Move step | 2 |
+| Shot | 2 |
+| Scan or detect | 1 |
+| Turn or rotate | 1 |
+| LOCK, JAM, LAUNCH | 1 each |
+| RAISE or LOWER SHIELD | 1 |
+| A repair that fixes something | 2 |
+
+### Damage (`usefuel.c` tnkhurt, hittnk)
+
+`tnkhurt(tank, reg, amt)` damages one register:
+
+1. `amt >>= clsred[class - 1]`, using the class table
+   `0 0 0 2 0 2 1 2 1 1`.
+2. The hit is `rand(amt) + 1`, so 1 to `amt`.
+3. The hit is added to the register, and the total is capped at 100.
+
+When INTDAMAGE or ARMORDAMAGE reaches 100 and R_ISDEAD is still clear,
+R_ISDEAD becomes DEAD_HIT.
+
+A shot that hits a tank (`hittnk`) calls `tnkhurt` once for each of the
+registers INT, ARMOR, TREAD, WEAP and SCAN, in that order. The amount
+comes from `hitdmg[row][weapon]`:
+
+| Register | Piercing | Explosive | HEAT | Laser | Turbo laser | Gauss | Plasma | Nuke |
+|----------|---------:|----------:|-----:|------:|------------:|------:|-------:|-----:|
+| INTDAMAGE | 10 | 15 | 18 | 23 | 28 | 15 | 40 | 61 |
+| ARMORDAMAGE | 8 | 10 | 23 | 28 | 40 | 56 | 23 | 61 |
+| TREADDAMAGE | 4 | 10 | 15 | 18 | 35 | 15 | 45 | 45 |
+| WEAPDAMAGE | 4 | 10 | 15 | 10 | 15 | 15 | 61 | 45 |
+| SCANDAMAGE | 4 | 10 | 15 | 10 | 15 | 61 | 61 | 45 |
+
+If the target's shield is up, each amount is first shifted right by
+`shldsft[weapon]`: 3 for weapons 1-3, 2 for 4-5 and 1 for 6-8. A nuke
+has no area effect. (The row comments on `HIT_DAMAGE_RAW` in `config.py`
+name the rows in a different order; the code applies them in the order of
+this table.)
+
+### Deaths (`simkill.c`, `explode.c`, `fldset.c`)
+
+A tank dies through damage or through `SELF DESTRUCT`, which only sets
+DEAD_HIT. It keeps running until the end of the pass. The sweep after a
+pass in which a tank acted then handles each tank marked DEAD_HIT:
+
+1. R_ISDEAD becomes DEAD_GONE.
+2. The tank's square becomes TR_BLAST (81), unless its class is water, in
+   which case it keeps its code. The rewrite also drops the tank bit.
+3. The tank is booked out of the live counts, unless it had already run
+   dry.
+
+The wreck (81) is class 3: tanks can drive over it, but it stops shots.
+
+`fldset` writes a terrain code and then restores the tank bit if a tank
+whose R_ISDEAD isn't negative still stands on the square. It never
+restores the bit on code 83. `tnkhere` finds a tank on a square unless its
+R_ISDEAD is negative, so DEAD_HIT tanks and tanks without fuel are still
+found.
+
+### Movement and turning (`tnkmove.c`, `movshld.c`, `oprot.c`)
+
+`MOVE FORWARD/BACKWARD n` sets the destination n squares along the
+heading, clipped to 0-63, and costs a wait of 40 (`setdest`). After that,
+each acting pass with fuel takes one step (`tnkmove`):
+
+1. **Can it move?** If TREADDAMAGE is 100 or more, or the tank has no
+   drive part, the move is cancelled (`clrdest`).
+2. **Step.** One square toward the destination on each axis.
+3. **Costs.** Two `usefuel()` calls; `stalltm` is reset. The wait becomes
+   `40 + mvcost[class] + cpuadj[drive]`:
+   - `mvcost` = `0 5 10 0 5 5 0 10 5 5 0`
+   - `cpuadj` = `0 8 4 0 -3 -6 -7 -10 -13 -17 -20`
+4. **Another tank on the square:** the mover takes ARMOR 3, INT 2 and
+   TREAD 1; the tank already there takes ARMOR 7, INT 4 and TREAD 2. The
+   move is cancelled.
+5. **Otherwise, by the square's terrain class:**
+
+| Class | Damage to the mover | What happens |
+|-------|---------------------|--------------|
+| 3 | None | The tank moves on |
+| 2 | ARMOR 2, INT 25, TREAD 4, unless `amphib[class]` (classes 2, 5, 8, 9, 10) | The tank moves on |
+| 4 | ARMOR 5, INT 2, TREAD 3 | Then `rand(4)`: 1-3 cancels the move; 0 crushes the trees to 80 and the tank moves on |
+| 5 | ARMOR 3, INT 2, TREAD 2 | Then `rand(4)`: 1-3 cancels; 0 turns the square into crater 79, **HQs included**, with no change to the live counts (the original's dead `t == TR_HQ` test) |
+| 6 | ARMOR 9, INT 7, TREAD 6, SCAN 3, WEAP 3 | The move is cancelled |
+
+When the tank moves, the new square gets the tank bit before the old
+square loses it.
+
+**TURN, ALIGN TANK, ROTATE and ALIGN SCANNER.**
+
+- **Cost.** Each costs a wait of 16, even when refused.
+- **Turning the tank** needs TREADDAMAGE under 100, a drive part and
+  fuel. It then burns fuel once and sets TANKDIR, and also R_DRAWDIR (the
+  drawn turret).
+- **Rotating the scanner** needs WEAPDAMAGE under 100, a weapon part and
+  fuel. It then burns fuel once and sets SCANDIR and R_DRAWDIR.
+- **Headings.** They are taken mod 8. Headings toward a square come from
+  `dirto()`, masked with 7, so the tank's own square counts as heading 7.
+
+### Firing (`dofire.c`, `fireops.c`, `usefuel.c` hitfld)
+
+Every FIRE opcode ends in `dofire(row, col)`:
+
+1. **Gates.** Fuel is burnt twice. The shot is then refused if
+   WEAPDAMAGE is 100 or more, the tank has no weapon, has no fuel, or has
+   its shield up.
+2. **Stall and wait.** `stalltm` is reset, and the wait is set by weapon:
+   50 for weapons 1-3 and 8, 30 for 4-5, 40 for 6-7.
+3. **Walk.** The target is clipped to the map, and the shot walks at most
+   **four** `stpline` steps from the tank toward it. It stops on a square
+   with a tank on it, or with terrain of class 3 or higher. A target
+   further away is never reached.
+4. **Hit.** The square where the walk ends is hit: `hittnk` if a tank is
+   there, otherwise `hitfld`. So a shot that ends on open ground always
+   leaves a crater.
+
+What each FIRE opcode aims at:
+
+| Opcode | Target |
+|--------|--------|
+| FIRE AT TANK DIRECTION / SCANNER DIRECTION | The square 4 steps along the heading |
+| FIRE AT ENEMY | ENEMYX/Y |
+| FIRE AT CLOSEST OBJECT | OBJX/Y |
+| FIRE AT OBSTRUCTION | OBSTACLEX/Y |
+| FIRE AT ENEMY HQ | ENEMYHQX/Y |
+| FIRE AT x y | The given square |
+
+`hitfld(row, col)` changes the terrain the shot ended on:
+
+- class 6 (walls) and class 2 (water): no change;
+- code 83 (HQ): becomes 84, and a team loses its HQ (see *HQs*);
+- bridges 90 and 91: become water 52;
+- anything else: becomes crater 79.
+
+### HQs
+
+HQs exist only where a `.SIM` file gives start squares. Ad-hoc line-ups,
+`--eval` and tournaments have none, and the game's evaluation zeroes its
+start squares as well (`simstrt.c`). The rules:
+
+- **Placement.** Each start square gets code 83 at setup, and no tank is
+  placed on a start square.
+- **Team registers.** Team tanks start with `ALLYHQX/Y` set to their own
+  team's start square.
+- **Losing an HQ.** A **shot** that ends on code 83 sets `tmlive[1] = 0`
+  if the square is team 1's start square. For any other square with code
+  83, including one drawn into the map, it sets `tmlive[2] = 0`.
+- **Crushing an HQ.** Driving into an HQ square only makes a crater (see
+  *Movement*); the team keeps its HQ.
+- **Scanning.** `SCAN FOR ENEMY HQ` finds a code-83 square in line of
+  sight. For a tank without a team any such square counts; a team tank
+  accepts only the other team's start square.
+- **IF tests.** `IF CLOSEST OBJECT / OBSTRUCTION IS ENEMY / ALLY HQ`
+  compare OBJX/Y or OBSTACLEX/Y with the matching start square, and are
+  always false for a tank without a team (`ifobj.c`).
+- **End of battle.** A team whose live count is 0 ends the battle only
+  when no tank without a team is still in it (see *End and scoring*). Its
+  surviving tanks get no win. If the count went negative, because a tank
+  of that team left the battle in the same pass, they do get a win.
+
+This replaces the old "HQ ownership" logic: the simulator has no nearest-
+tank assignment of HQs and no team renumbering.
+
+### Scanning (`doscan.c`, `cansee.c`)
+
+The three `SCAN FOR` and three `DETECT OBSTRUCTION` opcodes all call
+`doscan(what, lastreg)`. The answer goes into four registers, from
+`lastreg` downward:
+
+| Opcode | `lastreg` | Type | Distance | Row | Column |
+|--------|-----------|------|----------|-----|--------|
+| SCAN FOR CLOSEST OBJECT | OBJTYPE | OBJTYPE | OBJDIST | OBJY | OBJX |
+| SCAN FOR ENEMY TANK | ENEMYTYPE | ENEMYTYPE | ENEMYDIST | ENEMYY | ENEMYX |
+| SCAN FOR ENEMY HQ | RANDOMNUM | (not written) | ENEMYHQDIST | ENEMYHQY | ENEMYHQX |
+| DETECT OBSTRUCTION (all three) | OBSTACLETYPE | OBSTACLETYPE | OBSTACLEDIST | OBSTACLEY | OBSTACLEX |
+
+1. **Before the sweep:**
+   - SCANMODE is set to the scan kind (1-6).
+   - A detect costs a wait of 4. A scan costs 8 and also clears the lock.
+   - The four answer registers are cleared; an HQ scan leaves RANDOMNUM
+     alone.
+   - Fuel is burnt once.
+   - A scan then stops if the scanner is at 100% damage, isn't fitted, or
+     the tank has no fuel. Detects have no such check.
+2. **Heading and number of lines:**
+   - Scans use SCANDIR. They walk `SCANRANGE` lines of table
+     `SCANANGLE`, halved with the shield up and doubled on a diagonal
+     heading.
+   - Detects walk 3 lines of table 0. The heading is the operand (mod 8),
+     TANKDIR, or SCANDIR, depending on the opcode.
+   - R_DRAWDIR is set to the heading.
+3. **The walk.** Both ends of each line start at the tank's square and
+   are moved by the table deltas, clipped to the map. The line is then
+   walked one square at a time from end 1 to end 2. The **first**
+   qualifying square in walk order is the answer. It need not be the
+   nearest one. The sweep stops early once both ends lie on the same
+   map edge.
+4. **What qualifies:**
+   - **A square with a tank on it** (not the scanning tank) counts only
+     for object scans, enemy scans and detects:
+     - A detect accepts any tank and reports type 7 (`OB_TANK`).
+     - An object or enemy scan skips team-mates; a tank without a team
+       treats every other tank as an enemy. It reports
+       `tank number + 128`.
+     - An enemy scan also needs a clear line (`cansee`): no tank and no
+       class 4 or higher on the squares strictly between the two tanks.
+   - **Squares without a tank:**
+     - An object scan accepts class 3 or higher and reports the class.
+     - An HQ scan accepts code 83, as described under *HQs*, and needs a
+       clear line.
+     - A detect accepts class 2 or higher and reports the class.
+     - An enemy scan ignores terrain.
+5. **The answer:** the Chebyshev distance from the tank, the row and the
+   column.
+
+`tnkdist` recomputes eight distances after moves and lock updates:
+OBJDIST, ENEMYDIST, OBSTACLEDIST, ALLYDIST, ALLYENEMYDIST, COPYDIST,
+COPYENEMYDIST and ENEMYHQDIST. Each is measured from the matching X/Y
+pair; if the X register is 0, the distance is 0.
+
+The `IF ... WITHIN WEAPON RANGE` tests for the enemy tank, the closest
+object and the enemy HQ are true for a distance of 1-4. The matching
+`BEYOND` tests are true for 0 (nothing found) or more than 4.
+
+### Scanner lock, listener, jammer (`lokscan.c`, `scnlock.c`, `trnface.c`, `simthen.c`, `ifscan.c`, `jamscan.c`)
+
+- **LOCK.** It burns fuel, then needs the Scanner Lock item and
+  SCANDAMAGE and WEAPDAMAGE other than 100. It reads OBJTYPE after an
+  object scan or ENEMYTYPE after an enemy scan, and does nothing for
+  other scan kinds or an empty type. The lock value in R_SCANLOCK is:
+  - for a tank: `(type & 15) | 0x10` after an object scan, or `| 0x20`
+    after an enemy scan;
+  - for anything else: `type | 0x80`.
+
+  A successful LOCK costs a wait of 5.
+- **Following the lock.** Each acting pass, a tank that holds a lock
+  checks it:
+  - A non-tank lock is dropped.
+  - A tank lock is dropped if the scan's type register is now 0, the
+    target's R_ISDEAD is set, or the line to the target is blocked.
+  - Otherwise the target's square is copied into ENEMYX/Y (or OBJX/Y),
+    and SCANDIR is pointed at it (`calcdir`).
+
+  Dropping a lock (`unlscn`, also UNLOCK) clears R_SCANLOCK and sets the
+  wait to 5, but only if the tank has the Scanner Lock item.
+- **IF BEING SCANNED and IF NOT BEING SCANNED** both need the Listener;
+  without it, both answer false. With it, the tank counts as being
+  scanned when some tank's R_SCANLOCK is non-zero and has this tank's
+  number in its low nibble.
+- **JAM** burns fuel. With a Jammer, it clears every R_SCANLOCK whose low
+  nibble names this tank, clears the tank's own lock, and costs a wait of
+  8.
+
+### CommLink (`comlink.c`, `fireops.c`)
+
+- **ON/OFF** set R_COMMLINK, but only for a tank with the CommLink item.
+  They cost no wait. Team tanks start with it on.
+- **TRANSMIT code.** The sender needs the item, R_COMMLINK on and a team.
+  Every other team-mate that has the item, has R_COMMLINK on and has
+  R_ISDEAD clear receives:
+  - ALLYX/Y (the sender's square) and ALLYDIR;
+  - ALLYENEMYX/Y and ALLYENEMYDIR (the sender's ENEMYX/Y);
+  - ENEMYHQX/Y, if the sender has a non-zero ENEMYHQX;
+  - ALLYCODE = code, and ALLYNUM = the sender's **place**.
+
+  The receiver's distances are then recomputed.
+- **COPY DATA** copies registers 29-36 to 48-55, ALLYCODE to COPYCODE,
+  and ALLYNUM to COPYNUM.
+- **CLEAR DATA** zeroes registers 29-38, which includes KITSLEFT and
+  REMOTESLEFT. This is an original bug.
+
+All three need the CommLink item.
+
+### Other items
+
+| Item | Rule |
+|------|------|
+| **Shield** (`movshld.c`) | RAISE burns fuel, then needs the item and fuel; costs a wait of 10. LOWER burns fuel, needs the item, costs 5. While up: fuel is burnt each acting pass, the tank can't fire, scans walk half the lines, and incoming hits are reduced (see *Damage*). |
+| **Repair Kit** (`repair.c`) | With a kit left: one kit is used up. If the chosen register is non-zero, it drops by `rand(16) + rand(16) + 5` (not below 0); this costs a wait of 60 and 2 fuel burns. |
+| **Launcher** (`launscn.c`) | Burns fuel, then needs the item and a remote left. Uses one up and picks an enemy (a tank not on the caller's team, or on no team, with R_ISDEAD clear). Sets SCANMODE to 2, ENEMYX/Y, ENEMYDIST and ENEMYTYPE (`tank + 128`, or 0 if the distance is 0); costs a wait of 15. The choice has the lagged-distance bug described in the README. |
+| **Energy Miser** | Doubles the fuel clock on each refill. |
+| **Accelerator** | Also runs on the fast pass (see *The battle loop*). |
+
+### End and scoring (`simctl.c`, `endbatl.c`, `simchar.c`)
+
+`simover()` ends the battle when any of these is true:
+
+- `numlive <= 1`;
+- `stalltm >= 5120`;
+- no tank without a team is still in the battle (`tmlive[0] <= 0`), and
+  team 1's or team 2's count is at most 0.
+
+`endbatl()` scores the battle in two steps:
+
+1. **Wins.** Unless the battle stalled, every tank whose R_ISDEAD is
+   clear, that has fuel, and whose team count is non-zero gets R_WINS + 1,
+   capped at 100. A stalemate pays nobody.
+2. **Places.** A tank that is not in `killist` finishes first (place 0).
+   The j-th tank to leave the battle, by death or by running dry,
+   finishes `min(6, numtank - j - 1)`.
+
+`SimState.endbatl()` returns the places. `sim_runner.update_sim_rankings`
+adds them to `tkranks` and increments `numbatl`.
+
+In the game, a series continues until the battle count reaches the
+setting. The next battle reloads the map and runs `batlset` again
+(`rstbatl.c`); only R_WINS carries over.
+
+### RNG (`rand.c`)
+
+The generator is `rseed = rseed * 27941 + 1` on 32 bits. `rand(n)`
+returns `(rseed & 0x3fffffff) / ((0x3fffffff + n) / n)`; for `n <= 1` it
+returns 0 and doesn't advance the seed. `n` is a signed 16-bit value.
+
+The game seeds the generator once, from XBIOS `Random()`, and never
+again. Accordingly:
+
+- **Without `--seed`,** `rng.seed()` takes 24 random bits from the
+  system.
+- **With `--seed`,** the generator is seeded once, before the first
+  battle.
+- **Tournaments** reseed it for every match (`seed + k`) so that matches
+  are independent. The game has no tournaments; this is the tool's own
+  choice.
+
+Draws from the generator happen in:
+
+- `tnkhurt`: one per damaged register;
+- the `rand(4)` after hitting trees or a house in `tnkmove`;
+- `fldrnd` at setup;
+- `repair`: two;
+- `GET RANDOM` and `GET RANDOM TO`.
+
+Their order matches the C, and the tests check it.
+
+## Compiler and listings
+
+`tools/ccl/compiler.py` ports the game's parser, and the table at the top
+of the file maps each Python method to its C file (`prserr.c`, `pline.c`,
+`pstep.c`, `pargs.c`, `ptokstr.c`, `plabref.c`, `plabfix.c`,
+`wrtsym.c`).
+
+**How a statement is parsed.**
+
+- **State walk.** A statement starts in state 0 of `SYNTAX.DAT`. The
+  parser takes the first entry that fits the current token and never
+  backtracks.
+- **Operands.** Operand classes check and emit their operands: CONST8,
+  CONST64, VARNUM, VAR, ASSIGN, COND, KEY, LABEL and XY pairs.
+- **Numbers.** Numbers are stored as `atoi & 0x7f`.
+- **User variables** get slots in the order they first appear. A 33rd
+  variable is an error.
+- **System variables** are stored as `0x80 | (48 + register)`.
+
+**Labels and program size.**
+
+- **Calls.** `THEN DO` and `THEN GOSUB` set bit 15 of the label.
+- **Forward references** are chained through their placeholder bytes and
+  patched when the label is defined.
+- **Limits.** A program may be up to 2048 bytes. The symbol table holds
+  112 entries of 14 bytes, shared by labels and variables.
+- **Numeric labels.** The game's quirk is kept: a reference to a numeric
+  label of two or more digits is never resolved.
+
+**Writing the tank.** `tank_writer.build_tank_file` appends the four zero
+bytes and writes the header. `check_credits` applies `crdchk` from
+`authscr.c`: all five parts must be chosen, and the parts and special
+items must fit the budget of 1000 credits per clearance level (15000 from
+level 10 on).
+
+**Corpus checks.**
+
+- **Designs.** The shipped `.DSN` designs compile to the shipped `.TNK`
+  files. The one exception is two variable bytes in CONTROLL
+  (`test_ccl_game_corpus.py`).
+- **Round trip.** Every shipped `.TN` recompiles from its own listing to
+  the same program (`test_ccl_tn_roundtrip.py`).
+
+**Listings.** `tools/disasm.py` ports `shwcode.c`. It prints each
+opcode's `NEW_SYN.DAT` text, with the operand and system-variable names
+from `txtres.c`. Branch targets get `L####` labels (or `LABL-n`, as in
+the game), and a `.SYM` file supplies real names. `formatter.py` turns a
+listing back into CCL source that compiles to the same program.
 
 ## Tools
 
-### Battle Runner (`tools/battle.py`)
+- **`battle.build_state`** loads the tanks and the map and builds a
+  `SimState`. With a seed, it reseeds the game RNG (and Python's
+  `random`, which the simulation doesn't use).
+- **`battle.run_headless_battle`** runs `run_one_tick` until `simover()`
+  or the tick budget. On a normal end it calls `endbatl()` and returns a
+  `BattleResult`:
+  - `winners`: the roster slots that got a win;
+  - `placings`: the finishing places;
+  - `stalled`: the battle ended at the stall limit;
+  - `timed_out`: the tick budget ran out; the battle wasn't scored;
+  - `winner_team`: 1 or 2 if all winners are on that team, −1 if nobody
+    won, and 0 for a timeout or winners without a team;
+  - a `TankOutcome` per tank, with its `alive` (still in the battle),
+    `destroyed`, `fuel`, damage, `won`, `place` and `wins`.
+- **`sim_runner.run_sim_file`** runs a series over a `.SIM` line-up. It
+  seeds the generator once, carries R_WINS over and updates the
+  `SimConfig` in memory. `main.py` doesn't save the file.
+- **`tournament.run_tournament`** plays each unordered pair `rounds`
+  times, swapping the roster order in odd rounds.
+- **`replay`** saves the seed, line-up, tick budget, a hash of each
+  tank's program and the outcome, and checks that a re-run matches.
+- **`trace.VmTracer` and `render/code_trace.LiveCodeTrace`** attach to
+  `state.trace_hook`. The VM calls the hook before each opcode it
+  dispatches, and only when the hook is set.
 
-`run_headless_battle(state, max_ticks=100000)` spins `run_one_tick()` until `battle_winner() != 0` or the tick budget expires. Returns a `BattleResult` with winner, tick count, timeout status, and per-tank `TankOutcome` snapshots (alive/dead, fuel, all 5 damage values).
+## Rendering
 
-### .SIM Runner (`tools/sim_runner.py`)
+- **`renderer.py`** (SDL2) and **`web_renderer.py`** (PIL) draw the same
+  layout from `_layout.py`: the tactical view, per-tank status (fuel,
+  damage, special items, scan data), a minimap or satellite view, and the
+  optional code panel.
+- **Shots and explosions.** The simulator queues visual events for them:
+  `SimState.add_visual_event` and `add_visual_trail`, advanced once per
+  tick. These events are for display only.
+- **`web_server.py`** serves the page and its endpoints:
+  - `GET /` (the page), `GET /frame.png` and `GET /state.json`;
+  - `POST /control` for pause, tank selection, satellite view, speed and
+    the code view.
 
-`run_sim_file(game_data, sim, seed=None)` executes every battle declared in a `.SIM` configuration file. Each battle gets a derived RNG seed (`seed + battle_index`) for reproducible but varied spawns. After each battle, the tank rankings grid is updated:
+  It runs the battle in a background thread and moves on to the next
+  battle of a series by itself.
 
-1. **Placement algorithm** (`rank_tanks_from_battle`): alive tanks outrank dead tanks; among alive tanks, lower average damage ranks higher; among dead tanks, higher remaining fuel ranks higher; ties break by tank index.
-2. **Grid update** (`update_sim_rankings`): increments the appropriate column (0 = 1st place, ..., 6 = 7th place) in the 15x7 `sim.tank_rankings` array.
-3. **Persistence**: callers can use `save_sim()` or `GameData.save_sim()` to write the updated rankings back to disk.
+See [PLAYFIELD_RENDERING.md](PLAYFIELD_RENDERING.md) for details.
 
-### Tournament (`tools/tournament.py`)
+## Verification and tests
 
-Round-robin tournament: every pair of tanks plays `N` matches (default 2, for home + away spawn balance). Scoring: win = 1.0, draw = 0.5, timeout = 0.25 points. Results include per-tank rankings and an optional pairwise win/loss matrix.
+- **`verification/cfull.py`** is a second, independent model of the scan,
+  detect, lock and conditional handlers, written from `recon/omega/*.c`.
+  It uses signed byte registers and the raw bytes of the image's tables.
+- **`verification/brute4.py`** runs random scenarios through both that
+  model and `omega_sim`. After each handler it compares every register,
+  the wait, the stack, the program counter, the live counts, the key and
+  the map; a match prints `bad 0`.
+- **`verification/brute_lock.py`** does the same for the per-pass lock
+  step.
+- **`tests/test_c_*.py`** check the loop, setup, end and scoring
+  (`test_c_battle_loop.py`); the RNG, damage and deaths
+  (`test_c_foundations.py`); movement and combat
+  (`test_c_move_combat.py`); and scanning and the remaining handlers
+  (`test_c_scan_cond.py`, which includes its own port of `doscan.c`
+  working on the raw `SCANTBL.DAT` bytes).
+- **The rest of the suite** covers per-opcode behaviour and cycle costs,
+  the file readers, the compiler and disassembler against the shipped
+  corpus, `.SIM` scoring, tournaments, replays, golden battles at fixed
+  seeds, and the front ends.
+- **Unit-test helpers.** `tests/opcodes/_common.py` builds small
+  synthetic states.
+- **Seeding.** `tests/conftest.py` reseeds the RNG before each test.
 
-### Replay (`tools/replay.py`)
+## Differences from the game
 
-Records a `BattleRecord` JSON containing tank names, teams, battlefield, RNG seed, and P-code hashes. Replaying re-runs the battle with the recorded seed and asserts the outcome matches. This verifies that simulation behavior is fully deterministic.
+These are the places where the Python code knowingly differs:
 
-### Disassembler (`tools/disasm.py`)
-
-Translates P-code bytecode to human-readable CCL mnemonics using `NEW_SYN.DAT` opcode descriptions and a 208-entry `TOKEN_STRINGS` constant. Automatically resolves branch targets to `L####` labels and identifies subroutine entries.
-
-### Execution Tracer (`tools/trace.py`)
-
-Hooks into the VM via `state.trace_hook` to log every opcode dispatch with program counter, mnemonic, operands, and cycle cost. Supports `.MAP` sidecar files for source-level overlay showing the corresponding CCL source line.
-
----
-
-## Test Suite
-
-648 tests organized into three tiers:
-
-### Unit Tests (`tests/opcodes/`)
-
-11 test files exercising individual opcode groups against synthetic state. Shared helpers in `opcodes/_common.py`:
-
-- `empty_grid()` -- blank 64x64 battlefield
-- `fake_tank_data()` -- synthetic tank with configurable equipment
-- `make_state()` -- build a SimState with N tanks on separate teams
-- `place()` -- move a tank to a specific tile, keeping occupancy flags in sync
-- `set_pcode()` -- install fresh P-code bytes and reset PC
-
-### Integration Tests
-
-| Test File | What It Pins |
-|-----------|-------------|
-| `test_opcode_behavior.py` | All 108 opcodes: state changes, operand consumption |
-| `test_cycle_costs.py` | Cycle debt for every opcode matches original game |
-| `test_special_items.py` | Equipment interactions (shield, repair, CommLink, etc.) |
-| `test_golden_battles.py` | Deterministic outcomes for campaign matchups |
-| `test_scout_striker_commlink.py` | Live 4-tank CommLink data pipeline |
-| `test_scantbl_scan.py` | SCANTBL.DAT scanner sweep correctness |
-| `test_hq_victory.py` | HQ destruction as victory condition |
-| `test_ccl_compiler.py` | CCL compilation with disassembler round-trip |
-| `test_ccl_tn_roundtrip.py` | Byte-for-byte round-trip of shipped .TN corpus |
-| `test_sim_save_and_rankings.py` | .SIM read/write and tank ranking logic |
-| `test_replay.py` | Recorded battles replay identically |
-
-### Regression Tests
-
-Golden-value tests pin specific numeric outputs (damage values, positions, fuel levels) against hand-verified values from the original binary. Campaign tank properties (chassis, weapons, special items) are compared against hardcoded expected dictionaries.
+- **Reading past the program.** `read_byte` wraps the program counter to
+  0 at the end of the program; the C would read on into the memory that
+  follows. Programs end with four zero bytes, and `END` (opcode 0)
+  restarts the program at depth 0, so a program normally never gets that
+  far.
+- **`Error()`** reports are printed (the first 10 of each battle) and
+  counted, and the battle continues. The game waits for a key.
+- **A lock on a tank number the roster doesn't have** is treated as a
+  lost lock. The game would read past its roster; no program can produce
+  such a lock.
+- **Additions.** The tick budget, visual events, trace hooks, tournaments
+  with per-match seeds, and replay records are not part of the game.
