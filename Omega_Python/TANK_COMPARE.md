@@ -2,12 +2,15 @@
 
 This is a round-robin tournament of the cybertanks shipped with the OMEGA
 Python simulator, fought on every battlefield in the disk image, with an
-analysis of how each tank's program plays.
+analysis of how each tank's program plays. §8 runs the whole field a second
+time with one added tank, APEX, which was written for this project and is
+not an Origin design.
 
 It is the only tank-comparison document. A second page, `docs/tank_comparison.md`,
 used to cover the nine shipped tanks separately; it was folded in here, because
 the two restated the same rankings and the same program readings and had begun
-to disagree. Every number below belongs to one tournament, and appears once.
+to disagree. Every number below belongs to one of the two tournaments — the
+13-tank one of §1 or the 14-tank one of §8 — and appears in one place only.
 
 > **These results replace all earlier ones.** The first version of this
 > document was produced while the simulator still followed the Ghidra
@@ -21,10 +24,18 @@ to disagree. Every number below belongs to one tournament, and appears once.
 **The short version:**
 
 * 46,800 battles (13 tanks, 3 maps, 200 battles per pairing per map).
-* OGRE wins 92.6 % of its battles and is first on every map.
+* Of those thirteen, OGRE wins 92.6 % of its battles and is first on every
+  map.
 * PANDA, MIRAGE, EIDOLON and INTREPID follow.
 * 1,417 battles (3.0 %) ended in a stalemate and 16 (0.03 %) hit the tick
   budget.
+* A second tournament (§8) adds a fourteenth tank, APEX, and runs the same
+  three maps again: 54,600 battles. APEX wins 7,784 of its 7,800 (99.8 %)
+  and is first on every map. **APEX is not an Origin tank.** It was written
+  for this project by someone who could read the whole simulator, and its
+  parts and its program are chosen against the rules in §2. The other
+  thirteen finish in exactly the order §3 gives them, so §3–§6 — the
+  comparison of the tanks that shipped on the disk — stands on its own.
 
 ## 1. Method
 
@@ -232,13 +243,13 @@ from"), so it is worth saying which of them touch these battles.
   away the repair kits and remotes). Those reproduced bugs play no part here.
 * **The lagged remote scanner (`launscn.c`) does, and it is what makes three
   tanks' behaviour non-obvious.** EIDOLON, INTREPID and OGRE branch on IF
-  TANK BEYOND RANGE right after their LAUNCH, and APEX branches on the same
-  answer in its opening; for slot 0 that answer is fixed before the battle
-  starts, so the same program plays differently from the two roster slots
-  (§6.1, §6.2, §8).
-* **BUSTER launches too but is immune.** It reads only ENEMYX/ENEMYY, which
-  the bug leaves correct in both slots, and measures the range itself with
-  GET DISTANCE (§6.9).
+  TANK BEYOND RANGE right after their LAUNCH; for slot 0 that answer is
+  fixed before the battle starts, so the same program plays differently from
+  the two roster slots (§6.1, §6.2).
+* **BUSTER and APEX launch too and are immune.** Both read only
+  ENEMYX/ENEMYY, which the bug leaves correct in both slots, and measure the
+  range themselves with GET DISTANCE (§6.9, §8), so both play the same from
+  either roster slot.
 
 ## 3. Overall ranking (all maps)
 
@@ -482,7 +493,11 @@ the first when it carries the Accelerator and the first does not: PANDA and
 MIRAGE both beat EIDOLON (§5). OGRE, which combines the lock with the
 Accelerator, a waiting loop and the retreat, beats both.
 
-### 6.1 OGRE — first everywhere (92.6 %: 89.3 / 91.5 / 96.8)
+Neither family does the third thing, which is to keep moving after the
+remotes are gone; that is what APEX's program adds, and it is why the two
+designs stalemate where APEX does not (§8).
+
+### 6.1 OGRE — first everywhere among the shipped tanks (92.6 %: 89.3 / 91.5 / 96.8)
 
 **Equipment.** Bentley, Nuke, 50 Hm/90° scanner, Dual-Turbo drive, 600
 units of fuel, Energy Miser, Scanner Lock, Launcher, Accelerator. 473 bytes.
@@ -944,6 +959,12 @@ five part prices and the special items (`crdok.c`).
 | STRIKER | Bentley | 700 u | Light | Gauss Gun | 50 Hm - 90° | CL | $4,675 | 48 B |
 | WANDER | Bentley | 700 u | Light | Gauss Gun | 50 Hm - 90° | — | $4,350 | 21 B |
 | VIPER | Sherman M7 | 300 u | Light | Explosive | 20 Hm - 45° | — | $1,000 | 137 B |
+| *APEX* | M5 Turtle | 700 u | Ion | Gauss Gun | 50 Hm - 90° | EM RK SL LA AC | $9,650 | 237 B |
+
+The italic row is APEX. It fights in the 14-tank tournament only (§8) and is
+not an Origin tank; it is listed here so that its parts can be compared with
+the shipped ones, and it is in no result in §3–§6. Its $9,650 is inside the
+15,000 credits `crdok.c` allows at clearance 10.
 
 The special-item abbreviations follow the `parts[5]` order: EM = Energy
 Miser, CL = Comm-Link, RK = Repair Kit, SL = Scanner Lock, LI = Listener,
@@ -963,18 +984,27 @@ JM = Jammer, LA = Launcher, SH = Shield, AC = Accelerator.
 | INTREPID | 53 | 30 | 53 | 3,710 | 1 | yes |
 | HUNTER, SCOUT, STRIKER, WANDER | 48 | 40 | 53 | 3,710 | 1 | yes |
 | VIPER | 58 | 50 | 53 | 1,590 | 0 | yes |
+| *APEX* | 25 | 40 | 106 | 7,420 | **2** | yes |
 
 The columns are:
 
 * **Move wait:** `40 + mvcost[chassis] + cpuadj[drive]`. The chassis adds 0
-  for the Bentley, 5 for the Mercury and Britannia, and 10 for the Sherman.
-  The drive adds +8 for Light and −6 for Dual-Turbo.
-* **Fuel checks per unit:** `cpuspd[drive] / 3`, rounded up. Light and
-  Dual-Turbo both have `cpuspd` 159, doubled by the Energy Miser.
+  for the Bentley, 5 for the Mercury, the Britannia and the M5 Turtle, and
+  10 for the Sherman. The drive adds +8 for Light, −6 for Dual-Turbo and
+  −20 for the Ion, the largest subtraction in `cpuadj[]`.
+* **Fuel checks per unit:** `cpuspd[drive] / 3`, rounded up. Light,
+  Dual-Turbo and Ion all have `cpuspd` 159, doubled by the Energy Miser.
 * **Damage shift:** `clsred[chassis − 1]`, the number of bits every incoming
-  hit is shifted right before the roll.
-* **Amphibious:** `amphib[chassis]`. The Sherman M7, Mercury, Britannia and
-  Bentley are amphibious; the Challenger (APEX) is not.
+  hit is shifted right before the roll. `clsred[]` is
+  `{0, 0, 0, 2, 0, 2, 1, 2, 1, 1}`, so only three chassis shift by 2: the
+  Bradley M4 (4), the Centaur (6) and the M5 Turtle (8). None of the thirteen
+  Origin designs buys one; APEX does.
+* **Amphibious:** `amphib[chassis]`, which is
+  `{0, 0, 1, 0, 0, 1, 0, 0, 1, 1, 1}` indexed by the class itself. Every
+  chassis in the table crosses water; the shop's five dry hulls are the
+  Cougar X (1), the Olympia II (3), the Bradley M4 (4), the Centaur (6) and
+  the Challenger (7). Of the three shift-2 hulls only the M5 Turtle is also
+  amphibious.
 
 Weapon damage before the target's shift (`hitdmg[]`):
 
@@ -988,9 +1018,11 @@ Weapon damage before the target's shift (`hitdmg[]`):
 
 **What the results say about the parts:**
 
-* **The damage shift** is the biggest single factor. The top five all have
-  a shift-1 hull (four Bentleys and the Britannia). Every tank with a zero
-  shift (Mercury, Sherman) is below 50 %.
+* **The damage shift** is the biggest single factor. The top five of §3 all
+  have a shift-1 hull (four Bentleys and the Britannia). Every tank with a zero
+  shift (Mercury, Sherman) is below 50 %. The shipped designs never buy the
+  next step: APEX's shift-2 M5 Turtle is what puts it above all of them
+  (§8).
 * **Weapons.** The two Nuke tanks (OGRE, MIRAGE) and the two Gauss tanks
   with the Miser (PANDA, EIDOLON) take places 1–4. The lasers fire fastest
   (30 cycles) but hit lighter.
@@ -1003,137 +1035,279 @@ Weapon damage before the target's shift (`hitdmg[]`):
   MIRAGE).
 * **Scanner Lock and Launcher** did not make EIDOLON and INTREPID better than
   PANDA and MIRAGE. After four launches they also leave those tanks
-  stationary.
+  stationary. APEX carries both and does not stop when the fourth remote is
+  gone (§8), which is the difference that item buys.
 * **The nine shipped tanks use only four of the nine special items.** The
   Energy Miser is on OGRE, EIDOLON, PANDA, MIRAGE and DUCKY; the Launcher on
   OGRE, EIDOLON, INTREPID and BUSTER; the Scanner Lock on OGRE, EIDOLON and
   INTREPID; the Accelerator on OGRE, PANDA and MIRAGE. None of them carries
-  the Comm-Link, Repair Kit, Listener, Jammer or Shield. Three of those five
+  the Comm-Link, Repair Kit, Listener, Jammer or Shield. Two of those five
   turn up only on the user tanks — the Comm-Link on SCOUT and STRIKER, the
-  Repair Kit and Listener on APEX (§8) — and the Jammer and Shield are
-  carried by no tank in this field at all.
+  Repair Kit on APEX (§8) — and the Listener, the Jammer and the Shield are
+  carried by no tank in either field at all.
 * **Cost.** For the eight shipped .TN tanks, price order (OGRE, MIRAGE,
   PANDA, EIDOLON, INTREPID, DUCKY, BUSTER, DINKY) is the ranking exactly,
   once PANDA and MIRAGE are counted among the nine rather than over the whole
   field (§3). The exceptions are among the other tanks:
-  * APEX ($8,950) places sixth (§8);
   * SCOUT and STRIKER ($4,675 each) rank below DUCKY ($3,500) and BUSTER
-    ($2,975).
+    ($2,975);
+  * APEX is both the dearest tank here ($9,650) and the first (§8), which
+    continues the line rather than breaking it — but it is the one design
+    that was priced against the rules on purpose.
 
 ## 8. APEX vs the field
 
-APEX (`disk/USER/APEX.TN`, rebuilt from `APEX.CCL` in `1025210`) was added
-to the same field for a second 14-tank tournament.
+**APEX is not an Origin tank.** `disk/USER/APEX.TN` is built from
+`disk/USER/APEX.CCL`, which was written for this project and redesigned in
+`bf24894`. Everything about it — the five parts, the five items and every
+branch in the program — was chosen with the whole rule set of §2 in front of
+the author, and measured against this tournament while it was being written.
+The tanks on the disk were written against a manual and a 1989 machine. So
+the table below is not a claim that the disk's designs are bad; it is a
+measurement of what the rules allow once they are fully known, and it belongs
+in a section of its own for that reason. No result in §3–§6 includes APEX;
+§7 lists its parts beside the others' so that they can be compared, and
+marks the row.
 
-**Equipment.** Challenger (damage shift 1, not amphibious), Ion drive, Nuke,
-50 Hm/90° scanner, 700 units, Energy Miser, Repair Kit, Scanner Lock,
-Listener, Launcher. $8,950. 138 bytes.
+That also means the numbers below were the design's own target while it was
+being written, and on these very seeds, so they deserve one check the design
+did not get to choose. A shorter run of the same 14-tank round robin at
+unrelated seeds — 9400000 / 9500000 / 9600000, 50 rounds a pairing, 13,650
+battles — gives APEX 1,946 of 1,950, the same 99.8 %, with OGRE second on
+85.3 %. The result is not an artefact of the seeds in the table.
+
+**Equipment.** M5 Turtle, 700 units, Ion drive, Gauss Gun, the 50 Hm/90°
+scanner, and the Energy Miser, Repair Kit, Scanner Lock, Launcher and
+Accelerator. $9,650, 237 program bytes; its row and its derived numbers are
+in §7's two tables. It is the only tank in either field with a damage shift
+of 2, and the only one carrying the Ion drive or the Repair Kit.
 
 **Parameters.**
 
 | | |
 |---|---|
-| Tanks | `APEX OGRE EIDOLON PANDA MIRAGE BUSTER DINKY DUCKY INTREPID HUNTER SCOUT STRIKER WANDER VIPER` |
-| Battles | 200 per pairing per map; 91 pairings × 200 × 3 = 54,600 battles |
-| Seeds | AUSTIN 400000, HOUSTON 500000, SMALL 600000 |
-| Runtime | 4 min 10 s wall clock (675 s CPU) |
-| Outcomes | 1,642 stalemates, 17 timeouts (all OGRE–STRIKER), no draws |
+| Tanks | `APEX OGRE EIDOLON PANDA MIRAGE BUSTER DINKY DUCKY INTREPID HUNTER SCOUT STRIKER WANDER VIPER`, in this order |
+| Maps | `AUSTIN`, `HOUSTON`, `SMALL`, as in §1 |
+| Battles | 200 per pairing per map: 91 pairings × 200 = 18,200 per map and 54,600 in all. Each tank fights 2,600 battles per map and 7,800 in all. |
+| Seeds | AUSTIN 400000, HOUSTON 500000, SMALL 600000, kept from the earlier 14-tank run so the two sit on the same set-ups; each battle uses `seed + match_index` |
+| Tick budget | 1,000,000, as in §1 |
+| Runtime | 3 min 17 s wall clock (2,636 s CPU): AUSTIN 91 s, HOUSTON 73 s, SMALL 33 s. Python 3.14.7, 16 worker processes, macOS. |
+| Outcomes | 1,518 stalemates, 17 timeouts, no draws |
 
-**Program.**
+The set-up, the seeding and the slot alternation are §1's, and the run is the
+same `run_rr.py` with the 14-tank roster in `TANKS` (§9).
 
-1. **Opening, run once.** Launch a remote. If the remote reports a tank,
-   LOCK and go into the fire loop (step 4). Only slot 1 gets a "found"
-   report (§2).
-2. **Turret loop.** If the tank is being scanned (the Listener: another tank
-   holds a lock on it), or its INTDAMAGE or ARMORDAMAGE is above 0, hunt
-   (step 3). Otherwise:
-   * rotate the scanner to heading UV0 and fire along it (four squares);
-   * repair if INT, ARM or WEAP damage is above 50;
-   * step UV0 through 0..7.
-3. **Hunt.** Scan and rotate right 45°, up to 8 times. On contact, go to the
-   fire loop. After 8 misses, go back to the turret loop.
-4. **Fire loop.** LOCK, then FIRE AT TANK (ENEMYX/Y) over and over, with the
-   same repair checks, until the lock drops. Then scan once more and either
-   lock again or go back to the turret loop.
+These are different battles from §1's — the seeds differ — so the counts do
+not have to match §3's, but the shape is the same. All 17 timeouts are OGRE
+against STRIKER, 5 on AUSTIN and 12 on HOUSTON. The stalemates are the same
+three stationary tanks: SCOUT vs STRIKER stalls in all 600, HUNTER vs SCOUT
+in 352 and HUNTER vs STRIKER in 350. Slot 0 won 26,599 battles and slot 1
+26,466.
 
-**How it plays.**
+### The program
 
-* **APEX never moves.** While undamaged it fires a Nuke into the next of the
-  eight directions on every round of the turret loop. Each shot resets the
-  stall timer and burns two fuel checks.
-* **Once it has taken any internal or armour damage, it stops shooting
-  blind.** The damage registers never return to 0 on their own, so every
-  round of the turret loop turns into a hunt. APEX then only scans, and
-  fires only when a scan finds the enemy.
-* **Repairs happen only in the fire loop.** The repair checks in the turret
-  loop come after the shot, which a damaged APEX no longer reaches. The four
-  repair kits are spent when a register passes 50.
-* **The call stack.** The DO calls never return; the call depth saturates
-  harmlessly.
+Labels are `APEX.CCL`'s own; the listing is
+`python3 -m omega_sim.tools.disasm_cli APEX --sym disk/USER/APEX.SYM`.
+
+1. **ENTRY — ask where the enemy is.** If no remote is left, go to ROAM.
+   Otherwise LAUNCH REMOTE SCANNER and copy **ENEMYX and ENEMYY into UV0/UV1
+   and nothing else**. This is the whole of APEX's defence against the
+   reproduced `launscn.c` bug (§2): the opcode's distance is measured to the
+   incumbent rather than to the candidate, so a launcher in roster slot 0
+   always reads ENEMYDIST 0 and ENEMYTYPE 0 ("no tank found") while the
+   square it stores is correct in both slots. APEX never branches on IF ENEMY
+   TANK WAS FOUND or IF TANK BEYOND RANGE after a LAUNCH; it measures the
+   range itself, at TRAVEL, with GET DISTANCE TO. That is why its slot-0 and
+   slot-1 win rates are 99.9 % and 99.7 %, where EIDOLON, INTREPID and OGRE
+   run two different programs from the two slots.
+2. **TRAVEL — drive there, scanning every step.** GET DISTANCE TO UV0/UV1;
+   at XYDIST ≤ 1 go to ARRIVE. TURN TANK TO and ALIGN SCANNER WITH TANK are
+   skipped when IF TANK FACING already answers yes, because `oprot()` and
+   `opturn()` load 16 cycles into `tr_wait` whether or not the head moves.
+   Then SCAN FOR ENEMY TANK (a contact goes to ENGAGE) and DETECT
+   OBSTRUCTION AT TANK DIRECTION; an obstacle in the next square calls
+   CLEARWAY.
+   * **The hop.** The detect has already looked three squares ahead, so APEX
+     moves 3 when it saw nothing (OBSTACLEDIST 0) and OBSTACLEDIST − 1
+     otherwise. MOVE only sets TANKDESTX/Y and `tnkmove()` then walks one
+     square per acting pass, so a hop costs the same fuel per square but
+     pays for one scan and one detect over up to three of them.
+   * The travel ends one square from the target, not at weapon range. A tank
+     four squares off behind trees is invisible — `cansee()` fails on class-4
+     terrain and up — so stopping at range and sweeping would only spend
+     remotes.
+3. **ARRIVE / SWEEP.** Four SCAN FOR ENEMY TANK with ROTATE SCANNER RIGHT 2
+   between them; with the 90° arc table four headings are the circle. Then
+   back to ENTRY for the next remote.
+4. **ROAM — the answer to the stall rule.** With the fourth remote gone, APEX
+   sweeps once and then picks a square with two GET RANDOM TO 62. `getrndt()`
+   is `rand(n) + 1`, so that is 1..62 in each axis — the same `rand(62) + 1`
+   `fldrnd.c` uses to place a tank, and therefore always inside the class-6
+   wall that rings the 64×64 field. It drives there through the same TRAVEL
+   loop and picks another. This is the difference from EIDOLON, INTREPID and
+   OGRE, which only sweep in place once their remotes are gone (§6.1, §6.2)
+   and stalemate when neither tank can see the other: `simctl.c` ends a
+   battle once `simstat.stalltm` reaches STALL_MAX (5,120) passes, and only
+   `dofire()` and `tnkmove()` clear that counter. A tank that keeps moving
+   can never be stalled out. **APEX recorded no stalemate in 7,800 battles.**
+5. **ENGAGE / FIGHT / SHOOT.** LOCK SCANNER, then: inside weapon range go to
+   SHOOT; if the lock has dropped go to LOST; otherwise turn to face the
+   enemy and step toward it, clearing obstacles on the way. SHOOT fires twice
+   at ENEMYX/ENEMYY, which `scnlock()` refreshes every pass, so no scan is
+   needed between shots and none is taken — a scan would clear the lock
+   (`doscan.c`). IF ENEMY TANK IS WITHIN WEAPON RANGE is
+   `1 <= ENEMYDIST <= 4` (`shlddwn.c` enmnear), which is exactly the four
+   squares `dofire()` walks (§2), so the range test and the weapon agree by
+   construction.
+6. **Repairs.** After the two shots, INTDAMAGE, ARMORDAMAGE and WEAPDAMAGE
+   over 55 each call REPAIR. `repair()` spends one of the four kits even when
+   the register is already 0, which is what the gates are for; WEAPDAMAGE is
+   watched because at 100 the tank cannot fire, cannot lock and cannot even
+   turn its scanner, `oprot()` being gated on the weapon rather than the
+   scanner.
+7. **CLEARWAY / WALL.** Water (class 2) and debris (class 3) are driven
+   through. A wall (class 6) goes to WALL, which probes headings upward from
+   TANKDIR and sidesteps to the first one that is clear or water, giving up
+   after eight tries rather than looping. Everything else — trees, houses,
+   and OB_TANK 7, which is the enemy standing in the next square — is shot:
+   `hitfld()` turns trees and houses into TR_CRATER (79), whose class is
+   TT_ROAD.
+
+### Why it wins
+
+* **The chassis.** `tnkhurt()` shifts every incoming amount right by
+  `clsred[class − 1]` before rolling `rand(amt) + 1`, and only classes 4, 6
+  and 8 shift by 2 (§7). A Gauss round that rolls 1–28 against a Bentley's
+  armour rolls 1–14 here; a Nuke that rolls 1–30 against a Bentley rolls
+  1–15. Of the three shift-2 hulls the M5 Turtle is the only amphibious one,
+  so it never pays `tnkmove()`'s 2/25/4 for water — 25 on INTDAMAGE being a
+  quarter of a kill — and it can cross the water the maps use to separate
+  tanks.
+* **The drive.** The Ion is the best entry in both of `operand.c`'s drive
+  tables at once: `cpuadj[10]` is −20, the largest subtraction, which makes
+  a move `40 + mvcost[8] + cpuadj[10]` = 25 cycles, faster than OGRE's 34;
+  and `cpuspd[10]` is 159, tied for the longest clock refill, so with the
+  Energy Miser one fuel unit buys 106 `usefuel()` charges (§7).
+* **The weapon.** The Gauss Gun's `hitdmg[]` column is 15 / 56 / 15 / 15 /
+  61. A tank dies when INTDAMAGE **or** ARMORDAMAGE reaches 100, so the 56
+  armour row is what kills, and the 61 scanner row blinds the lock-and-chase
+  tanks on the way: at SCANDAMAGE 100 `doscan.c` refuses to scan and
+  `lokscan.c` refuses to lock. It costs CY_GAUSS, 40 cycles, against the
+  Nuke's CY_SHELL 50 — and against a shift-2 hull the Nuke's 61 and the
+  Gauss's 56 both come down to rolls of 1–15 and 1–14, so the heavier
+  weapon buys almost nothing while the lighter one fires more often and is
+  $900 cheaper.
+* **The Accelerator.** `simexec.c` flips `simstat.simflip` after each pass
+  and skips a tank entirely on a flip pass — its `tr_wait` is not even
+  counted down — unless the tank carries SI_ACCEL and owes no more than
+  CY_FASTPASS (10) cycles. So the item takes about ten passes off every
+  action and runs the zero-cost statements twice as often. APEX's loops are
+  almost all IFs and assignments.
+* **It always has somewhere to be.** The remotes, then the random roam, then
+  the lock; see step 4.
 
 ### Ranking with APEX (all maps)
 
+Each tank fought 7,800 battles. The columns are §3's.
+
 | Rank | Tank | W | L | Stal. | T.out | Score | Win % |
 |---:|---|---:|---:|---:|---:|---:|---:|
-| 1 | OGRE | 7043 | 656 | 84 | 17 | 7068.25 | 90.3 % |
-| 2 | EIDOLON | 6230 | 1500 | 70 | 0 | 6247.50 | 79.9 % |
-| 3 | PANDA | 6201 | 1519 | 80 | 0 | 6221.00 | 79.5 % |
-| 4 | MIRAGE | 6156 | 1567 | 77 | 0 | 6175.25 | 78.9 % |
-| 5 | INTREPID | 5544 | 2194 | 62 | 0 | 5559.50 | 71.1 % |
-| **6** | **APEX** | **4753** | **2923** | **124** | **0** | **4784.00** | **60.9 %** |
-| 7 | DUCKY | 3689 | 4111 | 0 | 0 | 3689.00 | 47.3 % |
-| 8 | HUNTER | 3045 | 3997 | 758 | 0 | 3234.50 | 39.0 % |
-| 9 | BUSTER | 2814 | 4973 | 13 | 0 | 2817.25 | 36.1 % |
-| 10 | WANDER | 2815 | 4982 | 3 | 0 | 2815.75 | 36.1 % |
-| 11 | STRIKER | 1875 | 4913 | 995 | 17 | 2128.00 | 24.0 % |
-| 12 | VIPER | 1205 | 6593 | 2 | 0 | 1205.50 | 15.4 % |
-| 13 | DINKY | 1184 | 6615 | 1 | 0 | 1184.25 | 15.2 % |
+| **1** | **APEX** | **7784** | **16** | **0** | **0** | **7784.00** | **99.8 %** |
+| 2 | OGRE | 6638 | 1061 | 84 | 17 | 6663.25 | 85.1 % |
+| 3 | PANDA | 5959 | 1818 | 23 | 0 | 5964.75 | 76.4 % |
+| 4 | MIRAGE | 5878 | 1912 | 10 | 0 | 5880.50 | 75.4 % |
+| 5 | EIDOLON | 5689 | 2041 | 70 | 0 | 5706.50 | 72.9 % |
+| 6 | INTREPID | 5084 | 2654 | 62 | 0 | 5099.50 | 65.2 % |
+| 7 | DUCKY | 3497 | 4303 | 0 | 0 | 3497.00 | 44.8 % |
+| 8 | HUNTER | 2899 | 4143 | 758 | 0 | 3088.50 | 37.2 % |
+| 9 | WANDER | 2816 | 4981 | 3 | 0 | 2816.75 | 36.1 % |
+| 10 | BUSTER | 2764 | 5023 | 13 | 0 | 2767.25 | 35.4 % |
+| 11 | STRIKER | 1292 | 5496 | 995 | 17 | 1545.00 | 16.6 % |
+| 12 | VIPER | 1198 | 6600 | 2 | 0 | 1198.50 | 15.4 % |
+| 13 | DINKY | 1180 | 6619 | 1 | 0 | 1180.25 | 15.1 % |
 | 14 | SCOUT | 387 | 6398 | 1015 | 0 | 640.75 | 5.0 % |
 
-APEX is sixth on every map: 62.1 % on AUSTIN, 59.2 % on HOUSTON and 61.5 % on
-SMALL. Among the other tanks, EIDOLON moves from fourth to second (places 2–4
-are within 1 point of win rate in both runs), and BUSTER and WANDER swap
-places.
+**Nothing else moves.** Drop APEX out of that table and the remaining
+thirteen are in exactly the order of §3, place for place. A tank that takes
+between 595 and 600 of every 600 changes the levels — OGRE falls from 92.6 %
+to 85.1 % — but it changes no place below its own.
 
-### APEX head to head (APEX wins – opponent wins – stalemates, 200 per map)
+### Map by map
+
+| Tank | AUSTIN | HOUSTON | SMALL | Rank range |
+|---|:-:|:-:|:-:|:-:|
+| APEX | **1** (99.5 %) | **1** (99.8 %) | **1** (100.0 %) | 1 |
+| OGRE | 2 (82.2 %) | 2 (83.2 %) | 2 (90.0 %) | 2 |
+| PANDA | 3 (74.2 %) | 3 (78.7 %) | 4 (76.3 %) | 3–4 |
+| MIRAGE | 5 (69.2 %) | 4 (78.6 %) | 3 (78.3 %) | 3–5 |
+| EIDOLON | 4 (71.7 %) | 5 (73.7 %) | 5 (73.4 %) | 4–5 |
+| INTREPID | 6 (65.5 %) | 6 (64.3 %) | 6 (65.7 %) | 6 |
+| DUCKY | 7 (48.1 %) | 7 (43.4 %) | 8 (43.0 %) | 7–8 |
+| HUNTER | 10 (28.7 %) | 8 (35.3 %) | 7 (47.5 %) | 7–10 |
+| WANDER | 8 (35.4 %) | 10 (35.4 %) | 9 (37.5 %) | 8–10 |
+| BUSTER | 9 (34.7 %) | 9 (37.6 %) | 10 (34.0 %) | 9–10 |
+| STRIKER | 11 (28.1 %) | 11 (13.9 %) | 13 (7.7 %) | 11–13 |
+| VIPER | 13 (11.5 %) | 12 (15.7 %) | 12 (18.9 %) | 12–13 |
+| DINKY | 14 (10.7 %) | 13 (14.8 %) | 11 (19.9 %) | 11–14 |
+| SCOUT | 12 (10.7 %) | 14 (4.2 %) | 14 (0.0 %) | 12–14 |
+
+APEX is first on all three and perfect on SMALL. The spread below it is
+§4's spread, one place lower, and it comes from the same passive tanks. As in
+§4 the places are scored, not won: on AUSTIN SCOUT's 452 stalemates put it
+12th on 10.7 % while VIPER is 13th on 11.5 %.
+
+### APEX head to head (APEX wins – opponent wins, 200 per map)
+
+No APEX pairing produced a stalemate, a timeout or a draw, so the two numbers
+always add to 200.
 
 | Opponent | AUSTIN | HOUSTON | SMALL | Total |
 |---|:-:|:-:|:-:|:-:|
-| OGRE | 71–129–0 | 57–143–0 | 65–135–0 | 193–407–0 |
-| EIDOLON | 20–180–0 | 23–177–0 | 11–189–0 | 54–546–0 |
-| PANDA | 99–71–30 | 73–100–27 | 128–72–0 | 300–243–57 |
-| MIRAGE | 83–81–36 | 56–113–31 | 112–88–0 | 251–282–67 |
-| INTREPID | 43–157–0 | 49–151–0 | 48–152–0 | 140–460–0 |
-| DUCKY | 134–66–0 | 129–71–0 | 145–55–0 | 408–192–0 |
-| BUSTER | 175–25–0 | 181–19–0 | 194–6–0 | 550–50–0 |
-| HUNTER | 193–7–0 | 173–27–0 | 88–112–0 | 454–146–0 |
-| DINKY | 199–1–0 | 197–3–0 | 200–0–0 | 596–4–0 |
-| VIPER | 195–5–0 | 198–2–0 | 200–0–0 | 593–7–0 |
-| SCOUT | 200–0–0 | 200–0–0 | 200–0–0 | 600–0–0 |
-| WANDER | 200–0–0 | 200–0–0 | 200–0–0 | 600–0–0 |
-| STRIKER | 2–198–0 | 3–197–0 | 9–191–0 | 14–586–0 |
+| OGRE | 200–0 | 198–2 | 200–0 | 598–2 |
+| EIDOLON | 195–5 | 200–0 | 200–0 | 595–5 |
+| PANDA | 199–1 | 200–0 | 200–0 | 599–1 |
+| MIRAGE | 196–4 | 200–0 | 200–0 | 596–4 |
+| INTREPID | 200–0 | 200–0 | 200–0 | 600–0 |
+| DUCKY | 200–0 | 200–0 | 200–0 | 600–0 |
+| BUSTER | 200–0 | 200–0 | 200–0 | 600–0 |
+| HUNTER | 200–0 | 200–0 | 200–0 | 600–0 |
+| DINKY | 200–0 | 200–0 | 200–0 | 600–0 |
+| VIPER | 200–0 | 200–0 | 200–0 | 600–0 |
+| SCOUT | 200–0 | 200–0 | 200–0 | 600–0 |
+| WANDER | 199–1 | 200–0 | 200–0 | 599–1 |
+| STRIKER | 199–1 | 198–2 | 200–0 | 597–3 |
 
-**Observations:**
+**How the battles end.** 7,760 of the 7,784 wins are kills and 24 are the
+opponent running dry. The battles are the shortest in the field: a mean of
+495 ticks and a median of 312, against the next shortest, EIDOLON's 1,521,
+and the longest APEX battle of all 7,800 ran 77,728 ticks, under 8 % of the
+tick budget. On a win APEX has a median of 69 of its 70 fuel units left, and
+half its wins end with ARMORDAMAGE 10 or less.
 
-* **Tanks that walk in get killed.** APEX sweeps SCOUT and WANDER, and
-  nearly sweeps DINKY, VIPER and BUSTER. Those tanks walk into its line of
-  fire or, for SCOUT and WANDER, run dry while APEX still has fuel. 46 % of
-  APEX's wins are opponents running dry (2,174 of 4,753).
-* **The lock-and-chase tanks beat it.** EIDOLON (546–54) and INTREPID
-  (460–140) close in while locked, and OGRE wins 407–193.
-* **STRIKER beats APEX 586–14.** STRIKER sits still and burns nothing, while
-  the undamaged APEX keeps shooting into empty directions until its own
-  tank is empty.
-* **PANDA and MIRAGE** are close matchups with many stalemates (57 and 67).
-  In the stalemates that were traced (AUSTIN), PANDA had retreated to its
-  corner at (1, 1) and only scanned there. APEX, damaged and out of sight,
-  only hunted with its scanner. Neither tank moved or fired for 5,120
-  passes.
-* **The lagged remote shows here.** As slot 1, APEX's opening LAUNCH reports
-  a tank it can lock on to; as slot 0 it never does.
-  * On SMALL, APEX wins 69.2 % as slot 1 and 53.9 % as slot 0. That is the
-    map where the opening lock most often finds a line of sight.
-  * Over all maps the figures are 63.7 % and 58.1 %.
+### The sixteen it lost
+
+In ten APEX was destroyed; in six it ran out of fuel. Twelve are on AUSTIN,
+four on HOUSTON and none on SMALL.
+
+* **Destroyed (10): MIRAGE 4, EIDOLON 3, OGRE 2, PANDA 1.** The two Nuke
+  carriers and the two Gauss brawlers of the top of §3 are the only tanks
+  that destroyed it at all. Five of the six kills by MIRAGE and OGRE reached
+  100 on INTDAMAGE, where the Nuke's 61 internal row outruns the Gauss's 15;
+  EIDOLON's three and PANDA's one are armour kills.
+* **Ran dry (6): STRIKER 3, EIDOLON 2, WANDER 1.** The three STRIKER battles
+  are the only structural case: STRIKER never moves, never scans and never
+  fires, so it burns no fuel at all (§6.11), and APEX roamed for 73,000 to
+  78,000 ticks without a scan or a remote ever finding it — STRIKER finished
+  all three with its 70 units untouched. The two EIDOLON battles are long
+  AUSTIN brawls, 23,384 and 25,159 ticks, that EIDOLON ended on 99 and 89
+  ARMORDAMAGE; the WANDER battle ended with WANDER on its last unit of
+  fuel.
+
+**What beat it is what it cannot reach.** Only six tanks took a battle off
+it: the four at the top of §3, which landed the first burst, and STRIKER and
+WANDER, which outlasted it. INTREPID, DUCKY, HUNTER, BUSTER, VIPER, DINKY
+and SCOUT did not win one between them, and nothing beat it by
+out-manoeuvring it.
 
 ## 9. Reproducing
 
@@ -1178,6 +1352,26 @@ python3 rerun_timeouts.py # the same battles with a 10,000,000-tick budget
 python3 equip.py          # one line per tank with everything §7's tables hold
 ```
 
+The 14-tank tournament of §8 is the same runner with `TANKS` set. `run_rr.py`
+finds the repository from its own path, so it can be driven from a scratch
+directory outside the tree and the JSONL never lands in the repository —
+which is how §8's run was made:
+
+```bash
+TC=$PWD/Omega_Python/docs/tank_compare      # from the repository root
+SCRATCH=${TMPDIR:-/tmp}/tc14                # any directory outside the repo
+mkdir -p "$SCRATCH" && cd "$SCRATCH"
+export TANKS=APEX,OGRE,EIDOLON,PANDA,MIRAGE,BUSTER,DINKY,DUCKY,INTREPID,HUNTER,SCOUT,STRIKER,WANDER,VIPER
+python3 $TC/run_rr.py AUSTIN  400000 200 austin.jsonl
+python3 $TC/run_rr.py HOUSTON 500000 200 houston.jsonl
+python3 $TC/run_rr.py SMALL   600000 200 small.jsonl
+python3 $TC/agg.py "$TANKS" AUSTIN=austin.jsonl HOUSTON=houston.jsonl SMALL=small.jsonl
+python3 $TC/slots.py        # the slot-0 / slot-1 split of §8
+
+# §8's independent-seed check: the same three lines with 50 rounds and
+# seeds 9400000 / 9500000 / 9600000, then the same agg.py
+```
+
 * `run_rr.py MAP SEED ROUNDS OUT.jsonl` builds exactly the battles
   `run_tournament` builds: `seed + match_index`, the roster order swapped on
   odd rounds, `teams=[0, 0]` and no HQ.
@@ -1186,10 +1380,10 @@ python3 equip.py          # one line per tank with everything §7's tables hold
   comma-separated tank list and `MAP=file.jsonl` pairs to override both.
 * The `TANKS` environment variable (comma-separated) gives `run_rr.py` the
   14-tank field of §8, which the other scripts then need as `agg.py`'s first
-  argument.
+  argument. `slots.py` reads its tanks from the records themselves.
 * `check_timeouts.py` and `rerun_timeouts.py` import `run_rr` for its roster
-  and its worker set-up, so they need it beside them. Both read
-  `austin.jsonl` and `houston.jsonl` only, which is where all 16 timeouts
-  are (§3).
+  and its worker set-up, so they need it beside them, or `PYTHONPATH` set to
+  `docs/tank_compare`. Both read `austin.jsonl` and `houston.jsonl` only,
+  which is where all 16 timeouts of §3 and all 17 of §8 are.
 * `NPROC` sets `run_rr.py`'s worker count; the runtimes in §1 and §8 are from
   16 workers.
