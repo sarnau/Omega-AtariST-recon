@@ -35,7 +35,7 @@
 #include "commons.h"
 
 BYTE simname[82];			/* 0x38eb2 */
-BYTE lastval[18];			/* 0x38f04 */
+BYTE lastval[NLASTVAL];		/* 0x38f04 */
 WORD omapx;				/* 0x38f16 */
 BYTE simrun;				/* 0x38f18 */
 WORD mapx;				/* 0x38f1a */

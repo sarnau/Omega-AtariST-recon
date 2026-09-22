@@ -100,7 +100,7 @@ WORD scr, mode;
 				nxtscr = SCR_MAIN;
 				goto done;
 			}
-			batltot = (mode == SM_EVAL) ? 10 : nbattle;
+			batltot = (mode == SM_EVAL) ? RS_NEVAL : nbattle;
 			batlcur = 0;
 		}
 		simrun = (BYTE) -1;
@@ -109,7 +109,7 @@ WORD scr, mode;
 	} else if (scr == SCR_BATTLE && simstat.posrow[0] < MAPSIZE)
 		rstbatl();
 	do {
-		memset(lastval, 18, LV_UNSET);
+		memset(lastval, NLASTVAL, LV_UNSET);
 		setshow(0);
 		Tdraw(AT(0), AT(0), TG_ALWAYS, AL_BACKDROP);
 		if (mode == SM_TEST)

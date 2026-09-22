@@ -84,9 +84,16 @@ struct cybdsgn {
 #define POS_NONE	127
 
 /*
- * lastval[] holds LV_UNSET until its item has been drawn once.
+ * lastval[] caches the value last drawn in each of the status panel's
+ * NLASTVAL fields (statdrw.c), or of the register page's rows in a test
+ * run (varshow.c), and holds LV_UNSET until its field has been drawn
+ * once.  The first NGAUGE slots are the gauges and slot LV_TANK the
+ * tank's name, which the register page skips.
  */
 #define LV_UNSET	127
+#define NLASTVAL	18
+#define NGAUGE		6
+#define LV_TANK		6
 
 /*
  * The screens main() dispatches.  Each screen function takes the number of

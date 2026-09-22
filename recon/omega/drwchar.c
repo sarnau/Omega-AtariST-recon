@@ -53,7 +53,8 @@ BYTE gray;
 	BYTE hid;
 
 	if (hid = scrshow)
-		mouhide(y, x, y + (ismono ? 16 : 8), x + (iscolor ? 8 : 16));
+		mouhide(y, x, y + (ismono ? GLYPH_H_MONO : GLYPH_H),
+		    x + (iscolor ? GLYPH_W_LOW : GLYPH_W));
 	c &= 0x7f;
 	if (c < 32)
 	{
@@ -183,5 +184,5 @@ BYTE gray;
 	}
 	if (hid)
 		moudraw();
-	return (iscolor ? 8 : 16);
+	return (iscolor ? GLYPH_W_LOW : GLYPH_W);
 }

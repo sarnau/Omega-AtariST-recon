@@ -298,8 +298,8 @@ varlbls()
 			    (LONG) i * 14 + symtab);
 		}
 	}
-	memset(lastval, 6, LV_UNSET);
-	memset(lastval + 7L, 11, LV_UNSET);
+	memset(lastval, LV_TANK, LV_UNSET);
+	memset(lastval + (LV_TANK + 1L), NLASTVAL - LV_TANK - 1, LV_UNSET);
 	if (!varpage)
 		txtwipe();
 	varshow((BYTE) -1);
