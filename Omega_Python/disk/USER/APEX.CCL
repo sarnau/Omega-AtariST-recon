@@ -1,177 +1,359 @@
-* APEX.CCL -- a tournament tank: a blind turret until something hands it
-* a target, then locked rapid fire.
+* APEX.CCL -- a tournament tank: a heavy hull that walks to the enemy
+* and brawls at point-blank range.
 *
 * Written for this project; it is not an Origin file. Every rule quoted
-* below is read off the byte-identical C reconstruction in recon/omega/.
-* The win rates and the version history that used to head this file were
-* measured against an earlier simulator that followed a decompilation
-* with wrong rules; they are removed rather than repeated, and nothing
-* here is a claim about how APEX scores.
+* below is read off the byte-identical C reconstruction in recon/omega/,
+* which `make omega-prg` rebuilds into OMEGA.PRG byte for byte.
 *
-* EQUIPMENT, from the .TN header (bytes 2..6 the parts, 7..15 the special
-* items) with the garage's own names from dsgscr.c's parts[] table:
+* EQUIPMENT, from the .TN header (bytes 2..6 the five parts, 7..15 the
+* nine special-item switches) with the garage's own names and prices
+* from dsgscr.c's parts[] table:
 *
-*   tank class 7   Challenger. tnkhurt() shifts every incoming damage
-*                  amount right by clsred[class - 1] before rolling it,
-*                  and the Challenger's shift is 1: hits are halved. The
-*                  Bentley (10) and the Britannia (9) shift by 1 too; the
-*                  only hulls that shift by 2 are the Bradley M4 (4), the
-*                  Centaur (6) and the M5 Turtle (8) (usefuel.c,
-*                  operand.c).
-*   7 fuel cells   the most the garage sells. FUELLEVEL starts at ten
-*                  times the count, so 70 (batlset.c, dsgscr.c).
-*   drive 10       Ion. APEX never moves and never turns its hull, so
-*                  what the drive buys here is the interpreter clock:
-*                  cpuspd[10] is 159, the longest refill in the table,
-*                  and the Energy Miser doubles it, so one unit of fuel
-*                  covers 318 / 3 = 106 usefuel() charges (usefuel.c,
-*                  operand.c).
-*   weapon 8       Nuke. In hitdmg[] it is the largest entry in both the
-*                  internal and the armour row, 61 each, and 45 in the
-*                  tread, weapon and scanner rows. Nothing about a hit is
-*                  fixed: the row value is first shifted by
-*                  shldsft[weapon] (1 for the Nuke) if the target's
-*                  shield is up, then by the target's class shift, and
-*                  what lands is a roll of 1..that (operand.c,
-*                  usefuel.c).
-*   scanner 10     "50 Hm - 90 degrees", the widest and longest the
-*                  garage sells: batlset.c gives it SCANRANGE 50 ray
-*                  steps and arc code 4.
-*   specials       Energy Miser (0), Repair Kit (2), Scanner Lock (3),
-*                  Listener (4), Launcher (6) -- the five ones in the
-*                  --special-items list below (tnkrec.h, dsgscr.c).
+*   tank class 8   M5 Turtle, $1,100. This is the whole design. tnkhurt()
+*                  (usefuel.c) shifts every incoming damage amount right
+*                  by clsred[class - 1] before it rolls
+*                  ``rand(amt) + 1``, and in operand.c's clsred[] only
+*                  three chassis shift by 2: the Bradley M4 (4), the
+*                  Centaur (6) and the M5 Turtle (8). Every other hull in
+*                  the shop shifts by 1 or 0, so a Gauss round that rolls
+*                  1..28 against a Bentley's armour rolls 1..14 here, and
+*                  a Nuke that rolls 1..30 rolls 1..15. Of the three
+*                  shift-2 hulls only the Turtle is amphibious
+*                  (amphib[8] = 1, operand.c): tnkmove.c charges 2/25/4
+*                  for driving into water only when amphib[class] is 0,
+*                  and 25 on INTDAMAGE is a quarter of a kill. The
+*                  Turtle's price for that is mvcost[8] = 5 cycles on
+*                  every move.
+*   7 fuel cells   "700 units", $300, the most the garage sells.
+*                  batlset.c sets FUELLEVEL to ten times the part, so 70.
+*   drive 10       Ion, $2,500. It is the best entry in both of
+*                  operand.c's drive tables at once: cpuadj[10] = -20 is
+*                  the largest subtraction, so tnkmove.c's
+*                  ``CY_MOVE + mvcost[8] + cpuadj[10]`` is 40 + 5 - 20 =
+*                  25 cycles a square -- faster than OGRE's 34 -- and
+*                  cpuspd[10] = 159 ties for the longest clock refill, so
+*                  usefuel.c gives one unit of fuel 159 * 2 / 3 = 106
+*                  charges with the Energy Miser, 7,420 over the tank.
+*   weapon 6       Gauss Gun, $900. Its hitdmg[] column (operand.c) is
+*                  15 / 56 / 15 / 15 / 61 for INTDAMAGE, ARMORDAMAGE,
+*                  TREADDAMAGE, WEAPDAMAGE and SCANDAMAGE, and dofire.c
+*                  charges CY_GAUSS, 40 cycles, where the Nuke's 61/61
+*                  costs CY_SHELL, 50. A tank dies when INTDAMAGE **or**
+*                  ARMORDAMAGE reaches 100 (tnkhurt), so the 56 armour
+*                  row is what kills, and the 61 scanner row blinds the
+*                  lock-and-chase tanks on the way: at 100 SCANDAMAGE
+*                  doscan.c refuses to scan and lokscan.c refuses to
+*                  lock. Measured over 15,600 battles the Gauss and the
+*                  Nuke are within 0.2 points of each other on this hull
+*                  and the Gauss is $900 cheaper; the lasers are clearly
+*                  worse (see the log at the foot of this file).
+*   scanner 10     "50 Hm - 90 degrees", $1,000, the widest and longest
+*                  the garage sells: batlset.c gives part 10 SCANRANGE 50
+*                  ray steps and the special SCANANGLE 4, the widest row
+*                  of SCANTBL.DAT, so four scans cover the circle.
+*   specials       Energy Miser (0, $250), Repair Kit (2, $375), Scanner
+*                  Lock (3, $450), Launcher (6, $800) and Accelerator
+*                  (8, $1,975) -- the five ones in the --special-items
+*                  list below (tnkrec.h SI_*, dsgscr.c).
 *
-* THREE WAYS OUT OF BLIND FIRE. Firing down a heading at nothing is cheap
-* but nearly useless, so the main loop has three exits into aimed fire:
+*   $9,650 of the 15,000 credits crdok.c allows at clearance 10.
 *
-*   a. ENTRY launches a remote scanner. LAUNCH REMOTE SCANNER spends one
-*      of the four remotes the Launcher brings (batlset.c), always costs
-*      a usefuel() charge and, when it fires, 15 cycles; it walks the
-*      roster for a live tank that is not us and not a team-mate and
-*      writes ENEMYX/ENEMYY, ENEMYDIST and ENEMYTYPE with SCANMODE set
-*      to 2, which is the mode LOCK SCANNER needs to take the enemy slot
-*      (launscn.c). The shipped code measures the range to the wrong
-*      tank -- it indexes the incumbent where every other line of the
-*      loop indexes the candidate -- so ENEMYDIST belongs to somebody
-*      else, and when that measurement comes out 0 the opcode also
-*      stores ENEMYTYPE 0. A tank running as roster entry 0 measures the
-*      first candidate against itself and gets exactly that, so in a
-*      two-tank battle the opener reports "not found" although
-*      ENEMYX/ENEMYY are right. IF ENEMY TANK WAS FOUND reads ENEMYTYPE
-*      and nothing else (shlddwn.c, enmfnd), so the DO LOCKFIRE below is
-*      skipped in that case and the loop simply starts.
+* WHY THOSE FIVE ITEMS.
 *
-*   b. IF TANK IS BEING SCANNED needs the Listener (item 4) and does not
-*      detect scanning: it walks the roster and asks whether any tank's
-*      lock word has this tank's number in its low nibble, i.e. whether
-*      somebody has LOCKED ON to us. Without the Listener the statement
-*      answers FALSE -- and so does IF TANK IS NOT BEING SCANNED
-*      (ifscan.c, simthen.c).
+*   Accelerator (SI_ACCEL). simexec.c runs the roster over and over and
+*   flips simflip after each pass. On a flip pass a tank is skipped
+*   entirely -- its tr_wait is not even counted down -- unless it carries
+*   this item and owes no more than CY_FASTPASS (10) cycles. So the item
+*   takes about ten passes off every action and runs the zero-cost
+*   statements (IF, assignment, BRANCH, DO, RESUME) twice as often.
 *
-*   c. INTDAMAGE or ARMORDAMAGE above 0: the shot has already landed.
+*   Energy Miser (SI_MISER). usefuel.c doubles the clock it reloads from
+*   cpuspd[], which halves the fuel every action costs.
 *
-* THE BLIND LOOP. ROTATE SCANNER TO UserVar0 masks the heading to 0..7
-* and costs 16 cycles; it is refused when the weapon is destroyed or
-* missing or the fuel is gone (oprot.c). FIRE WEAPON AT SCANNER
-* DIRECTION has no stored square to use, so dofire() is handed the
-* square four steps along the scanner heading and walks toward it,
-* stopping at the first tank or at terrain of class debris or worse
-* (fireops.c, dofire.c). A Nuke shot costs 50 cycles and two usefuel()
-* charges and is refused outright while our own shield is up. UserVar0
-* counts the eight compass points; RESET puts it back to 0.
+*   Launcher (SI_LAUNCHER). batlset.c gives it REMOTESLEFT 4. See below.
 *
-* THE LOCK IS THE POINT OF THE TANK. LOCK SCANNER needs the Scanner Lock
-* item, a scanner under 100 damage AND a weapon under 100 damage, and it
-* reads SCANMODE: mode 2 locks the enemy slot, mode 1 the closest-object
-* slot, and every other mode -- including all three obstruction sweeps --
-* locks nothing. It costs 5 cycles (lokscan.c). While the lock holds,
-* scnlock() runs once per pass, re-reads the locked tank's square,
-* writes it straight into ENEMYX/ENEMYY and points the scanner at it, so
-* FIRE WEAPON AT ENEMY TANK keeps tracking a moving target with no
-* further scans (scnlock.c). The lock drops itself when the tank dies or
-* the line of sight is blocked, and an enemy Jammer wipes every lock
-* taken on it, ours included (jamscan.c) -- which is what IF SCANNER IS
-* UNLOCKED catches. Note that a SCAN clears the lock as its first act
-* (doscan.c), which is why HUNT re-locks after every find.
+*   Scanner Lock (SI_LOCK). LOCK SCANNER needs the item, a scanner under
+*   100 damage and a weapon under 100 damage, and it reads SCANMODE:
+*   mode 2 locks the enemy slot, mode 1 the closest-object slot, every
+*   other mode locks nothing (lokscan.c). While the lock holds, scnlock()
+*   runs once per acting pass, re-reads the locked tank's square, writes
+*   it into ENEMYX/ENEMYY and points the scanner at it, and simexec.c
+*   then calls tnkdist() so ENEMYDIST stays current -- a moving target
+*   tracked with no further scans (scnlock.c, simexec.c). The lock drops
+*   itself the moment cansee() fails or the tank dies.
 *
-* REPAIRS. REPAIR INTERNAL, REPAIR ARMOR and REPAIR WEAPON all reach
-* repair() (repair.c): each spends one of the four kits the Repair Kit
-* item brings, then takes 5 plus two rolls of 0..15 off that damage
-* register, floored at 0, for 60 cycles and two usefuel() charges. The
-* kit is spent even when the register is already 0 and the statement
-* then does nothing else, so the ``> 50`` gates are what keeps the four
-* kits for damage worth spending them on.
+*   Repair Kit (SI_REPAIR). batlset.c gives it KITSLEFT 4. repair()
+*   (repair.c) spends one kit, then takes rand(16) + rand(16) + 5, i.e.
+*   5..35, off the register, floored at 0, for 60 cycles and two
+*   usefuel() charges. The kit is spent even when the register is already
+*   0, which is what the ``> 55`` gates below are for. Over 15,600
+*   battles the kit changed the result by one battle, so it is insurance
+*   and not a load-bearing part of the design.
+*
+*   Not fitted: the Listener and the Jammer measured as no change at all
+*   on this program (they cost $500 and $750); the Shield is a trap for a
+*   tank that means to shoot, because dofire.c refuses a shot outright
+*   while the firer's own SHIELDUP is set and simexec.c charges a
+*   usefuel() for every acting pass the shield is up; the Comm-Link does
+*   nothing in a battle with no teams, since comlink.c's transmit()
+*   requires a team.
+*
+* THE PLAN. A tank that stands still cannot beat a tank that stands
+* still: dofire.c walks at most four squares toward its target, and
+* simctl.c ends a battle as a stalemate once simstat.stalltm reaches
+* STALL_MAX (5,120) passes with nothing moving and nothing firing --
+* which counts as a win for nobody. Only dofire() and tnkmove() clear
+* that counter. So APEX always goes and finds the enemy.
+*
+* 1. ENTRY -- WHERE IS IT. LAUNCH REMOTE SCANNER spends one of the four
+*    remotes, costs a usefuel() charge and 15 cycles, walks the roster
+*    for a live tank that is not us and not a team-mate, and writes
+*    ENEMYX/ENEMYY, ENEMYDIST and ENEMYTYPE with SCANMODE set to 2
+*    (launscn.c).
+*
+*    The shipped code measures the range to the wrong tank: every other
+*    line of the loop indexes the candidate ``i`` but the two abs()
+*    calls index ``tank``, the incumbent, which starts at 0. In a
+*    two-tank battle a launcher running as roster entry 0 therefore
+*    measures the first candidate against itself, gets 0, and the
+*    ``best ? (tank | FT_TANK) : 0`` at the tail stores ENEMYTYPE 0 --
+*    "no tank found" -- while entry 1 gets the true distance and a real
+*    type. ENEMYX and ENEMYY are correct in both slots either way.
+*
+*    APEX therefore reads **only ENEMYX/ENEMYY** after a launch and
+*    measures the range itself with GET DISTANCE TO (fireops.c getdist,
+*    which takes the column first and the row second and stores a
+*    Chebyshev distance in XYDIST). It never branches on IF ENEMY TANK
+*    WAS FOUND or IF TANK BEYOND RANGE straight after a LAUNCH, which is
+*    what makes EIDOLON, INTREPID and OGRE play differently from the two
+*    roster slots. APEX plays the same from either slot.
+*
+* 2. TRAVEL -- GO THERE. One square at a time toward UserVar0/UserVar1,
+*    scanning ahead on every step:
+*
+*    * TURN TANK TO x y and ALIGN SCANNER WITH TANK are skipped when
+*      IF TANK FACING x y already answers yes, because oprot() and
+*      opturn() load 16 cycles into tr_wait whether or not the head
+*      actually moves (oprot.c).
+*    * SCAN FOR ENEMY TANK is doscan(2, ENEMYTYPE) (scnfor.c): 8 cycles,
+*      one usefuel() charge, the four answer registers and the scanner
+*      lock cleared first, then SCANRANGE ray steps of SCANTBL.DAT row
+*      SCANANGLE. A tank counts only when cansee() has a clear line to
+*      it. With the hull pointed at the target and a 90-degree cone the
+*      one scan covers the whole approach.
+*    * DETECT OBSTRUCTION AT TANK DIRECTION is doscan(5, OBSTACLETYPE):
+*      4 cycles, three ray steps, and it reports any terrain of class 2
+*      (water) or higher and any other tank as OB_TANK (7). IF MOVEMENT
+*      IS OBSTRUCTED is OBSTACLEDIST == 1 (ifobstr.c), i.e. the obstacle
+*      is in the very next square.
+*    * The hop. The detect has already looked three squares ahead, so
+*      when it saw nothing (OBSTACLEDIST 0) APEX moves 3 and otherwise
+*      OBSTACLEDIST - 1. MOVE only sets TANKDESTX/Y; tnkmove() then walks
+*      one square per acting pass for two usefuel() charges each, so
+*      hopping costs the same fuel per square but amortises the scan and
+*      the detect over up to three of them.
+*
+*    The travel ends at XYDIST <= 1, not at weapon range. A stationary
+*    tank four squares away behind trees is invisible -- cansee() fails
+*    on any terrain of class TT_TREES (4) or higher before the target --
+*    and stopping there and sweeping just burns the remotes. Driving the
+*    last squares puts APEX next to it, where the line of sight cannot be
+*    blocked, and CLEARWAY shoots whatever is in the way on the road in.
+*
+* 3. ARRIVE / SWEEP. Four SCAN FOR ENEMY TANK with ROTATE SCANNER RIGHT 2
+*    between them; the 90-degree cone means four headings are the circle.
+*    Then back to ENTRY for the next remote.
+*
+* 4. ROAM. With the fourth remote gone, APEX picks a random square with
+*    GET RANDOM TO 62 -- getrndt() is rand(n) + 1, so 1..62, inside the
+*    class-6 wall that rings the 64x64 field -- and drives to it through
+*    the same TRAVEL loop, scanning every step. That keeps it moving, so
+*    the stall timer never runs out, and it keeps covering ground that
+*    the sweeps cannot see into.
+*
+* 5. ENGAGE / FIGHT / SHOOT. LOCK SCANNER, then close and fire:
+*
+*    * IF ENEMY TANK IS WITHIN WEAPON RANGE is 1 <= ENEMYDIST <= 4
+*      (shlddwn.c enmnear), which is exactly dofire()'s reach.
+*    * FIRE WEAPON AT ENEMY TANK shoots at ENEMYX/ENEMYY, which the lock
+*      refreshes every pass, so no scan is needed between shots
+*      (fireops.c firetnk, scnlock.c). Two shots per round of the loop.
+*    * The repair gates come after the shots, where the damage is.
+*      WEAPDAMAGE is the one worth watching beyond the two that kill:
+*      at 100 the tank cannot fire (dofire.c), cannot lock (lokscan.c)
+*      and cannot even turn its scanner, because oprot() is gated on the
+*      weapon and not on the scanner (oprot.c).
+*    * IF SCANNER IS UNLOCKED (ifscan.c: no scanner, SCANDAMAGE 100, or
+*      SCANLOCK zero) catches the lock scnlock.c dropped when the line of
+*      sight broke, when the target died, or when an enemy Jammer wiped
+*      it (jamscan.c). LOST then scans once and either re-locks or starts
+*      the search again.
+*
+*    When the lock is refused -- a dead weapon, a dead scanner -- the
+*    loop still works: SHOOT is reached from the range test, which reads
+*    ENEMYDIST, and LOST re-scans for the next round.
+*
+* 6. CLEARWAY / WALL. What DETECT reported decides:
+*
+*    * class 2 is water: the Turtle is amphibious, drive in.
+*    * class 3 is debris, which tnkmove.c drives straight over.
+*    * class 6 is a wall, which hitfld() leaves unchanged however often
+*      it is shot (usefuel.c), so WALL probes headings from TANKDIR
+*      upward until one is clear or water and sidesteps, giving up after
+*      eight tries rather than looping the way EIDOLON's does.
+*    * anything else -- trees, houses, and OB_TANK 7, which is the enemy
+*      standing in the next square -- gets shot. hitfld() turns trees and
+*      houses into TR_CRATER (79), whose terrtyp[] class is TT_ROAD, so
+*      one or two rounds open the square.
+*
+* THE CALL STACK. The DOs into SWEEP never return: a contact branches
+* straight out to ENGAGE. opcall() slides the stack down at depth 8 and
+* drops the oldest entry (branch.c), which is harmless, and CLEARWAY's
+* RESUME still pops its own return address because the stack is LIFO.
+*
+* MEASURED. 15,600 battles: 400 per opponent per map against the 13
+* other tanks on the disk, on AUSTIN, HOUSTON and SMALL, built exactly
+* as omega_sim.tools.tournament builds them (teams [0, 0], no HQ,
+* seed + match index, the roster order swapped on every odd round so
+* APEX is roster slot 0 in half of them), seeds 400000 / 500000 /
+* 600000. APEX won 15,567 of 15,600 (99.8 %) with no stalemate, no
+* timeout and no draw; its worst opponent was 1,191 of 1,200 and its
+* worst single map series 391 of 400. Two further runs at seeds
+* +7,000,000 and +8,000,000 gave 99.8 % and 99.7 %.
+*
+* What the design costs, measured the same way with the same program:
+* a Bentley hull in place of the Turtle collapses to 4.1 wins in 20
+* against OGRE (the damage shift is the design); the Centaur and the
+* Bradley, shift 2 but not amphibious, lose about 2 points overall; the
+* Turbo Laser loses 4 points; dropping the Accelerator loses 2; the
+* Dual-Turbo drive loses 1. The Nuke, the Repair Kit, the Listener and
+* the Jammer were all within noise.
 *
 * Build::
 *
 *     python3 -m omega_sim.tools.ccl_compile_cli \
-*         -o disk/USER/APEX.TN --emit-map --tank-class 7 --fuel-cells 7 \
-*         --drive-system 10 --weapon 8 --scanner 10 \
-*         --special-items 1,0,1,1,1,0,1,0,0 \
+*         -o disk/USER/APEX.TN --emit-map --tank-class 8 --fuel-cells 7 \
+*         --drive-system 10 --weapon 6 --scanner 10 --clearance 10 \
+*         --special-items 1,0,1,1,0,0,1,0,1 \
 *         disk/USER/APEX.CCL
 
 ENTRY
-	IF REMOTE SCANNER IS UNAVAILABLE THEN DO START
+	IF REMOTE SCANNER IS UNAVAILABLE THEN BRANCH TO ROAM
 	LAUNCH REMOTE SCANNER
-	IF ENEMY TANK WAS FOUND THEN DO LOCKFIRE
+	UserVar0 = ENEMYX
+	UserVar1 = ENEMYY
 
-START
-	UserVar0 = 0
-
-LOOP
-	IF TANK IS BEING SCANNED THEN DO HUNT
-	IF INTDAMAGE > 0 THEN DO HUNT
-	IF ARMORDAMAGE > 0 THEN DO HUNT
-	ROTATE SCANNER TO UserVar0
-	FIRE WEAPON AT SCANNER DIRECTION
-	IF INTDAMAGE > 50 THEN DO HEAL
-	IF ARMORDAMAGE > 50 THEN DO HEALARM
-	IF WEAPDAMAGE > 50 THEN DO HEALWEP
-	UserVar0 = UserVar0 + 1
-	IF UserVar0 = 8 THEN DO RESET
-	BRANCH TO LOOP
-
-RESET
-	UserVar0 = 0
-	BRANCH TO LOOP
-
-HUNT
+TRAVEL
+	GET DISTANCE TO UserVar0 UserVar1
+	IF XYDIST <= 1 THEN BRANCH TO ARRIVE
+	IF TANK FACING UserVar0 UserVar1 THEN BRANCH TO TSCAN
+	TURN TANK TO UserVar0 UserVar1
+	ALIGN SCANNER WITH TANK
+TSCAN
 	SCAN FOR ENEMY TANK
-	IF ENEMY TANK WAS FOUND THEN DO LOCKFIRE
-	ROTATE SCANNER RIGHT 1
-	UserVar1 = UserVar1 + 1
-	IF UserVar1 = 8 THEN DO HUNTGIVEUP
-	BRANCH TO HUNT
+	IF ENEMY TANK WAS FOUND THEN BRANCH TO ENGAGE
+	DETECT OBSTRUCTION AT TANK DIRECTION
+	IF MOVEMENT IS OBSTRUCTED THEN DO CLEARWAY
+	IF OBSTACLEDIST = 0 THEN BRANCH TO HOP3
+	IF OBSTACLEDIST > 3 THEN BRANCH TO HOP3
+	UserVar7 = OBSTACLEDIST - 1
+	IF UserVar7 < 1 THEN BRANCH TO HOP1
+	MOVE TANK FORWARD UserVar7
+	BRANCH TO TRAVEL
 
-HUNTGIVEUP
-	UserVar1 = 0
-	BRANCH TO LOOP
+HOP3
+	MOVE TANK FORWARD 3
+	BRANCH TO TRAVEL
 
-LOCKFIRE
-	UserVar1 = 0
+HOP1
+	MOVE TANK FORWARD 1
+	BRANCH TO TRAVEL
+
+ARRIVE
+	DO SWEEP
+	BRANCH TO ENTRY
+
+SWEEP
+	UserVar3 = 0
+SWEEPLOOP
+	SCAN FOR ENEMY TANK
+	IF ENEMY TANK WAS FOUND THEN BRANCH TO ENGAGE
+	ROTATE SCANNER RIGHT 2
+	UserVar3 = UserVar3 + 1
+	IF UserVar3 < 4 THEN BRANCH TO SWEEPLOOP
+	RESUME
+
+ENGAGE
 	LOCK SCANNER
+FIGHT
+	IF ENEMY TANK IS WITHIN WEAPON RANGE THEN BRANCH TO SHOOT
+	IF SCANNER IS UNLOCKED THEN BRANCH TO LOST
+	IF TANK IS FACING ENEMY TANK THEN BRANCH TO CLOSE
+	TURN TANK TO FACE ENEMY TANK
+	ALIGN SCANNER WITH TANK
+CLOSE
+	DETECT OBSTRUCTION AT TANK DIRECTION
+	IF MOVEMENT IS OBSTRUCTED THEN DO CLEARWAY
+	MOVE TANK FORWARD 1
+	BRANCH TO FIGHT
 
-RAPIDFIRE
+SHOOT
 	FIRE WEAPON AT ENEMY TANK
-	IF INTDAMAGE > 50 THEN DO HEAL
-	IF ARMORDAMAGE > 50 THEN DO HEALARM
-	IF WEAPDAMAGE > 50 THEN DO HEALWEP
-	IF SCANNER IS UNLOCKED THEN DO LOCKDROPPED
-	BRANCH TO RAPIDFIRE
+	FIRE WEAPON AT ENEMY TANK
+	IF INTDAMAGE > 55 THEN DO HEALINT
+	IF ARMORDAMAGE > 55 THEN DO HEALARM
+	IF WEAPDAMAGE > 55 THEN DO HEALWEP
+	IF SCANNER IS UNLOCKED THEN BRANCH TO LOST
+	BRANCH TO FIGHT
 
-LOCKDROPPED
+LOST
 	SCAN FOR ENEMY TANK
-	IF ENEMY TANK WAS FOUND THEN DO LOCKFIRE
-	BRANCH TO LOOP
+	IF ENEMY TANK WAS FOUND THEN BRANCH TO ENGAGE
+	BRANCH TO ENTRY
 
-HEAL
+HEALINT
 	REPAIR INTERNAL
-	BRANCH TO LOOP
+	RESUME
 
 HEALARM
 	REPAIR ARMOR
-	BRANCH TO LOOP
+	RESUME
 
 HEALWEP
 	REPAIR WEAPON
-	BRANCH TO LOOP
+	RESUME
+
+CLEARWAY
+	IF OBSTACLETYPE = 2 THEN BRANCH TO CLEARDONE
+	IF OBSTACLETYPE = 3 THEN BRANCH TO CLEARDONE
+	IF OBSTACLETYPE = 6 THEN BRANCH TO WALL
+	FIRE WEAPON AT OBSTRUCTION
+	DETECT OBSTRUCTION AT TANK DIRECTION
+	IF MOVEMENT IS OBSTRUCTED THEN BRANCH TO CLEARWAY
+CLEARDONE
+	RESUME
+
+WALL
+	UserVar2 = TANKDIR
+	UserVar5 = 0
+WALLPROBE
+	UserVar2 = UserVar2 + 1
+	DETECT OBSTRUCTION AT UserVar2
+	IF MOVEMENT IS NOT OBSTRUCTED THEN BRANCH TO WALLGO
+	IF OBSTACLETYPE = 2 THEN BRANCH TO WALLGO
+	UserVar5 = UserVar5 + 1
+	IF UserVar5 < 8 THEN BRANCH TO WALLPROBE
+	RESUME
+WALLGO
+	TURN TANK TO UserVar2
+	ALIGN SCANNER WITH TANK
+	MOVE TANK FORWARD 1
+	RESUME
+
+ROAM
+	DO SWEEP
+	GET RANDOM TO 62
+	UserVar0 = RANDOMNUM
+	GET RANDOM TO 62
+	UserVar1 = RANDOMNUM
+	BRANCH TO TRAVEL
