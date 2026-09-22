@@ -1,8 +1,10 @@
-"""A C-faithful machine for the phase-4 handlers.
+"""A C-faithful machine for the cybertank interpreter.
 
 Registers are a 98-entry list of signed BYTEs, the map is 64x64
 unsigned bytes (read as signed char), simpc is an index into tr_mem.
-Written from recon/omega/*.c, independent of omega_sim.
+Written from recon/omega/*.c, independent of omega_sim: all 108
+opcodes of operand.c's optab[], the mover (tnkmove.c), the kill sweep
+(simkill.c, explode.c), tnkdist.c, fldok.c and rand.c's generator.
 """
 import os
 import struct
@@ -16,6 +18,7 @@ TT = list(TERRTYP) + HITDMG
 CPUSPD = [0, 159, 116, 95, 116, 159, 95, 116, 159, 116, 159]
 
 MAPLAST = 63
+NTANK = 15
 SK_OBJECT, SK_ENEMY, SK_HQ, SK_OBSDIR, SK_OBSTANK, SK_OBSSCAN = 1, 2, 3, 4, 5, 6
 R = dict(SCANDIR=1, SCANRANGE=2, SCANANGLE=3, SCANDAMAGE=4, OBJX=5, OBJY=6,
          OBJDIST=7, OBJTYPE=8, ENEMYX=9, ENEMYY=10, ENEMYDIST=11, ENEMYTYPE=12,
@@ -28,10 +31,53 @@ R = dict(SCANDIR=1, SCANRANGE=2, SCANANGLE=3, SCANDAMAGE=4, OBJX=5, OBJY=6,
          ISDEAD=61, DRAWDIR=62, SCANMODE=63, COMMLINK=64, USER=66)
 DISTREG = [7, 11, 15, 31, 35, 50, 54, 44]
 
+# operand.c's remaining tables, 0x32cf2..0x32f1e.
+MVCOST = [0, 5, 10, 0, 5, 5, 0, 10, 5, 5, 0]        # 0x32cf2
+CPUADJ = [0, 8, 4, 0, -3, -6, -7, -10, -13, -17, -20]   # 0x32cfe
+CLSRED = [0, 0, 0, 2, 0, 2, 1, 2, 1, 1]             # 0x32d0a
+AMPHIB = [0, 0, 1, 0, 0, 1, 0, 0, 1, 1, 1]          # 0x32d14
+HITREG = [17, 25, 24, 28, 4]                        # 0x32ef0
+SIMDCOL = [0, 1, 1, 1, 0, -1, -1, -1]               # 0x32ef6
+SIMDROW = [-1, -1, 0, 1, 1, 1, 0, -1]               # 0x32f06
+SHLDSFT = [3, 3, 3, 2, 2, 1, 1, 1]                  # 0x32f16
+
+# fldok.c's two terrain lists: noenter 0x3388c (20 bytes, no NUL) and
+# nostart 0x337ea (11 codes and the terminator the loop stops short of).
+NOENTER = b'=>?@ABCDHIJKRSUVWX\\^'
+NOSTART = b',-./01234FG\0'
+
+# tile.h
+TR_CRATER, TR_STUMPS, TR_BLAST, TR_HQ, TR_HQRUIN = 79, 80, 81, 83, 84
+
 
 def sb(v):
     v &= 0xFF
     return v - 256 if v > 127 else v
+
+
+# --- rand.c: the one 30-bit generator the whole battle draws from.
+_rseed = 0
+
+
+def seed(v):
+    """rndinit(): set rseed (commons.c 0x390c2)."""
+    global _rseed
+    _rseed = v & 0xFFFFFFFF
+
+
+def get_seed():
+    return _rseed
+
+
+def rand(n):
+    """rand(n): 0..n-1, and 0 without touching the seed for n <= 1."""
+    global _rseed
+    n = ((n + 0x8000) & 0xFFFF) - 0x8000        # the WORD argument
+    if n <= 1:
+        return 0
+    lim = (0x3fffffff + n) // n
+    _rseed = (_rseed * 27941 + 1) & 0xFFFFFFFF
+    return (_rseed & 0x3fffffff) // lim
 
 
 class Tank:
@@ -55,6 +101,7 @@ class Machine:
         self.tkclock = [0] * len(tanks)
         self.tmlive = [0, 0, 0]
         self.numlive = len(tanks)
+        self.stalltm = 0                # simstat.stalltm
         self.killist = []
         self.simkey = 0
         self.simcur = 0
@@ -140,11 +187,26 @@ class Machine:
             fuel = c.reg[18] - 1
             if fuel <= 0 and c.reg[18]:
                 c.reg[60] = 0
-                self.tmlive[self.TEAMOF(i)] -= 1
-                self.killist.append(i)
-                self.numlive -= 1
+                self.bookout(i)
                 fuel = 0
             self.INVSet(i, 18, fuel)
+
+    def bookout(self, i):
+        """The three lines usefuel.c:81-83 and simkill.c:99-101 share.
+
+        killist[] is an array of NTANK + 1 bytes and the slot written is
+        `simcpu.numtank - simstat.numlive', so the roll only appends
+        while the two counts agree with its length.
+        """
+        self.tmlive[self.TEAMOF(i)] -= 1
+        k = len(self.tanks) - self.numlive
+        if 0 <= k < NTANK + 1:          # BYTE killist[NTANK + 1]
+            while len(self.killist) <= k:
+                self.killist.append(0)
+            self.killist[k] = i
+        else:
+            self.errors.append(('killist', k))
+        self.numlive -= 1
 
     # --- cansee.c
     @staticmethod
@@ -516,6 +578,403 @@ class Machine:
         else:
             self.simthen(0)
 
+    # --- cansee.c stepto, tnkat.c, onmap.c, fldset.c, fldok.c
+    @staticmethod
+    def stepto(row, col, drow, dcol):
+        if row < drow:
+            row += 1
+        elif row > drow:
+            row -= 1
+        if col < dcol:
+            col += 1
+        elif col > dcol:
+            col -= 1
+        return row, col
+
+    def tnkat(self, y, x):
+        return self.tnkhere(y, x) + 1
+
+    @staticmethod
+    def onmap(row, col):
+        return 0 <= row < 64 and 0 <= col < 64
+
+    def fldset(self, y, x, code):
+        code = sb(code)
+        if code < 0 or code >= 96:
+            return
+        if not self.onmap(y, x):
+            return
+        self.fld[y][x] = code
+        if code != TR_HQ and self.tnkat(y, x):
+            self.fld[y][x] |= 0x80
+
+    def fldok(self, y, x, t):
+        ok = -1
+        if self.fld[y][x] & 0x80:
+            if self.tnkat(y, x) - 1 != t:
+                ok = 0
+        for i in range(2):
+            if ok and y == self.strty[i] and x == self.strtx[i]:
+                ok = 0
+        for i in range(len(NOENTER)):
+            if ok and self.fld[y][x] == NOENTER[i]:
+                ok = 0
+        if t < 0:
+            for i in range(len(NOSTART) - 1):
+                if ok and self.fld[y][x] == NOSTART[i]:
+                    ok = 0
+        return ok
+
+    # --- rand.c dirto
+    @staticmethod
+    def dirto(y, x, ty, tx):
+        if ty < y:
+            if tx < x:
+                return 7
+            if tx > x:
+                return 1
+            return 8
+        if ty > y:
+            if tx < x:
+                return 5
+            if tx > x:
+                return 3
+            return 4
+        if tx < x:
+            return 6
+        if tx > x:
+            return 2
+        return -1
+
+    # --- usefuel.c tnkhurt / hittnk / hitfld
+    def tnkhurt(self, tank, reg, amt):
+        if tank < 0 or tank >= len(self.tanks):
+            self.errors.append(('tnkhurt', tank))
+            raise IndexError
+        amt >>= CLSRED[self.tanks[tank].part[0] - 1]
+        amt = rand(amt) + 1
+        amt = min(100, amt + self.INVGet(tank, reg))
+        self.INVSet(tank, reg, amt)
+        if amt >= 100 and reg in (17, 25) and not self.INVGet(tank, 61):
+            self.INVSet(tank, 61, 1)
+
+    def hittnk(self, row, col):
+        tank = self.tnkhere(row, col)
+        if tank < 0:
+            self.errors.append(('hittnk', row, col))
+            tank = self.tnkhere(row, col)
+        wpn = self.cur.part[3] - 1
+        for i in range(5):
+            dmg = HITDMG[i * 8 + wpn]
+            if self.INVGet(tank, 60):
+                dmg >>= SHLDSFT[wpn]
+            self.tnkhurt(tank, HITREG[i], dmg)
+
+    def hitfld(self, row, col):
+        t = self.fld[row][col]
+        if TT[t] == 6 or TT[t] == 2:
+            return
+        if t == 83:
+            if self.strty[0] == row and self.strtx[0] == col:
+                self.tmlive[1] = 0
+            else:
+                self.tmlive[2] = 0
+            sq = 84
+        elif t in (90, 91):
+            sq = 52
+        else:
+            sq = 79
+        self.fldset(row, col, sq)
+
+    # --- dofire.c
+    def dofire(self, row, col):
+        cur = self.cur
+        self.usefuel()
+        self.usefuel()
+        if cur.reg[28] >= 100 or not cur.part[3] or not cur.reg[18] \
+                or cur.reg[60]:
+            return
+        self.stalltm = 0                # dofire.c: a shot is something happening
+        w = cur.part[3]
+        if w in (1, 2, 3, 8):
+            cur.wait = 50
+        elif w in (4, 5):
+            cur.wait = 30
+        elif w in (6, 7):
+            cur.wait = 40
+        sr = r = cur.reg[23]
+        sc = c = cur.reg[22]
+        row, col = self.fldclip(row, col)
+        hit = False
+        for _ in range(4):
+            r, c = self.stpline(sr, sc, r, c, row, col)
+            if self.fld[r][c] & 0x80:       # t & FM_TANK, t sign-extended
+                hit = True
+                break
+            if TT[self.fld[r][c]] >= 3:     # (BYTE)(t = terrtyp[t]) >= TT_DEBRIS
+                break
+        if hit:
+            self.hittnk(r, c)
+        else:
+            self.hitfld(r, c)
+
+    # --- tnkmov.c, clrdest.c, tnkmove.c
+    def clrdest(self):
+        cur = self.cur
+        cur.reg[21] = cur.reg[23]
+        cur.reg[20] = cur.reg[22]
+
+    def tnkmov(self, t, row, col):
+        orow = self.INVGet(t, 23)
+        ocol = self.INVGet(t, 22)
+        if row == orow and col == ocol:
+            return
+        self.INVSet(t, 23, row)
+        self.INVSet(t, 22, col)
+        self.fld[row][col] |= 0x80
+        self.fld[orow][ocol] &= 0x7f
+
+    def tnkmove(self):
+        cur = self.cur
+        row = cur.reg[23]
+        col = cur.reg[22]
+        drow = cur.reg[21]
+        t = cur.reg[20]
+        if row == drow and col == t:
+            return 0
+        if cur.reg[24] >= 100 or not cur.part[2]:
+            self.clrdest()
+            return 0
+        row, col = self.stepto(row, col, drow, t)
+        self.usefuel()
+        self.usefuel()
+        self.stalltm = 0                # tnkmove.c: so is a step
+        cur.wait = 40 + MVCOST[cur.part[0]] + CPUADJ[cur.part[2]]
+        t = self.fld[row][col]
+        if t & 0x80:
+            self.tnkhurt(self.simcur, 25, 3)
+            self.tnkhurt(self.simcur, 17, 2)
+            self.tnkhurt(self.simcur, 24, 1)
+            tank = self.tnkhere(row, col)
+            self.tnkhurt(tank, 25, 7)
+            self.tnkhurt(tank, 17, 4)
+            self.tnkhurt(tank, 24, 2)
+            self.clrdest()
+            return 0
+        t = TT[t]
+        if t == 3:                          # TT_DEBRIS: a noise only
+            pass
+        elif t == 2:                        # TT_WATER
+            if not AMPHIB[cur.part[0]]:
+                self.tnkhurt(self.simcur, 25, 2)
+                self.tnkhurt(self.simcur, 17, 25)
+                self.tnkhurt(self.simcur, 24, 4)
+        elif t == 4:                        # TT_TREES
+            self.tnkhurt(self.simcur, 25, 5)
+            self.tnkhurt(self.simcur, 17, 2)
+            self.tnkhurt(self.simcur, 24, 3)
+            if rand(4):
+                self.clrdest()
+                return 0
+            self.fldset(row, col, TR_STUMPS)
+        elif t == 5:                        # TT_HOUSE
+            self.tnkhurt(self.simcur, 25, 3)
+            self.tnkhurt(self.simcur, 17, 2)
+            self.tnkhurt(self.simcur, 24, 2)
+            if rand(4):
+                self.clrdest()
+                return 0
+            # `if (t == TR_HQ)' is dead: t is the class by now
+            self.fldset(row, col, TR_CRATER)
+        elif t == 6:                        # TT_WALL
+            self.tnkhurt(self.simcur, 25, 9)
+            self.tnkhurt(self.simcur, 17, 7)
+            self.tnkhurt(self.simcur, 24, 6)
+            self.tnkhurt(self.simcur, 4, 3)
+            self.tnkhurt(self.simcur, 28, 3)
+            self.clrdest()
+            return 0
+        self.tnkmov(self.simcur, row, col)
+        cur.reg[23] = sb(row)
+        cur.reg[22] = sb(col)
+        return -1
+
+    # --- explode.c, simkill.c
+    def explode(self, tank, crater):
+        y = self.INVGet(tank, 23)
+        x = self.INVGet(tank, 22)
+        if crater and TT[self.fld[y][x] & 0x7f] != 2:
+            i = TR_BLAST
+        else:
+            i = self.fld[y][x] & 0x7f
+        self.fldset(y, x, i)
+
+    def simkill(self):
+        for i in range(len(self.tanks)):
+            c = self.tanks[i]
+            if c.reg[61] > 0:
+                c.reg[61] = -1
+                self.explode(i, -1)
+                if c.reg[18]:
+                    self.bookout(i)
+
+    # --- movshld.c setdest, movtank.c
+    def setdest(self, dist, dir):
+        cur = self.cur
+        cur.wait = 40
+        t = SIMDROW[dir] * dist + cur.reg[23]
+        t = 0 if t < 0 else (MAPLAST if t > MAPLAST else t)
+        cur.reg[21] = sb(t)
+        t = SIMDCOL[dir] * dist + cur.reg[22]
+        t = 0 if t < 0 else (MAPLAST if t > MAPLAST else t)
+        cur.reg[20] = sb(t)
+
+    def movfwd(self):
+        self.setdest(self.opval(), self.cur.reg[19])
+
+    def movback(self):
+        self.setdest(self.opval(), (self.cur.reg[19] + 4) & 7)
+
+    # --- oprot.c, tnkrot.c, tnkturn.c
+    def oprot(self, dir):
+        cur = self.cur
+        cur.wait = 16
+        if cur.reg[28] < 100 and cur.part[3] and cur.reg[18]:
+            dir &= 7
+            self.usefuel()
+            self.INVSet(self.simcur, 62, dir)       # tnkrot
+            cur.reg[1] = sb(dir)
+
+    def opturn(self, dir):
+        cur = self.cur
+        cur.wait = 16
+        if cur.reg[24] < 100 and cur.part[2] and cur.reg[18]:
+            dir &= 7
+            self.usefuel()
+            self.INVSet(self.simcur, 19, dir)       # tnkturn, turret set
+            self.INVSet(self.simcur, 62, dir)
+            cur.reg[19] = sb(dir)
+
+    def turnxy(self, row, col):
+        cur = self.cur
+        self.opturn(self.dirto(cur.reg[23], cur.reg[22], row, col))
+
+    def rotxy(self, row, col):
+        cur = self.cur
+        self.oprot(self.dirto(cur.reg[23], cur.reg[22], row, col))
+
+    def trntoxy(self):
+        x = self.opval()
+        self.turnxy(self.opval(), x)
+
+    def rottoxy(self):
+        x = self.opval()
+        self.rotxy(self.opval(), x)
+
+    # --- movshld.c lowshld, movtank.c raishld, scnfor.c selfdst
+    def raishld(self):
+        cur = self.cur
+        self.usefuel()
+        if cur.spcl[7] and cur.reg[18]:
+            cur.reg[60] = 1
+            cur.wait = 10
+
+    def lowshld(self):
+        cur = self.cur
+        self.usefuel()
+        if cur.spcl[7]:
+            cur.reg[60] = 0
+            cur.wait = 5
+
+    def selfdst(self):
+        if not self.cur.reg[61]:
+            self.cur.reg[61] = 1
+
+    # --- repair.c
+    def repair(self, reg):
+        cur = self.cur
+        n = cur.reg[37]
+        if n:
+            cur.reg[37] = sb(n - 1)
+            n = cur.reg[reg]
+            if n:
+                cur.reg[reg] = sb(max(0, n - rand(16) - rand(16) - 5))
+                cur.wait = 60
+                self.usefuel()
+                self.usefuel()
+
+    # --- branch.c, repops.c, rotscn.c
+    def opret(self):
+        c = self.cur
+        if c.depth:
+            c.depth -= 1
+            self.simpc = c.seg[c.depth]
+
+    def opresum(self):
+        if self.cur.depth:
+            self.opret()
+        else:
+            self.simpc = 0
+
+    def opdo(self):
+        self.opcall(self.oplab())
+
+    # --- asgops.c, operand.c opset
+    def opset(self, reg, val):
+        val = 0 if val < 0 else (100 if val > 100 else val)
+        self.cur.reg[66 + (reg & 31)] = sb(val)
+
+    def opasgn(self):
+        reg = self.byte()
+        self.opset(reg, self.opval())
+
+    def opadd(self):
+        reg = self.byte()
+        a = self.opval()
+        self.opset(reg, a + self.opval())
+
+    def opsub(self):
+        reg = self.byte()
+        val = self.opval()
+        self.opset(reg, val - self.opval())
+
+    # --- simthen.c facing / nfacing
+    def facing(self, row, col):
+        cur = self.cur
+        self.simthen(int((self.dirto(cur.reg[23], cur.reg[22], row, col) & 7)
+                         == cur.reg[19]))
+
+    def nfacing(self, row, col):
+        cur = self.cur
+        self.simthen(int((self.dirto(cur.reg[23], cur.reg[22], row, col) & 7)
+                         != cur.reg[19]))
+
+    def facexy(self, neg):
+        x = self.opval()
+        (self.nfacing if neg else self.facing)(self.opval(), x)
+
+    # --- fireops.c getdist, getrand, getrndt, firexy
+    def getdist(self):
+        cur = self.cur
+        d = self.opval()
+        y = self.opval()
+        cur.reg[41] = sb(max(abs(cur.reg[23] - y), abs(cur.reg[22] - d)))
+
+    def getrand(self):
+        self.cur.reg[45] = sb(rand(99) + 1)
+
+    def getrndt(self):
+        self.cur.reg[45] = sb(rand(self.opval()) + 1)
+
+    def firexy(self):
+        x = self.opval()
+        self.dofire(self.opval(), x)
+
+    def firdir(self, r):
+        cur = self.cur
+        d = cur.reg[r]
+        self.dofire(SIMDROW[d] * 4 + cur.reg[23], SIMDCOL[d] * 4 + cur.reg[22])
+
     def dispatch(self, op):
         c = self.cur
         g = c.reg
@@ -548,13 +1007,54 @@ class Machine:
             100: lambda: self.simthen(int(bool(g[44]) and g[44] <= 4)),
             101: lambda: self.simthen(int(g[44] == 0 or g[44] > 4)),
             102: lambda: self.alyact(False), 103: lambda: self.alyact(True),
+            # --- the second round: movement, turning, firing, repair,
+            # flow control and the assignments.
+            0: self.opresum, 1: self.movfwd, 2: self.movback,
+            3: lambda: self.dofire(g[6], g[5]), 4: self.selfdst,
+            5: lambda: self.opturn(g[19] - self.opval()),
+            6: lambda: self.opturn(g[19] + self.opval()),
+            7: lambda: self.opturn(self.opval()), 8: self.trntoxy,
+            11: lambda: self.turnxy(g[43], g[42]),
+            12: lambda: self.turnxy(g[10], g[9]),
+            14: lambda: self.simthen(int(g[24] < 100)),
+            15: lambda: self.simthen(int(g[24] >= 100)),
+            18: lambda: self.simthen(g[60]),
+            19: lambda: self.simthen(int(g[60] == 0)),
+            21: lambda: self.oprot(g[1] - self.opval()),
+            22: lambda: self.oprot(g[1] + self.opval()),
+            23: lambda: self.oprot(self.opval()),
+            30: lambda: self.dofire(g[10], g[9]),
+            38: lambda: self.opturn(g[1]),
+            41: lambda: self.simthen(int(g[1] == g[19])),
+            42: lambda: self.simthen(int(g[1] != g[19])),
+            43: lambda: self.facing(g[10], g[9]),
+            44: lambda: self.nfacing(g[10], g[9]),
+            47: lambda: self.facing(g[43], g[42]),
+            48: lambda: self.nfacing(g[43], g[42]),
+            49: self.branch, 50: self.opdo, 51: self.opret,
+            52: self.opasgn, 53: self.firexy, 54: self.opadd, 55: self.opsub,
+            56: self.rottoxy, 57: lambda: self.rotxy(g[10], g[9]),
+            69: lambda: self.facexy(False), 79: lambda: self.facexy(True),
+            77: self.raishld, 78: self.lowshld,
+            80: lambda: self.oprot(g[19]),
+            81: lambda: self.repair(17), 82: lambda: self.repair(25),
+            83: lambda: self.repair(24), 84: lambda: self.repair(4),
+            85: lambda: self.repair(28),
+            89: self.getdist, 90: lambda: self.firdir(19),
+            91: lambda: self.firdir(1), 92: lambda: self.dofire(g[14], g[13]),
+            99: lambda: self.dofire(g[43], g[42]),
+            104: self.getrand, 105: self.getrndt,
+            106: lambda: None,      # opbeep: simsfx only
+            107: lambda: None,      # opbreak: simstep/simrun, off this state
         }
         T[op]()
 
 
-OPS = [9, 10, 13, 16, 17, 20, 24, 25, 26, 27, 28, 29, 31, 32, 33, 34, 35, 36, 37,
-       39, 40, 45, 46, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 70, 71, 72, 73,
-       74, 75, 76, 86, 87, 88, 93, 94, 95, 96, 97, 98, 100, 101, 102, 103]
+OPS = list(range(108))
+
+# The per-pass steps and the predicate that are not opcodes; brute4
+# drives them through the same comparison.
+PSEUDO = ['move', 'kill', 'dist', 'fldok']
 
 
 def _scnlock(self):
