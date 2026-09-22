@@ -158,7 +158,7 @@ replay.
 | `--seed N` | random | Seeds the game's RNG once, before the first battle |
 | `--max-ticks N` | `1000000` | Safety limit per headless battle (the game has none). A battle that reaches it isn't scored |
 | `--record FILE` | | Write a replay record: `--headless`, `--tankN`, one battle; needs `--seed` |
-| `--replay FILE` | | Re-run a record and compare the results; exits 1 on any difference |
+| `--replay FILE` | | Re-run a record and compare the results: every tank's state, the winners, the finishing places, the stall flag, the start squares and the placement; exits 1 on any difference |
 | `--speed N` | `5` | Ticks per frame in the SDL2 and browser views |
 | `--scale N` | `3` | Pixel scale in the SDL2 and browser views |
 | `--web`, `--web-host`, `--web-port` | off, `127.0.0.1`, `8765` | Serve the battle to a browser instead of opening a window |
