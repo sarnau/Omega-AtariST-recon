@@ -1,48 +1,114 @@
-* APEX.CCL — Tournament-optimized cybertank (v27, final).
+* APEX.CCL -- a tournament tank: a blind turret until something hands it
+* a target, then locked rapid fire.
 *
-* Evolution summary (all tested on AUSTIN):
-*   v7   scan-chase-shoot          93.8% campaign, 12.5% moretanks
-*   v15  passive turret + repair   56.2% campaign, 93.0% moretanks
-*   v18  adaptive turret (Bentley) 66.9% campaign, 93.0% moretanks, 25% vs DUCKY
-*   v26  same + Challenger chassis 81.5% campaign, 99.0% moretanks, 50% vs DUCKY
-*   v27  + remote opener + listener 94.9% overall, 55% vs DUCKY   ← THIS
+* Written for this project; it is not an Origin file. Every rule quoted
+* below is read off the byte-identical C reconstruction in recon/omega/.
+* The win rates and the version history that used to head this file were
+* measured against an earlier simulator that followed a decompilation
+* with wrong rules; they are removed rather than repeated, and nothing
+* here is a claim about how APEX scores.
 *
-* Three key discoveries from the moretanks/ and DUCKY analyses:
+* EQUIPMENT, from the .TN header (bytes 2..6 the parts, 7..15 the special
+* items) with the garage's own names from dsgscr.c's parts[] table:
 *
-* 1. CHASSIS: Challenger (7) not Bentley (10). Both have CPU budget but
-*    Challenger has armor class 2 (Bentley: class 0). DUCKY's Turbo
-*    Laser INT damage 40 is reduced to 10 per hit on Challenger vs
-*    full 40 on Bentley — we survive 4x longer.
+*   tank class 7   Challenger. tnkhurt() shifts every incoming damage
+*                  amount right by clsred[class - 1] before rolling it,
+*                  and the Challenger's shift is 1: hits are halved. The
+*                  Bentley (10) and the Britannia (9) shift by 1 too; the
+*                  only hulls that shift by 2 are the Bradley M4 (4), the
+*                  Centaur (6) and the M5 Turtle (8) (usefuel.c,
+*                  operand.c).
+*   7 fuel cells   the most the garage sells. FUELLEVEL starts at ten
+*                  times the count, so 70 (batlset.c, dsgscr.c).
+*   drive 10       Ion. APEX never moves and never turns its hull, so
+*                  what the drive buys here is the interpreter clock:
+*                  cpuspd[10] is 159, the longest refill in the table,
+*                  and the Energy Miser doubles it, so one unit of fuel
+*                  covers 318 / 3 = 106 usefuel() charges (usefuel.c,
+*                  operand.c).
+*   weapon 8       Nuke. In hitdmg[] it is the largest entry in both the
+*                  internal and the armour row, 61 each, and 45 in the
+*                  tread, weapon and scanner rows. Nothing about a hit is
+*                  fixed: the row value is first shifted by
+*                  shldsft[weapon] (1 for the Nuke) if the target's
+*                  shield is up, then by the target's class shift, and
+*                  what lands is a roll of 1..that (operand.c,
+*                  usefuel.c).
+*   scanner 10     "50 Hm - 90 degrees", the widest and longest the
+*                  garage sells: batlset.c gives it SCANRANGE 50 ray
+*                  steps and arc code 4.
+*   specials       Energy Miser (0), Repair Kit (2), Scanner Lock (3),
+*                  Listener (4), Launcher (6) -- the five ones in the
+*                  --special-items list below (tnkrec.h, dsgscr.c).
 *
-* 2. WEAPON: Nuke stays. Even at 15-per-hit against Mercury DUCKY,
-*    it's still the highest-ARM/INT per shot and the only weapon
-*    that works against both turrets (DRAG) and hunters (DUCKY).
+* THREE WAYS OUT OF BLIND FIRE. Firing down a heading at nothing is cheap
+* but nearly useless, so the main loop has three exits into aimed fire:
 *
-* 3. ALGORITHM: damage-triggered HUNT mode + Listener-triggered
-*    HUNT mode + LAUNCH REMOTE at ENTRY. Together they give APEX
-*    three different ways to shift out of blind-turret mode into
-*    targeted-fire mode:
-*      a. At tick 0, LAUNCH REMOTE gives enemy position for free
-*      b. "Being scanned" triggers proactive hunt BEFORE damage lands
-*      c. Actual damage triggers reactive hunt if the above failed
+*   a. ENTRY launches a remote scanner. LAUNCH REMOTE SCANNER spends one
+*      of the four remotes the Launcher brings (batlset.c), always costs
+*      a usefuel() charge and, when it fires, 15 cycles; it walks the
+*      roster for a live tank that is not us and not a team-mate and
+*      writes ENEMYX/ENEMYY, ENEMYDIST and ENEMYTYPE with SCANMODE set
+*      to 2, which is the mode LOCK SCANNER needs to take the enemy slot
+*      (launscn.c). The shipped code measures the range to the wrong
+*      tank -- it indexes the incumbent where every other line of the
+*      loop indexes the candidate -- so ENEMYDIST belongs to somebody
+*      else, and when that measurement comes out 0 the opcode also
+*      stores ENEMYTYPE 0. A tank running as roster entry 0 measures the
+*      first candidate against itself and gets exactly that, so in a
+*      two-tank battle the opener reports "not found" although
+*      ENEMYX/ENEMYY are right. IF ENEMY TANK WAS FOUND reads ENEMYTYPE
+*      and nothing else (shlddwn.c, enmfnd), so the DO LOCKFIRE below is
+*      skipped in that case and the loop simply starts.
 *
-* Against DUCKY specifically: Challenger armor 2 means APEX takes 4x
-* longer to die (17 Turbo Laser hits instead of 3). That buys time
-* for APEX's scanner-locked Nuke fire to land the 7 hits needed to
-* kill DUCKY's Mercury chassis. Race becomes competitive.
+*   b. IF TANK IS BEING SCANNED needs the Listener (item 4) and does not
+*      detect scanning: it walks the roster and asks whether any tank's
+*      lock word has this tank's number in its low nibble, i.e. whether
+*      somebody has LOCKED ON to us. Without the Listener the statement
+*      answers FALSE -- and so does IF TANK IS NOT BEING SCANNED
+*      (ifscan.c, simthen.c).
 *
-* Equipment:
-*   Challenger (7) — armor class 2 (halves Turbo Laser damage 4x)
-*   Nuke (8)       — 61-max damage per shot
-*   Scanner #10    — 50 Hm / 90° widest cone
-*   Ion drive      — fastest, same fuel weight as Light
-*   7 fuel cells   — maximum
-*   Specials: EM + RK + SL + LI + LA (5 items)
+*   c. INTDAMAGE or ARMORDAMAGE above 0: the shot has already landed.
 *
-* Compile:
-*   python -m omega_sim.tools.ccl_compile_cli disk/USER/APEX.CCL \
-*       --tank-class 7 --weapon 8 --scanner 10 --drive-system 10 \
-*       --fuel-cells 7 --special-items "1,0,1,1,1,0,1,0,0"
+* THE BLIND LOOP. ROTATE SCANNER TO UserVar0 masks the heading to 0..7
+* and costs 16 cycles; it is refused when the weapon is destroyed or
+* missing or the fuel is gone (oprot.c). FIRE WEAPON AT SCANNER
+* DIRECTION has no stored square to use, so dofire() is handed the
+* square four steps along the scanner heading and walks toward it,
+* stopping at the first tank or at terrain of class debris or worse
+* (fireops.c, dofire.c). A Nuke shot costs 50 cycles and two usefuel()
+* charges and is refused outright while our own shield is up. UserVar0
+* counts the eight compass points; RESET puts it back to 0.
+*
+* THE LOCK IS THE POINT OF THE TANK. LOCK SCANNER needs the Scanner Lock
+* item, a scanner under 100 damage AND a weapon under 100 damage, and it
+* reads SCANMODE: mode 2 locks the enemy slot, mode 1 the closest-object
+* slot, and every other mode -- including all three obstruction sweeps --
+* locks nothing. It costs 5 cycles (lokscan.c). While the lock holds,
+* scnlock() runs once per pass, re-reads the locked tank's square,
+* writes it straight into ENEMYX/ENEMYY and points the scanner at it, so
+* FIRE WEAPON AT ENEMY TANK keeps tracking a moving target with no
+* further scans (scnlock.c). The lock drops itself when the tank dies or
+* the line of sight is blocked, and an enemy Jammer wipes every lock
+* taken on it, ours included (jamscan.c) -- which is what IF SCANNER IS
+* UNLOCKED catches. Note that a SCAN clears the lock as its first act
+* (doscan.c), which is why HUNT re-locks after every find.
+*
+* REPAIRS. REPAIR INTERNAL, REPAIR ARMOR and REPAIR WEAPON all reach
+* repair() (repair.c): each spends one of the four kits the Repair Kit
+* item brings, then takes 5 plus two rolls of 0..15 off that damage
+* register, floored at 0, for 60 cycles and two usefuel() charges. The
+* kit is spent even when the register is already 0 and the statement
+* then does nothing else, so the ``> 50`` gates are what keeps the four
+* kits for damage worth spending them on.
+*
+* Build::
+*
+*     python3 -m omega_sim.tools.ccl_compile_cli \
+*         -o disk/USER/APEX.TN --emit-map --tank-class 7 --fuel-cells 7 \
+*         --drive-system 10 --weapon 8 --scanner 10 \
+*         --special-items 1,0,1,1,1,0,1,0,0 \
+*         disk/USER/APEX.CCL
 
 ENTRY
 	IF REMOTE SCANNER IS UNAVAILABLE THEN DO START

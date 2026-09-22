@@ -1,41 +1,77 @@
-* STRIKER.CCL — CommLink team-play example, weapons half.
+* STRIKER.CCL -- CommLink team play, the shooting half. Pair it with
+* SCOUT.CCL; SCOUTSTR.SIM is a ready-made two-tank setup.
 *
-* STRIKER is the "fists" of a two-tank SCOUT+STRIKER team. It never
-* scans for enemies itself — instead it pulls the last-scanned target
-* off its ally via ``COPY COMMLINK DATA``, which fills the ALLYENEMYX
-* and ALLYENEMYY system variables with whatever the scout most
-* recently saw. That is the entire point of CommLink in this demo:
-* one tank scans, the other fires, and neither has to duplicate the
-* work.
+* Written for this project; it is not an Origin file. Every rule quoted
+* below is read off the byte-identical C reconstruction in recon/omega/.
 *
-* Behavior:
+* STRIKER never scans. It works from what its team-mate's TRANSMIT left
+* in its own ALLYENEMY* registers and engages the square named there.
 *
-* 1. ``ENTRY`` — power up the CommLink so the runtime will let us
-*    read from allies.
+* WHAT FILLS WHAT, because the two Comm-Link statements are easy to
+* confuse. transmit(), run by the ALLY, writes this tank's ALLYX/ALLYY,
+* ALLYDIR, ALLYENEMYX/ALLYENEMYY, ALLYENEMYDIR, ALLYCODE and ALLYNUM and
+* then calls tnkdist() here, which fills ALLYDIST and ALLYENEMYDIST
+* (comlink.c, tnkdist.c). That happens whether or not this tank asks for
+* anything: the mailbox is pushed, never pulled.
 *
-* 2. ``LOOP`` — every cycle, pull fresh ally data. If the scout has
-*    never scanned anyone yet, ALLYENEMYDIST stays 0 and the tank
-*    idles. Once the scout locks on, ALLYENEMYX/Y hold real
-*    coordinates and we switch into attack mode.
+* COPY COMMLINK DATA does something else. It snapshots ALLYX..ALLYENEMYDIR
+* (registers 29..36) into COPYX..COPYENEMYDIR (48..55) and ALLYCODE and
+* ALLYNUM into COPYCODE and COPYNUM (fireops.c, comcpy). It is gated on
+* the Comm-Link item and costs no cycles and no fuel. The COPY* block
+* exists so that a program can freeze one report before the next
+* transmit overwrites the ALLY* block; this program reads ALLYENEMY*
+* directly, so it never looks at what COPY produced. The statement stays
+* in the loop because it is the statement this example is about.
 *
-* 3. ``ATTACK`` — compute distance to the ally's target (``GET
-*    DISTANCE TO ALLYENEMYY ALLYENEMYX`` writes XYDIST), and if it's
-*    within striking range, fire directly at the coordinate via
-*    ``FIRE WEAPON AT ALLYENEMYY ALLYENEMYX`` — an opcode that does
-*    not require our own scanner to have seen the target. If the
-*    target is too far, advance one tile toward it and re-evaluate
-*    next tick.
+* Do not reach for CLEAR COMMLINK DATA to tidy up between reports: it
+* clears TEN registers, 29..38, where COPY moves eight, and 37 and 38 are
+* KITSLEFT and REMOTESLEFT -- so it also throws away the tank's repair
+* kits and its remote scanners. That is in the shipped bytes, not a
+* reconstruction artefact (fireops.c, comclr).
 *
-* The whole program is ~40 bytes of p-code and demonstrates every
-* live CommLink read path: enable, copy, conditional on ALLYENEMY*,
-* and distance-gated engagement.
+* IF ALLYENEMYDIST > 0 is therefore the "has the ally seen anything yet"
+* test: tnkdist() stores 0 into a distance whenever the X it measures
+* from is 0, so the register stays 0 until a transmit carries a real
+* target (tnkdist.c).
 *
-* Compile + run::
+* THE COORDINATE PAIR IS COLUMN THEN ROW. Every two-operand coordinate
+* statement takes X, the column, first: GET DISTANCE TO <x> <y> compares
+* the first operand with TANKX and the second with TANKY and leaves
+* max(|dx|, |dy|) in XYDIST (fireops.c, getdist), and FIRE WEAPON AT
+* <x> <y>, ROTATE SCANNER TO <x> <y> and TURN TANK TO <x> <y> hand the
+* same pair on as (row, column) (fireops.c, rotface.c, trnface.c).
+* Origin's own capsules write it that way -- ``TURN TANK TO L.X L.Y`` in
+* CENTERSE.CAP, a few lines under an ``IF TANKX <> L.X`` that fixes which
+* of the two is the column.
 *
-*     python -m omega_sim.tools.ccl_compile_cli \
-*         disk/USER/STRIKER.CCL --special-items 0,1,0,0,0,0,0,0,0 \
-*         --weapon 6
-*     python main.py --sim SCOUTSTR --headless --max-ticks 20000 --seed 7
+* The four statements below name ALLYENEMYY before ALLYENEMYX, so what
+* this tank actually measures, faces and fires at is the transposed
+* square, not the ally's target. The code is left exactly as it is: the
+* STRIKER.TN beside this file is byte-for-byte what these lines compile
+* to, and correcting the operand order would be a code change, not a
+* comment. Read the block below as a demonstration of the CommLink data
+* path, not as an example of correct aiming.
+*
+* WEAPON RANGE IS FOUR SQUARES. dofire() walks at most four squares along
+* the line toward the target square and resolves the shot wherever it
+* stopped, at the first tank or at terrain of class debris or worse, so a
+* shot at a distant square simply lands four squares away (dofire.c). The
+* XYDIST > 15 gate in front of ADVANCE is this program's own patrol
+* threshold and not a rule of the game.
+*
+* ADVANCE and SIDESTEP are the usual pair: DETECT OBSTRUCTION AT TANK
+* DIRECTION fills the OBSTACLE block, IF MOVEMENT IS OBSTRUCTED is true
+* only for OBSTACLEDIST == 1 -- an obstacle in the very next square
+* (ifobstr.c) -- and MOVE TANK FORWARD 1 only sets a destination that
+* tnkmove() then walks one square per pass (movshld.c, tnkmove.c).
+*
+* Build and run::
+*
+*     python3 -m omega_sim.tools.ccl_compile_cli \
+*         -o disk/USER/STRIKER.TN --emit-map \
+*         --special-items 0,1,0,0,0,0,0,0,0 --weapon 6 \
+*         disk/USER/STRIKER.CCL
+*     python3 main.py --sim SCOUTSTR --headless --max-ticks 20000 --seed 7
 
 ENTRY
 	SWITCH COMMLINK ON

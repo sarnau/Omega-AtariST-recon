@@ -1,30 +1,86 @@
-* WANDER.CCL — a minimal authoring example for the Python CCL compiler.
+* WANDER.CCL -- the smallest standalone CCL program for this project's
+* compiler: drive forward, turn when something is in the way, repeat.
 *
-* This program shows the smallest *standalone* CCL source that's
-* playable inside the simulator: an entry label (ENTRY), one main
-* loop that walks forward until it hits something, a turn-and-try-
-* again branch for obstructed movement, and an unconditional jump
-* back to the top to keep the tank moving forever.
+* Written for this project; it is not an Origin file. Every rule quoted
+* below is read off the byte-identical C reconstruction in recon/omega/,
+* which is the only authority for how the simulator behaves.
 *
-* Compile with::
+* A comment is a whole line whose first character is ``*`` (ptokinp.c);
+* there is no trailing-comment form, so an explanation always costs a
+* line of its own. Comment lines produce no tokens, so adding or removing
+* one leaves the compiled .TN unchanged and only moves the .MAP sidecar's
+* line numbers.
 *
-*     python -m omega_sim.tools.ccl_compile_cli \
-*         disk/USER/WANDER.CCL \
-*         --emit-map
+* WHERE A PROGRAM STARTS. batlset.c points the tank's program counter at
+* offset 0 of its own code area, so execution begins at the first
+* statement and the label in front of it means nothing to the simulator:
+* ``ENTRY`` is a convention here, not a keyword. Falling off the end of
+* the main program starts it again from offset 0 (opresum, rotscn.c).
 *
-* The optional ``--emit-map`` flag drops a WANDER.MAP sidecar next
-* to the .TN so you can trace the tank's execution with source-line
-* overlay::
+* THE LOOP, statement by statement:
 *
-*     python -m omega_sim.tools.trace_cli \
+*   DETECT OBSTRUCTION AT TANK DIRECTION runs the same sweep engine a
+*   SCAN uses (doscan.c), along the hull heading. It fills the OBSTACLE
+*   block -- OBSTACLETYPE/OBSTACLEDIST/OBSTACLEY/OBSTACLEX, registers
+*   16/15/14/13 -- and costs 4 cycles, half of a scan's 8; unlike a scan
+*   it leaves any scanner lock alone.
+*
+*   IF MOVEMENT IS OBSTRUCTED is true only when OBSTACLEDIST is exactly
+*   1, i.e. the obstacle is in the very next square. 0 means the sweep
+*   found nothing at all (ifobstr.c, obstrct).
+*
+*   MOVE TANK FORWARD 1 does not move the tank. It only writes the
+*   destination pair -- the square one step along the hull heading,
+*   clamped to the board -- and charges 40 cycles (movshld.c, setdest).
+*   The mover tnkmove() then walks one square per pass until the tank
+*   stands on that square, spending two usefuel() charges a square and
+*   taking damage from water, trees, houses and walls as it arrives
+*   (tnkmove.c).
+*
+*   TURN TANK RIGHT 2 swings the hull two of the eight compass points --
+*   90 degrees -- for 16 cycles, and needs treads under 100 damage, a
+*   drive fitted and fuel left (oprot.c, opturn).
+*
+* WHAT FUEL IS. Nearly every statement calls usefuel(), which takes 3 off
+* the tank's interpreter clock; when that clock runs out it is refilled
+* from cpuspd[] by the drive part (doubled by the Energy Miser) and one
+* unit of FUELLEVEL is spent. FUELLEVEL starts at ten times the fuel-cell
+* count, and the tank that burns its last unit is booked dead (usefuel.c,
+* batlset.c).
+*
+* ``THEN DO`` IS A CALL. It compiles to a branch target with bit 15 set,
+* which branch.c turns into opcall: the return address is pushed and a
+* RESUME would come back to it. TURN branches back to LOOP instead, so
+* the pushed address is never used; the stack saturates at eight entries
+* and silently drops the oldest, so nothing breaks. Written ``THEN TURN``,
+* without DO, it would be a plain jump -- the form Origin's own capsules
+* use.
+*
+* L.TICK is a user variable. A program may name 32 of them and the parser
+* numbers each on first use (ptokstr.c, tnkrec.h). Nothing reads this one
+* back; it is here to show the syntax.
+*
+* Build it. The writer's default parts are a Bentley hull, 7 fuel cells,
+* a Light drive, a Gauss Gun and the 50 Hm / 90 degree scanner::
+*
+*     python3 -m omega_sim.tools.ccl_compile_cli \
+*         -o disk/USER/WANDER.TN --emit-map \
+*         disk/USER/WANDER.CCL
+*
+* ``--emit-map`` writes the WANDER.MAP sidecar, which maps each p-code
+* offset to the source line it came from; trace with it::
+*
+*     python3 -m omega_sim.tools.trace_cli \
 *         --tank1 WANDER --tank2 DINKY \
 *         --source WANDER=disk/USER/WANDER.MAP \
 *         --ticks 200 --only WANDER
 *
-* .CCL vs .CAP: files ending in ``.CAP`` are library snippets with
-* no entry label — they can be pasted into another tank but cannot
-* be compiled standalone. ``.CCL`` files (like this one) have an
-* entry label at column 0 and compile directly to a playable .TN.
+* .CCL vs .CAP: a ``.CAP`` is a Library Capsule, source text that the
+* editor's Capsule/Include command pastes into the program being written
+* (menucmd.c). Most of the shipped capsules are routines with labels of
+* their own that end in RESUME, meant to be reached with DO -- see
+* SEEK.CAP -- and a few, like AVOIDOBS.CAP, are a statement or two with
+* no label at all. A ``.CCL`` here is a whole program.
 
 ENTRY
 	L.TICK = 0
