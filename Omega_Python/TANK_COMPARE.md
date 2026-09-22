@@ -4,6 +4,11 @@ This is a round-robin tournament of the cybertanks shipped with the OMEGA
 Python simulator, fought on every battlefield in the disk image, with an
 analysis of how each tank's program plays.
 
+It is the only tank-comparison document. A second page, `docs/tank_comparison.md`,
+used to cover the nine shipped tanks separately; it was folded in here, because
+the two restated the same rankings and the same program readings and had begun
+to disagree. Every number below belongs to one tournament, and appears once.
+
 > **These results replace all earlier ones.** The first version of this
 > document was produced while the simulator still followed the Ghidra
 > decompilation and got many rules wrong. The simulator now follows the
@@ -216,12 +221,24 @@ no-team battles COPY COMMLINK DATA therefore copies zeros, and with ALLYENEMYX
 
 Assignments clamp to 0..100 (`opset`).
 
-### Reproduced bugs these programs do not use
+### Which reproduced bugs decide anything here
 
-None of the 14 programs contains IF FUEL IS REMAINING/EMPTY, IF WEAPON IS
-(NOT) FUNCTIONAL (whose label bytes run as code) or IF ALLY TANK (which lands
-two bytes past its label). Those reproduced bugs play no part here. The
-lagged remote scanner does: see EIDOLON/INTREPID/OGRE, BUSTER and APEX.
+The simulator keeps the original's bugs (README, "Where the rules come
+from"), so it is worth saying which of them touch these battles.
+
+* **None of the 14 programs** contains IF FUEL IS REMAINING/EMPTY, IF WEAPON
+  IS (NOT) FUNCTIONAL (whose label bytes run as code), IF ALLY TANK (which
+  lands two bytes past its label) or CLEAR COMMLINK DATA (which would throw
+  away the repair kits and remotes). Those reproduced bugs play no part here.
+* **The lagged remote scanner (`launscn.c`) does, and it is what makes three
+  tanks' behaviour non-obvious.** EIDOLON, INTREPID and OGRE branch on IF
+  TANK BEYOND RANGE right after their LAUNCH, and APEX branches on the same
+  answer in its opening; for slot 0 that answer is fixed before the battle
+  starts, so the same program plays differently from the two roster slots
+  (§6.1, §6.2, §8).
+* **BUSTER launches too but is immune.** It reads only ENEMYX/ENEMYY, which
+  the bug leaves correct in both slots, and measures the range itself with
+  GET DISTANCE (§6.9).
 
 ## 3. Overall ranking (all maps)
 
@@ -255,6 +272,30 @@ No draws occurred.
 
 **Slot balance.** Slot 0 won 22,771 battles and slot 1 won 22,596. No tank's
 win rate differs by more than 1.7 points between the two slots.
+
+### The nine shipped tanks among themselves
+
+Four of the 13 entrants are the user demo tanks of `disk/USER/` (HUNTER,
+SCOUT, STRIKER, WANDER), and two of them barely play. Restricting the count
+to the 4,800 battles each shipped tank fought against the other eight — the
+eight `disk/*.TN` tanks plus `disk/USER/VIPER.TNK` — moves exactly one place
+in the order. The wins below are the row sums of §5 over those eight
+columns:
+
+| Tank | Wins of 4,800 | Among the nine | Win % of all 7,200 |
+|---|---:|---:|---:|
+| OGRE | 4,379 | 91.2 % | 92.6 % |
+| MIRAGE | 3,683 | 76.7 % | 81.8 % |
+| PANDA | 3,663 | 76.3 % | 82.5 % |
+| EIDOLON | 3,421 | 71.3 % | 80.1 % |
+| INTREPID | 2,708 | 56.4 % | 69.7 % |
+| DUCKY | 1,644 | 34.2 % | 48.6 % |
+| BUSTER | 1,388 | 28.9 % | 38.3 % |
+| VIPER | 384 | 8.0 % | 17.0 % |
+| DINKY | 288 | 6.0 % | 15.9 % |
+
+PANDA and MIRAGE change places: PANDA is ahead over the whole field and
+MIRAGE among the nine, which is the order their own pairing gives (§5).
 
 ### Stalemates and timeouts
 
@@ -402,18 +443,44 @@ The programs were read with `python3 -m omega_sim.tools.disasm_cli TANK`
 variable n. Directions are 0 = N, clockwise. The byte counts are program
 bytes; the loaded program has the game's four zero bytes on top.
 
-**Shared programs.** The disassembly shows six program families among the
-nine shipped tanks (EIDOLON/INTREPID, OGRE, PANDA/MIRAGE, BUSTER, DUCKY,
-DINKY/VIPER). Each of the five user tanks (HUNTER, WANDER, STRIKER, SCOUT,
-APEX) has its own program.
+### 6.0 The nine shipped tanks run six programs
 
-* **INTREPID and EIDOLON** have byte-identical programs (367 bytes).
-* **PANDA and MIRAGE** have byte-identical programs (347 bytes).
+The eight `disk/*.TN` tanks and `disk/USER/VIPER.TNK` carry only six distinct
+programs between them. Reading them as six families rather than nine tanks is
+what makes the results legible: where two tanks share a program, the gap
+between them is pure equipment.
+
+| Family | Tanks | Program | What it does | Where |
+|---|---|---:|---|---|
+| **Lock and chase** | EIDOLON, INTREPID | 367 B, byte-identical | Sweep in place, launch a remote, walk to the reported square, lock on and brawl | §6.2, §6.5 |
+| **Lock and chase, then kite** | OGRE | 473 B | EIDOLON's travel half unchanged, then an engagement of its own: back off after each pair of shots and wait for the enemy to close | §6.1 |
+| **Sweep, charge, corner** | PANDA, MIRAGE | 347 B, byte-identical | Four-way sweep between steps, a retreat step after each pair of shots, and a corner retreat once INTDAMAGE reaches 60 | §6.3, §6.4 |
+| **Scan, hop, launch** | BUSTER | 174 B | Eight-way sweep, then hop up to three squares at a time toward a remote's report | §6.9 |
+| **Spiral** | DUCKY | 190 B | An expanding octagonal spiral, and the only program that refuses a target over 15 squares away | §6.6 |
+| **Sweep and walk** | DINKY, VIPER | 119 B / 137 B, one design | Scan, step, and turn aside at obstacles; no lock, no remote, no memory of where the enemy was | §6.10 |
+
+* **INTREPID and EIDOLON** are byte-identical over all 367 program bytes; the
+  two `.TN` files differ only in four header bytes. **PANDA and MIRAGE** are
+  the same case over 347 bytes.
 * **OGRE** has the same statements as EIDOLON up to offset 0xf6: the sweep
   call, the launch, the travel and the local search. Only three branch
-  targets differ, all of them pointing at a RESUME. From 0xf6 on, the sweep
-  and the engagement are OGRE's own.
-* **DINKY and VIPER** are two versions of one design.
+  targets differ, all of them pointing at a RESUME (0x18e). From 0xf6 on, the
+  sweep and the engagement are OGRE's own.
+* **DINKY and VIPER** are two versions of one design: VIPER replaces DINKY's
+  random obstacle turn with a parity flag and adds a subroutine to toggle it.
+
+Each of the five user tanks (HUNTER, WANDER, STRIKER, SCOUT, APEX) has a
+program of its own.
+
+**Two designs account for the top of the table.** *Lock and chase* (EIDOLON,
+INTREPID, OGRE) spends remote scanners to find the enemy and the Scanner Lock
+to hold it; the chase stops after the fourth remote, and the lock only lasts
+while the line of sight does. *Sweep and back off* (PANDA, MIRAGE) has
+neither item, and instead sweeps four headings between every step and gives
+up a square after every pair of shots. In this tournament the second beats
+the first when it carries the Accelerator and the first does not: PANDA and
+MIRAGE both beat EIDOLON (§5). OGRE, which combines the lock with the
+Accelerator, a waiting loop and the retreat, beats both.
 
 ### 6.1 OGRE — first everywhere (92.6 %: 89.3 / 91.5 / 96.8)
 
@@ -421,19 +488,24 @@ APEX) has its own program.
 units of fuel, Energy Miser, Scanner Lock, Launcher, Accelerator. 473 bytes.
 
 **Program.** The travel part is the one EIDOLON uses (§6.2): sweep, launch,
-travel to the remote's report, look around. The engagement part is OGRE's
-own:
+travel to the remote's report, look around — including its dependence on the
+reproduced `launscn.c` bug, which makes a slot-0 OGRE always take the travel
+branch after a launch and a slot-1 OGRE sometimes skip straight to the local
+search (§2). The engagement part is OGRE's own:
 
 * **Tracking.** After a sweep finds the enemy, OGRE saves the enemy's square
   in UV6/UV7, locks on, turns its hull toward the enemy and aligns the
   scanner. The lock keeps ENEMYX/Y/DIST current while the line of sight
   lasts.
-* **Retreat room.** If the enemy is 7 or more squares away, OGRE checks the
-  square behind it (hull + 4):
-  * clear: UV9 = OBSTACLEDIST − 1 free squares, which clamps to 0 when
-    nothing is within three squares;
-  * water: UV9 = 1;
-  * anything else: OGRE shoots it first, then measures.
+* **Retreat room.** If the enemy is 7 or more squares away, OGRE detects at
+  the heading behind it (hull + 4) and stores the free squares there in UV9:
+  * clear: UV9 = OBSTACLEDIST − 1. A detect that finds nothing within its
+    three squares reports OBSTACLEDIST 0, and the −1 clamps back to 0
+    (`operand.c` opset clamps every assignment to 0..100);
+  * water: UV9 = OBSTACLEDIST, and IF OBSTRUCTED is only true at distance 1
+    (`simthen.c`), so this is always 1;
+  * anything else: OGRE shoots it first, detects again and takes
+    OBSTACLEDIST − 1.
 
   Closer enemies set UV9 = 0.
 * **Waiting.** In the waiting loop OGRE fires two Nukes whenever the enemy is
@@ -442,8 +514,9 @@ own:
   * **closer:** it starts the wait again;
   * **farther:** it advances;
   * **unchanged:** it counts (UV10) and advances after 90 checks.
-* **Advancing.** OGRE aligns the hull with the scanner, which resets UV9,
-  and detects ahead:
+* **Advancing.** OGRE aligns the hull with the scanner — and only when the
+  hull was not already aligned does that reset UV9 to 0 — then detects
+  ahead:
   * clear or water: it moves one square and adds one to UV9;
   * anything else, **including a wall**: it fires at it and goes back to
     waiting.
@@ -558,11 +631,11 @@ units, Energy Miser, Accelerator. 347 bytes. MIRAGE runs the same program.
      * clear or water: move and sweep four headings; a contact restarts the
        pursuit from the new sighting, otherwise turn toward the remembered
        square again;
-     * blocked by anything else: count the obstacle in UV3. A wall calls the
-       wall routine: turn left until the next square is not a wall, fire
-       ahead unless the square is clear or water, and move. Then fire ahead
-       (4 squares), scan, and move. On the 10th obstacle the program
-       restarts.
+     * blocked by anything else: count the obstacle in UV3, in this order.
+       A wall first calls the wall routine — turn left until the next square
+       is not a wall, fire ahead unless that square is clear or water, and
+       move. Then the 10th obstacle restarts the whole program. Otherwise
+       fire ahead (4 squares), scan, and move.
 3. **Close combat.**
    * If INTDAMAGE is 60 or more, go to the corner routine.
    * Otherwise fire twice and **move backward one square**.
@@ -739,10 +812,19 @@ Launcher. 174 bytes.
 
    The search clears UV1, so the next search round launches again.
 
-BUSTER uses GET DISTANCE rather than ENEMYDIST, so the lagged remote does
-not hurt it. Once the four remotes are gone, LAUNCH does nothing. ENEMYX/Y
-then still hold the zeros left by the last empty scan, so **BUSTER heads for
-square (0, 0)**, the north-west corner.
+BUSTER is the one launching tank the reproduced `launscn.c` bug does not
+touch (§2): it never reads ENEMYDIST, only ENEMYX/ENEMYY, which the bug
+leaves correct in either slot, and it measures the range itself with GET
+DISTANCE.
+
+It has a failure of its own instead. Once the four remotes are gone, LAUNCH
+does nothing, and step 2 is only reached after eight scans that found
+nothing — and a scan that finds nothing zeroes its four answer registers
+first (`doscan.c`). UV2/UV3 therefore take 0 and 0, and **every later hop
+aims at square (0, 0)**, which on all three maps is part of the class-6 wall
+that rings the 64×64 field. A remote-less BUSTER that sees nothing walks
+north-west and then works the corner, scanning and firing only when an enemy
+happens into its sweep.
 
 **How it plays.**
 
@@ -779,18 +861,22 @@ DINKY (119 bytes) is `disk/DINKY.TN`. VIPER (137 bytes) is
 
     Then align the hull with the scanner and move. After a wall detour this
     can drive it back into the same wall.
-* If all eight headings are blocked, UV0 climbs until it clamps at 100, and
-  the probe keeps detecting heading 4.
+* If all eight headings are blocked, UV0 climbs until `opset` clamps it at
+  100, while DETECT masks the heading to 0..7. 100 & 7 is 4, so a DINKY boxed
+  in on every side probes heading 4 for the rest of the battle.
 
-**VIPER's changes.**
+**VIPER's changes.** Both are bugs in the shipped tank program, not
+reproduced bugs of the interpreter (§2):
 
-* **Deterministic turns.** UV0 toggles on every search step and every
-  approach step, so the obstacle turn alternates by that parity instead of
-  being random.
-* **A bug in the wall routine.** It computes `UserVar1 = UserVar2 + 1`, and
-  UV2 is never set, so the probe always tries heading 1 (NE) after the first
-  one. When NE is also blocked, VIPER detects NE forever, one fuel check per
-  detect, until it runs dry.
+* **Deterministic turns.** A two-statement subroutine toggles UV0, and the
+  search calls it once per pass and the approach once per step, so the
+  obstacle turn alternates by that parity instead of being random.
+* **A bug in the wall routine.** The probe starts at `UserVar1 = SCANDIR`,
+  but steps with `UserVar1 = UserVar2 + 1`, and UV2 is never written
+  anywhere in the program, so every step after the first probes heading 1
+  (NE). When NE is blocked as well, VIPER detects NE forever, one fuel check
+  per detect, until it runs dry. DINKY's probe, which steps `UserVar0 =
+  UserVar0 + 1`, counts up correctly.
 
 **How they play.** Both tanks have 300 units of fuel and the weakest weapon.
 The Explosive's rows are 15/10 against INT/ARM, and a Bentley halves them to
@@ -918,10 +1004,18 @@ Weapon damage before the target's shift (`hitdmg[]`):
 * **Scanner Lock and Launcher** did not make EIDOLON and INTREPID better than
   PANDA and MIRAGE. After four launches they also leave those tanks
   stationary.
+* **The nine shipped tanks use only four of the nine special items.** The
+  Energy Miser is on OGRE, EIDOLON, PANDA, MIRAGE and DUCKY; the Launcher on
+  OGRE, EIDOLON, INTREPID and BUSTER; the Scanner Lock on OGRE, EIDOLON and
+  INTREPID; the Accelerator on OGRE, PANDA and MIRAGE. None of them carries
+  the Comm-Link, Repair Kit, Listener, Jammer or Shield. Three of those five
+  turn up only on the user tanks — the Comm-Link on SCOUT and STRIKER, the
+  Repair Kit and Listener on APEX (§8) — and the Jammer and Shield are
+  carried by no tank in this field at all.
 * **Cost.** For the eight shipped .TN tanks, price order (OGRE, MIRAGE,
-  PANDA, EIDOLON, INTREPID, DUCKY, BUSTER, DINKY) is almost the ranking;
-  only PANDA and MIRAGE swap places overall, while MIRAGE still wins their
-  pairing. The exceptions are among the other tanks:
+  PANDA, EIDOLON, INTREPID, DUCKY, BUSTER, DINKY) is the ranking exactly,
+  once PANDA and MIRAGE are counted among the nine rather than over the whole
+  field (§3). The exceptions are among the other tanks:
   * APEX ($8,950) places sixth (§8);
   * SCOUT and STRIKER ($4,675 each) rank below DUCKY ($3,500) and BUSTER
     ($2,975).
@@ -1067,14 +1161,35 @@ python -m omega_sim.tools.tournament_cli \
 ```
 
 The parallel runner, the aggregation scripts and the timeout re-run are in
-`docs/tank_compare/` (the per-battle JSONL records, several MB per map, are
-not kept; `run_rr.py` regenerates them, and the other scripts read them from
-the current directory):
+`docs/tank_compare/`. The per-battle JSONL records are several MB per map and
+are not kept in the repository; `run_rr.py` regenerates them, and every other
+script reads them from the current directory, so run them all from
+`docs/tank_compare/`:
 
-* `run_rr.py MAP SEED ROUNDS OUT.jsonl`, with the `TANKS` environment
-  variable for the 14-tank field;
-* `agg.py`;
-* `slots.py`;
-* `rerun_timeouts.py`;
-* `check_timeouts.py`;
-* `equip.py`.
+```bash
+cd Omega_Python/docs/tank_compare
+python3 run_rr.py AUSTIN  100000 200 austin.jsonl
+python3 run_rr.py HOUSTON 200000 200 houston.jsonl
+python3 run_rr.py SMALL   300000 200 small.jsonl
+python3 agg.py            # every table in §3, §4 and §5
+python3 slots.py          # the slot-0 / slot-1 split
+python3 check_timeouts.py # where OGRE is at tick 900,000 of each timeout
+python3 rerun_timeouts.py # the same battles with a 10,000,000-tick budget
+python3 equip.py          # one line per tank with everything §7's tables hold
+```
+
+* `run_rr.py MAP SEED ROUNDS OUT.jsonl` builds exactly the battles
+  `run_tournament` builds: `seed + match_index`, the roster order swapped on
+  odd rounds, `teams=[0, 0]` and no HQ.
+* The three default file names `austin.jsonl`, `houston.jsonl` and
+  `small.jsonl` are what `agg.py` and `slots.py` look for. `agg.py` takes a
+  comma-separated tank list and `MAP=file.jsonl` pairs to override both.
+* The `TANKS` environment variable (comma-separated) gives `run_rr.py` the
+  14-tank field of §8, which the other scripts then need as `agg.py`'s first
+  argument.
+* `check_timeouts.py` and `rerun_timeouts.py` import `run_rr` for its roster
+  and its worker set-up, so they need it beside them. Both read
+  `austin.jsonl` and `houston.jsonl` only, which is where all 16 timeouts
+  are (§3).
+* `NPROC` sets `run_rr.py`'s worker count; the runtimes in §1 and §8 are from
+  16 workers.

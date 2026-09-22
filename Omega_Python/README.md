@@ -225,6 +225,10 @@ python3 -m omega_sim.tools.tournament_cli OGRE EIDOLON PANDA MIRAGE --rounds 4 -
 python3 -m omega_sim.tools.tournament_cli --all --rounds 2 --quiet
 ```
 
+[`TANK_COMPARE.md`](TANK_COMPARE.md) is a 46,800-battle round robin of every
+tank on the disk, with how each tank's program plays and what the parts do.
+Its scripts are in [`docs/tank_compare/`](docs/tank_compare/).
+
 Compiler notes:
 
 - **Output.** The compiler adds the game's four trailing zero bytes and
