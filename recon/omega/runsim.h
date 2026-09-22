@@ -14,6 +14,12 @@
 #define CB_NUMBOX	2
 
 /*
+ * A clearance evaluation (SM_EVAL) always runs RS_NEVAL battles; a
+ * simulation runs nbattle, the count set on the battle screen.
+ */
+#define RS_NEVAL	10
+
+/*
  * The simulation screen's page buttons, counted from 0.
  */
 #define RS_NEXT		3	/* Next */

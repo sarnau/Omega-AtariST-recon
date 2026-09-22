@@ -100,7 +100,7 @@ WORD scr, mode;
 				nxtscr = SCR_MAIN;
 				goto done;
 			}
-			batltot = (mode == SM_EVAL) ? 10 : nbattle;
+			batltot = (mode == SM_EVAL) ? RS_NEVAL : nbattle;
 			batlcur = 0;
 		}
 		simrun = (BYTE) -1;
