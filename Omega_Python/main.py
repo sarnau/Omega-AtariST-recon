@@ -84,6 +84,12 @@ def parse_args():
                         'battles" setting: 1 by default, 1..100; a '
                         'clearance evaluation runs 10). R_WINS and the '
                         '.SIM placings accumulate over the series.')
+    p.add_argument('--no-save-sim', action='store_true',
+                   help='Do not write the .SIM back after each battle. '
+                        'The game always does (simchar.c:130: '
+                        'fileact(DISK_USER, simname, FA_CREATE, wrtsim, 0) '
+                        'once a battle ends), which is the default here; '
+                        'this flag leaves the file on disk untouched.')
     p.add_argument('--eval', action='store_true',
                    help='Run a --tank1/--tank2 pairing like the game\'s '
                         'clearance evaluation (neweval.c, runsim.c:103): '
@@ -256,9 +262,25 @@ def main():
     # .SIM field; the .SIM only counts the battles already fought.
     total_battles = max(1, args.battles)
     start_squares = None
+    on_battle_end = None
     if sim is not None:
-        from omega_sim.tools.sim_runner import sim_roster
+        from omega_sim.tools.sim_runner import (
+            SAVE_TO_SOURCE, make_battle_end_hook, sim_roster,
+            tick_with_battle_end,
+        )
         _names, _teams, start_squares = sim_roster(sim)
+
+        # simidle() (simchar.c:122-132): when a battle ends, endbatl()
+        # scores it into tkranks/numbatl and the .SIM goes straight back
+        # to disk -- after every battle, not once at the end of the
+        # series. The renderers run their own tick loop, so they call
+        # this where simidle() would.
+        on_battle_end = make_battle_end_hook(
+            sim,
+            save_path=None if args.no_save_sim else SAVE_TO_SOURCE,
+            announce=lambda path: print(
+                f'Saved {sim.name or args.sim}.SIM → {path}'),
+        )
 
     # Optional live P-code trace. Constructed once and shared across
     # every battle in a --sim lineup; the hook is re-attached to each
@@ -321,8 +343,16 @@ def main():
             # R_WINS carries over from the battle that just ended.
             return make_state(nxt, current_state or server.runner.state)
 
+        # The web runner owns its tick loop, so the .SIM write-back
+        # rides on the tick function: one tick, then simidle()'s test
+        # for the end of the battle. ``record_and_save`` ignores the
+        # second call for the same battle.
+        tick = run_one_tick
+        if on_battle_end is not None:
+            tick = tick_with_battle_end(run_one_tick, on_battle_end)
+
         server = WebPreviewServer(
-            state=state, renderer=web_renderer, run_one_tick=run_one_tick,
+            state=state, renderer=web_renderer, run_one_tick=tick,
             host=args.web_host, port=args.web_port,
             ticks_per_frame=args.speed,
             advance_battle=advance_battle,
@@ -350,14 +380,15 @@ def main():
     if total_battles > 1:
         print(f'Lineup: {total_battles} battles queued from {args.sim}.SIM')
     try:
-        _run_sdl2_multi_battle(renderer, make_state, total_battles, args.speed)
+        _run_sdl2_multi_battle(renderer, make_state, total_battles, args.speed,
+                               on_battle_end=on_battle_end)
     finally:
         renderer.cleanup()
     print('Done.')
 
 
 def _run_sdl2_multi_battle(renderer, make_state, total_battles,
-                           ticks_per_frame):
+                           ticks_per_frame, on_battle_end=None):
     """Run ``total_battles`` battles back-to-back in the SDL2 window.
 
     Each battle gets its own ``SimState`` via ``make_state(idx)``. When
@@ -376,6 +407,7 @@ def _run_sdl2_multi_battle(renderer, make_state, total_battles,
         keep_running = _run_sdl2_battle(
             state, renderer, ticks_per_frame,
             battle_index=battle_index, total_battles=total_battles,
+            on_battle_end=on_battle_end,
         )
         if not keep_running:
             return
@@ -388,7 +420,7 @@ def _run_sdl2_multi_battle(renderer, make_state, total_battles,
 
 
 def _run_sdl2_battle(state, renderer, ticks_per_frame, *,
-                     battle_index=0, total_battles=1):
+                     battle_index=0, total_battles=1, on_battle_end=None):
     """Drive the SDL2 event/tick/draw loop for a single battle.
 
     Returns ``True`` if the caller should proceed to the next battle
@@ -450,6 +482,9 @@ def _run_sdl2_battle(state, renderer, ticks_per_frame, *,
                     tag = f'Battle {battle_index + 1}/{total_battles}' \
                         if total_battles > 1 else 'BATTLE OVER'
                     print(f'\n=== {tag} === {score_battle(state)}')
+                    if on_battle_end is not None:
+                        # simchar.c:130: the .SIM goes back to disk here.
+                        on_battle_end(state)
                     break
 
         if battle_over and has_more:
@@ -475,7 +510,7 @@ def _run_headless(args, game_data, tank_data_list, teams, battlefield_name):
         build_state, outcome_line, run_headless_battle,
     )
     from omega_sim.tools.sim_runner import (
-        format_sim_scoreboard, run_sim_file, sim_roster,
+        SAVE_TO_SOURCE, format_sim_scoreboard, run_sim_file, sim_roster,
     )
 
     # --sim path: iterate every declared battle via the SimRunner,
@@ -498,11 +533,17 @@ def _run_headless(args, game_data, tank_data_list, teams, battlefield_name):
         result = run_sim_file(
             game_data, sim, battles=battles,
             max_ticks=args.max_ticks, seed=args.seed,
+            save_path=None if args.no_save_sim else SAVE_TO_SOURCE,
             progress=progress,
         )
         resolved_teams = [t for t, _place in sim_roster(sim)[1]]
         print()
         print(format_sim_scoreboard(result, names, resolved_teams))
+        if result.saved_to:
+            print(f'Saved {args.sim}.SIM after each battle '
+                  f'({result.saves}x) → {result.saved_to}')
+        else:
+            print(f'{args.sim}.SIM not written (--no-save-sim)')
         return 0
 
     # --tankN path: run exactly one battle and print its outcome.
@@ -513,41 +554,47 @@ def _run_headless(args, game_data, tank_data_list, teams, battlefield_name):
     if battles > 1 and args.record:
         raise SystemExit('--record supports a single battle only')
     wins = None
+    start_squares = start_positions = None
     for b in range(battles):
         state = build_state(
             game_data, tank_names, battlefield_name,
             teams=teams, seed=args.seed if b == 0 else None, wins=wins,
             tank_data_list=tank_data_list,
         )
+        if args.record:
+            # Snapshot the placement before the first tick moves the
+            # tanks off their start squares; a record pins it so a
+            # replay can tell "setup diverged" from "the VM diverged".
+            from omega_sim.tools.replay import start_snapshot
+            start_squares, start_positions = start_snapshot(state)
         result = run_headless_battle(state, max_ticks=args.max_ticks)
         wins = [t.wins for t in state.tanks]
         if battles > 1:
             print(f'[{b + 1:3d}/{battles}] {outcome_line(result)}  '
                   f'ticks={result.ticks}', flush=True)
 
-    # Optional --record: recompute pcode hashes + assemble a
+    # Optional --record: recompute the data hashes + assemble a
     # BattleRecord and write it out. We can't use ``record_battle``
     # from replay.py here because that would run the battle a second
-    # time — instead we mirror its BattleRecord construction using
-    # the result we already have.
+    # time — instead we hand the result we already have to the shared
+    # ``build_record``, so both paths write the same fields.
     if args.record:
         from omega_sim.tools.replay import (
-            BattleRecord, RECORD_VERSION, hash_pcode, outcome_to_dict,
-            save_record,
+            build_record, hash_battlefield, hash_pcode, save_record,
         )
         hashes = [hash_pcode(td.pcode) for td in tank_data_list]
-        record = BattleRecord(
+        record = build_record(
             seed=args.seed,
             battlefield=battlefield_name,
             tank_names=tank_names,
             teams=list(teams),
             max_ticks=args.max_ticks,
             tank_pcode_hashes=hashes,
-            winner_team=result.winner_team,
-            ticks=result.ticks,
-            timed_out=result.timed_out,
-            outcomes=[outcome_to_dict(o) for o in result.outcomes],
-            version=RECORD_VERSION,
+            battlefield_hash=hash_battlefield(
+                game_data.load_battlefield(battlefield_name)),
+            start_squares=start_squares,
+            start_positions=start_positions,
+            result=result,
         )
         save_record(record, args.record)
         print(f'Recorded battle → {args.record}')
@@ -646,11 +693,20 @@ def _run_replay(record_path, game_data):
         print(f'error: {e}', file=sys.stderr)
         return 2
 
-    print(f'Replaying {record_path}:')
+    print(f'Replaying {record_path} (format version {record.version}):')
     print(f'  battlefield={record.battlefield} seed={record.seed} '
           f'tanks={record.tank_names} teams={record.teams}')
+    if record.start_squares is not None:
+        print(f'  start squares (HQs): {record.start_squares}')
     print(f'  recorded: winner_team={record.winner_team} '
           f'ticks={record.ticks} timed_out={record.timed_out}')
+    if record.winners is not None:
+        names = ', '.join(record.tank_names[i] for i in record.winners
+                          if 0 <= i < len(record.tank_names))
+        print(f'  recorded: winners={record.winners} '
+              f'({names or "nobody"}) stalled={record.stalled}')
+    if record.placings is not None:
+        print(f'  recorded: placings={record.placings}')
 
     verification = verify_replay(record, game_data)
     print(verification.format())

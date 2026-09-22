@@ -45,7 +45,8 @@ omega_sim/
     battle.py              build_state, run_headless_battle, BattleResult
     sim_runner.py          a series over a .SIM line-up; tkranks/numbatl updates
     tournament.py          round robin (+ tournament_cli.py)
-    replay.py              BattleRecord JSON; record and verify
+    replay.py              BattleRecord JSON (seed, tanks, hashes, start
+                           squares, outcome, winners, places); record and verify
     trace.py               opcode tracer (+ trace_cli.py)
     disasm.py              listing (shwcode.c, NEW_SYN.DAT) (+ disasm_cli.py)
     inspect_cli.py         parts and opcode histogram

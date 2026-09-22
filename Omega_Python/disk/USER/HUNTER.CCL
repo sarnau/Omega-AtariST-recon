@@ -1,27 +1,72 @@
-* HUNTER.CCL — an intermediate CCL authoring example.
+* HUNTER.CCL -- an intermediate example: scan, close, shoot.
 *
-* This tank demonstrates the three-layer combat loop every hand-
-* written OMEGA tank uses: scan, navigate, shoot.
+* Written for this project; it is not an Origin file. Every rule quoted
+* below is read off the byte-identical C reconstruction in recon/omega/.
+* WANDER.CCL has the primer on comments, labels, fuel and ``THEN DO``.
 *
-* 1. ``SEEK`` — issue a SCAN FOR ENEMY TANK. If nothing comes back
-*    the tank spins its scanner 90 degrees and retries. This keeps
-*    the hunter "searching" without burning fuel on locomotion.
+* 1. ``SEEK`` -- SCAN FOR ENEMY TANK is doscan(2, ENEMYTYPE) (scnfor.c):
+*    it clears ENEMYTYPE/ENEMYDIST/ENEMYY/ENEMYX (registers 12/11/10/9)
+*    AND the scanner lock, charges 8 cycles and a usefuel() charge, and
+*    then sweeps. SCANRANGE (20, 35 or 50 by scanner part) is how many
+*    ray steps it walks, halved while the shield is up and doubled on a
+*    diagonal heading; SCANANGLE (1..3, or 4 for the widest scanner)
+*    picks the ray table, i.e. the width of the cone (doscan.c,
+*    batlset.c). An enemy tank is reported only when the line of sight
+*    to it is clear (cansee.c), and a tank on the scanner's own team is
+*    skipped. The first hit fills the four registers; a miss leaves them
+*    at 0.
 *
-* 2. ``CHASE`` — an enemy was spotted. Check if it's inside weapon
-*    range; if so, branch into the ``SHOOT`` block. Otherwise face
-*    the target and advance one tile.
+*    IF ENEMY TANK WAS FOUND reads ENEMYTYPE, which a hit sets to the
+*    tank's number plus 128 -- there is no separate found flag
+*    (shlddwn.c, enmfnd).
 *
-* 3. ``SHOOT`` — point the scanner at the enemy so the weapon's
-*    targeting system knows where to aim, fire, and loop back to
-*    the top in case the enemy moves.
+*    ROTATE SCANNER RIGHT 2 turns the head two of the eight compass
+*    points, 90 degrees, so four passes cover the circle. It costs 16
+*    cycles and goes through oprot(), which is gated on the WEAPON, not
+*    on the scanner: no weapon fitted, weapon damage at 100 or no fuel
+*    and the head does not move (oprot.c).
 *
-* Three labels, three user variables, one main loop. Compiles to
-* roughly the same byte budget as the shipped DINKY.TN but with a
-* more aggressive weapon policy. Pair with::
+*    Searching this way is cheap because a scan costs 8 cycles where a
+*    square of movement costs 40 cycles plus the hull's cost and the
+*    drive's adjustment -- but it is not free: doscan() spends a
+*    usefuel() charge like any other statement (tnkmove.c, usefuel.c).
 *
-*     python -m omega_sim.tools.ccl_compile_cli disk/USER/HUNTER.CCL \
-*         --emit-map --weapon 6 --scanner 10
-*     python main.py --tank1 HUNTER --tank2 DINKY --battlefield AUSTIN
+* 2. ``CHASE`` -- IF ENEMY TANK IS WITHIN RANGE is ENEMYDIST non-zero
+*    and ENEMYDIST <= 4 (shlddwn.c, enmnear). Four squares is the real
+*    reach of every weapon in the game: dofire() walks at most four
+*    squares along the line to the target and resolves the shot wherever
+*    it stopped, so firing further simply lands short (dofire.c).
+*
+*    TURN TANK TO FACE ENEMY TANK swings the hull to the compass point
+*    dirto() gives for the stored ENEMYY/ENEMYX (trnface.c, turntnk.c).
+*    DETECT OBSTRUCTION AT TANK DIRECTION with IF MOVEMENT IS OBSTRUCTED
+*    is the look-before-you-move pair: obstructed means OBSTACLEDIST ==
+*    1, an obstacle in the very next square (ifobstr.c). MOVE TANK
+*    FORWARD 1 only sets a destination; tnkmove() walks the square on
+*    later passes (movshld.c, tnkmove.c).
+*
+* 3. ``SHOOT`` -- FIRE WEAPON AT ENEMY TANK fires at the ENEMYY/ENEMYX
+*    the last scan (or a scanner lock) stored. It does not consult the
+*    scanner heading at all (fireops.c, firetnk), so the ROTATE SCANNER
+*    TO FACE ENEMY TANK in front of it is not aiming: it leaves the head
+*    pointed at the target for the next sweep. A shot spends two
+*    usefuel() charges and, with the default Gauss Gun, 40 cycles, and
+*    is refused outright while the tank's own shield is up (dofire.c).
+*
+* The loop re-scans after every shot, which is what keeps ENEMYY/ENEMYX
+* current on a moving target. The alternative -- LOCK SCANNER, which
+* refreshes those two registers every pass with no further scans -- needs
+* the Scanner Lock special item; APEX.CCL shows it.
+*
+* L.MODE is a user variable, set once and never read; it is here to show
+* the syntax.
+*
+* Build and run::
+*
+*     python3 -m omega_sim.tools.ccl_compile_cli \
+*         -o disk/USER/HUNTER.TN --emit-map --weapon 6 --scanner 10 \
+*         disk/USER/HUNTER.CCL
+*     python3 main.py --tank1 HUNTER --tank2 DINKY --battlefield AUSTIN
 
 ENTRY
 	L.MODE = 0

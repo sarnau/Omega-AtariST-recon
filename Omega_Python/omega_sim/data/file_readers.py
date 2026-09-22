@@ -745,11 +745,20 @@ class SimConfig:
         tkranks: per tank, how often it finished in places 1..7.
     name, path : str
         The file's base name and full path ('' when not loaded from disk).
+    raw : bytes or None
+        The 272 bytes this image was parsed from, kept so that
+        :func:`sim_bytes` can write back the bytes no field of this class
+        models -- the two pad bytes and whatever sits behind the NUL of
+        each name field. The game keeps them for the same reason: rdsim.c
+        reads the record whole and wrtsim.c writes it whole, and a
+        ``strcpy`` into ``tanknam[i]`` leaves the rest of the nine bytes
+        as they were.
     """
 
     def __init__(self, number_of_tanks, number_of_battles, tank_names,
                  tank_teams, battlefield_name, tank_rankings, name='',
-                 start_rows=None, start_cols=None, path='', pad=(0, 0)):
+                 start_rows=None, start_cols=None, path='', pad=(0, 0),
+                 raw=None):
         self.number_of_tanks = number_of_tanks
         self.number_of_battles = number_of_battles
         self.tank_names = tank_names
@@ -761,6 +770,7 @@ class SimConfig:
         self.start_cols = list(start_cols) if start_cols is not None else [0, 0]
         self.path = path
         self.pad = tuple(pad)
+        self.raw = bytes(raw) if raw is not None else None
 
     def active_tank_names(self):
         """Return only the names of the tanks actually in the battle."""
@@ -810,7 +820,7 @@ def parse_sim(data, name='', path=''):
                      [list(data[167 + i * 7:167 + (i + 1) * 7]) for i in range(NTANK)],
                      name=name, start_rows=list(data[163:165]),
                      start_cols=list(data[165:167]), path=path,
-                     pad=(data[1], data[3]))
+                     pad=(data[1], data[3]), raw=bytes(data))
 
 
 def load_sim(filepath):
@@ -822,24 +832,39 @@ def load_sim(filepath):
 
 
 def sim_bytes(sim):
-    """The 272-byte image for ``sim`` (wrtsim.c writes it whole)."""
-    buf = bytearray(SIM_SIZE)
+    """The 272-byte image for ``sim`` (wrtsim.c writes it whole).
+
+    Every field of ``struct simcpu`` is written from ``sim``; the bytes
+    no field covers come from ``sim.raw`` when the image was loaded from
+    a file, so writing an untouched ``SimConfig`` back reproduces the
+    file byte for byte. A name is written as ``strcpy`` writes it: the
+    characters, a NUL, and the rest of the nine bytes left alone.
+    """
+    raw = getattr(sim, 'raw', None)
+    if raw is not None and len(raw) == SIM_SIZE:
+        buf = bytearray(raw)
+    else:
+        buf = bytearray(SIM_SIZE)
+
+    def put_str(offset, width, text):
+        encoded = text.encode('ascii')[:width - 1]
+        buf[offset:offset + len(encoded)] = encoded
+        buf[offset + len(encoded)] = 0
+
     buf[0] = sim.number_of_tanks & 0xFF
     buf[2] = sim.number_of_battles & 0xFF
     pad = getattr(sim, 'pad', (0, 0))
     buf[1], buf[3] = pad[0] & 0xFF, pad[1] & 0xFF
     for i in range(NTANK):
-        name = sim.tank_names[i] if i < len(sim.tank_names) else ''
-        encoded = name.encode('ascii')[:9]
-        buf[4 + i * 9:4 + i * 9 + len(encoded)] = encoded
+        put_str(4 + i * 9, 9,
+                sim.tank_names[i] if i < len(sim.tank_names) else '')
     for i in range(NTANK):
         if i < len(sim.tank_teams):
             team, place = sim.tank_teams[i]
         else:
             team, place = 0, 0
         buf[139 + i] = (team & 0x0F) | ((place & 0x0F) << TM_PLACE)
-    bf = sim.battlefield_name.encode('ascii')[:9]
-    buf[154:154 + len(bf)] = bf
+    put_str(154, 9, sim.battlefield_name)
     rows = list(getattr(sim, 'start_rows', [0, 0]))
     cols = list(getattr(sim, 'start_cols', [0, 0]))
     buf[163], buf[164] = rows[0] & 0xFF, rows[1] & 0xFF
@@ -854,9 +879,16 @@ def sim_bytes(sim):
 def save_sim(filepath, sim):
     """Write ``sim`` back unchanged, as the game does after a battle series
     (wrtsim.c). Use :func:`prepare_sim_for_save` first to reproduce the
-    editor's "save simulation" (savesim.c)."""
+    editor's "save simulation" (savesim.c).
+
+    ``sim.raw`` is refreshed with what was written, so the image on disk
+    and the one in memory stay the same bytes.
+    """
+    data = sim_bytes(sim)
     with open(filepath, 'wb') as fh:
-        fh.write(sim_bytes(sim))
+        fh.write(data)
+    sim.raw = data
+    return data
 
 
 def mask_sim_places(sim):
