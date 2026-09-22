@@ -46,6 +46,12 @@
 #include "txtprnt.h"
 #include "varshow.h"
 
+/*
+ * The battle and win counters have two digits: 100 or more battles show
+ * as a placeholder, the battle number is shown modulo CNT_TWODIG.
+ */
+#define CNT_TWODIG	100
+
 VOID statdrw()
 {
 	WORD i;
@@ -53,15 +59,15 @@ VOID statdrw()
 	WORD w;
 	WORD t;
 
-	if (lastval[6] != curtank) {
-		lastval[6] = curtank;
+	if (lastval[LV_TANK] != curtank) {
+		lastval[LV_TANK] = curtank;
 		pnltitl(AT_FAR(-11), AT(8), 72, "%s-%d", simcpu.tanknam[curtank], curtank + 1);
 	}
 	if (simmode == SM_TEST) {
 		varshow(0);
 		return;
 	}
-	for (i = 0; i < 6; i++)
+	for (i = 0; i < NGAUGE; i++)
 		if (lastval[i] != (v = INVGet(curtank, gaugreg[i]))) {
 			lastval[i] = v;
 			drwgaug(AT(15) + i * 6 + (i ? 2 : 0), v, i);
@@ -70,9 +76,9 @@ VOID statdrw()
 	if (lastval[i] != batltot) {
 		lastval[i] = batltot;
 		prntat(AT_FAR(-33), AT_FAR(-24), TX_INVERSE,
-		    batltot >= 100 ? "\030\031" : "%2d", batltot);
+		    batltot >= CNT_TWODIG ? "\030\031" : "%2d", batltot);
 	}
-	v = batlcur % 100;
+	v = batlcur % CNT_TWODIG;
 	i++;
 	if (lastval[i] != v) {
 		lastval[i] = v;
@@ -82,7 +88,7 @@ VOID statdrw()
 	if (lastval[i] != (v = INVGet(curtank, R_WINS))) {
 		lastval[i] = v;
 		prntat(AT_FAR(-19), AT_FAR(-24), TX_INVERSE,
-		    v >= 100 ? "--" : "%2d",
+		    v >= CNT_TWODIG ? "--" : "%2d",
 		    v);
 	}
 	v = simval(0);
@@ -93,10 +99,10 @@ VOID statdrw()
 	}
 	v = INVGet(curtank, R_TANKDIR);
 	if (!v)
-		v = 8;
+		v = DIR_COUNT;
 	w = INVGet(curtank, R_SCANDIR);
 	if (!w)
-		w = 8;
+		w = DIR_COUNT;
 	i++;
 	if (lastval[i] != v || (lastval + 1)[i] != w) {
 		drwlamp(lastval[i], 0);

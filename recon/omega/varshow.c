@@ -82,7 +82,7 @@ BYTE full;
 					prntat(y, AT_FAR(-16), TX_INVERSE,
 					    "%[NA%;DN%;UP%]", c);
 				}
-				if (++n == 6)
+				if (++n == LV_TANK)
 					n++;
 				break;
 			case VL_LOCK:
@@ -95,7 +95,7 @@ BYTE full;
 					prntat(y, AT_FAR(-20), TX_INVERSE,
 					    "%[ NA%; NO%:YES%]", c);
 				}
-				if (++n == 6)
+				if (++n == LV_TANK)
 					n++;
 				break;
 			case VL_LSTN:
@@ -115,7 +115,7 @@ BYTE full;
 					prntat(y, AT_FAR(-20), TX_INVERSE,
 					    "%[ NA%; NO%;YES%]", c);
 				}
-				if (++n == 6)
+				if (++n == LV_TANK)
 					n++;
 				break;
 			case VL_NAME:
@@ -161,7 +161,7 @@ BYTE full;
 				prntat(y, AT_FAR(-20), TX_INVERSE,
 				    v < 0 ? "   " : "%3d", v);
 			}
-			if (++n == 6)
+			if (++n == LV_TANK)
 				n++;
 		}
 	}
