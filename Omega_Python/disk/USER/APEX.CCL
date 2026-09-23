@@ -1,5 +1,6 @@
 * APEX.CCL -- a tournament tank: a heavy hull that walks to the enemy
-* and brawls at point-blank range.
+* and brawls at point-blank range, and that searches the whole map in
+* rows when it has nothing better to walk towards.
 *
 * Written for this project; it is not an Origin file. Every rule quoted
 * below is read off the byte-identical C reconstruction in recon/omega/,
@@ -33,7 +34,7 @@
 *                  25 cycles a square -- faster than OGRE's 34 -- and
 *                  cpuspd[10] = 159 ties for the longest clock refill, so
 *                  usefuel.c gives one unit of fuel 159 * 2 / 3 = 106
-*                  charges with the Energy Miser, 7,420 over the tank.
+*                  charges with the Energy Miser.
 *   weapon 6       Gauss Gun, $900. Its hitdmg[] column (operand.c) is
 *                  15 / 56 / 15 / 15 / 61 for INTDAMAGE, ARMORDAMAGE,
 *                  TREADDAMAGE, WEAPDAMAGE and SCANDAMAGE, and dofire.c
@@ -46,17 +47,20 @@
 *                  lock. Measured over 15,600 battles the Gauss and the
 *                  Nuke are within 0.2 points of each other on this hull
 *                  and the Gauss is $900 cheaper; the lasers are clearly
-*                  worse (see the log at the foot of this file).
+*                  worse.
 *   scanner 10     "50 Hm - 90 degrees", $1,000, the widest and longest
 *                  the garage sells: batlset.c gives part 10 SCANRANGE 50
 *                  ray steps and the special SCANANGLE 4, the widest row
-*                  of SCANTBL.DAT, so four scans cover the circle.
+*                  of SCANTBL.DAT. What that is actually worth is in THE
+*                  SHAPE OF A SCAN below.
 *   specials       Energy Miser (0, $250), Repair Kit (2, $375), Scanner
 *                  Lock (3, $450), Launcher (6, $800) and Accelerator
 *                  (8, $1,975) -- the five ones in the --special-items
 *                  list below (tnkrec.h SI_*, dsgscr.c).
 *
-*   $9,650 of the 15,000 credits crdok.c allows at clearance 10.
+*   $9,650 of the 15,000 credits crdok.c allows at clearance 10. The
+*   hardware is unchanged from the previous revision: everything below
+*   is a change of program.
 *
 * WHY THOSE FIVE ITEMS.
 *
@@ -85,18 +89,134 @@
 *   Repair Kit (SI_REPAIR). batlset.c gives it KITSLEFT 4. repair()
 *   (repair.c) spends one kit, then takes rand(16) + rand(16) + 5, i.e.
 *   5..35, off the register, floored at 0, for 60 cycles and two
-*   usefuel() charges. The kit is spent even when the register is already
-*   0, which is what the ``> 55`` gates below are for. Over 15,600
-*   battles the kit changed the result by one battle, so it is insurance
-*   and not a load-bearing part of the design.
+*   usefuel() charges. The kit is spent even when the register is
+*   already 0, which is what the ``> 55`` gates below are for. On this
+*   program it is not insurance any more: one of its four kits is what
+*   keeps the scanner alive, and that is worth more than the hull.
 *
 *   Not fitted: the Listener and the Jammer measured as no change at all
 *   on this program (they cost $500 and $750); the Shield is a trap for a
 *   tank that means to shoot, because dofire.c refuses a shot outright
-*   while the firer's own SHIELDUP is set and simexec.c charges a
-*   usefuel() for every acting pass the shield is up; the Comm-Link does
-*   nothing in a battle with no teams, since comlink.c's transmit()
-*   requires a team.
+*   while the firer's own SHIELDUP is set, simexec.c charges a usefuel()
+*   for every acting pass the shield is up, and doscan.c halves SCANRANGE
+*   while it is up; the Comm-Link does nothing in a battle with no teams,
+*   since comlink.c's transmit() requires a team.
+*
+* THE FUEL CLOCK, because this revision is about nothing else.
+* usefuel.c takes CLK_STEP (3) off tkclock[] on every charge and burns
+* one unit of FUELLEVEL when the clock reaches zero, reloading it from
+* cpuspd[drive] doubled by the Miser. batlset.c sets the first clock
+* WITHOUT the doubling, so the first unit is worth ceil(159 / 3) = 53
+* charges and the other 69 are worth 106 each: **7,367 usefuel() calls
+* in the whole tank**, and not one more. FUEL_AUDIT.md has the cost of
+* every opcode; the ones this program leans on are
+*
+*     a square of movement            2   (tnkmove.c, per step)
+*     SCAN FOR ENEMY TANK             1   (doscan.c, before any gate)
+*     DETECT OBSTRUCTION              1   (doscan.c)
+*     ROTATE SCANNER / TURN TANK      1   (oprot.c, whether or not the
+*                                          head actually moves)
+*     FIRE WEAPON                     2   (dofire.c, before any gate)
+*     LAUNCH REMOTE SCANNER           1   (launscn.c)
+*
+* and IF, BRANCH, DO, RESUME, GET DISTANCE and the three assignment
+* opcodes are free. A tank that runs dry is not destroyed, but
+* simexec.c stops calling tnkmove() and scnlock() for it, dofire.c
+* refuses to fire, doscan.c refuses to sweep, and endbatl.c never awards
+* it the win: running out of fuel is losing. IF FUEL IS REMAINING and IF
+* FUEL IS EMPTY cannot help -- simthen.c compiles both with empty
+* bodies, so they test nothing and never branch. The program therefore
+* has to be built so that it cannot waste fuel, because it cannot
+* measure what it has spent.
+*
+* WHAT THE PREVIOUS REVISION DID WRONG. On the seeds MEASURED uses below
+* it lost 17 of 7,800 battles and six of those were fuel, every one of
+* them on AUSTIN. All six were reproduced and traced, and they are three
+* shapes, not six accidents:
+*
+*   THE HOP OVERSHOOT. TRAVEL tested ``IF XYDIST <= 1`` and then moved
+*   three squares. MOVE TANK FORWARD only sets TANKDESTX/Y (setdest,
+*   movshld.c) and simexec.c fetches the next opcode ONLY when
+*   TANKY/TANKX have reached TANKDESTY/TANKDESTX, so the program cannot
+*   look at anything until the whole hop is walked out. stepto()
+*   (cansee.c) changes each axis by at most one a step, so the Chebyshev
+*   distance getdist() stores in XYDIST (fireops.c) falls by exactly one
+*   a square: from XYDIST 2 a hop of 3 lands on XYDIST 2 again, on the
+*   far side of the target, and calcdir() turns the tank round for
+*   another hop of 3 straight back. Seed 400,056 on AUSTIN: APEX was
+*   handed STRIKER's exact square by the first remote and then bounced
+*   between (56,33) and (59,36) -- two squares either side of STRIKER at
+*   (57,35) -- for 739 turns of the loop, 42 distinct squares in 75,167
+*   ticks, every one of its 7,367 charges spent, without ever firing a
+*   shot.
+*
+*   THE SIDESTEP THAT WAS UNDONE. When WALL sidestepped a wall it moved
+*   one square and RESUMEd back into the middle of the travel loop,
+*   which then hopped three MORE squares along the sidestep heading; the
+*   next pass aimed at the target again and walked straight back into
+*   the same wall. Seed 400,144: eighteen distinct squares in 77,305
+*   ticks.
+*
+*   THE BLIND PATROL. The other two were a tank that could not see. A
+*   Gauss round's SCANDAMAGE row is 61, the tallest entry in its
+*   hitdmg[] column (operand.c), and several tanks on the disk carry the
+*   Gauss; at SCANDAMAGE 100 doscan.c returns before it walks a single
+*   ray, so every SCAN FOR ENEMY TANK answers "nothing" for the rest of
+*   the battle, and lokscan.c refuses to lock. The previous revision
+*   repaired INTDAMAGE, ARMORDAMAGE and WEAPDAMAGE and never repaired
+*   the scanner. Seed 400,233 against EIDOLON: blinded at tick 266,
+*   then 23,000 more ticks of a search that could not work, ending empty
+*   on 83 distinct squares with three of its four repair kits unused.
+*   Seed 400,229: blinded at tick 491, then 719 distinct squares of
+*   blind driving, empty at tick 25,159 with a kit still in the rack.
+*   The same bug was instrumented on a later build of this program while
+*   the patrol below was being measured, and the count is the whole
+*   story: 1,570 SCAN FOR ENEMY TANK after the scanner died, 101 of them
+*   made from a square with a clear line of sight to the enemy and with
+*   the enemy's square inside the cone, and not one of them returned
+*   anything.
+*
+* None of the three is a matter of degree: a loop that does not converge
+* and a tank that cannot see both empty the tank whatever the map looks
+* like. All three are fixed below, and the first two are held down by a
+* rule -- no loop in this program may run without a bound.
+*
+* THE SHAPE OF A SCAN, which is what the search is built on. doscan.c
+* puts SCANANGLE in ``range`` and SCANRANGE in ``n``, halves n while
+* SHIELDUP is set, DOUBLES it when ``dir & DIR_DIAG``, and then walks n
+* rays out of SCANTBL.DAT row ``(range << 4) + (dir << 1)``. The ray
+* count is not a distance: each ray is a chord across the cone, and the
+* walk stops early once both ends of a ray have been clipped to the
+* same edge of the board. Run the shipped SCANTBL.DAT out from the
+* middle of a 64x64 board with SCANANGLE 4 and SCANRANGE 50 and count
+* the squares each heading touches:
+*
+*     N 1087   E 1023   S 1023   W 1087     (the four cardinals)
+*     NE 559   SE 527   SW 559   NW 560     (the four diagonals)
+*
+* Four CARDINAL scans walk 4,095 of the 4,096 squares -- everything but
+* the tank's own -- and four DIAGONAL scans walk 2,079, barely half the
+* board. The previous revision's sweep was four SCAN FOR ENEMY TANK with
+* ROTATE SCANNER RIGHT 2 between them, starting from wherever ALIGN
+* SCANNER WITH TANK had left the head; calcdir() (cansee.c) compares
+* signs only, so a hull aimed at anything off both axes faces a
+* diagonal, and most sweeps were the 2,079-square kind. SWEEP below
+* rotates to 0, 2, 4 and 6 by number instead. It costs exactly the same
+* -- oprot.c charges one usefuel() per rotation either way -- and it
+* covers the board.
+*
+* WHAT ACTUALLY LIMITS THE SEARCH is cansee() (cansee.c), which walks
+* stpline() from one square to the other and fails on the first square
+* holding a tank or terrain of class TT_TREES (4) or higher. SCAN FOR
+* ENEMY TANK reports a tank only when cansee() clears the line
+* (doscan.c: ``what != SK_ENEMY || cansee(...)``). Measured over the
+* 3,606 squares of AUSTIN that fldok()/fldrnd.c may place a tank on, one
+* square sees a median of 6.6 per cent of them (worst 0.8, best 15.6).
+* HOUSTON sees a median of 47.1 per cent, and every square of SMALL is
+* reached from almost anywhere. AUSTIN is the map the search has to be
+* designed for, and on AUSTIN a sweep from one spot is worth about one
+* square in fifteen. That is why a random roam is hopeless there and why
+* the tank now walks the board in rows.
 *
 * THE PLAN. A tank that stands still cannot beat a tank that stands
 * still: dofire.c walks at most four squares toward its target, and
@@ -105,7 +225,19 @@
 * which counts as a win for nobody. Only dofire() and tnkmove() clear
 * that counter. So APEX always goes and finds the enemy.
 *
-* 1. ENTRY -- WHERE IS IT. LAUNCH REMOTE SCANNER spends one of the four
+* 1. ENTRY -- AM I STILL ABLE TO LOOK, AND WHERE IS IT. The first
+*    statement of the program is ``IF SCANDAMAGE > 95 THEN DO HEALSCN``,
+*    the safety net for the third failure above. ENTRY is the one place
+*    both ways out of a fight pass through -- ARRIVE reaches it after
+*    every sweep and LOST after every dropped lock, and ifscan.c drops
+*    the lock as soon as SCANDAMAGE reaches 100 -- so a tank that has
+*    just been blinded reaches this line within a statement or two. The
+*    gate is 95 and not 100 because at 96 and up the scanner is one
+*    round from useless, and because IF SCANNER IS NOT FUNCTIONAL, which
+*    is exactly ``SCANDAMAGE >= 100 || !tr_part[4]`` (ifnot.c nscnfnc),
+*    would fire one round later.
+*
+*    Then LAUNCH REMOTE SCANNER spends one of the four
 *    remotes, costs a usefuel() charge and 15 cycles, walks the roster
 *    for a live tank that is not us and not a team-mate, and writes
 *    ENEMYX/ENEMYY, ENEMYDIST and ENEMYTYPE with SCANMODE set to 2
@@ -128,30 +260,75 @@
 *    what makes EIDOLON, INTREPID and OGRE play differently from the two
 *    roster slots. APEX plays the same from either slot.
 *
-* 2. TRAVEL -- GO THERE. One square at a time toward UserVar0/UserVar1,
-*    scanning ahead on every step:
+*    The remotes are spent as fast as they come up, one per arrival.
+*    Holding them back for later was tried and measured on an earlier
+*    build of this program: gating the second, third and fourth remote
+*    behind eight patrol posts turned 88 losses by destruction into 117
+*    over the same 65,000 battles, because the remote is what ends a
+*    battle quickly and a long battle is a dangerous one.
 *
+* 2. TRAVEL -- GO THERE. Toward UserVar0/UserVar1 in hops of at most
+*    three squares, scanning ahead on every hop:
+*
+*    * THE HOP IS CAPPED AT XYDIST - 1, which is the fix for the
+*      overshoot above: one step of stepto() takes exactly one off the
+*      Chebyshev distance, so a hop of XYDIST - 1 lands on XYDIST 1 and
+*      the ``IF XYDIST <= 1`` at the head of the loop catches it. The
+*      cap is read straight out of XYDIST after GET DISTANCE TO and
+*      before anything else runs, so nothing in the loop can be holding
+*      a stale distance.
+*    * It is capped again at OBSTACLEDIST - 1 when the detect saw
+*      something, so a hop never ends inside whatever is in the way.
 *    * TURN TANK TO x y and ALIGN SCANNER WITH TANK are skipped when
 *      IF TANK FACING x y already answers yes, because oprot() and
-*      opturn() load 16 cycles into tr_wait whether or not the head
-*      actually moves (oprot.c).
+*      opturn() load 16 cycles into tr_wait and charge a usefuel()
+*      whether or not the head actually moves (oprot.c).
 *    * SCAN FOR ENEMY TANK is doscan(2, ENEMYTYPE) (scnfor.c): 8 cycles,
 *      one usefuel() charge, the four answer registers and the scanner
-*      lock cleared first, then SCANRANGE ray steps of SCANTBL.DAT row
-*      SCANANGLE. A tank counts only when cansee() has a clear line to
-*      it. With the hull pointed at the target and a 90-degree cone the
-*      one scan covers the whole approach.
+*      lock cleared first, then the ray walk above. This forward scan is
+*      load-bearing and not just a search: replacing it with a scanner
+*      that cycles through the four cardinals as the tank walks was
+*      measured on an earlier build of this program, and it raised
+*      losses by destruction from 88 to 339 in 65,000 battles. A tank
+*      that drives without looking where it is going is shot at first.
 *    * DETECT OBSTRUCTION AT TANK DIRECTION is doscan(5, OBSTACLETYPE):
 *      4 cycles, three ray steps, and it reports any terrain of class 2
 *      (water) or higher and any other tank as OB_TANK (7). IF MOVEMENT
 *      IS OBSTRUCTED is OBSTACLEDIST == 1 (ifobstr.c), i.e. the obstacle
 *      is in the very next square.
-*    * The hop. The detect has already looked three squares ahead, so
-*      when it saw nothing (OBSTACLEDIST 0) APEX moves 3 and otherwise
-*      OBSTACLEDIST - 1. MOVE only sets TANKDESTX/Y; tnkmove() then walks
-*      one square per acting pass for two usefuel() charges each, so
-*      hopping costs the same fuel per square but amortises the scan and
-*      the detect over up to three of them.
+*    * MOVE only sets TANKDESTX/Y; tnkmove() then walks one square per
+*      acting pass for two usefuel() charges each, so hopping costs the
+*      same fuel per square but amortises the scan and the detect over
+*      up to three of them.
+*    * THE LOOP IS BOUNDED. UserVar8 counts turns of TRAVEL and at 30
+*      the waypoint is given up and PATROL hands out the next one.
+*      Nothing else in this program can spin: SWEEP, WALLPROBE,
+*      CLEARWAY and PATROL all count, and FIGHT is held by the lock,
+*      which scnlock.c drops the moment cansee() fails.
+*
+*      The number matters in both directions, and it was measured with
+*      everything else in this file fixed, 130,000 battles on AUSTIN a
+*      setting:
+*
+*           30 turns     0 dry     56 destroyed   <-- this program
+*           24           1         52
+*           40           0         78
+*           60           1        112
+*           20          23         57
+*           16          62         52
+*
+*      Too small and the tank throws away a target it could have
+*      reached: a hop is at most three squares and the board's longest
+*      Chebyshev distance is 62, so 21 turns is the bare minimum for a
+*      straight run and a setting that leaves no room for a detour is
+*      ruinous -- most of the 62 losses at 16 are to STRIKER and DUCKY,
+*      and STRIKER's square is handed to APEX exactly by the remote.
+*      Too large and the tank grinds away its fuel against a wall it is
+*      never going to get round, which costs battles by destruction
+*      rather than by fuel because it is standing still in front of
+*      somebody. 30 turns is 90 squares of hop, half as far again as the
+*      board's longest diagonal, and it is the only setting measured
+*      with no fuel loss at all.
 *
 *    The travel ends at XYDIST <= 1, not at weapon range. A stationary
 *    tank four squares away behind trees is invisible -- cansee() fails
@@ -160,16 +337,50 @@
 *    last squares puts APEX next to it, where the line of sight cannot be
 *    blocked, and CLEARWAY shoots whatever is in the way on the road in.
 *
-* 3. ARRIVE / SWEEP. Four SCAN FOR ENEMY TANK with ROTATE SCANNER RIGHT 2
-*    between them; the 90-degree cone means four headings are the circle.
-*    Then back to ENTRY for the next remote.
+* 3. ARRIVE / SWEEP. Four SCAN FOR ENEMY TANK with the scanner rotated
+*    to headings 0, 2, 4 and 6 by number, for the reason in THE SHAPE OF
+*    A SCAN. Eight usefuel() charges buy a look at every square of the
+*    board the terrain does not hide. Then back to ENTRY.
 *
-* 4. ROAM. With the fourth remote gone, APEX picks a random square with
-*    GET RANDOM TO 62 -- getrndt() is rand(n) + 1, so 1..62, inside the
-*    class-6 wall that rings the 64x64 field -- and drives to it through
-*    the same TRAVEL loop, scanning every step. That keeps it moving, so
-*    the stall timer never runs out, and it keeps covering ground that
-*    the sweeps cannot see into.
+* 4. PATROL -- THE SEARCH. With no remote left, ENTRY falls through to
+*    PATROL, which walks the board in rows: columns 4, 12, 20 ... 60 on
+*    row 4, then the same columns backwards on row 8, and so on to row
+*    60, then round again. The turn at each end of a row is where the
+*    row changes, so the route is one continuous snake. The numbers are
+*    kept in UserVar4 (column) and UserVar5 (row) and stepped with the
+*    assignment opcodes, whose opset() (operand.c) clamps every store to
+*    0..100; the tests ``< 61`` and ``> 3`` turn the snake round inside
+*    the class-6 wall that rings the field, which is also the 1..62
+*    interior fldrnd.c draws a tank's square from.
+*
+*    Why 4 rows by 8 columns. Snapped to the nearest square a tank can
+*    stand on and counted against the 3,606 squares of AUSTIN a tank may
+*    be placed on, a post every 8 rows by 8 columns sees 94.4 per cent
+*    of them, every 4 rows by 8 columns 98.0 per cent, and every 4 rows
+*    by 4 columns 99.1 per cent. Rows are worth more than columns
+*    because the forward scan of step 2 already looks along the row. The
+*    three grids were then measured in battle with the rest of this
+*    program unchanged, 130,000 battles on AUSTIN each: 8x8 ended one
+*    battle dry and 85 with five units of fuel or less, 4x4 ended none
+*    dry and 33 low, and 4x8 ended none dry and 25 low, all three
+*    winning the same 99.96 per cent. A lap of the 4x8 snake is 120
+*    posts and about 900 squares of driving, which is roughly 3,700 of
+*    the 7,367 charges, so the tank gets through the whole board about
+*    twice.
+*
+*    This is also the answer to the stall rule: a patrolling tank moves,
+*    and only dofire() and tnkmove() clear simstat.stalltm, so APEX can
+*    never be stalled out.
+*
+*    What the snake is worth, honestly. Put the previous revision's
+*    ``GET RANDOM TO 62`` twice back in place of PATROL and leave every
+*    other fix in: over the same 104,000 confirmation battles that also
+*    ends none of them dry, and wins the same share -- 99.98 and 99.96
+*    per cent against this program's 99.98 and 99.97. What it loses is
+*    margin: 61 of those battles finish with five units of fuel or less
+*    where the snake leaves 8. The three bugs above are what cost
+*    battles; the snake is what buys the room, and it is the difference
+*    between a tank that has not run dry and a tank that cannot.
 *
 * 5. ENGAGE / FIGHT / SHOOT. LOCK SCANNER, then close and fire:
 *
@@ -178,8 +389,23 @@
 *    * FIRE WEAPON AT ENEMY TANK shoots at ENEMYX/ENEMYY, which the lock
 *      refreshes every pass, so no scan is needed between shots
 *      (fireops.c firetnk, scnlock.c). Two shots per round of the loop.
-*    * The repair gates come after the shots, where the damage is.
-*      WEAPDAMAGE is the one worth watching beyond the two that kill:
+*    * THE REPAIRS COME AFTER THE SHOTS, where the damage is, and the
+*      SCANNER IS FIRST. There are four kits and repair() spends one
+*      whatever it is asked to mend, so the order of the four gates is
+*      the priority order, and a tank that cannot see cannot find
+*      anything to shoot at however healthy it is.
+*    * The other three gates are ``> 85``, not the ``> 55`` of the
+*      previous revision. repair() takes a flat rand(16) + rand(16) + 5
+*      off the register (repair.c), so a kit spent at 56 throws most of
+*      its 5..35 away, and it also parks the tank for CY_REPAIR, 60
+*      cycles, in the middle of a firefight. Measured at 130,000
+*      battles a setting, on AUSTIN, with everything else fixed: the
+*      ``> 55`` of the previous revision loses 105 battles by
+*      destruction, 65 loses 93, 70 loses 80, 75 loses 75, 80 loses 70,
+*      85 and 90 lose 68 and 95 loses 81 -- a broad plateau with 85 in
+*      the middle of it. Moving WEAPDAMAGE up with the other two takes
+*      it from 68 to 56.
+*    * WEAPDAMAGE is the one worth watching beyond the two that kill:
 *      at 100 the tank cannot fire (dofire.c), cannot lock (lokscan.c)
 *      and cannot even turn its scanner, because oprot() is gated on the
 *      weapon and not on the scanner (oprot.c).
@@ -200,34 +426,109 @@
 *    * class 6 is a wall, which hitfld() leaves unchanged however often
 *      it is shot (usefuel.c), so WALL probes headings from TANKDIR
 *      upward until one is clear or water and sidesteps, giving up after
-*      eight tries rather than looping the way EIDOLON's does.
+*      eight tries. The probe counter runs past 7 on purpose: doscan.c
+*      takes the operand of DETECT OBSTRUCTION AT n as ``opval() &
+*      DIR_MASK`` and opturn() masks TURN TANK TO n the same way
+*      (oprot.c), so 8 and 9 are north and north-east and no wrapping
+*      arithmetic is needed.
 *    * anything else -- trees, houses, and OB_TANK 7, which is the enemy
 *      standing in the next square -- gets shot. hitfld() turns trees and
 *      houses into TR_CRATER (79), whose terrtyp[] class is TT_ROAD, so
 *      one or two rounds open the square.
+*
+*    THE SIDESTEP COMMITS AND THEN RE-AIMS, which is the fix for the
+*    second failure above. WALLGO moves three squares when the probe
+*    found nothing within its three-square reach and one when it did,
+*    and sets UserVar10; TRAVEL sees the flag and starts its loop over
+*    instead of hopping on along the sidestep heading, which is what the
+*    previous revision did and what walked it back into the wall. Going
+*    round a wall is one committed sidestep followed by a fresh aim.
+*    Holding the sidestep heading for two, three or five more hops
+*    before re-aiming was tried and is clearly worse: a tank that hops
+*    blind along a wall walks away from where it was going, and 5,000
+*    battles against STRIKER on AUSTIN turned from none dry into three,
+*    four and eight.
 *
 * THE CALL STACK. The DOs into SWEEP never return: a contact branches
 * straight out to ENGAGE. opcall() slides the stack down at depth 8 and
 * drops the oldest entry (branch.c), which is harmless, and CLEARWAY's
 * RESUME still pops its own return address because the stack is LIFO.
 *
-* MEASURED. 15,600 battles: 400 per opponent per map against the 13
-* other tanks on the disk, on AUSTIN, HOUSTON and SMALL, built exactly
-* as omega_sim.tools.tournament builds them (teams [0, 0], no HQ,
-* seed + match index, the roster order swapped on every odd round so
-* APEX is roster slot 0 in half of them), seeds 400000 / 500000 /
-* 600000. APEX won 15,567 of 15,600 (99.8 %) with no stalemate, no
-* timeout and no draw; its worst opponent was 1,191 of 1,200 and its
-* worst single map series 391 of 400. Two further runs at seeds
-* +7,000,000 and +8,000,000 gave 99.8 % and 99.7 %.
+* THE VARIABLES.
 *
-* What the design costs, measured the same way with the same program:
-* a Bentley hull in place of the Turtle collapses to 4.1 wins in 20
-* against OGRE (the damage shift is the design); the Centaur and the
-* Bradley, shift 2 but not amphibious, lose about 2 points overall; the
-* Turbo Laser loses 4 points; dropping the Accelerator loses 2; the
-* Dual-Turbo drive loses 1. The Nuke, the Repair Kit, the Listener and
-* the Jammer were all within noise.
+*     UserVar0  waypoint column        UserVar7  hop length
+*     UserVar1  waypoint row           UserVar8  TRAVEL turn counter
+*     UserVar2  WALL probe heading     UserVar9  WALL probe counter
+*     UserVar3  SWEEP heading          UserVar10 "I have just sidestepped"
+*     UserVar4  patrol column          UserVar11 patrol row direction
+*     UserVar5  patrol row
+*     UserVar6  obstacle hop cap
+*
+* Every one of them is stored through opset(), so every one is clamped
+* to 0..100 (operand.c); none of the arithmetic below can leave that
+* range.
+*
+* MEASURED, exactly as omega_sim.tools.tournament builds a battle (teams
+* [0, 0], no HQ, seed + match index, the roster order swapped on every
+* odd round so APEX is roster slot 0 in half of them), against the 13
+* other tanks on the disk on AUSTIN, HOUSTON and SMALL at seeds 400000 /
+* 500000 / 600000.
+*
+*     200 battles per opponent per map, 7,800 in all
+*                           won      out of fuel   destroyed
+*       previous revision   7,783        6            11
+*       this revision       7,799        0             1
+*
+* No stalemate, no timeout and no draw either way, and 780 of 780 at 20
+* battles a pairing. The focused case, 200 battles each on AUSTIN, with
+* the longest of the 200 and the least fuel any of the 200 finished
+* with:
+*
+*                    previous revision            this revision
+*     STRIKER   198/200, 2 dry, 75,425 ticks, 0   200/200, 7,275 ticks, 64
+*     EIDOLON   196/200, 0 dry,  1,409 ticks, 0   200/200, 3,060 ticks, 63
+*     WANDER    200/200, 0 dry, 18,671 ticks, 2   200/200, 23,260 ticks, 17
+*
+* STRIKER is the structural case: it never moves, never scans and never
+* fires (§6.11 of TANK_COMPARE.md), so nothing about it can be followed
+* and nothing it does shortens the search. Over 2,000 battles against it
+* on AUSTIN the previous revision lost four dry; this one wins all 2,000,
+* the longest taking 41,275 ticks and finishing with 36 of its 70 fuel
+* units still in the tank.
+*
+* Confirmations at seeds nothing here was tuned on, 312,000 battles:
+*
+*     39,000 over all three maps at +7,000,000      38,992 won, 0 dry
+*     65,000 on AUSTIN at +12,000,000               64,977 won, 0 dry
+*     78,000 over all three maps at +31,337,000     77,984 won, 1 dry
+*    130,000 on AUSTIN at +21,000,000              129,944 won, 0 dry
+*
+* with no stalemate and no timeout anywhere. The one fuel loss in
+* 312,000 is a 34,358-tick hunt on AUSTIN for a DUCKY that spent the
+* battle in the four westmost columns: APEX drove 1,642 squares -- close
+* to two full laps of the snake -- took 200 four-way sweeps, never lost
+* its scanner and never spent a repair kit, and had a clear line of
+* sight to DUCKY on 26 of 1,717 sampled ticks. That is the shape that is
+* left, and it is the map rather than the program: AUSTIN hides 93 per
+* cent of itself from any given square.
+*
+* THE WORST-CASE SEARCH, counted out. That battle is the whole fuel
+* tank, so its 7,367 charges are the budget itself:
+*
+*     movement, 1,642 squares                        3,284   45 %
+*     SCAN FOR ENEMY TANK, 1,565 of them             1,565   21 %
+*     DETECT OBSTRUCTION AT TANK DIRECTION             915   12 %
+*     ROTATE SCANNER TO, 200 four-way sweeps           803   11 %
+*     FIRE WEAPON AT OBSTRUCTION, 152 shots             304    4 %
+*     TURN TANK and ALIGN SCANNER                      432    6 %
+*     wall probes, LOCK, LAUNCH                         64    1 %
+*
+* 200 sweeps and 1,642 squares is about 1.7 laps of the 120-post snake,
+* and by the grid numbers above one lap is a look at 98 per cent of
+* AUSTIN. A lap costs roughly 900 squares of driving (1,800 charges),
+* 120 sweeps (960) and about 360 hops' worth of scan, detect and turn
+* (another 900 or so), so the tank is good for a little over two laps
+* after the remotes are gone.
 *
 * Build::
 *
@@ -236,16 +537,24 @@
 *         --drive-system 10 --weapon 6 --scanner 10 --clearance 10 \
 *         --special-items 1,0,1,1,0,0,1,0,1 \
 *         disk/USER/APEX.CCL
-
 ENTRY
-	IF REMOTE SCANNER IS UNAVAILABLE THEN BRANCH TO ROAM
+	IF SCANDAMAGE > 95 THEN DO HEALSCN
+	IF REMOTE SCANNER IS UNAVAILABLE THEN BRANCH TO PATROL
 	LAUNCH REMOTE SCANNER
 	UserVar0 = ENEMYX
 	UserVar1 = ENEMYY
+	UserVar8 = 0
 
 TRAVEL
+	UserVar10 = 0
 	GET DISTANCE TO UserVar0 UserVar1
 	IF XYDIST <= 1 THEN BRANCH TO ARRIVE
+	UserVar8 = UserVar8 + 1
+	IF UserVar8 > 30 THEN BRANCH TO PATROL
+	UserVar7 = 3
+	IF XYDIST > 3 THEN BRANCH TO TAIM
+	UserVar7 = XYDIST - 1
+TAIM
 	IF TANK FACING UserVar0 UserVar1 THEN BRANCH TO TSCAN
 	TURN TANK TO UserVar0 UserVar1
 	ALIGN SCANNER WITH TANK
@@ -254,17 +563,15 @@ TSCAN
 	IF ENEMY TANK WAS FOUND THEN BRANCH TO ENGAGE
 	DETECT OBSTRUCTION AT TANK DIRECTION
 	IF MOVEMENT IS OBSTRUCTED THEN DO CLEARWAY
-	IF OBSTACLEDIST = 0 THEN BRANCH TO HOP3
-	IF OBSTACLEDIST > 3 THEN BRANCH TO HOP3
-	UserVar7 = OBSTACLEDIST - 1
+	IF UserVar10 = 1 THEN BRANCH TO TRAVEL
+	IF OBSTACLEDIST = 0 THEN BRANCH TO HOP
+	UserVar6 = OBSTACLEDIST - 1
+	IF UserVar6 >= UserVar7 + 0 THEN BRANCH TO HOP
+	UserVar7 = UserVar6
+HOP
 	IF UserVar7 < 1 THEN BRANCH TO HOP1
 	MOVE TANK FORWARD UserVar7
 	BRANCH TO TRAVEL
-
-HOP3
-	MOVE TANK FORWARD 3
-	BRANCH TO TRAVEL
-
 HOP1
 	MOVE TANK FORWARD 1
 	BRANCH TO TRAVEL
@@ -276,11 +583,11 @@ ARRIVE
 SWEEP
 	UserVar3 = 0
 SWEEPLOOP
+	ROTATE SCANNER TO UserVar3
 	SCAN FOR ENEMY TANK
 	IF ENEMY TANK WAS FOUND THEN BRANCH TO ENGAGE
-	ROTATE SCANNER RIGHT 2
-	UserVar3 = UserVar3 + 1
-	IF UserVar3 < 4 THEN BRANCH TO SWEEPLOOP
+	UserVar3 = UserVar3 + 2
+	IF UserVar3 < 8 THEN BRANCH TO SWEEPLOOP
 	RESUME
 
 ENGAGE
@@ -300,9 +607,10 @@ CLOSE
 SHOOT
 	FIRE WEAPON AT ENEMY TANK
 	FIRE WEAPON AT ENEMY TANK
-	IF INTDAMAGE > 55 THEN DO HEALINT
-	IF ARMORDAMAGE > 55 THEN DO HEALARM
-	IF WEAPDAMAGE > 55 THEN DO HEALWEP
+	IF SCANDAMAGE > 75 THEN DO HEALSCN
+	IF INTDAMAGE > 85 THEN DO HEALINT
+	IF ARMORDAMAGE > 85 THEN DO HEALARM
+	IF WEAPDAMAGE > 85 THEN DO HEALWEP
 	IF SCANNER IS UNLOCKED THEN BRANCH TO LOST
 	BRANCH TO FIGHT
 
@@ -323,6 +631,10 @@ HEALWEP
 	REPAIR WEAPON
 	RESUME
 
+HEALSCN
+	REPAIR SCANNER
+	RESUME
+
 CLEARWAY
 	IF OBSTACLETYPE = 2 THEN BRANCH TO CLEARDONE
 	IF OBSTACLETYPE = 3 THEN BRANCH TO CLEARDONE
@@ -335,25 +647,50 @@ CLEARDONE
 
 WALL
 	UserVar2 = TANKDIR
-	UserVar5 = 0
+	UserVar9 = 0
 WALLPROBE
 	UserVar2 = UserVar2 + 1
 	DETECT OBSTRUCTION AT UserVar2
 	IF MOVEMENT IS NOT OBSTRUCTED THEN BRANCH TO WALLGO
 	IF OBSTACLETYPE = 2 THEN BRANCH TO WALLGO
-	UserVar5 = UserVar5 + 1
-	IF UserVar5 < 8 THEN BRANCH TO WALLPROBE
+	UserVar9 = UserVar9 + 1
+	IF UserVar9 < 8 THEN BRANCH TO WALLPROBE
 	RESUME
 WALLGO
 	TURN TANK TO UserVar2
 	ALIGN SCANNER WITH TANK
+	UserVar10 = 1
+	IF OBSTACLEDIST > 0 THEN BRANCH TO WALLSTEP
+	MOVE TANK FORWARD 3
+	RESUME
+WALLSTEP
 	MOVE TANK FORWARD 1
 	RESUME
 
-ROAM
-	DO SWEEP
-	GET RANDOM TO 62
-	UserVar0 = RANDOMNUM
-	GET RANDOM TO 62
-	UserVar1 = RANDOMNUM
+PATROL
+	UserVar8 = 0
+	IF UserVar5 < 1 THEN BRANCH TO PINIT
+	IF UserVar11 = 1 THEN BRANCH TO PWEST
+	UserVar4 = UserVar4 + 8
+	IF UserVar4 < 61 THEN BRANCH TO PGO
+	UserVar4 = 60
+	UserVar11 = 1
+	BRANCH TO PROW
+PWEST
+	UserVar4 = UserVar4 - 8
+	IF UserVar4 > 3 THEN BRANCH TO PGO
+	UserVar4 = 4
+	UserVar11 = 0
+PROW
+	UserVar5 = UserVar5 + 4
+	IF UserVar5 < 61 THEN BRANCH TO PGO
+	UserVar5 = 4
+	BRANCH TO PGO
+PINIT
+	UserVar4 = 4
+	UserVar5 = 4
+	UserVar11 = 0
+PGO
+	UserVar0 = UserVar4
+	UserVar1 = UserVar5
 	BRANCH TO TRAVEL
