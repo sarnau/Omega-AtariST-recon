@@ -595,7 +595,10 @@ The three `SCAN FOR` and three `DETECT OBSTRUCTION` opcodes all call
        treats every other tank as an enemy. It reports
        `tank number + 128`.
      - An enemy scan also needs a clear line (`cansee`): no tank and no
-       class 4 or higher on the squares strictly between the two tanks.
+       class 4 or higher on the squares the walk visits between the two,
+       the scanner's own square excepted. Which squares those are depends
+       on which end the line is drawn from — see *Line of sight is not
+       symmetric* below.
    - **Squares without a tank:**
      - An object scan accepts class 3 or higher and reports the class.
      - An HQ scan accepts code 83, as described under *HQs*, and needs a
@@ -613,6 +616,90 @@ pair; if the X register is 0, the distance is 0.
 The `IF ... WITHIN WEAPON RANGE` tests for the enemy tank, the closest
 object and the enemy HQ are true for a distance of 1-4. The matching
 `BEYOND` tests are true for 0 (nothing found) or more than 4.
+
+### Line of sight is not symmetric (`cansee.c`, `dofire.c`)
+
+**`cansee(a, b)` and `cansee(b, a)` are different questions, and on a
+wooded map they give different answers about one pair of squares in
+eleven of those that are visible at all.** This is not a rounding
+nicety; it decides battles, and the tank in §8 of `TANK_COMPARE.md` is
+built around it.
+
+`cansee` does not walk a line of its own. It calls `stpline`, and
+`stpline` computes the next square **from the destination**, not from
+the point it is at. Along the major axis it places the moving point
+`n - 1` squares back from the destination, and it rounds the minor axis
+with
+
+```c
+m = (n * dx + (dy >> 1)) / dy;      /* dy >= dx; the other arm swaps them */
+```
+
+where `dy = abs(sr - dr)` and `dx = abs(sc - dc)` are the whole span of
+the line. The `(dy >> 1)` is a round-to-nearest, and it is measured from
+the destination end. Swap the two squares and the same line is rounded
+from the other end, so the walk visits a different set of squares. There
+is no tie-break that makes the two agree.
+
+The worked case, from AUSTIN and from the battle that prompted the rule:
+
+| From | To | First square walked | Tile | Class | Answer |
+|---|---|---|---|---:|---|
+| (row 45, col 52) | (44, 50) | (45, 51) | 54 | 4 | **blocked** |
+| (row 44, col 50) | (45, 52) | (44, 51) | 24 | 1 | **clear** |
+
+Both are `dy = 1`, `dx = 2`, so the column is the major axis and
+`m = (1*1 + 1) / 2 = 1` either way — but `m` is added to the
+destination's row, and the two destinations are one row apart. Two
+squares apart, and one tank can see the other while the other cannot see
+back.
+
+**How common it is.** Sampling the five offsets (0,3), (1,2), (2,5),
+(3,3) and (1,7) from every square of the 62x62 interior that the offset
+keeps on the board — 17,574 square pairs per map, each tested both ways
+with an empty board, so only terrain blocks:
+
+| Map | Asymmetric pairs | Share of all sampled pairs | Share of the pairs visible at least one way |
+|---|---:|---:|---:|
+| AUSTIN | 1,015 of 17,574 | **5.78 %** | 9.12 % (of 11,131) |
+| HOUSTON | 224 of 17,574 | **1.27 %** | 1.41 % (of 15,861) |
+| SMALL | 68 of 17,574 | **0.39 %** | 1.28 % (of 5,330) |
+
+AUSTIN is the wooded map and the worst of the three; SMALL blocks most
+lines both ways (only 30.1 % of the sampled pairs are clear at all), so
+it has few lines left to disagree about. The rate rises with the density
+of class-4-and-up terrain, not with the size of the board.
+
+**What this does to the opcodes.** Every way a tank has of *finding*
+another tank goes through `cansee`, and the one way it has of *hitting*
+one does not:
+
+- **SCAN FOR ENEMY TANK** reports a tank only when
+  `cansee(scanner, target)` clears the line (`doscan.c`); SCAN FOR ENEMY
+  HQ has the same gate.
+- **LOCK SCANNER** never calls `cansee` itself (`lokscan.c`); it locks
+  whatever ENEMYTYPE or OBJTYPE holds, which for an enemy lock is what
+  such a gated scan put there.
+- **The per-pass lock tracking** re-runs
+  `cansee(TANKY, TANKX, target y, target x)` from the holder's own
+  square on every acting pass and drops the lock the moment it fails
+  (`scnlock.c`).
+- **`dofire` walks its own `stpline` from the firer** and stops at the
+  first tank or terrain of class `TT_DEBRIS` (3) or above — a *lower*
+  bar than `cansee`'s `TT_TREES` (4), on a line drawn from the other
+  end.
+
+So **a tank can be shot from a square it cannot see out of**, and no
+number of scan headings will help it: sweeping asks the question that
+has already been refused. The one route to an enemy's square that never
+asks `cansee` is the remote: `launscn.c` walks the roster for a live
+non-team-mate and writes its true square into ENEMYX/ENEMYY, with no
+line-of-sight test anywhere in the function.
+
+Reproduce with a port of `stpline` and `cansee` straight out of
+`cansee.c` over `load_battlefield('disk/AUSTIN.FL')`; the simulator's own
+`omega_sim.sim.opcodes._helpers.cansee` agrees with such a port on all
+35,148 calls per map.
 
 ### Scanner lock, listener, jammer (`lokscan.c`, `scnlock.c`, `trnface.c`, `simthen.c`, `ifscan.c`, `jamscan.c`)
 

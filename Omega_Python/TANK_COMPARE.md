@@ -30,8 +30,8 @@ to disagree. Every number below belongs to one of the two tournaments — the
 * 1,417 battles (3.0 %) ended in a stalemate and 16 (0.03 %) hit the tick
   budget.
 * A second tournament (§8) adds a fourteenth tank, APEX, and runs the same
-  three maps again: 54,600 battles. APEX wins 7,799 of its 7,800 (99.99 %)
-  and is first on every map. **APEX is not an Origin tank.** It was written
+  three maps again: 54,600 battles. APEX wins all 7,800 of its battles and
+  is first on every map. **APEX is not an Origin tank.** It was written
   for this project by someone who could read the whole simulator, and its
   parts and its program are chosen against the rules in §2. The other
   thirteen finish in exactly the order §3 gives them, so §3–§6 — the
@@ -194,7 +194,18 @@ These are the C rules the analysis below relies on. The file names are
   number of ray segments, which is doubled on a diagonal and halved by a
   raised shield.
 * An enemy tank counts only if `cansee()` finds a line of sight.
-* A scan clears the lock and the four answer registers first.
+* **`cansee()` is not symmetric**, so "a line of sight" is not a property
+  of a pair of squares. `stpline()` computes each square from the
+  *destination* and rounds the minor axis with `(n*dx + (dy>>1))/dy`, so
+  the walk from A to B can visit a blocking square that the walk from B to
+  A misses. On AUSTIN, the wooded map and the worst of the three, 5.78 % of
+  sampled square pairs answer differently the two ways round — the per-map
+  figures, the sampling and a worked case are in ARCHITECTURE.md, *Line of
+  sight is not symmetric*. `dofire()` walks its own line, from the
+  firer and with a lower bar — class 3 rather than class 4 — so **a tank
+  can be shot from a square it cannot see out of.** Every SCAN, LOCK and
+  lock-tracking test in this document inherits that, and the tank in §8 is
+  designed around it.
 * DETECT OBSTRUCTION looks at most **three squares** along one heading. It
   reports any terrain of class 2 or higher, including water, and reports a
   tank as type 7.
@@ -206,8 +217,9 @@ These are the C rules the analysis below relies on. The file names are
 * While the lock holds, `scnlock()` copies the target's square into
   ENEMYX/ENEMYY and turns the scanner toward it every pass, and `tnkdist()`
   updates ENEMYDIST (`simexec.c`).
-* The lock drops as soon as the line of sight is lost. Dropping it costs a
-  5-cycle wait.
+* The lock drops as soon as the line of sight is lost — `cansee()` measured
+  from the holder's own square, so a lock can drop on a target that can
+  still see, and shoot, the holder.  Dropping it costs a 5-cycle wait.
 
 ### Remote scanner (Launcher, 4 remotes)
 
@@ -959,7 +971,7 @@ five part prices and the special items (`crdok.c`).
 | STRIKER | Bentley | 700 u | Light | Gauss Gun | 50 Hm - 90° | CL | $4,675 | 48 B |
 | WANDER | Bentley | 700 u | Light | Gauss Gun | 50 Hm - 90° | — | $4,350 | 21 B |
 | VIPER | Sherman M7 | 300 u | Light | Explosive | 20 Hm - 45° | — | $1,000 | 137 B |
-| *APEX* | M5 Turtle | 700 u | Ion | Gauss Gun | 50 Hm - 90° | EM RK SL LA AC | $9,650 | 365 B |
+| *APEX* | M5 Turtle | 700 u | Ion | Gauss Gun | 50 Hm - 90° | EM RK SL LA AC | $9,650 | 425 B |
 
 The italic row is APEX. It fights in the 14-tank tournament only (§8) and is
 not an Origin tank; it is listed here so that its parts can be compared with
@@ -1059,7 +1071,8 @@ Weapon damage before the target's shift (`hitdmg[]`):
 
 **APEX is not an Origin tank.** `disk/USER/APEX.TN` is built from
 `disk/USER/APEX.CCL`, which was written for this project, redesigned in
-`bf24894` and revised again in `efecb61`. Everything about it — the five
+`bf24894` and revised in `efecb61` and again in `4cf31f6`. Everything about
+it — the five
 parts, the five items and every branch in the program — was chosen with the
 whole rule set of §2 in front of the author, and measured against this
 tournament while it was being written. The tanks on the disk were written
@@ -1074,16 +1087,20 @@ That also means the numbers below were the design's own target while it was
 being written, and on these very seeds, so they deserve one check the design
 did not get to choose. A shorter run of the same 14-tank round robin at
 unrelated seeds — 9400000 / 9500000 / 9600000, 50 rounds a pairing, 13,650
-battles in 53 s — gives APEX 1,950 of 1,950, with OGRE second on 85.1 %.
-The result is not an artefact of the seeds in the table.
+battles in 58 s — gives APEX 1,950 of 1,950, with OGRE second on 85.1 %.
+The result is not an artefact of the seeds in the table. It is not proof
+of a perfect tank either: 1,950 battles is too few to expect a loss at
+the rate *What is left* measures, and that section is where the losses
+that remain are counted.
 
 **Equipment.** M5 Turtle, 700 units, Ion drive, Gauss Gun, the 50 Hm/90°
 scanner, and the Energy Miser, Repair Kit, Scanner Lock, Launcher and
-Accelerator. $9,650, 365 program bytes; its row and its derived numbers are
+Accelerator. $9,650, 425 program bytes; its row and its derived numbers are
 in §7's two tables. It is the only tank in either field with a damage shift
 of 2, and the only one carrying the Ion drive or the Repair Kit. The
-hardware has not changed since `bf24894`: `efecb61` is a change of program
-only, and it is the program that this section reads.
+hardware has not changed since `bf24894`: `efecb61` and `4cf31f6` are
+changes of program only, and it is the program as `4cf31f6` leaves it that
+this section reads. The 60 bytes between the two revisions are step 3.
 
 **Parameters.**
 
@@ -1094,7 +1111,7 @@ only, and it is the program that this section reads.
 | Battles | 200 per pairing per map: 91 pairings × 200 = 18,200 per map and 54,600 in all. Each tank fights 2,600 battles per map and 7,800 in all. |
 | Seeds | AUSTIN 400000, HOUSTON 500000, SMALL 600000, kept from the earlier 14-tank run so the two sit on the same set-ups; each battle uses `seed + match_index` |
 | Tick budget | 1,000,000, as in §1 |
-| Runtime | 3 min 3 s wall clock: AUSTIN 86 s, HOUSTON 67 s, SMALL 30 s. Python 3.14.7, 16 worker processes, macOS. |
+| Runtime | 3 min 17 s wall clock: AUSTIN 94 s, HOUSTON 72 s, SMALL 31 s. Python 3.14.7, 16 worker processes, macOS. |
 | Outcomes | 1,518 stalemates, 17 timeouts, no draws |
 
 The set-up, the seeding and the slot alternation are §1's, and the run is the
@@ -1104,15 +1121,18 @@ These are different battles from §1's — the seeds differ — so the counts do
 not have to match §3's, but the shape is the same. All 17 timeouts are OGRE
 against STRIKER, 5 on AUSTIN and 12 on HOUSTON. The stalemates are the same
 three stationary tanks: SCOUT vs STRIKER stalls in all 600, HUNTER vs SCOUT
-in 352 and HUNTER vs STRIKER in 350. Slot 0 won 26,592 battles and slot 1
-26,473.
+in 352 and HUNTER vs STRIKER in 350. Slot 0 won 26,593 battles and slot 1
+26,472.
 
-`efecb61` changed APEX's program and nothing else, and the seeds and the
+`4cf31f6` changed APEX's program and nothing else, and the seeds and the
 pairing order are unchanged, so every battle in this run that does not
 involve APEX is the same battle the previous revision's run fought. Every
 difference between this table and that one is therefore a battle APEX itself
 turned round, and the thirteen other rows move only by the battles they lost
-to it.
+to it. There is exactly one: the MIRAGE battle of the last revision, traced
+statement by statement in `APEX.CCL`, which is why MIRAGE drops from 5,875
+wins to 5,874 and slot 0's total goes up by one. Nothing else in the run
+differs by a single battle.
 
 ### The program
 
@@ -1141,9 +1161,11 @@ Labels are `APEX.CCL`'s own; the listing is
    both slots. APEX never branches on IF ENEMY TANK WAS FOUND or IF TANK
    BEYOND RANGE after a LAUNCH; it measures the range itself, at TRAVEL,
    with GET DISTANCE TO. That is why its slot-0 and slot-1 win rates are
-   99.97 % and 100 %, where EIDOLON, INTREPID and OGRE run two different
-   programs from the two slots.
+   both 100 %, where EIDOLON, INTREPID and OGRE run two different
+   programs from the two slots. Step 3 spends a remote for the same
+   reason and reads the same two registers.
 2. **TRAVEL — drive there, scanning every step, and give the waypoint up.**
+   The loop's own second statement is step 3's alarm.
    GET DISTANCE TO UV0/UV1, which is `getdist()`'s Chebyshev distance in
    XYDIST (`fireops.c`); at XYDIST ≤ 1 go to ARRIVE. TURN TANK TO and ALIGN
    SCANNER WITH TANK are skipped when IF TANK FACING already answers yes,
@@ -1174,12 +1196,64 @@ Labels are `APEX.CCL`'s own; the listing is
      held by the lock, which `scnlock.c` drops the moment `cansee()` fails.
    * **A sidestep restarts the loop.** When the wall routine has stepped the
      tank round a wall it sets UV10, and TRAVEL branches to its own head
-     instead of hopping on along the sidestep heading — see step 7.
+     instead of hopping on along the sidestep heading — see step 8.
    * The travel ends one square from the target, not at weapon range. A tank
      four squares off behind trees is invisible — `cansee()` fails on class-4
      terrain and up — so stopping at range and sweeping would only spend
      remotes.
-3. **ARRIVE / SWEEP — four cardinals, by number.** Four SCAN FOR ENEMY TANK
+3. **ALERT — something is shooting me.** This is what `4cf31f6` added, and
+   it is the program's answer to the asymmetric line of sight (§2). The
+   second statement of the TRAVEL loop is
+   `IF ARMORDAMAGE > UserVar12 + 0 THEN DO ALERT`, and UV12 is the
+   ARMORDAMAGE the last ALERT left behind.
+
+   * **Why ARMORDAMAGE is the trigger.** It is the one register that
+     cannot miss a hit. `hittnk()` applies the weapon's five `hitdmg[]`
+     rows and `tnkhurt()` adds `rand(amt >> clsred) + 1` — at least one,
+     whatever the shift, because `rand(n)` is 0 for n ≤ 1 — and no weapon
+     in the shop has a zero in the armour row (§7). Nothing else raises
+     it: the Turtle is amphibious, so `tnkmove.c` never charges it for
+     water. A rise therefore means, with no false positives, that an armed
+     enemy is inside `dofire()`'s four squares with a clear line *to*
+     APEX — which, by §2, is not the same as APEX having a line back. It
+     is also the only alarm the hardware can give: IF TANK IS BEING
+     SCANNED needs the Listener *and* an enemy holding a lock on us
+     (`ifscan.c`), and MIRAGE, PANDA, WANDER and DUCKY carry no Scanner
+     Lock at all.
+   * **What ALERT does.** `UserVar12 = ARMORDAMAGE` first, so rounds
+     landing during the alert do not re-trigger it; then the step-7
+     scanner gate; then it **spends a remote**. That is the point:
+     `launscn.c` walks the roster and never calls `cansee()`, so it
+     answers where the shooter is when no scan can. ENEMYX/ENEMYY are
+     correct in both roster slots (step 1). The fix becomes the new
+     waypoint and TRAVEL's turn counter is reset.
+   * **If the fix is within weapon range, shoot at it.** ROTATE SCANNER TO
+     the square, one SCAN FOR ENEMY TANK, and a contact goes straight to
+     ENGAGE and the ordinary lock-and-brawl. If the scan still answers
+     nothing — the asymmetric line again — two rounds go at the
+     coordinates with FIRE WEAPON AT x y, which `firexy()` hands to
+     `dofire()` with no scan, no lock and no `cansee()` anywhere. The
+     round either lands on the tank or lands on whatever is in the way,
+     and `hitfld()` turns anything that is not wall or water into
+     TR_CRATER (79), class TT_ROAD — below both `cansee()`'s class 4 and
+     `dofire()`'s class 3. **Shooting the obstruction is how the line of
+     sight gets opened.**
+   * With no remote left it sweeps the four cardinals instead (step 4).
+     That is the weaker answer, for the reason in §2, but it is the only
+     one left.
+
+   ALERT sits in TRAVEL and nowhere else: FIGHT holds a lock and
+   `scnlock()` keeps ENEMYX/ENEMYY current, and PATROL reaches TRAVEL
+   within two statements. `APEX.CCL` measures the rule at 400,000 battles
+   against the five opponents that account for every loss this tank has —
+   40,000 each on AUSTIN and on HOUSTON — and records 321 losses for the
+   previous revision, 224 with ALERT spending a remote only, and 198 once
+   it also fires at the fix. It records two shapes that measured worse:
+   sweeping from where APEX stands instead of spending a remote (which
+   puts `cansee()` the question it has already refused, and stands still
+   for four rotations and four scans while it does), and repairing more
+   often.
+4. **ARRIVE / SWEEP — four cardinals, by number.** Four SCAN FOR ENEMY TANK
    with ROTATE SCANNER TO headings 0, 2, 4 and 6, counted out in UV3. The
    headings are named rather than stepped on from wherever the scanner was
    left, and that is the whole point of this routine. `doscan()` puts
@@ -1197,8 +1271,8 @@ Labels are `APEX.CCL`'s own; the listing is
 
    Four cardinal scans reach 4,095 of the 4,096 squares — everything but the
    tank's own — and four diagonal scans reach 2,079, barely half the board.
-   The previous revision rotated right 2 from wherever ALIGN SCANNER WITH
-   TANK had left the head, and `calcdir()` compares signs only, so a hull
+   The revision before `efecb61` rotated right 2 from wherever ALIGN
+   SCANNER WITH TANK had left the head, and `calcdir()` compares signs only, so a hull
    aimed at anything off both axes faces a diagonal and swept the
    2,079-square set. The fix costs nothing: `oprot()` charges one
    `usefuel()` per rotation either way. Then back to ENTRY for the next
@@ -1206,7 +1280,7 @@ Labels are `APEX.CCL`'s own; the listing is
    `omega_sim.sim.opcodes.scanning._scantbl.sweep`, a line-for-line port of
    `doscan.c`, counting every square it visits instead of stopping at the
    first hit.)
-4. **PATROL — the snake.** With the fourth remote gone, ENTRY falls through
+5. **PATROL — the snake.** With the fourth remote gone, ENTRY falls through
    to PATROL, which walks the board in rows: columns 4, 12, 20 … 60 on row 4,
    the same columns backwards on row 8, and so on to row 60, then round
    again. Eight columns by fifteen rows is **120 posts**, and because the row
@@ -1225,17 +1299,18 @@ Labels are `APEX.CCL`'s own; the listing is
    stalled out. **APEX recorded no stalemate in 7,800 battles.**
 
    **What the snake is worth, honestly.** It is not what stopped the fuel
-   losses. `APEX.CCL` records the control: put the previous revision's two
-   GET RANDOM TO 62 back in place of PATROL and leave the three fixes above
+   losses. `APEX.CCL` records the control: put the two GET RANDOM TO 62 of
+   the revision before `efecb61` back in place of PATROL and leave the
+   three fixes above
    in, and over the same 104,000 confirmation battles the random roam also
    ends none of them dry and wins the same share, 99.98 and 99.96 per cent
    against the snake's 99.98 and 99.97. What the snake buys is margin: 61 of
    those battles finish on five units of fuel or less where the snake leaves
-   eight. In this tournament no APEX win finished under 20 of its 70 units.
+   eight. In this tournament no APEX win finished below 21 of its 70 units.
    The three bugs are what cost battles — the overshooting hop and the
-   undone sidestep of steps 2 and 7, and the scanner nobody repaired of
-   steps 1 and 6; the snake is the room that keeps them from coming back.
-5. **ENGAGE / FIGHT / SHOOT.** LOCK SCANNER, then: inside weapon range go to
+   undone sidestep of steps 2 and 8, and the scanner nobody repaired of
+   steps 1 and 7; the snake is the room that keeps them from coming back.
+6. **ENGAGE / FIGHT / SHOOT.** LOCK SCANNER, then: inside weapon range go to
    SHOOT; if the lock has dropped go to LOST; otherwise turn to face the
    enemy and step toward it, clearing obstacles on the way. SHOOT fires twice
    at ENEMYX/ENEMYY, which `scnlock()` refreshes every pass, so no scan is
@@ -1244,7 +1319,7 @@ Labels are `APEX.CCL`'s own; the listing is
    `1 <= ENEMYDIST <= 4` (`shlddwn.c` enmnear), which is exactly the four
    squares `dofire()` walks (§2), so the range test and the weapon agree by
    construction.
-6. **Repairs — the scanner first.** The four gates sit after the two shots,
+7. **Repairs — the scanner first.** The four gates sit after the two shots,
    where the damage is, and their order is a priority order: `repair()` takes
    KITSLEFT down *before* it looks at the register (`repair.c`), so a kit is
    spent even on a register that is already 0, and there are only four of
@@ -1252,7 +1327,8 @@ Labels are `APEX.CCL`'s own; the listing is
    a Gauss hit's 61 scanner row is the tallest entry in its `hitdmg[]` column
    (§7), and a tank `doscan()` will not let scan cannot find anything to
    shoot at however healthy the rest of it is. INTDAMAGE, ARMORDAMAGE and
-   WEAPDAMAGE follow at **> 85**, where the previous revision had > 55.
+   WEAPDAMAGE follow at **> 85**, where the revision before `efecb61` had
+   > 55.
    `repair()` takes a flat `rand(16) + rand(16) + 5` off the register and
    parks the tank for CY_REPAIR, 60 cycles, so a kit spent at 56 throws most
    of its 5..35 away in the middle of a firefight. **That retune is a combat
@@ -1263,7 +1339,7 @@ Labels are `APEX.CCL`'s own; the listing is
    at 100 the tank cannot fire (`dofire.c`), cannot lock (`lokscan.c`) and
    cannot even turn its scanner, `oprot()` being gated on the weapon rather
    than the scanner.
-7. **CLEARWAY / WALL.** Water (class 2) and debris (class 3) are driven
+8. **CLEARWAY / WALL.** Water (class 2) and debris (class 3) are driven
    through. A wall (class 6) goes to WALL, which probes headings upward from
    TANKDIR and sidesteps to the first one that is clear or water, giving up
    after eight tries rather than looping. The probe counter runs past 7 on
@@ -1278,8 +1354,8 @@ Labels are `APEX.CCL`'s own; the listing is
    the probe found nothing within its three-square reach and one when it did,
    and sets UV10. TRAVEL sees the flag and starts its loop over — a fresh GET
    DISTANCE TO and a fresh aim — instead of hopping on along the sidestep
-   heading, which is what the previous revision did and what walked it back
-   into the same wall on the next pass. Going round a wall is one committed
+   heading, which is what the revision before `efecb61` did and what walked
+   it back into the same wall on the next pass. Going round a wall is one committed
    sidestep and then a fresh look at where the tank is going.
 
 ### Why it wins
@@ -1315,7 +1391,7 @@ Labels are `APEX.CCL`'s own; the listing is
 * **It always has somewhere to be, and it always gets there.** The remotes,
   then the 120-post snake, then the lock — and every leg of it is a bounded
   loop with a capped hop, so no waypoint can hold the tank for longer than
-  90 squares of driving; see steps 2 and 4.
+  90 squares of driving; see steps 2 and 5.
 
 ### Ranking with APEX (all maps)
 
@@ -1323,10 +1399,10 @@ Each tank fought 7,800 battles. The columns are §3's.
 
 | Rank | Tank | W | L | Stal. | T.out | Score | Win % |
 |---:|---|---:|---:|---:|---:|---:|---:|
-| **1** | **APEX** | **7799** | **1** | **0** | **0** | **7799.00** | **99.99 %** |
+| **1** | **APEX** | **7800** | **0** | **0** | **0** | **7800.00** | **100.0 %** |
 | 2 | OGRE | 6636 | 1063 | 84 | 17 | 6661.25 | 85.1 % |
 | 3 | PANDA | 5958 | 1819 | 23 | 0 | 5963.75 | 76.4 % |
-| 4 | MIRAGE | 5875 | 1915 | 10 | 0 | 5877.50 | 75.3 % |
+| 4 | MIRAGE | 5874 | 1916 | 10 | 0 | 5876.50 | 75.3 % |
 | 5 | EIDOLON | 5684 | 2046 | 70 | 0 | 5701.50 | 72.9 % |
 | 6 | INTREPID | 5084 | 2654 | 62 | 0 | 5099.50 | 65.2 % |
 | 7 | DUCKY | 3497 | 4303 | 0 | 0 | 3497.00 | 44.8 % |
@@ -1340,14 +1416,14 @@ Each tank fought 7,800 battles. The columns are §3's.
 
 **Nothing else moves.** Drop APEX out of that table and the remaining
 thirteen are in exactly the order of §3, place for place. A tank that takes
-599 or 600 of every 600 changes the levels — OGRE falls from 92.6 % to
+600 of every 600 changes the levels — OGRE falls from 92.6 % to
 85.1 % — but it changes no place below its own.
 
 ### Map by map
 
 | Tank | AUSTIN | HOUSTON | SMALL | Rank range |
 |---|:-:|:-:|:-:|:-:|
-| APEX | **1** (99.96 %) | **1** (100.0 %) | **1** (100.0 %) | 1 |
+| APEX | **1** (100.0 %) | **1** (100.0 %) | **1** (100.0 %) | 1 |
 | OGRE | 2 (82.2 %) | 2 (83.1 %) | 2 (90.0 %) | 2 |
 | PANDA | 3 (74.2 %) | 3 (78.7 %) | 4 (76.3 %) | 3–4 |
 | MIRAGE | 5 (69.0 %) | 4 (78.6 %) | 3 (78.3 %) | 3–5 |
@@ -1362,8 +1438,8 @@ thirteen are in exactly the order of §3, place for place. A tank that takes
 | DINKY | 14 (10.7 %) | 13 (14.8 %) | 11 (19.9 %) | 11–14 |
 | SCOUT | 12 (10.7 %) | 14 (4.2 %) | 14 (0.0 %) | 12–14 |
 
-APEX is first on all three, perfect on HOUSTON and SMALL, and 2,599 of 2,600
-on AUSTIN. The spread below it is §4's spread, one place lower, and it comes
+APEX is first on all three and perfect on all three: 2,600 of 2,600 a map.
+The spread below it is §4's spread, one place lower, and it comes
 from the same passive tanks. As in
 §4 the places are scored, not won: on AUSTIN SCOUT's 452 stalemates put it
 12th on 10.7 % while VIPER is 13th on 11.5 %.
@@ -1378,7 +1454,7 @@ always add to 200.
 | OGRE | 200–0 | 200–0 | 200–0 | 600–0 |
 | EIDOLON | 200–0 | 200–0 | 200–0 | 600–0 |
 | PANDA | 200–0 | 200–0 | 200–0 | 600–0 |
-| MIRAGE | 199–1 | 200–0 | 200–0 | 599–1 |
+| MIRAGE | 200–0 | 200–0 | 200–0 | 600–0 |
 | INTREPID | 200–0 | 200–0 | 200–0 | 600–0 |
 | DUCKY | 200–0 | 200–0 | 200–0 | 600–0 |
 | BUSTER | 200–0 | 200–0 | 200–0 | 600–0 |
@@ -1389,38 +1465,74 @@ always add to 200.
 | WANDER | 200–0 | 200–0 | 200–0 | 600–0 |
 | STRIKER | 200–0 | 200–0 | 200–0 | 600–0 |
 
-**How the battles end.** All 7,799 wins are kills. Not one of them is the
-opponent running dry: the tanks that used to empty their own fuel while APEX
-was still hunting for them are now found and destroyed first. The
-battles are by far the shortest in the field: a mean of 492 ticks and a
-median of 353, against the next shortest, EIDOLON's 1,518, and the longest
-APEX battle of all 7,800 ran 24,769 ticks, under 2.5 % of the tick budget.
-On a win APEX has a median of 69 of its 70 fuel units left and never
-finished below 20, and half its wins end with ARMORDAMAGE 10 or less.
+**How the battles end.** 7,799 of the 7,800 wins are kills; the one
+exception is VIPER on AUSTIN at seed 402420, which emptied its own 30 units
+after 12,200 ticks with 98 armour damage on it and APEX still on 44 of 70.
+Every other tank that used to empty its fuel while APEX was hunting for it
+is now found and destroyed first. The battles are by far the shortest in
+the field: a mean of 495 ticks and a median of 358, against the next
+shortest, EIDOLON's 1,519, and the longest APEX battle of all 7,800 ran
+25,002 ticks, 2.5 % of the tick budget. On a win APEX has a median of 69 of
+its 70 fuel units left and never finished below 21, and 50.4 % of its wins
+end with ARMORDAMAGE 10 or less.
 
-### The one it lost
+### What is left
 
-APEX lost one battle in 7,800, and it lost it in a fight rather than to the
-map: **MIRAGE on AUSTIN**, seed 400766, over in 1,538 ticks. It ended
-standing in the square next to MIRAGE with INTDAMAGE at 100 and ARMORDAMAGE
-at 77, 66 of its 70 fuel units unspent, two remotes still in the rack and
-all four repair kits unused — the repair gates sit after the two shots in
-SHOOT (step 6), so a tank killed on the way in never reaches them. MIRAGE
-finished the battle on zero internal and zero armour damage, so APEX never
-landed a round on it. The Nuke's 61 internal row is the heaviest thing in
-this field, and INTDAMAGE is the register APEX's Gauss Gun, with an internal
-row of 15, is slowest to threaten in return (§7). A Nuke carrier that lands
-the first burst is the one way past the hull.
+**Nothing took a battle off it here, and nothing outlasted it.** All
+thirteen opponents lost all 600 each — including MIRAGE, which took the one
+battle the previous revision lost, STRIKER, which never moves, never scans
+and never fires and so can never itself run out of fuel (§6.11), and
+WANDER, which outlasts most of the field (§6.8). **No APEX battle ended
+with APEX out of fuel, on any map, and none was a stalemate, a timeout or a
+draw.** The fuel losses of two revisions ago were three program bugs — an
+uncapped hop that overshot and bounced, a sidestep undone by the next hop,
+and a blinded scanner nobody repaired — and with those fixed the fuel
+column has stayed empty (steps 2, 7 and 8).
 
-**Nothing else took a battle off it, and nothing outlasted it.** The other
-twelve opponents lost all 600 each — including STRIKER, which never moves,
-never scans and never fires and so can never itself run out of fuel
-(§6.11), and WANDER, which outlasts most of the field (§6.8). **No APEX
-battle ended with APEX out of fuel, on any map, and none was a stalemate, a
-timeout or a draw.** The fuel losses of the previous revision were three
-program bugs — an uncapped hop that overshot and bounced, a sidestep undone
-by the next hop, and a blinded scanner nobody repaired — and with those
-fixed the fuel column is empty (steps 2, 6 and 7).
+**A clean sheet over 7,800 battles is not a clean sheet.** These are the
+seeds the design was tuned on, and most of the thirteen cannot take a
+battle off this program however many are run. The honest measurement is
+against the handful that can, and it is the one step 3 quotes from
+`APEX.CCL`: fewer losses than the previous revision, but not none.
+
+An independent probe run for this document confirms the shape at seeds
+nothing was tuned on: 6,000 battles against each of the thirteen on
+AUSTIN at +61,000,000 and 6,000 on HOUSTON at +62,000,000, **156,000 in
+all, of which APEX lost 31** — 15 to OGRE, 11 to EIDOLON, 4 to PANDA, 1
+to MIRAGE and **none at all to the other nine**. So the rate away from
+the tuning seeds is about one battle in 5,000, not zero, and it is
+concentrated on four opponents.
+
+**Every one of those 31 has the same shape**, and it is the shape
+`APEX.CCL` reports from replaying thirty of its own:
+
+* **Killed, never dry.** All 31 ended by destruction, none by fuel. APEX
+  finished each with between 63 and 69 of its 70 units, so fuel had
+  nothing to do with any of them, and the median battle lasted 655 ticks
+  — these are quick fights, not long hunts.
+* **One or two rounds short.** The opponent finished on between 51 and 99
+  armour damage, median 78. Against a Bentley the Gauss Gun's armour row
+  is 56 ≫ 1 = 1–28 a round, so the median loss is one landed round from a
+  win.
+* **Which register reaches 100 follows the opponent's weapon.** 21 of the
+  31 died on ARMORDAMAGE, including every loss to EIDOLON and PANDA, the
+  two Gauss carriers, whose 56 armour row is the tallest thing they have.
+  The remaining 10 died on INTDAMAGE with APEX's armour still short of
+  100, and every one of them is to OGRE or MIRAGE, the two Nuke carriers:
+  the Nuke's 61 internal row is the heaviest entry in this field, and
+  INTDAMAGE is the register a Gauss Gun, internal row 15, is slowest to
+  threaten back (§7). **A Nuke carrier that lands the first burst is
+  still the one way past the hull**, which is what the previous
+  revision's single lost battle was.
+
+**And step 3 is a trade, not a free gain.** APEX now drives at whatever
+shot it, so it fights more often rather than less. `APEX.CCL` records the
+cost inside the same 400,000-battle measurement: EIDOLON on AUSTIN went
+from 61 losses to 64 while the total fell from 321 to 198. Giving 3
+battles back to an opponent that already engages APEX at range, to buy
+123 elsewhere, is the trade this revision makes — and it is why the probe
+above is topped by OGRE and EIDOLON, fights APEX now goes looking for,
+rather than by the bounce that cost the last revision its one battle.
 
 ## 9. Reproducing
 
@@ -1483,6 +1595,14 @@ python3 $TC/slots.py        # the slot-0 / slot-1 split of §8
 
 # §8's independent-seed check: the same three lines with 50 rounds and
 # seeds 9400000 / 9500000 / 9600000, then the same agg.py
+
+# §8's loss probe: APEX alone against each opponent at untuned seeds,
+# 6,000 battles a map a pairing, 156,000 in all (about 90 s)
+for O in OGRE EIDOLON PANDA MIRAGE BUSTER DINKY DUCKY INTREPID \
+         HUNTER SCOUT STRIKER WANDER VIPER; do
+    TANKS=APEX,$O python3 $TC/run_rr.py AUSTIN  61000000 6000 a_$O.jsonl
+    TANKS=APEX,$O python3 $TC/run_rr.py HOUSTON 62000000 6000 h_$O.jsonl
+done
 ```
 
 * `run_rr.py MAP SEED ROUNDS OUT.jsonl` builds exactly the battles
@@ -1500,3 +1620,7 @@ python3 $TC/slots.py        # the slot-0 / slot-1 split of §8
   which is where all 16 timeouts of §3 and all 17 of §8 are.
 * `NPROC` sets `run_rr.py`'s worker count; the runtimes in §1 and §8 are from
   16 workers.
+* The loss probe runs `run_rr.py` with a two-tank `TANKS`, so `ROUNDS` is
+  the battle count of the single pairing. `agg.py` reads the resulting
+  files the same way, one `MAP=file.jsonl` pair at a time; §8's figure is
+  APEX's `L` column summed over the 26 files.
