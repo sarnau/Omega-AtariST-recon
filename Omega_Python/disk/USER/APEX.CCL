@@ -218,6 +218,86 @@
 * square in fifteen. That is why a random roam is hopeless there and why
 * the tank now walks the board in rows.
 *
+* A LINE OF SIGHT IS NOT A MIRROR, and that is what this revision is
+* about. cansee() walks stpline() (cansee.c), and stpline() does not
+* step: it puts the moving point one place back from the DESTINATION
+* along the major axis and rounds the minor one with
+* ``m = (n * dx + (dy >> 1)) / dy``. The rounding is measured from the
+* destination, so the squares a walk visits depend on which end it
+* starts at. A case out of the AUSTIN board, taken from the battle in
+* THE ONE THE LAST REVISION LOST below -- APEX at column 52 row 45, the
+* enemy at column 50 row 44, so dy = 1, dx = 2 and the column is the
+* major axis:
+*
+*     APEX -> enemy   n = 1, c = 50 + 1 = 51, m = (1*1 + 1) / 2 = 1,
+*                     r = 44 + 1 = 45, so the first square is (45, 51),
+*                     terrain class 4 -- cansee() stops there.
+*     enemy -> APEX   n = 1, c = 52 - 1 = 51, m = (1*1 + 1) / 2 = 1,
+*                     r = 45 - 1 = 44, so the first square is (44, 51),
+*                     terrain class 1 -- the line is clear.
+*
+* Two squares apart, and one of them can see the other and the other
+* cannot see back.
+*
+* EVERY WAY APEX HAS OF FINDING A TANK RUNS THROUGH cansee(). SCAN FOR
+* ENEMY TANK reports a tank only when cansee() clears the line
+* (doscan.c), LOCK SCANNER is handed the answer of such a scan
+* (lokscan.c), and scnlock() re-runs ``cansee(TANKY, TANKX, y, x)`` from
+* APEX's own square on every acting pass and unlscn()s the moment it
+* fails (scnlock.c). SHOOTING DOES NOT. dofire.c walks its own stpline()
+* from the FIRER and stops at the first tank or terrain of class
+* TT_DEBRIS (3) or higher -- a lower bar than cansee()'s TT_TREES (4),
+* on a line drawn from the other end. So a tank can stand in a square
+* from which it is shot and which it cannot see out of, and no number of
+* scan headings will help it: sweeping is answering the wrong question.
+*
+* THE ONE ROUTE THAT NEVER ASKS cansee() IS THE REMOTE. launscn.c walks
+* the roster for a live tank that is not us and not a team-mate and
+* writes its true square into ENEMYX/ENEMYY. There is no line of sight
+* anywhere in the function. Step 3 below is built on that.
+*
+* THE ONE THE LAST REVISION LOST -- one battle of 7,800, MIRAGE on
+* AUSTIN at seed 400766, over in 1,538 ticks with 66 of 70 fuel units
+* unspent, two remotes in the rack and four repair kits unused. Traced
+* statement by statement:
+*
+*   T1      APEX is placed at (11,27), MIRAGE at (37,28).
+*   T318    Walking east, APEX's forward scan finds MIRAGE eleven
+*           squares off at (36,22) and LOCK SCANNER takes.
+*   T353    Two squares of closing later, scnlock() cannot see (36,22)
+*           from (27,26) and drops the lock. LOST's re-scan finds
+*           nothing, so ENTRY spends the second remote -- which fixes
+*           MIRAGE at (36,22) again -- and TRAVEL sets off.
+*   T456    At (33,20) the DETECT ahead reports class 6, a wall corner,
+*           one square away. WALL probes headings up from TANKDIR, finds
+*           south-west clear, and WALLGO sidesteps three squares to
+*           (30,23) with UserVar10 set so TRAVEL re-aims.
+*   T500    From (30,23) the aim at (36,22) is north-east, the DETECT
+*           ahead is clear, and the hop of three lands back on (33,20).
+*   T536 on (33,20) -> wall -> sidestep to (30,23) -> re-aim -> (33,20),
+*           over and over. The sidestep and the re-aim undo each other
+*           exactly; only TRAVEL's 30-turn bound could ever break it.
+*   T613    MIRAGE, which has walked to (32,2x), fires the first Nuke
+*           round. From then on APEX is hit on nine of MIRAGE's
+*           twenty-two shots, at ranges of two and three squares, while
+*           it goes on bouncing between the same two squares.
+*   T1538   INTDAMAGE 100. In the whole battle APEX fired twice, both
+*           times at an obstruction, and never once at MIRAGE.
+*
+* The bounce is a loop that does not converge, and only TRAVEL's
+* 30-turn bound ends it. Bounding it harder was tried -- a count of
+* wall sidesteps per waypoint, the waypoint given up after three --
+* and over 200,000 battles against the five opponents that account for
+* every loss this tank has it changed nothing at all, 157 losses
+* against 155. The bounce is not why the battle was lost. From
+* (30,23) and from (33,20) alike MIRAGE was inside weapon range, and
+* from both of them cansee() failed the other way: the forward scan
+* pointed at the waypoint -- north-east from one square, south-east
+* from the other -- and MIRAGE sat outside both cones and outside the
+* line of sight anyway. What the program lacked was any rule at all for
+* "something is shooting me". It had a scan that looks where it is
+* going, a lock that had already been dropped, and two unused remotes.
+*
 * THE PLAN. A tank that stands still cannot beat a tank that stands
 * still: dofire.c walks at most four squares toward its target, and
 * simctl.c ends a battle as a stalemate once simstat.stalltm reaches
@@ -339,12 +419,96 @@
 *    last squares puts APEX next to it, where the line of sight cannot be
 *    blocked, and CLEARWAY shoots whatever is in the way on the road in.
 *
-* 3. ARRIVE / SWEEP. Four SCAN FOR ENEMY TANK with the scanner rotated
+* 3. ALERT -- SOMETHING IS SHOOTING ME, WHICH IS THE NEW RULE. The
+*    second statement of the TRAVEL loop is
+*
+*        IF ARMORDAMAGE > UserVar12 + 0 THEN DO ALERT
+*
+*    and UserVar12 is the ARMORDAMAGE the last ALERT left behind. The
+*    test is ifadd (ifops.c), whose oprel() masks both sides to a byte
+*    and compares unsigned; both sides are opset()-clamped to 0..100, so
+*    it is an ordinary ``>``.
+*
+*    ARMORDAMAGE IS THE ONE REGISTER THAT CANNOT MISS A HIT. hittnk()
+*    (usefuel.c) applies the weapon's five hitdmg[] rows to registers
+*    17, 25, 24, 28 and 4, and tnkhurt() adds ``rand(amt >> clsred) + 1``
+*    -- at least one, whatever the shift does, because rand(n) returns 0
+*    for n <= 1. The armour row of hitdmg[] (operand.c) is 8, 10, 23,
+*    28, 40, 56, 23, 61: no weapon in the shop has a zero there, so
+*    every round that lands on APEX raises ARMORDAMAGE by at least one.
+*    Nothing else raises it -- the Turtle is amphibious, so tnkmove.c
+*    never charges it for water -- so a rise means, with no false
+*    positives at all, that an armed enemy is within dofire()'s four
+*    squares and has a clear line to APEX. It is the only alarm the
+*    hardware can give: IF TANK IS BEING SCANNED needs the Listener AND
+*    an enemy that holds a SCANLOCK on us (ifscan.c scanned()), and
+*    neither MIRAGE nor PANDA nor WANDER nor DUCKY carries a Scanner
+*    Lock at all.
+*
+*    WHAT ALERT DOES, in order:
+*
+*    * ``UserVar12 = ARMORDAMAGE`` first, so the rounds that land during
+*      the alert itself do not re-trigger it, and the next trigger needs
+*      a fresh hit.
+*    * ``IF SCANDAMAGE > 75 THEN DO HEALSCN``, the same gate SHOOT uses.
+*      A blinded scanner cannot end the alert.
+*    * SPEND A REMOTE. That is the whole point: launscn.c reads the
+*      roster, not the map, so it answers where the shooter is even
+*      when cansee() will not. ENEMYX/ENEMYY are correct in both roster
+*      slots -- only ENEMYDIST and ENEMYTYPE carry the slot-0 bug the
+*      shipped code has (step 1) -- and tnkdist() recomputes ENEMYDIST
+*      from them on the next pass anyway. The fix becomes the new
+*      waypoint and the TRAVEL turn counter is reset.
+*    * IF THE FIX IS WITHIN WEAPON RANGE, SHOOT AT IT. ROTATE SCANNER TO
+*      x y (rotface.c rottoxy, column first, then row, like getdist and
+*      firexy), one SCAN FOR ENEMY TANK, and on a contact straight out
+*      to ENGAGE, which is the ordinary lock-and-brawl. If the scan
+*      still answers nothing -- the asymmetric line again -- two rounds
+*      go at the coordinates with FIRE WEAPON AT UserVar0 UserVar1.
+*      firexy() (fireops.c) hands them to dofire() with no scan, no lock
+*      and no cansee() anywhere: the round either lands on the tank or
+*      lands on whatever is in the way, and hitfld() (usefuel.c) turns
+*      anything that is not class 6 or class 2 into TR_CRATER (79),
+*      whose terrtyp[] class is TT_ROAD -- below both cansee()'s 4 and
+*      dofire()'s 3. Shooting the obstruction is how the line of sight
+*      gets opened.
+*    * WITH NO REMOTE LEFT, sweep the four cardinals instead. It is the
+*      weaker answer, for the reason above, but it is the only one left.
+*
+*    ALERT sits in TRAVEL and nowhere else. FIGHT does not need it -- it
+*    holds a lock and scnlock.c keeps ENEMYX/ENEMYY current -- and
+*    PATROL reaches TRAVEL within two statements.
+*
+*    MEASURED against the five opponents that account for every loss
+*    APEX has, 40,000 battles each on AUSTIN and on HOUSTON, 400,000 in
+*    all, losses by destruction:
+*
+*        previous revision            321   two of them out of fuel
+*        + ALERT, remote only         224
+*        + shoot at the fix           198   <-- this program, none dry
+*
+*    TWO SHAPES THAT WERE TRIED AND ARE WORSE. Sweeping from where APEX
+*    stands instead of spending a remote is the obvious rule and it is
+*    the wrong one: it puts the same question to cansee() that cansee()
+*    has already refused, and it stands still for four ROTATE and four
+*    SCAN while it does. Over 8,000 battles against OGRE and MIRAGE on
+*    AUSTIN at untuned seeds it lost 28 where the previous revision
+*    lost 13 and this one loses 8, and it lost three of the 7,800
+*    tuning battles below. AND REPAIRING MORE OFTEN. repair() takes a
+*    flat 5..35 off one register and parks the tank for CY_REPAIR (60)
+*    cycles (repair.c), which in a firefight is worth more than it
+*    mends: over 120,000 battles against the five opponents, the
+*    ``> 85`` gates lose 68, ``> 90`` loses 76 and ``> 75`` loses 108,
+*    and adding a second armour gate between the two shots of SHOOT
+*    loses 60 against 53. The gates stay where the last revision
+*    measured them.
+*
+* 4. ARRIVE / SWEEP. Four SCAN FOR ENEMY TANK with the scanner rotated
 *    to headings 0, 2, 4 and 6 by number, for the reason in THE SHAPE OF
 *    A SCAN. Eight usefuel() charges buy a look at every square of the
 *    board the terrain does not hide. Then back to ENTRY.
 *
-* 4. PATROL -- THE SEARCH. With no remote left, ENTRY falls through to
+* 5. PATROL -- THE SEARCH. With no remote left, ENTRY falls through to
 *    PATROL, which walks the board in rows: columns 4, 12, 20 ... 60 on
 *    row 4, then the same columns backwards on row 8, and so on to row
 *    60, then round again. The turn at each end of a row is where the
@@ -384,7 +548,7 @@
 *    battles; the snake is what buys the room, and it is the difference
 *    between a tank that has not run dry and a tank that cannot.
 *
-* 5. ENGAGE / FIGHT / SHOOT. LOCK SCANNER, then close and fire:
+* 6. ENGAGE / FIGHT / SHOOT. LOCK SCANNER, then close and fire:
 *
 *    * IF ENEMY TANK IS WITHIN WEAPON RANGE is 1 <= ENEMYDIST <= 4
 *      (shlddwn.c enmnear), which is exactly dofire()'s reach.
@@ -421,7 +585,7 @@
 *    loop still works: SHOOT is reached from the range test, which reads
 *    ENEMYDIST, and LOST re-scans for the next round.
 *
-* 6. CLEARWAY / WALL. What DETECT reported decides:
+* 7. CLEARWAY / WALL. What DETECT reported decides:
 *
 *    * class 2 is water: the Turtle is amphibious, drive in.
 *    * class 3 is debris, which tnkmove.c drives straight over.
@@ -463,8 +627,8 @@
 *     UserVar2  WALL probe heading     UserVar9  WALL probe counter
 *     UserVar3  SWEEP heading          UserVar10 "I have just sidestepped"
 *     UserVar4  patrol column          UserVar11 patrol row direction
-*     UserVar5  patrol row
-*     UserVar6  obstacle hop cap
+*     UserVar5  patrol row             UserVar12 ARMORDAMAGE at the last
+*     UserVar6  obstacle hop cap                 ALERT
 *
 * Every one of them is stored through opset(), so every one is clamped
 * to 0..100 (operand.c); none of the arithmetic below can leave that
@@ -478,15 +642,23 @@
 *
 *     200 battles per opponent per map, 7,800 in all
 *                           won      out of fuel   destroyed
-*       previous revision   7,783        6            11
-*       this revision       7,799        0             1
+*       two revisions ago   7,783        6            11
+*       the last revision   7,799        0             1
+*       this revision       7,800        0             0
 *
-* No stalemate, no timeout and no draw either way, and 780 of 780 at 20
-* battles a pairing. The focused case, 200 battles each on AUSTIN, with
-* the longest of the 200 and the least fuel any of the 200 finished
-* with:
+* No stalemate, no timeout and no draw in any of the three, and 780 of
+* 780 at 20 battles a pairing. The one battle the last revision lost is
+* the MIRAGE one traced above; with ALERT in it, APEX takes the first
+* Nuke round at T612, spends its third remote at T628, walks to the
+* square the remote names and kills MIRAGE at T796, alive on 68 of its
+* 70 fuel units.
 *
-*                    previous revision            this revision
+* The two tables that follow are the last revision against the one
+* before it; they are what fixed the search, and this revision does not
+* touch it. 200 battles each on AUSTIN, with the longest of the 200 and
+* the least fuel any of the 200 finished with:
+*
+*                    two revisions ago            the last revision
 *     STRIKER   198/200, 2 dry, 75,425 ticks, 0   200/200, 7,275 ticks, 64
 *     EIDOLON   196/200, 0 dry,  1,409 ticks, 0   200/200, 3,060 ticks, 63
 *     WANDER    200/200, 0 dry, 18,671 ticks, 2   200/200, 23,260 ticks, 17
@@ -494,11 +666,44 @@
 * STRIKER is the structural case: it never moves, never scans and never
 * fires (§6.11 of TANK_COMPARE.md), so nothing about it can be followed
 * and nothing it does shortens the search. Over 2,000 battles against it
-* on AUSTIN the previous revision lost four dry; this one wins all 2,000,
-* the longest taking 41,275 ticks and finishing with 36 of its 70 fuel
-* units still in the tank.
+* on AUSTIN the revision before last lost four dry; the last one wins
+* all 2,000, the longest taking 41,275 ticks and finishing with 36 of
+* its 70 fuel units still in the tank.
 *
-* Confirmations at seeds nothing here was tuned on, 312,000 battles:
+* CONFIRMATIONS FOR THIS REVISION at seeds nothing here was tuned on:
+* 5,200 battles against each of the 13 opponents on each of the three
+* maps, 202,800 in all, at +71,000,000, +72,000,000 and +73,000,000.
+*
+*                    this revision              the last revision
+*     AUSTIN     67,576 of 67,600, 0 dry      67,573 of 67,600, 0 dry
+*     HOUSTON    67,597 of 67,600, 0 dry      67,594 of 67,600, 0 dry
+*     SMALL      67,599 of 67,600, 0 dry      67,599 of 67,600, 0 dry
+*
+* 99.986 per cent against 99.983, no stalemate, no timeout and no draw
+* in either, and the same floor of 3 fuel units on the worst AUSTIN win.
+* The whole field dilutes the difference, because eight of the thirteen
+* never take a battle off either program; the sharp measurement is the
+* one in step 3, where over 400,000 battles against the five that do,
+* the last revision loses 321 and this one 198. Against MIRAGE and OGRE
+* on AUSTIN, 4,000 battles each at +55,000,000:
+*
+*                    this revision      the last revision
+*     MIRAGE       4,000 of 4,000        3,996 of 4,000
+*     OGRE         3,992 of 4,000        3,991 of 4,000
+*
+* WHAT IS LEFT is a fight rather than a bounce. Thirty of the losses
+* were replayed statement by statement and they are all one shape: APEX
+* dies with ARMORDAMAGE at 100 and INTDAMAGE around 25, the enemy on 60
+* to 99 armour of its own, one or two rounds short. Against a Bentley
+* the Gauss Gun's armour row is 56 >> clsred[9] = 1, so 1..28 a round
+* and seven rounds to a kill,
+* while a Gauss coming the other way is 56 >> 2 on the Turtle, 1..14,
+* and thirteen rounds. APEX wins that race nearly two to one and loses
+* it only when it gets far fewer than half the shots -- which is what
+* the asymmetric line of sight hands the tank that shoots first. The
+* remote shortens it; it cannot undo it.
+*
+* Confirmations of the last revision, 312,000 battles:
 *
 *     39,000 over all three maps at +7,000,000      38,992 won, 0 dry
 *     65,000 on AUSTIN at +12,000,000               64,977 won, 0 dry
@@ -549,6 +754,7 @@ ENTRY
 
 TRAVEL
 	UserVar10 = 0
+	IF ARMORDAMAGE > UserVar12 + 0 THEN DO ALERT
 	GET DISTANCE TO UserVar0 UserVar1
 	IF XYDIST <= 1 THEN BRANCH TO ARRIVE
 	UserVar8 = UserVar8 + 1
@@ -581,6 +787,27 @@ HOP1
 ARRIVE
 	DO SWEEP
 	BRANCH TO ENTRY
+
+ALERT
+	UserVar12 = ARMORDAMAGE
+	IF SCANDAMAGE > 75 THEN DO HEALSCN
+	IF REMOTE SCANNER IS UNAVAILABLE THEN BRANCH TO ALERTSCN
+	LAUNCH REMOTE SCANNER
+	UserVar0 = ENEMYX
+	UserVar1 = ENEMYY
+	UserVar8 = 0
+	GET DISTANCE TO UserVar0 UserVar1
+	IF XYDIST > 4 THEN BRANCH TO ALERTOUT
+	ROTATE SCANNER TO UserVar0 UserVar1
+	SCAN FOR ENEMY TANK
+	IF ENEMY TANK WAS FOUND THEN BRANCH TO ENGAGE
+	FIRE WEAPON AT UserVar0 UserVar1
+	FIRE WEAPON AT UserVar0 UserVar1
+ALERTOUT
+	RESUME
+ALERTSCN
+	DO SWEEP
+	RESUME
 
 SWEEP
 	UserVar3 = 0
