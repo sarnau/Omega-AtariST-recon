@@ -319,7 +319,9 @@
 *
 *      Too small and the tank throws away a target it could have
 *      reached: a hop is at most three squares and the board's longest
-*      Chebyshev distance is 62, so 21 turns is the bare minimum for a
+*      Chebyshev distance is 61 -- fldrnd.c places a tank with
+*      ``rand(62) + 1`` in both axes, so squares run 1..62 -- and 21
+*      turns is therefore the bare minimum for a
 *      straight run and a setting that leaves no room for a detour is
 *      ruinous -- most of the 62 losses at 16 are to STRIKER and DUCKY,
 *      and STRIKER's square is handed to APEX exactly by the remote.
