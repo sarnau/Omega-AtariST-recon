@@ -1,150 +1,312 @@
-# OMEGA.PRG — Technical Architecture
+# OMEGA.PRG — how the program is built
 
-## Overview
+One GEMDOS executable holds all of it: the screens, the text editor, the
+in-game compiler, the battle engine, the dialog and menu toolkit, the tile
+renderer, the sound driver and the file layer.
 
-OMEGA.PRG is a single monolithic Atari ST executable (Motorola 68000, big-endian) that implements all game modules, the CCL compiler, the simulation VM, a custom GUI toolkit, a tile-based renderer, a text editor, and file I/O — all in approximately 234 KB of code and data.
+Everything below is read out of the byte-identical C reconstruction in
+[`../recon/omega/`](../recon/omega/) (`make -C recon omega-prg` rebuilds
+the original executable from it). An address in a C file's header is a
+text-segment offset; add 0x10000 for the same address in Ghidra.
 
-## Memory Layout
+## The image
 
-The binary uses a standard Atari ST TOS executable layout:
-
-- **TEXT segment** — Code, starting after the TOS header
-- **DATA segment** — Initialized data (string constants, menu structures, unit description tables, tile lookup tables, color palette)
-- **BSS segment** — Uninitialized globals (simulation state, editor buffers, file selector state, rendering buffers)
-
-Key global data regions:
-
-| Address Range | Contents |
+| Field | Value |
 |---|---|
-| 0x000000–0x000800 | Atari ST system variables (flock, nvbls, etc.) |
-| 0x040000–0x045000 | String constants, menu item arrays, unit description tables |
-| 0x045000–0x046000 | Clearance level strings, format strings |
-| 0x046000–0x049000 | BSS: global state variables, file selector, editor, simulation |
+| magic | `0x601A` |
+| text | `0x30B90` (199,568 bytes) |
+| data | `0x058F8` (22,776) |
+| bss | `0x04B68` (19,304) |
+| symbol table | 0 (stripped) |
+| file | 233,651 bytes |
 
-## Module Architecture
+The text segment holds about 1,040 functions (it has 1,037 `link a6`
+prologues); the reconstruction carves them into 417 C files and a handful
+of assembler modules. There is no AES and
+no VDI: the only OS calls are GEMDOS (trap 1), BIOS (trap 13) and XBIOS
+(trap 14), through `osbind.h`. The startup glue is Origin's own
+(`crunts1.s`, `startup.c`), not the Alcyon kit's `apstart.s`.
 
-The game is organized into functional modules, each identified by a 2–3 letter prefix in function names. The main loop at `main()` uses an 18-entry state machine (computed jump table at `0x3c7c2`) to transition between modules.
+The toolchain was Alcyon C (Digital Research's Atari ST developer kit)
+with the `optimize` peephole pass on, assembled with `as68`. The
+consequences that show in the source: `int` is 16 bits, external names are
+significant to 8 characters, the declarations are K&R, and a function that
+returns a truth value leaves it in the condition codes. The evidence and
+the exact flag sets are in [`../recon/FINDINGS.md`](../recon/FINDINGS.md)
+and in each C file's header comment.
 
-### External Control Module (ECM)
+## The screen loop
 
-The top-level hub. Manages employee login, retina scanning, clearance evaluation, and dispatches to all other modules.
+`main()` in `omega.c` brings the subsystems up, runs one loop, and takes
+them down:
 
-- **Functions**: `ECM_menu_handler`, `Run_State_*` (login, main loop, etc.)
-- **Menus**: System (About, Keyboard/Mouse/Joystick), Employee, Simulate, Design
+```c
+prev = cur = SCR_LOGIN;
+while (cur != SCR_QUIT) {
+        switch (cur) { ... nxt = <screen>(prev); ... }
+        prev = cur;
+        cur = nxt;
+}
+```
 
-### Design Control Module (DCM)
+Each screen function takes the number of the screen before it and returns
+the number of the next one. The switch is a compiler-generated jump table
+whose default is `mainscr`, so an unknown code lands on the operations
+screen. `SCR_QUIT` (20) leaves the loop and the program ends in `Pterm(0)`.
 
-The cybertank design workspace, containing both the Chassis Design Module (CDM) and the AI Editor.
+The screen numbers are `commons.h`:
 
-- **CDM**: `CDM_unit_value`, `CDM_print_tank_budget`, `print_chassis` — chassis component selection within budget constraints. 6 component categories (Tank Class, Fuel Cells, Drive System, Weapon Type, Scanner, Special Items) with costs stored in tables at `0x031392`–`0x03151e`.
-- **AI Editor**: `AIEditor_draw_title_text`, `AIEditor_find_next`, `Ed_*` functions — full-featured text editor with undo/redo, cut/copy/paste, search/replace, and the CCL Construction Panel (driven by BUTTONS.DAT).
-- **Authorization**: Compiles CCL source to p-code, generates `.TN` file with checksum, chassis info at offset 0x00–0x13, and p-code at offset 0x80.
-- **Menus**: Cybertank (New/Load/Save/Chassis/AI/Authorize/Print/Delete), Edit (Undo/Cut/Copy/Paste/Clear/Select All), Capsule (New/Load/Include/Save/Verify/Delete/Print)
+| # | Constant | Function | Libraries it loads |
+|---|---|---|---|
+| 1 | `SCR_LOGIN` | `login.c` | START |
+| 2 | `SCR_MAIN` | `mainscr.c` | MAINSCR |
+| 3 | `SCR_EVAL` | `runsim(prev, SM_EVAL)` | DEBUG, COMBAT, TERRAIN, TANKS |
+| 4 | `SCR_SIMSET` | `simset.c` | SIMULAT |
+| 5 | `SCR_POSITION` | `posset.c` | DEBUG, TERRAIN, POSIT |
+| 6 | `SCR_TEAMS` | `teamsel.c` | TEAM |
+| 7 | `SCR_DESIGN` | `dsgscr.c` | MAINSCR |
+| 8 | `SCR_CHASSIS` | `chasscr.c` | CHASSIS |
+| 9 | `SCR_EDITOR` | `editscr.c` | MAINSCR, EDIT |
+| 10 | `SCR_AUTH` | `authscr.c` `authvfy(n, -1)` | MAINSCR, EDIT |
+| 11 | `SCR_TEST` | `runsim(prev, SM_TEST)` | DEBUG, MAINSCR, TERRAIN, TANKS |
+| 12 | `SCR_TERRAIN` | `terscr.c` | DEBUG, TERRAIN, TEREDIT |
+| 13 | `SCR_SIM` | `runsim(prev, SM_SIM)` | DEBUG, COMBAT, TERRAIN, TANKS |
+| 14 | `SCR_BATTLE` | `btlscr.c` | DEBUG, TERRAIN, POSIT, TANKS |
+| 15 | `SCR_DUP` | `dupscr.c` | DUP |
+| 16 | `SCR_VERIFY` | `authscr.c` `authvfy(n, 0)` | MAINSCR, EDIT |
+| 17 | `SCR_PROMO` | `promo.c` | PROMO |
 
-### Battlefield Design Module (BDM)
+ALWAYS.TLB and IOBOX.TLB are loaded once in `main()` and stay for the
+whole run; everything else is loaded and freed by the screen that uses it.
 
-Tile-based terrain editor for creating 64×64 battlefield maps using the 96 tiles from TERRAIN.TLB.
+### How a screen ends
 
-- **Functions**: `BDM_select_tile_block_mode`, `BDM_select_pen_or_plop_mode`, `menu_cmd_*_battlefield_*`
-- **Features**: Tile and block placement modes, pen-down (continuous paint) vs. plop (stamp), fill map/screen, satellite view
-- **Menus**: Battlefield/Simulation (Load/Save/Delete/Fill Map/Fill Screen/Clear Map), Edit (Undo/Tiles/Blocks/Pen/Plop/Copy), Block (Load/Save/Delete/Clear)
+A screen never returns directly from its event handler. It sets the global
+`nxtscr` (`commons.h`) and the loops unwind:
 
-### Simulation Design Module (SDM)
+| Value | Meaning |
+|---|---|
+| `NX_REDIALOG` (−2) | build this screen's dialog again |
+| `NX_REPAINT` (−1) | paint this screen again from the top |
+| `NX_STAY` (0) | keep running |
+| 1…17 | the next screen |
+| `SCR_QUIT` (20) | leave the game |
 
-Configures battle parameters before a simulation runs.
+The shape every screen uses, from `dsgscr.c`:
 
-- **Functions**: `SDM_save_simulation_config`, `SDM_fileio_read_config`, `setup_simulation_evaluation`
-- **Features**: Select up to 15 cybertanks, assign to 2 teams, position headquarters, load/save .SIM configuration files (272 bytes)
+```c
+do {                                    /* repaint */
+        ... draw the backdrop, menus and static text ...
+        do {                            /* re-dialog */
+                dlgnew(); dlgadd(...);
+                nxtscr = NX_STAY;
+                while (!nxtscr) { dlgrun(0L, 0L); menucmd(SCR_DESIGN); }
+                dlgend();
+        } while (nxtscr < NX_REPAINT);
+} while (nxtscr < 0);
+```
 
-### Combat Simulation Module (CSM)
+A screen without the inner loop repaints on `NX_REDIALOG` as well.
 
-The real-time battle simulator where cybertanks fight.
+## Dialogs
 
-- **Functions**: `CSM_menu_handler`, `CSM_toggle_graphics_display`, `CSM_battle_count_dialog`, `SIM_opcode_processing` (the p-code execution loop)
-- **Features**: Real-time rendering, satellite view, tank tracking, sound toggle, battle counter, save/load in-progress simulations
+`dialog.h` defines one 32-byte item, and a screen's dialog is an array of
+at most `NDLGITEM` = 24 of them (`dlgitems[24]` in `dlglist.c`, pointed at
+by `dlgbase`). There is no resource file: a dialog is built at run time
+from a variadic argument list.
 
-### Clearance Evaluation Module (CEM)
+- `dlgnew()` starts a fresh list.
+- `dlgadd(tag, ...)` walks its arguments. Tags 1–8 open a new item
+  (`DI_BUTTON`, `DI_RADIOGRP`, `DI_RADIO`, `DI_CHECK`, `DI_AREA`,
+  `DI_TEXT`, `DI_KEY`, `DI_PROC`), 16–22 (`DS_*`) set a flag bit, 24–30
+  (`DC_*`) clear one, 32–44 (`DA_*`) store one field. `DA_END` ends the
+  list.
+- `dlgdraw()` draws every item once; `dlgend()` sends `DM_END` to all of
+  them.
+- `dlgrun(arg, idle)` is the event loop. It calls `dlgpoll()` over and
+  over, and the optional `idle` callback between polls; it returns the
+  index of the item that was chosen, or whatever the idle callback returns.
 
-Automated evaluation to determine promotions.
+Every item is a function pointer, `di_proc`, called as
+`(*di_proc)(item, msg, ...)`. `dlgproc()` is the default; `dlgtype[]`
+holds the procedure per item type. The messages (`dialog.h`):
 
-- **Functions**: `setup_simulation_evaluation`, `get_sim_tank_clearance`
-- **Clearance Levels**: STANDARD → CONFIDENTIAL → SENSITIVE → RESTRICTED → CLASSIFIED → PRIVILEGED → SECRET → TOP_SECRET → EYES_ONLY → OMEGA (enum `CLEARANCE_LEVEL`, 10 levels, budget = (level + 1) × 1000 credits)
+| Message | Meaning |
+|---|---|
+| `DM_INIT` | sync the item with its variable, before drawing |
+| `DM_DRAW` | draw it |
+| `DM_HIT` | (y, x) — is the point on it? |
+| `DM_PRESS` | track a press; true if released on it |
+| `DM_RUN` | it was chosen — call `di_call` |
+| `DM_KEY` | (key) — is this the item's key? |
+| `DM_END` | the dialog is closing |
+| `DM_HOLD` | still held; a repeating button fires |
 
-### Cybertank Test Module (CTM)
+`dlgpoll()` (`dlgpoll.c`) polls the mouse, finds the first item that
+answers `DM_HIT`, tracks the press, runs the item, and sets the mouse
+pointer from the item's `di_cursor` (or `PTR_ITEM`, or `PTR_IDLE` over
+nothing). It then takes one key and offers it to every item as `DM_KEY`. A
+click or a key that no item claims rings the bell. An item with `DF_EXIT`
+makes `dlgrun()` return; `DF_CLOSE` ends the dialog as well.
 
-Single-step debugger for testing cybertank AI.
+Sliders (`slider.h`), lists (`dlglist`, `lstdraw.c`) and pop-up menus
+(`mnuproc.c`) are all views of the same 32 bytes.
 
-- **Functions**: `SIM_Disassemble_code` (CCL disassembler using NEW_SYN.DAT opcode descriptions), trace mode, single-step mode
-- **Menus**: Debugger (Restart/Satellite/Sound/Trace Mode/Single Step/Exit)
+## Menus
 
-### Data Duplication Module (DDM)
+The menu bar is the game's own, not GEM's (`menu.h`, `mnu*.c`). A `MENU`
+is 20 bytes — title, item array, drop-down position, count, flags, border
+tile pair, cached width — and a `MITEM` is 8: a printf format taking one
+`WORD` argument, a keyboard equivalent and flag bits (`MI_DISABLED`,
+`MI_HIDDEN`, `MI_CHECKED`, `MI_RULE`).
 
-File copy utility for backing up cybertank designs between disks.
+A screen calls `mnubar(n, ...)` to hang its menus on the bar, then
+`mnuitem()`/`mnuitms()` to enable, disable, check or retitle single lines.
+`mnusel()` returns the chosen line as `(menu << 8) | item`, which the
+screen's handler picks apart:
 
-- **Functions**: `Dupl_toggle_source_dest_mode`, `Duplication_select_toggle_idle`
+```c
+switch ((sel = mnusel()) >> 8) {
+case MB_EMPLOYEE:
+        switch (sel & 0xff) { ... }
+```
 
-## Core Subsystems
+There are fifteen menus in `mnutab[]` (`mnubar.c`), indexed by the `MNU_*`
+constants in `menu.h`: Omega (the desk menu), Employee, Simulate, Design,
+Evaluation, the simulation setup's Design, Cybertank, the capsule editor's
+Edit, Capsule, Debugger, Battlefield, Block, the battlefield editor's
+Edit, Simulation and Duplication.
 
-### Dialog System (`Dlg_`)
+`mainmnu.c` is the operations screen's handler and `menucmd.c` the one the
+design screens share; the battle screens use `batmenu.c`, which switches
+on `RS_KEY(simmode, item)` so that one handler serves the simulation, the
+evaluation and the test run.
 
-A general-purpose GUI toolkit that manages interactive UI elements.
+## The text editor
 
-- **DIALOG_ITEM**: Each UI element (button, text field, scrollbar, custom callback) has hit-testing, trigger actions, keyboard shortcuts, and draw callbacks
-- **Event Loop**: `Dlg_run_event_loop` polls mouse/keyboard, dispatches to item callbacks via `Dlg_poll_input`
-- **Actions**: `DIALOG_ACTION` enum covers set/clear enable/hidden/selected, trigger, hit-test, keyboard check, and more
+Four buffers carved out of the memory pool by `edbinit()`
+(`editor.h`, `edbswap.c`, `dupmode.c`):
 
-### Menu System (`menu_`, `menutitle_`)
+| Buffer | Size | Use |
+|---|---|---|
+| `EB_TEXT` | 5120 | the program or capsule being edited |
+| `EB_CLIP` | 5120 | the clipboard; `INCLUDE` loads here too |
+| `EB_UNDO`/`EB_LIST`/`EB_ALTFIELD` | 5120 | the undo copy, the file pane's list, or a dialog's second field |
+| `EB_FIELD` | 15 | the one-line entry field |
 
-Custom dropdown menu bar implementation (not GEM menus).
+Each buffer carries six marks (`MK_START`, `MK_END`, `MK_POINT`,
+`MK_TOP`, `MK_ANCHOR`, `MK_TEMP`), each a byte position and a line number.
+Two windows show them: `WIN_PANE` (the text, the file list, or a field)
+and `WIN_LINE` (a one-line field). `edfmt(filter, length)` limits what may
+be typed — `EF_TEXT` for program text, `EF_NAME` for a name with no spaces
+or punctuation, `EF_FIELD` for any printable character.
 
-- **MENU_TITLE** (20 bytes): Title string, item array pointer, row/column position, flags, number of items, border tile reference, dropdown origin and width
-- **MENU_ITEM** (8 bytes): Title string pointer, value, keyboard shortcut, flags
-- **MENU_BAR_ITEMS** (8 bytes): Pointer to MENU_TITLE, column position, title width
-- **MENU_FLAGS**: DISABLED (0x01), HIDDEN (0x02), CHECKED (0x04), HAS_OFFSET (0x08), WIDE_BORDER (0x10), SEPARATOR (0x80)
-- **gMenuPointers**: Array of 15 MENU_TITLE pointers indexed by `MENU_TITLE_INDEX` enum
+`edcmd` (`commons.h`) holds the last edit command, and `undomnu()`
+(`dsgscr.c`) retitles the Undo menu line from it: "Can't Undo", "Undo
+Cut", "Undo Paste", "Undo Typing", "Undo Clear", "Undo Select", "Redo" or
+"Undo Insert".
 
-### Text Editor (`Ed_`, `EdDisplay_`)
+## The battle engine's place
 
-Full-featured text editor used for CCL AI code editing and capsule management.
+The three battle screens are one function, `runsim(prev, mode)`
+(`runsim.c`), with `mode` in the global `simmode`:
 
-- **TEXT_STRUCT** (30 bytes): Buffer pointer, capacity, and 6 text markers (buffer end, selection end, cursor, saved, selection start, aux) — each marker stores byte offset and line number
-- **4 text buffers**: Source code, error output, clipboard, search/replace
-- **WINDOW_STRUCT** (22 bytes): Display window with cursor position, scroll state, dirty flags, blink state
-- **Features**: Undo/redo with command deduplication (`Ed_save_undo_checkpoint`), word wrap, search/replace, block selection, capsule include, printing
+| Mode | Screen | What it is |
+|---|---|---|
+| `SM_SIM` | `SCR_SIM` | a simulation the player set up |
+| `SM_EVAL` | `SCR_EVAL` | the clearance evaluation, always 10 battles |
+| `SM_TEST` | `SCR_TEST` | the test run, with the variable pane and single-step |
 
-### Tile Renderer (`blt_`, `render_`)
+`runsim()` reads `SCANTBL.DAT`, loads the tile libraries, sets the battle
+up (`batlset()`, or `rstbatl()` when coming back from the position
+editor), paints the panel, and then runs an ordinary dialog loop whose
+idle callback is `simidle`. The engine itself is not the loop: `simexec()`
+advances the battle by at least one opcode per call, `simover()` says when
+the battle is finished, `endbatl()` scores it, and `batlcur` counts up to
+`batltot`. All of that is in [SIM.md](SIM.md).
 
-Custom tile rendering engine for the Atari ST. Supports 7 tile data versions (direct planar, masked, RLE packed, RLE per-plane with alpha, multi-element composite, and palette entries). See [GRAPHICS.md](GRAPHICS.md) for full details.
+The test run adds Next/Prev buttons and a variable page over the same
+machinery; `simstep` and the trace flag are the debugger's, and `shwcode()`
+disassembles the next statement through `NEW_SYN.DAT`.
 
-- **TLB Files**: 19 tile libraries containing 332 tiles total — terrain, tank sprites, UI panels, logos, full-screen images
-- **Group System** (`group_`): LRU-cached tile group loader with randomized eviction, chunked memory allocation
-- **Tile data**: Non-interleaved planar format (planes stored contiguously), converted to screen's interleaved format during blitting
-- **Palette**: 16-color default palette at `0x0352e0`; some TLB files contain custom palette entries (version 10)
+## Memory
 
-### File System (`fs_`, `FileSelector_`, `FileList_`)
+There is no general heap. `main()` takes one block and everything
+transient is carved out of it:
 
-Custom file selector dialog with drive selection, directory navigation, and filename filtering.
+```c
+if ((mempool = alloc(15376)) == 0)
+        Error("Out of memory for BigBuff");
+grpinit(79);
+```
 
-- **FileSelector_open_dialog**: Supports Open, Save, and Delete modes
-- **FileList_STRUCT**: Manages file/directory listing with path manipulation
-- **Save mode**: Includes filename edit field with idle callback (`FileSelector_save_mode_idle`) that enables/disables the Save button
+| User | What it holds |
+|---|---|
+| edit buffers | 5120 + 5120 + 5120 + 15 bytes laid end to end, 15,375 of the 15,376 (`edbinit`, `editscr.c`) |
+| a battle | `scantbl` is the pool's first 1024 bytes (`rdscan.c`); the tank records start at `mempool + 1024` (`rdbatl.c`), one `struct tnkrec` of 170 bytes per tank followed by that tank's program. `tnkptr[t]` points at tank *t*'s record and `tnkptr[t+1]` just past its program; `ldtnk.c` refuses a tank that would run past `mempool + 15360 + 16` |
+| a test run | the tested tank's symbol table at `mempool + 0x2800` (`pvarset.c`) |
+| the terrain editor | the block buffer and the two undo blocks, 1000 bytes apart (`terscr.c`) |
+| the duplicator | one file at a time, up to 10,240 bytes (`dupmode.c`) |
 
-### Sound (`snd_`)
+The uses never overlap in time — the editor's buffers are the battle's
+tank records.
 
-Sound system using Atari ST PSG (YM2149) chip. Sound effects loaded as `.IBM` files via the group system: COLLIDE.IBM, WIN_LOOP.IBM, LASER1.IBM, LASER2.IBM, ENGINE.IBM, EXPL_2.IBM, TERMINA.IBM.
+Everything loaded from disk as a numbered resource goes through the group
+system (`grpmem.c`, `tlib.c`): at most `NGROUPS` = 30 groups, each with an
+offset table of up to 97 elements (`toffset[][97]`, `commons.h`), an LRU
+list, and `grppurg()` to drop an unreferenced group when the table is
+full. `TLoad(disk, name, group)` loads a `.TLB` into one of the six tile
+slots (`tile.h` `TG_ALWAYS`…`TG_IOBOX`) and `Tfree(group)` releases it.
+Sound effects (`sndload.c`) and the `.BTX` texts (`btxres.c`) use the same
+loader.
 
-### Printer (`printer_`)
+Other fixed state lives in bss and is declared in `commons.h`: the
+prototype design (`cybdsgn`, 32 bytes), the simulation image (`simcpu`,
+272 bytes), the simulation status (`simstat`, 48 bytes, `status.h`), the
+64×64 battlefield (`fldmap`), the tile library headers, and the parser's
+tables.
 
-Line-by-line printer output for chassis specifications, simulation statistics, AI source code listings, and battlefield maps. Uses the custom `printer_printf` format system with space-padding directives.
+## Files and disks
 
-### Text Messages (`BTX`)
+All file work goes through two functions in `fileact.c`:
 
-Localized UI strings loaded from `.BTX` files: MESSAGES.BTX (87 entries) and ERRORS.BTX (24 entries with format placeholders). Header: "TEXT" magic + file size + entry count + offset table.
+- `fileact(disk, name, mode, proc, retry)` opens the file, calls
+  `proc(handle)`, and closes it. `mode` is `FA_READ`, `FA_RECREATE`,
+  `FA_UPDATE`, `FA_DELETE` or `FA_CREATE`. With `retry` set, a file that
+  will not open puts up "The file … was not found. / Any stroke to retry.
+  / ESC or ` to cancel."
+- `fileproc(disk, name, mode, proc)` is the walker that finds the file in
+  the first place, asking for the right disk to be inserted.
 
-## Coordinate System
+`disk` is which disk the file is expected on (`fileact.h`):
+`DISK_SYSTEM` (0), `DISK_OPS` (1, the Operations disk) and `DISK_USER`
+(2, the player's ID disk). In hard-drive mode — `hdmode`, set from the
+one byte of `DISK.CFG` — nothing is ever asked for.
 
-The game uses a "virtual coordinate" system where screen positions are encoded as 4-digit values with zone codes. Values 8000–9000 are half-scale from top (the most common zone for UI layout). `Screen_scale_coordinates` converts to pixels, handling all three ST resolutions transparently.
+So a reader is a small callback: `rdfld` for a battlefield, `rdtnk` for a
+tank, `rdsim`/`wrtsim` for a line-up, `rdbatl`/`rstbatl` for a battle in
+progress, `rdscan` for `SCANTBL.DAT`, `wrttnk`/`wrtsym` for the compiler's
+output, `wrtuid` for the user record. The formats are in
+[FILEFORMATS.md](FILEFORMATS.md).
 
-## State Machine
+The file selector is the game's own dialog (`filesel.c`, `fs*.c`,
+`disk.h`): a `DSK` block of a component count, a 79-byte path and ten
+13-byte path components, with drive selection, directory stepping and an
+extension filter. Open, Save and Delete are the same dialog in three
+modes.
 
-The `main()` function uses an 18-entry computed jump table to manage game state transitions. Key states include: login/registration, retina scan, main ECM loop, chassis design (CDM), AI editor, authorization, simulation design (SDM), combat simulation (CSM), battlefield design (BDM), clearance evaluation (CEM), data duplication (DDM). Transitions are driven by setting `gNextState` from menu handlers.
+## Sound
+
+`sndload.c` loads the `.IBM` effects through the group system; `sndfx.c`,
+`sndplay.c`, `sndfrq.c` and `sndnote.c` drive the ST's YM2149 directly
+(`ym.h`). The simulation asks for an effect by name — `simsfx(SFX_MOVE)`,
+`simsfx(SFX_CRASH)` — and `promo.c` plays a sixteen-entry fanfare out of
+`WIN_LOOP` on a promotion.
+
+## Printing
+
+`prnopen.c`, `prnt.c`, `prtline.c`, `skip.c`, `ctrline.c` and `prncovr.c`
+put chassis specifications, program listings, simulation results and the
+employee evaluation on a printer, through the same custom `printf` the
+screen uses (`doprint.c`), whose extra directives pad and centre columns
+(`%27 `, `%(_%)`).
