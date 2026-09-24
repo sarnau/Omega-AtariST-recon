@@ -1,45 +1,73 @@
 # Reconstruction status
 
-This is a work ledger, not a claim that the original source has been
-recovered.  “Verified” means direct Macintosh disassembly in the loaded Ghidra
-program unless noted otherwise.
+**What this covers.** A work ledger for the Macintosh reconstruction in
+`src/`: what is implemented, what it rests on, and what comes next. It is not
+a claim that the original source has been recovered.
 
-The source-to-native results are maintained in
-[`GHIDRA_TRUTH_AUDIT.md`](GHIDRA_TRUTH_AUDIT.md). Host safety checks and
-callback interfaces are not mislabeled as original behavior.
+**What it is based on.** Ghidra work on `../OMEGA_flat.bin` (2026-09-15), plus,
+as of this revision, direct 68000 disassembly of that image and comparison with
+`recon/omega/`, the byte-identical C reconstruction of the Atari ST
+`OMEGA.PRG`. "Verified" below now means *disassembled and matched against the
+ST module*, which is a stronger claim than the decompiler-only "verified" this
+table used before.
 
-| Subsystem | State | Current evidence / next boundary |
+**How much is verified.** Every Macintosh address cited here has been
+disassembled. The correspondence with the ST C is exact in every case. That
+re-audit also found four defects in the code this ledger describes; they are
+listed after the table and in [`GHIDRA_TRUTH_AUDIT.md`](GHIDRA_TRUTH_AUDIT.md).
+**Rows marked (defective) describe code that is implemented but wrong.**
+
+Addresses are offsets into `../OMEGA_flat.bin`; all of them are in CODE 7,
+whose flat base is 0x26000.
+
+| Subsystem | State | Evidence / next boundary |
 |---|---|---|
-| CCL dispatcher | verified | `0x0002D33E`; accepts opcode `00..6B`, indexes the 108-entry handler table. Next: model dispatch timing and tank round scheduling. |
-| CCL operand and labels | implemented + tested | `0x0002A1E8`, `0x0002A28A`; modern-host reference core in `src/ccl_vm.c`. |
-| CCL control flow | partially implemented + tested | `0x0002B572`, `0x0002B53E`, `0x0002B530`, `0x0002C4EE`. Stack-overflow semantics are intentionally deferred until emulator validation. |
-| CCL variable arithmetic | implemented + tested | `34`, `36`, `37` are transcribed from `0x0002C120`, `0x0002C148`, and `0x0002C17C`. Assignment masks its destination to five bits and clamps signed results to `0..100`. |
-| CCL general conditional | implemented + tested | `40` byte-consumption/order is transcribed from `0x0002BDF6`. Its `=`, `<>`, `<`, `>`, `>=`, and `<=` encodings are correlated with original `.DSN` source and matching `.TNK` streams; the A5-relative switch used by `ccl_compare` is at `0x0002A336`. |
-| CCL distance and random | implemented + tested | `59` is the native Chebyshev-distance calculation at `0x0002B434`. `68` and `69` call the original bounded random helper at `0x0002B490` / `0x0002B4A6`; the reference core injects this source rather than inventing its generator. |
-| Direction geometry | implemented + tested | The exact 8-way direction decision tree at `0x0002A9D6` is available as `omega_ccl_direction_from_yx`; the same-coordinate edge case returns North. |
-| Movement destination setup | implemented + tested | `01` and `02` use `ccl_set_move_destination` (`0x0002C2A8`) to produce a clamped 64×64-grid destination; collision and per-tick animation remain simulation-layer work. |
-| Turning | implemented + tested boundary | `05`, `06`, and `07` exactly decode their operands and normalize directions as seen at `0x0002C8BA`, `0x0002C8D4`, and `0x0002C8EE`. Fuel, damage, and animation eligibility stay behind the `ccl_turn_tank` simulation callback (`0x0002AAAE`). |
-| Scanner rotation | implemented + tested boundary | `15`, `16`, and `17` follow the native scanner-direction arithmetic at `0x0002C53A`, `0x0002C554`, and `0x0002C56E`; eligibility is deferred through the `ccl_turn_scanner` callback (`0x0002AA5A`). |
-| Original-bytecode fixtures | started | The test suite executes the first two nested `DO` instructions from the original `ALPHA.TNK` and checks native PC/return-frame behavior. |
-| Simulation scheduler | implemented + tested | `src/simulation.c` follows the dispatcher at `0x0002D33E`: tank iteration, cooldown decrement, instruction fetch only at destination, post-round callback, and alternating accelerated pass. Combat/scanning/movement resolution remain separate callbacks. |
-| Host entry point | implemented + tested | `src/main.c` loads real `.TNK` bytecode and drives the reconstructed scheduler. It is an integration harness, not the unrecovered classic-Mac Toolbox application entry point. |
-| Per-tick movement geometry | implemented + tested boundary | `omega_simulation_advance_tank` implements the one-step-toward-destination geometry from `0x0002A742` as called by mover `0x0002CBE8`. The collision/world decision is explicitly injected; rejection performs the native target-cancel behavior (`0x0002CBA4`). |
-| CCL opcode handlers | mapped | All 108 native handler addresses are named in Ghidra. Next: recover comparison switch entries, then add movement and scanner operations one at a time. |
-| CCL known defects | preserved in core where applicable | `10`, `11`, `1F`, `20` leave their labels unconsumed; `66`, `67` require a dedicated compatibility test; `58` over-clears CommLink data. |
-| Tank/file formats | preliminary draft exists | `files/omega_src/file_formats.c` is useful prior work but has not been revalidated field-by-field. Next: canonical reader with raw fixture tests. |
-| Simulation | not reconstructed | Existing draft is not yet compile-clean; recover the tank state layout and deterministic tick loop before translating gameplay. |
-| Rendering, UI, sound | not started | Needs emulator capture and resource-by-resource analysis. |
+| p-code dispatcher | verified | `0x2D33E`. Accepts opcode `00..6B` and indexes the 108-entry table at A5 `-524`; the bound is `cmpib #108` at `0x2D410`. Identical to `recon/omega/simexec.c`, including its uninitialised read of `chg`. |
+| Operands and labels | verified, implemented, tested | `0x2A1E8`, `0x2A28A` = `recon/omega/operand.c` `opval`, `oplab`. Bit 7 selects a variable; below 48 a user variable, from 48 a system register. Neither original bounds-checks the read. |
+| Control flow | verified, implemented, tested | `0x2B572`, `0x2B53E`, `0x2B530`, `0x2C4EE` = `simthen`, `branch`, `opdo`, `opret`. `0x2C51C` is the second `RESUME` (opcode `0x00`), which restarts the program when the `DO` stack is empty; **not implemented**. |
+| `DO` stack overflow | verified, implemented | `0x2B4BE` = `recon/omega/branch.c` `opcall`. Eight frames at tank offset 36; on overflow the oldest is discarded, the depth stays 8, and 32 bytes are moved where 28 would do — an original off-by-one, harmless because the last slot is overwritten immediately. No longer "deferred until emulator validation". |
+| Variable arithmetic | verified, implemented, tested | `0x2C120`, `0x2C148`, `0x2C17C` over the store at `0x2A24C` = `asgops.c` + `operand.c` `opset`. The destination is masked to five bits and the value clamped to 0..100. |
+| General conditional | verified, implemented, tested | `0x2BDF6` = `ifrange.c` `ifrel`: operand, operator byte, operand, then the `THEN` helper. |
+| Comparison operators | **verified directly** | `0x2A336` = `operand.c` `oprel`. Both operands masked with 255; the inline jump table at `0x2A34E` (bounds 0/5) reaches `seq`, `sne`, `slt`, `sgt`, `sge`, `sle` and a default of 0. The previous entry said the switch was unreadable and the codes were correlated from `.DSN`/`.TNK` pairs; that correlation was right, and is no longer needed. |
+| Distance and random | verified, implemented, tested | `0x2B434` = `fireops.c` `getdist`, Chebyshev distance into register 41 (`XYDIST`). `0x2B490` / `0x2B4A6` = `getrand` / `getrndt`, `rand(99)+1` and `rand(n)+1` into register 45 (`RANDOMNUM`). |
+| Direction geometry | verified, implemented, tested | `0x2A9D6` is the original `calcdir` (`recon/omega/cansee.c`), 0..7 with North for the same square. It is **not** `dirto`, the other direction routine, which returns 1..8 with 8 for North and -1 for the same square; `dirto` is reached through A5 `1474` from `0x2B58A` and is not reconstructed. |
+| Movement destination | implemented, **defective** | `0x2C2A8` = `movshld.c` `setdest`: cooldown 40, row from register 23 via the row table at A5 `-772`, column from register 22 via the column table at A5 `-756`, each clamped to 0..63 and stored to registers 21 and 20. The reconstruction has `TANK_X`/`TANK_Y` and `DESTINATION_X`/`DESTINATION_Y` swapped, so it adds the column step to the row and vice versa. The two delta tables it infers are correct (`simdrow`, `simdcol`). |
+| Turning | verified, implemented | `0x2AAAE` = `oprot.c` `opturn`: cooldown 16, then guards on tread damage < 100, the drive part being present, and fuel remaining. `0x2C8BA`, `0x2C8D4`, `0x2C8EE` are the three operand forms. |
+| Scanner rotation | verified, implemented | `0x2AA5A` = `oprot.c` `oprot`: cooldown 16, guarded on *weapon* damage, the weapon part and fuel — the original really does gate a scanner rotation on the weapon, on both platforms. `0x2C53A`, `0x2C554`, `0x2C56E` are the three operand forms. |
+| Cooldowns | **not implemented** | The reconstruction records the cooldown byte (tank offset 68) in a field called `last_action_code` and never charges it, so every opcode is free. The costs are `recon/omega/tnkrec.h`'s `CY_*` and are tabulated in `../OMEGA_Bytecode_Reference.md`. |
+| Scheduler | implemented, **defective** | `0x2D33E` = `simexec.c`. Two divergences: the alternate-pass test needs *both* special item 8 and a cooldown of ten or less (`cmpib #10` at `0x2D38A`), and the pass flag is flipped at the end of every pass, not only a productive one (`0x2D4E8`). Fuel burn for a raised shield and the fuel gate on movement are absent. |
+| Per-tick movement geometry | implemented, boundary | `0x2CBE8` (`tnkmove.c`) and its cancel path; the collision/world decision is injected. |
+| Original-bytecode fixtures | started | The suite runs the first two nested `DO` instructions from the real `ALPHA.TNK`. It covers control flow only — nothing in it would catch the movement defect. |
+| Host entry point | implemented, tested | `src/main.c` loads a real `.TNK` and drives the scheduler. An integration harness, not the Toolbox entry point. |
+| Opcode handlers | 18 of 108 | Implemented: `01 02 05 06 07 15 16 17 31 32 33 34 36 37 40 59 68 69`, plus `10 11 1F 20` as no-ops. The full 108-entry table, with statement text and cooldowns, is in `../OMEGA_Bytecode_Reference.md`. |
+| Known original defects | preserved where applicable | `10`, `11`, `1F`, `20` leave their labels unconsumed — confirmed on both platforms (`recon/omega/simthen.c` for the fuel pair, `ifops.c` and `ifnot.c` for the weapon pair). `66`, `67` branch inside a loop and then advance the PC by 2 anyway (`simthen.c`), still untested here. `58` clears ten registers where `COPY` copies eight, destroying `KITSLEFT` and `REMOTESLEFT` (`fireops.c`) — not implemented here at all. |
+| Tank and file formats | draft, **known wrong** | `../files/omega_src/file_formats.c` has the drive-system and fuel-cell bytes swapped in both the `.TNK` and `.DSN` headers and misreads the file-length word. The corrected layouts, with evidence from Macintosh files, are in `../OMEGA_Bytecode_Reference.md`. `Scripts/Tank_reader.py` is a working reader and decodes all 22 Macintosh tank files. |
+| Simulation | not reconstructed | Beyond the scheduler skeleton. `recon/omega` has scanning, firing, damage, fuel and terrain byte-identically for the ST; each can be lifted and then confirmed at its Macintosh address. |
+| Rendering, UI, sound | not started | Needs resource-by-resource analysis. The Macintosh art (`.TLB`) is genuinely new; the `.CTL` set is near-identical to the ST tile libraries. |
+
+## Defects to fix before adding behaviour
+
+1. `include/omega_ccl_vm.h`: `SYS_TANK_X`/`SYS_TANK_Y` and
+   `SYS_DESTINATION_X`/`SYS_DESTINATION_Y` are swapped. `TANKX` is register 22
+   (`0x16`), `TANKY` is register 23 (`0x17`). Verified from the Macintosh
+   binary at `0x2C2A8` and from Macintosh data (`Resource/TEAMTANK.TNK` against
+   `Resource/TEAMDEFE.CAP`).
+2. `last_action_code` is the cooldown byte at tank offset 68. Charge it.
+3. The alternate-pass condition is missing its cooldown half.
+4. The pass flag must flip on every pass.
+
+None of these is visible in the current test suite. A movement fixture — one
+tank, eight headings, checked against `recon/omega/movshld.c` — would catch the
+first.
 
 ## Guardrails
 
-* Do not promote older decompiler pseudocode into the reference core without a
-  Macintosh address and a test.
+* Do not promote decompiler pseudocode into the reference core without a
+  Macintosh address **and** either a disassembly or a matching `recon/omega`
+  module. An address alone was not enough: every defect above had one.
 * Do not use host pointers for original 68k program counters or return frames.
-* Do not “fix” known original behavior in compatibility mode.
-* A C function name is a reconstruction name; original symbol names are absent
-  unless recovered from a resource or debug artifact.
-
-## Next implementation slice
-
-Implement movement and scanner operations with compiled-tank fixtures, without
-prematurely inventing graphics or combat rules.
+* Do not "fix" known original behaviour in compatibility mode.
+* A C function name here is a reconstruction name. Original symbol names are
+  absent from both binaries; where `recon/omega` has settled on a spelling for
+  the same routine, prefer it, so the two halves of the project stay
+  cross-referenceable.
