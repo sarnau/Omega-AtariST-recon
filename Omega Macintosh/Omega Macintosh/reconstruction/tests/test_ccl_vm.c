@@ -166,8 +166,10 @@ static void test_distance_and_random(void)
     vm.system_variables[OMEGA_CCL_SYS_TANK_Y] = 8;
     vm.system_variables[OMEGA_CCL_SYS_TANK_X] = 14;
     vm.pc = 1;
+    /* GET DISTANCE TO 11 20: the first operand is the column, the second
+       the row, so this is |14 - 11| against |8 - 20|. */
     assert(omega_ccl_execute_opcode(&vm, 0x59) == OMEGA_CCL_OK);
-    assert(vm.system_variables[OMEGA_CCL_SYS_XY_DISTANCE] == 6);
+    assert(vm.system_variables[OMEGA_CCL_SYS_XY_DISTANCE] == 12);
 
     vm.pc = 4;
     assert(omega_ccl_execute_opcode(&vm, 0x68) == OMEGA_CCL_NO_RANDOM_SOURCE);
@@ -209,7 +211,7 @@ static void test_move_destination(void)
     assert(omega_ccl_execute_opcode(&vm, 0x01) == OMEGA_CCL_OK);
     assert(vm.system_variables[OMEGA_CCL_SYS_DESTINATION_Y] == 0);
     assert(vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] == 13);
-    assert(vm.last_action_code == 0x28);
+    assert(vm.cooldown == OMEGA_CCL_CY_MOVE);
 
     vm.pc = 3;
     assert(omega_ccl_execute_opcode(&vm, 0x02) == OMEGA_CCL_OK);
@@ -227,7 +229,7 @@ static void test_turn_opcodes(void)
     vm.system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION] = OMEGA_CCL_EAST;
     vm.pc = 1;
     assert(omega_ccl_execute_opcode(&vm, 0x05) == OMEGA_CCL_NO_TURN_SINK);
-    assert(vm.last_action_code == 0x10);
+    assert(vm.cooldown == OMEGA_CCL_CY_ROTATE);
 
     omega_ccl_vm_set_turn_sink(&vm, capture_turn, &captured_direction);
     vm.pc = 1;
@@ -347,9 +349,9 @@ static void test_simulation_scheduler(void)
     assert(omega_simulation_add_tank(&simulation, return_program,
                                      sizeof(return_program), &second) == OMEGA_CCL_OK);
     omega_simulation_set_post_tick(&simulation, count_post_tick, &post_ticks);
-    first->cooldown = 1;
+    first->vm.cooldown = 1;
     assert(omega_simulation_step(&simulation) == OMEGA_CCL_OK);
-    assert(first->cooldown == 0 && second->vm.pc == 1);
+    assert(first->vm.cooldown == 0 && second->vm.pc == 1);
     assert(simulation.rounds == 1 && simulation.alternate_pass && post_ticks == 1);
 
     second->alternate_round_enabled = true;
@@ -361,6 +363,129 @@ static void test_simulation_scheduler(void)
     first->dead = true;
     second->dead = true;
     assert(omega_simulation_step(&simulation) == OMEGA_CCL_NO_EXECUTABLE_TANK);
+}
+
+/*
+ * The alternate pass belongs to a tank that carries the Accelerator AND owes
+ * no more than OMEGA_CCL_CY_FASTPASS cycles (simexec: the skip test), and the
+ * flag flips at the end of every pass, including ones in which nothing ran.
+ */
+static void test_alternate_pass_rules(void)
+{
+    const uint8_t return_program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *slow;
+    OmegaSimTank *ready;
+
+    omega_simulation_init(&simulation);
+    assert(omega_simulation_add_tank(&simulation, return_program,
+                                     sizeof(return_program), &slow) == OMEGA_CCL_OK);
+    assert(omega_simulation_add_tank(&simulation, return_program,
+                                     sizeof(return_program), &ready) == OMEGA_CCL_OK);
+    slow->alternate_round_enabled = true;
+    ready->alternate_round_enabled = true;
+
+    /* On the alternate pass a tank owing more than the bound is skipped
+       entirely: it does not even pay a cycle.  `ready` ends the pass. */
+    simulation.alternate_pass = true;
+    slow->vm.cooldown = OMEGA_CCL_CY_FASTPASS + 1;
+    assert(omega_simulation_step(&simulation) == OMEGA_CCL_OK);
+    assert(slow->vm.cooldown == OMEGA_CCL_CY_FASTPASS + 1);
+    assert(simulation.rounds == 1);
+
+    /* At the bound it is eligible, so it pays a cycle. */
+    simulation.alternate_pass = true;
+    slow->vm.cooldown = OMEGA_CCL_CY_FASTPASS;
+    ready->vm.pc = 0;
+    assert(omega_simulation_step(&simulation) == OMEGA_CCL_OK);
+    assert(slow->vm.cooldown == OMEGA_CCL_CY_FASTPASS - 1);
+}
+
+/*
+ * The flag flips at the end of every pass, productive or not.  One tank
+ * without the Accelerator, owing two cycles, starting on a normal pass:
+ * pay, skip, pay, skip, run -- five passes.  Flipping only on a productive
+ * pass would make it three.
+ */
+static void test_pass_flag_flips_when_idle(void)
+{
+    const uint8_t return_program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *tank;
+
+    omega_simulation_init(&simulation);
+    assert(omega_simulation_add_tank(&simulation, return_program,
+                                     sizeof(return_program), &tank) == OMEGA_CCL_OK);
+    simulation.alternate_pass = false;
+    tank->vm.cooldown = 2;
+    assert(omega_simulation_step(&simulation) == OMEGA_CCL_OK);
+    assert(tank->vm.cooldown == 0 && simulation.rounds == 5);
+}
+
+/*
+ * The register numbers themselves, by raw index rather than by name, so a
+ * swap in the header cannot pass: TANKDESTX 20, TANKDESTY 21, TANKX 22,
+ * TANKY 23 (tnkrec.h; and in the Macintosh binary 0x2C2A8 stores the row it
+ * computed from tank+93 into tank+91 and the column from tank+92 into
+ * tank+90).
+ */
+static void test_position_register_numbers(void)
+{
+    const uint8_t program[] = {0x01, 3};
+    OmegaCclVm vm;
+
+    assert(OMEGA_CCL_SYS_DESTINATION_X == 0x14);
+    assert(OMEGA_CCL_SYS_DESTINATION_Y == 0x15);
+    assert(OMEGA_CCL_SYS_TANK_X == 0x16);
+    assert(OMEGA_CCL_SYS_TANK_Y == 0x17);
+
+    omega_ccl_vm_init(&vm, program, sizeof(program));
+    vm.system_variables[0x16] = 10;              /* column */
+    vm.system_variables[0x17] = 20;              /* row */
+    vm.system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION] = OMEGA_CCL_EAST;
+    vm.pc = 1;
+    assert(omega_ccl_execute_opcode(&vm, 0x01) == OMEGA_CCL_OK);
+    /* Three squares east moves the column and leaves the row alone. */
+    assert(vm.system_variables[0x14] == 13);
+    assert(vm.system_variables[0x15] == 20);
+}
+
+/* A MOVE charges CY_MOVE, which the scheduler then counts down. */
+static void test_move_charges_cooldown(void)
+{
+    const uint8_t move_program[] = {0x01, 1};
+    const uint8_t filler[] = {0x33, 0x33, 0x33, 0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *mover;
+    OmegaSimTank *other;
+    uint8_t attempted_position[2] = {0, 0};
+
+    omega_simulation_init(&simulation);
+    assert(omega_simulation_add_tank(&simulation, move_program,
+                                     sizeof(move_program), &mover) == OMEGA_CCL_OK);
+    assert(omega_simulation_add_tank(&simulation, filler, sizeof(filler),
+                                     &other) == OMEGA_CCL_OK);
+    omega_simulation_set_movement_sink(&simulation, capture_move, attempted_position);
+    mover->vm.system_variables[OMEGA_CCL_SYS_TANK_X] = 5;
+    mover->vm.system_variables[OMEGA_CCL_SYS_TANK_Y] = 6;
+    mover->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] = 5;
+    mover->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_Y] = 6;
+    mover->vm.system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION] = OMEGA_CCL_EAST;
+    mover->at_destination = true;
+
+    assert(omega_simulation_step(&simulation) == OMEGA_CCL_OK);
+    /* East of (row 6, column 5) is column 6, same row, and the tank steps
+       there: the row must not move.  The move costs CY_MOVE. */
+    assert(mover->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] == 6 &&
+           mover->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_Y] == 6);
+    assert(attempted_position[0] == 6 && attempted_position[1] == 6);
+    assert(mover->vm.system_variables[OMEGA_CCL_SYS_TANK_X] == 6 &&
+           mover->vm.system_variables[OMEGA_CCL_SYS_TANK_Y] == 6);
+    assert(mover->vm.cooldown == OMEGA_CCL_CY_MOVE);
+
+    /* The next pass charges it one cycle; the other tank ends the pass. */
+    assert(omega_simulation_step(&simulation) == OMEGA_CCL_OK);
+    assert(mover->vm.cooldown == OMEGA_CCL_CY_MOVE - 1);
 }
 
 static void test_native_movement_geometry(void)
@@ -410,6 +535,10 @@ int main(void)
     test_alpha_tnk_control_flow_fixture();
     test_simulation_scheduler();
     test_native_movement_geometry();
+    test_position_register_numbers();
+    test_alternate_pass_rules();
+    test_pass_flag_flips_when_idle();
+    test_move_charges_cooldown();
     puts("CCL VM control-flow tests passed");
     return 0;
 }

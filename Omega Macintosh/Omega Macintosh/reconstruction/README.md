@@ -12,11 +12,11 @@ Atari ST `OMEGA.PRG`, which `make -C recon omega-prg` rebuilds exactly.
 **How much is verified.** Every Macintosh address the code cites has now been
 disassembled and compared with its Atari ST counterpart; the correspondence is
 line for line. That is recorded in
-[`GHIDRA_TRUTH_AUDIT.md`](GHIDRA_TRUTH_AUDIT.md), which also lists **four
+[`GHIDRA_TRUTH_AUDIT.md`](GHIDRA_TRUTH_AUDIT.md), which also lists the **five
 defects the re-audit found in `src/`** — most importantly that the system
-variable indices for X and Y are swapped in `include/omega_ccl_vm.h`, which
-sends every `MOVE` to the wrong square. Read that file before trusting this
-one; the code has not been changed.
+variable indices for X and Y were swapped in `include/omega_ccl_vm.h`, which
+sent every `MOVE` to the wrong square. All of them are now fixed, and each one
+fails a test if it comes back; that file records what they were.
 
 This directory is deliberately separate from `../files/omega_src`, an earlier
 draft that contains useful hypotheses but is not buildable or verified. That
@@ -36,7 +36,7 @@ answered by reading `recon/omega/` and then confirming the answer at the
 corresponding Macintosh address, rather than by reading decompiler output. The
 ST work showed decompiler output misleading on exactly this kind of question —
 inverted boolean returns, and a wrong model of the Comm-Link — and the same
-traps are present here. The four defects the re-audit found are all of that
+traps are present here. The five defects the re-audit found were all of that
 shape.
 
 ## First implemented boundary: the p-code VM core
@@ -88,7 +88,10 @@ Passes as of this revision (`CCL VM control-flow tests passed`). The suite is
 small on purpose: it locks down control flow before simulation or UI work is
 added, and it includes a control-flow fixture taken from the real
 `OMEGA_USER/ALPHA.TNK`, so it expects to run from this repository. It does
-**not** cover movement geometry, which is where the X/Y defect lives.
+now also covers the movement destination (by raw register number, so a swap
+in the header cannot pass), the cooldown each opcode charges, and the two
+scheduler rules. It does **not** cover the mover's collision handling, the
+fuel clock or anything above the VM.
 
 `make run` builds the host integration entry point and executes the first
 reconstructed scheduling step from `../Omega/OMEGA_USER/ALPHA.TNK`. It is not a
@@ -102,7 +105,9 @@ host UI, not a claim of pixel-perfect rendering.
 
 ## Suggested next step
 
-Fix the four defects in `GHIDRA_TRUTH_AUDIT.md` before adding behaviour, and
-add a movement fixture that would have caught the X/Y swap: a tank at a known
-square executing `MOVE TANK FORWARD n` for each of the eight headings, checked
-against `recon/omega/movshld.c`'s `setdest`.
+The five defects are fixed. What the VM still lacks against
+`recon/omega/simexec.c` is the fuel side: a raised shield burning a charge each
+pass, the fuel gate on movement and firing, and the clock itself
+(`usefuel.c`). A movement fixture for all eight headings, checked against
+`movshld.c`'s `setdest`, would widen the geometry cover beyond the single
+eastward case the tests pin today.

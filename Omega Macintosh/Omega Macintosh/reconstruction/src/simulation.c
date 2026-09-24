@@ -102,9 +102,12 @@ static OmegaCclResult run_opcode(OmegaSimTank *tank)
 }
 
 /*
- * Reconstructed from the scheduling loop at 0x0002D33E.  The original loops
- * over tanks until a zero-cooldown eligible tank is reached, then performs its
- * post-round work and flips the alternate-pass flag.
+ * Reconstructed from the scheduling loop at 0x0002D33E, which is the ST's
+ * simexec().  Each pass walks the roster: a dead tank is skipped, and so is
+ * one that has not earned the alternate pass -- the Accelerator item AND a
+ * cooldown of OMEGA_CCL_CY_FASTPASS or less.  A tank that owes cycles pays
+ * one and is skipped; otherwise it runs an opcode and moves.  The
+ * alternate-pass flag flips at the end of EVERY pass, productive or not.
  */
 OmegaCclResult omega_simulation_step(OmegaSimulation *simulation)
 {
@@ -122,11 +125,13 @@ OmegaCclResult omega_simulation_step(OmegaSimulation *simulation)
             OmegaCclResult result;
 
             if (tank->dead ||
-                (simulation->alternate_pass && !tank->alternate_round_enabled)) {
+                (simulation->alternate_pass &&
+                 (!tank->alternate_round_enabled ||
+                  tank->vm.cooldown > OMEGA_CCL_CY_FASTPASS))) {
                 continue;
             }
-            if (tank->cooldown != 0) {
-                --tank->cooldown;
+            if (tank->vm.cooldown != 0) {
+                --tank->vm.cooldown;
                 continue;
             }
             ran_tank = true;
@@ -139,11 +144,11 @@ OmegaCclResult omega_simulation_step(OmegaSimulation *simulation)
                 return result;
             }
         }
+        if (ran_tank && simulation->post_tick != NULL) {
+            simulation->post_tick(simulation->post_tick_context, simulation);
+        }
+        simulation->alternate_pass = !simulation->alternate_pass;
         if (ran_tank) {
-            if (simulation->post_tick != NULL) {
-                simulation->post_tick(simulation->post_tick_context, simulation);
-            }
-            simulation->alternate_pass = !simulation->alternate_pass;
             return OMEGA_CCL_OK;
         }
     }

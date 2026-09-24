@@ -305,15 +305,16 @@ static OmegaCclResult execute_if_compare(OmegaCclVm *vm)
 /* Macintosh opcode 0x59 handler, 0x0002B434. */
 static OmegaCclResult execute_get_distance_to_xy(OmegaCclVm *vm)
 {
-    uint16_t y;
     uint16_t x;
+    uint16_t y;
     int16_t dx;
     int16_t dy;
-    OmegaCclResult result = omega_ccl_read_operand(vm, &y);
+    /* The first operand is the column, the second the row (getdist). */
+    OmegaCclResult result = omega_ccl_read_operand(vm, &x);
     if (result != OMEGA_CCL_OK) {
         return result;
     }
-    result = omega_ccl_read_operand(vm, &x);
+    result = omega_ccl_read_operand(vm, &y);
     if (result != OMEGA_CCL_OK) {
         return result;
     }
@@ -360,7 +361,7 @@ static void set_move_destination(OmegaCclVm *vm, uint16_t distance,
     int32_t destination_y;
 
     direction = (OmegaCclDirection)((uint16_t)direction & 7u);
-    vm->last_action_code = 0x28;
+    vm->cooldown = OMEGA_CCL_CY_MOVE;
     destination_x = (int32_t)vm->system_variables[OMEGA_CCL_SYS_TANK_X] +
                     (int32_t)delta_x[direction] * distance;
     destination_y = (int32_t)vm->system_variables[OMEGA_CCL_SYS_TANK_Y] +
@@ -401,7 +402,7 @@ static OmegaCclResult turn_tank(OmegaCclVm *vm, uint16_t requested_direction)
 {
     uint8_t direction = (uint8_t)(requested_direction & 7u);
 
-    vm->last_action_code = 0x10;
+    vm->cooldown = OMEGA_CCL_CY_ROTATE;
     if (vm->turn_tank == NULL) {
         return OMEGA_CCL_NO_TURN_SINK;
     }
@@ -435,7 +436,7 @@ static OmegaCclResult turn_scanner(OmegaCclVm *vm, uint16_t requested_direction)
 {
     uint8_t direction = (uint8_t)(requested_direction & 7u);
 
-    vm->last_action_code = 0x10;
+    vm->cooldown = OMEGA_CCL_CY_ROTATE;
     if (vm->turn_scanner == NULL) {
         return OMEGA_CCL_NO_TURN_SINK;
     }

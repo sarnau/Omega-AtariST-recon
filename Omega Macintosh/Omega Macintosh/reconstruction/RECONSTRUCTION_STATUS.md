@@ -13,9 +13,9 @@ table used before.
 
 **How much is verified.** Every Macintosh address cited here has been
 disassembled. The correspondence with the ST C is exact in every case. That
-re-audit also found four defects in the code this ledger describes; they are
-listed after the table and in [`GHIDRA_TRUTH_AUDIT.md`](GHIDRA_TRUTH_AUDIT.md).
-**Rows marked (defective) describe code that is implemented but wrong.**
+re-audit also found five defects in the code this ledger describes; all are
+now fixed, each pinned by a test, and
+[`GHIDRA_TRUTH_AUDIT.md`](GHIDRA_TRUTH_AUDIT.md) records what they were.
 
 Addresses are offsets into `../OMEGA_flat.bin`; all of them are in CODE 7,
 whose flat base is 0x26000.
@@ -31,13 +31,13 @@ whose flat base is 0x26000.
 | Comparison operators | **verified directly** | `0x2A336` = `operand.c` `oprel`. Both operands masked with 255; the inline jump table at `0x2A34E` (bounds 0/5) reaches `seq`, `sne`, `slt`, `sgt`, `sge`, `sle` and a default of 0. The previous entry said the switch was unreadable and the codes were correlated from `.DSN`/`.TNK` pairs; that correlation was right, and is no longer needed. |
 | Distance and random | verified, implemented, tested | `0x2B434` = `fireops.c` `getdist`, Chebyshev distance into register 41 (`XYDIST`). `0x2B490` / `0x2B4A6` = `getrand` / `getrndt`, `rand(99)+1` and `rand(n)+1` into register 45 (`RANDOMNUM`). |
 | Direction geometry | verified, implemented, tested | `0x2A9D6` is the original `calcdir` (`recon/omega/cansee.c`), 0..7 with North for the same square. It is **not** `dirto`, the other direction routine, which returns 1..8 with 8 for North and -1 for the same square; `dirto` is reached through A5 `1474` from `0x2B58A` and is not reconstructed. |
-| Movement destination | implemented, **defective** | `0x2C2A8` = `movshld.c` `setdest`: cooldown 40, row from register 23 via the row table at A5 `-772`, column from register 22 via the column table at A5 `-756`, each clamped to 0..63 and stored to registers 21 and 20. The reconstruction has `TANK_X`/`TANK_Y` and `DESTINATION_X`/`DESTINATION_Y` swapped, so it adds the column step to the row and vice versa. The two delta tables it infers are correct (`simdrow`, `simdcol`). |
+| Movement destination | implemented, fixed | `0x2C2A8` = `movshld.c` `setdest`: cooldown 40, row from register 23 via the row table at A5 `-772`, column from register 22 via the column table at A5 `-756`, each clamped to 0..63 and stored to registers 21 and 20. The reconstruction had `TANK_X`/`TANK_Y` and `DESTINATION_X`/`DESTINATION_Y` swapped, so it added the column step to the row and vice versa; corrected, and the register numbers are now pinned by raw index in the tests. The two delta tables it infers are correct (`simdrow`, `simdcol`). |
 | Turning | verified, implemented | `0x2AAAE` = `oprot.c` `opturn`: cooldown 16, then guards on tread damage < 100, the drive part being present, and fuel remaining. `0x2C8BA`, `0x2C8D4`, `0x2C8EE` are the three operand forms. |
 | Scanner rotation | verified, implemented | `0x2AA5A` = `oprot.c` `oprot`: cooldown 16, guarded on *weapon* damage, the weapon part and fuel — the original really does gate a scanner rotation on the weapon, on both platforms. `0x2C53A`, `0x2C554`, `0x2C56E` are the three operand forms. |
 | Cooldowns | **not implemented** | The reconstruction records the cooldown byte (tank offset 68) in a field called `last_action_code` and never charges it, so every opcode is free. The costs are `recon/omega/tnkrec.h`'s `CY_*` and are tabulated in `../OMEGA_Bytecode_Reference.md`. |
-| Scheduler | implemented, **defective** | `0x2D33E` = `simexec.c`. Two divergences: the alternate-pass test needs *both* special item 8 and a cooldown of ten or less (`cmpib #10` at `0x2D38A`), and the pass flag is flipped at the end of every pass, not only a productive one (`0x2D4E8`). Fuel burn for a raised shield and the fuel gate on movement are absent. |
+| Scheduler | implemented, fixed | `0x2D33E` = `simexec.c`. Two divergences, both corrected: the alternate-pass test needs *both* special item 8 and a cooldown of ten or less (`cmpib #10` at `0x2D38A`), and the pass flag flips at the end of every pass, not only a productive one (`0x2D4E8`). The opcodes now charge the cooldown the scheduler counts down. Fuel burn for a raised shield and the fuel gate on movement are still absent. |
 | Per-tick movement geometry | implemented, boundary | `0x2CBE8` (`tnkmove.c`) and its cancel path; the collision/world decision is injected. |
-| Original-bytecode fixtures | started | The suite runs the first two nested `DO` instructions from the real `ALPHA.TNK`. It covers control flow only — nothing in it would catch the movement defect. |
+| Original-bytecode fixtures | started | The suite runs the first two nested `DO` instructions from the real `ALPHA.TNK`. Beyond control flow it now pins the position register numbers by raw index, the cooldown each opcode charges and the two scheduler rules; the mover's collisions and the fuel clock are still uncovered. |
 | Host entry point | implemented, tested | `src/main.c` loads a real `.TNK` and drives the scheduler. An integration harness, not the Toolbox entry point. |
 | Opcode handlers | 18 of 108 | Implemented: `01 02 05 06 07 15 16 17 31 32 33 34 36 37 40 59 68 69`, plus `10 11 1F 20` as no-ops. The full 108-entry table, with statement text and cooldowns, is in `../OMEGA_Bytecode_Reference.md`. |
 | Known original defects | preserved where applicable | `10`, `11`, `1F`, `20` leave their labels unconsumed — confirmed on both platforms (`recon/omega/simthen.c` for the fuel pair, `ifops.c` and `ifnot.c` for the weapon pair). `66`, `67` branch inside a loop and then advance the PC by 2 anyway (`simthen.c`), still untested here. `58` clears ten registers where `COPY` copies eight, destroying `KITSLEFT` and `REMOTESLEFT` (`fireops.c`) — not implemented here at all. |

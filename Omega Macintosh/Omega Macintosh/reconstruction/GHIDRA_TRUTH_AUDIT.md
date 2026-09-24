@@ -91,12 +91,17 @@ The interpreter's function table is 108 entries, reached through A5 at
   Accelerator) *and* owes no more than ten cycles. That is what makes an
   Accelerator run a program about twice as fast.
 
-## Defects in the reconstruction found by this re-audit
+## Defects in the reconstruction found by this re-audit — all fixed
 
-These are wrong in `src/`, not merely undocumented. They are listed here
+**These are fixed in `src/` and `include/`, and each one now fails a test if
+it comes back** (checked by reintroducing all five in turn). They are kept
+here because they show what a plausible decompilation got wrong, and how it
+was caught. What each entry describes is the code as it was.
+
+They were wrong in `src/`, not merely undocumented. They are listed here
 because this file is what claims the code is faithful.
 
-1. **X and Y are swapped in `include/omega_ccl_vm.h`.** The header declares
+1. **X and Y were swapped in `include/omega_ccl_vm.h`.** *(fixed; pinned by `test_position_register_numbers`, which checks the four register numbers by raw index and drives a MOVE east.)* The header declares
    `OMEGA_CCL_SYS_DESTINATION_Y = 0x14`, `DESTINATION_X = 0x15`,
    `TANK_Y = 0x16`, `TANK_X = 0x17`. The real register numbers are
    `TANKDESTX = 20 (0x14)`, `TANKDESTY = 21 (0x15)`, `TANKX = 22 (0x16)`,
@@ -113,17 +118,17 @@ because this file is what claims the code is faithful.
    step to the row and the *row* step to the column, so every `MOVE` goes to
    the wrong square. `execute_get_distance_to_xy` happens to survive, because
    it swaps the operands as well and the two errors cancel.
-2. **`vm->last_action_code` is not an action code.** `0x2C2A8` opens with
+2. **`vm->last_action_code` was not an action code.** *(fixed: the field is `vm->cooldown`, the byte at tank + 68 that the scheduler counts down; `OmegaSimTank::cooldown` is gone, so there is one counter, as in the original. Pinned by `test_move_charges_cooldown`.)* `0x2C2A8` opens with
    `moveq #40 / moveb %d0,%a0@(68)` and `0x2AA5A` / `0x2AAAE` with
    `moveq #16 / moveb %d0,%a0@(68)`. Offset 68 is the per-opcode cooldown
    counter that the scheduler decrements; 40 and 16 are `CY_MOVE` and
    `CY_ROTATE`. The reconstruction records them in a field it never uses and
    leaves `OmegaSimTank::cooldown` at zero, so no opcode in it has a cost.
-3. **The alternate pass is modelled with half its condition.**
+3. **The alternate pass was modelled with half its condition.** *(fixed; pinned by `test_alternate_pass_rules`.)*
    `OmegaSimTank::alternate_round_enabled` is a bare flag. The original also
    requires the tank's cooldown to be ten or less
    (`cmpib #10,%a0@(68) / bgt skip` at `0x2D38A`).
-4. **The pass flag is flipped in the wrong place.** `omega_simulation_step`
+4. **The pass flag was flipped in the wrong place.** *(fixed; pinned by `test_pass_flag_flips_when_idle`, which counts the passes a cooldown takes.)* `omega_simulation_step`
    flips `alternate_pass` only when a tank ran. The original flips it at the
    end of *every* pass, whether or not anything ran (`0x2D4E8`:
    `tstb / seq / negb / extw / moveb`, outside the `if (flag)` that guards the
@@ -132,7 +137,7 @@ because this file is what claims the code is faithful.
 
 Two smaller ones, worth knowing when reading the header:
 
-* `OMEGA_CCL_USER_VARIABLES = 48` and `OMEGA_CCL_SYSTEM_VARIABLES = 80` are the
+* *(now said in the header itself.)* `OMEGA_CCL_USER_VARIABLES = 48` and `OMEGA_CCL_SYSTEM_VARIABLES = 80` are the
   sizes of the *operand encoding space*, not counts of variables. The tank has
   32 user variables (an assignment masks its destination to five bits) and 59
   nameable system registers inside a 98-byte register file. The original does
@@ -140,7 +145,7 @@ Two smaller ones, worth knowing when reading the header:
   register file into the program image; the reconstruction's 48-entry array
   makes that safe on the host, which is a legitimate adaptation but should not
   be read as "the game has 48 user variables".
-* `omega_ccl_direction_from_yx` is the original `calcdir`, not the original
+* *(now said in the header itself.)* `omega_ccl_direction_from_yx` is the original `calcdir`, not the original
   `dirto`. Both exist in the game and they differ: `calcdir` returns 0..7 with
   North for the same square, while `dirto` returns 1..8 with 8 for due North
   and -1 for the same square, folded by `& 7` at its call sites. The

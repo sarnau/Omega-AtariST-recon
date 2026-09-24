@@ -13,8 +13,9 @@ typedef struct OmegaSimTank {
     OmegaCclVm vm;
     bool dead;
     bool at_destination;
+    /* The Accelerator special item: it earns the alternate pass, but only
+       while the tank owes OMEGA_CCL_CY_FASTPASS cycles or fewer. */
     bool alternate_round_enabled;
-    uint8_t cooldown;
 } OmegaSimTank;
 
 struct OmegaSimulation;
