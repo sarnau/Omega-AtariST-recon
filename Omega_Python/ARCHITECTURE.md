@@ -102,6 +102,14 @@ The program ends with the **four zero bytes** that `authscr.c` appends
 after compiling. An `END` (opcode 0) at nesting depth 0 restarts the
 program, so a program that runs off its end starts over.
 
+Taking that pad off again is not a matter of counting zeros: a program
+whose last statement is `BRANCH TO` the start ends in a zero operand and
+*then* the pad, and a few files in the wild store a length that stops
+inside the pad. `PcodeDisassembler.program_end` walks the statements
+instead — the parser never emits opcode 0 (SYNTAX.DAT has no entry for
+it), so a zero the walk lands on, with nothing but zeros to the end and
+no more than four of them, is where the pad begins.
+
 Opcode 0 is the one opcode `SYNTAX.DAT` never emits: its 117 `SY_PCODE`
 entries cover 1 to 107 and nothing else, so a zero byte inside a tank the
 game wrote is always an operand or one of those four pad bytes, never a

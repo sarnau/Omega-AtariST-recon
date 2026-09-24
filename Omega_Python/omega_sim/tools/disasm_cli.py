@@ -62,10 +62,11 @@ def main(argv=None):
     if args.sym:
         with open(args.sym, 'rb') as fh:
             symbols = fh.read()
-    pcode = tank.pcode if args.with_pad else tank.code
-    print(f'; {tank.name} ({len(pcode)} bytes of p-code)')
     disasm = PcodeDisassembler(game.newsyn, symbols,
                                label_style='game' if args.game_labels else 'hex')
+    pcode = (tank.pcode if args.with_pad
+             else tank.pcode[:disasm.program_end(tank.pcode)])
+    print(f'; {tank.name} ({len(pcode)} bytes of p-code)')
     try:
         for _offset, line in disasm.disassemble_all(
                 pcode, show_label=not args.no_labels,

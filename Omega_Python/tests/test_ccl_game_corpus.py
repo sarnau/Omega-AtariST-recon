@@ -81,22 +81,10 @@ DESIGNS = ('ALPHA', 'BETA', 'BUSTER', 'CONTROLL', 'DINKY', 'DUCKY',
 # chas1 has its whole pad and a stray zero byte at offset 0 instead, and
 # controll fails a different rule again.
 ROUNDTRIP_EXCEPTIONS = {
-    # The stored length is 2 bytes short of the program that is in the
-    # file: the last two pad bytes are there on disk but outside the
-    # tank, leaving a 2-byte pad the loader reads as two RESUMEs.
-    'arcturus.tnk': 'short length', 'banshee.tnk': 'short length',
-    'inqust-2.tnk': 'short length', 'ogreater.tnk': 'short length',
-    'predator.tnk': 'short length', 'warlord.tnk': 'short length',
-    'werewolf.tnk': 'short length',
-    # One 1034-byte tank hex-edited into three: hdr[5] (the weapon) +1
-    # against hdr[16] (the length low byte) -1 keeps ldtnk.c's checksum
-    # without touching hdr[18], and pays for it with 1, 2 and 3 bytes of
-    # the pad. The three programs are byte-identical.
-    'electro.tnk': 'patched header', 'inferno.tnk': 'patched header',
-    'nucleo.tnk': 'patched header',
     # A zero byte where the program's first statement should be. The pad
     # and the stored length are both intact, and two branches target
-    # offset 0, so something overwrote a one-byte statement.
+    # offset 0, so something overwrote a one-byte statement. opresum at
+    # depth 0 restarts at that byte, so the tank sits there forever.
     'chas1.tnk': 'opcode 0 at offset 0',
     # A copy of RESOURCE/CONTROLL.TNK, the one tank in the corpus the
     # parser could not have emitted: six assignments to a system register
@@ -104,6 +92,12 @@ ROUNDTRIP_EXCEPTIONS = {
     # user variable numbered 31 where pemit numbers from 0.
     'controll.tnk': 'system variable assignment',
 }
+
+# The other files NotGameOutputTest shows the game did not write -- seven
+# with a length that stops inside the pad, three hex-edited to change the
+# weapon -- do rebuild from their own listing: PcodeDisassembler.program_end
+# finds the pad they actually carry, where counting four trailing zeros ate
+# a statement's operand.
 
 
 def _game_dir(*parts):
@@ -352,8 +346,9 @@ class ListCompileRoundTripTest(unittest.TestCase):
 
     def _roundtrip(self, path):
         tank = load_tank(path, strict=False)
-        source = format_pcode(tank.code, self.disasm)
-        return tank, compile_source(source, self.syntax).out
+        program = tank.pcode[:self.disasm.program_end(tank.pcode)]
+        source = format_pcode(program, self.disasm)
+        return tank, program, compile_source(source, self.syntax).out
 
     def test_shipped_tanks(self):
         files = [p for p in _tank_files() if not p.startswith(MORETANKS)]
@@ -365,10 +360,11 @@ class ListCompileRoundTripTest(unittest.TestCase):
                     with self.assertRaises(CCLCompileError):
                         self._roundtrip(path)
                     continue
-                tank, code = self._roundtrip(path)
+                tank, program, code = self._roundtrip(path)
                 self.assertEqual(tank.problems, [])
                 self.assertEqual(tank.pcode[-4:], b'\0\0\0\0')
-                self.assertEqual(code, tank.code)
+                self.assertEqual(program, tank.code)   # the game's own pad
+                self.assertEqual(code, program)
 
     @unittest.skipUnless(os.path.isdir(MORETANKS), 'moretanks/ not available')
     def test_moretanks(self):
@@ -379,8 +375,8 @@ class ListCompileRoundTripTest(unittest.TestCase):
             name = os.path.basename(path)
             reason = ROUNDTRIP_EXCEPTIONS.get(name)
             try:
-                tank, code = self._roundtrip(path)
-                ok = code == tank.code
+                tank, program, code = self._roundtrip(path)
+                ok = code == program
             except CCLCompileError:
                 tank, ok = load_tank(path, strict=False), False
             if reason is None:
@@ -394,14 +390,13 @@ class ListCompileRoundTripTest(unittest.TestCase):
                 with self.assertRaises(CCLCompileError):
                     self._roundtrip(path)
                 continue
-            # The rest all lose the round trip the same way: what is left
-            # of the pad lists as a statement whose opcode is 0, which
-            # SYNTAX.DAT never emits.
+            # chas1 loses it on a zero byte the walk reaches inside the
+            # program, which SYNTAX.DAT never emits.
             starts = [off for off, _end, _op, _ops
                       in _walk(self.newsyn_bytes, tank.pcode)]
             self.assertIn(0, [tank.pcode[o] for o in starts], name)
-        # 373 files, 12 exceptions.
-        self.assertEqual(same, 361)
+        # 373 files, 2 exceptions.
+        self.assertEqual(same, 371)
 
     @unittest.skipUnless(os.path.isdir(MORETANKS), 'moretanks/ not available')
     def test_rafkiss5_sits_exactly_on_the_symbol_table_limit(self):
@@ -414,16 +409,60 @@ class ListCompileRoundTripTest(unittest.TestCase):
         It is the game's own output in every other respect.
         """
         path = os.path.join(MORETANKS, 'rafkiss5.tnk')
-        tank, code = self._roundtrip(path)
-        self.assertEqual(code, tank.code)
+        tank, program, code = self._roundtrip(path)
+        self.assertEqual(code, program)
         targets, uservars, _assigns = _program_symbols(self.newsyn_bytes,
-                                                       tank.code)
+                                                       program)
         self.assertEqual((len(targets), len(uservars)), (93, 19))
         self.assertEqual(len(targets) + len(uservars), 112)
         self.assertNotIn(0, targets)        # nothing branches to offset 0
 
 
 @unittest.skipUnless(os.path.isdir(GAME), 'original disk image not available')
+class ProgramEndTest(unittest.TestCase):
+    """PcodeDisassembler.program_end: where the game's pad begins.
+
+    authscr.c:162-165 appends four zero bytes, and SYNTAX.DAT has no
+    PCODE entry for opcode 0, so a zero the statement walk lands on with
+    nothing but zeros after it is the pad.  Counting trailing zeros
+    cannot do this: a program ending in BRANCH TO the start ends in a
+    zero operand and then the pad.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.disasm = PcodeDisassembler(load_newsyn(_game_dir('NEW_SYN.DAT')))
+
+    def test_game_tank_has_a_four_byte_pad(self):
+        tank = load_tank(_game_dir('OGRE.TN'))
+        self.assertEqual(len(tank.pcode) - self.disasm.program_end(tank.pcode), 4)
+
+    def test_branch_to_start_keeps_its_zero_operand(self):
+        # BRANCH TO 0x0000 (opcode 49) and then the four pad bytes: six
+        # trailing zeros, of which only four are the pad.
+        pcode = bytes([49, 0, 0, 0, 0, 0, 0])
+        self.assertEqual(self.disasm.program_end(pcode), 3)
+
+    def test_short_length_keeps_the_pad_it_has(self):
+        # predator.tnk stores a length that stops after two of the four,
+        # so counting four would eat the BRANCH's operand.
+        path = os.path.join(MORETANKS, 'predator.tnk')
+        if not os.path.exists(path):
+            self.skipTest('moretanks/ not available')
+        tank = load_tank(path, strict=False)
+        self.assertEqual(len(tank.pcode) - self.disasm.program_end(tank.pcode), 2)
+
+    def test_zero_inside_the_program_is_not_a_pad(self):
+        # chas1.tnk starts with one; the pad is still the four at the end.
+        path = os.path.join(MORETANKS, 'chas1.tnk')
+        if not os.path.exists(path):
+            self.skipTest('moretanks/ not available')
+        tank = load_tank(path, strict=False)
+        end = self.disasm.program_end(tank.pcode)
+        self.assertEqual(len(tank.pcode) - end, 4)
+        self.assertEqual(tank.pcode[0], 0)
+
+
 class NotGameOutputTest(unittest.TestCase):
     """What the game's authorize path guarantees, and who breaks it.
 
