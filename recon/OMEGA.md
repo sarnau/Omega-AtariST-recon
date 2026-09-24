@@ -1,8 +1,45 @@
 # OMEGA.PRG
 
-Reconnaissance for the main program, done the same way as `COMMAND.PRG`. It is a
-much larger target and one key crutch is gone, so this records what is
-established before any reconstruction is attempted.
+**What this file is.** The reconnaissance record for the main program: what was known
+about the target before anything was reconstructed, and then, module by module, how each
+compiler and assembler difference between the kit's Alcyon revision and Origin's was
+found and turned into a flag. It is a working log, written forward in time. Sections are
+in the order they were written, a later one may correct an earlier one, and the byte
+tallies scattered through it -- `4830 of 199568 text bytes (2.42%)` and so on -- are the
+coverage *at that point*, not a claim about the tree. Nothing has been deleted; where
+something was later settled or refuted, a **Resolved** note says how.
+
+**How current: superseded by the finished reconstruction in `recon/omega/`.** This file
+stops at 19.4% coverage, which is roughly where the method stopped being interesting and
+started being repetition. The work carried on for another 80% of the binary and finished:
+
+	make -C recon omega-prg    OMEGA.PRG IS BYTE-IDENTICAL
+	                           header 28, text 199568, data 22776, reloc 11279,
+	                           0 bytes differing in any region; 233651 bytes,
+	                           the same length as the original
+	make -C recon omega        199568 of 199568 text bytes reconstructed (100.00%)
+	                           1037 of 1037 functions
+	make -C recon names        no name hazards
+
+"What reconstructing the rest would take", two thirds of the way down, is where the
+plan for that was written; the sections after it are the last few rounds this file
+records, and the closing section, "How it finished", is what happened once it stopped
+being updated. Read this as the record of *how Origin's compiler was reconstructed*;
+read `recon/omega/` for the result, where each module's own header comment carries its
+address, its flags and the evidence for its source shape.
+
+Since this file was written the source was also made readable: hundreds of magic numbers
+became named constants in headers under `recon/omega/*.h`. The quotations below are from
+the sources as they stood at the time, so a constant quoted here may now be spelled as a
+name, and one identifier named here never survived the paragraph that names it (marked
+where it occurs). The byte output is unchanged -- that is what `make -C recon omega-prg`
+gates.
+
+*The file's original opening, kept for the position it was written from:*
+
+> Reconnaissance for the main program, done the same way as `COMMAND.PRG`. It is a
+> much larger target and one key crutch is gone, so this records what is
+> established before any reconstruction is attempted.
 
 ## Scale, and what is missing
 
@@ -105,6 +142,12 @@ registers below it. A probe confirms it: `clr R7` survives, `clr R0` becomes
 
 ## Re-derivation: two of the three fixed, one still open
 
+***The third is settled too, two sections further down.** "The slot is a per-module
+property -- settled" is where it ends: the `!nlocs` condition and the `usesslot`
+machinery behind it were deleted, and `-s` became a flag saying *this module has no
+argument slot*. The census below is what forced that, and it is still the evidence, so
+it is left exactly as it was written.*
+
 **`c168 -r` is now an operand-class test, not a blanket suppression.** The
 stack skeletons work on `(sp)` in place and the original does use them -- that
 is what all 27 `&local` pushes are. What it will not do is drive one from a hard
@@ -166,6 +209,12 @@ condition is commented as unresolved in `icode.c` where it is applied. The flag
 stays meanwhile because `COMMAND.PRG` is byte-identical with it and `make
 verify` would catch any regression.
 
+***Resolved: there is no per-function condition.** Every candidate above was rejected
+because the question was the wrong shape. The two clusters in the next-but-one section
+give it away -- the slot follows the *object*, not the function. `icode.c`'s comment is
+now a description of that rule rather than a note that it is unknown, and the `usesslot`
+flag is gone.*
+
 ## The standing lesson
 
 `COMMAND.PRG` is 532 bytes and ten functions. Four of the nine flags turned out
@@ -174,6 +223,12 @@ still wrong. Two of the three have now been re-derived against OMEGA and are pro
 conditioned; the third is known-wrong and marked as such at the source. Every
 remaining flag should get the same treatment before any bulk reconstruction is
 built on it.
+
+*This held for the whole project and is the single most useful paragraph in the file.
+Every flag added after this point was derived from a count over the whole 199568-byte
+image -- the sites a rule requires **and** the sites it forbids -- rather than from a
+diff of the module in hand. Several later sections record a flag that matched its own
+control perfectly and still had to be reverted because the second count was never taken.*
 
 ## The harness
 
@@ -196,7 +251,19 @@ accounted for, wherever the linker put them. Coverage is reported in bytes and
 in whole functions, a function being a `link a6` frame, and the target fails if
 coverage drops below its recorded baseline.
 
+***Superseded, and the sentence about linking is no longer true.** Once every function
+existed there *was* something to link: `make omega-prg` links the whole program with
+`tools/omega_prg.py` and compares it with the original region by region, which is the
+check that gates everything now. The located-module search is still there as `make
+omega`, and `make names` runs `tools/namecheck.py` over the ranges it produces -- link
+hazards a byte comparison cannot see, such as two names on one address, one name on two
+addresses, or two names that collide when truncated to eight characters.*
+
 ## What is already reconstructed
+
+*The starting line: 0.11%. Every tally like it below is a milestone on the way, and the
+last one in this file reads 19.43%. It finished at 199568 of 199568 bytes and 1037 of
+1037 functions, from 428 objects.*
 
 Two modules, both shared with `COMMAND.PRG` and both already written:
 
@@ -428,7 +495,10 @@ Four corrections were needed, and three are new kinds:
 
 - **Eight-character significance.** `conwait` and `conwaitfor` both truncate to
   `_conwait`, which as68 rejects as a redefinition. Names have to be distinct
-  inside eight characters including the leading underscore.
+  inside eight characters including the leading underscore. *The timed wait is
+  called `conwtim` in `omega/parse.c`; `conwaitfor` never survived this
+  paragraph. `make names` exists to catch this class of clash across the whole
+  tree, and it caught several later ones.*
 - **`if`/`else` versus early return.** An `else` after a returning block emits a
   dead branch. Two functions here have that branch and two do not, so the source
   distinguishes them: with `else` for `prnready` in `string.c`, without for
@@ -1226,6 +1296,10 @@ beyond this module, and it is a reminder that a flag can be right at the site it
 was derived from and still not be right everywhere.
 
 #### Cause 5: understood, and deliberately left
+
+***Not left in the end** -- see "Cause 5: the lea that did not need copying out" below,
+where it closes without either of the two coordinated changes feared here. The scope
+judgement recorded here was reasonable on the evidence at the time and is kept for it.*
 
 `ap = &count` matches `fe_assign` row 32,
 `{ SU_ADDR | T_LONG, SU_ANY | T_LONG, ctasg18 }`, and `ctasg18` is
@@ -3162,6 +3236,14 @@ the module holding `fs_found`, and none of the eleven functions written into
 boundary is somewhere other than where these two files put it. The text is
 unaffected either way.
 
+***Resolved by the data segment, once it had to link.** Neither literal belongs to
+`fsvalid.c`: the `"."` is `path.c`'s, from `strcat(dest, ".")`, and the `"C"` is
+`startup.c`'s. `fs_sep` ended up defined in `fileio.c`. The four bytes of `alloc`'s bump
+pointer sit between the two literals, so `_allocTop` is defined in `startup.c` in front
+of its string pool even though `alloc` itself is in `gemdos.c` -- `gemdos.c` links after
+`startup.c` and could not own it. The whole 22776-byte data segment is byte-identical,
+which is the check that forced all of this.*
+
 	506 bytes, IDENTICAL (fsdrive.c now 670)
 	11252 of 199568 text bytes (5.64%), 104 link frames
 
@@ -3788,6 +3870,15 @@ without it. The missing behaviour is recorded here rather than half-built.
 
 ## What reconstructing the rest would take
 
+***It took all three of the things this section lists, and the last one turned out to be
+tractable at a thousand functions after all -- run in parallel, sixteen agents to a
+round, one module family each. The flag count below, "seventeen", is the count on that
+day; it finished at 46 single-letter and 151 named `c168` flags, eleven `c068` ones,
+`optimize -r`/`-x`, and `as68 -j -q -k -m -g -r -c -x -D`. The three bullets under
+"Progress would still need" were all closed. Read the rest of this section as the plan;
+the sections after it are the execution, and "How it finished" at the end is the
+result.***
+
 `COMMAND.PRG` is 532 bytes and ten functions, and reaching byte-identical text
 took the whole of this work: nine compiler flags, a 112-object regression
 corpus, a frame oracle, and a per-function source reconstruction. `OMEGA.PRG` is
@@ -3823,6 +3914,14 @@ that suggested it, is what the method reduces to.
 
 None of that is blocked. It is a project of a different size, and this file is
 the starting point for it rather than a report of it.
+
+*It was not blocked. The remaining ~80% of the text went the same way as everything
+above, in rounds of roughly sixteen modules, and the program has been rebuilding byte
+for byte since. What that took beyond this plan: the flag letters ran out and `c168`
+grew a named form; the `jsr`/`bsr` boundary work became `tools/fnscan.py` plus a pinned
+list in `omega_verify.py` for functions too small or too duplicated to identify by their
+bytes; and forward branch widths, the one genuinely open item at the time, turned out to
+be four separate assembler rules rather than one. See "How it finished".*
 
 ## The roster screen, and the day the flag letters ran out
 
@@ -3891,6 +3990,11 @@ and they converge on three:
   independent scans agree on the specimen at `0x26aba`, where one `switch` holds
   word branches at displacements 22 and 24 alongside short ones at 12 and 14.
   One offshoot was concrete and testable, and is now settled -- see below.
+  *All of it is settled now, as four separate assembler rules rather than one
+  -- `as68 -g`, `-r`, `-c` and `-D`/`-x`.  The specimen at `0x26aba` is a
+  `switch`, which is the clue: the word branches span a case label.  See the
+  resolution note under "Forward branch widths are now the only unresolved
+  item".*
 - **The switch default is `jmp`, not `bra`.**  `parser.h`'s `OUTGOTO` is
   unconditional and `icode.c` uses it for `deflab`.
 - **A `long op int` helper call**, now solved as `-0` but only after the rows
@@ -3995,6 +4099,15 @@ set our assembler could not produce.  Forward only; a backward branch's own
 shrinkage does not move its target.
 
 ### The forward branch widths, after four hypotheses
+
+***All four are dead, including "recency rank".** The four readings here, and the two
+more in "Forward branch widths: two more hypotheses dead" below, are all quantities
+measured along the branch -- distance, labels, reduction, rank. The answer is none of
+them: it is whether the branch steps over a label the assembler has already pinned.
+Kept in full, because six refuted hypotheses are the reason the seventh was looked for
+somewhere else. Recency rank is worth a second look as a *correlate*: a branch that
+crosses a case label will usually also have later forward references pending, which is
+why it held inside one region and failed outside it.*
 
 Still open, but three readings are now dead and the fourth is measured.
 
@@ -4144,6 +4257,13 @@ difference in how Origin's compiler emitted a jump.  If both have one cause it
 lives in the compiler, and the assembler would need to honour an explicit size
 before the compiler could say it.
 
+*They did not have one cause, and neither needed the compiler to say a size. The
+`default:` is `c068 -j`, emitting `jmp` where `OUTGOTO` emits `bra` -- the next section.
+The branch widths are four rules in `as68` itself, and the one that closed most of them
+is that a forward branch stepping over a pinned label keeps its word form; see the
+resolution note at the end of that section. `as68` still ignores an explicit `.w`, and
+it never needed to honour one.*
+
 ## The switch default, and thirteen more modules
 
 Two rounds were run against `0x23b68..0x2a4c8`: the seven frames below the
@@ -4183,6 +4303,40 @@ remaining deficit is then exactly its reported branch-width count: `dlgkey`
 
 **Forward branch widths are now the only unresolved item**, and they block
 eight modules and 3806 bytes, every instruction of which is already correct.
+
+***Resolved, and the reason no threshold ever fitted is that it was not one rule but
+four.** Origin's `as68` differs from the kit's in *when* it may shorten a forward branch,
+and each difference is now a flag, all four off by default:
+
+	as68 -g   a forward branch is measured as the shortened form it will
+	          become.  The kit measures it word-sized, so a branch whose
+	          final displacement is 126 measures 128 and stays word for ever.
+	          (Already recorded above as "the second assembler difference".)
+	as68 -r   iterate the shortening pass to a fixed point.  Origin's made
+	          ONE pass, so a branch that only comes into range once the
+	          branches ahead of it shrink stays word.  This is the flag we
+	          leave OFF for such a module -- resume (0x1f268) was the first
+	          off the list this way.
+	as68 -c   a forward branch spanning a label that a switch's compare
+	          chain selects is not shortened.  46 compare-chain switch
+	          heads in the image, 45 of them word-encoded and 41 of those
+	          at displacement 127 or less, some as low as 22.
+	as68 -D   the same, for a label measured by a .dc expression -- a jump
+	          table -- and as68 -x for a label an absolute operand names.
+
+`-c`, `-D` and `-x` share one predicate, `spansdc()` in `pass1a.c`: a forward branch
+that steps over a pinned label keeps its word form whatever its displacement. That is
+why every displacement-based hypothesis below failed, including the two that survived
+their own region -- the quantity that decides is what the branch *crosses*, not how far
+it goes. Two rival accounts were refuted against the corpus before these landed:
+dropping `fixsyadr` would have broken 63 shortenings that are right today, and pinning
+on a backward branch's target would have broken 118.
+
+The eight modules blocked here all came off the list, `mnuqry`, `mainmnu` and `sndfx`
+being the last three. One useful correction fell out of it: the sizes recorded for those
+modules in earlier rounds were **our short builds**, not the targets. Under `-c` they
+each reach the correct size -- 178, 312, 300, 490 and 606, read off the frame boundaries
+rather than from notes.*
 
 ### Seven flags, and why sixteen parallel agents produce that many
 
@@ -4302,3 +4456,71 @@ forward `bra` at 0x29c2c is in byte range only once shortened, so its agent
 diagnosed the whole thing from scratch.  It correctly identified it as the
 *solved* half rather than the open one and did not report it as a blocker, but
 the work was avoidable.  Both `-m` and `-g` belong in the template.
+
+## How it finished
+
+*This section was added afterwards. The file stops above at 19.43%; the work carried on
+through the remaining 160000 bytes in the same rhythm -- roughly sixteen modules a
+round -- and finished. What follows is the state of the tree, not a narrative: the
+rounds are in `git log` and each module's own header comment in `recon/omega/` carries
+its address, its flags and the evidence for its source shape.*
+
+	make -C recon omega-prg    OMEGA.PRG IS BYTE-IDENTICAL
+	                           header 28, text 199568, data 22776, reloc 11279
+	                           0 differing in every region
+	                           linked 233651, original 233651
+	make -C recon omega        199568 of 199568 text bytes (100.00%)
+	                           1037 of 1037 functions
+	make -C recon names        no name hazards; undefined symbols 0
+	make -C recon verify       COMMAND.PRG 10/10 functions byte-identical
+	make -C recon corpus       112 library objects, 62 byte-identical
+	make -C recon compare      only the documented divergences (none)
+
+`make -C recon all` runs `verify` and `omega-prg`; a compiler or assembler change
+invalidates every object, so a before/after comparison cannot silently compare a build
+to itself.
+
+**What the source looks like.** 417 `.c` files and 445 headers in `recon/omega/`, plus
+`crunts1.s` and `cmd2.c` from `recon/command/`, shared with `COMMAND.PRG` -- 428 objects
+in the link. Nine modules are hand-written assembly, because nothing compiled produces
+them:
+
+	ldiv.s lrem.s           Alcyon's own long helpers, from the kit's sources
+	switch.s sldiv.s        Origin's: the searched-switch dispatcher c068 -B
+	lmul.s ulmul.s          calls, and the three -z long helpers
+	gfxasm.s                the graphics module at 0x2a892 -- 73 roxl/roxr,
+	                        which c168 cannot emit at all, and a multiply by
+	                        repeated subtraction
+	sndplay2.s              the YM2149 playback loop at 0x2e4a6, which drives
+	                        the chip with movep and runs interrupts masked
+	copyprot.s              the copy protection at 0x2deca, 1428 bytes,
+	                        carried verbatim rather than reconstructed
+
+`commons.c` is bss only -- OMEGA's commons, `0x38eb2..0x3aff0`, laid out explicitly
+under `c068 -G` and linked last.
+
+**What the flags look like.** 46 single-letter and 151 named `-@name` `c168` flags,
+eleven `c068` ones, `optimize -r` and `-x`, and `as68 -j -q -k -m -g -r -c -x -D`, all set
+per module in the `Makefile` next to the evidence for them. Every one is off by default,
+which is what lets `corpus` and `compare` keep scoring the kit's own revision: they are
+the guard against collateral damage, not a measure of progress, and 62/112 has not moved
+since this file was started.
+
+**Three things the method needed that the plan above did not anticipate.** The
+single-letter flag space filled up, so `c168` grew `-@name`. Byte comparison masks every
+relocated word, so a function whose only distinguishing content *is* a call target can
+match in several places at once -- `omega_verify.py` carries a small `PINNED` list for
+those, each with the reason it is there (`rdsim` differs from its `Fwrite` twin in
+nothing but the masked word; `prnclos` is twenty bytes of `link`, two `jsr`, `unlk`,
+`rts` and has no distinguishing unmasked content at all). And byte-identity is blind to
+names, so sixteen reconstructions of one screen coin sixteen sets of them:
+`tools/namecheck.py`, run by `make names`, is what catches the resulting truncation
+clashes, one address under two names and one name over two addresses.
+
+**What is not reproduced.** Nothing in `OMEGA.PRG`. It carries no symbol table, so the
+one divergence `COMMAND.PRG` could never close never applied here.
+
+*Since this file stopped being updated the sources were also made readable: hundreds of
+magic numbers became named constants in headers, a change measured the same way as every
+other -- against a byte-identical rebuild. `OMEGA.PRG` has stayed byte-identical
+throughout, which is what makes that safe.*

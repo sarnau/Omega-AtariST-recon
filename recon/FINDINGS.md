@@ -1,8 +1,29 @@
 # Reconstruction findings
 
+**What this file is.** The running record of what was learned about the *toolchain*
+while the reconstruction was being built: which Alcyon binaries exist, which of them
+built the originals, what each pass does, and which of our early diagnoses were wrong.
+It is a record of the investigation, not a description of the tree today. Sections are
+in the order they were written and later ones correct earlier ones in place, so read it
+top to bottom; where an entry has been overtaken, a **Resolved** note says how.
+
+**How current.** Superseded by the finished reconstruction. The toolchain question the
+file opens with is closed: `recon/toolchain` holds native builds of `cp68`, `c068`,
+`c168`, `optimize`, `as68`, `link68`, `relmod` and `ar68` that reproduce the kit's own
+objects exactly (`make -C recon compare` reports every section of every module
+identical), and the differences between the kit's revision and Origin's are expressed
+as flags rather than as a missing binary. `make -C recon omega-prg` rebuilds
+`OMEGA.PRG` byte for byte. The narrative below is kept because it is the evidence for
+those flags.
+
 ## Status
 
-| module | status |
+*Historical: this was the state when the file was started, with only part of
+COMMAND.PRG matching. **Resolved** -- all ten functions of `COMMAND.PRG` are now
+byte-identical in the linked file, and so are its text, data and relocation sections in
+full; see the end of `MISMATCHES.md`.*
+
+| module | status (at the time) |
 |---|---|
 | `crunts1.s` (`__start`, `_trap`, `_trap13`, `_trap14`) | byte-identical modulo relocation |
 | `_puts` | **byte-identical** |
@@ -25,6 +46,14 @@
   original `ATOD.S` exactly (the only diff is CRLF vs LF line endings).
 
 ## Root blocker: c068 is a different revision
+
+*Half **resolved**, half **refuted**, both later in this file. The symbol-naming half
+stands and is still the reason `COMMAND.PRG`'s symbol table cannot be matched. The frame
+reserve half is wrong: it is not a `c068` revision the local copy lacks, and point 1
+below misstates the rule -- see "The link reserve is a compiler revision difference"
+below, and then `OMEGA.md`'s "The slot is a per-module property -- settled", which is
+where it actually ends. The `(sp)` argument slot turned out to be a property of the
+**module**, selected by `c068`/`c168 -s`, not of the function or of its argument widths.*
 
 `c068` assigns the stack frame layout and names local symbols, and the local copy is not
 the revision that built the reference files.
@@ -63,6 +92,13 @@ present in `ATARI_DK/DISK_1/COMPILER` but has no native build, so its behaviour 
 
 ## Consequence
 
+*Written before the toolchain was modified, and **refuted** by what followed. The
+conclusion assumed the tools had to be taken as shipped. Once the revision differences
+were expressed as flags in our own builds of them, byte-identity was reached for all of
+`COMMAND.PRG`'s text, data and relocations and for the whole of `OMEGA.PRG`. The one
+part that did stay out of reach is `COMMAND.PRG`'s symbol table, for the reasons at the
+end of `MISMATCHES.md` -- and `OMEGA.PRG` has none, so it never mattered there.*
+
 Byte-identity for the whole file is not reachable with the toolchain as it stands. What is
 reachable today is byte-identity for functions whose frame layout happens to coincide --
 already demonstrated by `_puts`, `_PTPut` and the entire assembly runtime.
@@ -100,6 +136,10 @@ changed the observable behaviour, so redoing it would defeat the purpose.
 
 ## Emulation is not currently available either
 
+***Resolved** by the next section: Hatari was installed, and `make -C recon compare`
+still runs the kit's own binaries under it today (`HATARI_MCP` in the `Makefile`). Kept
+because it is what prompted that step.*
+
 `/Applications/Hatari.app` is a 936-byte macOS alias file, not an application, and no
 `hatari` binary is installed (Homebrew has only a stale formula lock). So the authentic
 `C068.PRG`, `C168.PRG` and `MAC.PRG` cannot be run at present.
@@ -129,6 +169,10 @@ and `ATOD.2` **byte-exactly**.
 
 ### The native c168 has a real defect: long constants come out word-swapped
 
+***Refuted**, by this file's own last section: there is no defect. The two chains must
+not be mixed, which is what this experiment did. Kept because the correction only makes
+sense beside it.*
+
 `c068` encodes a long constant in the `.1` intermediate as a high/low word pair
 (`44.14.0.420` for `0x420`). The natively-built `c168` recombines those the wrong way round
 and emits `#$4200000` -- `0x00000420` with its words exchanged. `0x10000L` likewise becomes
@@ -142,6 +186,14 @@ back end cannot be trusted for the main reconstruction. Use `hatari_cc.py` throu
 ATOD did not catch this because it exercises no long constants.
 
 ### The link reserve is a compiler revision difference, not a source or host issue
+
+***Resolved, and the rule stated here is not the one that held.** The reserve is real and
+is now `c068`/`c168 -s`, but "reserve only what is needed", read per function and per
+argument width, was fitted to `COMMAND.PRG`'s eight frames and does not survive
+`OMEGA.PRG`: 39 of the slot writes there are longs against 30 words, and 14 of the 34
+slot-bearing frames also have locals. The slot is a property of the **module** -- see
+`OMEGA.md`, "The slot is a per-module property -- settled". `COMMAND.PRG`'s own split
+says the same thing: exactly `cmd2` carries a slot, `cmd1` and `cmd3` do not.*
 
 Earlier this file blamed the `c068` revision. That was only half right: the revision explains
 the `~` symbol naming (the authentic front end now emits `~~EndExt`-style entry labels), but
@@ -168,6 +220,13 @@ anyway gives a worse result than `as68` + `optimize`: no `~` symbols at all, no 
 folding (`_puts` 44 bytes against the target's 34), and nothing byte-identical.
 
 ## The search for an older compiler revision is closed
+
+*Still true, and it is the conclusion the whole project was built on: no second Alcyon
+revision was ever found, so Origin's was reconstructed instead, as flags on our own
+builds of the kit's sources. By the end there were 46 single-letter and 151 named
+(`-@name`) `c168` flags, eleven `c068` ones, `optimize -r`/`-x`, and `as68 -j -q -k -m
+-g -r -c -x -D`. Every one of them is off by default, so the tools still behave as the kit's
+when the flags are cleared -- which is what `make compare` checks.*
 
 Every avenue checked, all negative:
 
@@ -196,12 +255,16 @@ That is the thing to attack, not the compiler catalogue.
 
 ## A native toolchain, and a correction
 
-Everything now lives in one folder, `/Users/sarnau/Hatari_C/toolchain` (948K):
+Everything now lives in one folder. *It has since moved into this repository, at
+`recon/toolchain` (4.3M), with the `src/` it is built from, so a clone builds without
+further setup; `make ALCYON=/path/to/toolchain` still overrides it. The layout is
+unchanged:*
 
 	bin/      native arm64 builds of cp68, c068, c168, optimize, as68,
 	          link68, relmod, ar68
 	include/  the developer kit headers, plus as68's data files
 	orig/     the original Atari binaries, for running under Hatari
+	src/      the sources the bin/ tools are built from (make tools)
 
 `make` uses the native chain and takes about two seconds; `make EMULATED=1`
 runs the originals under Hatari and takes about three minutes; `make compare`
@@ -213,10 +276,21 @@ included, since only `as68` is involved there. The C modules differ *only* in
 their symbol tables -- the native `c068` omits the `~` local and debug symbols
 the original emits by default (`cmd1.o` 406 bytes against 532).
 
+*The symbol-table gap was **resolved** later, in this project's own sources rather than
+by finding another binary: `make compare` now reports text, data, relocations **and**
+symbols identical for all three modules, and its list of expected divergences is empty.
+See the last section of `MISMATCHES.md` for the two causes.*
+
 That still matters for the end goal: COMMAND.PRG is 1080 bytes of which 378 are
 its symbol table, so reproducing the whole file needs the emulated chain.
 Running the native `c068` with `-g` does not close the gap -- it emits
 `~_EnD__` and `~_lE` labels the original does not have.
+
+*That last paragraph is **wrong in its conclusion**: the emulated chain does not close it
+either. `COMMAND.PRG`'s symbol table is out of reach with any binary on hand -- three
+independent pieces of evidence, at the end of `MISMATCHES.md` -- and it is the one part
+of that file still unreproduced. `OMEGA.PRG` carries no symbol table at all, so it never
+stood in the way of the main target.*
 
 ### Correction: the long-constant word swap is a mixing hazard, not a c168 bug
 
@@ -232,3 +306,29 @@ long constant. Each pair on its own is correct: the fully native chain emits
 The earlier conclusion came from a hybrid build -- emulated front end, native
 back end -- which is precisely the combination that breaks. Neither tool is at
 fault; mixing them is.
+
+## Where this ended
+
+Everything above was written while the outcome was still in doubt. It is not any more,
+and the four suites in `recon/Makefile` say so on every run:
+
+	make -C recon omega-prg    OMEGA.PRG IS BYTE-IDENTICAL
+	                           header 28, text 199568, data 22776, reloc 11279,
+	                           0 bytes differing in any of them; linked 233651,
+	                           original 233651
+	make -C recon omega        199568 of 199568 text bytes reconstructed (100.00%)
+	                           1037 of 1037 functions
+	make -C recon verify       COMMAND.PRG: 10/10 functions byte-identical,
+	                           text/data/reloc 0 differing; only the symbol table
+	                           is left
+	make -C recon names        no name hazards
+	make -C recon corpus       112 library objects, 62 byte-identical
+	make -C recon compare      only the documented divergences (the list is empty)
+
+The corpus stays at 62/112 by design: it scores the *kit's* revision, with every flag in
+this file cleared, so it is the guard against collateral damage rather than a measure of
+progress. `make -C recon all` runs `verify` and `omega-prg`.
+
+`recon/omega/` holds the reconstructed source that produces this -- 417 `.c` files, 9
+hand-written `.s` files and 445 headers. With `crunts1.s` and `cmd2.c`, which come from
+`recon/command/` and are shared with `COMMAND.PRG`, that is 428 objects in the link.

@@ -1,9 +1,45 @@
 # COMMAND.PRG per-function accounting
 
+**What this file is.** The mismatch log for `COMMAND.PRG`, the 1080-byte loader in
+`Omega Game Code/AUTO/`. It was written mismatch by mismatch as each one was chased
+down, so it reads forward in time: a section states a difference, and a later section
+says what it turned out to be. `COMMAND.PRG` was the pilot for `OMEGA.PRG` -- ten
+functions with a symbol table to name them -- and almost every compiler flag the main
+reconstruction uses was first derived here. `OMEGA.md` continues the story on the real
+target; `FINDINGS.md` carries the toolchain side.
+
+**How current: every mismatch in this file is resolved.** Nothing below is open.
+`make -C recon verify` reports all ten functions byte-identical in the linked file, with
+text, data and relocations matching the original exactly:
+
+	region    orig  built  differing
+	header      28     28  3
+	text       532    532  0
+	data       104    104  0
+	sym        378    252  270
+	reloc       38     38  0
+	TOTAL     1080    954  273  ->  74% reproduced
+
+The only thing left is the symbol table, and it is not a mismatch in the sense the rest
+of this file uses the word: it is **unreachable** with any binary on hand, for three
+independent reasons set out in the last section. It is not loaded or executed, so the
+program that runs is byte-for-byte the original's. The three differing header bytes are
+the field that records the table's length.
+
+The analysis below is kept because it is the derivation of the flags, not a to-do list.
+
+## The starting point
+
+*Historical. This was the first per-function measurement, and every row of it has since
+been closed -- see "The code image is done" near the end, where all ten functions are
+byte-identical. The sizes in the "rebuilt" column are our build at that moment, and
+several of the "target" figures were later re-read: `_putchar` is 18 bytes with 2 of
+module padding, and `_Load` has 32 bytes of locals, not 28.*
+
 Built with the fully authentic pipeline: `cp68`, `c068`, `c168` and `as68` all running
 under Hatari (`recon/tools/hatari_cc.py`), with only `optimize` native.
 
-| function | target | rebuilt | status |
+| function | target | rebuilt | status (at the time) |
 |---|---:|---:|---|
 | `__start`, `_trap`, `_trap13`, `_trap14` | 116 | 116 | byte-identical modulo relocation |
 | `_puts` | 34 | 34 | **byte-identical** |
@@ -24,6 +60,14 @@ final two bytes are `00 00`, padding the module to an even boundary. The functio
 
 ## The reserve rule, and what it costs
 
+***Resolved, and this reading of the rule did not survive `OMEGA.PRG`.** It is fitted to
+the eight frames in this file. `OMEGA.PRG` puts a long in the slot 39 times against a
+word 30, and 14 of its 34 slot-bearing frames also have locals, so neither "word
+arguments" nor "no locals" is the determinant. The slot is a property of the **module**:
+`c068`/`c168 -s` says a module has none, and in `COMMAND.PRG` exactly `cmd2` carries one
+while `cmd1` and `cmd3` do not -- which is the same split this section observes, read one
+level up. See `OMEGA.md`, "The slot is a per-module property -- settled".*
+
 The original reserves the outgoing-argument slot only for **word** arguments. Every
 obtainable `c168` reserves 4 bytes unconditionally (verified across four builds, six source
 shapes, and every `c168` and `optimize` flag).
@@ -34,6 +78,10 @@ not. In `_main` the whole difference is that cascade: the target pushes both arg
 (`pea` ... `addq #8,sp`) where the rebuild uses the slot and cleans up 4.
 
 ## `__initar` cannot come from C
+
+***Resolved** -- it is `command/initar.s`, and giving it its own module is also what puts
+it between `_main` and `_Load`. See "__initar and the bra, both fixed" below. The
+conclusion here was right; the module split it said it would need was found.*
 
 The target is a bare `rts` with no frame at all. No `c168` emits that -- an empty function
 still gets `link`/`unlk` -- so `__initar` was hand-written assembly or came from a library
@@ -55,6 +103,10 @@ is 4 bytes short: with everything in one file, as68 legitimately shortens
 Splitting the source to match would fix `__main`, but the exact split is not yet determined.
 `_Load`'s recursive self-call is encoded `jsr` too, which a single-module reading does not
 explain.
+
+***Resolved.** The split is five modules -- `crunts1.s`, `cmd1.c`, `initar.s`, `cmd3.c`,
+`cmd2.c`, linked in that order -- and `_Load`'s self-call is a `jsr` because `cmd3`
+assembles with `-j`, not because of the split.*
 
 ## Source facts recovered
 
@@ -95,6 +147,14 @@ the `link` displacement.
 
 ## But no single as68 setting reproduces the original
 
+***Resolved**, by splitting `-n` into the separate behaviours it bundles -- see "The -n
+conflict, fixed in as68" below. `as68 -j` keeps a `jsr` from becoming a `bsr` while
+still letting conditional branches shorten, which is the combination this section says
+no flag reproduces. `cmd1` and `cmd3` build with `-j -q -k` today, not `-n`. The reading
+that the two `bsr` came from the compiler rather than the assembler was wrong: they come
+from `as68` shortening a reference inside its own module, which is what `cmd2` (no `-j`)
+does.*
+
 The constraints are mutually exclusive:
 
 - `_Load`'s conditional branches are **short** in the target (`bges`, `bles`, `bnes`,
@@ -116,6 +176,11 @@ That is the same class of difference as the argument-slot reserve: this Alcyon r
 uniformly less precise than the one Origin used.
 
 ## Practical consequence
+
+***Superseded.** The choice stopped being a trade once `-n` was split -- `cmd1` and
+`cmd3` take `-j -q -k`, which buys the `jsr` encodings without widening any branch, and
+the last line's guess was right: for OMEGA the flags are set per module, in the
+`Makefile`.*
 
 Either setting costs a little:
 
@@ -221,6 +286,10 @@ hypothesis in the source.
 
 # Whole-file status
 
+*The first whole-file measurement, at 35%. It is restated several times below as the
+percentage moves, and the last of those, "The code image is done", is the one that
+holds; the header of this file carries today's figures.*
+
 `make` now links the modules and compares the result with the original, which is the
 actual goal and should have been measured much earlier -- the per-function table above
 describes code shape, not the file.
@@ -237,6 +306,14 @@ describes code shape, not the file.
 
 `link68` was stripping it. The linker takes `[SYMBOLS]`, which brings back all 15 global
 symbols -- 210 of the 378 bytes -- and the count matches the original's exactly.
+
+*The count no longer matches, deliberately. `crunts1.s` is shared with `OMEGA.PRG`, whose
+C code calls the three trap wrappers by the developer kit's names, so each wrapper now
+carries both: `_trap`/`_gemdos`, `_trap13`/`_bios`, `_trap14`/`_xbios`. That is three
+`.globl` entries the original's table does not have, and the built table is 18 symbols
+and 252 bytes. The code is unaffected -- the extra names are aliases at the same
+addresses -- and the file reads as 74% reproduced rather than 72% because 252 of 378
+bytes are present where 210 were.*
 
 `[SYMBOLS,LOCALS]` does not finish the job: it emits 476 bytes against the original's 378,
 because this `c068` revision produces 19 `~` locals where the original has 12. Same root
@@ -255,6 +332,10 @@ Two further differences remain in the entries that are present:
   `_putchar`, in the same module, are set.
 
 ## The data padding: not fixable from source
+
+***Refuted by the next section.** The title is right that it cannot be fixed in the C;
+it is wrong that it cannot be fixed at all. It belongs in `c068`, one line in
+`outtstr()`, and the data segment has been byte-identical since.*
 
 The original pads `"Can't free memory\n"` (19 bytes, so it ends odd) to an even boundary
 before `" "`. Every literal in the original lands on an even address, and the segment adds
@@ -1029,6 +1110,12 @@ only -- leaves are untouched, so constants and symbols still push directly, and
 	sym        378    210  292
 	reloc       38     38  0
 
+*This is where `COMMAND.PRG` finished, and it has not moved since. The one change to the
+numbers came later and from outside: `crunts1.s` was shared with `OMEGA.PRG` and gained
+the kit's `_gemdos`/`_bios`/`_xbios` names alongside `_trap`/`_trap13`/`_trap14`, so the
+table is now 252 bytes over 18 symbols and the file reads 74%, 270 differing. The code
+image is untouched -- text, data and relocations are still 0 differing.*
+
 **All ten functions are byte-identical in the linked file, and so are the text,
 data and relocation sections in full.** Everything that executes now matches the
 original byte for byte.
@@ -1054,6 +1141,16 @@ The five flags that select Origin's revision over the kit's are now:
 
 None of them is passed by `corpus.py` or `frames.py`, which score the kit's own
 revision and are unchanged at 62/112 and 159/165 throughout.
+
+*That list is where `OMEGA.PRG` started, and it is worth leaving as the measure of how
+far ten functions can take you. Four of the nine were later found to be fitted to
+constructs `COMMAND.PRG` happens to contain, and three of those were re-derived against
+the larger binary -- `-s` became a per-module property rather than a per-frame rule, and
+`-p` and `-r` became operand-class tests. By the time `OMEGA.PRG` was byte-identical
+there were 46 single-letter and 151 named `c168` flags, eleven `c068` ones,
+`optimize -r`/`-x`, and `as68 -j -q -k -m -g -r -c -x -D`, set per module in the `Makefile`.
+Every one is still off by default, so `corpus.py` and `frames.py` keep scoring the kit's
+revision and are still unchanged. `OMEGA.md` is the record of how they were derived.*
 
 ## The symbol table: not reproducible, but the toolchain gap is closed
 
