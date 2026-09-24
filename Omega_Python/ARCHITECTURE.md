@@ -102,6 +102,22 @@ The program ends with the **four zero bytes** that `authscr.c` appends
 after compiling. An `END` (opcode 0) at nesting depth 0 restarts the
 program, so a program that runs off its end starts over.
 
+Opcode 0 is the one opcode `SYNTAX.DAT` never emits: its 117 `SY_PCODE`
+entries cover 1 to 107 and nothing else, so a zero byte inside a tank the
+game wrote is always an operand or one of those four pad bytes, never a
+statement. (`RESUME` written as a statement compiles to slot 51,
+`repops.c` `opret`.) Two other invariants come out of the parser the same
+way: a program's user variables are numbered 0..n−1 (`ptokstr.c` `pemit`
+does `varmap[idx] = numlbl++`, and `pvarset.c` resets `numlbl` at every
+`parsinit`), and an assignment's destination is always a user variable
+0x80..0x9F (`pargs.c` `parg` case `SY_ASSIGN` calls `pasgvar`, which
+takes `TC_NAME` or a one-letter `TC_VALUE` and refuses a system
+register). `tests/test_ccl_game_corpus.py` `NotGameOutputTest` checks all
+three against the 404-tank corpus; the ten files that break the first
+rule, the one (`chas1.tnk`) that lost its first statement instead, and
+the one (`CONTROLL.TNK`) that breaks the other two are listed there with
+what happened to each.
+
 `ldtnk.c` refuses a file whose version isn't 1 ("Wrong version of tank
 file") or whose checksum is wrong ("Bad checksum"). `parse_tank(strict=True)`,
 the default, raises `TankFileError` for those two cases and for a file
@@ -851,7 +867,22 @@ level 10 on).
 
 - **Designs.** The shipped `.DSN` designs compile to the shipped `.TNK`
   files. The one exception is two variable bytes in CONTROLL
-  (`test_ccl_game_corpus.py`).
+  (`test_ccl_game_corpus.py`), and the two cannot be reconciled. Its
+  one-letter variables `D` and `I` are stored as `0x9F` and `0xDC` where
+  a clean compile of the shipped source gives `0x80` and `0x81`; the 23
+  operand bytes that carry those two variables are the only difference
+  in the program, and the header follows only through the checksum byte.
+  Neither stored byte is one this parser can produce:
+  `0x9F` is user variable 31 where `pemit` numbers the first variable 0,
+  and `0xDC` is `ENEMYHQDIST` in six assignment slots, which `pasgvar`
+  refuses outright. The same 406 bytes ship on the ST, Amiga and
+  Macintosh disks, so CONTROLL.TNK is one master asset built by
+  something that is not this parser, and the `.DSN` beside it is a
+  later, cleaner transcription of the same program. At run time the
+  mismatch bites: `opval` reads `0xDC` as `tr_reg[0x5C − VAR_SYS]`
+  (`ENEMYHQDIST`) but `opset` writes it to `tr_reg[R_USER + (0xDC & 31)]`
+  (user variable 28), so CONTROLL's `I = n` statements and its
+  `IF I = n` tests never meet and its repair routine never repairs.
 - **Round trip.** Every shipped `.TN` recompiles from its own listing to
   the same program (`test_ccl_tn_roundtrip.py`).
 
@@ -859,7 +890,11 @@ level 10 on).
 opcode's `NEW_SYN.DAT` text, with the operand and system-variable names
 from `txtres.c`. Branch targets get `L####` labels (or `LABL-n`, as in
 the game), and a `.SYM` file supplies real names. `formatter.py` turns a
-listing back into CCL source that compiles to the same program.
+listing back into CCL source that compiles to the same program. It names
+only the offsets the program actually branches to, offset 0 included: a
+label nothing references would still take one of `plabela.c`'s 112
+symbol-table slots, and `moretanks/rafkiss5.tnk` is written right up to
+that limit (93 branch targets and 19 user variables).
 
 ## Tools
 
