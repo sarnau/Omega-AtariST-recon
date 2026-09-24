@@ -14,8 +14,11 @@ evidence about the Macintosh: the two binaries are the same C program.
 
 **How much is verified.** Every address in the first table below has now been
 disassembled and matched against its ST counterpart. That turned three of the
-audit's "inferred" items into facts and turned up **four defects in the
-reconstruction** that the decompilation had hidden. Those are in their own
+audit's "inferred" items into facts and turned up **five defects in the
+reconstruction** that the decompilation had hidden. A later pass added the
+fuel model the same way — `usefuel` at `0x2A3C6`, the two shield opcodes and
+the scheduler's two fuel points, each disassembled and matched line for line
+before it was written; that pass is in its own section below. Those are in their own
 section; they are code bugs, not documentation nits.
 
 **Addresses** are offsets into `OMEGA_flat.bin`. All of them are in CODE 7
@@ -34,7 +37,10 @@ statement with the named ST module.
 | Assignment store | `0x2A24C` | `operand.c` `opset` | identical: clamp 0..100, destination masked to 5 bits, written to register 66 + n |
 | Big-endian label read | `0x2A28A` | `operand.c` `oplab` | identical |
 | Comparison | `0x2A336` | `operand.c` `oprel` | identical, **and readable** — see below |
-| Fuel spend | `0x2A3C6` | `usefuel.c` `usefuel` | called from the same places |
+| Fuel spend | `0x2A3C6` | `usefuel.c` `usefuel` | identical, statement by statement — see below |
+| `LOWER SHIELD` | `0x2C286` | `movshld.c` `lowshld` | identical: the charge first, then the Shield item at tank + 21, register 60 cleared and 5 cycles. It does **not** test fuel |
+| `RAISE SHIELD` | `0x2C384` | `movshld.c` `raishld` | identical: the charge first, then the Shield item *and* fuel (tank + 88), register 60 set and 10 cycles |
+| One-square step | `0x2A742` | `cansee.c` `stepto` | identical: each axis moved one square toward the destination independently, by address |
 | Direction decision tree | `0x2A9D6` | `cansee.c` `calcdir` | identical, including North for the same square |
 | Scanner turn body | `0x2AA5A` | `oprot.c` `oprot` | identical: cooldown 16, then guards on weapon damage < 100, weapon part present and fuel remaining — the original's odd choice of the *weapon* to gate a scanner rotation is present on the Mac too |
 | Tank turn body | `0x2AAAE` | `oprot.c` `opturn` | identical: cooldown 16, guards on tread damage, drive part, fuel |
@@ -153,6 +159,65 @@ Two smaller ones, worth knowing when reading the header:
   `TURN TANK TO <x> <y>` statements go through `dirto` instead (`0x2B58A`
   calls it through A5 `1474`) and are not reconstructed.
 
+## The fuel model, read out of the Macintosh binary
+
+This was the largest single gap the previous revision listed, and it is now
+implemented. Every line of `usefuel` (`0x2A3C6`) was disassembled for this
+revision and matched against `recon/omega/usefuel.c`; the offsets below are
+the ones the Macintosh code itself uses, which are `struct tnkrec`'s.
+
+| Macintosh | What it does | ST source |
+|---|---|---|
+| `0x2A3D8` `subqw #3,%a0@` | three off `tkclock[simcur]`, the parallel clock array at A5 `-622` | `tkclock[simcur] -= CLK_STEP` |
+| `0x2A3E8` `tstw / bgtw 0x2A4B4` | nothing else happens until the clock reaches zero or less | `if (tkclock[simcur] <= 0)` |
+| `0x2A400` tank + 11, table at A5 `-644` | refill from `cpuspd[]` by the **drive** part | `cpuspd[tr_part[PART_DRIVE]]` |
+| `0x2A416` tank + 14, `addw %d0,%d0` | the Energy Miser (`tr_spcl[0]`) **doubles the refill** | `tkclock[simcur] << 1` |
+| `0x2A442` tank + 88 | one unit off register 18, `FUELLEVEL` | `tr_reg[R_FUELLEVEL] - 1` |
+| `0x2A44E`..`0x2A45C` | the two-part test: the result is zero or less **and** the register was not already zero | `fuel <= 0 && tr_reg[R_FUELLEVEL]` |
+| `0x2A462` `clrb` tank + 130 | the shield (register 60) comes down | `tr_reg[R_SHIELDUP] = 0` |
+| `0x2A466`..`0x2A49A` | `tmlive[tkteams[simcur] & 15]--`, `killist[numtank - numlive] = simcur`, `numlive--` | the three lines `simkill()` also uses |
+| `0x2A4A2` `jsr %a5@(1058)` | `INVSet(simcur, 18, fuel)`, which clamps 0..100 | `INVSet` (`invget.c`) |
+
+**Running dry is not death.** `R_ISDEAD` (tank + 131) is never touched here.
+The tank keeps its square, still blocks and can still be shot, and the
+scheduler keeps fetching its opcodes — `0x2D36C` skips only a tank whose
+tank + 131 is set. What it loses is the movement and scanning block, which is
+inside `if (FUELLEVEL)` at `0x2D478`, and with it its program, because
+`0x2D3B0` fetches an opcode only when the tank stands on its destination. This
+is the point the Atari ST audits had wrong for a long time; the reconstruction
+now models it, and `test_running_dry_books_out_without_killing` fails if
+`dead` is set instead.
+
+**An already-empty tank** computes `fuel = -1`, fails the second half of the
+test, and stores 0 through `INVSet`'s clamp. So it keeps ticking, burns
+nothing further, and is never booked out twice.
+
+**The per-pass work** in the scheduler, both confirmed at their addresses:
+
+* `0x2D466`: `tstb` tank + 130, and a raised shield spends one `usefuel()`
+  call — on every pass the tank acts, including one where it was still moving
+  and fetched no opcode. `RAISE SHIELD` therefore costs two calls in its own
+  turn and `LOWER SHIELD` one.
+* `0x2D474`: `tstb` tank + 88, gating `scnlock` (`0x2CA42`), `tnkmove`
+  (`0x2CBE8`) and `tnkdist` (`0x2CFA8`).
+
+**Calls per opcode.** `Omega_Python/FUEL_AUDIT.md` tabulates all of them; the
+ones this reconstruction implements were each re-read in the C and, where they
+exist as Macintosh routines, disassembled:
+
+| Opcode | Calls | Order | Macintosh |
+|---|---:|---|---|
+| `MOVE FORWARD` / `BACKWARD` (`01`, `02`) | 0 | `setdest` only aims the destination and charges 40 cycles | `0x2C36A`, `0x2C34A` |
+| `TURN TANK` (`05`, `06`, `07`) | 1 | **after** the guard: treads < 100, a drive part, fuel | `0x2AAAE` |
+| `ROTATE SCANNER` (`15`, `16`, `17`) | 1 | **after** the guard: *weapon* damage < 100, a weapon part, fuel | `0x2AA5A` |
+| `RAISE SHIELD` (`4D`) | 1 + the drain | **before** its own tests | `0x2C384` |
+| `LOWER SHIELD` (`4E`) | 1 | **before** its own test | `0x2C286` |
+| the mover's step (not an opcode) | 2 | **before** the square is examined, so a refused square costs the same | `0x2CC80`, `0x2CC84` |
+
+Everything else the reconstruction implements — the branches, `DO`/`RESUME`,
+the assignments, the conditional, distance and random — makes no call at all,
+which `grep usefuel recon/omega/*.c` confirms for the whole game.
+
 ## Host adaptations, not original-source claims
 
 Unchanged from the original audit, and still accurate. The original uses
@@ -164,10 +229,39 @@ classic Macintosh Toolbox entry point.
 
 ## Still incomplete
 
-Collision occupancy, fuel burn, cooldown tables, damage, firing, scanning,
-shielding, Comm-Link, tank initialisation, victory processing, UI, rendering
-and sound are not reconstructed. No code here claims they are. All of them
-exist, byte-identically for the Atari ST, in `recon/omega/`; given how
-completely the routines above matched, that is where the next slice should be
-read from and then checked at the corresponding Macintosh address, rather than
-guessed from decompiler output.
+The fuel model above is one slice of `simexec.c`, not the engine. Measured
+against that one file, what a pass still does not do:
+
+* **Scanning.** `scnlock()` (`0x2CA42`) and `tnkdist()` (`0x2CFA8`) are not
+  reconstructed at all, so the lock is never tracked and the tracked
+  distances are never refreshed. The scheduler's fuel gate is in place around
+  where they would be called, and the `chg` flag they feed — including the
+  original's uninitialised read of it — is not modelled either.
+* **Locks.** `LOCK` / `UNLOCK SCANNER`, the Listener and the Jammer
+  (`lokscan.c`, `jamscan.c`), and `R_SCANLOCK` itself.
+* **Firing.** `dofire()` and its two charges, the weapon table, shot types,
+  ranges and `hittnk` / `hitfld` (`usefuel.c`'s other three functions).
+* **Damage.** `tnkhurt()` (`0x2A4B8`), the chassis damage shift `clsred[]`,
+  the shield shift `shldsft[]` and `hitdmg[]`. Nothing in the reconstruction
+  can raise a damage register, so the guards that read `TREADDAMAGE`,
+  `WEAPDAMAGE` and `SCANDAMAGE` can only be exercised by a test writing them
+  directly.
+* **Deaths.** `simkill()` (`0x2C9B0`), the sweep at the end of a productive
+  pass, and `R_ISDEAD`. `OmegaSimTank::dead` is a flag a host sets; nothing
+  sets it from play.
+* **The map.** `fldmap[]`, `terrtyp[]`, `fldset()`, `tnkhere()` and the tank
+  occupancy bit. The mover's `try_move` callback stands in for the whole of
+  it, so terrain damage, crushing, water, walls and tank-on-tank collisions
+  are absent, and so is the per-step `tr_wait` recharge with `mvcost[]` and
+  `cpuadj[]` (the move keeps `setdest`'s flat 40).
+* **The stall counter.** `simstat.stalltm`, which a move or a shot resets and
+  the battle driver tests against 5120. `OmegaSimulation::rounds` counts
+  passes but is never reset, so it is not that counter.
+
+Collision occupancy, cooldown tables beyond `CY_MOVE` / `CY_ROTATE` /
+`CY_RAISE` / `CY_LOWER`, the Comm-Link, tank initialisation from a battle
+file, victory processing, UI, rendering and sound are still untouched. No code
+here claims otherwise. All of them exist, byte-identically for the Atari ST,
+in `recon/omega/`; given how completely the routines above matched, that is
+where the next slice should be read from and then checked at the corresponding
+Macintosh address, rather than guessed from decompiler output.

@@ -66,6 +66,80 @@ void omega_ccl_vm_set_scanner_sink(OmegaCclVm *vm,
     vm->scanner_context = context;
 }
 
+void omega_ccl_vm_set_ran_dry_sink(OmegaCclVm *vm, OmegaCclRanDry ran_dry,
+                                   void *context)
+{
+    vm->ran_dry = ran_dry;
+    vm->ran_dry_context = context;
+}
+
+/*
+ * cpuspd[] -- recon/omega/operand.c, eleven words at 0x32EDA on the ST.  The
+ * Macintosh reads the same table through A5 -644 at 0x2A408.
+ */
+uint16_t omega_ccl_drive_speed(uint8_t drive_part)
+{
+    static const uint16_t cpu_speed[OMEGA_CCL_DRIVE_PART_COUNT] = {
+        0, 159, 116, 95, 116, 159, 95, 116, 159, 116, 159
+    };
+
+    if (drive_part >= OMEGA_CCL_DRIVE_PART_COUNT) {
+        return 0;
+    }
+    return cpu_speed[drive_part];
+}
+
+/* recon/omega/batlset.c: the per-tank fuel half of the battle setup. */
+void omega_ccl_vm_load_fuel(OmegaCclVm *vm)
+{
+    uint16_t level = (uint16_t)(vm->parts[OMEGA_CCL_PART_FUEL] * 10u);
+
+    vm->system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] =
+        (uint8_t)(level > 100u ? 100u : level);
+    vm->fuel_clock = (int16_t)omega_ccl_drive_speed(vm->parts[OMEGA_CCL_PART_DRIVE]);
+}
+
+/*
+ * Macintosh usefuel, 0x2A3C6 = recon/omega/usefuel.c `usefuel'.  The
+ * disassembly is the C line for line: `subqw #3' on tkclock[simcur] through
+ * A5 -622, `tstw / bgt' past the whole body, the refill from A5 -644 by
+ * tank + 11, `addw %d0,%d0' for the Miser at tank + 14, then tank + 88
+ * (register 18) minus one; on the charge that empties it `clrb' tank + 130
+ * (register 60, the shield) and the three booking lines, and finally
+ * INVSet(simcur, 18, fuel) through A5 1058.
+ */
+void omega_ccl_use_fuel(OmegaCclVm *vm)
+{
+    int16_t fuel;
+    uint8_t level;
+
+    vm->fuel_clock = (int16_t)(vm->fuel_clock - OMEGA_CCL_CLK_STEP);
+    if (vm->fuel_clock > 0) {
+        return;
+    }
+    vm->fuel_clock = (int16_t)omega_ccl_drive_speed(vm->parts[OMEGA_CCL_PART_DRIVE]);
+    if (vm->specials[OMEGA_CCL_SPECIAL_MISER]) {
+        vm->fuel_clock = (int16_t)(vm->fuel_clock * 2);
+    }
+    level = vm->system_variables[OMEGA_CCL_SYS_FUEL_LEVEL];
+    fuel = (int16_t)(level - 1);
+    if (fuel <= 0 && level != 0) {
+        vm->system_variables[OMEGA_CCL_SYS_SHIELD_UP] = 0;
+        if (vm->ran_dry != NULL) {
+            vm->ran_dry(vm->ran_dry_context);
+        }
+        fuel = 0;
+    }
+    /* INVSet stores max(0, min(v, 100)) (invget.c): an empty tank's -1
+       stores 0, which is why a dry tank never goes negative. */
+    if (fuel < 0) {
+        fuel = 0;
+    } else if (fuel > 100) {
+        fuel = 100;
+    }
+    vm->system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] = (uint8_t)fuel;
+}
+
 /* Macintosh ccl_calc_direction_from_yx, 0x0002A9D6. */
 OmegaCclDirection omega_ccl_direction_from_yx(int16_t from_y, int16_t from_x,
                                                int16_t to_y, int16_t to_x)
@@ -397,12 +471,23 @@ static OmegaCclResult execute_move(OmegaCclVm *vm, bool backward)
     return OMEGA_CCL_OK;
 }
 
-/* Macintosh ccl_turn_tank, 0x0002AAAE, delegated to the simulation layer. */
+/*
+ * Macintosh opturn, 0x0002AAAE = recon/omega/oprot.c `opturn'.  The sixteen
+ * cycles are charged unconditionally; the turn itself needs the treads
+ * intact, a drive part and fuel, and only then does it spend a charge --
+ * usefuel() is inside the guard, not in front of it.
+ */
 static OmegaCclResult turn_tank(OmegaCclVm *vm, uint16_t requested_direction)
 {
     uint8_t direction = (uint8_t)(requested_direction & 7u);
 
     vm->cooldown = OMEGA_CCL_CY_ROTATE;
+    if (vm->system_variables[OMEGA_CCL_SYS_TREAD_DAMAGE] >= OMEGA_CCL_DAMAGE_MAX ||
+        vm->parts[OMEGA_CCL_PART_DRIVE] == 0 ||
+        vm->system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] == 0) {
+        return OMEGA_CCL_OK;
+    }
+    omega_ccl_use_fuel(vm);
     if (vm->turn_tank == NULL) {
         return OMEGA_CCL_NO_TURN_SINK;
     }
@@ -431,12 +516,24 @@ static OmegaCclResult execute_turn(OmegaCclVm *vm, uint8_t opcode)
     }
 }
 
-/* Macintosh ccl_turn_scanner, 0x0002AA5A, delegated to simulation. */
+/*
+ * Macintosh oprot, 0x0002AA5A = recon/omega/oprot.c `oprot'.  The original
+ * really does gate a SCANNER rotation on the WEAPON -- weapon damage below
+ * 100 and a weapon part fitted -- and on fuel, and it is present on the Mac
+ * too (0x2AA5A reads tank + 98 and tank + 12).  Same shape as opturn: the
+ * cycles always, the charge only inside the guard.
+ */
 static OmegaCclResult turn_scanner(OmegaCclVm *vm, uint16_t requested_direction)
 {
     uint8_t direction = (uint8_t)(requested_direction & 7u);
 
     vm->cooldown = OMEGA_CCL_CY_ROTATE;
+    if (vm->system_variables[OMEGA_CCL_SYS_WEAPON_DAMAGE] >= OMEGA_CCL_DAMAGE_MAX ||
+        vm->parts[OMEGA_CCL_PART_WEAPON] == 0 ||
+        vm->system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] == 0) {
+        return OMEGA_CCL_OK;
+    }
+    omega_ccl_use_fuel(vm);
     if (vm->turn_scanner == NULL) {
         return OMEGA_CCL_NO_TURN_SINK;
     }
@@ -463,6 +560,35 @@ static OmegaCclResult execute_rotate_scanner(OmegaCclVm *vm, uint8_t opcode)
     default: /* 0x17 */
         return turn_scanner(vm, amount);
     }
+}
+
+/*
+ * Macintosh raishld, 0x0002C384 = recon/omega/movshld.c `raishld'
+ * (OP_RAISESHIELD, 78 decimal is LOWER; this is optab slot 77).  The charge
+ * comes FIRST, before either test, so a tank with no shield still pays it.
+ * Raising needs the Shield item (tank + 21) and fuel (tank + 88); lowering
+ * does not test fuel, which is why the two are not the same shape.
+ */
+static OmegaCclResult execute_raise_shield(OmegaCclVm *vm)
+{
+    omega_ccl_use_fuel(vm);
+    if (vm->specials[OMEGA_CCL_SPECIAL_SHIELD] != 0 &&
+        vm->system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] != 0) {
+        vm->system_variables[OMEGA_CCL_SYS_SHIELD_UP] = 1;
+        vm->cooldown = OMEGA_CCL_CY_RAISE;
+    }
+    return OMEGA_CCL_OK;
+}
+
+/* Macintosh lowshld, 0x0002C286 = movshld.c `lowshld' (optab slot 78). */
+static OmegaCclResult execute_lower_shield(OmegaCclVm *vm)
+{
+    omega_ccl_use_fuel(vm);
+    if (vm->specials[OMEGA_CCL_SPECIAL_SHIELD] != 0) {
+        vm->system_variables[OMEGA_CCL_SYS_SHIELD_UP] = 0;
+        vm->cooldown = OMEGA_CCL_CY_LOWER;
+    }
+    return OMEGA_CCL_OK;
 }
 
 OmegaCclResult omega_ccl_execute_opcode(OmegaCclVm *vm, uint8_t opcode)
@@ -494,6 +620,10 @@ OmegaCclResult omega_ccl_execute_opcode(OmegaCclVm *vm, uint8_t opcode)
         return execute_add_or_subtract(vm, true);
     case 0x40:
         return execute_if_compare(vm);
+    case 0x4d:
+        return execute_raise_shield(vm);
+    case 0x4e:
+        return execute_lower_shield(vm);
     case 0x59:
         return execute_get_distance_to_xy(vm);
     case 0x68:

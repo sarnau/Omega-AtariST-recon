@@ -3,8 +3,20 @@
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
-enum { OMEGA_TNK_CODE_OFFSET = 0x80 };
+/*
+ * The .TNK header: the five chassis choices at 0x02..0x06 and the nine
+ * special-item flags at 0x07..0x0F, which ldtnk.c copies straight into
+ * tr_part[] and tr_spcl[] (../OMEGA_Bytecode_Reference.md; the fuel and
+ * drive bytes are in that order, which is the correction that document
+ * records).  The p-code begins at 0x80.
+ */
+enum {
+    OMEGA_TNK_PARTS_OFFSET = 0x02,
+    OMEGA_TNK_SPECIALS_OFFSET = 0x07,
+    OMEGA_TNK_CODE_OFFSET = 0x80
+};
 
 static bool accept_movement(void *context, OmegaSimTank *tank, uint8_t new_y,
                             uint8_t new_x)
@@ -80,8 +92,14 @@ int main(int argc, char **argv)
         free(data);
         return 2;
     }
-    /* Host harness mode: expose the reconstructed alternate scheduler pass. */
-    tank->alternate_round_enabled = true;
+    memcpy(tank->vm.parts, data + OMEGA_TNK_PARTS_OFFSET,
+           sizeof(tank->vm.parts));
+    memcpy(tank->vm.specials, data + OMEGA_TNK_SPECIALS_OFFSET,
+           sizeof(tank->vm.specials));
+    /* batlset.c's fuel setup, so the tank can actually move and burn. */
+    omega_ccl_vm_load_fuel(&tank->vm);
+    tank->alternate_round_enabled =
+        tank->vm.specials[OMEGA_CCL_SPECIAL_ACCELERATOR] != 0;
     omega_simulation_set_movement_sink(&simulation, accept_movement, NULL);
 
     for (step = 0; step < step_limit; ++step) {
@@ -93,8 +111,10 @@ int main(int argc, char **argv)
             return 1;
         }
     }
-    printf("%s: %lu scheduler steps, pc=%u, rounds=%u\n", path, step_limit,
-           tank->vm.pc, simulation.rounds);
+    printf("%s: %lu scheduler steps, pc=%u, rounds=%u, fuel=%u, clock=%d\n",
+           path, step_limit, tank->vm.pc, simulation.rounds,
+           tank->vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL],
+           tank->vm.fuel_clock);
     free(data);
     return 0;
 }
