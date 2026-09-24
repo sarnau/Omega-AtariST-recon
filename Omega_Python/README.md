@@ -251,7 +251,7 @@ Compiler notes:
 ## Tests
 
 ```bash
-python3 -m pytest -q -p no:cacheprovider      # 925 tests
+python3 -m pytest -q -p no:cacheprovider      # 965 tests
 python3 verification/brute4.py 300 1          # prints "bad 0" when the simulator matches the C
 python3 verification/brute_lock.py 300 1      # scanner-lock step
 ```

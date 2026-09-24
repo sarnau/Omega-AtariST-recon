@@ -1,8 +1,34 @@
 # Atari-Omega
 
-Omega: Neural Cybertank Design & Simulation
+**OMEGA: Neural Cybertank Design & Simulation** — Stuart B. Marks, Origin
+Systems, 1989. You design a cybertank (chassis, fuel cells, drive, weapon,
+scanner and special items) and program its AI in CCL, the Cybertank Command
+Language; the compiled program is then on its own in battle.
 
-Reverse engineering of the Atari ST version. But I've included the Amiga and the Macintosh version as well.
+This repository is a reverse-engineering and preservation project for that
+game. It centres on the Atari ST release, and carries the Amiga and Macintosh
+ones as well. Three pieces of work sit in it:
+
+- **[`recon/`](recon/)** — reconstructed C and assembly source that rebuilds
+  the original `OMEGA.PRG` **byte for byte**.
+- **[`Omega_Python/`](Omega_Python/)** — a Python reimplementation of the
+  battle engine, matched rule by rule to that C.
+- **[`Scripts/`](Scripts/)** — nine standalone readers for the game's data
+  files.
+
+## The repository
+
+| Directory | What is in it |
+|---|---|
+| `recon/` | The reconstructed source of `OMEGA.PRG` and of the `AUTO/` loader `COMMAND.PRG`, plus the Alcyon C toolchain (Digital Research / Atari Developer's Kit) that compiles them, the verification scripts, and the notes `OMEGA.md`, `FINDINGS.md` and `MISMATCHES.md` |
+| `Omega Game Code/` | The original `OMEGA.PRG` and `AUTO/`, the Ghidra project (`OMEGA.rep`), the extracted tile sets (`tiles_final/`), and documents on the program: `README.md`, `ARCHITECTURE.md`, `SIM.md`, `GRAPHICS.md`, `FILEFORMATS.md`, `COMPILER.md` |
+| `Omega_Python/` | The `omega_sim` package: the battle engine, a CCL compiler and disassembler, an SDL2 and a browser front end, the test suite and the verification models |
+| `Scripts/` | One reader per game data file: tanks, battlefields, tile libraries, font, texts, the two syntax tables, the button panels and the scanner table |
+| `Disk Images/` | Floppy images of the Atari ST, Amiga and Macintosh releases in several formats (`.a2r`, `.st`, `.stx`, `.adf`, `.hfe`, `.dc42`, `.moof`, `.mfi`, `.dsk`), surface scans of both sides, and the extracted file trees that the tools here read |
+| `Omega Macintosh/` | The Macintosh release on its own: disk images (`.dc42`, `.moof`, `.mfi`, `.dsk`) and its reverse-engineering material — a Ghidra project, a symbol dump, a bytecode reference and an extraction report |
+| `Manual/` | Scans of the manual, the Reference Guide (in its Atari and its IBM edition), the New Personnel Orientation Guide and the Cybertank Tournament booklet, plus a text transcript of the manual |
+| `Additional Files/` | Period community material: archives of user tanks, maps and team tanks, and `OMEGA Misc Tools`, era C utilities (`distnk`, `tnktools`, `fldtools`, `misctools` and a standalone `sim`) |
+| `OMEGA/` | An early macOS viewer in Objective-C for the tile libraries and battlefields, with its own copy of the game disk (`OMEGA.DSK`) |
 
 ## Byte-identical rebuild of OMEGA.PRG
 
@@ -32,7 +58,7 @@ make -C recon all
 - runs the name check;
 - links the program and compares it with `Omega Game Code/OMEGA.PRG`.
 
-It fails unless the linked file is identical. The comparison reports each region separately (header, text, data, relocations), so it shows where a difference sits.
+It fails unless the linked file is identical. The comparison reports each region separately (header, text, data, relocations), so it shows where a difference sits. A successful run ends with `OMEGA.PRG IS BYTE-IDENTICAL`.
 
 Other targets in `recon/Makefile`:
 
@@ -46,7 +72,7 @@ Other targets in `recon/Makefile`:
 
 ### Layout
 
-- `recon/omega/`: 417 C modules, 9 assembly modules and one header per module (`M.h` declares what `M.c` exports). Each file's header comment gives its address in the original, the evidence for its boundaries and names, and the compiler flags it needs.
+- `recon/omega/`: 417 C modules and 9 assembly modules, with a header for each one (`M.h` declares what `M.c` exports; only the three `ctype` library modules share `ctype.h` instead) beside the shared headers listed below. Each file's header comment gives its address in the original, the evidence for its boundaries and names, and the compiler flags it needs.
 - `recon/command/`: the reconstructed `COMMAND.PRG`. Its startup (`crunts1.s`) and `cmd2.c` are linked into `OMEGA.PRG` as well.
 - `recon/toolchain/`: the Alcyon tools. `cp68`, `c068`, `c168`, `optimize`, `as68`, `link68` and `relmod` are native builds of the DRI sources; the original Atari binaries are kept for emulation under Hatari.
 - `recon/tools/`: the verification scripts (`verify_obj.py`, `omega_verify.py`, `omega_data.py`, `omega_link.py`, `omega_prg.py`, `namecheck.py`, …) and the briefs used to split the work across agents.
@@ -74,16 +100,101 @@ Other targets in `recon/Makefile`:
 
 `COMMAND.PRG` itself rebuilds with identical code, data and relocations, but not identical symbol-table bytes: the surviving compiler emits a different set of local symbols. See `recon/MISMATCHES.md` and `recon/toolchain/README`.
 
-### Headers and named constants
+## Omega_Python — the battle engine in Python
 
-The source replaces bare numbers with names wherever the meaning is established. None of these changes alters an object's code, data or relocations.
+[`Omega_Python/`](Omega_Python/) is a Python reimplementation of OMEGA's battle
+simulator, the package `omega_sim`. It runs compiled cybertank programs against
+each other — in an SDL2 window, in a browser or headless — and it also compiles
+and disassembles CCL.
+
+It began as a reading of a Ghidra decompilation of `OMEGA.PRG`, and that reading
+got many rules wrong. It has since been matched to the C in `recon/omega/`,
+phase by phase: the game's random number generator, damage and deaths, then the
+battle loop, setup, end and series, then movement and combat, then scanning and
+the remaining statements, and finally the CCL compiler and the disassembler. The
+C is now the only reference, and the simulator keeps the original's bugs,
+because they change how tanks behave. Its documents were rewritten from the C as
+well.
+
+```bash
+cd Omega_Python
+python3 main.py --headless --tank1 OGRE --tank2 EIDOLON --seed 42
+python3 main.py --tank1 OGRE --tank2 EIDOLON --battlefield AUSTIN   # SDL2 window
+python3 -m omega_sim.tools.disasm_cli OGRE                          # listing of a compiled tank
+python3 -m omega_sim.tools.inspect_cli OGRE --histogram             # parts and opcode counts
+```
+
+What holds it to the C:
+
+- `python3 -m pytest -q -p no:cacheprovider` — 965 tests (plus 397 subtests).
+  The `tests/test_c_*.py` files check the battle loop, setup, movement, combat,
+  scanning and the conditionals against the C.
+- The **CCL compiler** rebuilds nine of the ten `.DSN` designs on the disk into
+  byte-identical `.TNK` files. The tenth, `CONTROLL`, stores two variable bytes
+  that a clean compile cannot produce; every other byte matches
+  (`tests/test_ccl_game_corpus.py`).
+- [`verification/`](Omega_Python/verification/) holds `cfull.py`, a C-style
+  model of all 108 opcodes and of the battle steps that are not opcodes
+  (movement, deaths, distances, `fldok`), written straight from `recon/omega/`
+  and independent of `omega_sim`. `python3 verification/brute4.py 5000 3` runs
+  random battle steps through both and compares every register, the call stack,
+  the clock, the map and the RNG seed after each one; it prints `ok 5000 bad 0`.
+  `verification/brute_lock.py` does the same for the per-pass scanner lock.
+
+`APEX` is a tank written for this project, not an Origin design. In the
+54,600-battle round robin of `TANK_COMPARE.md` it wins all 7,800 of its battles
+and comes first on all three maps.
+
+The deeper documents live beside the code: `README.md` (running it and every
+option), `ARCHITECTURE.md` (the code, the file formats and the rules),
+`OPCODE_DISASSEMBLY.md` (what each of the 108 opcodes does),
+`OPCODE_VERIFICATION.md` (how each was checked), `FUEL_AUDIT.md`,
+`PLAYFIELD_RENDERING.md`, `TANK_COMPARE.md` and `verification/README.md`.
+
+## Scripts — readers for the game's data files
+
+[`Scripts/`](Scripts/) holds nine standalone Python readers, one per file
+format. Each was audited against `recon/omega/` and now decodes its file the way
+the game does; the fixes are cited in the scripts' comments (`rdfld.c`,
+`drwchar.c`, `tile.h`, `doscan.c`, …). None takes an argument: each reads the
+extracted Atari ST disk at `Disk Images/Omega (Atari ST)/Omega - Omega/` and
+writes to standard output, or into the current directory for the three that
+produce images.
+
+| Script | Reads |
+|---|---|
+| `Tank_reader.py` | Every `.TN`/`.TNK` on the disk: parts and their costs, the project code, and a disassembly of the p-code |
+| `Map_reader.py` | The `.FL` and `.FLD` battlefields, drawn with the tiles of `TERRAIN.TLB` into `MAPS/*.png` |
+| `Tile_reader.py` | The 19 `.TLB` tile libraries, one PNG per tile under `TILES/<library>/` |
+| `FON_Font_reader.py` | `OMEGA.FON`, as the colour screen draws it and as the mono screen does (`OMEGA.png`, `OMEGA_mono.png`) |
+| `BTX_Text_reader.py` | `MESSAGES.BTX` and `ERRORS.BTX` |
+| `SYNTAX_DAT_reader.py` | `SYNTAX.DAT`, the parser's table of statements |
+| `NEW_SYN_DAT_reader.py` | `NEW_SYN.DAT`, the text the game prints for each opcode |
+| `BUTTONS_DAT_reader.py` | `BUTTONS.DAT`, the editor's button panels, with the statement texts read from `NEW_SYN.DAT` |
+| `SCANTBL_DAT_reader.py` | `SCANTBL.DAT`, the rays each scanner angle sweeps |
+
+`Tile_reader.py`, `Map_reader.py` and `FON_Font_reader.py` need
+[Pillow](https://pypi.org/project/pillow/); the rest need nothing but Python 3.
+
+```bash
+cd Scripts
+python3 Tank_reader.py | less
+python3 Tile_reader.py            # writes TILES/
+```
+
+## Names in the reconstructed source
+
+The rest of this file is the record of how `recon/omega/` was made readable. The
+source replaces bare numbers with names wherever the meaning is established.
+None of these changes alters an object's code, data or relocations — `make
+omega-prg` still reproduces the original byte for byte.
 
 - **Per-module headers.** Each module has `M.h`, which declares what `M.c` exports, with the address and a short description. Consumers include the header instead of repeating `EXTERN` declarations. Where a caller was compiled against a different return type than the definition (a `BYTE` function called as `WORD`), a `NAME_WORD` macro keeps the header's declaration out of that one file.
 - **Shared types.** Records that several modules use have one definition each: `tnkrec.h` (a tank), `menu.h`, `dialog.h`, `design.h`, `editor.h`, `user.h`, `status.h` and others.
 - **Atari Developer's Kit.** `osbind.h` provides the GEMDOS, BIOS and XBIOS bindings under the kit's names (`gemdos`, `bios`, `xbios`, `Fsfirst`, `Setcolor`, …), and `tosdefs.h` provides its file modes, attributes and error codes. The trap numbers the code passes to `gemdos()` and `xbios()` by hand are named in `osbind.h` (`G_FOPEN`, `G_FSEEK`, …, `X_RANDOM`, `X_CURSCONF`), along with `Fseek()`'s modes (`SEEK_SET`, `SEEK_CUR`, `SEEK_END`). `gemdos.c`, which implements the file calls as functions, uses them. `menu.h` names the menu attributes and flags (`MA_…`, `MN_…`, `MI_…`).
 - **Tank registers (`tnkrec.h`).** A tank's register file `tr_reg[]` has 98 entries:
   - 0–58 are the system variables of the tank language. The parser encodes one by its position in `txtres.c`'s `varword[]`, so the names follow the language: `R_SCANDIR`, `R_TANKX`, `R_ENEMYDIST`, … . The slots the language does not name are named from their use (`R_SCANRANGE`, `R_ENEMYTYPE`, `R_TANKDESTX`, `R_WINS`, …).
-  - 59–65 are the simulator's own state: `R_SCANLOCK`, `R_SHIELDUP`, `R_ISDEAD`, `R_DRAWDIR`, `R_SCANMODE`, `R_COMMLINK`.
+  - 59–65 are the simulator's own state: `R_SCANLOCK`, `R_SHIELDUP`, `R_ISDEAD`, `R_DRAWDIR`, `R_SCANMODE`, `R_COMMLINK`, and 65, which nothing reads or writes by name (`R_UNUSED65`, like `R_UNUSED0`).
   - 66–97 are a program's 32 user variables, `R_USER + n`. The parser refuses a 33rd.
   - A p-code operand with bit 7 set names a variable: below `VAR_SYS` (48) a user variable, from 48 up system register `n - 48`. The 112 entries of `varofs[]` belong to the parser's table of label and variable names, not to the tank.
 
