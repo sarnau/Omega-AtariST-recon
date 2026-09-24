@@ -5,20 +5,35 @@
 #include <stddef.h>
 #include <stdint.h>
 
+/*
+ * These two are the sizes of the operand encoding space, not counts of
+ * variables: a tank has 32 user variables (an assignment masks its
+ * destination to five bits) and 59 nameable system registers inside a
+ * 98-byte register file.  The original does not bounds-check the read, so
+ * operand bytes 0xA0-0xAF run past the register file into the program
+ * image; the arrays below make that safe on the host.
+ */
 enum {
     OMEGA_CCL_USER_VARIABLES = 48,
     OMEGA_CCL_SYSTEM_VARIABLES = 80,
     OMEGA_CCL_RETURN_DEPTH = 8
 };
 
+/* Cycle costs the opcodes charge, at tank + 68 (CY_MOVE, CY_ROTATE). */
+enum {
+    OMEGA_CCL_CY_ROTATE = 16,
+    OMEGA_CCL_CY_MOVE = 40,
+    OMEGA_CCL_CY_FASTPASS = 10
+};
+
 enum {
     /* Offsets from the native system-variable base at tank + 0x46. */
     OMEGA_CCL_SYS_SCANNER_DIRECTION = 0x01,
     OMEGA_CCL_SYS_MOVE_DIRECTION = 0x13,
-    OMEGA_CCL_SYS_DESTINATION_Y = 0x14,
-    OMEGA_CCL_SYS_DESTINATION_X = 0x15,
-    OMEGA_CCL_SYS_TANK_Y = 0x16,
-    OMEGA_CCL_SYS_TANK_X = 0x17,
+    OMEGA_CCL_SYS_DESTINATION_X = 0x14,
+    OMEGA_CCL_SYS_DESTINATION_Y = 0x15,
+    OMEGA_CCL_SYS_TANK_X = 0x16,
+    OMEGA_CCL_SYS_TANK_Y = 0x17,
     OMEGA_CCL_SYS_XY_DISTANCE = 0x29,
     OMEGA_CCL_SYS_RANDOM_NUMBER = 0x2d
 };
@@ -66,7 +81,11 @@ typedef struct OmegaCclVm {
     uint8_t system_variables[OMEGA_CCL_SYSTEM_VARIABLES];
     uint16_t return_pc[OMEGA_CCL_RETURN_DEPTH];
     uint8_t return_depth;
-    uint8_t last_action_code;
+    /*
+     * The cycle count the last opcode charged, the byte at tank + 68 that
+     * the scheduler counts down.  It is not an action code.
+     */
+    uint8_t cooldown;
     OmegaCclRandomBounded random_bounded;
     void *random_context;
     OmegaCclTurnTank turn_tank;
@@ -86,6 +105,12 @@ void omega_ccl_vm_set_scanner_sink(OmegaCclVm *vm,
                                    OmegaCclTurnScanner turn_scanner,
                                    void *context);
 
+/*
+ * The original calcdir: 0..7, North for the same square.  The game also has
+ * dirto (1..8, 8 for due North, -1 for the same square, folded by & 7 at its
+ * call sites), which IF TANK IS FACING and TURN TANK TO <x> <y> use; that one
+ * is not reconstructed.
+ */
 OmegaCclDirection omega_ccl_direction_from_yx(int16_t from_y, int16_t from_x,
                                                int16_t to_y, int16_t to_x);
 
