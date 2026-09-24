@@ -17,7 +17,7 @@ VOID scrflip()
 	LONG old;
 	WORD msave[128];
 
-	mouhide(-1, -1, -1, -1);
+	moufreeze();
 	mousave(msave);
 	if (scrshow)
 		Setscreen(scralt, scralt, -1);
