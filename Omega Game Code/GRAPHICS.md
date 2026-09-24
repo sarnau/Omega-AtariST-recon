@@ -1,264 +1,497 @@
-# OMEGA Graphics System
+# Graphics
 
-## Overview
+Everything OMEGA draws it draws itself: there is no VDI and no AES. The
+renderer writes bitplanes directly, through one clip rectangle, one mouse
+cursor and one coordinate decoder that makes a single screen layout fit
+more than one resolution.
 
-OMEGA implements a complete custom graphics engine for the Atari ST, supporting all three native screen resolutions. The rendering system handles tile-based sprite compositing, text rendering with multiple font styles, rectangle fills with XOR blending, screen clipping, double buffering, and a virtual coordinate system that abstracts away resolution differences.
+Every statement below is read out of the byte-identical C reconstruction
+in [`../recon/omega/`](../recon/omega/); the C file names are the
+citations. [`../Omega_Python/PLAYFIELD_RENDERING.md`](../Omega_Python/PLAYFIELD_RENDERING.md)
+documents the battlefield view from the same C and agrees with it.
 
-## Atari ST Display Modes
+## Screen modes
 
-The Atari ST supports three screen resolutions, all backed by a 32,000-byte framebuffer:
+`scrinit()` (`scrinit.c`) is the only place that decides:
 
-| Mode | Resolution | Colors | Bitplanes | Bytes/Line | Constant |
-|------|-----------|--------|-----------|------------|----------|
-| Low | 320×200 | 16 | 4 | 160 | `gResIsColor = true` |
-| Medium | 640×200 | 4 | 2 | 160 | neither flag |
-| High (Mono) | 640×400 | 2 | 1 | 80 | `gResIsMonochrome = true` |
+```c
+scrrez = Getrez();
+ismono = (scrrez == 2);
+scrdraw = Logbase();
+scralt = scrdraw - 32768L;
+scrshow = -1;
+for (i = 0; i < 16; i++) scrpal[i] = Setcolor(i, scrpal[i]);
+iscolor = (ismono == 0);
+if (scrrez == 1) Setscreen(-1L, -1L, 0);
+...
+if (ismono) { nplanes = 1; linewds = 40; }
+else        { nplanes = 4; linewds = 80; }
+```
 
-`blt_get_plane_count()` returns 4, 2, or 1 accordingly. `blt_get_screen_height()` returns 400 for mono, 200 for color modes.
+| Mode | `ismono` | `iscolor` | `nplanes` | `linewds` | `scrwide()` | `scrhigh()` |
+|---|---|---|---|---|---|---|
+| 320×200, 4 planes | 0 | 1 | 4 | 80 | 320 | 200 |
+| 640×400, 1 plane | 1 | 0 | 1 | 40 | 640 | 400 |
 
-### Bitplane Layout
+**Medium resolution is not supported.** `Setscreen(-1L, -1L, 0)` pushes a
+640×200 screen down to low before anything is drawn, and
+`iscolor = (ismono == 0)` leaves no third state. The source clearly once
+had a medium-resolution path and the dead code is still there —
+`numplan()` can return 2, `drwmove()` and `drwchar()` each have a third
+branch, `blkclr.c` and `fillrec.c` have 2-plane special cases — but none
+of it can run, and `Trender()`'s `switch (planes)` has only `case 1` and
+`case 4`, so a 2-plane screen would leave its locals uninitialised.
 
-The Atari ST uses interleaved bitplanes in 16-pixel (1-word) chunks. For low-res (4 planes), each 16-pixel column is stored as 4 consecutive words (8 bytes). For medium-res (2 planes), it's 2 consecutive words (4 bytes). Mono uses 1 word per 16 pixels.
+`pixshft()` returns a constant 3 (`scrwide.c`): eight pixels per byte of a
+bitplane. It is not a resolution scale — the scaling is entirely in the
+coordinate decoder.
 
-However, TLB tile data uses a **non-interleaved planar** layout: each bitplane is stored contiguously as `height × widthInBytes` bytes, with planes following one after another. The renderer converts from this format to the screen's interleaved layout during blitting.
+## Two pages
 
-## Color Palette
+Two 32,000-byte screens, `scrdraw` (the page being drawn into) and
+`scralt` (the other), with `scrshow` true when `scrdraw` is also the page
+the shifter shows (`scrdiss.c`, `scrback.c`).
 
-The default 16-color palette is stored at binary address `0x0352e0` in Atari ST 0x0RGB format (3 bits per channel, values 0–7):
+| Function | File | What it does |
+|---|---|---|
+| `setshow(show)` | `scrdiss.c` | swaps the two pointers if `show` differs from `scrshow`. Bookkeeping only — the hardware is untouched |
+| `scrflip()` | `scrflip.c` | `Setscreen` on the other page, swaps the pointers, `Vsync()`; the mouse is lifted and re-laid around it |
+| `scrcopy()` | `scrcopy.c` | copies the shown page onto the hidden one, 32,000 bytes |
+| `scrdiss()` | `scrdiss.c` | reveals the hidden page pixel by pixel, through the assembler `dissolv()` |
 
-| Index | ST Value | RGB | Color | Usage |
-|-------|----------|-----|-------|-------|
-| 0 | 0x777 | (255, 255, 255) | White | Background, UI panels |
-| 1 | 0x131 | (36, 109, 36) | Dark green | Trees, foliage |
-| 2 | 0x053 | (0, 182, 109) | Teal green | Water, UI accents |
-| 3 | 0x361 | (109, 218, 36) | Bright green | Grass, tank sprites |
-| 4 | 0x006 | (0, 0, 218) | Blue | Water, UI elements |
-| 5 | 0x347 | (109, 145, 255) | Light blue | Sky, UI highlights |
-| 6 | 0x700 | (255, 0, 0) | Red | Damage, warnings |
-| 7 | 0x740 | (255, 145, 0) | Orange | Fire, UI accents |
-| 8 | 0x761 | (255, 218, 36) | Yellow | Text highlights, status |
-| 9 | 0x333 | (109, 109, 109) | Dark grey | Shadows, disabled UI |
-| 10 | 0x555 | (182, 182, 182) | Light grey | UI borders, panel backgrounds |
-| 11 | 0x321 | (109, 72, 36) | Dark brown | Buildings, terrain |
-| 12 | 0x532 | (182, 109, 72) | Light brown | Roads, walls |
-| 13 | 0x505 | (182, 0, 182) | Purple | Special effects |
-| 14 | 0x643 | (218, 145, 109) | Tan/sand | Terrain, UI panels |
-| 15 | 0x000 | (0, 0, 0) | Black | Text, outlines |
+A screen paints with `setshow(0)` (draw into the hidden page), draws, and
+ends with `scrflip()`. The battle view has its own bracket: `drwbeg()`
+does `scrcopy(); setshow(0)` when drawing is currently visible, and
+`drwshow()` does `scrflip(); setshow(-1)` (`drwbeg.c`, `drwshow.c`).
 
-Some TLB files (SPLASH.TLB, CREDITS.TLB) contain version 10 palette entries that override the default palette with screen-specific colors. The palette is loaded from the first tile entry (index 0) of these files before rendering the remaining tiles.
+`scrsave.c` saves and restores the *clip* rectangle, not the screen.
+`setclip()`/`scrfull()` set `cliptop`, `clipbot`, `cliplft`, `cliprgt`,
+which every renderer tests first.
 
-## Double Buffering
+## Coordinates
 
-OMEGA uses two 32,000-byte screen buffers (`gLogbase1` and `gLogbase2`) for flicker-free rendering:
+Every drawing and dialog call takes logical coordinates, decoded by
+`scalexy()` (`keyget.c`). A value up to 1000 is pixels; above that it is
+cells counted from an anchor (`coords.h`):
 
-- `blt_set_draw_target(bool)` — Selects which buffer is the active draw target by swapping the two pointers
-- `blt_save_screen()` — Copies the active buffer to the inactive one (used before overlaying dialogs)
-- `blt_restore_screen()` — Copies back to undo overlays
-- `gScreenIndex` — Tracks which buffer is currently active
+| Macro | Base | Anchor | Unit |
+|---|---:|---|---|
+| `CELL(n)` | 2000 | top / left | whole cell |
+| `CELL_FAR(n)` | 4000 | bottom / right | whole cell |
+| `CELL_MID(n)` | 6000 | centre | whole cell |
+| `AT(n)` | 8000 | top / left | half cell |
+| `AT_FAR(n)` | 10000 | bottom / right | half cell |
+| `AT_MID(n)` | 12000 | centre | half cell |
 
-## Virtual Coordinate System
+A whole cell is `CELLPX` = 8 pixels, or `CELLPX_LOW` = 4 in low
+resolution; a half cell is therefore 4 or 2 pixels. The screens are laid
+out in half cells almost everywhere. `AT_FAR(n)` is written with `n <= 0`,
+counting back from the far edge.
 
-To support all three resolutions from a single set of layout constants, OMEGA uses a "virtual coordinate" encoding where screen positions are 4–5 digit integers with embedded zone codes:
+```c
+scale = iscolor ? CELLPX_LOW : CELLPX;
+if (y > CO_HALF - CO_SPAN) {                    /* 8000-family */
+        if (y > CO_HALFFAR - CO_SPAN) {
+                if (y > CO_HALFMID - CO_SPAN)
+                        *ry = (y - CO_HALFMID) * (scale >> 1) + (scrhigh() >> 1);
+                else    *ry = (y - CO_HALFFAR) * (scale >> 1) + scrhigh();
+        } else          *ry = (y - CO_HALF) * (scale >> 1);
+}
+else if (y > CO_CELLMID - CO_SPAN) *ry = (y - CO_CELLMID) * scale + (scrhigh() >> 1);
+else if (y > CO_CELLFAR - CO_SPAN) *ry = (y - CO_CELLFAR) * scale + scrhigh();
+else if (y > CO_CELL    - CO_SPAN) *ry = (y - CO_CELL)    * scale;
+else                               *ry = y;
+```
 
-| Range | Zone | Pixel Conversion |
-|-------|------|------------------|
-| 0–1000 | Raw pixel | `pixel = value` |
-| 2001–3000 | Full-scale from top | `pixel = (value - 2000) × scale` |
-| 4001–5000 | From bottom | `pixel = screenHeight + (value - 4000) × scale` |
-| 6001–7000 | From center | `pixel = screenHeight/2 + (value - 6000) × scale` |
-| 8001–9000 | Half-scale from top | `pixel = (value - 8000) × (scale/2)` |
-| 10001–11000 | Half-scale from bottom | `pixel = screenHeight + (value - 10000) × (scale/2)` |
-| 12001–13000 | Half-scale from center | `pixel = screenHeight/2 + (value - 12000) × (scale/2)` |
+The x ladder is the same with `scrwide()`. `scalrel()` (`scalrel.c`) adds
+an *extent* to an already-decoded corner: above `EX_HALF` (4000) it is
+half cells, above `EX_CELL` (2000) whole cells, otherwise pixels —
+`HALVES(n)` is the macro for the first. `unscale()` (`unscale.c`) is the
+inverse: it picks the unit from the origin's own encoding and floor-divides.
 
-The `scale` factor is 8 for mono (640-wide), 4 for color (320-wide). Half-scale zones (8000+) use `scale/2`. The same encoding applies to both X and Y axes.
+`CHR` = 4 half cells is both a character's width and a text line's height,
+so a glyph is 8×8 pixels in low resolution and 16×16 in mono. `CHRSH` = 2
+is its log, used wherever a text row is turned into a coordinate.
+`TITLEW(n)` = `(n + 2) * CHR` is a title plate's width — the text plus one
+character either side.
 
-`Screen_scale_coordinates(y, x, &outY, &outX)` converts virtual coordinates to pixel coordinates. `Screen_pixel_to_logical(originY, originX, pixelY, pixelX, &outY, &outX)` converts back.
+## Tiles
 
-## Tile Library (TLB) System
+### The library
 
-### Group Management
+`tile.h`:
 
-Graphics assets are organized into numbered groups (up to 30), each loaded from a `.TLB` file. The group system (`group_*` functions) provides an LRU-cached loader:
+```c
+typedef struct { LONG tl_magic; LONG tl_size; WORD tl_count; } TLBHDR;
+typedef struct {
+        WORD th_rows;    /* height, in pixels */
+        WORD th_y;       /* hot spot, y */
+        WORD th_x;       /* hot spot, x */
+        BYTE th_width;   /* width, in BYTES per plane row */
+        BYTE th_type;
+} TILEHDR;
+```
 
-- `group_reserve_group(filename, groupIndex)` — Allocates a slot or reuses an already-loaded one
-- `group_load_file(diskType, pathname, groupIndex)` — High-level loader for raw files
-- `group_alloc_chunked(size)` — Allocates memory in chunks of up to 32,766 bytes (68000 16-bit limit)
-- `group_evict_unused_slot()` — Frees one unreferenced slot using randomized eviction (50% LRU vs. reverse-order scan)
-- `group_get_data(groupNumber, groupOffset, &groupInfo)` — Returns pointer to element data within a loaded group
+A `.TLB` is a 10-byte header, then `tl_count + 1` long offsets relative to
+the end of that table, then the tiles, each an 8-byte `TILEHDR` and its
+body. `th_width` is a byte count: the pixel width is `th_width << 3`, and
+one plane of a tile is `th_rows * th_width` bytes. `th_x` is subtracted
+from the pixel column by `Tdrawp()` before the format dispatch, so the hot
+spot applies to every format; `th_y` is subtracted by whichever renderer
+is chosen.
 
-Each group has an offset table (`gGroupOffsetTable`) with entries for up to 97 elements. Each entry is a 4-byte offset from the group's base pointer to the element's header.
+`TLoad(disk, name, group)` (`tload.c`) appends `.TLB`, reserves the group,
+reads the file through `Tlbread()` — which checks the magic `'TLBR'` — and
+biases every offset. A group's offset table is `toffset[group][97]`, so a
+library may hold at most 96 tiles; `TERRAIN.TLB` has exactly 96. There are
+eight table slots (`toffset[8][97]`, `tlbhdr[8]`, `commons.c`) and six are
+used. `Tfree(group)` releases one.
 
-### TLB File Format
+`tl_count` is negative for a Huffman-compressed library, but that path is
+dead: `thuffrd.c` records that no shipped `.TLB` is compressed and that
+the decode table is never set. `Tconv()` and `Tsetmap()` are likewise
+empty on the ST, so the tile maps passed around in `omega.c` and
+`runsim.c` have no effect in this build.
 
-The TLB file header is 10 bytes:
+### The groups
 
-| Offset | Size | Field | Description |
-|--------|------|-------|-------------|
-| 0x00 | 4 | magic | `TLBR` (0x544C4252) |
-| 0x04 | 4 | fileSize | Total file size in bytes (must match actual size) |
-| 0x08 | 2 | entryCount | Number of entries. Bit 15 set = Huffman compressed. |
+| Slot | Constant | Library |
+|---|---|---|
+| 0 | `TG_ALWAYS` | ALWAYS.TLB for the whole run; the splash and credits screens borrow the slot |
+| 1 | `TG_SCREEN` | the screen's own: START, EDIT, CHASSIS, DUP, DEBUG, SIMULAT, TEAM, PROMO, SPLASH |
+| 2 | `TG_PANEL` | its panel: MAINSCR, COMBAT, POSIT or TEREDIT |
+| 3 | `TG_TERRAIN` | TERRAIN.TLB |
+| 4 | `TG_TANKS` | TANKS.TLB |
+| 5 | `TG_IOBOX` | IOBOX.TLB, for the whole run |
 
-Following the header: `(entryCount + 1)` big-endian 32-bit offset values. Only the lower 16 bits of each offset are significant (upper word is ignored). These offsets are relative to the end of the offset table.
+Tile 0 of every screen and panel library is its backdrop, drawn at
+`AT(0), AT(0)` over ALWAYS.TLB's plate (`TL_BACKDROP`, `AL_BACKDROP`).
 
-### TLB Element Header (8 bytes)
+### The formats
 
-Each tile element begins with an 8-byte header:
+`th_type`'s low nibble is the format and bit 7 (`TY_MONO`) says the body
+has one plane whatever the screen has.
 
-| Offset | Size | Field | Description |
-|--------|------|-------|-------------|
-| 0x00 | 2 | height | Height in pixels (signed short, big-endian) |
-| 0x02 | 2 | yOffset | Y rendering offset (signed short). For version 9, high byte = sub-element count. |
-| 0x04 | 2 | xOffset | X rendering offset (signed short) |
-| 0x06 | 1 | widthInBytes | Width of pixel data in bytes (×8 for pixel width) |
-| 0x07 | 1 | version | Rendering format version number |
+| Value | Name | Body |
+|---|---|---|
+| 0 | `TY_COPY` | *n* planes, copied a word at a time |
+| 1 | `TY_COPYB` | the same, a byte at a time |
+| 2 | `TY_MASK` | a mask plane first, then *n* planes |
+| 3 | `TY_MASKB` | the same, a byte at a time |
+| 5 | `TY_RLE` | run-length rows of 4-bit chunky pixels |
+| 7 | `TY_PACKED` | one opcode stream plus one pixel stream per plane |
+| 8, 9 | `TY_COMP` | composite: 4-byte sub-tile records |
+| 10 | `TY_COMPMASK` | not a picture — a palette block |
+| 13 | `TY_COMP6` | composite: 6-byte sub-tile records |
+| 14 | `TY_TALL` | a masked body over a plain last 36 rows |
+| 15 | `TY_SPLIT` | a masked top over a plain bottom |
 
-The pixel data immediately follows the header. The `xOffset` and `yOffset` specify how the tile is positioned relative to the draw origin — tiles are drawn at `(drawX - xOffset, drawY - yOffset)`.
+The libraries use 0–3, 5, 7, 9 and 10 (`tile.h`).
 
-### Tile Rendering Versions
+### The dispatch
 
-**Version 0, 1 — Direct Planar 4-bit**
+```
+Tdraw(y, x, group, tile)      scalexy, then Tdrawp
+Tdrawp(y, x, group, tile)     Tlocate; x -= th_x; then
+   (type & TY_KIND) == TY_COMP6   -> Tdraw13
+   (type & TY_COMPMASK) == TY_COMP -> Tdraw8
+   otherwise                       -> Tdrawn -> Trender
+```
 
-Uncompressed pixel data with 4 bitplanes stored contiguously (non-interleaved). Each plane is `height × widthInBytes` bytes. Byte bit order: MSB = leftmost pixel. Color index = bit from each plane combined: `(plane3 << 3) | (plane2 << 2) | (plane1 << 1) | plane0`.
+**Composites** (`tdrawn.c`). For types 8/9 and 13, `th_y`'s low byte is
+the hot spot and its **high byte is the number of sub-tile records**. A
+record is `{tile, dy, dx}` in 4 bytes (`Tdraw8`) or 6 (`Tdraw13`), and
+each is drawn by calling `Tdrawp()` again — so a composite may contain any
+other format, recursively.
 
-Data layout: `plane0_data[height * widthInBytes] + plane1_data[...] + plane2_data[...] + plane3_data[...]`
+**`Trender`** (`trender.c`) is the rest. It rejects the tile outright if
+it lies wholly outside the clip rectangle, chooses `planes` = 1 for a
+`TY_MONO` body and `numplan()` otherwise, and then:
 
-**Version 2, 3 — Masked Planar 5-bit**
+- `TY_TALL` recurses twice: the rows above the last 36 as a mono masked
+  tile, the last 36 as a mono plain one. The split point is `2 * width *
+  (rows - 36)` bytes — mask plane plus one image plane.
+- `TY_SPLIT` does the same with a top of 42 rows in mono or 24 in colour,
+  and a split of `2 *` or `5 *` `width * (rows - top)` — mask plus one or
+  four planes.
+- Everything else is clipped: `top` rows skipped at the top, `rows` cut at
+  the bottom, `skipl`/`skipr` whole bytes cut at the sides. Note that the
+  per-plane stride is computed from the *unclipped* height.
+- `TY_PACKED` splits the body into an opcode stream and one pixel stream
+  per plane and calls `rleplot()` once per plane.
+- `TY_RLE` goes to `Trle()`.
+- 0–3 go to `Tplane()`.
 
-Same as version 0/1 but with 5 planes. The first 4 planes are color data; the 5th plane is a transparency mask. When the low bit of the 5-bit value is set, the pixel is transparent (alpha = 0). The color index is the upper 4 bits.
+**`Tplane`** (`tplane.c`) walks the planes, calling `setplan(i)` and
+`drwmove(y, x)` and then one of four blitters. An **odd** byte width falls
+through — by a missing `break` that is in the original — from the word
+blitter to the byte blitter, so `TY_COPY` with an odd width behaves as
+`TY_COPYB` and `TY_MASK` as `TY_MASKB`. The byte blitters step the
+destination through the ST's word interleave:
 
-**Version 5 — RLE Packed 4-bit**
+```c
+*p = *image++;
+if ((WORD) p & 1) p += nplanes + nplanes - 1;
+else              p++;
+```
 
-RLE-compressed data that decompresses to nibble-packed pixels (2 pixels per byte: high nibble = left pixel, low nibble = right pixel). Decompressed size = `height × widthInBytes × 4`.
+**`Trle`** (`tplane.c`) decodes one row at a time into a 160-byte chunky
+buffer with `unrle()`, converts it to four 40-byte planes with
+`toplane()`, and blits each plane. `unrle()` (`gfxasm.s`) is PackBits: a
+negative control byte repeats the next byte `-control + 1` times, a
+non-negative one copies `control + 1` literal bytes. `toplane()` takes
+two 4-bit pixels per byte, the high nibble on the left.
 
-RLE encoding:
-- Byte with bit 7 set: repeat next byte `(256 - byte) + 1` times
-- Byte with bit 7 clear: copy next `byte + 1` literal bytes
-
-Used for full-screen images (320×200) and large UI panels.
-
-**Version 7 — RLE Per-Plane with Alpha**
-
-Complex format for sprites with per-pixel transparency. Sub-header following the 8-byte element header: `imgOffset` (2 bytes, big-endian) + `planeSize` (2 bytes). The control stream is at offset 4, the plane image data starts at `4 + imgOffset`. The number of planes = `(totalDataSize - 4 - imgOffset) / planeSize`.
-
-Each plane is decoded separately. The control stream uses opcodes:
+**`rleplot`** (`rleplot.c`) is the `TY_PACKED` decoder, one plane at a
+time, from an opcode stream shared by all the planes:
 
 | Opcode | Meaning |
-|--------|---------|
-| 0x00 | End of scanline — advance to next line |
-| 0x01–0x3F | Zero-fill: output N zero bytes |
-| 0x40–0x7F | Literal with mask: copy `N & 0x3F` bytes from plane data, with mask bytes from control stream |
-| 0x80–0xBF | Repeat: output single plane byte `N & 0x3F` times (opaque) |
-| 0xC0–0xFF | Literal opaque: copy `N & 0x3F` bytes from plane data (all opaque) |
+|---|---|
+| `0xC0 \| n` | *n* literal bytes from the pixel stream |
+| `0x80 \| n` | one byte from the pixel stream, repeated *n* times |
+| `0x40 \| n` | *n* masked bytes: the mask inline from the opcode stream, the pixels from the pixel stream — `*dp = *dp & ~b \| *sp++ & b` |
+| `0x00 \| n` | *n* transparent bytes: the destination is stepped over |
+| `0x00` | end of row |
 
-Pixels where no plane data is written are transparent (alpha = 0). Pixels where any color bit is set are opaque.
+## The battlefield view
 
-**Version 9 — Multi-Element Composite**
+`MAPVIEW` = 9 (`commons.h`): the view shows nine squares each way, centred
+on `currow`/`curcol` — the square of the tank the display is following.
 
-Not a pixel tile — contains references to other tile entries in the same TLB file. The `yOffset` field's high byte encodes the number of sub-elements; the low byte is the actual Y offset. Each sub-element is 4 bytes: `subIndex` (1 byte), `yOffs` (1 byte), `xOffs` (2 bytes big-endian). The renderer recursively calls `processEntry` for each sub-element with adjusted coordinates.
+```c
+WORD vwtop()  { return (max(currow - MAPVIEW / 2, -3)); }
+WORD vwleft() { return (max(curcol - MAPVIEW / 2, -3)); }
+```
 
-**Version 10 — Color Palette**
+A square's logical corner (`fldxy.c`):
 
-Not a pixel tile — contains RGB palette data. Entries are 4 bytes each: `colorIndex` (1 byte), `R` (1 byte), `G` (1 byte), `B` (1 byte). Used by SPLASH.TLB and CREDITS.TLB as their first entry (index 0) to set custom screen palettes before rendering the remaining tiles.
+```c
+*px = AT(8)  + (x - vwleft()) * 8;
+*py = AT(13) + (y - vwtop() + 1) * 8;
+```
 
-### Rendering Pipeline
+So one square is 8 half cells — **16×16 pixels in low resolution, 32×32 in
+mono** — and the window spans `AT(13)…AT(85)` by `AT(8)…AT(80)`, 72 half
+cells each way: 144×144 pixels low, 288×288 mono. The `+ 1` on the row
+makes `py` the square's *bottom* edge, because terrain tiles hang from a
+bottom-left hot spot. `fldrc.c` is the inverse and `fldin.c` the
+pixel-space bounds test.
 
-The standard rendering path for a tile:
+`drwfld()` (`drwfld.c`) fills the window black and draws the nine by nine
+squares, `Tdraw(y, x, TG_TERRAIN, code & FM_CODE)`, skipping anything off
+the map. `fldrdw()` (`fldrdw.c`) repaints one square — the tank on it if
+there is one, otherwise the terrain — and `fldrdp()` repaints the four
+squares one 8×8 cell can overlap.
 
-1. `blt_render_tile(y, x, groupIdx, tileIdx)` — Entry point with virtual coordinates
-2. `Screen_scale_coordinates(y, x, &py, &px)` — Convert to pixel coordinates
-3. `blt_render_group_element(py, px, groupIdx, tileIdx)` — Look up group data
-4. `group_get_data(groupIdx, tileIdx, &info)` — Get element header and data pointer
-5. Format dispatch by version:
-   - Version 9 → recursive sub-element rendering
-   - Version 10 → palette loading (no rendering)
-   - Others → `blt_render_by_format()` with screen clipping
+`drwdisp()` (`drwdisp.c`) picks one of three displays from `dspmode()`:
 
-### Screen Clipping
+| Mode | What is drawn |
+|---|---|
+| `DV_CLOSE` | the terrain view plus every tank |
+| `DV_FIGURES` | a black window with "SIMULATION / IN / PROGRESS" (or "EVALUATION") centred in it — the graphics are off |
+| `DV_SATELLITE` | the whole 64×64 map, one logical unit per square |
 
-All rendering is clipped to a global clip region: `gScrClipRegionTop`, `gScrClipRegionBottom`, `gScrClipRegionLeft`, `gScrClipRegionRight`. Clipping operates at byte-boundary (8-pixel) granularity for performance.
+`mapdraw()` (`mapdraw.c`) draws the satellite view at `AT(21), AT(12)`,
+one row per 75 Hz tick so that it sweeps down like a scan, colouring each
+square through `terrcol[96]` (`sndfx.c`), and then outlines the nine by
+nine window in yellow. `mapcell()` repaints one square, `drwblip()` one
+tank, and `mapblnk()` flips a blink flag every 30 ticks and redraws every
+blip — dead tanks first, live ones over them, the followed tank last.
 
-## Rectangle Drawing
+Tanks are drawn by `drwtank()` (`drwtank.c`): with the numbers option on,
+`prntat(y + -6, x + 0, TX_NORMAL, "%02d", t + 1)`; otherwise the hull tile
+`TNK_BODY + dir` and the turret tile `TNK_TURRET + dir` over it, where a
+heading of 0 uses index 7. `drwstep()` flashes the scanner arc
+(`TNK_SCAN + dir`) on the square in front, and `drwstrt()` paints the two
+HQ squares.
 
-`blt_fill_rect(y1, x1, y2, x2, color)` fills a rectangle with a solid color or XOR pattern:
+`tnkfire()` (`tnkfire.c`) animates a shot. A laser is one `drwline()` from
+the muzzle to the target in white, held for 40 ticks. Anything else steps
+a sprite along the line in `max(|dy|, |dx|) / 2` steps — four per square —
+drawing into the hidden page and flipping each time; `drwshot()` picks the
+sprite as `TNK_SHOT + shotpic[kind] + 5 * (x & 3)`, four pre-shifted banks
+of five frames, so the sub-half-cell position is encoded in the tile
+number. Either way the target square then gets `TNK_BLAST` (tile 44 of
+TANKS.TLB).
 
-- Converts virtual coordinates to pixels
-- Clips to the global clip region
-- Calculates word-aligned bitmasks for left and right edges
-- For each bitplane: checks the color bit to determine fill/erase, then calls the appropriate primitive (`blt_rect_erase`, `blt_rect_fill`, or `blt_rect_xor_and_mask`)
-- Hides/shows mouse cursor around drawing
+`explode()` (`explode.c`) flashes terrain tile `TR_BLAST` and the tank
+alternately, five times, 80 ms apart.
 
-The `BLT_COLORS` enum encodes color indices (0–15) with an optional XOR flag in bit 7 (`BLT_COLORS_XOR`).
+## The status panel
 
-## Text Rendering
+`statdrw()` (`statdrw.c`) redraws only what changed: `lastval[]`
+(`commons.h`) caches the value last drawn in each of `NLASTVAL` = 18
+fields, and starts at `LV_UNSET`.
 
-### Font System
+- Six bar gauges, `gaugreg[]` = FUELLEVEL, INTDAMAGE, ARMORDAMAGE,
+  TREADDAMAGE, SCANDAMAGE, WEAPDAMAGE (`runsim.c`). `drwgaug()`
+  (`setbatl.c`) fills a bar between `AT_MID(34)` and `AT_MID(59)`: the
+  fuel gauge is scaled to 70 and drawn green-then-red, the five damage
+  gauges are scaled to 100 and drawn red-then-green.
+- A compass rose of lamps, `drwlamp()` with the offsets `lampx[]`/
+  `lampy[]` (`runsim.c`): the hull heading and the scanner heading, the
+  same colour when they agree.
+- Three state lamps to the right — scanner lock, shield, listener.
+- A scanner blip, `scnblip()`, which compresses the offset to the sensed
+  square into a small dot field.
+- Four number boxes: battles in the run, the battle now under way, the
+  tank's wins, and the live count.
 
-The game font (OMEGA.FON) is a 128-character, 8×16 pixel monochrome bitmap. The renderer adapts to screen resolution:
+## Text
 
-| Resolution | Glyph Size | Method |
-|-----------|-----------|--------|
-| Mono (640×400) | 8×16 pixels | All 16 scanlines used, 1 bitplane |
-| Medium (640×200) | 8×8 pixels | Every other scanline, 2 bitplanes |
-| Low (320×200) | 8×8 pixels | Every other scanline, 4 bitplanes |
+The font is `fontdat[2048]` — 128 glyphs of 16 rows, one byte each
+(`scrinit.c` holds a built-in copy; `ldfont.c` reads `OMEGA.FON` over it).
+`rdfont()` needs the first 1536 bytes, the 96 glyphs for ASCII 0x20–0x7F,
+and takes another 512 if they are there — 32 more glyphs for the control
+codes 0x00–0x1F, which is what sets `fontext`:
 
-`blt_render_character(y, x, ch, color, disabled)` renders a single glyph. Characters 0–31 are mapped to special symbols. Disabled text uses a 0x5555 stipple pattern for a greyed-out appearance. Foreground/background colors are applied via precomputed mask tables.
+```c
+c &= 0x7f;
+if (c < 32) { if (fontext) c += 96; else c = 0; }
+else        c -= 32;
+fp = &fontdat[c << 4];
+```
 
-### Font Configuration
+`drwchar(y, x, c, colour, gray)` (`drwchar.c`) plots one glyph and returns
+its width:
 
-The `FONT_CONFIG` enum selects predefined color/style combinations: `FONT_CONFIG_STANDARD_INVERTED` (black on white), `FONT_CONFIG_LT_GREY_INVERTED` (grey, for disabled menu items), `FONT_CONFIG_BLACK_INVERTED_DISABLED` (stippled).
+| Screen | Glyph | How |
+|---|---|---|
+| mono 640×400 | 16×16 | all 16 font rows; each byte doubled to 16 pixels by `dblbits()` |
+| low 320×200 | 8×8 | only the odd rows of the glyph; four plane bytes at stride 2 |
 
-### Formatted Text Output
+The half-tone `gray` pattern `0x5555` is applied on the mono branch only —
+grey text in low resolution is a colour, not a stipple. `plnmask()`
+(`plnmask.c`) reduces the colour byte to a mask and an XOR value per
+plane, and `drwchar` caches the four pairs so a run of glyphs in one
+colour computes them once.
 
-`printf_to_scr(y, x, fontConfig, format, ...)` is the main text output function. The custom printf supports standard `%d`, `%s`, `%c` specifiers plus game-specific extensions: `%N` inserts N spaces for columnar alignment, `%(` / `%)` are padding directives.
+A colour byte is `INK(fg, bg)` = `bg << 4 | fg` (`dialog.h`), indexing
+ALWAYS.TLB's palette: `INK_TEXT` is black on white, `INK_LABEL` white on
+teal (a button), `INK_CHOSEN` red on teal, `INK_DIMMED` grey on white,
+`INK_HEADING` blue on white. `txtcolr()` (`txtprnt.c`) also takes the
+three negative shorthands `TX_NORMAL` (white on black), `TX_INVERSE`
+(black on white) and `TX_GREY`.
 
-## Mouse Cursor
+Text goes through the game's own formatter:
 
-The mouse cursor is software-rendered, requiring explicit hide/show calls around screen writes:
+```
+prntat(y, x, colour, fmt, ...)  ->  txtcolr, txtpos (scalexy), txtprnt
+txtprnt(fmt, ...)               ->  doprnt(fmt, args, txtputc, "vka", ...)
+txtputc(c)                      ->  txtx += drwchar(txty, txtx, c, txtclr, txtgray)
+```
 
-- `mouse_hide(y1, x1, y2, x2)` — Saves background and hides cursor if it overlaps the region
-- `mouse_draw_cursor()` — Restores cursor
-- `mouse_set_cursor_group(group, index)` — Changes cursor shape
+`doprnt()` (`doprint.c`) is not C's printf. Besides `%c %d %u %x %o %s
+%l`, it has:
 
-All rendering functions bracket their screen writes with mouse hide/show calls.
+| Directive | Effect |
+|---|---|
+| `%r` | recursion — takes a format and an argument pointer and re-enters |
+| `%z` | emit *N* NULs |
+| `%g` | reposition the argument pointer |
+| `%N(` … `%)` | repeat the block *N* times, where *N* is the argument |
+| `%[` `%;` `%:` `%]` | select the alternative the argument names |
+| `%+ %- %* %/ %\ %# %& %\| %^ %~ %< %> %b` | rewrite the current argument in place and re-parse without consuming it |
 
-## Screen Save/Restore
+and a caller may pass a parse table of its own. `txtprnt` passes `"vka"`,
+so inside any string `prntat()` prints, **`%Nv` moves the pen to logical
+row *N*, `%Nk` to column *N*, and `%Na` sets colour *N*.** The printer
+side uses the same formatter with the padding directives `%27 ` and
+`%(_%)`.
 
-For modal dialogs and overlays:
+`ctrtext()` centres on screen by backing up half of `CHR` per character;
+`ctrline()` centres inside an 80-column line for the printer.
 
-- `blt_save_screen()` — Copies active 32KB buffer to inactive buffer
-- `blt_restore_screen()` — Copies back, undoing any overlay
-- Used by the file selector, confirmation dialogs, dropdown menus, and the about box
+## Palette
 
-## Simulation Rendering
+`setpal(p)` (`setpal.c`) takes a 64-byte block of sixteen `{pad, R, G, B}`
+entries on a 0…255 scale and divides each gun by 36 — 255 becomes 7 and 0
+stays 0 — into the ST's `$0RGB` shifter words:
 
-During combat simulations:
+```c
+for (i = 0; i < 16; i++) {
+        p++;
+        stpal[i]  = ((*p++ & 0xff) / 36) << 8;
+        stpal[i] += ((*p++ & 0xff) / 36) << 4;
+        stpal[i] +=  (*p++ & 0xff) / 36;
+}
+Setpallete(stpal);
+```
 
-- `SIM_simulation_render_all()` — Full redraw of visible battlefield around the tracked cybertank
-- `SIM_satellite_map_draw()` — Miniature overview of the entire 64×64 battlefield
-- Status bars display fuel, armor, and damage per visible tank
-- Cybertank Vision Indicator (CVI) shows weapon range and enemy positions using green, pink, and white
-- Weapon fire and explosions are animated using TANKS.TLB sprite sequences (indices 24–43 for projectiles/lasers, index 44 for explosion)
+Those blocks are **tiles**: `TPallette(group, tile, ...)` (`tmouse.c`)
+refuses any tile whose format is not 10, copies its 64 bytes and installs
+them. `main()` calls `TPallette(TG_ALWAYS, 0, 0)` immediately after
+loading ALWAYS.TLB, so the palette the whole game runs in is tile 0 of
+ALWAYS.TLB — and the screens that want their own, such as SPLASH and
+CREDITS, carry another one.
 
-## Game Disk TLB Inventory
+The only palette in the binary is `scrpal[16]` (`scrinit.c`):
 
-| TLB File | Entries | Tile Sizes | Description |
-|----------|---------|-----------|-------------|
-| ALWAYS.TLB | 63 | 8×1 to 320×22 | Cursors, scrollbars, digits, status icons, menu bars, fuel gauges, borders |
-| TERRAIN.TLB | 96 | 16×16 each | All battlefield terrain: ground, grass, trees, buildings, walls, water, rubble, roads, bridges, fences, HQs, craters |
-| TANKS.TLB | 45 | 8×5 to 16×16 | Tank sprites (N/NE/E/SE/S/SW facing × 2 color variants), destroyed tanks, projectiles, lasers, plasma, explosion |
-| OMEGA.TLB | 9 | 128×49 to 240×61 | OMEGA title letters and logo composed via version 9 multi-element |
-| SPLASH.TLB | 79 | 8×1 to 320×200 | Palette (idx 0) + fullscreen title (idx 1) + 77 animation pieces |
-| START.TLB | 4 | 88×46 to 320×200 | Login screen (idx 0) + 3 RLE-compressed button overlays |
-| CREDITS.TLB | 1 | 320×200 | Credits screen (palette at idx 0) |
-| PROMO.TLB | 2 | 128×29, 320×200 | Promotion/evaluation fullscreen + OSI badge |
-| COMBAT.TLB | 3 | 32×13 to 144×168 | Combat simulation panel, status bar, direction indicator |
-| SIMULAT.TLB | 1 | 304×148 | Simulation status panel |
-| EDIT.TLB | 4 | 24×119 to 304×52 | AI editor scrollbar, toolbar, divider |
-| DEBUG.TLB | 2 | 144×8, 168×167 | Debugger panel and status bar |
-| POSIT.TLB | 13 | 8×1 to 152×167 | Positioning panel, minimap, 10 position digits |
-| CHASSIS.TLB | 1 | 304×169 | Chassis Design Module panel |
-| MAINSCR.TLB | 1 | 304×167 | Main ECM screen panel |
-| TEAM.TLB | 1 | 296×153 | Team selection panel |
-| TEREDIT.TLB | 7 | 16×1 to 120×94 | Terrain editor sidebar, palette bar, tile/block pickers, cursors |
-| DUP.TLB | 1 | 304×173 | Data Duplication Module panel |
-| IOBOX.TLB | 2 | 144×85, 248×85 | File selector dialog (save and open/load variants) |
+```c
+0x000, 0x777, 0x131, 0x053, 0x361, 0x006, 0x347, 0x700,
+0x740, 0x761, 0x333, 0x555, 0x321, 0x532, 0x505, 0x643
+```
+
+but it is not the game's palette. `scrinit()` *swaps* it with the
+hardware — `scrpal[i] = Setcolor(i, scrpal[i])` — so after startup the
+array holds TOS's colours, and `screxit()` swaps them back. It is the boot
+palette, live only until the first `TPallette()` call. Accordingly the
+index names in `colours.h` (`CLR_WHITE` 1, `CLR_RED` 2, `CLR_TEAL` 13, …)
+describe ALWAYS.TLB's palette, which is in the tile library and not in the
+C; they do not match `scrpal[]`'s values.
+
+`newpal()` (`scrsize.c`) is `Vsync(); setpal(pal); scrflip();` — its
+`speed` argument is accepted and ignored, so there is no fade in this
+build. `setcolr()` (`scrback.c`) sets a single entry.
+
+## The mouse pointer
+
+The pointer is a 16×16 software sprite redrawn once per VBL (`mouvbl.c`),
+with the IKBD's 640×400 motion space mapped down to the screen
+(`iscolor ? x >> 1 : x`, `ismono ? y : y >> 1`).
+
+`Tmouse(group, tile)` (`tmouse.c`) makes a tile into the pointer: the
+tile's hot spot becomes the sprite's, the first 32 bytes of the body are
+the mask, and the plane bodies follow — a `TY_MONO` tile clears planes 1
+to 3. `moudef()` (`mouse.c`) compares the new shape with the installed one
+and does nothing if they are the same. The four shapes (`tile.h`) are
+
+| Constant | When |
+|---|---|
+| `PTR_ITEM` (1) | over a dialog item or a menu entry |
+| `PTR_IDLE` (2) | over nothing |
+| `PTR_BUSY` (3) | the hourglass, while the disk works |
+| `PTR_BLANK` (4) | none: a message box is up |
+
+and `dlgpoll()` sets one of the first two on every poll unless the item
+under the pointer names its own in `di_cursor`. In the ST's ALWAYS.TLB the
+first two tiles are the same pointing hand.
+
+Hiding is a nesting counter, not a flag. `mouhide(y, x, y2, x2)` bumps
+`gmhide` and lifts the cursor **only if it overlaps the rectangle** — with
+a special case for a cursor in the last word of a line, whose right half
+is drawn into the first word of the next. `moudraw()` decrements the
+counter or redraws. Every renderer brackets its writes with the pair, and
+`scrflip()` carries the cursor's backing store across the page swap.
+
+## The libraries on the disk
+
+Entry counts read from the files' own headers (`../Omega_Python/disk/`):
+
+| File | Entries | | File | Entries |
+|---|---:|---|---|---:|
+| ALWAYS.TLB | 63 | | POSIT.TLB | 14 |
+| TERRAIN.TLB | 96 | | PROMO.TLB | 2 |
+| TANKS.TLB | 45 | | CHASSIS.TLB | 1 |
+| OMEGA.TLB | 9 | | MAINSCR.TLB | 1 |
+| SPLASH.TLB | 80 | | SIMULAT.TLB | 1 |
+| START.TLB | 4 | | TEAM.TLB | 1 |
+| CREDITS.TLB | 2 | | TEREDIT.TLB | 9 |
+| EDIT.TLB | 6 | | DUP.TLB | 1 |
+| COMBAT.TLB | 3 | | IOBOX.TLB | 3 |
+| DEBUG.TLB | 2 | | | |
+
+343 tiles in all. TERRAIN.TLB's 96 are the battlefield's terrain codes, in
+the order `fldmap` stores them; TANKS.TLB's 45 are eight hull directions,
+eight turrets, eight scanner arcs, twenty shot frames and the explosion
+(`tile.h`).

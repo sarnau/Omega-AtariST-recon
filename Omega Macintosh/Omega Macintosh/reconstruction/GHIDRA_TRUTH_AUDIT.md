@@ -1,48 +1,168 @@
 # Ghidra truth audit — reconstruction core
 
-Audit target: the loaded Macintosh program `OMEGA_flat.bin` in Ghidra MCP,
-2026-09-15. This covers all generated implementation files under
-`reconstruction/src`; tests and Makefiles are host tooling, not recovered code.
+**What this covers.** Every claim `reconstruction/src` makes about the
+Macintosh original: which behaviours were recovered from the binary, which are
+host adaptations, and which were guessed.
 
-## Direct native matches
+**What it is based on.** The original audit (2026-09-15) was written from the
+Ghidra decompilation of `OMEGA_flat.bin` alone. This revision re-checks it
+against two further sources: direct 68000 disassembly of `OMEGA_flat.bin`
+(`m68k-elf-objdump -D -b binary -m m68k:68000 --start-address=...`), and
+`recon/omega/`, the byte-identical C reconstruction of the Atari ST
+`OMEGA.PRG`. See `../OMEGA_Extraction_Report.md` for why the ST C is admissible
+evidence about the Macintosh: the two binaries are the same C program.
 
-| Reconstruction behavior | Macintosh evidence |
-|---|---|
-| Operand decoding | `ccl_read_operand` `0x2A1E8` |
-| Big-endian label read | `ccl_read_address` `0x2A28A` |
-| IF PC handling | `ccl_if_then` `0x2B572` |
-| Branch / DO / RETURN | `0x2B53E`, `0x2B530`, `0x2C4EE` |
-| DO overflow frame shift | `ccl_do_gosub` `0x2B4BE`; corrected in this audit to discard the oldest frame and retain depth 8 |
-| Assign, add, subtract | `0x2C120`, `0x2C148`, `0x2C17C`, `0x2A24C` |
-| Comparison operand order | `0x2BDF6` |
-| Distance and random result write | `0x2B434`, `0x2B490`, `0x2B4A6` |
-| Direction decision tree | `0x2A9D6` |
-| MOVE operand forms | `0x2C36A`, `0x2C34A` |
-| Tank/scanner turn operand forms | `0x2C8BA`, `0x2C8D4`, `0x2C8EE`, `0x2C53A`, `0x2C554`, `0x2C56E` |
-| One-tile mover geometry / cancel | `0x2CBE8`, `0x2A742`, `0x2CBA4` |
-| Scheduler iteration/cooldown order | `0x2D33E` |
+**How much is verified.** Every address in the first table below has now been
+disassembled and matched against its ST counterpart. That turned three of the
+audit's "inferred" items into facts and turned up **four defects in the
+reconstruction** that the decompilation had hidden. Those are in their own
+section; they are code bugs, not documentation nits.
+
+**Addresses** are offsets into `OMEGA_flat.bin`. All of them are in CODE 7
+(flat base 0x26000).
+
+---
+
+## Directly verified against the Macintosh code and the ST source
+
+Each row was disassembled for this revision and compared statement by
+statement with the named ST module.
+
+| Behaviour | Macintosh | Atari ST counterpart | Result |
+|---|---|---|---|
+| Operand decoding | `0x2A1E8` | `operand.c` `opval` | identical, including reading user variables 32..47 out of bounds without a check |
+| Assignment store | `0x2A24C` | `operand.c` `opset` | identical: clamp 0..100, destination masked to 5 bits, written to register 66 + n |
+| Big-endian label read | `0x2A28A` | `operand.c` `oplab` | identical |
+| Comparison | `0x2A336` | `operand.c` `oprel` | identical, **and readable** — see below |
+| Fuel spend | `0x2A3C6` | `usefuel.c` `usefuel` | called from the same places |
+| Direction decision tree | `0x2A9D6` | `cansee.c` `calcdir` | identical, including North for the same square |
+| Scanner turn body | `0x2AA5A` | `oprot.c` `oprot` | identical: cooldown 16, then guards on weapon damage < 100, weapon part present and fuel remaining — the original's odd choice of the *weapon* to gate a scanner rotation is present on the Mac too |
+| Tank turn body | `0x2AAAE` | `oprot.c` `opturn` | identical: cooldown 16, guards on tread damage, drive part, fuel |
+| `DO` push and overflow shift | `0x2B4BE` | `branch.c` `opcall` | identical, including moving 32 bytes where 28 would do; the oldest frame is discarded and the depth stays at 8 |
+| `DO <label>` | `0x2B530` | `branch.c` `opdo` | identical |
+| Branch / gosub on bit 15 | `0x2B53E` | `branch.c` `branch` | identical |
+| `THEN` PC handling | `0x2B572` | `simthen.c` `simthen` | identical |
+| `IF TANK IS FACING` helper | `0x2B58A` | `simthen.c` `facing` | identical, `dirto(TANKY, TANKX, row, col)` |
+| Distance, random | `0x2B434`, `0x2B490`, `0x2B4A6` | `fireops.c` `getdist`, `getrand`, `getrndt` | Chebyshev distance into register 41; `rand(99)+1` and `rand(n)+1` into register 45 |
+| General conditional | `0x2BDF6` | `ifrange.c` `ifrel` | identical operand / operator-byte / operand order |
+| Assign, add, subtract | `0x2C120`, `0x2C148`, `0x2C17C` | `asgops.c` `opasgn`, `opadd`, `opsub` | identical |
+| Move destination | `0x2C2A8` | `movshld.c` `setdest` | identical — and it settles the X/Y question, see below |
+| `MOVE BACKWARD` / `FORWARD` | `0x2C34A`, `0x2C36A` | `movshld.c` `movback`, `movfwd` | identical, including `(dir + 4) & 7` for backward |
+| `RESUME` (return) | `0x2C4EE` | `repops.c` `opret` | identical |
+| `RESUME` (end of program) | `0x2C51C` | `rotscn.c` `opresum` | identical; **this handler was not in the previous audit** |
+| Scanner rotate operand forms | `0x2C53A`, `0x2C554`, `0x2C56E` | `rotscn.c` `rotlft`, `rotrgt`, `rotdir` | identical |
+| Tank turn operand forms | `0x2C8BA`, `0x2C8D4`, `0x2C8EE` | `turntnk.c` `turnlft`, `turnrgt`, `turndir` | identical |
+| Death sweep | `0x2C9B0` | `simkill.c` `simkill` | called from the scheduler at the same point |
+| Scanner lock tracking | `0x2CA42` | `scnlock.c` `scnlock` | same call site and guard |
+| One-tile mover | `0x2CBE8` | `tnkmove.c` `tnkmove` | same caller and result use |
+| Scanner distance refresh | `0x2CFA8` | `tnkdist.c` `tnkdist` | same guard |
+| Scheduler | `0x2D33E` | `simexec.c` `simexec` | identical, including the uninitialised read of `chg` |
+
+The interpreter's function table is 108 entries, reached through A5 at
+`-524`; the bound `cmpib #108` is at `0x2D410`. That matches
+`recon/omega/opcodes.h`'s `NOPCODE`.
+
+## Items the previous audit listed as inferred — now settled
+
+* **The direction-vector tables.** The previous audit said the X/Y tables used
+  by `0x2C2A8` "are zero in the flattened image" and had to be inferred. They
+  are absent, not zero: `OMEGA_flat.bin` contains the CODE resources only, so
+  the whole A5 world — `DATA` (4718 bytes), `ZERO` (1392) and `STRS` (13250) —
+  is missing from the file. The two tables are at A5 `-772` (row step) and A5
+  `-756` (column step), sixteen bytes apart, and they are
+  `recon/omega/operand.c`'s `simdrow[] = {-1,-1,0,1,1,1,0,-1}` and
+  `simdcol[] = {0,1,1,1,0,-1,-1,-1}`. The reconstruction's inferred values were
+  right; how it uses them was not.
+* **The comparison switch.** The previous audit said `ccl_compare`'s
+  "A5-relative switch targets are unavailable in the flattened image" and that
+  the operator codes had to be correlated from `.DSN` source against `.TNK`
+  output. They are readable. `0x2A336` masks both operands with 255, calls the
+  switch helper through A5, and is followed by an inline jump table at
+  `0x2A34E` with bounds `0x0000`/`0x0005`; the six case bodies at `0x2A360`,
+  `0x2A370`, `0x2A380`, `0x2A390`, `0x2A3A0` and `0x2A3B0` use `seq`, `sne`,
+  `slt`, `sgt`, `sge`, `sle`, and the default at `0x2A3C0` returns 0. So the
+  codes really are `=`, `<>`, `<`, `>`, `>=`, `<=` — the correlation reached
+  the right answer, and it no longer rests on correlation.
+* **`alternate_pass` / `alternate_round_enabled`.** The previous audit called
+  these "structural interpretations of `0x2D33E`" whose "gameplay identity and
+  initial state require an emulator trace". No trace is needed. The scheduler
+  runs every tank once per pass and flips a flag at the end of each pass; on a
+  flagged pass a tank is skipped **unless** it carries special item 8 (the
+  Accelerator) *and* owes no more than ten cycles. That is what makes an
+  Accelerator run a program about twice as fast.
+
+## Defects in the reconstruction found by this re-audit
+
+These are wrong in `src/`, not merely undocumented. They are listed here
+because this file is what claims the code is faithful.
+
+1. **X and Y are swapped in `include/omega_ccl_vm.h`.** The header declares
+   `OMEGA_CCL_SYS_DESTINATION_Y = 0x14`, `DESTINATION_X = 0x15`,
+   `TANK_Y = 0x16`, `TANK_X = 0x17`. The real register numbers are
+   `TANKDESTX = 20 (0x14)`, `TANKDESTY = 21 (0x15)`, `TANKX = 22 (0x16)`,
+   `TANKY = 23 (0x17)`.
+   Verified two independent ways. In the Macintosh binary, `0x2C2A8` computes
+   the row from `tank+93` (register 23) with the table at A5 `-772` and stores
+   to `tank+91` (register 21), then the column from `tank+92` (register 22)
+   with the table at A5 `-756` into `tank+90` (register 20). And in Macintosh
+   *data*, `Resource/TEAMTANK.TNK` contains `40 C6 01 81 ...` followed by
+   `40 C7 00 82 ...` where its own source `Resource/TEAMDEFE.CAP` reads
+   `IF TANKX <> HomeX` then `IF TANKY = HomeY`; `0xC6` is register 22 and
+   `0xC7` is register 23.
+   **Consequence:** `set_move_destination` in `src/ccl_vm.c` adds the *column*
+   step to the row and the *row* step to the column, so every `MOVE` goes to
+   the wrong square. `execute_get_distance_to_xy` happens to survive, because
+   it swaps the operands as well and the two errors cancel.
+2. **`vm->last_action_code` is not an action code.** `0x2C2A8` opens with
+   `moveq #40 / moveb %d0,%a0@(68)` and `0x2AA5A` / `0x2AAAE` with
+   `moveq #16 / moveb %d0,%a0@(68)`. Offset 68 is the per-opcode cooldown
+   counter that the scheduler decrements; 40 and 16 are `CY_MOVE` and
+   `CY_ROTATE`. The reconstruction records them in a field it never uses and
+   leaves `OmegaSimTank::cooldown` at zero, so no opcode in it has a cost.
+3. **The alternate pass is modelled with half its condition.**
+   `OmegaSimTank::alternate_round_enabled` is a bare flag. The original also
+   requires the tank's cooldown to be ten or less
+   (`cmpib #10,%a0@(68) / bgt skip` at `0x2D38A`).
+4. **The pass flag is flipped in the wrong place.** `omega_simulation_step`
+   flips `alternate_pass` only when a tank ran. The original flips it at the
+   end of *every* pass, whether or not anything ran (`0x2D4E8`:
+   `tstb / seq / negb / extw / moveb`, outside the `if (flag)` that guards the
+   death sweep). A run of passes in which every tank is on cooldown therefore
+   changes the parity in the original and does not in the reconstruction.
+
+Two smaller ones, worth knowing when reading the header:
+
+* `OMEGA_CCL_USER_VARIABLES = 48` and `OMEGA_CCL_SYSTEM_VARIABLES = 80` are the
+  sizes of the *operand encoding space*, not counts of variables. The tank has
+  32 user variables (an assignment masks its destination to five bits) and 59
+  nameable system registers inside a 98-byte register file. The original does
+  not bounds-check the read, so operand bytes `0xA0`-`0xAF` read past the
+  register file into the program image; the reconstruction's 48-entry array
+  makes that safe on the host, which is a legitimate adaptation but should not
+  be read as "the game has 48 user variables".
+* `omega_ccl_direction_from_yx` is the original `calcdir`, not the original
+  `dirto`. Both exist in the game and they differ: `calcdir` returns 0..7 with
+  North for the same square, while `dirto` returns 1..8 with 8 for due North
+  and -1 for the same square, folded by `& 7` at its call sites. The
+  reconstruction implements `calcdir` correctly; the `IF TANK IS FACING` and
+  `TURN TANK TO <x> <y>` statements go through `dirto` instead (`0x2B58A`
+  calls it through A5 `1474`) and are not reconstructed.
 
 ## Host adaptations, not original-source claims
 
-The original uses in-process pointers and fatal UI/error helpers. The
-reconstruction uses checked program-relative offsets and explicit errors.
-Random, turning, collision, damage, UI, and rendering callbacks are host-side
-integration points, not recovered original functions. `main.c` is a host TNK
-runner, not the classic Macintosh Toolbox entry point.
-
-## Inferred rather than directly readable from the flat program
-
-* The initialized X/Y direction-vector tables used by `0x2C2A8` are zero in
-  the flattened image; their compass values are inferred from `0x2A9D6`.
-* `ccl_compare` switch meanings derive from matching original `.DSN` source to
-  `.TNK` output, since its A5-relative switch targets are unavailable in the
-  flattened image.
-* Scheduler fields named `alternate_pass` and `alternate_round_enabled` are
-  structural interpretations of `0x2D33E`; their gameplay identity and initial
-  state require an emulator trace.
+Unchanged from the original audit, and still accurate. The original uses
+in-process pointers and fatal UI/error helpers; the reconstruction uses checked
+program-relative offsets and explicit errors. Random, turning, collision,
+damage, UI and rendering callbacks are host-side integration points, not
+recovered original functions. `main.c` is a host `.TNK` runner, not the
+classic Macintosh Toolbox entry point.
 
 ## Still incomplete
 
 Collision occupancy, fuel burn, cooldown tables, damage, firing, scanning,
-shielding, Commlink, tank initialization, victory processing, UI, rendering,
-and sound are not reconstructed. No code here claims they are.
+shielding, Comm-Link, tank initialisation, victory processing, UI, rendering
+and sound are not reconstructed. No code here claims they are. All of them
+exist, byte-identically for the Atari ST, in `recon/omega/`; given how
+completely the routines above matched, that is where the next slice should be
+read from and then checked at the corresponding Macintosh address, rather than
+guessed from decompiler output.
