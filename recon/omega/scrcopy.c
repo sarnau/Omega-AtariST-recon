@@ -9,7 +9,7 @@
 
 VOID scrcopy()
 {
-	mouhide(-1, -1, -1, -1);
+	moufreeze();
 	if (scrshow)
 		memmove_src2dest(scrdraw, scralt, 32000);
 	else
