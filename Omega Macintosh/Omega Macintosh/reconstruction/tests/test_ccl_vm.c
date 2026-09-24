@@ -219,6 +219,20 @@ static void test_move_destination(void)
     assert(vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] == 0);
 }
 
+/*
+ * oprot.c's opturn and oprot each need a part and fuel before they will
+ * turn anything; give a test tank the parts and the fuel a battle would.
+ */
+static void arm_tank(OmegaCclVm *vm, uint8_t drive_part, uint8_t fuel_part)
+{
+    vm->parts[OMEGA_CCL_PART_CLASS] = 1;
+    vm->parts[OMEGA_CCL_PART_FUEL] = fuel_part;
+    vm->parts[OMEGA_CCL_PART_DRIVE] = drive_part;
+    vm->parts[OMEGA_CCL_PART_WEAPON] = 1;
+    vm->parts[OMEGA_CCL_PART_SCANNER] = 1;
+    omega_ccl_vm_load_fuel(vm);
+}
+
 static void test_turn_opcodes(void)
 {
     const uint8_t program[] = {0x05, 2, 0x06, 3, 0x07, 15};
@@ -226,6 +240,7 @@ static void test_turn_opcodes(void)
     uint8_t captured_direction = 0xff;
 
     omega_ccl_vm_init(&vm, program, sizeof(program));
+    arm_tank(&vm, 1, 3);
     vm.system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION] = OMEGA_CCL_EAST;
     vm.pc = 1;
     assert(omega_ccl_execute_opcode(&vm, 0x05) == OMEGA_CCL_NO_TURN_SINK);
@@ -258,6 +273,7 @@ static void test_scanner_rotation_opcodes(void)
     uint8_t captured_direction = 0xff;
 
     omega_ccl_vm_init(&vm, program, sizeof(program));
+    arm_tank(&vm, 1, 3);
     vm.system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] = OMEGA_CCL_EAST;
     omega_ccl_vm_set_scanner_sink(&vm, capture_turn, &captured_direction);
 
@@ -466,6 +482,7 @@ static void test_move_charges_cooldown(void)
     assert(omega_simulation_add_tank(&simulation, filler, sizeof(filler),
                                      &other) == OMEGA_CCL_OK);
     omega_simulation_set_movement_sink(&simulation, capture_move, attempted_position);
+    arm_tank(&mover->vm, 1, 3);
     mover->vm.system_variables[OMEGA_CCL_SYS_TANK_X] = 5;
     mover->vm.system_variables[OMEGA_CCL_SYS_TANK_Y] = 6;
     mover->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] = 5;
@@ -498,6 +515,7 @@ static void test_native_movement_geometry(void)
     omega_simulation_init(&simulation);
     assert(omega_simulation_add_tank(&simulation, program, sizeof(program),
                                      &tank) == OMEGA_CCL_OK);
+    arm_tank(&tank->vm, 1, 3);
     tank->vm.system_variables[OMEGA_CCL_SYS_TANK_Y] = 2;
     tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] = 3;
     tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_Y] = 4;
@@ -516,6 +534,653 @@ static void test_native_movement_geometry(void)
     assert(tank->at_destination &&
            tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_Y] == 3 &&
            tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] == 2);
+}
+
+/* ------------------------------------------------------------------ */
+/* The fuel model: recon/omega/usefuel.c, batlset.c and simexec.c.     */
+/* ------------------------------------------------------------------ */
+
+/* cpuspd[] by raw part index (operand.c), so a reordering cannot pass. */
+static void test_drive_speed_table(void)
+{
+    static const uint16_t expected[OMEGA_CCL_DRIVE_PART_COUNT] = {
+        0, 159, 116, 95, 116, 159, 95, 116, 159, 116, 159
+    };
+    uint8_t part;
+
+    for (part = 0; part < OMEGA_CCL_DRIVE_PART_COUNT; ++part) {
+        assert(omega_ccl_drive_speed(part) == expected[part]);
+    }
+    /* Out of range is worth what part 0 -- no drive -- is worth. */
+    assert(omega_ccl_drive_speed(OMEGA_CCL_DRIVE_PART_COUNT) == 0);
+    assert(omega_ccl_drive_speed(255) == 0);
+}
+
+/*
+ * batlset.c: FUELLEVEL is the FUEL part times ten, and the first clock is
+ * cpuspd[] by the DRIVE part -- NOT doubled by the Miser.  Only a refill
+ * inside usefuel() is doubled, so a Miser tank's first unit costs exactly as
+ * many calls as anyone else's.
+ */
+static void test_battle_start_fuel(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaCclVm vm;
+
+    omega_ccl_vm_init(&vm, program, sizeof(program));
+    vm.parts[OMEGA_CCL_PART_FUEL] = 3;
+    vm.parts[OMEGA_CCL_PART_DRIVE] = 3; /* cpuspd[3] == 95 */
+    vm.specials[OMEGA_CCL_SPECIAL_MISER] = 1;
+    omega_ccl_vm_load_fuel(&vm);
+    assert(vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] == 30);
+    assert(vm.fuel_clock == 95);
+}
+
+/*
+ * usefuel.c: three ticks a call, and a unit of FUELLEVEL only on the call
+ * that takes the clock to zero or less.  ceil(95 / 3) == 32 calls per unit
+ * for drive part 3; the thirty-second refills the clock and burns the unit.
+ */
+static void test_fuel_clock_ticks_before_it_burns(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaCclVm vm;
+    int call;
+
+    omega_ccl_vm_init(&vm, program, sizeof(program));
+    vm.parts[OMEGA_CCL_PART_FUEL] = 5;
+    vm.parts[OMEGA_CCL_PART_DRIVE] = 3;
+    omega_ccl_vm_load_fuel(&vm);
+    assert(vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] == 50);
+
+    omega_ccl_use_fuel(&vm);
+    assert(vm.fuel_clock == 95 - OMEGA_CCL_CLK_STEP);
+    assert(vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] == 50);
+
+    for (call = 1; call < 32; ++call) {
+        omega_ccl_use_fuel(&vm);
+    }
+    /* 32 calls take 96 off a 95-tick clock, so the last one runs it out. */
+    assert(vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] == 49);
+    assert(vm.fuel_clock == 95);
+}
+
+/* usefuel.c: the Energy Miser (tr_spcl[0]) doubles the REFILL only. */
+static void test_energy_miser_doubles_the_refill(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaCclVm plain;
+    OmegaCclVm miser;
+    int call;
+
+    omega_ccl_vm_init(&plain, program, sizeof(program));
+    plain.parts[OMEGA_CCL_PART_FUEL] = 5;
+    plain.parts[OMEGA_CCL_PART_DRIVE] = 1; /* cpuspd[1] == 159 */
+    omega_ccl_vm_load_fuel(&plain);
+
+    omega_ccl_vm_init(&miser, program, sizeof(program));
+    miser.parts[OMEGA_CCL_PART_FUEL] = 5;
+    miser.parts[OMEGA_CCL_PART_DRIVE] = 1;
+    miser.specials[OMEGA_CCL_SPECIAL_MISER] = 1;
+    omega_ccl_vm_load_fuel(&miser);
+
+    /* ceil(159 / 3) == 53 calls to the first unit, for both of them. */
+    for (call = 0; call < 53; ++call) {
+        omega_ccl_use_fuel(&plain);
+        omega_ccl_use_fuel(&miser);
+    }
+    assert(plain.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] == 49);
+    assert(miser.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] == 49);
+    assert(plain.fuel_clock == 159);
+    assert(miser.fuel_clock == 318);
+
+    /* The second unit costs 53 calls plain and 106 with the Miser. */
+    for (call = 0; call < 53; ++call) {
+        omega_ccl_use_fuel(&plain);
+        omega_ccl_use_fuel(&miser);
+    }
+    assert(plain.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] == 48);
+    assert(miser.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] == 49);
+    for (call = 0; call < 53; ++call) {
+        omega_ccl_use_fuel(&miser);
+    }
+    assert(miser.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] == 48);
+}
+
+/*
+ * Drive part 0 -- no drive -- has a refill of 0, so the clock is out again
+ * on the very next call and every call burns a unit.  That is the shortest
+ * road to an empty tank, which is what the running-dry tests use.
+ */
+static void test_no_drive_burns_every_call(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaCclVm vm;
+
+    omega_ccl_vm_init(&vm, program, sizeof(program));
+    vm.parts[OMEGA_CCL_PART_FUEL] = 1;
+    omega_ccl_vm_load_fuel(&vm);
+    assert(vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] == 10);
+    assert(vm.fuel_clock == 0);
+    omega_ccl_use_fuel(&vm);
+    assert(vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] == 9);
+    omega_ccl_use_fuel(&vm);
+    assert(vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] == 8);
+}
+
+/*
+ * The part the ST audits got wrong for years.  The charge that takes
+ * FUELLEVEL from 1 to 0 drops the shield and books the tank out of the live
+ * counts -- tmlive[], killist[], numlive, the same three lines simkill()
+ * uses -- but it does NOT kill it.  R_ISDEAD stays clear, the tank stays on
+ * the map and the interpreter keeps fetching its opcodes.
+ */
+static void test_running_dry_books_out_without_killing(void)
+{
+    const uint8_t branch_to_self[] = {0x31, 0x00, 0x00};
+    OmegaSimulation simulation;
+    OmegaSimTank *dry;
+    OmegaSimTank *other;
+    uint16_t pc_before;
+
+    omega_simulation_init(&simulation);
+    /* The dry one is tank 1, not tank 0, so a killist[] slot that is merely
+       zero-initialised cannot be mistaken for the booking. */
+    assert(omega_simulation_add_tank(&simulation, branch_to_self,
+                                     sizeof(branch_to_self), &other) == OMEGA_CCL_OK);
+    assert(omega_simulation_add_tank(&simulation, branch_to_self,
+                                     sizeof(branch_to_self), &dry) == OMEGA_CCL_OK);
+    assert(dry->index == 1 && other->index == 0);
+    omega_simulation_set_tank_team(&simulation, dry, OMEGA_SIM_TEAM_1);
+    omega_simulation_set_tank_team(&simulation, other, OMEGA_SIM_TEAM_2);
+    assert(simulation.live_count == 2);
+    assert(simulation.team_live[OMEGA_SIM_TEAM_1] == 1);
+    assert(simulation.team_live[OMEGA_SIM_TEAM_NONE] == 0);
+
+    dry->vm.parts[OMEGA_CCL_PART_FUEL] = 0; /* no drive either: burn per call */
+    omega_ccl_vm_load_fuel(&dry->vm);
+    dry->vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] = 1;
+    dry->vm.system_variables[OMEGA_CCL_SYS_SHIELD_UP] = 1;
+
+    omega_ccl_use_fuel(&dry->vm);
+    assert(dry->vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] == 0);
+    assert(dry->vm.system_variables[OMEGA_CCL_SYS_SHIELD_UP] == 0);
+    assert(simulation.live_count == 1);
+    assert(simulation.team_live[OMEGA_SIM_TEAM_1] == 0);
+    assert(simulation.team_live[OMEGA_SIM_TEAM_2] == 1);
+    /* killist[] takes it at slot numtank - numlive, which was 2 - 2. */
+    assert(simulation.killist[0] == dry->index && simulation.killist[1] == 0);
+    assert(dry->booked_out && !dry->dead);
+
+    /* It is out of the counts and it is still running. */
+    pc_before = dry->vm.pc;
+    assert(omega_simulation_step(&simulation) == OMEGA_CCL_OK);
+    assert(dry->vm.pc == 0 && pc_before == 0);
+    assert(!dry->dead);
+
+    /* A second charge on an empty tank books nothing and burns nothing:
+       `fuel <= 0 && FUELLEVEL' is false once the register is already 0, and
+       INVSet's clamp turns the -1 back into 0. */
+    omega_ccl_use_fuel(&dry->vm);
+    omega_ccl_use_fuel(&dry->vm);
+    assert(dry->vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] == 0);
+    assert(simulation.live_count == 1);
+    assert(simulation.team_live[OMEGA_SIM_TEAM_1] == 0);
+}
+
+/*
+ * movshld.c's pair.  Both charge BEFORE their own tests, so a tank with no
+ * shield still pays; raising needs the item and fuel, lowering only the
+ * item; the waits are 10 and 5.
+ */
+static void test_shield_opcodes(void)
+{
+    const uint8_t program[] = {0x4d, 0x4e};
+    OmegaCclVm vm;
+
+    /* No Shield item: the charge is still taken, nothing else happens. */
+    omega_ccl_vm_init(&vm, program, sizeof(program));
+    arm_tank(&vm, 0, 2); /* no drive: every charge burns a unit */
+    assert(vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] == 20);
+    vm.pc = 1;
+    assert(omega_ccl_execute_opcode(&vm, 0x4d) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] == 19);
+    assert(vm.system_variables[OMEGA_CCL_SYS_SHIELD_UP] == 0);
+    assert(vm.cooldown == 0);
+
+    /* With the item: raised, 10 cycles. */
+    vm.specials[OMEGA_CCL_SPECIAL_SHIELD] = 1;
+    assert(omega_ccl_execute_opcode(&vm, 0x4d) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] == 18);
+    assert(vm.system_variables[OMEGA_CCL_SYS_SHIELD_UP] == 1);
+    assert(vm.cooldown == OMEGA_CCL_CY_RAISE);
+
+    /* Lowering: 5 cycles, and no fuel test of its own. */
+    assert(omega_ccl_execute_opcode(&vm, 0x4e) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] == 17);
+    assert(vm.system_variables[OMEGA_CCL_SYS_SHIELD_UP] == 0);
+    assert(vm.cooldown == OMEGA_CCL_CY_LOWER);
+
+    /* Dry: RAISE pays and refuses, LOWER pays and still works. */
+    vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] = 0;
+    vm.cooldown = 0;
+    assert(omega_ccl_execute_opcode(&vm, 0x4d) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_SHIELD_UP] == 0 && vm.cooldown == 0);
+    vm.system_variables[OMEGA_CCL_SYS_SHIELD_UP] = 1;
+    assert(omega_ccl_execute_opcode(&vm, 0x4e) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_SHIELD_UP] == 0);
+    assert(vm.cooldown == OMEGA_CCL_CY_LOWER);
+}
+
+/*
+ * oprot.c: sixteen cycles always, but the charge and the turn only when the
+ * part is fitted, the matching damage register is under 100 and there is
+ * fuel.  opturn is gated on the TREADS and the DRIVE, oprot on the WEAPON --
+ * the original really does gate a scanner rotation on the weapon.
+ */
+static void test_turn_and_rotate_fuel_guards(void)
+{
+    const uint8_t program[] = {0x07, 3, 0x17, 3};
+    OmegaCclVm vm;
+    uint8_t captured_direction = 0xff;
+
+    omega_ccl_vm_init(&vm, program, sizeof(program));
+    arm_tank(&vm, 0, 2); /* no drive: the tank cannot turn, and every
+                            charge that IS taken burns a unit */
+    omega_ccl_vm_set_turn_sink(&vm, capture_turn, &captured_direction);
+    omega_ccl_vm_set_scanner_sink(&vm, capture_turn, &captured_direction);
+
+    vm.pc = 1;
+    assert(omega_ccl_execute_opcode(&vm, 0x07) == OMEGA_CCL_OK);
+    assert(vm.cooldown == OMEGA_CCL_CY_ROTATE);
+    assert(captured_direction == 0xff);
+    assert(vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] == 20);
+
+    /* The scanner has its weapon, so it turns and pays exactly one charge. */
+    vm.pc = 3;
+    assert(omega_ccl_execute_opcode(&vm, 0x17) == OMEGA_CCL_OK);
+    assert(captured_direction == OMEGA_CCL_SOUTHEAST);
+    assert(vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] == 19);
+
+    /* Weapon destroyed: no charge, no turn, cycles all the same. */
+    captured_direction = 0xff;
+    vm.cooldown = 0;
+    vm.system_variables[OMEGA_CCL_SYS_WEAPON_DAMAGE] = OMEGA_CCL_DAMAGE_MAX;
+    vm.pc = 3;
+    assert(omega_ccl_execute_opcode(&vm, 0x17) == OMEGA_CCL_OK);
+    assert(vm.cooldown == OMEGA_CCL_CY_ROTATE && captured_direction == 0xff);
+    assert(vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] == 19);
+
+    /* With a drive the tank turns, and destroyed treads stop it again. */
+    vm.parts[OMEGA_CCL_PART_DRIVE] = 1;
+    vm.fuel_clock = 0;
+    vm.pc = 1;
+    assert(omega_ccl_execute_opcode(&vm, 0x07) == OMEGA_CCL_OK);
+    assert(captured_direction == OMEGA_CCL_SOUTHEAST);
+    assert(vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] == 18);
+    captured_direction = 0xff;
+    vm.system_variables[OMEGA_CCL_SYS_TREAD_DAMAGE] = OMEGA_CCL_DAMAGE_MAX;
+    vm.fuel_clock = 0;
+    vm.pc = 1;
+    assert(omega_ccl_execute_opcode(&vm, 0x07) == OMEGA_CCL_OK);
+    assert(captured_direction == 0xff);
+    assert(vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] == 18);
+
+    /* Dry: the cycles are charged, nothing turns. */
+    vm.system_variables[OMEGA_CCL_SYS_TREAD_DAMAGE] = 0;
+    vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] = 0;
+    vm.cooldown = 0;
+    vm.pc = 1;
+    assert(omega_ccl_execute_opcode(&vm, 0x07) == OMEGA_CCL_OK);
+    assert(vm.cooldown == OMEGA_CCL_CY_ROTATE && captured_direction == 0xff);
+}
+
+/*
+ * simexec.c's per-pass work.  A raised shield spends a charge on every pass
+ * the tank acts (0x2D466), so a RAISE SHIELD turn costs two calls -- the
+ * opcode's own and the drain -- while LOWER costs one, the shield being
+ * already down when the drain test runs.
+ */
+static void test_shield_drain_per_pass(void)
+{
+    const uint8_t program[] = {0x4d, 0x33, 0x33, 0x4e, 0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *tank;
+
+    omega_simulation_init(&simulation);
+    assert(omega_simulation_add_tank(&simulation, program, sizeof(program),
+                                     &tank) == OMEGA_CCL_OK);
+    arm_tank(&tank->vm, 0, 5); /* no drive: one unit per usefuel() call */
+    tank->vm.specials[OMEGA_CCL_SPECIAL_SHIELD] = 1;
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] == 50);
+
+    /* RAISE SHIELD: the opcode's charge and then the drain. */
+    assert(omega_simulation_step(&simulation) == OMEGA_CCL_OK);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_SHIELD_UP] == 1);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] == 48);
+    assert(tank->vm.cooldown == OMEGA_CCL_CY_RAISE);
+
+    /* The ten cycles are paid off without the tank acting, so no drain. */
+    tank->vm.cooldown = 0;
+    /* RESUME with an empty stack: no charge of its own, just the drain. */
+    assert(omega_simulation_step(&simulation) == OMEGA_CCL_OK);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] == 47);
+    assert(omega_simulation_step(&simulation) == OMEGA_CCL_OK);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] == 46);
+
+    /* LOWER SHIELD: its own charge only, the drain test now failing. */
+    assert(omega_simulation_step(&simulation) == OMEGA_CCL_OK);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_SHIELD_UP] == 0);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] == 45);
+
+    /* Shield down: a plain RESUME pass now costs nothing at all. */
+    tank->vm.cooldown = 0;
+    assert(omega_simulation_step(&simulation) == OMEGA_CCL_OK);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] == 45);
+}
+
+/*
+ * tnkmove.c: the step spends two usefuel() calls, and it spends them before
+ * the square is examined -- so a refusal from the world layer costs the same
+ * as a successful step.  A destroyed set of treads (or no drive) abandons
+ * the move without spending anything.
+ *
+ * Counted in CLOCK TICKS, not in units: a single call and a pair of calls
+ * usually burn the same number of units, so only the clock tells them apart.
+ */
+static void test_move_step_charges_two(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *tank;
+    uint8_t attempted_position[2] = {0, 0};
+
+    omega_simulation_init(&simulation);
+    assert(omega_simulation_add_tank(&simulation, program, sizeof(program),
+                                     &tank) == OMEGA_CCL_OK);
+    omega_simulation_set_movement_sink(&simulation, capture_move, attempted_position);
+    arm_tank(&tank->vm, 0, 5); /* no drive part yet */
+    tank->vm.system_variables[OMEGA_CCL_SYS_TANK_Y] = 10;
+    tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] = 10;
+    tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_Y] = 10;
+    tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] = 14;
+    tank->at_destination = false;
+    tank->vm.fuel_clock = 9;
+
+    /* No drive: clrdest(), no charge -- the clock does not even move. */
+    assert(omega_simulation_advance_tank(&simulation, tank) == OMEGA_CCL_OK);
+    assert(tank->at_destination);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] == 10);
+    assert(tank->vm.fuel_clock == 9);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] == 50);
+
+    /* A drive, but destroyed treads: the same refusal, still no charge. */
+    tank->vm.parts[OMEGA_CCL_PART_DRIVE] = 1;
+    tank->vm.system_variables[OMEGA_CCL_SYS_TREAD_DAMAGE] = OMEGA_CCL_DAMAGE_MAX;
+    tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] = 14;
+    tank->at_destination = false;
+    assert(omega_simulation_advance_tank(&simulation, tank) == OMEGA_CCL_OK);
+    assert(tank->vm.fuel_clock == 9);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] == 50);
+
+    /* Treads intact: one step, and exactly two calls -- six ticks off a
+       clock of nine, with no unit burnt because it has not run out. */
+    tank->vm.system_variables[OMEGA_CCL_SYS_TREAD_DAMAGE] = 0;
+    tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] = 14;
+    tank->at_destination = false;
+    assert(omega_simulation_advance_tank(&simulation, tank) == OMEGA_CCL_OK);
+    assert(attempted_position[0] == 10 && attempted_position[1] == 11);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] == 11);
+    assert(tank->vm.fuel_clock == 3);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] == 50);
+
+    /* The FIRST of the next two runs the clock out: one unit, refilled from
+       cpuspd[1] == 159, and the second then takes three off that refill.  A
+       single call would have burnt the same unit but left the clock at 159. */
+    tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] = 14;
+    tank->at_destination = false;
+    assert(omega_simulation_advance_tank(&simulation, tank) == OMEGA_CCL_OK);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] == 12);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] == 49);
+    assert(tank->vm.fuel_clock == 159 - OMEGA_CCL_CLK_STEP);
+
+    /* A refused square costs the same two calls, charged before the square
+       is ever looked at. */
+    omega_simulation_set_movement_sink(&simulation, reject_move, NULL);
+    tank->vm.fuel_clock = 9;
+    tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] = 14;
+    tank->at_destination = false;
+    assert(omega_simulation_advance_tank(&simulation, tank) == OMEGA_CCL_OK);
+    assert(tank->at_destination);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] == 12);
+    assert(tank->vm.fuel_clock == 3);
+}
+
+/*
+ * simexec.c gates the whole movement and scanning block on FUELLEVEL
+ * (0x2D474).  A dry tank does not step; and because simexec.c fetches an
+ * opcode only at the destination, a tank that is still between squares when
+ * it runs dry stops fetching as well -- its program freezes.
+ */
+static void test_fuel_gates_movement(void)
+{
+    const uint8_t program[] = {0x33, 0x33, 0x33, 0x33, 0x33, 0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *tank;
+    uint8_t attempted_position[2] = {0, 0};
+
+    omega_simulation_init(&simulation);
+    assert(omega_simulation_add_tank(&simulation, program, sizeof(program),
+                                     &tank) == OMEGA_CCL_OK);
+    omega_simulation_set_movement_sink(&simulation, capture_move, attempted_position);
+    arm_tank(&tank->vm, 1, 1);
+    tank->vm.system_variables[OMEGA_CCL_SYS_TANK_Y] = 20;
+    tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] = 20;
+    tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_Y] = 20;
+    tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] = 25;
+    tank->at_destination = false;
+
+    /* With fuel: the pass steps once and does not fetch (still moving). */
+    assert(omega_simulation_step(&simulation) == OMEGA_CCL_OK);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] == 21);
+    assert(tank->vm.pc == 0);
+
+    /* Dry: the same pass takes no step at all and still fetches nothing. */
+    tank->vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] = 0;
+    assert(omega_simulation_step(&simulation) == OMEGA_CCL_OK);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] == 21);
+    assert(tank->vm.pc == 0);
+    assert(!tank->dead);
+}
+
+/* ------------------------------------------------------------------ */
+/* Movement geometry: movshld.c `setdest' and cansee.c `stepto'.       */
+/* ------------------------------------------------------------------ */
+
+/*
+ * setdest(dist, dir) is
+ *      TANKDESTY = clamp(simdrow[dir] * dist + TANKY, 0, 63)
+ *      TANKDESTX = clamp(simdcol[dir] * dist + TANKX, 0, 63)
+ * with simdrow = {-1,-1,0,1,1,1,0,-1} and simdcol = {0,1,1,1,0,-1,-1,-1}
+ * (operand.c), so heading 0 is north and the eight run clockwise.  MOVE
+ * FORWARD hands the hull heading over unchanged and MOVE BACKWARD adds four
+ * and masks with seven.  Everything is read back by RAW register index, so a
+ * swapped header cannot pass.
+ */
+static void test_move_all_eight_headings(void)
+{
+    static const int8_t row_step[8] = {-1, -1, 0, 1, 1, 1, 0, -1};
+    static const int8_t column_step[8] = {0, 1, 1, 1, 0, -1, -1, -1};
+    static const uint8_t start_row = 30;
+    static const uint8_t start_column = 40;
+    static const int distance = 7;
+    const uint8_t program[] = {0x01, 7, 0x02, 7};
+    OmegaCclVm vm;
+    unsigned heading;
+
+    for (heading = 0; heading < 8; ++heading) {
+        unsigned backward = (heading + 4u) & 7u;
+        int expected_row = start_row + row_step[heading] * distance;
+        int expected_column = start_column + column_step[heading] * distance;
+
+        omega_ccl_vm_init(&vm, program, sizeof(program));
+        vm.system_variables[0x17] = start_row;      /* TANKY, register 23 */
+        vm.system_variables[0x16] = start_column;   /* TANKX, register 22 */
+        vm.system_variables[0x13] = (uint8_t)heading; /* TANKDIR, register 19 */
+
+        vm.pc = 1;
+        assert(omega_ccl_execute_opcode(&vm, 0x01) == OMEGA_CCL_OK);
+        assert(vm.system_variables[0x15] == expected_row);    /* TANKDESTY 21 */
+        assert(vm.system_variables[0x14] == expected_column); /* TANKDESTX 20 */
+        assert(vm.cooldown == OMEGA_CCL_CY_MOVE);
+        /* The tank's own square is untouched. */
+        assert(vm.system_variables[0x17] == start_row);
+        assert(vm.system_variables[0x16] == start_column);
+
+        /* BACKWARD is the opposite point of the compass, not a negated
+           distance: the destination is the one FORWARD on heading + 4. */
+        vm.pc = 3;
+        assert(omega_ccl_execute_opcode(&vm, 0x02) == OMEGA_CCL_OK);
+        assert(vm.system_variables[0x15] ==
+               start_row + row_step[backward] * distance);
+        assert(vm.system_variables[0x14] ==
+               start_column + column_step[backward] * distance);
+    }
+}
+
+/* setdest clamps each axis to 0..63 independently -- the battlefield is
+   64 x 64 -- which a diagonal off a corner exercises on both axes. */
+static void test_move_destination_clamps_to_the_map(void)
+{
+    const uint8_t program[] = {0x01, 40};
+    OmegaCclVm vm;
+    unsigned heading;
+
+    /* From the north-west corner, every northward or westward component is
+       clamped to 0 and every other one runs to at most 63. */
+    for (heading = 0; heading < 8; ++heading) {
+        omega_ccl_vm_init(&vm, program, sizeof(program));
+        vm.system_variables[0x17] = 2;  /* TANKY */
+        vm.system_variables[0x16] = 2;  /* TANKX */
+        vm.system_variables[0x13] = (uint8_t)heading;
+        vm.pc = 1;
+        assert(omega_ccl_execute_opcode(&vm, 0x01) == OMEGA_CCL_OK);
+        assert(vm.system_variables[0x15] <= 63);
+        assert(vm.system_variables[0x14] <= 63);
+    }
+
+    /* Due south 40 from row 2 is row 42, no clamp; due north is clamped. */
+    omega_ccl_vm_init(&vm, program, sizeof(program));
+    vm.system_variables[0x17] = 2;
+    vm.system_variables[0x16] = 2;
+    vm.system_variables[0x13] = OMEGA_CCL_SOUTH;
+    vm.pc = 1;
+    assert(omega_ccl_execute_opcode(&vm, 0x01) == OMEGA_CCL_OK);
+    assert(vm.system_variables[0x15] == 42 && vm.system_variables[0x14] == 2);
+
+    omega_ccl_vm_init(&vm, program, sizeof(program));
+    vm.system_variables[0x17] = 2;
+    vm.system_variables[0x16] = 2;
+    vm.system_variables[0x13] = OMEGA_CCL_NORTH;
+    vm.pc = 1;
+    assert(omega_ccl_execute_opcode(&vm, 0x01) == OMEGA_CCL_OK);
+    assert(vm.system_variables[0x15] == 0 && vm.system_variables[0x14] == 2);
+
+    /* And south-east 40 from row 30 column 40 clamps the column at 63
+       while the row, 70, clamps too. */
+    omega_ccl_vm_init(&vm, program, sizeof(program));
+    vm.system_variables[0x17] = 30;
+    vm.system_variables[0x16] = 40;
+    vm.system_variables[0x13] = OMEGA_CCL_SOUTHEAST;
+    vm.pc = 1;
+    assert(omega_ccl_execute_opcode(&vm, 0x01) == OMEGA_CCL_OK);
+    assert(vm.system_variables[0x15] == 63 && vm.system_variables[0x14] == 63);
+}
+
+/*
+ * stepto (cansee.c, Macintosh 0x0002A742) moves each axis one square toward
+ * the destination, independently: a diagonal is one step of each, a pure
+ * row or column move leaves the other axis alone, and an axis that already
+ * agrees does not move.  Driven here through the mover for all eight
+ * relative directions, and read back by raw register index.
+ */
+static void test_stepto_semantics(void)
+{
+    static const int8_t row_step[8] = {-1, -1, 0, 1, 1, 1, 0, -1};
+    static const int8_t column_step[8] = {0, 1, 1, 1, 0, -1, -1, -1};
+    const uint8_t program[] = {0x33};
+    unsigned heading;
+
+    for (heading = 0; heading < 8; ++heading) {
+        OmegaSimulation simulation;
+        OmegaSimTank *tank;
+        uint8_t attempted_position[2] = {0, 0};
+        int destination_row = 30 + row_step[heading] * 5;
+        int destination_column = 40 + column_step[heading] * 5;
+
+        omega_simulation_init(&simulation);
+        assert(omega_simulation_add_tank(&simulation, program, sizeof(program),
+                                         &tank) == OMEGA_CCL_OK);
+        omega_simulation_set_movement_sink(&simulation, capture_move,
+                                           attempted_position);
+        arm_tank(&tank->vm, 1, 5);
+        tank->vm.system_variables[0x17] = 30;
+        tank->vm.system_variables[0x16] = 40;
+        tank->vm.system_variables[0x15] = (uint8_t)destination_row;
+        tank->vm.system_variables[0x14] = (uint8_t)destination_column;
+        tank->at_destination = false;
+
+        assert(omega_simulation_advance_tank(&simulation, tank) == OMEGA_CCL_OK);
+        /* One square on each axis that disagrees, and none on one that
+           already agrees. */
+        assert(attempted_position[0] == 30 + row_step[heading]);
+        assert(attempted_position[1] == 40 + column_step[heading]);
+        assert(tank->vm.system_variables[0x17] == 30 + row_step[heading]);
+        assert(tank->vm.system_variables[0x16] == 40 + column_step[heading]);
+        assert(!tank->at_destination);
+    }
+}
+
+/*
+ * The whole way: MOVE TANK FORWARD 3 north-east, then the mover walking the
+ * three squares, one per pass, with the destination reached exactly.
+ */
+static void test_move_opcode_then_mover_walks_it(void)
+{
+    const uint8_t program[] = {0x01, 3, 0x33, 0x33, 0x33, 0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *tank;
+    uint8_t attempted_position[2] = {0, 0};
+    int step;
+
+    omega_simulation_init(&simulation);
+    assert(omega_simulation_add_tank(&simulation, program, sizeof(program),
+                                     &tank) == OMEGA_CCL_OK);
+    omega_simulation_set_movement_sink(&simulation, capture_move, attempted_position);
+    arm_tank(&tank->vm, 1, 5);
+    tank->vm.system_variables[0x17] = 12;  /* TANKY */
+    tank->vm.system_variables[0x16] = 12;  /* TANKX */
+    tank->vm.system_variables[0x15] = 12;  /* TANKDESTY */
+    tank->vm.system_variables[0x14] = 12;  /* TANKDESTX */
+    tank->vm.system_variables[0x13] = OMEGA_CCL_NORTHEAST;
+
+    /* The opcode aims at (9, 15) and the same pass takes the first step. */
+    assert(omega_simulation_step(&simulation) == OMEGA_CCL_OK);
+    assert(tank->vm.system_variables[0x15] == 9);
+    assert(tank->vm.system_variables[0x14] == 15);
+    assert(tank->vm.system_variables[0x17] == 11);
+    assert(tank->vm.system_variables[0x16] == 13);
+    assert(!tank->at_destination);
+
+    for (step = 0; step < 2; ++step) {
+        tank->vm.cooldown = 0;
+        assert(omega_simulation_step(&simulation) == OMEGA_CCL_OK);
+    }
+    assert(tank->vm.system_variables[0x17] == 9);
+    assert(tank->vm.system_variables[0x16] == 15);
+    assert(tank->at_destination);
+    /* Only now does it fetch again. */
+    assert(tank->vm.pc == 2);
 }
 
 int main(void)
@@ -539,6 +1204,21 @@ int main(void)
     test_alternate_pass_rules();
     test_pass_flag_flips_when_idle();
     test_move_charges_cooldown();
-    puts("CCL VM control-flow tests passed");
+    test_drive_speed_table();
+    test_battle_start_fuel();
+    test_fuel_clock_ticks_before_it_burns();
+    test_energy_miser_doubles_the_refill();
+    test_no_drive_burns_every_call();
+    test_running_dry_books_out_without_killing();
+    test_shield_opcodes();
+    test_turn_and_rotate_fuel_guards();
+    test_shield_drain_per_pass();
+    test_move_step_charges_two();
+    test_fuel_gates_movement();
+    test_move_all_eight_headings();
+    test_move_destination_clamps_to_the_map();
+    test_stepto_semantics();
+    test_move_opcode_then_mover_walks_it();
+    puts("CCL VM control-flow, fuel and movement tests passed");
     return 0;
 }

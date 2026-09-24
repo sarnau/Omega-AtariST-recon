@@ -2,7 +2,10 @@
 
 **What this covers.** An incremental, evidence-led reconstruction of the
 Macintosh Omega executable, currently the core of the cybertank p-code virtual
-machine and its scheduler, plus a host harness that can run a real `.TNK` file.
+machine, its scheduler and its fuel model, plus a host harness that can run a
+real `.TNK` file. It is a partial reconstruction: the fuel model without
+scanning, firing, damage, deaths or the map is one slice of the battle engine,
+not the engine.
 
 **What it is based on.** Originally: a Ghidra decompilation of
 `../OMEGA_flat.bin`. As of this revision, also: direct 68000 disassembly of
@@ -53,13 +56,41 @@ shape.
   original's clamp-and-mask store (`0x2A24C`);
 * the general conditional (`0x2BDF6`) and its comparison helper (`0x2A336`);
 * distance and bounded random (`0x2B434`, `0x2B490`, `0x2B4A6`);
-* movement destination (`0x2C2A8` — **currently wrong, see the audit**),
-  turning (`0x2C8BA`..) and scanner rotation (`0x2C53A`..);
+* movement destination (`0x2C2A8`), turning (`0x2C8BA`..) and scanner
+  rotation (`0x2C53A`..), the last two with the original's own guards on the
+  part, the damage register and fuel (`0x2AAAE`, `0x2AA5A`);
+* raising and lowering the shield (`0x2C384`, `0x2C286`);
 * four of the original's defective conditional handlers as compatibility
   behaviour.
 
 Not implemented, and therefore an error rather than invented logic: everything
-else. `omega_ccl_execute_opcode` covers 18 of the 108 opcodes.
+else. `omega_ccl_execute_opcode` covers 20 of the 108 opcodes.
+
+## Second boundary: the fuel model
+
+`omega_ccl_use_fuel` is `usefuel` (`0x2A3C6`), disassembled and matched against
+`recon/omega/usefuel.c` line by line: three ticks off the tank's interpreter
+clock per call, a refill from `cpuspd[]` by the **drive** part when the clock
+runs out — doubled by the Energy Miser — and one unit of `FUELLEVEL` burnt
+then and only then. `omega_ccl_vm_load_fuel` is `batlset.c`'s setup, where the
+level is the fuel part times ten and the *first* clock is **not** doubled.
+
+The charge that empties the tank drops the shield and books the tank out of
+`tmlive[]`, `killist[]` and `numlive` — the three lines `simkill()` uses — but
+it does **not** kill it. The tank stays on the map, still blocks and can be
+shot, and the interpreter keeps running its program. It simply stops moving
+and scanning, which (because an opcode is fetched only at the destination)
+freezes a program that was part way through a move. Getting this wrong for
+years is why the audit spells it out.
+
+The simulation drives the two points `simexec.c` has: a raised shield spends
+one charge on every pass the tank acts, and the whole movement and scanning
+block sits inside `if (FUELLEVEL)`. The mover's step spends two charges, and
+spends them before the square is examined, so a refusal from the world layer
+costs the same as a step that lands.
+
+The roster bookkeeping is the world layer's, so it reaches the VM as a
+callback, in the same style as the movement and turning sinks.
 
 The VM uses program-relative offsets rather than host pointers, which keeps it
 deterministic and safe on a 64-bit host while preserving the observable
@@ -84,18 +115,37 @@ audit.
 make test
 ```
 
-Passes as of this revision (`CCL VM control-flow tests passed`). The suite is
-small on purpose: it locks down control flow before simulation or UI work is
-added, and it includes a control-flow fixture taken from the real
-`OMEGA_USER/ALPHA.TNK`, so it expects to run from this repository. It does
-now also covers the movement destination (by raw register number, so a swap
-in the header cannot pass), the cooldown each opcode charges, and the two
-scheduler rules. It does **not** cover the mover's collision handling, the
-fuel clock or anything above the VM.
+Passes as of this revision
+(`CCL VM control-flow, fuel and movement tests passed`). Do a `rm -rf build`
+first: a stale binary has produced a false pass here before. What the suite
+covers:
 
-`make run` builds the host integration entry point and executes the first
-reconstructed scheduling step from `../Omega/OMEGA_USER/ALPHA.TNK`. It is not a
-claim that the classic Macintosh Toolbox `main` has been recovered.
+* control flow, operands, labels, the `DO` stack and its overflow, the
+  assignments and the general conditional, plus a control-flow fixture taken
+  from the real `OMEGA_USER/ALPHA.TNK`, so it expects to run from this
+  repository;
+* the movement destination for **all eight headings**, forward and backward,
+  read back by raw register index so a swapped header cannot pass, and the
+  0..63 clamp on each axis independently;
+* the mover's own step (`stepto`) for all eight relative directions, and a
+  whole `MOVE TANK FORWARD 3` walked square by square to its destination;
+* the fuel clock and its refill table by raw part index, the Energy Miser
+  doubling the refill but not the first fill, running dry (shield down, out of
+  the counts, **not** dead, program still running), the double-booking that
+  must not happen on an already-empty tank, the two shield opcodes, the
+  turn/rotate guards and their single charge, the per-pass shield drain, the
+  mover's two charges and the fuel gate on the whole movement block;
+* the cooldown each opcode charges and the two scheduler rules.
+
+It does **not** cover the mover's collision and terrain handling, scanning,
+locks, firing, damage, deaths or anything above the VM — none of which is
+implemented.
+
+`make run` builds the host integration entry point, reads the tank's parts and
+special items out of the `.TNK` header, runs `batlset.c`'s fuel setup and
+executes the first reconstructed scheduling step from
+`../Omega/OMEGA_USER/ALPHA.TNK`. It is not a claim that the classic Macintosh
+Toolbox `main` has been recovered.
 
 `make app` builds `build/Omega-Reconstruction.app`: a native macOS shell using
 the original main-window dimensions and the OSI menu naming. Both are verified
@@ -105,9 +155,13 @@ host UI, not a claim of pixel-perfect rendering.
 
 ## Suggested next step
 
-The five defects are fixed. What the VM still lacks against
-`recon/omega/simexec.c` is the fuel side: a raised shield burning a charge each
-pass, the fuel gate on movement and firing, and the clock itself
-(`usefuel.c`). A movement fixture for all eight headings, checked against
-`movshld.c`'s `setdest`, would widen the geometry cover beyond the single
-eastward case the tests pin today.
+The five defects are fixed and the fuel side of `simexec.c` is in. What a pass
+still does not do, against that same file, is everything that is not fuel:
+`scnlock()` and `tnkdist()` (and the `chg` flag they feed, including the
+original's uninitialised read of it), `simkill()` and `R_ISDEAD`, and the map
+the mover walks over — `fldmap[]`, `terrtyp[]`, the tank occupancy bit, the
+terrain damage and the per-step `tr_wait` recharge from `mvcost[]` and
+`cpuadj[]`. `dofire()` and `tnkhurt()` are the other half of `usefuel.c`'s own
+module and are the natural next slice, because they are what finally makes the
+damage registers the existing guards read move at all. The audit lists the
+whole gap.

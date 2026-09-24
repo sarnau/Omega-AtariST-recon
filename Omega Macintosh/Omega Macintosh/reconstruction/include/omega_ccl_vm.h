@@ -19,8 +19,10 @@ enum {
     OMEGA_CCL_RETURN_DEPTH = 8
 };
 
-/* Cycle costs the opcodes charge, at tank + 68 (CY_MOVE, CY_ROTATE). */
+/* Cycle costs the opcodes charge, at tank + 68 (tnkrec.h's CY_*). */
 enum {
+    OMEGA_CCL_CY_LOWER = 5,
+    OMEGA_CCL_CY_RAISE = 10,
     OMEGA_CCL_CY_ROTATE = 16,
     OMEGA_CCL_CY_MOVE = 40,
     OMEGA_CCL_CY_FASTPASS = 10
@@ -29,13 +31,58 @@ enum {
 enum {
     /* Offsets from the native system-variable base at tank + 0x46. */
     OMEGA_CCL_SYS_SCANNER_DIRECTION = 0x01,
+    OMEGA_CCL_SYS_FUEL_LEVEL = 0x12,
     OMEGA_CCL_SYS_MOVE_DIRECTION = 0x13,
     OMEGA_CCL_SYS_DESTINATION_X = 0x14,
     OMEGA_CCL_SYS_DESTINATION_Y = 0x15,
     OMEGA_CCL_SYS_TANK_X = 0x16,
     OMEGA_CCL_SYS_TANK_Y = 0x17,
+    OMEGA_CCL_SYS_TREAD_DAMAGE = 0x18,
+    OMEGA_CCL_SYS_WEAPON_DAMAGE = 0x1c,
     OMEGA_CCL_SYS_XY_DISTANCE = 0x29,
-    OMEGA_CCL_SYS_RANDOM_NUMBER = 0x2d
+    OMEGA_CCL_SYS_RANDOM_NUMBER = 0x2d,
+    OMEGA_CCL_SYS_SHIELD_UP = 0x3c
+};
+
+/* tnkrec.h's DMG_MAX: where a damage register caps and the part is gone. */
+enum { OMEGA_CCL_DAMAGE_MAX = 100 };
+
+/*
+ * tr_part[], the five chassis choices at tank + 9, in the order the .TNK
+ * header carries them (bytes 0x02..0x06).  PART_SPECIAL is a row of the
+ * designer's parts table, not a slot here, so it has no entry.
+ */
+enum {
+    OMEGA_CCL_PART_CLASS = 0,
+    OMEGA_CCL_PART_FUEL = 1,
+    OMEGA_CCL_PART_DRIVE = 2,
+    OMEGA_CCL_PART_WEAPON = 3,
+    OMEGA_CCL_PART_SCANNER = 4,
+    OMEGA_CCL_PART_COUNT = 5
+};
+
+/* tr_spcl[], the nine special-item flags at tank + 14 (.TNK bytes 0x07..0x0F). */
+enum {
+    OMEGA_CCL_SPECIAL_MISER = 0,
+    OMEGA_CCL_SPECIAL_COMMLINK = 1,
+    OMEGA_CCL_SPECIAL_REPAIR = 2,
+    OMEGA_CCL_SPECIAL_LOCK = 3,
+    OMEGA_CCL_SPECIAL_LISTENER = 4,
+    OMEGA_CCL_SPECIAL_JAMMER = 5,
+    OMEGA_CCL_SPECIAL_LAUNCHER = 6,
+    OMEGA_CCL_SPECIAL_SHIELD = 7,
+    OMEGA_CCL_SPECIAL_ACCELERATOR = 8,
+    OMEGA_CCL_SPECIAL_COUNT = 9
+};
+
+/*
+ * The fuel clock.  usefuel() takes OMEGA_CCL_CLK_STEP off it per call and
+ * burns a unit of FUELLEVEL only when it reaches zero or less; the refill is
+ * cpuspd[] by the DRIVE part, doubled by the Energy Miser.
+ */
+enum {
+    OMEGA_CCL_CLK_STEP = 3,
+    OMEGA_CCL_DRIVE_PART_COUNT = 11
 };
 
 typedef enum OmegaCclResult {
@@ -54,9 +101,24 @@ typedef enum OmegaCclResult {
 /* Mirrors the original helper's 0..inclusive_max result contract. */
 typedef uint8_t (*OmegaCclRandomBounded)(void *context, uint16_t inclusive_max);
 
-/* Returns false when the simulation rejects a turn (fuel/damage/cooldown). */
+/*
+ * The world side of a turn: tnkturn() and tnkrot() (oprot.c), which redraw
+ * the hull and the turret and return nothing.  The VM now applies the
+ * original's own guards (tread or weapon damage, the part, fuel) before it
+ * gets here, so the faithful answer is always true; false is kept as the
+ * host's veto for a world layer that is not reconstructed.
+ */
 typedef bool (*OmegaCclTurnTank)(void *context, uint8_t direction);
 typedef bool (*OmegaCclTurnScanner)(void *context, uint8_t direction);
+
+/*
+ * The charge that empties the tank.  usefuel() books the tank out of the live
+ * counts exactly as simkill() does -- out of tmlive[], onto the end of
+ * killist[], numlive down -- but it does NOT set R_ISDEAD: the tank stays on
+ * the map, still blocks and can be shot, and the interpreter keeps running its
+ * program.  That bookkeeping belongs to the world layer, so it is a callback.
+ */
+typedef void (*OmegaCclRanDry)(void *context);
 
 typedef enum OmegaCclDirection {
     OMEGA_CCL_NORTH = 0,
@@ -86,12 +148,29 @@ typedef struct OmegaCclVm {
      * the scheduler counts down.  It is not an action code.
      */
     uint8_t cooldown;
+    /*
+     * tr_part[] (tank + 9) and tr_spcl[] (tank + 14).  The Macintosh routines
+     * read them at exactly these offsets: 0x2A3C6 fetches the drive part from
+     * tank + 11 and the Energy Miser from tank + 14, and 0x2C384 the Shield
+     * from tank + 21.
+     */
+    uint8_t parts[OMEGA_CCL_PART_COUNT];
+    uint8_t specials[OMEGA_CCL_SPECIAL_COUNT];
+    /*
+     * The interpreter clock usefuel() spends.  The original keeps it outside
+     * the record, in the parallel word array tkclock[] indexed by the tank's
+     * number (batlset.c fills it, 0x2A3C6 reads and writes it through A5
+     * -622); it is per tank, so the reconstruction keeps it with the tank.
+     */
+    int16_t fuel_clock;
     OmegaCclRandomBounded random_bounded;
     void *random_context;
     OmegaCclTurnTank turn_tank;
     void *turn_context;
     OmegaCclTurnScanner turn_scanner;
     void *scanner_context;
+    OmegaCclRanDry ran_dry;
+    void *ran_dry_context;
 } OmegaCclVm;
 
 void omega_ccl_vm_init(OmegaCclVm *vm, const uint8_t *program,
@@ -104,6 +183,31 @@ void omega_ccl_vm_set_turn_sink(OmegaCclVm *vm, OmegaCclTurnTank turn_tank,
 void omega_ccl_vm_set_scanner_sink(OmegaCclVm *vm,
                                    OmegaCclTurnScanner turn_scanner,
                                    void *context);
+void omega_ccl_vm_set_ran_dry_sink(OmegaCclVm *vm, OmegaCclRanDry ran_dry,
+                                   void *context);
+
+/*
+ * cpuspd[] (operand.c, 0x32EDA on the ST, A5 -644 on the Macintosh): what a
+ * CPU/drive part is worth as a clock refill.  Out of range answers 0, which
+ * is also what the real part 0 -- no drive -- is worth.
+ */
+uint16_t omega_ccl_drive_speed(uint8_t drive_part);
+
+/*
+ * Battle setup for one tank's fuel (batlset.c): FUELLEVEL is the FUEL part
+ * times ten and the first clock is cpuspd[] by the DRIVE part.  That first
+ * fill is NOT doubled by the Energy Miser -- only a refill inside usefuel()
+ * is -- so a Miser tank's first unit costs as many calls as anyone's.
+ */
+void omega_ccl_vm_load_fuel(OmegaCclVm *vm);
+
+/*
+ * usefuel(): take CLK_STEP off the clock, and on the call that runs it out
+ * refill it and burn one unit of FUELLEVEL.  The unit that empties the tank
+ * drops the shield and books the tank out through the ran-dry sink; the tank
+ * is not killed.  An already-empty tank keeps ticking and burns nothing.
+ */
+void omega_ccl_use_fuel(OmegaCclVm *vm);
 
 /*
  * The original calcdir: 0..7, North for the same square.  The game also has
