@@ -20,6 +20,8 @@ Use it like::
 
 import struct
 
+TANK_PAD_SIZE = 4   # the zero bytes authscr.c appends to a program
+
 
 # ================================================================
 # DATA TABLES (verbatim from Scripts/Tank_reader.py)
@@ -445,6 +447,28 @@ class PcodeDisassembler:
         return pcode_offset, prefix + TOKEN_STRINGS[0] + ' '.join(words)
 
     # -------------------- convenience
+
+    def program_end(self, pcode):
+        """Offset where the game's trailing zero pad begins.
+
+        ``authscr.c:162-165`` appends four zero bytes to every program it
+        writes, and SYNTAX.DAT has no PCODE entry for opcode 0, so the
+        parser can never emit one: a zero byte a statement walk lands on,
+        with nothing but zeros to the end of the program and no more than
+        four of them, is that pad.
+
+        Counting trailing zeros cannot do this.  A program whose last
+        statement is ``BRANCH TO`` the start ends in the operand ``00 00``
+        followed by the pad, and a few files in the wild store a length
+        that stops inside the pad, so the count is anywhere from two to
+        six.  Walking the statements is what tells the two apart.
+        """
+        end = len(pcode)
+        for offset, _line in self.disassemble_all(pcode):
+            if (pcode[offset] == 0 and end - offset <= TANK_PAD_SIZE
+                    and not any(pcode[offset:])):
+                return offset
+        return end
 
     def disassemble_all(self, pcode, *, show_label=True, **kwargs):
         """Yield ``(offset, line)`` tuples for an entire p-code buffer."""

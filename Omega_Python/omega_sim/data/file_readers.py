@@ -376,7 +376,15 @@ class TankData:
 
     @property
     def code(self):
-        """The program without the game's trailing 4-byte zero pad."""
+        """The program without the game's trailing 4-byte zero pad.
+
+        This is the plain rule, right for every file the game wrote.  A
+        file whose stored length stops inside the pad keeps fewer than
+        four, and one whose last statement ends in a zero operand has
+        more; telling those apart needs the statement widths, so use
+        ``PcodeDisassembler.program_end`` when the file may not be the
+        game's own output.
+        """
         if len(self.pcode) >= 4 and self.pcode[-4:] == b'\0\0\0\0':
             return self.pcode[:-4]
         return self.pcode

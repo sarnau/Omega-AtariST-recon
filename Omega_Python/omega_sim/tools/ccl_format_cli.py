@@ -103,7 +103,7 @@ def main(argv=None) -> int:
     disasm = PcodeDisassembler(newsyn)
 
     # Only the game's 4-byte pad is dropped (authscr.c appends it).
-    pcode = tank.code
+    pcode = tank.pcode[:disasm.program_end(tank.pcode)]
 
     source = format_pcode(pcode, disasm, entry_label=args.entry_label)
     sys.stdout.write(source)

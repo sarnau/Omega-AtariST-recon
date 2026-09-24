@@ -79,7 +79,7 @@ def inspect_tank(game_data, tank_name, *, histogram=False, out=sys.stdout):
     counts = Counter()
     mnemonics = {}
     offset = 0
-    code = tank.code   # without the game's 4 trailing zero bytes
+    code = tank.pcode[:disasm.program_end(tank.pcode)]  # without the pad
     while offset < len(code):
         opcode_byte = code[offset]
         counts[opcode_byte] += 1
