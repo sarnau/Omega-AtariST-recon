@@ -6,10 +6,16 @@ built from them, and a corpus of tanks. These tests pin:
 
 1. **Compiling the designs** gives the shipped ``.TNK`` byte for byte
    (header, program, the 4 zero bytes, checksum). CONTROLL.TNK is the one
-   known exception: its one-letter variables D and I are stored as 0x9F
-   and 0xDC where a clean compile of CONTROLL.DSN gives 0x80 and 0x81;
-   every other byte matches (an artifact of the original build, not a
-   parser rule).
+   exception, and it cannot be reconciled with CONTROLL.DSN: its
+   one-letter variables D and I are stored as 0x9F and 0xDC where a clean
+   compile of the shipped source gives 0x80 and 0x81. Every other byte
+   matches, but neither stored byte is one this parser can emit --
+   ``ptokstr.c`` pemit numbers user variables from 0 (``pvarset.c``
+   resets numlbl at every parsinit) so the first one is always 0x80, and
+   ``pasgvar`` takes only TC_NAME or a one-letter TC_VALUE, so no source
+   text puts a system register in an assignment slot. The shipped
+   CONTROLL.TNK is the same 406 bytes on the ST, Amiga and Macintosh
+   disks: one master asset, built by something that is not this parser.
 2. **Listing** every tank (the disk's and ``moretanks/``) gives the text
    of the game's ``shwcode.c``, re-implemented independently below
    (``LABL-%d`` labels, no optional words).
@@ -17,6 +23,10 @@ built from them, and a corpus of tanks. These tests pin:
    shipped tank but CONTROLL (whose ENEMYHQDIST assignment the game's
    parser refuses), and for every ``moretanks/`` tank except the ones in
    ``ROUNDTRIP_EXCEPTIONS``.
+4. **What the game's writer guarantees** (``NotGameOutputTest``): four
+   pad bytes, user variables numbered 0..n-1, and nothing but a user
+   variable in an assignment slot. Each exception above is pinned to the
+   rule it breaks.
 
 The disk image lives outside the package; the tests skip without it.
 """
@@ -53,20 +63,46 @@ DESIGNS = ('ALPHA', 'BETA', 'BUSTER', 'CONTROLL', 'DINKY', 'DUCKY',
            'INTREPID', 'SENTRY', 'TEAMTANK', 'VIPER')
 
 # moretanks/ files that cannot survive listing + compiling, and why.
+#
+# Not one of them is a file the game's own authorize path could have
+# written, so widening the tool to reproduce them would mean writing
+# tanks the game never writes. ``NotGameOutputTest`` below checks every
+# claim made here against the bytes.
+#
+# The common thread is the pad. ``authscr.c:162-165`` appends exactly
+# four zero bytes to every program before ``prserr.c`` wrttnk stores
+# ``128 + (pcend - pcbase)`` in hdr[16..17], and SYNTAX.DAT emits 107 of
+# the 108 opcodes but never opcode 0 -- so a zero byte inside a tank the
+# game wrote is always an operand or one of those four pad bytes, never a
+# statement. Ten of the twelve below are the only tanks in the 404-file
+# corpus whose program does not end in exactly four zero bytes; what is
+# left of the pad lists as RESUME (rotscn.c opresum, OP_END) and compiles
+# back to OP_RESUME 0x33 (repops.c opret, slot 51), so the bytes differ.
+# chas1 has its whole pad and a stray zero byte at offset 0 instead, and
+# controll fails a different rule again.
 ROUNDTRIP_EXCEPTIONS = {
-    # opcode 0 (the pad's opcode) inside the program: the game lists it
-    # as RESUME, which compiles to 0x33
-    'arcturus.tnk': 'opcode 0', 'banshee.tnk': 'opcode 0',
-    'chas1.tnk': 'opcode 0', 'electro.tnk': 'opcode 0',
-    'inferno.tnk': 'opcode 0', 'inqust-2.tnk': 'opcode 0',
-    'nucleo.tnk': 'opcode 0', 'ogreater.tnk': 'opcode 0',
-    'warlord.tnk': 'opcode 0', 'werewolf.tnk': 'opcode 0',
-    # the program's last statement is cut off by the stored length
-    'predator.tnk': 'truncated',
-    # a copy of CONTROLL: assigns to ENEMYHQDIST (register 0xDC)
+    # The stored length is 2 bytes short of the program that is in the
+    # file: the last two pad bytes are there on disk but outside the
+    # tank, leaving a 2-byte pad the loader reads as two RESUMEs.
+    'arcturus.tnk': 'short length', 'banshee.tnk': 'short length',
+    'inqust-2.tnk': 'short length', 'ogreater.tnk': 'short length',
+    'predator.tnk': 'short length', 'warlord.tnk': 'short length',
+    'werewolf.tnk': 'short length',
+    # One 1034-byte tank hex-edited into three: hdr[5] (the weapon) +1
+    # against hdr[16] (the length low byte) -1 keeps ldtnk.c's checksum
+    # without touching hdr[18], and pays for it with 1, 2 and 3 bytes of
+    # the pad. The three programs are byte-identical.
+    'electro.tnk': 'patched header', 'inferno.tnk': 'patched header',
+    'nucleo.tnk': 'patched header',
+    # A zero byte where the program's first statement should be. The pad
+    # and the stored length are both intact, and two branches target
+    # offset 0, so something overwrote a one-byte statement.
+    'chas1.tnk': 'opcode 0 at offset 0',
+    # A copy of RESOURCE/CONTROLL.TNK, the one tank in the corpus the
+    # parser could not have emitted: six assignments to a system register
+    # (pargs.c parg -> ptokstr.c pasgvar takes TC_NAME only) and a single
+    # user variable numbered 31 where pemit numbers from 0.
     'controll.tnk': 'system variable assignment',
-    # 94 labels + 19 variables: more than the 112-entry symbol table
-    'rafkiss5.tnk': 'symbol table',
 }
 
 
@@ -91,6 +127,70 @@ def _tank_files():
                 if f.upper().endswith(('.TN', '.TNK')):
                     files.append(os.path.join(d, f))
     return files
+
+
+VAR_SYS = 48            # tnkrec.h: operand numbers from here are registers
+
+
+def _walk(newsyn_bytes, pcode, start=0):
+    """Yield ``(offset, end, opcode, [(operand_offset, syntax_byte)])``.
+
+    NEW_SYN.DAT drives the walk exactly as ``shwcode.c`` does: 0xAC..0xB4
+    take one operand byte, 0x98/0xAF a two-byte label.
+    """
+    ofs = struct.unpack('>109H', newsyn_bytes[:218])
+    txt = newsyn_bytes[218:]
+    i = start
+    while i < len(pcode):
+        begin, op = i, pcode[i]
+        i += 1
+        if op >= 108:
+            return
+        p, last = ofs[op], ofs[op + 1]
+        operands = []
+        while p < last:
+            b = txt[p]
+            if b in (0xAC, 0xAD, 0xB0, 0xB1, 0xB2, 0xB3, 0xB4):
+                operands.append((i, b))
+                i += 1
+            elif b in (0x98, 0xAF):
+                operands.append((i, b))
+                i += 2
+            p += 1
+        if i > len(pcode):
+            return
+        yield begin, i, op, operands
+
+
+def _program_symbols(newsyn_bytes, pcode, start=0):
+    """``(branch targets, user variable numbers, assignment operands)``."""
+    targets, uservars, assigns = set(), set(), []
+    for _begin, _end, _op, operands in _walk(newsyn_bytes, pcode, start):
+        for at, kind in operands:
+            if kind in (0x98, 0xAF):
+                targets.add(((pcode[at] << 8) + pcode[at + 1]) & 0x3FFF)
+                continue
+            if kind == 0xB1:
+                assigns.append((at, pcode[at]))
+            if kind in (0xAC, 0xAD, 0xB0, 0xB1, 0xB2) and pcode[at] & 0x80:
+                var = pcode[at] & 0x7F
+                if var < VAR_SYS:
+                    uservars.add(var)
+    return targets, uservars, assigns
+
+
+def _code_end(newsyn_bytes, pcode, start=0):
+    """Where the last statement with a non-zero opcode ends.
+
+    Everything after it is the pad the game appends (authscr.c:162-165),
+    since SYNTAX.DAT never emits opcode 0.
+    """
+    end = start
+    for _begin, stmt_end, op, _operands in _walk(newsyn_bytes, pcode, start):
+        if op == 0:
+            break
+        end = stmt_end
+    return end
 
 
 class ShwcodeReference:
@@ -247,6 +347,8 @@ class ListCompileRoundTripTest(unittest.TestCase):
     def setUpClass(cls):
         cls.syntax = load_syntax(_game_dir('SYNTAX.DAT'))
         cls.disasm = PcodeDisassembler(load_newsyn(_game_dir('NEW_SYN.DAT')))
+        with open(_game_dir('NEW_SYN.DAT'), 'rb') as fh:
+            cls.newsyn_bytes = fh.read()
 
     def _roundtrip(self, path):
         tank = load_tank(path, strict=False)
@@ -286,10 +388,249 @@ class ListCompileRoundTripTest(unittest.TestCase):
                 same += 1
                 continue
             self.assertFalse(ok, f'{name} now round-trips; drop the exception')
-            if reason == 'opcode 0':
-                starts = [off for off, _ in self.disasm.disassemble_all(tank.code)]
-                self.assertIn(0, [tank.code[o] for o in starts], name)
-        self.assertGreater(same, 350)
+            if reason == 'system variable assignment':
+                # pasgvar refuses the destination, so this one does not
+                # even compile.
+                with self.assertRaises(CCLCompileError):
+                    self._roundtrip(path)
+                continue
+            # The rest all lose the round trip the same way: what is left
+            # of the pad lists as a statement whose opcode is 0, which
+            # SYNTAX.DAT never emits.
+            starts = [off for off, _end, _op, _ops
+                      in _walk(self.newsyn_bytes, tank.pcode)]
+            self.assertIn(0, [tank.pcode[o] for o in starts], name)
+        # 373 files, 12 exceptions.
+        self.assertEqual(same, 361)
+
+    @unittest.skipUnless(os.path.isdir(MORETANKS), 'moretanks/ not available')
+    def test_rafkiss5_sits_exactly_on_the_symbol_table_limit(self):
+        """The listing may not invent a label the parser cannot hold.
+
+        plabela.c MAXLABELS is 112, shared by labels and variables.
+        rafkiss5 has 93 branch targets and 19 user variables -- exactly
+        112 -- so the unreferenced ``ENTRY`` the formatter used to put at
+        offset 0 was a 113th symbol and the program stopped recompiling.
+        It is the game's own output in every other respect.
+        """
+        path = os.path.join(MORETANKS, 'rafkiss5.tnk')
+        tank, code = self._roundtrip(path)
+        self.assertEqual(code, tank.code)
+        targets, uservars, _assigns = _program_symbols(self.newsyn_bytes,
+                                                       tank.code)
+        self.assertEqual((len(targets), len(uservars)), (93, 19))
+        self.assertEqual(len(targets) + len(uservars), 112)
+        self.assertNotIn(0, targets)        # nothing branches to offset 0
+
+
+@unittest.skipUnless(os.path.isdir(GAME), 'original disk image not available')
+class NotGameOutputTest(unittest.TestCase):
+    """What the game's authorize path guarantees, and who breaks it.
+
+    Three rules, straight out of the C, hold for all 404 tanks in the
+    corpus but the ones named in ``ROUNDTRIP_EXCEPTIONS``:
+
+    * every program ends in exactly four zero bytes (authscr.c:162-165),
+      and the stored length counts them (prserr.c wrttnk);
+    * a program's user variables are numbered 0..n-1 (ptokstr.c pemit
+      ``varmap[idx] = numlbl++``, reset by pvarset.c at every parsinit);
+    * an assignment's destination is a user variable (pargs.c parg case
+      SY_ASSIGN -> ptokstr.c pasgvar, which takes TC_NAME or a one-letter
+      TC_VALUE and nothing else).
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        with open(_game_dir('NEW_SYN.DAT'), 'rb') as fh:
+            cls.newsyn = fh.read()
+        with open(_game_dir('SYNTAX.DAT'), 'rb') as fh:
+            cls.syntax_dat = fh.read()
+
+    # ---------------------------------------------------------- the rules
+
+    def test_syntax_dat_never_emits_opcode_zero(self):
+        """SY_PCODE covers opcodes 1..107 and not 0.
+
+        So a zero byte in a program the game wrote is an operand or one
+        of the four pad bytes, never a statement. Slot 0 (rotscn.c
+        opresum) exists only to be fallen into: RESUME as a statement
+        compiles to slot 51 (repops.c opret).
+        """
+        syn = self.syntax_dat[:952]
+        offsets = struct.unpack('>206H', self.syntax_dat[952:952 + 412])
+        emitted = set()
+        for i in range(len(offsets) - 1):
+            a, b = offsets[i], offsets[i + 1]
+            if not 0 <= a <= b <= len(syn):
+                continue
+            for p in range(a, b - 1, 2):
+                if syn[p] == 0xEE:          # SY_PCODE
+                    emitted.add(syn[p + 1])
+                    break
+        self.assertEqual(emitted, set(range(1, 108)))
+
+    def test_every_program_ends_in_four_zero_bytes(self):
+        """authscr.c:162-165, and the eleven files that do not.
+
+        The pad is measured, not counted: walk the statements, stop at
+        the first opcode 0, and see how much of the tank is left.
+        """
+        files = _tank_files()
+        self.assertEqual(len(files), 404)
+        odd = {}
+        for path in files:
+            pcode = load_tank(path, strict=False).pcode
+            # chas1's zero byte is at offset 0, not in its pad; measuring
+            # from 1 keeps this test about the pad alone.
+            start = 1 if os.path.basename(path) == 'chas1.tnk' else 0
+            pad = len(pcode) - _code_end(self.newsyn, pcode, start)
+            if pad != 4:
+                odd[os.path.basename(path)] = pad
+        self.assertEqual(odd, {
+            'arcturus.tnk': 2, 'banshee.tnk': 2, 'inqust-2.tnk': 2,
+            'ogreater.tnk': 2, 'predator.tnk': 2, 'warlord.tnk': 2,
+            'werewolf.tnk': 2,
+            'electro.tnk': 3, 'inferno.tnk': 2, 'nucleo.tnk': 1,
+        })
+
+    def test_user_variables_are_numbered_from_zero(self):
+        """ptokstr.c pemit numbers them on first emission, from 0.
+
+        CONTROLL is the only tank in the corpus whose variable numbers
+        are not ``0..n-1``: it uses one user variable and numbers it 31.
+        """
+        odd = {}
+        for path in _tank_files():
+            tank = load_tank(path, strict=False)
+            _t, uservars, _a = _program_symbols(self.newsyn, tank.pcode)
+            if uservars != set(range(len(uservars))):
+                odd[os.path.basename(path).upper()] = sorted(uservars)
+        self.assertEqual(odd, {'CONTROLL.TNK': [31]})
+
+    def test_only_controll_assigns_to_a_system_register(self):
+        """pasgvar refuses TC_SYSVAR, so every SY_ASSIGN byte is 0x80..0x9F."""
+        odd = {}
+        for path in _tank_files():
+            tank = load_tank(path, strict=False)
+            _t, _u, assigns = _program_symbols(self.newsyn, tank.pcode)
+            bad = sorted({v for _at, v in assigns if not 0x80 <= v <= 0x9F})
+            if bad:
+                odd[os.path.basename(path).upper()] = bad
+        self.assertEqual(odd, {'CONTROLL.TNK': [0xDC]})
+
+    # ------------------------------------------------------ the exceptions
+
+    def test_short_length_tanks_are_two_bytes_short(self):
+        """Seven tanks whose hdr[16..17] omits the last 2 pad bytes.
+
+        The pad is on disk; the stored length stops inside it, so
+        ldtnk.c loads a program two bytes shorter than the one that was
+        written. wrttnk cannot do that: it stores
+        ``128 + (pcend - pcbase)`` after authscr has moved pcend past
+        all four zeros.
+        """
+        for name in sorted(n for n, why in ROUNDTRIP_EXCEPTIONS.items()
+                           if why == 'short length'):
+            with self.subTest(tank=name):
+                path = os.path.join(MORETANKS, name)
+                with open(path, 'rb') as fh:
+                    raw = fh.read()
+                tank = load_tank(path, strict=False)
+                end = _code_end(self.newsyn, tank.pcode)
+                self.assertEqual(tank.length, 128 + end + 2)
+                # The pad the length leaves out is there on disk. Five of
+                # the seven carry all four bytes; werewolf keeps three
+                # (its 0x1A file filler starts one byte early) and
+                # inqust-2 and predator sit in an all-zero tail.
+                want = 3 if name == 'werewolf.tnk' else 4
+                self.assertEqual(raw[128 + end:128 + end + want],
+                                 b'\0' * want, name)
+                self.assertTrue(tank.checksum_ok)
+
+    def test_the_three_patched_tanks_are_one_tank(self):
+        """electro/inferno/nucleo: hdr[5] up, hdr[16] down, hdr[18] fixed.
+
+        +1 on the weapon and -1 on the length low byte cancel in
+        ldtnk.c's sum, so the checksum byte never had to be recomputed.
+        The price is 1, 2 and 3 bytes of the pad. Same 1034-byte file,
+        same program, same checksum byte.
+        """
+        raw = {}
+        for name in ('electro.tnk', 'inferno.tnk', 'nucleo.tnk'):
+            with open(os.path.join(MORETANKS, name), 'rb') as fh:
+                raw[name] = fh.read()
+        base = raw['electro.tnk']
+        self.assertEqual({len(b) for b in raw.values()}, {1034})
+        for name in ('inferno.tnk', 'nucleo.tnk'):
+            other = raw[name]
+            diff = [i for i in range(1034) if base[i] != other[i]]
+            self.assertEqual(diff, [5, 16], name)      # weapon, length low
+        self.assertEqual({b[18] for b in raw.values()}, {0xBD})
+        self.assertEqual([raw[n][5] for n in
+                          ('electro.tnk', 'inferno.tnk', 'nucleo.tnk')],
+                         [6, 7, 8])
+        self.assertEqual([load_tank(os.path.join(MORETANKS, n),
+                                    strict=False).length
+                          for n in ('electro.tnk', 'inferno.tnk',
+                                    'nucleo.tnk')],
+                         [1033, 1032, 1031])
+        for name in raw:
+            self.assertTrue(load_tank(os.path.join(MORETANKS, name),
+                                      strict=False).checksum_ok, name)
+        # the pad is all four bytes on disk, whatever the length says
+        self.assertEqual(base[1030:1034], b'\0\0\0\0')
+
+    def test_chas1_lost_its_first_statement(self):
+        """chas1's header and pad are intact; program byte 0 is not.
+
+        Two branches target offset 0, so a one-byte statement stood
+        there. At run time the game reaches it and never leaves:
+        opresum at depth 0 sets ``simpc = curtnk->tr_mem``, which is the
+        zero byte again (rotscn.c).
+        """
+        path = os.path.join(MORETANKS, 'chas1.tnk')
+        tank = load_tank(path, strict=False)
+        self.assertTrue(tank.checksum_ok)
+        self.assertEqual(tank.problems, [])
+        self.assertEqual(tank.pcode[0], 0)
+        self.assertEqual(tank.pcode[-4:], b'\0\0\0\0')
+        # a correct length and a full pad: only the one byte is wrong
+        self.assertEqual(tank.length, 128 + _code_end(self.newsyn,
+                                                      tank.pcode, 1) + 4)
+        targets, _u, _a = _program_symbols(self.newsyn, tank.pcode, 1)
+        self.assertIn(0, targets)
+
+    def test_controll_cannot_come_from_its_own_design(self):
+        """The shipped .TNK and the shipped .DSN cannot be reconciled.
+
+        Compiling CONTROLL.DSN reproduces all 406 bytes but the operands
+        of D and I. Neither stored byte is reachable from any source
+        text: 0x9F is user variable 31 where pemit would number the
+        first variable 0, and 0xDC is ENEMYHQDIST in an assignment slot,
+        which pasgvar refuses outright.
+
+        The runtime is the other half of the story. opval reads 0xDC as
+        ``tr_reg[0x5C - VAR_SYS]``, ENEMYHQDIST, but opset writes it to
+        ``tr_reg[R_USER + (0xDC & 31)]``, user variable 28 -- so the six
+        ``I = n`` statements and the five ``IF I = n`` tests do not talk
+        to each other, and CONTROLL's repair routine never repairs.
+        """
+        path = _game_dir('RESOURCE', 'CONTROLL.TNK')
+        tank = load_tank(path, strict=False)
+        _t, uservars, assigns = _program_symbols(self.newsyn, tank.pcode)
+        self.assertEqual(uservars, {31})
+        self.assertEqual([v for _at, v in assigns if v == 0xDC], [0xDC] * 6)
+        # ENEMYHQDIST: varword index 0xDC - 0x80 - VAR_SYS
+        self.assertEqual(KEYWORDS[VARWORD[(0xDC & 0x7F) - VAR_SYS]],
+                         'ENEMYHQDIST')
+        # the same 406 bytes ship on every port, so it is one master asset
+        with open(path, 'rb') as fh:
+            shipped = fh.read()
+        for other in (os.path.join(MORETANKS, 'controll.tnk'),
+                      _game_dir('RESOURCE', 'CONTROLL.TNK')):
+            if os.path.isfile(other):
+                with open(other, 'rb') as fh:
+                    self.assertEqual(fh.read(), shipped)
 
 
 if __name__ == '__main__':

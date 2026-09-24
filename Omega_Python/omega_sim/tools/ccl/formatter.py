@@ -19,7 +19,13 @@ shape a CCL author would type:
   ``L1``, ``L2``, ``L3`` … in the order the branch targets first
   appear walking the program top-down. That's the convention the
   shipped ``.CAP`` files use (``BL.SCAN``, ``BL.MOVE``, …) and
-  keeps the rewritten source visually lightweight.
+  keeps the rewritten source visually lightweight. Offset 0 gets its
+  label only when something branches there, for the same reason every
+  other offset does: a label the source does not need still costs one
+  of the parser's 112 symbol-table slots (``plabela.c`` MAXLABELS), and
+  a program written right up to that limit will not recompile if the
+  listing invents a 113th symbol. ``moretanks/rafkiss5.tnk`` is such a
+  program -- 93 branch targets and 19 user variables, exactly 112.
 * **The output is itself compilable CCL** -- by this package's compiler
   and by the game, since the listing is the game's own (``shwcode.c``):
   a jump is ``THEN BRANCH TO``, a call ``THEN DO``. Compiling it gives
@@ -76,7 +82,8 @@ def format_pcode(pcode: bytes, disasm: PcodeDisassembler,
         A ready-to-use ``PcodeDisassembler`` (the caller supplies
         it so we don't have to re-load NEW_SYN.DAT on every call).
     entry_label:
-        Name for the offset-0 label. Defaults to ``ENTRY``.
+        Name for the offset-0 label, emitted when the program branches
+        to offset 0. Defaults to ``ENTRY``.
 
     Two passes over the disassembly:
 
@@ -91,6 +98,10 @@ def format_pcode(pcode: bytes, disasm: PcodeDisassembler,
        offset is in the referenced set and an indented statement
        line with every ``L####`` token substituted for its new
        name.
+
+    Offset 0 is not special-cased into the referenced set: a program
+    nothing branches back to starts with an unlabelled statement, the
+    way the game's own designs do (CONTROLL.DSN's MAIN is at offset 1).
     """
     entries: List[Tuple[int, str]] = []
     stopped = None
@@ -113,16 +124,12 @@ def format_pcode(pcode: bytes, disasm: PcodeDisassembler,
         for ref in _LABEL_REF_RE.findall(stmt):
             referenced.add(int(ref[1:], 16))
 
-    # Offset 0 always gets a label: a visual anchor for the reader (the
-    # game's parser does not need one).
-    referenced.add(0)
-
     # --- renaming: walk the program top-down and assign labels ----------
     # A target at the very end of the program (the game's 4-byte pad
     # starts there) gets a label line after the last statement.
     starts = [off for off, _line in entries]
     targets = starts + [len(pcode)]
-    rename: dict = {0: entry_label}
+    rename: dict = {0: entry_label} if 0 in referenced else {}
     counter = 1
     for off in targets:
         if off == 0:

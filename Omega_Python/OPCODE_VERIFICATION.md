@@ -83,10 +83,25 @@ was, and it was wrong in several places (see
 4. **Tests against game files.**
    - `tests/test_ccl_game_corpus.py`: compiling the disk's `.DSN` sources
      gives the shipped `.TNK` files byte for byte. `CONTROLL.TNK` is the one
-     documented exception.
+     documented exception, and it is not reconcilable with its own `.DSN`:
+     it numbers its only user variable 31 (`pemit` numbers from 0) and
+     assigns to `ENEMYHQDIST` six times (`pasgvar` refuses a system
+     register), so this parser cannot have written it. The same 406 bytes
+     ship on the ST, Amiga and Macintosh disks.
    - `tests/test_ccl_game_corpus.py`: listing the tanks and compiling the
      listings again gives the original programs, with the exceptions named
      in the test.
+   - `tests/test_ccl_game_corpus.py` `NotGameOutputTest`: the three things
+     the game's authorize path guarantees, checked over all 404 tanks --
+     `SYNTAX.DAT` never emits opcode 0 (its 117 `SY_PCODE` entries are
+     exactly 1..107), every program ends in four zero bytes that the
+     stored length counts, and a program's user variables are numbered
+     0..n−1 with nothing but a user variable in an assignment slot. The
+     twelve `moretanks/` files that break one of these are pinned to the
+     rule they break: seven whose stored length stops two bytes inside the
+     pad, three that are one tank hex-edited (weapon byte +1 against
+     length byte −1, so the checksum never had to be redone), `chas1.tnk`
+     with a zero byte where its first statement was, and `controll.tnk`.
    - `tests/test_disasm_golden.py`: the disassembler consumes every campaign
      program exactly, which checks the operand lengths.
    - `tests/test_golden_battles.py`: the golden battles pin the outcome of
