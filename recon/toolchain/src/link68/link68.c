@@ -80,6 +80,8 @@ static FILE *rdbuf;
 static int32_t textbase;
 static int32_t textend;			/* text end, padded to a longword */
 static int32_t database;
+static int32_t dataend;			/* data size, padded to a longword */
+static int32_t dataorg;			/* pass 2: where this node's data starts */
 static int32_t bssbase;
 
 static int32_t textsize;
@@ -1343,12 +1345,21 @@ PP(register struct ovtrnode *opt;)		/* pointer to node in command tree */
 	   text goes straight to the output file while the data is buffered. */
 	textend = (textbase + 3) & ~3;
 	opt->ovdtbase = Dflag ? datastart : textend;
-	opt->ovbsbase = Bflag ? bssstart : (opt->ovdtbase + database + 1) & ~1;
+	/* The data segment is padded to a longword the same way.  OMEGA.PRG's
+	   (22776) and COMMAND.PRG's (104) happen to be 4-aligned already, so
+	   only Starflight's AUTO/LOADAGO.PRG, linked by the same toolchain,
+	   shows it: its data ends with the NUL of "...your system." at 74 and
+	   the header says 76, two zero bytes more, which also moves the bss
+	   (hunktab at 0x5fc, not 0x5fa).  An as68 that padded each module's
+	   data instead is ruled out by the 76 Omega modules whose data is 2
+	   mod 4 and which link back to back.  finalwr() writes the pad. */
+	dataend = (database + 3) & ~3;
+	opt->ovbsbase = Bflag ? bssstart : (opt->ovdtbase + dataend + 1) & ~1;
 	opt->ovcap = (opt->ovbsbase + bssbase + 1) & ~1;
 	if (ovpath[ovpathtp] == ROOT)
 	{
 		rtxsize = textend - textstart;
-		rdtsize = database;
+		rdtsize = dataend;
 	}
 }
 
@@ -2328,6 +2339,7 @@ static VOID closetemps(NOTHING)
 static VOID finalwr(NOTHING)
 {
 	int32_t pad;
+	int32_t dpad;
 
 	if (ovflag && !chnflg)
 		wrjumps();
@@ -2341,15 +2353,24 @@ static VOID finalwr(NOTHING)
 	while (pad-- > 0)					/* longword-align the text segment */
 		putc(0, obuf);
 	/* copy initialized data segment to output file */
-	cpdata(&tbuf, dafnc, datasize);
+	dpad = (datasize + dataorg) - database;
+	if (dpad < 0 || dpad > 3)
+	{
+		errorx(_("data size error in %s\n"), outfname);
+	}
+	cpdata(&tbuf, dafnc, datasize - dpad);
+	for (pad = dpad; pad-- > 0; )		/* longword-align the data segment */
+		putc(0, obuf);
 	/* write the symbol table */
 	osymt();
 	if (saverbits)
 	{
 		/* copy text relocations to output file */
 		cpdata(&rtbuf, rtfnc, textsize);
-		/* copy data relocations to output file */
-		cpdata(&rdbuf, rdfnc, datasize);
+		/* copy data relocations to output file; the pad is absolute */
+		cpdata(&rdbuf, rdfnc, datasize - dpad);
+		while (dpad-- > 0)
+			putc(0, obuf);
 	} else
 	{
 		closetemps();
@@ -2417,6 +2438,7 @@ PP(register struct ovtrnode *opt;)		/* pointer to node in command tree */
 	textstart = opt->ovtxbase;
 	textbase = opt->ovtxbase;
 	database = opt->ovdtbase;
+	dataorg = database;
 	bssbase = opt->ovbsbase;
 
 	sflag = ((opt == ovtree[ROOT]) && symflg);	/* only root module    */

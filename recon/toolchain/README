@@ -74,3 +74,14 @@ parser/icode.c, outtstr(): emits OUTEVEN() before each string literal, so
 literals start on an even address as they do in the original COMMAND.PRG.
 This makes the native chain deliberately differ from orig/C068.PRG; `make
 compare` lists the affected sections as expected.
+
+link68/link68.c: the data segment is padded to a multiple of 4 bytes, as the
+text segment already was (zero bytes, zero relocation words).  Every program
+Origin and MicroMagic linked has 4-aligned text and data; Starflight's
+AUTO/LOADAGO.PRG is the first whose data needs it (74 -> 76 bytes).  Omega's
+segments are already aligned, so nothing it builds changes.
+
+c168 named flags for Starflight's AUTO/LOADAGO.PRG (off by default; they
+change nothing Omega builds): -@itlext, -@longsub, -@eqopadl, -@extlast,
+-@leapinc.  main.c describes each one, and the implementation sites cite the
+LOADAGO.PRG offsets that require them.

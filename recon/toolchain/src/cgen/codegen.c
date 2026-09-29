@@ -849,11 +849,12 @@ PP(int reg;)								/* register to load */
 								 && ISWORDIDX(xtp->t_left)
 								 && ISWORDIDX(xtp->t_right))
 							xtp->t_type = INT;
+						/* -@longsub: a long subscript indexes with the long */
+						xt = ISLONGSUB(xtp) ? LONG : INT;
 						xr = codegen(xtp, FORREG,
 									 (idxfreeflag && ISAREG(reg)
 									  && idxfreereg >= 0)
 									 ? idxfreereg : DREG(r));
-						xt = INT;
 						/* the base is a0, not AREG(r) */
 						xtp = 0;
 						/*
@@ -1600,15 +1601,27 @@ PP(int reg;)								/* first available register */
 		 * _kbdvbas,a0 / move.l d0,16(a0).  Only for a destination whose
 		 * address is a plain pointer load, so nothing else wants d0.
 		 */
-		if (leaindflag && pflag && cookie == FOREFF && ISDREG(reg)
+		if ((leaindflag || leapincflag) && pflag && cookie == FOREFF && ISDREG(reg)
 			&& (rtp = tp->t_right)->t_op == ADDR
 			&& rtp->t_left->t_op == SYMBOL
 			&& (rtp->t_left->t_sc == EXTERNAL || rtp->t_left->t_sc == STATIC)
 			&& tp->t_left->t_op == INDR
 			&& LONGORPTR(tp->t_left->t_type)
-			&& ((ltp = tp->t_left->t_left)->t_op == SYMBOL
-				|| (ltp->t_op == ADD && ltp->t_left->t_op == SYMBOL
-					&& (ltp->t_right->t_op == CINT || ltp->t_right->t_op == CLONG)))
+			&& (ltp = tp->t_left->t_left) != NULL
+			&& ((leaindflag
+				 && (ltp->t_op == SYMBOL
+					 || (ltp->t_op == ADD && ltp->t_left->t_op == SYMBOL
+						 && (ltp->t_right->t_op == CINT || ltp->t_right->t_op == CLONG))))
+				/*
+				 * -@leapinc: *p++ = &static.  The pointer's load and its
+				 * addq on memory want no data register either, and
+				 * LOADAGO.PRG builds the address in d0 the same way --
+				 * *p++ = ovltab at text 0x424 is lea _ovltab,a0 /
+				 * move.l a0,d0 / movea.l -8(a6),a0 / addq.l #4,-8(a6) /
+				 * move.l d0,(a0), and *p++ = hunktab at 0x436.
+				 */
+				|| (leapincflag && ltp->t_op == POSTINC
+					&& (ltp = ltp->t_left)->t_op == SYMBOL))
 			&& (ltp->t_op == SYMBOL ? ltp : ltp->t_left)->t_sc != REGISTER)
 		{
 			r = AREG(reg);

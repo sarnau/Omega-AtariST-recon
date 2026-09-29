@@ -346,6 +346,21 @@ extern short adrleftflag; /* -@adrleft */
 extern short leftmdflag; /* -@leftmd */
 extern short leftshflag; /* -@leftsh */
 extern short eqopadrflag; /* -@eqopadr */
+extern short itlextflag; /* -@itlext */
+extern short longsubflag; /* -@longsub */
+/*
+ * -@longsub: the subscript, scaled or not, is a long of its own -- not a word
+ * canon widened, which is what the plain d(An,Dn.w) assumes.
+ */
+#define ISLONGSUB(x)	(longsubflag && LONGORPTR((x)->t_type) \
+						 && (((x)->t_op == LSH || (x)->t_op == MULT) \
+							 ? !ISWORDIDX((x)->t_left) : (x)->t_op != INT2L))
+extern short eqopadlflag; /* -@eqopadl */
+extern short extlastflag; /* -@extlast */
+extern short leapincflag; /* -@leapinc */
+extern const char *const ct_itlpush; /* the movea.w push of a widened word */
+extern const char *const ct_eqopadl; /* -@eqopadl */
+extern const char *const ct_asgextl; /* -@extlast */
 extern short divexlflag; /* -@divexl */
 extern short ptrbaseflag; /* -@ptrbase: a pointer variable is as good an indexed base as an array's address */
 extern short idxfreereg;
