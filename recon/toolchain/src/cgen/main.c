@@ -251,6 +251,12 @@ short leftshflag; /* -@leftsh: -@leftmd for a call-free shift or and */
 short leftmdflag; /* -@leftmd: -q leaves a constant left operand first against a call-free multiply or divide */
 short divexlflag; /* -@divexl: a word divide by a computed operand widens the left operand after the right */
 short eqopadrflag; /* -@eqopadr: an op= through a pointer keeps an addressable right operand in place */
+/* The five below are Starflight's AUTO/LOADAGO.PRG, built with the same compiler (../AtariST-Starflight/recon/loader) */
+short itlextflag; /* -@itlext: a pushed word widened to long is loaded into a data register and ext.l'd, not movea.w */
+short longsubflag; /* -@longsub: a subscript that is itself a long indexes with Dn.l */
+short eqopadlflag; /* -@eqopadl: -@eqopadr's long twin, *p += x loads, operates and stores back through the same a0 */
+short extlastflag; /* -@extlast: a word stored through a pointer into a long is widened after the pointer is loaded */
+short leapincflag; /* -@leapinc: -@leaind for a *p++ destination too */
 short idxfreereg = -1; /* that register, while -B redirects the base to a0 */
 
 /*
@@ -417,6 +423,11 @@ static struct namedflag {
 	{ "idxown", &idxownflag },
 	{ "relzasg", &relzasgflag },
 	{ "lmulidx", &lmulidxflag },
+	{ "itlext", &itlextflag },
+	{ "longsub", &longsubflag },
+	{ "eqopadl", &eqopadlflag },
+	{ "extlast", &extlastflag },
+	{ "leapinc", &leapincflag },
 	{ NULL, NULL }
 };
 short relswap; /* bool: the last compare put the right operand in CR */

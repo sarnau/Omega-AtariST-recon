@@ -457,6 +457,24 @@ static char const ctasg05v[] = {
 
 const char *const ct_asgidx = ctasg05v;
 
+/*
+ * -@extlast: ctasg05 with the widening after the destination address.  A
+ * word stored through a pointer into a long is loaded, the pointer is loaded
+ * (and stepped, for *p++), and only then is the word extended:
+ * LOADAGO.PRG's *p++ = fh at text 0x414 and 0x4aa is move.w -10(a6),d0 /
+ * movea.l -8(a6),a0 / addq.l #4,-8(a6) / ext.l d0 / move.l d0,(a0), where
+ * ctasg05 puts the ext.l straight after the load.
+ */
+static char const ctasg05e[] = {
+	RIGHT, 0,
+	LEFT, S_NEXT | S_INDR,
+	EXRL,
+	OP, TLEFT, ' ', CR, ',', LOFFSET, '(', NAR, ')', '\n',
+	0
+};
+
+const char *const ct_asgextl = ctasg05e;
+
 static char const ctasg06[] = {
 	LEFT, S_STACK | S_INDR,
 	RIGHT, 0,
@@ -1037,6 +1055,7 @@ static struct skeleton const fe_assign[] = {
 	{ SU_EASY | T_INT | T_INDR, SU_EASY | T_INT | T_INDR, ctasg20 },
 	{ SU_EASY | T_LONG | T_INDR, SU_EASY | T_LONG | T_INDR, ctasg20 },
 	{ SU_EASY | T_LONG | T_INDR, SU_EASY | T_ANY, ctasg23u },
+	{ SU_EASY | T_LONG | T_INDR, SU_EASY | T_INT, ctasg05e },	/* -@extlast only */
 	{ SU_EASY | T_ANY | T_INDR, SU_EASY | T_ANY, ctasg05v },
 	{ SU_EASY | T_ANY | T_INDR, SU_EASY | T_LONG, ctasg05v },
 	{ SU_EASY | T_LONG | T_INDR, SU_EASY | T_ANY, ctasg05v },
@@ -3479,6 +3498,30 @@ static char const cteop05wa[] = {
 const char *const ct_eqopadr = cteop05wa;
 
 /*
+ * -@eqopadl: cteop05wa for a long destination.  A long op= through a pointer
+ * with an addressable right operand otherwise reaches ctasg05, which loads the
+ * right operand and adds it to memory: move.l hunk,d0 / movea.l p,a0 /
+ * add.l d0,(a0).  LOADAGO.PRG's relocation loop, *p += hunk at text 0x1fa, is
+ * movea.l -20(a6),a0 / move.l (a0),d0 / add.l -8(a6),d0 / move.l d0,(a0): the
+ * destination is loaded, operated on in place of the right operand, and stored
+ * back through the same address register -- -@eqopadr's shape one width up.
+ * A separate flag, so -@eqopadr keeps its word-only meaning.
+ */
+static char const cteop05la[] = {
+	LEFT, S_INDR,
+	MOV, TLEFT, ' ', LOFFSET, '(', CAR, ')', ',', CR, '\n',
+	OP, TLEFT, ' ', RADDR, ',', CR, '\n',
+	MOV, TLEFT, ' ', CR, ',', LOFFSET, '(', CAR, ')', '\n',
+	0,
+	0,
+	0,
+	0,
+	0,
+	0							/* distinct body: the linker must not merge */
+};
+const char *const ct_eqopadl = cteop05la;
+
+/*
  * -@eqscrl: a long op= through an indirect destination whose right operand
  * is a word promoted to long.  The destination is loaded into CR, the word
  * goes to the scratch register and is widened there -- ct_bopscrl's rule --
@@ -3652,6 +3695,7 @@ static struct skeleton const fe_eqop[] = {
 	{ SU_ADDR | T_CHAR, SU_ANY | T_ANY, cteqopcr },
 	{ SU_ADDR | T_ANY, SU_ANY | T_INT | T_INDR, cteop03 },
 	{ SU_ADDR | T_ANY, SU_ANY | T_ANY, cteop04 },
+	{ SU_ANY | T_LONG | T_INDR, SU_ADDR | T_LONG, cteop05la },	/* -@eqopadl only */
 	{ SU_ANY | T_LONG | T_INDR, SU_ADDR | T_INT, cteop05l },
 	{ SU_ANY | T_LONG | T_INDR, SU_ADDR | T_UNSN, cteop05l },
 	{ SU_ANY | T_INT | T_INDR, SU_ADDR | T_INT, cteop05wa },
@@ -4143,6 +4187,14 @@ static char const ctitl07[] = {
 	MOVL, ' ', CAR, ',', PSH, '\n',
 	0
 };
+
+/*
+ * -@itlext skips this row, so an addressable word pushed as a long falls to
+ * ctitl06: move.w into a data register, ext.l, push.  LOADAGO.PRG's
+ * gemdos(0x3f, fh, (LONG)n, buf) at text 0x114 is move.w $e(a6),d0 / ext.l d0
+ * / move.l d0,-(sp), where this row gives movea.w $e(a6),a0 / move.l a0,-(sp).
+ */
+const char *const ct_itlpush = ctitl07;
 
 static char const ct42l[] = {
 	LEFT, S_STACK,

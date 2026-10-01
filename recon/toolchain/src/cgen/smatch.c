@@ -979,12 +979,21 @@ PP(const struct skeleton *skp;)				/* pointer to code skeleton */
 					 * The indexed operand replaces whichever side was
 					 * descended: for an indexed *source* that is the right.
 					 */
+					/*
+					 * -@longsub: a subscript that is a long of its own was
+					 * worked out in long -- move.l / asl.l -- and indexes
+					 * with the long.  hunk = hunktab[hunk] with LONG hunk in
+					 * LOADAGO.PRG is move.l (a0,d0.l),-8(a6) at text 0x1d2,
+					 * while hunktab[i] with WORD i keeps (a0,d0.w) at 0x4e4.
+					 */
 					if (c == RIGHT)
 						rtp = xnalloc(rtp->t_type, xar, (int32_t) xcoff, xxr,
-									  (xptr || leaaddflag || xlmul) ? LONG : INT);
+									  (xptr || leaaddflag || xlmul
+									   || ISLONGSUB(xip)) ? LONG : INT);
 					else
 						ltp = xnalloc(ltp->t_type, xar, (int32_t) xcoff, xxr,
-									  (xptr || leaaddflag || xlmul) ? LONG : INT);
+									  (xptr || leaaddflag || xlmul
+									   || ISLONGSUB(xip)) ? LONG : INT);
 					xdone = 1;
 				  xplain:
 					;
@@ -1823,6 +1832,10 @@ PP(int reg;)								/* register to use */
 			continue;			/* -@divexl: ext.l after the right operand */
 		if (skp->sk_def == ct_eqopadr && !eqopadrflag)
 			continue;			/* -@eqopadr: the right operand stays in place */
+		if (skp->sk_def == ct_eqopadl && !eqopadlflag)
+			continue;			/* -@eqopadl: the same for a long destination */
+		if (skp->sk_def == ct_asgextl && !extlastflag)
+			continue;			/* -@extlast: widen after the pointer */
 		if (skp->sk_def == ct_eqopwrd && !Uflag)
 			continue;			/* the same, for a word destination */
 		if (skp->sk_def == ct_eqopreg && !Uflag)
@@ -2438,6 +2451,10 @@ PP(int reg;)								/* register to use */
 			continue;			/* the same rule, via the assignment */
 		if (skp->sk_def == ct_itlmask && !yflag)
 			continue;			/* the mask is Origin's, not the kit's */
+		if (skp->sk_def == ct_itlpush && itlextflag)
+			continue;			/* -@itlext: a pushed word widens in a data
+						   register with ext.l, not by movea.w --
+						   LOADAGO.PRG text 0x114 */
 		if (skp->sk_def == ct_asgind && asgindflag
 			&& rtp->t_op == INDR && rtp->t_left->t_op == ADD
 			&& rtp->t_left->t_left->t_op == SYMBOL
