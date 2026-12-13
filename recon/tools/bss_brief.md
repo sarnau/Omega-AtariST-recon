@@ -1,6 +1,6 @@
 # Brief: lay out one stretch of OMEGA.PRG's bss
 
-You are working in `/Users/sarnau/GitHub/Omega-Origin-Systems/recon`, where OMEGA.PRG (Atari ST, Origin Systems, Alcyon C) is being reconstructed. All 199568 text bytes already rebuild byte-identically from `omega/*.c` and `omega/*.s`. The next goal is a byte-identical link, and your part is the uninitialised data (bss). Read `tools/bssgen.py`, `tools/omega_link.py` and `git show 433fabc` first: that commit is the worked example.
+You are working in `/Users/sarnau/GitHub/Omega-AtariST-recon/recon`, where OMEGA.PRG (Atari ST, Origin Systems, Alcyon C) is being reconstructed. All 199568 text bytes already rebuild byte-identically from `omega/*.c` and `omega/*.s`. The next goal is a byte-identical link, and your part is the uninitialised data (bss). Read `tools/bssgen.py`, `tools/omega_link.py` and `git show 433fabc` first: that commit is the worked example.
 
 ## The model (settled)
 
@@ -36,7 +36,7 @@ OMEGA.PRG's bss starts at 0x36488 and is 0x4b68 bytes long, in two regions.
 ## How to build without touching the shared tree
 
 ```bash
-cd /Users/sarnau/GitHub/Omega-Origin-Systems/recon
+cd /Users/sarnau/GitHub/Omega-AtariST-recon/recon
 W=<your scratch dir>
 mkdir -p $W/src $W/b
 cp omega/*.c omega/*.s $W/src/

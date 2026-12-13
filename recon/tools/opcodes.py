@@ -7,8 +7,8 @@ indices per opcode, in opcode order; rendering run i against cmdtab
 for optab[i].  0xFB introduces a phrase, 0xFE closes a run.
 """
 import pathlib, struct
-PRG = "/Users/sarnau/GitHub/Omega-Origin-Systems/Omega Game Code/OMEGA.PRG"
-SYN = "/Users/sarnau/GitHub/Omega-Origin-Systems/OMEGA/OMEGA.DSK/NEW_SYN.DAT"
+PRG = "/Users/sarnau/GitHub/Omega-AtariST-recon/Omega Game Code/OMEGA.PRG"
+SYN = "/Users/sarnau/GitHub/Omega-AtariST-recon/OMEGA/OMEGA.DSK/NEW_SYN.DAT"
 d = pathlib.Path(PRG).read_bytes()
 tl, dl = struct.unpack(">II", d[2:10]); img = d[28:28+tl+dl]
 s = lambda a: img[a:img.index(b'\0', a)].decode('latin1')
