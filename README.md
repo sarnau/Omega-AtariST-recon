@@ -6,8 +6,10 @@ scanner and special items) and program its AI in CCL, the Cybertank Command
 Language; the compiled program is then on its own in battle.
 
 This repository is a reverse-engineering and preservation project for that
-game. It centres on the Atari ST release, and carries the Amiga and Macintosh
-ones as well. Three pieces of work sit in it:
+game. The Atari ST release is the reconstructed one: its source here rebuilds
+the original program byte for byte. The Amiga and Macintosh releases are
+archived — disk images and extracted files — and only the Macintosh one is
+partly reconstructed, 20 of its 108 opcodes. Three pieces of work sit in it:
 
 - **[`recon/`](recon/)** — reconstructed C and assembly source that rebuilds
   the original `OMEGA.PRG` **byte for byte**.
@@ -25,7 +27,7 @@ ones as well. Three pieces of work sit in it:
 | `Omega_Python/` | The `omega_sim` package: the battle engine, a CCL compiler and disassembler, an SDL2 and a browser front end, the test suite and the verification models |
 | `Scripts/` | One reader per game data file: tanks, battlefields, tile libraries, font, texts, the two syntax tables, the button panels and the scanner table |
 | `Disk Images/` | Floppy images of the Atari ST, Amiga and Macintosh releases in several formats (`.a2r`, `.st`, `.stx`, `.adf`, `.hfe`, `.dc42`, `.moof`, `.mfi`, `.dsk`), surface scans of both sides, and the extracted file trees that the tools here read |
-| `Omega Macintosh/` | The Macintosh release on its own: disk images (`.dc42`, `.moof`, `.mfi`, `.dsk`) and its reverse-engineering material — a Ghidra project, a symbol dump, a bytecode reference and an extraction report |
+| `Omega Macintosh/` | The Macintosh release on its own: disk images (`.dc42`, `.moof`, `.mfi`, `.dsk`) and its reverse-engineering material — a Ghidra project, a symbol dump, a reference for all 108 opcodes, an extraction report, and `reconstruction/`, a partial C reconstruction of the p-code engine (control flow, movement and fuel; 20 of the 108 opcodes) with its own tests against the Atari ST source |
 | `Manual/` | Scans of the manual, the Reference Guide (in its Atari and its IBM edition), the New Personnel Orientation Guide and the Cybertank Tournament booklet, plus a text transcript of the manual |
 | `Additional Files/` | Period community material: archives of user tanks, maps and team tanks, and `OMEGA Misc Tools`, era C utilities (`distnk`, `tnktools`, `fldtools`, `misctools` and a standalone `sim`) |
 | `OMEGA/` | An early macOS viewer in Objective-C for the tile libraries and battlefields, with its own copy of the game disk (`OMEGA.DSK`) |
