@@ -1,4 +1,4 @@
-# Atari-Omega
+# Omega-AtariST-recon
 
 **OMEGA: Neural Cybertank Design & Simulation** — Stuart B. Marks, Origin
 Systems, 1989. You design a cybertank (chassis, fuel cells, drive, weapon,
