@@ -5,7 +5,10 @@ import struct
 import binascii
 import os
 
-rootpath = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'Disk Images', 'Omega (Atari ST)', 'Omega - Omega')
+import omega_disk
+
+# The Atari ST tree by default; --platform amiga|mac or --root PATH.
+rootpath = omega_disk.data_root()
 
 # row 0 is no scanner angle: it is the obstruction detector's single-square ray
 # (doscan.c: range = 0, n = 3); rows 1-4 are the scanner angles (batlset.c)
