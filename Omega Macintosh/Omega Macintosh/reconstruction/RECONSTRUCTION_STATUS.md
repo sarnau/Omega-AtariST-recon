@@ -12,7 +12,8 @@ ST module*, which is a stronger claim than the decompiler-only "verified" this
 table used before.
 
 **How much is verified.** Every Macintosh address cited here has been
-disassembled. The correspondence with the ST C is exact in every case. That
+disassembled. The correspondence with the ST C is exact in every case; where
+the two binaries differ it is code generation and never behaviour. That
 re-audit also found five defects in the code this ledger describes; all are
 now fixed, each pinned by a test, and
 [`GHIDRA_TRUTH_AUDIT.md`](GHIDRA_TRUTH_AUDIT.md) records what they were. The
@@ -21,7 +22,17 @@ the two shield opcodes and the scheduler's two fuel points were disassembled
 and matched against `recon/omega` before any of it was written — and every new
 rule was then checked by reverting it and watching a test fail.
 
-**This revision** adds the battlefield map, the mover's real decision and
+**This revision** adds **deaths and the stall counter**: `simkill()`
+(`0x2C9B0`), `explode()` (`0x5F34`, CODE 2), the sweep's single call site in
+the scheduler (`0x2D4E4`), `simstat.stalltm` and `simover()` (`0x2D540`), and
+it unifies `R_ISDEAD` — the host flag `OmegaSimTank::dead` is **gone** and
+death is register 61 and nothing else. Every routine was disassembled before
+it was written and all 17 new rules were revert-checked one at a time against
+a named test; no Macintosh/ST divergence turned up beyond code generation, and
+no new defect in `src/`. The test count goes from 55 to 64.
+
+**The revision before it** added the battlefield map, the mover's real
+decision and
 `tnkhurt()`, on the same footing: every routine below was disassembled before
 it was written, and 54 of the 55 new rules were then revert-checked one at a
 time against a named test (the one exception is named where it belongs, in the
@@ -32,8 +43,9 @@ rather than pc-relative. That jump table is `../omega_symbols.txt`: entry *n*
 is reached as `jsr %a5@(32 + 8n + 2)`, which is how `jsr %a5@(666)` was
 resolved to `fldset` at `0x558E`.
 
-Addresses are offsets into `../OMEGA_flat.bin`; all of them are in CODE 7,
-whose flat base is 0x26000.
+Addresses are offsets into `../OMEGA_flat.bin`. Unless a row says otherwise
+they are in CODE 7, whose flat base is 0x26000; the battlefield engine,
+`explode()` included, is in CODE 2, base 0x1000.
 
 | Subsystem | State | Evidence / next boundary |
 |---|---|---|
@@ -53,30 +65,36 @@ whose flat base is 0x26000.
 | Fuel clock | verified, implemented, tested | `0x2A3C6` = `usefuel.c` `usefuel`, disassembled line by line (the audit tabulates the correspondence). Three ticks a call off the clock, refill from `cpuspd[]` by the **drive** part, doubled by the Energy Miser, one unit of register 18 burnt only when the clock runs out. `batlset.c`'s first fill is `omega_ccl_vm_load_fuel` and is **not** doubled. |
 | Running dry | verified, implemented, tested | The charge that empties the tank clears register 60 and runs `simkill()`'s three booking lines — `tmlive[]`, `killist[]`, `numlive` — and does **not** set `R_ISDEAD`. The tank stays on the map and keeps running its program; it loses movement and scanning, and with them the fetch, because an opcode is fetched only at the destination. An already-empty tank keeps ticking, burns nothing and is never booked out twice. |
 | Cooldowns | partly implemented | `CY_MOVE`, `CY_ROTATE`, `CY_RAISE` and `CY_LOWER` are charged into the byte at tank offset 68 and counted down by the scheduler, **and the mover's per-step recharge is now in**: `0x2CC8C`..`0x2CCBE` loads `CY_MOVE + mvcost[tr_part[0]] + cpuadj[tr_part[2]]` over `setdest`'s flat 40, from the tables at A5 `-92` and A5 `-81`. The rest of `recon/omega/tnkrec.h`'s `CY_*` belong to opcodes that are not implemented. The full table is in `../OMEGA_Bytecode_Reference.md`. |
-| Scheduler | implemented, fixed | `0x2D33E` = `simexec.c`. Two earlier divergences, both corrected: the alternate-pass test needs *both* special item 8 and a cooldown of ten or less (`cmpib #10` at `0x2D38A`), and the pass flag flips at the end of every pass, not only a productive one (`0x2D4E8`). The opcodes charge the cooldown the scheduler counts down, a raised shield spends a charge on every pass the tank acts (`0x2D466`) and the movement/scanning block is inside `if (FUELLEVEL)` (`0x2D474`). Still absent from the pass: `scnlock()`, `tnkdist()`, the `chg` flag and `simkill()`. |
-| Per-tick movement geometry | **verified, implemented, tested** | `0x2CBE8` (`tnkmove.c`) over `0x2A742` (`cansee.c` `stepto`), disassembled in full for this revision and matched statement by statement. All of it is now in: the two refusals (treads at `DMG_MAX`, no drive part) which spend nothing, `stepto`, the two `usefuel()` calls *before* the square is examined, the `tr_wait` recharge, the tank-on-tank collision with `tnkhere()` (`0x2A976`), the five terrain classes and their damage, and `tnkmov()` (`0x5DF0`) to carry the occupancy bit over. The `try_move` sink is **gone**. Still seams: `simsfx()`, `simstat.stalltm = 0` (A5 `-846`), and the `scnlock()`/`tnkdist()` half of the block. |
-| The battlefield | **verified, implemented, tested** | `fldmap[64][64]` at A5 `-23402`, and in CODE 2: `onmap` `0x510A`, `fldclr` `0x5182`, `clrtnks` `0x505A`, `tnkat` `0x545C`, `fldset` `0x558E`, `tnkmov` `0x5DF0`, `fldok` `0x63BE`, `fldocc` `0x6BDE`; `tnkhere` `0x2A976` in CODE 7. Each matched against `onmap.c`, `fldclr.c`, `clrtnks.c`, `tnkat.c`, `fldset.c`, `tnkmov.c`, `fldok.c`, `fldocc.c`. `terrtyp[96]` (A5 `-740`) is in by raw code. Seams: every repaint the originals end with — `fldrdw()` from `fldset`, `mapcell()`/`drwdisp()`/`fldvis()`/`shwtank()`/`delay()` from `tnkmov`. |
+| Scheduler | implemented, fixed | `0x2D33E` = `simexec.c`. Two earlier divergences, both corrected: the alternate-pass test needs *both* special item 8 and a cooldown of ten or less (`cmpib #10` at `0x2D38A`), and the pass flag flips at the end of every pass, not only a productive one (`0x2D4E8`). The opcodes charge the cooldown the scheduler counts down, a raised shield spends a charge on every pass the tank acts (`0x2D466`) and the movement/scanning block is inside `if (FUELLEVEL)` (`0x2D474`). **New this revision:** the stall counter is bumped at the top of every pass (`0x2D34A`) and the death sweep runs at the end of a productive one (`0x2D4E4`). Still absent from the pass: `scnlock()`, `tnkdist()` and the `chg` flag. |
+| Deaths | **verified, implemented, tested** | `0x2C9B0` = `simkill.c` `simkill`, disassembled line by line (the audit tabulates it). Walk the roster; a tank whose `R_ISDEAD` is **positive** — the signed `tstb/bles` at `0x2C9CE`, so `DEAD_HIT` only — gets `DEAD_GONE` written **straight into the register** (`0x2C9D8`; `INVSet`'s 0..100 clamp would make it 0), is blown up through `explode()` with the crater flag, and is booked out through the same three lines `usefuel()` uses — but only `if (R_FUELLEVEL)` (`0x2C9F0`), so a tank that had already run dry is not booked out twice. |
+| What a wreck leaves | **verified, implemented, tested** | `0x5F34` = `explode.c` `explode`, **CODE 2**, jump-table entry 82 (`jsr %a5@(690)` at `0x2C9DE`). The square comes out of registers 23 and 22 through `INVGet`; with the crater flag it becomes `TR_BLAST` 81 unless its terrain **class** is `TT_WATER` (`0x5F88`), and either way the write goes through `fldset()` (`0x5FC0`). That is what frees the square: `fldset()` rewrites the whole cell byte and then asks `tnkat()` whether to put `FM_TANK` back, and `simkill()` has already written `DEAD_GONE`. The five-frame animation from `0x5FC6` on — `fldvis`, `fldxy`, `Tdraw`, `delay`, `shwtank` — is rendering and is a seam. |
+| `R_ISDEAD` | **verified, implemented, tested** | One register, two readers that disagree on purpose, and both are now in as they are. The scheduler (`0x2D36C`, `tstb/bne`) skips any **non-zero** value, so a `DEAD_HIT` tank stops running immediately; `tnkat()` (`0x545C`) and `tnkhere()` (`0x2A976`) skip only a **negative** one, so the same tank still blocks its square and still takes hits until the sweep. `OmegaSimTank::dead` is **gone**: there is no host death flag any more. `DEAD_HIT` is written by `tnkhurt()` and by the SELF DESTRUCT opcode (`recon/omega/scnfor.c` `selfdst`, opcode 4, **not implemented**); `DEAD_GONE` only by `simkill()`. |
+| Stall counter | **verified, implemented, tested** | `simstat.stalltm`, A5 `-846`, which is simstat + 0 and so located the whole 48-byte record (`tmlive[0]` `-844`, `numlive` `-838`, `simkey` `-832`, `simflip` `-831`). `batlset` clears it at `0x2D326`, `simexec` bumps it once a pass at `0x2D34A` — at the top of the `while` body, so it counts passes and not tanks — and `tnkmove` clears it at `0x2CC88`, which is *after* the two `usefuel()` calls and *before* the cell is read, so a step a wall turns back still counts as something happening. `dofire`'s clear at `0x2B08A` belongs to firing and is not reconstructed. |
+| End of battle | **verified, implemented, tested** | `0x2D540` = `simctl.c` `simover`, a leaf with no frame reading five words of simstat: `numlive <= 1`, `stalltm >= 5120`, and with `tmlive[TEAM_NONE]` empty either team wiped out, the three words read separately at `0x2D550`/`0x2D556`/`0x2D55C`. The **battle driver** that would call it, step the battle counter and score through `endbatl()` (`0x2D56A`, which wants `R_WINS` and `simcpu.tkranks[]`) is **out of scope** and is not reconstructed; `setkey` (`0x2D502`) and `picktnk` (`0x2D510`), `simctl.c`'s other two, are UI. |
+| Per-tick movement geometry | **verified, implemented, tested** | `0x2CBE8` (`tnkmove.c`) over `0x2A742` (`cansee.c` `stepto`), disassembled in full for this revision and matched statement by statement. All of it is now in: the two refusals (treads at `DMG_MAX`, no drive part) which spend nothing, `stepto`, the two `usefuel()` calls *before* the square is examined, the `tr_wait` recharge, the tank-on-tank collision with `tnkhere()` (`0x2A976`), the five terrain classes and their damage, and `tnkmov()` (`0x5DF0`) to carry the occupancy bit over. The `try_move` sink is **gone**, and `simstat.stalltm = 0` (`0x2CC88`) is in as of this revision. Still seams: `simsfx()` and the `scnlock()`/`tnkdist()` half of the block. |
+| The battlefield | **verified, implemented, tested** | `fldmap[64][64]` at A5 `-23402`, and in CODE 2: `onmap` `0x510A`, `fldclr` `0x5182`, `clrtnks` `0x505A`, `tnkat` `0x545C`, `fldset` `0x558E`, `tnkmov` `0x5DF0`, `explode` `0x5F34`, `fldok` `0x63BE`, `fldocc` `0x6BDE`; `tnkhere` `0x2A976` in CODE 7. Each matched against `onmap.c`, `fldclr.c`, `clrtnks.c`, `tnkat.c`, `fldset.c`, `tnkmov.c`, `explode.c`, `fldok.c`, `fldocc.c`. `terrtyp[96]` (A5 `-740`) is in by raw code. Seams: every repaint the originals end with — `fldrdw()` from `fldset`, `mapcell()`/`drwdisp()`/`fldvis()`/`shwtank()`/`delay()` from `tnkmov`. |
 | Battlefield files | implemented, tested | `rdfld.c` is one read of the whole 4096-byte grid, true only on a full-length read. `AUSTIN.FL`, `HOUSTON.FL` and `SMALL.FL` on the Macintosh disk are byte-identical to the Atari ST's (md5-checked for all three this revision), so `make run` and the suite both load original battlefields. The border really is one code, `TR_EDGE` 82, whose class is `TT_WALL`, and no shipped file carries `FM_TANK`. |
 | Register accessors | verified, implemented, tested | `0x83AC` / `0x8410` = `invget.c` `INVGet` / `INVSet`. The getter **sign-extends** `tr_reg[r]`, which is what makes `DEAD_GONE` readable as -1 and `tnkat()`'s signed test work; the setter stores `max(0, min(v, 100))`. |
 | Random numbers | verified, implemented, tested | `0x2EAAC` = `rand.c` `rand`: `seed = seed * 27941 + 1` (0x6D25 at `0x2EADC`, seed at A5 `-17508`), answer `(seed & 0x3fffffff) / ((0x3fffffff + n) / n)`, so 0..n-1, and 0 for `n <= 1`. The simulation layer uses it directly over its own `rseed`; `rndinit()`'s seeding from XBIOS `Random()` is a host step. The VM's `random_bounded` callback predates this and is a second handle to the original's single generator. |
-| Damage | **verified, implemented, tested** | `0x2A4B8` = `usefuel.c` `tnkhurt`, disassembled line by line (the audit tabulates it). Shift right by `clsred[tr_part[0] - 1]` (A5 `-584`, the -1 folded into the load), `rand(amt) + 1`, add, cap at `DMG_MAX`, and `R_ISDEAD = DEAD_HIT` only for `R_INTDAMAGE` or `R_ARMORDAMAGE`, only at the cap, only while it is clear. Nothing acts on that mark: `simkill()` is the next stage. The one line with no test is the `min(DMG_MAX, ...)`, which `INVSet`'s own clamp makes redundant in the original too — said so in the code. |
-| Live counts | implemented, tested | `simstat.numlive`, `simstat.tmlive[]` and `killist[]`, which takes a tank's number at slot `numtank - numlive`. Only `usefuel()` writes them here; `simkill()`'s other caller does not exist yet. |
+| Damage | **verified, implemented, tested** | `0x2A4B8` = `usefuel.c` `tnkhurt`, disassembled line by line (the audit tabulates it). Shift right by `clsred[tr_part[0] - 1]` (A5 `-584`, the -1 folded into the load), `rand(amt) + 1`, add, cap at `DMG_MAX`, and `R_ISDEAD = DEAD_HIT` only for `R_INTDAMAGE` or `R_ARMORDAMAGE`, only at the cap, only while it is clear. `simkill()` now acts on that mark, at the end of the pass. The one line with no test is the `min(DMG_MAX, ...)`, which `INVSet`'s own clamp makes redundant in the original too — said so in the code. |
+| Live counts | implemented, tested | `simstat.numlive`, `simstat.tmlive[]` and `killist[]`, which takes a tank's number at slot `numtank - numlive`. **Both** writers are now in and share one function: `usefuel()`'s running-dry path (`0x2A466`..`0x2A49A`) and `simkill()`'s booking (`0x2C9F6`..`0x2CA2A`) are the same three lines. The clamps at zero are host adaptations, where the original's `WORD`s could in principle go negative; `simover()`'s `<= 0` tests give the same answer either way. |
 | Original-bytecode fixtures | started | The suite runs the first two nested `DO` instructions from the real `ALPHA.TNK`, and `make run` now reads that file's parts and special items out of its header (`.TNK` bytes 0x02..0x06 and 0x07..0x0F) and arms its fuel, so the harness exercises the clock on real data. |
-| Battlefield and damage fixtures | implemented, tested | 21 of the 55 tests are new this revision: `terrtyp[]` by raw code for all 96 entries, `mvcost[]`/`cpuadj[]`/`amphib[]`/`clsred[]` by raw part index, `onmap`'s four bounds, `fldocc`/`fldclr`/`clrtnks`, `tnkat` against `tnkhere` including the signed `R_ISDEAD` test, `fldset`'s three gates and its code-83 exception, `fldok`'s two questions, a real `AUSTIN.FL`, `rand()`'s own output, `tnkhurt`'s shift/roll/cap and its `R_ISDEAD` rule, the `tr_wait` recharge from both tables, the tank collision, water against an amphibious hull, debris, the one-in-four crush, the HQ defect, the wall's five registers, and the fetch gate reading the registers rather than a flag. |
+| Battlefield and damage fixtures | implemented, tested | 21 of the 64 tests came with the map and damage revision: `terrtyp[]` by raw code for all 96 entries, `mvcost[]`/`cpuadj[]`/`amphib[]`/`clsred[]` by raw part index, `onmap`'s four bounds, `fldocc`/`fldclr`/`clrtnks`, `tnkat` against `tnkhere` including the signed `R_ISDEAD` test, `fldset`'s three gates and its code-83 exception, `fldok`'s two questions, a real `AUSTIN.FL`, `rand()`'s own output, `tnkhurt`'s shift/roll/cap and its `R_ISDEAD` rule, the `tr_wait` recharge from both tables, the tank collision, water against an amphibious hull, debris, the one-in-four crush, the HQ defect, the wall's five registers, and the fetch gate reading the registers rather than a flag. |
+| Death and stall fixtures | implemented, tested | 9 of the 64 tests are new this revision, and the suite is 55 tests before it and 64 after: `simkill` wrecking a square and running the three booking lines, its `TT_WATER` exception, the occupancy bit going back when a second live tank is on the square, the `R_FUELLEVEL` guard on the booking, the sweep passing over both `DEAD_NO` and `DEAD_GONE` (so it is idempotent), the two readers disagreeing in one pass, a tank doomed by a wall dying at the end of that same pass, the stall counter over seven passes and the three places it is or is not cleared, and `simover()`'s five tests. All 17 of the revision's rules were revert-checked one at a time against a named test in this list or an older one. |
 | Movement fixtures | implemented, tested | `MOVE TANK FORWARD n` and `BACKWARD n` from a known square for all eight headings, checked against `movshld.c` `setdest` and read back by raw register index; the 0..63 clamp on each axis; `stepto` for all eight relative directions; and a whole three-square move walked to its destination one pass at a time. Each heading is load-bearing: breaking one table entry fails the fixture. |
 | Host entry point | implemented, tested | `src/main.c` loads a real `.TNK` and drives the scheduler. An integration harness, not the Toolbox entry point. |
 | Opcode handlers | 20 of 108 | Implemented: `01 02 05 06 07 15 16 17 31 32 33 34 36 37 40 4D 4E 59 68 69`, plus `10 11 1F 20` as no-ops. The full 108-entry table, with statement text and cooldowns, is in `../OMEGA_Bytecode_Reference.md`. |
-| Known original defects | preserved where applicable | `10`, `11`, `1F`, `20` leave their labels unconsumed — confirmed on both platforms (`recon/omega/simthen.c` for the fuel pair, `ifops.c` and `ifnot.c` for the weapon pair). `66`, `67` branch inside a loop and then advance the PC by 2 anyway (`simthen.c`), still untested here. `58` clears ten registers where `COPY` copies eight, destroying `KITSLEFT` and `REMOTESLEFT` (`fireops.c`) — not implemented here at all. **New this revision:** `tnkmove`'s `t == TR_HQ` test can never match, because `t` holds the terrain *class* by then and not the code — the Macintosh compares 83 against the frame slot at `-8` at `0x2CEBA`, the same slot the switch dispatched on at `0x2CD82`. A crushed headquarters therefore becomes crater 79 like any other building and `simstat.tmlive[]` is left alone. Reproduced deliberately and pinned by `test_crushed_hq_becomes_a_plain_crater`. |
+| Known original defects | preserved where applicable | `10`, `11`, `1F`, `20` leave their labels unconsumed — confirmed on both platforms (`recon/omega/simthen.c` for the fuel pair, `ifops.c` and `ifnot.c` for the weapon pair). `66`, `67` branch inside a loop and then advance the PC by 2 anyway (`simthen.c`), still untested here. `58` clears ten registers where `COPY` copies eight, destroying `KITSLEFT` and `REMOTESLEFT` (`fireops.c`) — not implemented here at all. **From the map revision:** `tnkmove`'s `t == TR_HQ` test can never match, because `t` holds the terrain *class* by then and not the code — the Macintosh compares 83 against the frame slot at `-8` at `0x2CEBA`, the same slot the switch dispatched on at `0x2CD82`. A crushed headquarters therefore becomes crater 79 like any other building and `simstat.tmlive[]` is left alone. Reproduced deliberately and pinned by `test_crushed_hq_becomes_a_plain_crater`. |
 | Tank and file formats | draft, **known wrong** | `../files/omega_src/file_formats.c` has the drive-system and fuel-cell bytes swapped in both the `.TNK` and `.DSN` headers and misreads the file-length word. The corrected layouts, with evidence from Macintosh files, are in `../OMEGA_Bytecode_Reference.md`. `Scripts/Tank_reader.py` is a working reader and decodes all 22 Macintosh tank files. |
-| Simulation | partly reconstructed | The scheduler, the whole mover, the fuel model, the battlefield and `tnkhurt()`. `recon/omega` has scanning, firing, locks and deaths byte-identically for the ST; each can be lifted and then confirmed at its Macintosh address, as these slices were. |
+| Simulation | partly reconstructed | The scheduler, the whole mover, the fuel model, the battlefield, `tnkhurt()` and now deaths and the stall counter. `recon/omega` has scanning, firing and locks byte-identically for the ST; each can be lifted and then confirmed at its Macintosh address, as these slices were. |
 | Rendering, UI, sound | not started | Needs resource-by-resource analysis. The Macintosh art (`.TLB`) is genuinely new; the `.CTL` set is near-identical to the ST tile libraries. |
 
 ## What a battle pass still does not do
 
 Measured against `recon/omega/simexec.c`, the one file the scheduler is a
-reconstruction of. The fuel model closed one of these and this revision
-closed two more; the rest are open, and the reconstruction does not claim
-otherwise.
+reconstruction of. The fuel model closed one of these, the map revision two
+more and this one the last two; what is left is scanning, locks and firing,
+and the reconstruction does not claim otherwise.
 
 1. **Scanning.** `scnlock()` (`0x2CA42`) and `tnkdist()` (`0x2CFA8`), and the
    `chg` flag they feed — including the original's own bug, reading it before
@@ -103,15 +121,19 @@ otherwise.
    `test_wall_damage_eventually_immobilises_the_tank` walks through. What is
    still missing is the rest of what drives them — `hitdmg[]`, `hitreg[]` and
    `shldsft[]`, which belong to `hittnk()` and so to firing.
-5. **Deaths.** `simkill()` (`0x2C9B0`) and `R_ISDEAD`. `tnkhurt()` now *sets*
-   `R_ISDEAD` to `DEAD_HIT`, and nothing acts on it: no sweep, no explosion,
-   no `DEAD_GONE`. Note the two readers of the register differ on purpose —
-   `tnkat()`/`tnkhere()` skip a tank only when it is **negative**, so a
-   `DEAD_HIT` tank still blocks its square, while the scheduler skips any
-   non-zero one. `OmegaSimTank::dead` remains the host flag the scheduler
-   tests and is **not** the register; unifying the two belongs with
-   `simkill()`. Running out of fuel is still not one of these — it books a
-   tank out without killing it.
+5. ~~**Deaths.**~~ **Done.** `simkill()` (`0x2C9B0`) runs at the end of every
+   productive pass (`0x2D4E4`), turns a `DEAD_HIT` tank into `DEAD_GONE`,
+   wrecks its square through `explode()` (`0x5F34`, CODE 2) and books it out
+   of `tmlive[]`/`killist[]`/`numlive` if it was still operational. The two
+   readers of `R_ISDEAD` still differ on purpose and both are in as they are:
+   `tnkat()`/`tnkhere()` skip a tank only when the register is **negative**,
+   so a `DEAD_HIT` tank still blocks its square until the sweep, while the
+   scheduler skips any non-zero one, so it stops running at once.
+   `OmegaSimTank::dead` is **gone** — death is the register. Running out of
+   fuel is still not death: it books a tank out and leaves it running.
+   What is left of deaths is the **SELF DESTRUCT opcode** (`recon/omega`'s
+   `scnfor.c` `selfdst`, opcode 4), the register's third writer, which is not
+   implemented, and `explode()`'s animation, which is rendering.
 6. ~~**The map.**~~ **Done.** `fldmap[]`, `terrtyp[]`, `fldset()`, `onmap()`,
    `tnkat()`, `tnkhere()`, `fldok()`, `fldocc()`, `fldclr()`, `clrtnks()`,
    `tnkmov()`, the occupancy bit, the terrain damage and the per-step
@@ -123,10 +145,16 @@ otherwise.
    host has to load the grid with `omega_rdfld()`, put its tanks on their
    squares and mark them with `omega_fldocc()` itself, and name the two start
    squares; `src/main.c` shows the shape of it.
-7. **The stall counter.** `simstat.stalltm` (A5 `-846`), reset by a move or a
-   shot and tested against 5120 by the battle driver. `tnkmove` clears it at
-   `0x2CC88` and `simexec` counts it up once per pass; neither is modelled,
-   and `rounds` counts passes but is never reset, so it is not that counter.
+7. ~~**The stall counter.**~~ **Done.** `simstat.stalltm` (A5 `-846`) is
+   cleared at battle start (`0x2D326`), counted up once a pass (`0x2D34A`)
+   and cleared by a move (`0x2CC88`); `omega_simover()` (`0x2D540`) is the
+   test against `STALL_MAX` 5120. `OmegaSimulation::rounds` sits beside it,
+   counts passes and is never reset, so it is still not that counter.
+   **Out of scope and not reconstructed:** the battle driver that would act
+   on the answer — `runsim.c`'s loop, which calls `simover()` and then
+   `endbatl()` (`0x2D56A`) to award `R_WINS` and turn `killist[]` into
+   finishing places in `simcpu.tkranks[]`. The shot that also clears the
+   counter is `dofire()` (`0x2B08A`), which belongs to firing.
 
 ## Guardrails
 
@@ -152,3 +180,12 @@ otherwise.
 * Every new rule has to be shown to be load-bearing: revert it by hand, watch
   a named test fail, restore it. A rule no test catches is a rule the next
   refactor will quietly drop.
+* Not every register write goes through `INVSet`. `INVSet` clamps to 0..100,
+  so `simkill()`'s `DEAD_GONE` would come out as `DEAD_NO` if it were routed
+  that way — the original writes `tr_reg[R_ISDEAD]` directly
+  (`0x2C9D8`), and so does this reconstruction. Before using an accessor,
+  check which one the image uses.
+* Do not tidy away a disagreement between two readers of the same state. The
+  scheduler and `tnkat()` test `R_ISDEAD` differently on purpose, and the
+  gameplay — a doomed tank that stops thinking but still blocks its square —
+  is in the difference.

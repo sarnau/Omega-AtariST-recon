@@ -244,3 +244,45 @@ void omega_tnkmov(struct OmegaSimulation *simulation, int16_t t, int16_t row,
     simulation->field.cell[row][col] |= OMEGA_FM_TANK;
     simulation->field.cell[orow][ocol] &= OMEGA_FM_CODE;
 }
+
+/*
+ * explode.c (0x5F34, jump-table entry 82), disassembled for this revision and
+ * matched statement by statement:
+ *
+ *   0x5F38  y = INVGet(tank, 23), x = INVGet(tank, 22) -- jsr %pc@(0x83AC)
+ *   0x5F5C  tstb %fp@(11): the BYTE `crater' argument
+ *   0x5F62  terrtyp[fldmap[y][x] & 127] (A5 -23402, A5 -740) against 2
+ *   0x5F8E  i = 81, TR_BLAST                     -- the wreck tile
+ *   0x5F96  i = fldmap[y][x] & 127               -- the square as it stands
+ *   0x5FC0  fldset(y, x, i)                      -- jsr %pc@(0x558E)
+ *   0x5FC6  fldvis(y, x) and everything after it: the five-frame animation
+ *           (Tdraw, delay, shwtank) and the closing repaint at 0x603C.
+ *           All rendering, and a seam here.
+ *
+ * `i' does double duty in the original -- the tile, then the animation's loop
+ * counter -- which the frame slot at -2 shows; only the first use survives
+ * here because the loop is the part that is not reconstructed.
+ *
+ * The occupancy bit is not touched directly: fldset() rewrites the whole cell
+ * byte, which clears FM_TANK, and only puts it back if tnkat() still finds a
+ * tank.  simkill() writes DEAD_GONE BEFORE it calls this, so tnkat()'s signed
+ * test skips the wreck and its square comes free -- unless a second, live
+ * tank is standing on it, in which case the bit goes straight back.
+ */
+void omega_explode(struct OmegaSimulation *simulation, int16_t tank,
+                   int8_t crater)
+{
+    int16_t i;
+    int16_t y;
+    int16_t x;
+
+    y = omega_invget(simulation, tank, OMEGA_CCL_SYS_TANK_Y);
+    x = omega_invget(simulation, tank, OMEGA_CCL_SYS_TANK_X);
+    if (crater && omega_terrtyp((uint8_t)(simulation->field.cell[y][x] &
+                                          OMEGA_FM_CODE)) != OMEGA_TT_WATER) {
+        i = OMEGA_TR_BLAST;
+    } else {
+        i = (int16_t)(simulation->field.cell[y][x] & OMEGA_FM_CODE);
+    }
+    omega_fldset(simulation, y, x, (int8_t)i);
+}

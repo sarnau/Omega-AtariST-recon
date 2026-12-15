@@ -3,10 +3,10 @@
 **What this covers.** An incremental, evidence-led reconstruction of the
 Macintosh Omega executable, currently the core of the cybertank p-code virtual
 machine, its scheduler, its fuel model, the battlefield map, the mover's whole
-decision and the damage routine, plus a host harness that can run a real
-`.TNK` file over a real battlefield. It is a partial reconstruction: without
-scanning, locks, firing or deaths this is several slices of the battle engine,
-not the engine.
+decision, the damage routine and now deaths and the stall counter, plus a host
+harness that can run a real `.TNK` file over a real battlefield. It is a
+partial reconstruction: without scanning, locks or firing this is several
+slices of the battle engine, not the engine.
 
 **What it is based on.** Originally: a Ghidra decompilation of
 `../OMEGA_flat.bin`. As of this revision, also: direct 68000 disassembly of
@@ -99,8 +99,8 @@ carry the occupancy bit across. The `try_move` sink it used to inject all of
 that through is gone. `omega_tnkhurt` is `tnkhurt` (`0x2A4B8`), which is what
 makes the damage registers move at all: the amount is shifted by the target's
 chassis class, randomised to 1..amt, added and capped, and `R_ISDEAD` is
-marked only for the internals and the armour. Nothing acts on that mark --
-`simkill()` is the next stage, and the ledger says where the seam is.
+marked only for the internals and the armour. `omega_simkill` is what acts on
+that mark, at the end of the pass -- see below.
 
 **One original defect is reproduced on purpose.** `tnkmove`'s `t == TR_HQ`
 test can never match, because by then `t` holds the terrain class and not the
@@ -122,7 +122,8 @@ then and only then. `omega_ccl_vm_load_fuel` is `batlset.c`'s setup, where the
 level is the fuel part times ten and the *first* clock is **not** doubled.
 
 The charge that empties the tank drops the shield and books the tank out of
-`tmlive[]`, `killist[]` and `numlive` — the three lines `simkill()` uses — but
+`tmlive[]`, `killist[]` and `numlive` — the same three lines `simkill()` uses,
+and the reconstruction has them once — but
 it does **not** kill it. The tank stays on the map, still blocks and can be
 shot, and the interpreter keeps running its program. It simply stops moving
 and scanning, which (because an opcode is fetched only at the destination)
@@ -146,6 +147,40 @@ Note on naming: the original calls this language OCPL, and the compiled form
 p-code. "CCL" throughout this directory is a reconstruction name, coined before
 the ST work; it is kept only so the C identifiers stay stable.
 
+## Fourth boundary: deaths and the stall counter
+
+`omega_simkill` is `simkill` (`0x2C9B0`), the death sweep the scheduler runs
+once at the end of every productive pass (`0x2D4E4`), after the whole roster
+has had its turn. A tank whose `R_ISDEAD` is **positive** — `DEAD_HIT`, the
+mark `tnkhurt()` leaves — gets `DEAD_GONE` written straight into the register,
+is blown up through `omega_explode` (`explode`, `0x5F34`, in **CODE 2**), and
+is booked out of `tmlive[]`, `killist[]` and `numlive` if it was still
+operational. The direct store matters: `INVSet` clamps to 0..100 and would
+turn -1 into 0, so the original does not use it there and neither does this.
+
+`omega_explode` is the map half of `explode.c`: the square comes out of the
+tank's own registers 23 and 22, becomes `TR_BLAST` 81 unless its terrain class
+is water, and is written through `fldset()` — which is what frees the square,
+because `fldset()` rewrites the whole cell byte and then asks `tnkat()`
+whether to put the occupancy bit back, and `DEAD_GONE` went in first. The
+five-frame explosion animation behind it is rendering and is a seam.
+
+**`R_ISDEAD` is now the only death state there is.** `OmegaSimTank::dead`, the
+host flag an earlier revision kept beside it, is gone. The register's two
+readers disagree on purpose and both are reproduced: the scheduler (`0x2D36C`)
+skips any non-zero value, so a doomed tank stops running at once, while
+`tnkat()`/`tnkhere()` skip only a negative one, so the same tank goes on
+blocking its square and taking hits until the sweep.
+
+`simstat.stalltm` (A5 `-846`, and the word that located the whole 48-byte
+status record) counts passes since anything happened: cleared at battle start
+(`0x2D326`), bumped once a pass (`0x2D34A`), cleared by a move (`0x2CC88`) —
+after the fuel is spent and before the square is read, so a step a wall turns
+back still counts. `omega_simover` is `simover` (`0x2D540`), the test against
+`STALL_MAX` 5120. The battle **driver** that would act on it — `runsim.c`'s
+loop and `endbatl()` (`0x2D56A`) — is out of scope and is not reconstructed,
+and so is `dofire()`, the other routine that clears the counter.
+
 ## Confidence policy
 
 Every implemented behaviour must identify either its original function address
@@ -161,8 +196,9 @@ audit.
 make test
 ```
 
-55 tests, all passing as of this revision
-(`CCL VM control-flow, fuel, movement, battlefield and damage tests passed`).
+64 tests, all passing as of this revision
+(`CCL VM control-flow, fuel, movement, battlefield, damage and death tests
+passed`); 55 before it.
 Do a `rm -rf build` first: a stale binary has produced a false pass here
 before. What the suite covers:
 
@@ -195,8 +231,17 @@ before. What the suite covers:
 * `rand()` by its own output, `INVGet`'s sign extension and `INVSet`'s clamp,
   and the fetch gate reading the position registers rather than a flag.
 
-It does **not** cover scanning, locks, firing, deaths, the stall counter or
-anything above the VM — none of which is implemented.
+* deaths: `simkill` wrecking a square and booking the tank out, its water
+  exception, the occupancy bit returning for a second live tank, the
+  `R_FUELLEVEL` guard, the sweep's idempotence, the two `R_ISDEAD` readers
+  disagreeing inside one pass, and a tank doomed by a wall dying at the end of
+  that same pass;
+* the stall counter over a run of passes, the three places it is or is not
+  cleared, and `simover()`'s five tests.
+
+It does **not** cover scanning, locks, firing or anything above the VM — none
+of which is implemented, nor the battle driver that would act on
+`simover()`.
 
 `make run` builds the host integration entry point, reads the tank's parts and
 special items out of the `.TNK` header, runs `batlset.c`'s fuel setup, loads
@@ -215,18 +260,16 @@ host UI, not a claim of pixel-perfect rendering.
 
 ## Suggested next step
 
-The map, the mover and `tnkhurt()` are in. What a pass still does not do,
-against `simexec.c`, is scanning and deaths: `scnlock()` (`0x2CA42`) and
-`tnkdist()` (`0x2CFA8`) with the `chg` flag they feed — including the
-original's uninitialised read of it, and the mover's own return value, which
-is what `chg` is or-ed with — and `simkill()` (`0x2C9B0`) with the rest of
-`R_ISDEAD`, which `tnkhurt()` now sets and nothing reacts to.
+The map, the mover, `tnkhurt()`, deaths and the stall counter are in. What a
+pass still does not do, against `simexec.c`, is **scanning**: `scnlock()`
+(`0x2CA42`) and `tnkdist()` (`0x2CFA8`) with the `chg` flag they feed —
+including the original's uninitialised read of it, and the mover's own return
+value, which is what `chg` is or-ed with.
 
-`simkill()` is the shorter of the two and it has a clear seam waiting for it:
-`tnkat()`/`tnkhere()` already test the register the way the original does, and
-`OmegaSimTank::dead` is the host flag that should stop being a second copy of
-it. After that, `dofire()` with `hittnk()` (`0x2A56A`) and `hitfld()`
+After that, `dofire()` with `hittnk()` (`0x2A56A`) and `hitfld()`
 (`0x2A64A`) — the other two functions of `usefuel.c`, which already has its
-first two here — and then the two routines that fill the map, `batlset.c`'s
-placement loop and the random placer at `0x6074`. The audit lists the whole
+first two here, and the other routine that clears the stall counter — then the
+two routines that fill the map, `batlset.c`'s placement loop and the random
+placer at `0x6074`, and the SELF DESTRUCT opcode (`scnfor.c` `selfdst`,
+opcode 4), which is the third writer of `R_ISDEAD`. The audit lists the whole
 gap.

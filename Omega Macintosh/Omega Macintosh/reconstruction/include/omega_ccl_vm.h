@@ -61,8 +61,13 @@ enum {
  * sign-extends it (Macintosh 0x8406: moveb %a1@(70),%d0 / extw), which is
  * what makes DEAD_GONE readable as -1.  tnkat()/tnkhere() skip a tank only
  * when the register is NEGATIVE, so a DEAD_HIT tank still blocks its
- * square.  Nothing in this reconstruction writes DEAD_GONE: simkill() is
- * not reconstructed.
+ * square, while the scheduler (0x2D36C) skips any NON-ZERO value.  Both
+ * tests are reproduced as they are.
+ *
+ * DEAD_HIT is written by tnkhurt() and by the SELF DESTRUCT opcode
+ * (recon/omega/scnfor.c `selfdst', opcode 4, not implemented here);
+ * DEAD_GONE only by simkill(), as a DIRECT register store, because INVSet's
+ * 0..100 clamp would turn -1 into 0.
  */
 enum {
     OMEGA_CCL_DEAD_NO = 0,
