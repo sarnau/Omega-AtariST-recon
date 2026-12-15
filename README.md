@@ -164,10 +164,34 @@ option), `ARCHITECTURE.md` (the code, the file formats and the rules),
 [`Scripts/`](Scripts/) holds nine standalone Python readers, one per file
 format. Each was audited against `recon/omega/` and now decodes its file the way
 the game does; the fixes are cited in the scripts' comments (`rdfld.c`,
-`drwchar.c`, `tile.h`, `doscan.c`, …). None takes an argument: each reads the
-extracted Atari ST disk at `Disk Images/Omega (Atari ST)/Omega - Omega/` and
-writes to standard output, or into the current directory for the three that
-produce images.
+`drwchar.c`, `tile.h`, `doscan.c`, …). Each writes to standard output, or into
+the current directory for the three that produce images, and each reads the
+extracted Atari ST disk at `Disk Images/Omega (Atari ST)/Omega - Omega/` unless
+told otherwise:
+
+```bash
+python3 Tile_reader.py --platform amiga      # or mac, or st (the default)
+python3 Map_reader.py --root "/a/tree/of/your/own"
+```
+
+The three releases ship most of the same files, so the readers mostly give the
+same answers: 67 of the Amiga's 110 files are byte-identical to the ST's, and
+its maps render pixel for pixel the same. Where they differ they differ for a
+reason, and the readers say so rather than guess:
+
+- **The Amiga font** is 1024 bytes against the ST's 2048 — exactly the odd
+  bytes of it, the same 128 glyphs at 8 rows instead of 16 — so there is one
+  form to draw rather than two. `ldfont.c` would refuse the file on the ST.
+- **The Macintosh has no `OMEGA.FON`:** its font lives in the application's
+  resources, and the font reader says so and stops.
+- **The Macintosh draws the battlefield in one plane at 24×24**, where the ST
+  and Amiga use four planes at 16×16; the map reader takes the square's size
+  from the art and renders one-plane tiles as ink on paper.
+- **The Amiga `CREDITS.TLB` is damaged** — the LAMER Exterminator virus
+  destroyed 488 bytes of it on the original floppy (see
+  [`Disk Images/Omega (Amiga)/AMIGA.md`](Disk%20Images/Omega%20%28Amiga%29/AMIGA.md))
+  — so the tile reader reports the tile whose body runs off the end instead of
+  failing.
 
 | Script | Reads |
 |---|---|

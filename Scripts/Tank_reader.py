@@ -6,7 +6,10 @@ import binascii
 import os
 import pathlib
 
-rootpath = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'Disk Images', 'Omega (Atari ST)', 'Omega - Omega')
+import omega_disk
+
+# The Atari ST tree by default; --platform amiga|mac or --root PATH.
+rootpath = omega_disk.data_root()
 
 gTankUnits = {}
 class TankUnit:
@@ -553,10 +556,13 @@ class Tank():
 					break
 
 if True:
-	for dirpath, dirnames, filenames in os.walk(rootpath):
-		dirnames.sort()
-		for filename in sorted(filenames):
-			if filename.upper().endswith(".TN") or filename.upper().endswith(".TNK"):
-				tank = Tank(os.path.join(dirpath, filename))
-				tank.debug_print(disassemble=True)
-				print('#' * 50)
+	# the Macintosh keeps its user tanks in a sibling directory, not
+	# beneath the data one, so every search root is walked
+	for searchRoot in omega_disk.search_roots():
+		for dirpath, dirnames, filenames in os.walk(searchRoot):
+			dirnames.sort()
+			for filename in sorted(filenames):
+				if filename.upper().endswith(".TN") or filename.upper().endswith(".TNK"):
+					tank = Tank(os.path.join(dirpath, filename))
+					tank.debug_print(disassemble=True)
+					print('#' * 50)

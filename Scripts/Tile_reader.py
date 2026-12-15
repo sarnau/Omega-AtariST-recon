@@ -6,7 +6,10 @@ import os
 import binascii
 from PIL import Image, ImageDraw
 
-rootpath = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'Disk Images', 'Omega (Atari ST)', 'Omega - Omega')
+import omega_disk
+
+# The Atari ST tree by default; --platform amiga|mac or --root PATH.
+rootpath = omega_disk.data_root()
 
 # th_type (recon/omega/tile.h): the format in the low nibble, 0x80 for a one-plane body
 TY_COPY = 0 # planes
@@ -322,7 +325,17 @@ class OmegaTileLibrary:
 			return self.processEntry(0, tileIndex, entries,entryCount,data , 0,0, None) # "render" at Y=0, X=0
 		l = []
 		for index in range(0, entryCount-1):
-			img = self.processEntry(0, index, entries,entryCount,data , 0,0, None) # "render" at Y=0, X=0
+			try:
+				img = self.processEntry(0, index, entries,entryCount,data , 0,0, None) # "render" at Y=0, X=0
+			except IndexError:
+				# A tile whose body runs off the end of the file: the file is
+				# truncated or damaged, not in a format this does not know.
+				# The Amiga CREDITS.TLB is the known case -- the LAMER
+				# Exterminator virus destroyed 488 bytes of it; see
+				# "Disk Images/Omega (Amiga)/AMIGA.md".
+				print('### Index #%2d : body runs past the end of %s (truncated or damaged file)'
+				    % (index, filename))
+				img = None
 			l.append(img)
 		return l
 
