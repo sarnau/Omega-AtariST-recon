@@ -29,6 +29,7 @@
  *   tnkat    0x545C   tnkat.c
  *   fldset   0x558E   fldset.c        (entry 79)
  *   tnkmov   0x5DF0   tnkmov.c        (entry 94)
+ *   explode  0x5F34   explode.c       (entry 82)
  *   fldok    0x63BE   fldok.c         (entry 95)
  *   fldocc   0x6BDE   fldocc.c        (entry 101)
  *   tnkhere  0x2A976  usefuel.c/tnkmove.c's coined name, in CODE 7
@@ -163,5 +164,27 @@ int8_t omega_fldok(const struct OmegaSimulation *simulation, int16_t y,
  */
 void omega_tnkmov(struct OmegaSimulation *simulation, int16_t t, int16_t row,
                   int16_t col);
+
+/*
+ * explode.c (0x5F34, jump-table entry 82): what a dying cybertank leaves
+ * behind.  The square comes out of the tank's own registers 23 and 22 with
+ * INVGet; with `crater' set it becomes TR_BLAST, the wreck tile, unless its
+ * terrain CLASS is TT_WATER -- water cannot carry wreckage -- and with
+ * `crater' clear it is written back as it stands.  Either way the write goes
+ * through fldset(), which is what makes the occupancy bit follow: fldset()
+ * rewrites the whole byte and then asks tnkat() whether to put FM_TANK back,
+ * and simkill() has already written DEAD_GONE, so tnkat() no longer counts
+ * the wreck and the square comes free.
+ *
+ * Its only caller is simkill() (0x2C9E6, `jsr %a5@(690)'), which always
+ * passes (BYTE) -1.  The five-frame animation that follows the fldset() --
+ * fldvis(), fldxy(), Tdraw(), delay(), shwtank() and the closing repaint at
+ * 0x603C -- is rendering and is a seam here.
+ *
+ * Like fldocc() and tnkmov() it does not bound the square it reads; neither
+ * does the original, which indexes fldmap[] with whatever the registers hold.
+ */
+void omega_explode(struct OmegaSimulation *simulation, int16_t tank,
+                   int8_t crater);
 
 #endif

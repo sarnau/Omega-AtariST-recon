@@ -20,9 +20,32 @@ enum {
 
 struct OmegaSimulation;
 
+/*
+ * status.h's STALL_MAX: the number of passes without anything happening that
+ * ends a battle.  simover() (0x2D540) and endbatl() (0x2D56A) both compare
+ * simstat.stalltm with it.
+ */
+enum { OMEGA_STALL_MAX = 5120 };
+
 typedef struct OmegaSimTank {
     OmegaCclVm vm;
-    bool dead;
+    /*
+     * THERE IS NO `dead' FLAG.  Death is register 61, R_ISDEAD, inside
+     * vm.system_variables[OMEGA_CCL_SYS_IS_DEAD], and nothing else -- an
+     * earlier revision kept a host flag beside it, which was not the
+     * register and could not reproduce the fact that the register's two
+     * readers deliberately disagree:
+     *
+     *   the scheduler (0x2D36C, `tstb %a0@(131) / bne') skips a tank whose
+     *   register is NON-ZERO, so a DEAD_HIT tank stops running at once;
+     *
+     *   tnkat() (0x545C) and tnkhere() (0x2A976) skip a tank whose register
+     *   is NEGATIVE, so a DEAD_HIT tank still blocks its square and can
+     *   still be hit, right up to the end of the pass.
+     *
+     * Both are in, as they are, and simkill() (0x2C9B0) is what closes the
+     * gap between them by writing DEAD_GONE.
+     */
     /*
      * DERIVED, not a register and not the original's test: simexec.c asks
      * `tr_reg[R_TANKY] == tr_reg[R_TANKDESTY] && tr_reg[R_TANKX] ==
@@ -40,9 +63,10 @@ typedef struct OmegaSimTank {
     /*
      * Derived, not a register: the tank's number is in killist[] and it is
      * out of numlive.  The original has no such flag -- it asks whether the
-     * number is in killist[] -- and above all this is NOT death: `dead'
-     * (R_ISDEAD) stays clear, the tank keeps its square and the interpreter
-     * keeps running its program.
+     * number is in killist[] -- and when usefuel() is what books the tank
+     * out this is NOT death: R_ISDEAD stays clear, the tank keeps its square
+     * and the interpreter keeps running its program.  simkill() books a tank
+     * out through the same three lines, and that one IS death.
      */
     bool booked_out;
     /* Set by omega_simulation_add_tank so the ran-dry sink can find the
@@ -94,6 +118,22 @@ typedef struct OmegaSimulation {
     size_t live_count;
     uint8_t team_live[OMEGA_SIM_TEAM_COUNT];
     uint8_t killist[OMEGA_SIMULATION_MAX_TANKS];
+    /*
+     * simstat.stalltm, the first word of the 48-byte status record -- A5
+     * -846 on the Macintosh, which is how the whole record was located
+     * (tmlive[0] at -844, numlive at -838, simkey at -832, simflip at -831).
+     * It counts passes since anything last happened: batlset clears it at
+     * battle start (0x2D326), simexec bumps it once a pass (0x2D34A), and a
+     * move (tnkmove, 0x2CC88) or a shot (dofire, 0x2B08A -- firing is not
+     * reconstructed) clears it again.  omega_simover() is what tests it.
+     *
+     * It is a WORD the original bumps with `addq.w', so it wraps; the
+     * increment below is written to wrap in C as well, which matters only
+     * because this reconstruction has no battle driver to stop at
+     * OMEGA_STALL_MAX.  `rounds' beside it counts passes and is never
+     * reset, so it is NOT this counter.
+     */
+    int16_t stall_time;
 } OmegaSimulation;
 
 void omega_simulation_init(OmegaSimulation *simulation);
@@ -152,6 +192,39 @@ void omega_tnkhurt(OmegaSimulation *simulation, int16_t tank, int16_t reg,
                    int16_t amt);
 
 /*
+ * simkill() -- recon/omega/simkill.c, Macintosh 0x2C9B0.  The death sweep:
+ * walk the roster, and for every tank whose R_ISDEAD is POSITIVE -- that is,
+ * DEAD_HIT, the mark tnkhurt() and the SELF DESTRUCT opcode leave -- write
+ * the DEAD_GONE the rest of the game understands, blow the tank up through
+ * explode() with the crater flag set, and, if it was still operational
+ * (R_FUELLEVEL non-zero), book it dead through the same three lines
+ * usefuel()'s running-dry path uses.
+ *
+ * The store of DEAD_GONE is a DIRECT register write (0x2C9D8:
+ * `moveq #-1 / moveb %d0,%a0@(131)'), not an INVSet(): INVSet clamps to
+ * 0..100 and would turn -1 into 0.
+ *
+ * It runs once at the END of a productive pass, not inside the opcode or the
+ * damage, which is why a doomed tank finishes the turn it was already taking
+ * and is only then removed.  Its single Macintosh call site is 0x2D4E4, in
+ * the scheduler, between the roster loop and the pass-flag flip at 0x2D4E8.
+ */
+void omega_simkill(OmegaSimulation *simulation);
+
+/*
+ * simover() -- recon/omega/simctl.c, Macintosh 0x2D540, a leaf with no stack
+ * frame that reads five words of simstat and nothing else: the battle is over
+ * when one tank or fewer is alive, or the stall counter has reached
+ * OMEGA_STALL_MAX, or -- with nobody left in the free-for-all pool -- either
+ * team has been wiped out.
+ *
+ * The battle DRIVER that would call this, step the battle counter and score
+ * the result through endbatl() (0x2D56A, which wants R_WINS and
+ * simcpu.tkranks[]) is not reconstructed; this is the test, not the driver.
+ */
+bool omega_simover(const OmegaSimulation *simulation);
+
+/*
  * Move a tank between the tmlive[] counts.  batlset.c does this while it
  * lays the roster out, from simcpu.tkteams[]; the reconstruction has no
  * battle-file reader yet, so it is a separate step.  A tank starts in
@@ -173,8 +246,8 @@ OmegaCclResult omega_simulation_step(OmegaSimulation *simulation);
  * only tnkdist() reads, so it is not carried here; the result stays the
  * host's error channel.
  *
- * Not modelled, and left as seams: simsfx(), simstat.stalltm = 0, and the
- * scnlock()/tnkdist() half of simexec's movement block.
+ * Not modelled, and left as seams: simsfx() and the scnlock()/tnkdist() half
+ * of simexec's movement block.  simstat.stalltm = 0 (0x2CC88) is now in.
  */
 OmegaCclResult omega_simulation_advance_tank(OmegaSimulation *simulation,
                                              OmegaSimTank *tank);

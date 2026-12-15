@@ -376,8 +376,9 @@ static void test_simulation_scheduler(void)
     assert(second->vm.pc == 1 && simulation.rounds == 2 &&
            !simulation.alternate_pass && post_ticks == 2);
 
-    first->dead = true;
-    second->dead = true;
+    /* Death is the register, not a host flag (0x2D36C). */
+    first->vm.system_variables[OMEGA_CCL_SYS_IS_DEAD] = OMEGA_CCL_DEAD_HIT;
+    second->vm.system_variables[OMEGA_CCL_SYS_IS_DEAD] = OMEGA_CCL_DEAD_HIT;
     assert(omega_simulation_step(&simulation) == OMEGA_CCL_NO_EXECUTABLE_TANK);
 }
 
@@ -716,13 +717,16 @@ static void test_running_dry_books_out_without_killing(void)
     assert(simulation.team_live[OMEGA_SIM_TEAM_2] == 1);
     /* killist[] takes it at slot numtank - numlive, which was 2 - 2. */
     assert(simulation.killist[0] == dry->index && simulation.killist[1] == 0);
-    assert(dry->booked_out && !dry->dead);
+    assert(dry->booked_out &&
+           dry->vm.system_variables[OMEGA_CCL_SYS_IS_DEAD] ==
+               OMEGA_CCL_DEAD_NO);
 
     /* It is out of the counts and it is still running. */
     pc_before = dry->vm.pc;
     assert(omega_simulation_step(&simulation) == OMEGA_CCL_OK);
     assert(dry->vm.pc == 0 && pc_before == 0);
-    assert(!dry->dead);
+    assert(dry->vm.system_variables[OMEGA_CCL_SYS_IS_DEAD] ==
+           OMEGA_CCL_DEAD_NO);
 
     /* A second charge on an empty tank books nothing and burns nothing:
        `fuel <= 0 && FUELLEVEL' is false once the register is already 0, and
@@ -992,7 +996,8 @@ static void test_fuel_gates_movement(void)
     assert(omega_simulation_step(&simulation) == OMEGA_CCL_OK);
     assert(tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] == 21);
     assert(tank->vm.pc == 0);
-    assert(!tank->dead);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_IS_DEAD] ==
+           OMEGA_CCL_DEAD_NO);
 }
 
 /* ------------------------------------------------------------------ */
@@ -1624,8 +1629,8 @@ static void test_tnkhurt_marks_dead_only_for_internals_or_armour(void)
            OMEGA_CCL_DAMAGE_MAX);
     assert((int8_t)tank->vm.system_variables[OMEGA_CCL_SYS_IS_DEAD] ==
            OMEGA_CCL_DEAD_GONE);
-    /* The simulation's own death flag is untouched: simkill() is not here. */
-    assert(!tank->dead);
+    /* tnkhurt() never books anybody out: that is simkill()'s half. */
+    assert(simulation.live_count == 1);
 }
 
 /* ------------------------------------------------------------------ */
@@ -1958,6 +1963,380 @@ static void test_wall_damage_eventually_immobilises_the_tank(void)
     assert(tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] == 20);
 }
 
+/* ------------------------------------------------------------------ */
+/* Deaths: simkill.c over explode.c, and the stall counter.            */
+/* ------------------------------------------------------------------ */
+
+/*
+ * Put `count' tanks on the roster of a fresh simulation, each running the
+ * one-byte RESUME program, and hand back the one at `which'.  Every tank is
+ * given fuel so that simkill()'s R_FUELLEVEL guard is satisfied; the tests
+ * that care about that guard clear it themselves.
+ */
+static OmegaSimTank *stage_roster(OmegaSimulation *simulation,
+                                  const uint8_t *program, size_t size,
+                                  size_t count, size_t which)
+{
+    OmegaSimTank *tank = NULL;
+    size_t i;
+
+    omega_simulation_init(simulation);
+    for (i = 0; i < count; ++i) {
+        OmegaSimTank *added;
+
+        assert(omega_simulation_add_tank(simulation, program, size, &added) ==
+               OMEGA_CCL_OK);
+        arm_tank(&added->vm, 1, 5);
+        if (i == which) {
+            tank = added;
+        }
+    }
+    assert(tank != NULL);
+    return tank;
+}
+
+/* Put a tank on (y, x) with its destination there too, and mark the cell. */
+static void park(OmegaSimulation *simulation, OmegaSimTank *tank, int16_t y,
+                 int16_t x, uint8_t code)
+{
+    tank->vm.system_variables[OMEGA_CCL_SYS_TANK_Y] = (uint8_t)y;
+    tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] = (uint8_t)x;
+    tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_Y] = (uint8_t)y;
+    tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] = (uint8_t)x;
+    tank->at_destination = true;
+    simulation->field.cell[y][x] = code;
+    omega_fldocc(&simulation->field, y, x);
+}
+
+/*
+ * simkill() (0x2C9B0) over explode() (0x5F34), the whole of what a death
+ * does.  A DEAD_HIT tank becomes DEAD_GONE -- written straight into the
+ * register, because INVSet's 0..100 clamp would make it 0 -- its square
+ * becomes TR_BLAST, the wreck tile, and the three booking lines take it out
+ * of tmlive[], onto the end of killist[] and out of numlive.
+ *
+ * The occupancy bit is the part worth watching: explode() does not clear it,
+ * fldset() does, by rewriting the whole cell byte and then asking tnkat()
+ * whether to put it back.  Because DEAD_GONE went in FIRST, tnkat()'s signed
+ * test no longer counts the wreck and the square comes free.
+ */
+static void test_simkill_wrecks_the_square_and_books_the_tank_out(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *doomed;
+
+    /* The dying tank is number 1, so a zero-initialised killist[] slot
+       cannot be mistaken for the booking. */
+    doomed = stage_roster(&simulation, program, sizeof(program), 2, 1);
+    omega_simulation_set_tank_team(&simulation, &simulation.tanks[0],
+                                   OMEGA_SIM_TEAM_2);
+    omega_simulation_set_tank_team(&simulation, doomed, OMEGA_SIM_TEAM_1);
+    park(&simulation, &simulation.tanks[0], 40, 40, 53);
+    park(&simulation, doomed, 20, 20, 53);
+    assert(omega_terrtyp(53) != OMEGA_TT_WATER);
+    doomed->vm.system_variables[OMEGA_CCL_SYS_IS_DEAD] = OMEGA_CCL_DEAD_HIT;
+    assert(simulation.live_count == 2);
+
+    omega_simkill(&simulation);
+
+    assert((int8_t)doomed->vm.system_variables[OMEGA_CCL_SYS_IS_DEAD] ==
+           OMEGA_CCL_DEAD_GONE);
+    /* The wreck tile, and it is debris: a wreck stops shots. */
+    assert(simulation.field.cell[20][20] == OMEGA_TR_BLAST);
+    assert(omega_terrtyp(OMEGA_TR_BLAST) == OMEGA_TT_DEBRIS);
+    /* The square is free, by both readers. */
+    assert(omega_tnkat(&simulation, 20, 20) == 0);
+    assert(omega_tnkhere(&simulation, 20, 20) == -1);
+    /* The three booking lines, at slot numtank - numlive = 2 - 2. */
+    assert(simulation.live_count == 1);
+    assert(simulation.team_live[OMEGA_SIM_TEAM_1] == 0);
+    assert(simulation.team_live[OMEGA_SIM_TEAM_2] == 1);
+    assert(simulation.killist[0] == 1 && simulation.killist[1] == 0);
+    assert(doomed->booked_out);
+    /* The bystander is untouched. */
+    assert(simulation.field.cell[40][40] == (53 | OMEGA_FM_TANK));
+}
+
+/*
+ * explode()'s one exception (0x5F88, `cmpib #2,%a0@'): wreckage cannot be
+ * laid on water, so a tank that dies on a TT_WATER square leaves the water
+ * as it is.  The cell is still rewritten -- fldset() gets the code it
+ * already had -- so the occupancy bit still goes.
+ */
+static void test_simkill_leaves_water_alone(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *doomed;
+
+    doomed = stage_roster(&simulation, program, sizeof(program), 1, 0);
+    assert(omega_terrtyp(44) == OMEGA_TT_WATER);
+    park(&simulation, doomed, 20, 20, 44);
+    doomed->vm.system_variables[OMEGA_CCL_SYS_IS_DEAD] = OMEGA_CCL_DEAD_HIT;
+
+    omega_simkill(&simulation);
+
+    assert(simulation.field.cell[20][20] == 44);
+    assert(omega_tnkat(&simulation, 20, 20) == 0);
+}
+
+/*
+ * And the other side of routing the write through fldset(): if a second,
+ * LIVE tank is standing on the same square, tnkat() still answers and the
+ * occupancy bit goes straight back on.  Writing the cell byte directly
+ * instead of calling fldset() would lose it.
+ */
+static void test_simkill_restores_the_bit_for_a_second_live_tank(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *doomed;
+
+    doomed = stage_roster(&simulation, program, sizeof(program), 2, 1);
+    park(&simulation, &simulation.tanks[0], 20, 20, 53);
+    park(&simulation, doomed, 20, 20, 53);
+    doomed->vm.system_variables[OMEGA_CCL_SYS_IS_DEAD] = OMEGA_CCL_DEAD_HIT;
+
+    omega_simkill(&simulation);
+
+    assert(simulation.field.cell[20][20] == (OMEGA_TR_BLAST | OMEGA_FM_TANK));
+    assert(omega_tnkat(&simulation, 20, 20) == 1);
+    assert(omega_tnkhere(&simulation, 20, 20) == 0);
+}
+
+/*
+ * `if (curtnk->tr_reg[R_FUELLEVEL])' (0x2C9F0) is a guard on the BOOKING
+ * only, not on the death: a tank that had already run dry -- usefuel()'s
+ * path, which books it out and leaves the register at 0 -- is destroyed and
+ * wrecked like anyone else, and is not booked out a second time.
+ */
+static void test_simkill_books_out_only_an_operational_tank(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *doomed;
+
+    doomed = stage_roster(&simulation, program, sizeof(program), 2, 1);
+    park(&simulation, &simulation.tanks[0], 40, 40, 53);
+    park(&simulation, doomed, 20, 20, 53);
+    doomed->vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] = 0;
+    doomed->vm.system_variables[OMEGA_CCL_SYS_IS_DEAD] = OMEGA_CCL_DEAD_HIT;
+
+    omega_simkill(&simulation);
+
+    assert((int8_t)doomed->vm.system_variables[OMEGA_CCL_SYS_IS_DEAD] ==
+           OMEGA_CCL_DEAD_GONE);
+    assert(simulation.field.cell[20][20] == OMEGA_TR_BLAST);
+    assert(simulation.live_count == 2);
+    assert(simulation.killist[0] == 0 && !doomed->booked_out);
+}
+
+/*
+ * The sweep's test is `tr_reg[R_ISDEAD] > DEAD_NO' and it is SIGNED
+ * (0x2C9CE, `tstb / bles'), so it passes over both a live tank and a wreck.
+ * That is what makes the sweep idempotent: running it twice does not wreck
+ * the square again or book the tank out twice.
+ */
+static void test_simkill_ignores_dead_no_and_dead_gone(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *tank;
+
+    tank = stage_roster(&simulation, program, sizeof(program), 1, 0);
+    park(&simulation, tank, 20, 20, 53);
+
+    /* DEAD_NO: nothing happens at all. */
+    omega_simkill(&simulation);
+    assert(simulation.field.cell[20][20] == (53 | OMEGA_FM_TANK));
+    assert(simulation.live_count == 1 && !tank->booked_out);
+
+    /* DEAD_HIT: the one case it acts on. */
+    tank->vm.system_variables[OMEGA_CCL_SYS_IS_DEAD] = OMEGA_CCL_DEAD_HIT;
+    omega_simkill(&simulation);
+    assert(simulation.field.cell[20][20] == OMEGA_TR_BLAST);
+    assert(simulation.live_count == 0);
+
+    /* DEAD_GONE: passed over, so a second sweep changes nothing. */
+    simulation.field.cell[20][20] = 53;
+    omega_simkill(&simulation);
+    assert(simulation.field.cell[20][20] == 53);
+    assert(simulation.live_count == 0);
+}
+
+/*
+ * THE TWO READERS DISAGREE, DELIBERATELY.  The scheduler's test (0x2D36C) is
+ * `tstb / bne' -- any non-zero R_ISDEAD and the tank does not run -- while
+ * tnkat()/tnkhere() (0x545C, 0x2A976) skip a tank only when the register is
+ * NEGATIVE.  So a DEAD_HIT tank stops its program at once and yet goes on
+ * blocking its square and taking hits, right up to the sweep at the end of
+ * the pass, which is the moment it becomes DEAD_GONE and the square comes
+ * free.  Unifying the two tests would break one of these halves.
+ */
+static void test_dead_hit_stops_the_program_but_still_blocks_the_square(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *doomed;
+
+    doomed = stage_roster(&simulation, program, sizeof(program), 2, 1);
+    park(&simulation, &simulation.tanks[0], 10, 10, 53);
+    park(&simulation, doomed, 30, 31, 53);
+    doomed->vm.system_variables[OMEGA_CCL_SYS_IS_DEAD] = OMEGA_CCL_DEAD_HIT;
+
+    /* Before the pass: the map still has it. */
+    assert(omega_tnkat(&simulation, 30, 31) == 2);
+    assert(omega_tnkhere(&simulation, 30, 31) == 1);
+    assert(simulation.field.cell[30][31] == (53 | OMEGA_FM_TANK));
+
+    assert(omega_simulation_step(&simulation) == OMEGA_CCL_OK);
+
+    /* The live tank ran its opcode; the doomed one never fetched. */
+    assert(simulation.tanks[0].vm.pc == 1);
+    assert(doomed->vm.pc == 0);
+    /* And the sweep at the end of that same pass took it off the map. */
+    assert((int8_t)doomed->vm.system_variables[OMEGA_CCL_SYS_IS_DEAD] ==
+           OMEGA_CCL_DEAD_GONE);
+    assert(simulation.field.cell[30][31] == OMEGA_TR_BLAST);
+    assert(omega_tnkat(&simulation, 30, 31) == 0);
+    assert(simulation.live_count == 1 && doomed->booked_out);
+}
+
+/*
+ * WHO CALLS simkill(), end to end.  tnkhurt() marks a tank DEAD_HIT and does
+ * nothing else; the sweep is at 0x2D4E4, after the whole roster has had its
+ * pass.  So a tank whose armour is finished by the wall it drives into
+ * completes that step -- all five of the wall's registers are charged -- and
+ * is only then destroyed, wrecked and booked out, inside the same
+ * omega_simulation_step() call.
+ */
+static void test_doomed_tank_dies_at_the_end_of_its_own_pass(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *tank;
+
+    omega_simulation_init(&simulation);
+    omega_simulation_set_random_source(&simulation, max_random, NULL);
+    tank = stage_mover(&simulation, program, sizeof(program), 1,
+                       OMEGA_TR_EDGE);
+    tank->vm.system_variables[OMEGA_CCL_SYS_ARMOR_DAMAGE] =
+        OMEGA_CCL_DAMAGE_MAX - 1;
+    assert(simulation.field.cell[20][20] == (53 | OMEGA_FM_TANK));
+
+    assert(omega_simulation_step(&simulation) == OMEGA_CCL_OK);
+
+    /* The step it was already taking was taken in full. */
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_ARMOR_DAMAGE] ==
+           OMEGA_CCL_DAMAGE_MAX);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_SCANNER_DAMAGE] == 3);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_WEAPON_DAMAGE] == 3);
+    /* And then the sweep ran: DEAD_HIT became DEAD_GONE, and the tank's own
+       square -- not the wall's -- is the one that carries the wreck. */
+    assert((int8_t)tank->vm.system_variables[OMEGA_CCL_SYS_IS_DEAD] ==
+           OMEGA_CCL_DEAD_GONE);
+    assert(simulation.field.cell[20][20] == OMEGA_TR_BLAST);
+    assert(simulation.field.cell[20][21] == OMEGA_TR_EDGE);
+    assert(simulation.live_count == 0 && tank->booked_out);
+    assert(simulation.killist[0] == 0);
+    /* With nobody left to run, the next call finds no tank. */
+    assert(omega_simulation_step(&simulation) == OMEGA_CCL_NO_EXECUTABLE_TANK);
+}
+
+/*
+ * THE STALL COUNTER, simstat.stalltm (A5 -846).  simexec bumps it once per
+ * pass at the top of the while body (0x2D34A), so it counts passes and not
+ * tanks, and tnkmove clears it at 0x2CC88 -- which is AFTER the two
+ * usefuel() calls and BEFORE the square is read, so a step a wall turns
+ * back has still counted as something happening.  Only the two refusals
+ * above stepto(), which return before that line, leave it standing.
+ */
+static void test_stall_counter_counts_passes_and_a_move_clears_it(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *tank;
+
+    /* Battle setup clears it (batlset, 0x2D326). */
+    tank = stage_roster(&simulation, program, sizeof(program), 1, 0);
+    assert(simulation.stall_time == 0);
+
+    /*
+     * A tank owing three cycles, starting on a normal pass: pay, skip, pay,
+     * skip, pay, skip, run -- seven passes, and the counter sees all seven,
+     * including the productive one, because nothing cleared it.  The tank
+     * stands on its destination, so no step is taken.
+     */
+    tank->vm.cooldown = 3;
+    assert(omega_simulation_step(&simulation) == OMEGA_CCL_OK);
+    assert(simulation.rounds == 7 && simulation.stall_time == 7);
+
+    /* A step clears it -- even one a wall turns back. */
+    omega_simulation_init(&simulation);
+    omega_simulation_set_random_source(&simulation, max_random, NULL);
+    tank = stage_mover(&simulation, program, sizeof(program), 1,
+                       OMEGA_TR_EDGE);
+    simulation.stall_time = 1234;
+    assert(omega_simulation_advance_tank(&simulation, tank) == OMEGA_CCL_OK);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] == 20);
+    assert(simulation.stall_time == 0);
+
+    /* The refusals above stepto() do not: they return first. */
+    simulation.stall_time = 1234;
+    tank->vm.system_variables[OMEGA_CCL_SYS_TREAD_DAMAGE] =
+        OMEGA_CCL_DAMAGE_MAX;
+    tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] = 24;
+    assert(omega_simulation_advance_tank(&simulation, tank) == OMEGA_CCL_OK);
+    assert(simulation.stall_time == 1234);
+}
+
+/*
+ * simover() (0x2D540), the only thing in the game that reads the stall
+ * counter during a battle: one tank or fewer alive, or STALL_MAX passes
+ * without anything happening, or -- with the free-for-all pool empty --
+ * either team wiped out.  The three tmlive[] words are read separately and
+ * in that order.
+ */
+static void test_simover_ends_the_battle(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+
+    (void)stage_roster(&simulation, program, sizeof(program), 3, 0);
+    omega_simulation_set_tank_team(&simulation, &simulation.tanks[0],
+                                   OMEGA_SIM_TEAM_1);
+    omega_simulation_set_tank_team(&simulation, &simulation.tanks[1],
+                                   OMEGA_SIM_TEAM_2);
+    omega_simulation_set_tank_team(&simulation, &simulation.tanks[2],
+                                   OMEGA_SIM_TEAM_1);
+    assert(simulation.team_live[OMEGA_SIM_TEAM_NONE] == 0);
+    assert(!omega_simover(&simulation));
+
+    /* The stall limit, and not one pass earlier. */
+    simulation.stall_time = OMEGA_STALL_MAX - 1;
+    assert(!omega_simover(&simulation));
+    simulation.stall_time = OMEGA_STALL_MAX;
+    assert(omega_simover(&simulation));
+    simulation.stall_time = 0;
+
+    /* Either side wiped out ends it -- but only with the pool empty. */
+    simulation.team_live[OMEGA_SIM_TEAM_2] = 0;
+    assert(omega_simover(&simulation));
+    simulation.team_live[OMEGA_SIM_TEAM_NONE] = 1;
+    assert(!omega_simover(&simulation));
+    simulation.team_live[OMEGA_SIM_TEAM_NONE] = 0;
+    simulation.team_live[OMEGA_SIM_TEAM_2] = 1;
+    simulation.team_live[OMEGA_SIM_TEAM_1] = 0;
+    assert(omega_simover(&simulation));
+    simulation.team_live[OMEGA_SIM_TEAM_1] = 2;
+
+    /* And the last tank standing ends it however the sides look. */
+    assert(!omega_simover(&simulation));
+    simulation.live_count = 1;
+    assert(omega_simover(&simulation));
+}
+
 /*
  * INVGet / INVSet -- invget.c, Macintosh 0x83AC and 0x8410.  The getter
  * sign-extends tr_reg[r], which is a signed BYTE, and the setter stores
@@ -2089,7 +2468,16 @@ int main(void)
     test_crushed_hq_becomes_a_plain_crater();
     test_wall_stops_the_tank_and_hits_five_registers();
     test_wall_damage_eventually_immobilises_the_tank();
-    puts("CCL VM control-flow, fuel, movement, battlefield and damage "
-         "tests passed");
+    test_simkill_wrecks_the_square_and_books_the_tank_out();
+    test_simkill_leaves_water_alone();
+    test_simkill_restores_the_bit_for_a_second_live_tank();
+    test_simkill_books_out_only_an_operational_tank();
+    test_simkill_ignores_dead_no_and_dead_gone();
+    test_dead_hit_stops_the_program_but_still_blocks_the_square();
+    test_doomed_tank_dies_at_the_end_of_its_own_pass();
+    test_stall_counter_counts_passes_and_a_move_clears_it();
+    test_simover_ends_the_battle();
+    puts("CCL VM control-flow, fuel, movement, battlefield, damage and "
+         "death tests passed");
     return 0;
 }

@@ -5,6 +5,8 @@
 void omega_simulation_init(OmegaSimulation *simulation)
 {
     memset(simulation, 0, sizeof(*simulation));
+    /* batlset.c's tail clears the status record (0x2D30E..0x2D336, with
+       simstat.stalltm = 0 at 0x2D326); the memset above is that. */
     /* rndinit() seeds rseed from XBIOS Random(); a fixed start keeps the
        reconstruction reproducible.  A zero seed would stick at 1 for one
        call and is not what the original ever holds. */
@@ -165,9 +167,8 @@ void omega_tnkhurt(OmegaSimulation *simulation, int16_t tank, int16_t reg,
  * set, so the tank is still on the map and still runs its program.  On the
  * Macintosh this is 0x2A466..0x2A49A, inside usefuel at 0x2A3C6.
  */
-static void book_out_of_battle(void *context)
+static void book_out_of_battle(OmegaSimTank *tank)
 {
-    OmegaSimTank *tank = context;
     OmegaSimulation *simulation = tank->simulation;
     size_t slot;
 
@@ -184,6 +185,85 @@ static void book_out_of_battle(void *context)
     }
     --simulation->live_count;
     tank->booked_out = true;
+}
+
+/* The ran-dry sink's signature over the same three lines (usefuel, 0x2A466). */
+static void ran_dry_books_out(void *context)
+{
+    book_out_of_battle(context);
+}
+
+/*
+ * simkill() -- recon/omega/simkill.c, Macintosh 0x2C9B0, line for line:
+ *
+ *   0x2C9B0  simcur = 0 (A5 -782), the simulator's own current-tank global
+ *   0x2C9B8  curtnk = tnkptr[simcur] (A5 -1814, simcur * 4; A5 -780)
+ *   0x2C9CE  tstb %a0@(131) / bles -- tr_reg[R_ISDEAD] > DEAD_NO, SIGNED, so
+ *            DEAD_HIT (1) qualifies and DEAD_GONE (-1) does not
+ *   0x2C9D8  moveq #-1 / moveb %d0,%a0@(131) -- tr_reg[R_ISDEAD] = DEAD_GONE,
+ *            a DIRECT store: INVSet clamps to 0..100 and would write 0
+ *   0x2C9DE  explode(simcur, (BYTE) -1) through jsr %a5@(690), jump-table
+ *            entry (690 - 34) / 8 = 82, which is 0x5F34 in CODE 2
+ *   0x2C9F0  tstb %a0@(88) -- tr_reg[R_FUELLEVEL]: only an operational tank
+ *            is booked out, so a tank that had already run dry (usefuel's
+ *            path, which left the register at 0) is NOT booked out twice
+ *   0x2C9F6  tmlive[tkteams[simcur] & 15]-- (A5 -2037, A5 -844)
+ *   0x2CA16  killist[numtank - numlive] = simcur (A5 -2176, -838, -798)
+ *   0x2CA2A  numlive--
+ *
+ * The three booking lines are the same three usefuel() uses at
+ * 0x2A466..0x2A49A, which is why they are one function here.
+ *
+ * WHEN it runs is the point of it: the scheduler calls it once, at 0x2D4E4,
+ * after the whole roster has had its pass and before the pass flag flips --
+ * not inside tnkhurt(), and not inside the SELF DESTRUCT opcode.  So a tank
+ * that is doomed part way through a pass finishes that pass: the scheduler's
+ * own non-zero test stops it running again, while tnkat()/tnkhere()'s signed
+ * test still has it blocking its square and taking hits until the sweep.
+ */
+void omega_simkill(OmegaSimulation *simulation)
+{
+    int16_t simcur;
+
+    for (simcur = 0; simcur < (int16_t)simulation->tank_count; simcur++) {
+        OmegaSimTank *curtnk = &simulation->tanks[simcur];
+
+        if ((int8_t)curtnk->vm.system_variables[OMEGA_CCL_SYS_IS_DEAD] >
+            OMEGA_CCL_DEAD_NO) {
+            curtnk->vm.system_variables[OMEGA_CCL_SYS_IS_DEAD] =
+                (uint8_t)OMEGA_CCL_DEAD_GONE;
+            omega_explode(simulation, simcur, (int8_t)-1);
+            if (curtnk->vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL]) {
+                book_out_of_battle(curtnk);
+            }
+        }
+    }
+}
+
+/*
+ * simover() -- recon/omega/simctl.c, Macintosh 0x2D540.  A leaf with no stack
+ * frame reading five words of simstat and nothing else:
+ *
+ *   0x2D540  cmpiw #1,%a5@(-838)  / bles yes   numlive <= 1
+ *   0x2D548  cmpiw #5120,%a5@(-846) / bges yes stalltm >= STALL_MAX
+ *   0x2D550  tstw %a5@(-844) / bgts no         tmlive[TEAM_NONE] > 0
+ *   0x2D556  tstw %a5@(-842) / bles yes        tmlive[TEAM_1] <= 0
+ *   0x2D55C  tstw %a5@(-840) / bles yes        tmlive[TEAM_2] <= 0
+ *
+ * The three tmlive[] words are read separately and in that order, which is
+ * what identified the record; -846 is simstat + 0, the stall counter.
+ *
+ * The original's three `<= 0' are written `== 0' here because this
+ * reconstruction's counts are unsigned and stop at zero, where the
+ * original's WORDs could in principle go negative; the answer is the same.
+ */
+bool omega_simover(const OmegaSimulation *simulation)
+{
+    return simulation->live_count <= 1 ||
+           simulation->stall_time >= OMEGA_STALL_MAX ||
+           (simulation->team_live[OMEGA_SIM_TEAM_NONE] == 0 &&
+            (simulation->team_live[OMEGA_SIM_TEAM_1] == 0 ||
+             simulation->team_live[OMEGA_SIM_TEAM_2] == 0));
 }
 
 OmegaCclResult omega_simulation_add_tank(OmegaSimulation *simulation,
@@ -203,7 +283,7 @@ OmegaCclResult omega_simulation_add_tank(OmegaSimulation *simulation,
     new_tank->simulation = simulation;
     new_tank->team = OMEGA_SIM_TEAM_NONE;
     omega_ccl_vm_init(&new_tank->vm, program, program_size);
-    omega_ccl_vm_set_ran_dry_sink(&new_tank->vm, book_out_of_battle, new_tank);
+    omega_ccl_vm_set_ran_dry_sink(&new_tank->vm, ran_dry_books_out, new_tank);
     /* batlset.c: numlive is numtank, and a tank with no team counts in
        tmlive[TEAM_NONE]. */
     ++simulation->tank_count;
@@ -323,6 +403,15 @@ OmegaCclResult omega_simulation_advance_tank(OmegaSimulation *simulation,
     }
     omega_ccl_use_fuel(&tank->vm);
     omega_ccl_use_fuel(&tank->vm);
+    /*
+     * simstat.stalltm = 0 (0x2CC88, `clrw %a5@(-846)').  It sits between the
+     * two usefuel() calls and the tr_wait recharge, and so BEFORE the square
+     * is read: a step that a wall, a building or another tank turns back has
+     * still happened as far as the stall counter is concerned.  Only the two
+     * refusals above stepto() -- destroyed treads and no drive -- leave it
+     * alone, because they return before this line.
+     */
+    simulation->stall_time = 0;
     tank->vm.cooldown = (uint8_t)
         (OMEGA_CCL_CY_MOVE +
          omega_ccl_move_cost(tank->vm.parts[OMEGA_CCL_PART_CLASS]) +
@@ -438,11 +527,15 @@ static OmegaCclResult run_opcode(OmegaSimTank *tank)
 
 /*
  * Reconstructed from the scheduling loop at 0x0002D33E, which is the ST's
- * simexec().  Each pass walks the roster: a dead tank is skipped, and so is
- * one that has not earned the alternate pass -- the Accelerator item AND a
- * cooldown of OMEGA_CCL_CY_FASTPASS or less.  A tank that owes cycles pays
- * one and is skipped; otherwise it runs an opcode and moves.  The
- * alternate-pass flag flips at the end of EVERY pass, productive or not.
+ * simexec().  Each pass bumps simstat.stalltm, then walks the roster: a tank
+ * whose R_ISDEAD is set is skipped, and so is one that has not earned the
+ * alternate pass -- the Accelerator item AND a cooldown of
+ * OMEGA_CCL_CY_FASTPASS or less.  A tank that owes cycles pays one and is
+ * skipped; otherwise it runs an opcode and moves.  A pass on which any tank
+ * ran ends with the death sweep, simkill(); the alternate-pass flag then
+ * flips at the end of EVERY pass, productive or not.
+ *
+ * Still absent from the pass: scnlock(), tnkdist() and the `chg' flag.
  */
 OmegaCclResult omega_simulation_step(OmegaSimulation *simulation)
 {
@@ -452,14 +545,37 @@ OmegaCclResult omega_simulation_step(OmegaSimulation *simulation)
     if (simulation->tank_count == 0) {
         return OMEGA_CCL_NO_EXECUTABLE_TANK;
     }
+    /*
+     * HOST ADAPTATION, found while the stall counter was being added and
+     * left as it is: the original's loop is a bare `while (!flag)' with no
+     * bound at all, so a roster on which nothing can ever run spins forever
+     * with simstat.stalltm climbing.  The real game cannot reach that --
+     * the driver asks simover() between calls and ends the battle -- but
+     * this reconstruction has no driver, so the pass count is capped and
+     * OMEGA_CCL_NO_EXECUTABLE_TANK is returned instead.  The cap is not in
+     * the image; 256 is a host number.
+     */
     while (attempts++ < 256u) {
         bool ran_tank = false;
         ++simulation->rounds;
+        /*
+         * simstat.stalltm++ (0x2D34A), at the top of the while body and
+         * outside the roster loop, so it counts passes and not tanks.  The
+         * original's `addq.w' wraps; computing it unsigned wraps in C too.
+         */
+        simulation->stall_time =
+            (int16_t)((uint16_t)simulation->stall_time + 1u);
         for (index = 0; index < simulation->tank_count; ++index) {
             OmegaSimTank *tank = &simulation->tanks[index];
             OmegaCclResult result;
 
-            if (tank->dead ||
+            /*
+             * 0x2D36C `tstb %a0@(131) / bne': the scheduler skips a tank
+             * whose R_ISDEAD is NON-ZERO, so DEAD_HIT stops it running at
+             * once -- while tnkat()/tnkhere() go on counting it, because
+             * their test is signed.  That disagreement is deliberate.
+             */
+            if (tank->vm.system_variables[OMEGA_CCL_SYS_IS_DEAD] != 0 ||
                 (simulation->alternate_pass &&
                  (!tank->alternate_round_enabled ||
                   tank->vm.cooldown > OMEGA_CCL_CY_FASTPASS))) {
@@ -498,6 +614,14 @@ OmegaCclResult omega_simulation_step(OmegaSimulation *simulation)
                     return result;
                 }
             }
+        }
+        /*
+         * `if (flag) simkill();' -- 0x2D4DE tests the pass flag and 0x2D4E4
+         * calls 0x2C9B0, after the whole roster has had its pass and before
+         * the flip below.  This is the only call site in the image.
+         */
+        if (ran_tank) {
+            omega_simkill(simulation);
         }
         if (ran_tank && simulation->post_tick != NULL) {
             simulation->post_tick(simulation->post_tick_context, simulation);
