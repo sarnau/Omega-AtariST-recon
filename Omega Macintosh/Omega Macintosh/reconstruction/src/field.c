@@ -99,6 +99,111 @@ bool omega_rdfld(OmegaField *field, const char *path)
 }
 
 /*
+ * stpline() -- recon/omega/cansee.c, Macintosh 0x2A79E, statement for
+ * statement.  The frame's four words are dy at -2, dx at -4, n at -6 and m
+ * at -8, and the two halves of the `if' are the same code with the axes
+ * exchanged (0x2A7D6 and 0x2A866).
+ *
+ *   0x2A7A2  dy = abs(sr - dr), dx = abs(sc - dc) -- jsr %a5@(2954), which
+ *            is jump-table entry 365, the library abs() at 0x14DE4
+ *   0x2A7CE  cmpw %fp@(-4),%d0 / bltw -- `dy >= dx' picks the major axis
+ *   0x2A7EC  n = abs(*r - dr); a zero returns with nothing written
+ *   0x2A7F2  n--
+ *   0x2A7F6  *r = sr < dr ? dr - n : dr + n
+ *   0x2A81E  m = (n * dx + (dy >> 1)) / dy -- mulsw, asrw #1, extl, divsw
+ *   0x2A838  *c = sc < dc ? dc - m : dc + m
+ */
+void omega_stpline(int16_t sr, int16_t sc, int16_t *r, int16_t *c, int16_t dr,
+                   int16_t dc)
+{
+    int16_t dy;
+    int16_t dx;
+    int16_t n;
+    int16_t m;
+
+    dy = (int16_t)(sr - dr);
+    if (dy < 0) {
+        dy = (int16_t)-dy;
+    }
+    dx = (int16_t)(sc - dc);
+    if (dx < 0) {
+        dx = (int16_t)-dx;
+    }
+    /*
+     * `>=' and not `>', which is the image's `bltw' at 0x2A7D2 -- and the
+     * ONE line in this function with no test of its own, because the two
+     * spellings differ only when dy == dx, and on a pure diagonal the two
+     * arms draw the same squares: m comes out n in both.  Kept because the
+     * image has it, and said so here rather than pretended otherwise.
+     */
+    if (dy >= dx) {
+        n = (int16_t)(*r - dr);
+        if (n < 0) {
+            n = (int16_t)-n;
+        }
+        if (n == 0) {
+            return;
+        }
+        n--;
+        *r = sr < dr ? (int16_t)(dr - n) : (int16_t)(dr + n);
+        m = (int16_t)((int16_t)(n * dx + (int16_t)(dy >> 1)) / dy);
+        *c = sc < dc ? (int16_t)(dc - m) : (int16_t)(dc + m);
+    } else {
+        n = (int16_t)(*c - dc);
+        if (n < 0) {
+            n = (int16_t)-n;
+        }
+        if (n == 0) {
+            return;
+        }
+        n--;
+        *c = sc < dc ? (int16_t)(dc - n) : (int16_t)(dc + n);
+        m = (int16_t)((int16_t)(n * dy + (int16_t)(dx >> 1)) / dx);
+        *r = sr < dr ? (int16_t)(dr - m) : (int16_t)(dr + m);
+    }
+}
+
+/*
+ * cansee() -- recon/omega/cansee.c, Macintosh 0x2A8F4:
+ *
+ *   0x2A8F8  sr = r, sc = c -- the ENDS of the line are kept, and the walk
+ *            moves (r, c) itself
+ *   0x2A904  stpline(sr, sc, &r, &c, r2, c2) -- jsr %pc@(0x2A79E), the top
+ *            of a `while ((BYTE) -1)'
+ *   0x2A924  arrived: return (BYTE) -1
+ *   0x2A93C  t = fldmap[r][c] (A5 -23402, asl #6 on the row)
+ *   0x2A956  btst #7: a tank blocks sight
+ *   0x2A962  terrtyp[t] (A5 -740) `cmpib #4 / blts': TT_TREES or more blocks
+ *
+ * The starting square is never tested -- the loop steps first -- and the
+ * walk is computed from the destination, which is what makes the answer
+ * asymmetric.  Both are the original's; see omega_field.h.
+ */
+int8_t omega_cansee(const OmegaField *field, int16_t r, int16_t c, int16_t r2,
+                    int16_t c2)
+{
+    int16_t sr;
+    int16_t sc;
+    int16_t t;
+
+    sr = r;
+    sc = c;
+    for (;;) {
+        omega_stpline(sr, sc, &r, &c, r2, c2);
+        if (r == r2 && c == c2) {
+            return (int8_t)-1;
+        }
+        t = (int16_t)(int8_t)field->cell[r][c];
+        if (t & OMEGA_FM_TANK) {
+            return 0;
+        }
+        if (omega_terrtyp((uint8_t)t) >= OMEGA_TT_TREES) {
+            return 0;
+        }
+    }
+}
+
+/*
  * tnkat.c (0x545C): three INVGet() calls a tank against numtank, and the
  * answer is the tank's number PLUS ONE so that zero can mean "none".  The
  * R_ISDEAD test comes last, after both coordinates have matched, and it is

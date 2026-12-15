@@ -3,10 +3,11 @@
 **What this covers.** An incremental, evidence-led reconstruction of the
 Macintosh Omega executable, currently the core of the cybertank p-code virtual
 machine, its scheduler, its fuel model, the battlefield map, the mover's whole
-decision, the damage routine and now deaths and the stall counter, plus a host
-harness that can run a real `.TNK` file over a real battlefield. It is a
-partial reconstruction: without scanning, locks or firing this is several
-slices of the battle engine, not the engine.
+decision, the damage routine, deaths, the stall counter and now the scanning
+half of a battle pass, plus a host harness that can run a real `.TNK` file
+over a real battlefield. It is a partial reconstruction: without the scan
+opcodes, the lock statements or firing this is several slices of the battle
+engine, not the engine.
 
 **What it is based on.** Originally: a Ghidra decompilation of
 `../OMEGA_flat.bin`. As of this revision, also: direct 68000 disassembly of
@@ -196,9 +197,9 @@ audit.
 make test
 ```
 
-64 tests, all passing as of this revision
-(`CCL VM control-flow, fuel, movement, battlefield, damage and death tests
-passed`); 55 before it.
+85 tests, all passing as of this revision
+(`CCL VM control-flow, fuel, movement, battlefield, damage, death and
+scanning tests passed`); 64 before it.
 Do a `rm -rf build` first: a stale binary has produced a false pass here
 before. What the suite covers:
 
@@ -237,11 +238,20 @@ before. What the suite covers:
   disagreeing inside one pass, and a tank doomed by a wall dying at the end of
   that same pass;
 * the stall counter over a run of passes, the three places it is or is not
-  cleared, and `simover()`'s five tests.
+  cleared, and `simover()`'s five tests;
+* **new this revision**, the scanning half of a pass: `stpline()`'s walk
+  pinned square by square in both of its arms and in both directions, so the
+  line it draws cannot drift; `cansee()`'s blockers, its untested starting
+  square and its **asymmetry**; `scnlock()`'s four refusals, its two
+  found-object records, `unlscn()`'s item gate, and the view scroll it writes
+  only for the followed tank; `distreg[]` by raw index and `tnkdist()`'s eight
+  ranges; and the pass wiring — the scanner gate in both of its copies, the
+  `chg` flag's OR, and the mover's own `0` / `(BYTE) -1` answer.
 
-It does **not** cover scanning, locks, firing or anything above the VM — none
-of which is implemented, nor the battle driver that would act on
-`simover()`.
+It does **not** cover the scan opcodes themselves (`SCAN FOR`, `DETECT
+OBSTRUCTION`), `LOCK` / `UNLOCK SCANNER`, the Jammer, the Listener, remote
+scanners, firing, or anything above the VM — none of which is implemented, nor
+the battle driver that would act on `simover()`.
 
 `make run` builds the host integration entry point, reads the tank's parts and
 special items out of the `.TNK` header, runs `batlset.c`'s fuel setup, loads
@@ -260,11 +270,18 @@ host UI, not a claim of pixel-perfect rendering.
 
 ## Suggested next step
 
-The map, the mover, `tnkhurt()`, deaths and the stall counter are in. What a
-pass still does not do, against `simexec.c`, is **scanning**: `scnlock()`
-(`0x2CA42`) and `tnkdist()` (`0x2CFA8`) with the `chg` flag they feed —
-including the original's uninitialised read of it, and the mover's own return
-value, which is what `chg` is or-ed with.
+The map, the mover, `tnkhurt()`, deaths, the stall counter and the pass's own
+scanning are in: `scnlock()` (`0x2CA42`), `tnkdist()` (`0x2CFA8`), `cansee()`
+(`0x2A8F4`) over `stpline()` (`0x2A79E`), the `chg` flag with the original's
+uninitialised read of it, and the mover's own return value, which is what
+`chg` is or-ed with. Measured against `simexec.c` a pass is now complete
+except for the opcodes themselves.
+
+What is left of scanning is the player-facing half: the scan opcodes
+(`SCAN FOR`, `DETECT OBSTRUCTION`, which are `fldclip()`'s callers —
+`0x2A6EE`, the one routine of `cansee.c` this slice did not need), `LOCK` /
+`UNLOCK SCANNER` (whose body `unlscn()` is in, because `scnlock()` calls it),
+the Listener, the Jammer and remote scanners.
 
 After that, `dofire()` with `hittnk()` (`0x2A56A`) and `hitfld()`
 (`0x2A64A`) — the other two functions of `usefuel.c`, which already has its

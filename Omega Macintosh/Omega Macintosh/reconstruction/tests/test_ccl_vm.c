@@ -527,7 +527,7 @@ static void test_native_movement_geometry(void)
     tank->at_destination = false;
 
     /* Open ground, so the step lands: one square on each axis. */
-    assert(omega_simulation_advance_tank(&simulation, tank) == OMEGA_CCL_OK);
+    (void)omega_simulation_advance_tank(&simulation, tank);
     assert(tank->vm.system_variables[OMEGA_CCL_SYS_TANK_Y] == 3 &&
            tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] == 2 && !tank->at_destination);
     /* And tnkmov() carried the occupancy bit onto it. */
@@ -535,7 +535,7 @@ static void test_native_movement_geometry(void)
 
     /* A wall on the next square: the move is abandoned where it stands. */
     simulation.field.cell[4][1] = OMEGA_TR_EDGE;
-    assert(omega_simulation_advance_tank(&simulation, tank) == OMEGA_CCL_OK);
+    (void)omega_simulation_advance_tank(&simulation, tank);
     assert(tank->at_destination &&
            tank->vm.system_variables[OMEGA_CCL_SYS_TANK_Y] == 3 &&
            tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] == 2 &&
@@ -917,7 +917,7 @@ static void test_move_step_charges_two(void)
     tank->vm.fuel_clock = 9;
 
     /* No drive: clrdest(), no charge -- the clock does not even move. */
-    assert(omega_simulation_advance_tank(&simulation, tank) == OMEGA_CCL_OK);
+    (void)omega_simulation_advance_tank(&simulation, tank);
     assert(tank->at_destination);
     assert(tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] == 10);
     assert(tank->vm.fuel_clock == 9);
@@ -928,7 +928,7 @@ static void test_move_step_charges_two(void)
     tank->vm.system_variables[OMEGA_CCL_SYS_TREAD_DAMAGE] = OMEGA_CCL_DAMAGE_MAX;
     tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] = 14;
     tank->at_destination = false;
-    assert(omega_simulation_advance_tank(&simulation, tank) == OMEGA_CCL_OK);
+    (void)omega_simulation_advance_tank(&simulation, tank);
     assert(tank->vm.fuel_clock == 9);
     assert(tank->vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] == 50);
 
@@ -937,7 +937,7 @@ static void test_move_step_charges_two(void)
     tank->vm.system_variables[OMEGA_CCL_SYS_TREAD_DAMAGE] = 0;
     tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] = 14;
     tank->at_destination = false;
-    assert(omega_simulation_advance_tank(&simulation, tank) == OMEGA_CCL_OK);
+    (void)omega_simulation_advance_tank(&simulation, tank);
     assert(tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] == 11);
     assert(tank->vm.fuel_clock == 3);
     assert(tank->vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] == 50);
@@ -947,7 +947,7 @@ static void test_move_step_charges_two(void)
        single call would have burnt the same unit but left the clock at 159. */
     tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] = 14;
     tank->at_destination = false;
-    assert(omega_simulation_advance_tank(&simulation, tank) == OMEGA_CCL_OK);
+    (void)omega_simulation_advance_tank(&simulation, tank);
     assert(tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] == 12);
     assert(tank->vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] == 49);
     assert(tank->vm.fuel_clock == 159 - OMEGA_CCL_CLK_STEP);
@@ -958,7 +958,7 @@ static void test_move_step_charges_two(void)
     tank->vm.fuel_clock = 9;
     tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] = 14;
     tank->at_destination = false;
-    assert(omega_simulation_advance_tank(&simulation, tank) == OMEGA_CCL_OK);
+    (void)omega_simulation_advance_tank(&simulation, tank);
     assert(tank->at_destination);
     assert(tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] == 12);
     assert(tank->vm.fuel_clock == 3);
@@ -1134,7 +1134,7 @@ static void test_stepto_semantics(void)
         tank->vm.system_variables[0x14] = (uint8_t)destination_column;
         tank->at_destination = false;
 
-        assert(omega_simulation_advance_tank(&simulation, tank) == OMEGA_CCL_OK);
+        (void)omega_simulation_advance_tank(&simulation, tank);
         /* One square on each axis that disagrees, and none on one that
            already agrees. */
         assert(tank->vm.system_variables[0x17] == 30 + row_step[heading]);
@@ -1681,7 +1681,7 @@ static void test_move_recharges_tr_wait_from_both_tables(void)
     tank = stage_mover(&simulation, program, sizeof(program), 7, 53);
     tank->vm.parts[OMEGA_CCL_PART_DRIVE] = 9;
     tank->vm.cooldown = OMEGA_CCL_CY_MOVE;
-    assert(omega_simulation_advance_tank(&simulation, tank) == OMEGA_CCL_OK);
+    (void)omega_simulation_advance_tank(&simulation, tank);
     assert(tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] == 21);
     assert(tank->vm.cooldown == OMEGA_CCL_CY_MOVE + 10 - 17);
 
@@ -1689,7 +1689,7 @@ static void test_move_recharges_tr_wait_from_both_tables(void)
        0x2CC8C runs before fldmap is read at all. */
     simulation.field.cell[20][22] = OMEGA_TR_EDGE;
     tank->vm.cooldown = 0;
-    assert(omega_simulation_advance_tank(&simulation, tank) == OMEGA_CCL_OK);
+    (void)omega_simulation_advance_tank(&simulation, tank);
     assert(tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] == 21);
     assert(tank->vm.cooldown == OMEGA_CCL_CY_MOVE + 10 - 17);
 }
@@ -1719,7 +1719,7 @@ static void test_tank_collision_damages_both_and_stops(void)
     other->vm.system_variables[OMEGA_CCL_SYS_TANK_X] = 21;
     omega_fldocc(&simulation.field, 20, 21);
 
-    assert(omega_simulation_advance_tank(&simulation, mover) == OMEGA_CCL_OK);
+    (void)omega_simulation_advance_tank(&simulation, mover);
     /* The mover did not move, and its destination was cancelled. */
     assert(mover->vm.system_variables[OMEGA_CCL_SYS_TANK_X] == 20);
     assert(mover->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] == 20);
@@ -1752,7 +1752,7 @@ static void test_water_damages_only_a_non_amphibious_hull(void)
     omega_simulation_set_random_source(&simulation, max_random, NULL);
     tank = stage_mover(&simulation, program, sizeof(program), 1, 45);
     assert(omega_terrtyp(45) == OMEGA_TT_WATER);
-    assert(omega_simulation_advance_tank(&simulation, tank) == OMEGA_CCL_OK);
+    (void)omega_simulation_advance_tank(&simulation, tank);
     assert(tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] == 21);
     assert(tank->vm.system_variables[OMEGA_CCL_SYS_ARMOR_DAMAGE] == 2);
     assert(tank->vm.system_variables[OMEGA_CCL_SYS_INTERNAL_DAMAGE] == 25);
@@ -1764,7 +1764,7 @@ static void test_water_damages_only_a_non_amphibious_hull(void)
     omega_simulation_init(&simulation);
     omega_simulation_set_random_source(&simulation, max_random, NULL);
     tank = stage_mover(&simulation, program, sizeof(program), 2, 45);
-    assert(omega_simulation_advance_tank(&simulation, tank) == OMEGA_CCL_OK);
+    (void)omega_simulation_advance_tank(&simulation, tank);
     assert(tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] == 21);
     assert(tank->vm.system_variables[OMEGA_CCL_SYS_ARMOR_DAMAGE] == 0);
     assert(tank->vm.system_variables[OMEGA_CCL_SYS_INTERNAL_DAMAGE] == 0);
@@ -1783,7 +1783,7 @@ static void test_debris_costs_nothing(void)
     tank = stage_mover(&simulation, program, sizeof(program), 1,
                        OMEGA_TR_STUMPS);
     assert(omega_terrtyp(OMEGA_TR_STUMPS) == OMEGA_TT_DEBRIS);
-    assert(omega_simulation_advance_tank(&simulation, tank) == OMEGA_CCL_OK);
+    (void)omega_simulation_advance_tank(&simulation, tank);
     assert(tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] == 21);
     assert(tank->vm.system_variables[OMEGA_CCL_SYS_ARMOR_DAMAGE] == 0);
     assert(tank->vm.system_variables[OMEGA_CCL_SYS_INTERNAL_DAMAGE] == 0);
@@ -1810,7 +1810,7 @@ static void test_trees_crush_one_time_in_four(void)
     omega_simulation_init(&simulation);
     omega_simulation_set_random_source(&simulation, max_random, NULL);
     tank = stage_mover(&simulation, program, sizeof(program), 1, 54);
-    assert(omega_simulation_advance_tank(&simulation, tank) == OMEGA_CCL_OK);
+    (void)omega_simulation_advance_tank(&simulation, tank);
     assert(tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] == 20);
     assert(tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] == 20);
     assert(tank->vm.system_variables[OMEGA_CCL_SYS_ARMOR_DAMAGE] == 5);
@@ -1823,7 +1823,7 @@ static void test_trees_crush_one_time_in_four(void)
     omega_simulation_init(&simulation);
     omega_simulation_set_random_source(&simulation, zero_random, NULL);
     tank = stage_mover(&simulation, program, sizeof(program), 1, 54);
-    assert(omega_simulation_advance_tank(&simulation, tank) == OMEGA_CCL_OK);
+    (void)omega_simulation_advance_tank(&simulation, tank);
     assert(tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] == 21);
     assert(simulation.field.cell[20][21] ==
            (OMEGA_TR_STUMPS | OMEGA_FM_TANK));
@@ -1858,7 +1858,7 @@ static void test_crushed_hq_becomes_a_plain_crater(void)
     omega_simulation_set_random_source(&simulation, zero_random, NULL);
     tank = stage_mover(&simulation, program, sizeof(program), 1, 65);
     assert(omega_terrtyp(65) == OMEGA_TT_HOUSE);
-    assert(omega_simulation_advance_tank(&simulation, tank) == OMEGA_CCL_OK);
+    (void)omega_simulation_advance_tank(&simulation, tank);
     assert(tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] == 21);
     assert(simulation.field.cell[20][21] ==
            (OMEGA_TR_CRATER | OMEGA_FM_TANK));
@@ -1867,7 +1867,7 @@ static void test_crushed_hq_becomes_a_plain_crater(void)
     omega_simulation_init(&simulation);
     omega_simulation_set_random_source(&simulation, max_random, NULL);
     tank = stage_mover(&simulation, program, sizeof(program), 1, 65);
-    assert(omega_simulation_advance_tank(&simulation, tank) == OMEGA_CCL_OK);
+    (void)omega_simulation_advance_tank(&simulation, tank);
     assert(tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] == 20);
     assert(tank->vm.system_variables[OMEGA_CCL_SYS_ARMOR_DAMAGE] == 3);
     assert(tank->vm.system_variables[OMEGA_CCL_SYS_INTERNAL_DAMAGE] == 2);
@@ -1882,7 +1882,7 @@ static void test_crushed_hq_becomes_a_plain_crater(void)
     assert(simulation.team_live[OMEGA_SIM_TEAM_1] == 0);
     simulation.team_live[OMEGA_SIM_TEAM_1] = 5;
     simulation.team_live[OMEGA_SIM_TEAM_2] = 6;
-    assert(omega_simulation_advance_tank(&simulation, tank) == OMEGA_CCL_OK);
+    (void)omega_simulation_advance_tank(&simulation, tank);
     assert(tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] == 21);
     /* Crater 79, NOT ruin 84. */
     assert(simulation.field.cell[20][21] ==
@@ -1911,7 +1911,7 @@ static void test_wall_stops_the_tank_and_hits_five_registers(void)
     tank = stage_mover(&simulation, program, sizeof(program), 1,
                        OMEGA_TR_EDGE);
     assert(omega_terrtyp(OMEGA_TR_EDGE) == OMEGA_TT_WALL);
-    assert(omega_simulation_advance_tank(&simulation, tank) == OMEGA_CCL_OK);
+    (void)omega_simulation_advance_tank(&simulation, tank);
     assert(tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] == 20);
     assert(tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] == 20);
     assert(tank->at_destination);
@@ -1947,8 +1947,7 @@ static void test_wall_damage_eventually_immobilises_the_tank(void)
 
     for (attempt = 0; attempt < 20; ++attempt) {
         tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] = 24;
-        assert(omega_simulation_advance_tank(&simulation, tank) ==
-               OMEGA_CCL_OK);
+        (void)omega_simulation_advance_tank(&simulation, tank);
     }
     assert(tank->vm.system_variables[OMEGA_CCL_SYS_TREAD_DAMAGE] ==
            OMEGA_CCL_DAMAGE_MAX);
@@ -1957,7 +1956,7 @@ static void test_wall_damage_eventually_immobilises_the_tank(void)
     clock_before = tank->vm.fuel_clock;
     tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] = 24;
     tank->vm.cooldown = 7;
-    assert(omega_simulation_advance_tank(&simulation, tank) == OMEGA_CCL_OK);
+    (void)omega_simulation_advance_tank(&simulation, tank);
     assert(tank->vm.fuel_clock == clock_before);
     assert(tank->vm.cooldown == 7);
     assert(tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] == 20);
@@ -2278,7 +2277,7 @@ static void test_stall_counter_counts_passes_and_a_move_clears_it(void)
     tank = stage_mover(&simulation, program, sizeof(program), 1,
                        OMEGA_TR_EDGE);
     simulation.stall_time = 1234;
-    assert(omega_simulation_advance_tank(&simulation, tank) == OMEGA_CCL_OK);
+    (void)omega_simulation_advance_tank(&simulation, tank);
     assert(tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] == 20);
     assert(simulation.stall_time == 0);
 
@@ -2287,7 +2286,7 @@ static void test_stall_counter_counts_passes_and_a_move_clears_it(void)
     tank->vm.system_variables[OMEGA_CCL_SYS_TREAD_DAMAGE] =
         OMEGA_CCL_DAMAGE_MAX;
     tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] = 24;
-    assert(omega_simulation_advance_tank(&simulation, tank) == OMEGA_CCL_OK);
+    (void)omega_simulation_advance_tank(&simulation, tank);
     assert(simulation.stall_time == 1234);
 }
 
@@ -2411,6 +2410,798 @@ static void test_fetch_gate_reads_the_registers(void)
     assert(tank->vm.pc == 1);
 }
 
+/* ------------------------------------------------------------------ */
+/* Sight geometry: stpline() and cansee(), the scanning half's own two. */
+/* ------------------------------------------------------------------ */
+
+/*
+ * stpline() (0x2A79E) walks from the DESTINATION, not from where you are:
+ * every call recomputes the square from the far end, which is why its `n'
+ * shrinks each time.  Both walks below are pinned square by square, and the
+ * two are not the same line -- that is where cansee()'s asymmetry comes from.
+ */
+static void test_stpline_walks_in_from_the_destination(void)
+{
+    static const int8_t forward[][2] = {
+        {10, 11}, {11, 12}, {11, 13}, {11, 14}, {11, 15},
+        {12, 16}, {12, 17}, {12, 18}, {13, 19}, {13, 20}
+    };
+    static const int8_t backward[][2] = {
+        {13, 19}, {12, 18}, {12, 17}, {12, 16}, {12, 15},
+        {11, 14}, {11, 13}, {11, 12}, {10, 11}, {10, 10}
+    };
+    int16_t r;
+    int16_t c;
+    size_t i;
+
+    r = 10;
+    c = 10;
+    for (i = 0; i < sizeof(forward) / sizeof(forward[0]); ++i) {
+        omega_stpline(10, 10, &r, &c, 13, 20);
+        assert(r == forward[i][0] && c == forward[i][1]);
+    }
+
+    r = 13;
+    c = 20;
+    for (i = 0; i < sizeof(backward) / sizeof(backward[0]); ++i) {
+        omega_stpline(13, 20, &r, &c, 10, 10);
+        assert(r == backward[i][0] && c == backward[i][1]);
+    }
+
+    /* The two differ: the fifth square of the line is not the same square. */
+    assert(forward[4][0] != backward[4][0]);
+
+    /* And the same line stood on its end, which takes the OTHER arm of the
+       `if (dy >= dx)' -- the row is the major axis here. */
+    {
+        static const int8_t steep[][2] = {
+            {11, 10}, {12, 11}, {13, 11}, {14, 11}, {15, 11},
+            {16, 12}, {17, 12}, {18, 12}, {19, 13}, {20, 13}
+        };
+        static const int8_t steep_back[][2] = {
+            {19, 13}, {18, 12}, {17, 12}, {16, 12}, {15, 12},
+            {14, 11}, {13, 11}, {12, 11}, {11, 10}, {10, 10}
+        };
+
+        r = 10;
+        c = 10;
+        for (i = 0; i < sizeof(steep) / sizeof(steep[0]); ++i) {
+            omega_stpline(10, 10, &r, &c, 20, 13);
+            assert(r == steep[i][0] && c == steep[i][1]);
+        }
+        r = 20;
+        c = 13;
+        for (i = 0; i < sizeof(steep_back) / sizeof(steep_back[0]); ++i) {
+            omega_stpline(20, 13, &r, &c, 10, 10);
+            assert(r == steep_back[i][0] && c == steep_back[i][1]);
+        }
+        assert(steep[4][1] != steep_back[4][1]);
+    }
+
+    /*
+     * The first two arguments are the line's own SOURCE end and stay put
+     * while (*r, *c) moves: they fix the whole line's dy and dx, and so the
+     * slope the rounding uses.  Handing it the square the walk has reached
+     * instead -- which looks equivalent, because the destination is where
+     * the arithmetic starts from -- bends the line: the second square of
+     * this one comes out (20, 22) rather than (21, 22).
+     */
+    r = 20;
+    c = 20;
+    omega_stpline(20, 20, &r, &c, 21, 23);
+    assert(r == 20 && c == 21);
+    omega_stpline(20, 20, &r, &c, 21, 23);
+    assert(r == 21 && c == 22);
+    omega_stpline(20, 20, &r, &c, 21, 23);
+    assert(r == 21 && c == 23);
+
+    /* A zero distance on the major axis writes nothing at all. */
+    r = 13;
+    c = 20;
+    omega_stpline(10, 10, &r, &c, 13, 20);
+    assert(r == 13 && c == 20);
+    r = 20;
+    c = 13;
+    omega_stpline(10, 10, &r, &c, 20, 13);
+    assert(r == 20 && c == 13);
+}
+
+/*
+ * cansee() (0x2A8F4).  From TT_TREES up a square blocks sight, and so does
+ * any square with FM_TANK set; water (TT_WATER) and a wreck (TT_DEBRIS) do
+ * not, even though both stop a shot.  Arrival is tested BEFORE the cell is
+ * read, so the destination's own square never blocks.
+ */
+static void test_cansee_blocks_on_sight_blockers_only(void)
+{
+    OmegaField field;
+
+    memset(&field, 0, sizeof(field));
+    assert(omega_cansee(&field, 20, 20, 20, 25));
+    /* The same square answers yes without reading anything. */
+    assert(omega_cansee(&field, 20, 20, 20, 20));
+
+    /* Trees: class 4, the threshold. */
+    field.cell[20][22] = 54;
+    assert(omega_terrtyp(54) == OMEGA_TT_TREES);
+    assert(!omega_cansee(&field, 20, 20, 20, 25));
+
+    /* A wall, class 6. */
+    field.cell[20][22] = OMEGA_TR_EDGE;
+    assert(omega_terrtyp(OMEGA_TR_EDGE) == OMEGA_TT_WALL);
+    assert(!omega_cansee(&field, 20, 20, 20, 25));
+
+    /* Water and a wreck stop shots but not sight. */
+    field.cell[20][22] = 44;
+    assert(omega_terrtyp(44) == OMEGA_TT_WATER);
+    assert(omega_cansee(&field, 20, 20, 20, 25));
+    field.cell[20][22] = OMEGA_TR_BLAST;
+    assert(omega_terrtyp(OMEGA_TR_BLAST) == OMEGA_TT_DEBRIS);
+    assert(omega_cansee(&field, 20, 20, 20, 25));
+
+    /* A tank does, whatever is under it. */
+    field.cell[20][22] = OMEGA_FM_TANK;
+    assert(!omega_cansee(&field, 20, 20, 20, 25));
+
+    /* But the far end never blocks: the loop checks arrival first. */
+    memset(&field, 0, sizeof(field));
+    field.cell[20][25] = 54;
+    assert(omega_cansee(&field, 20, 20, 20, 25));
+    field.cell[20][25] = OMEGA_FM_TANK;
+    assert(omega_cansee(&field, 20, 20, 20, 25));
+}
+
+/*
+ * AND THE SQUARE IT STARTS ON IS NEVER TESTED, because the first thing the
+ * loop does is step.  A tank standing in a wood sees out of it.  That is the
+ * original's shape on both platforms and is reproduced deliberately.
+ */
+static void test_cansee_never_tests_the_square_it_starts_on(void)
+{
+    OmegaField field;
+
+    memset(&field, 0, sizeof(field));
+    field.cell[20][20] = 54;
+    assert(omega_terrtyp(54) == OMEGA_TT_TREES);
+    assert(omega_cansee(&field, 20, 20, 20, 25));
+    /* Looking the other way the same square IS on the line, and blocks. */
+    assert(!omega_cansee(&field, 20, 15, 20, 25));
+}
+
+/*
+ * A DELIBERATE DEFECT, reproduced: cansee() is not symmetric.  stpline()
+ * rounds the minor axis towards the destination, so the line from A to B and
+ * the line from B to A need not be the same squares -- and one tree in the
+ * right place is enough to separate them.  The Amiga audit found this first;
+ * both the Macintosh and the ST have it, and nothing here corrects it.
+ */
+static void test_cansee_is_not_symmetric(void)
+{
+    OmegaField field;
+
+    memset(&field, 0, sizeof(field));
+    field.cell[20][21] = 54;
+    assert(!omega_cansee(&field, 20, 20, 21, 22));
+    assert(omega_cansee(&field, 21, 22, 20, 20));
+
+    /*
+     * And the line itself is exactly the one stpline() draws from the
+     * source end: (20, 20) to (21, 23) goes through (21, 22) and not
+     * through (20, 22).  A tree on each in turn says which.
+     */
+    memset(&field, 0, sizeof(field));
+    field.cell[21][22] = 54;
+    assert(!omega_cansee(&field, 20, 20, 21, 23));
+    memset(&field, 0, sizeof(field));
+    field.cell[20][22] = 54;
+    assert(omega_cansee(&field, 20, 20, 21, 23));
+}
+
+/* ------------------------------------------------------------------ */
+/* The scanning half of a pass: scnlock(), tnkdist() and `chg'.         */
+/* ------------------------------------------------------------------ */
+
+/*
+ * A scanner fixture: two tanks on a clear field, the watcher (tank 0) at
+ * (20, 20) with the Scanner Lock item and a working scanner, and its target
+ * (tank 1) at (23, 25).  Both are standing on their destinations, so the
+ * mover answers 0 and anything the pass does to the distances came from the
+ * scanner.  Register 59 is left clear; each test writes the lock it wants.
+ */
+static OmegaSimTank *stage_scanner(OmegaSimulation *simulation,
+                                   const uint8_t *program, size_t size)
+{
+    OmegaSimTank *watcher = stage_roster(simulation, program, size, 2, 0);
+
+    park(simulation, watcher, 20, 20, 53);
+    park(simulation, &simulation->tanks[1], 23, 25, 53);
+    watcher->vm.specials[OMEGA_CCL_SPECIAL_LOCK] = 1;
+    watcher->vm.system_variables[OMEGA_CCL_SYS_SCAN_ANGLE] = 1;
+    watcher->vm.system_variables[OMEGA_CCL_SYS_SCANNER_DAMAGE] = 0;
+    return watcher;
+}
+
+/*
+ * The common case, and the one that must cost nothing: register 59 clear.
+ * scnlock() answers 0 before it looks at anything else (0x2CA54).
+ */
+static void test_scnlock_with_no_lock_costs_nothing(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *watcher = stage_scanner(&simulation, program,
+                                          sizeof(program));
+
+    watcher->vm.cooldown = 0;
+    watcher->vm.system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] = 7;
+
+    assert(omega_scnlock(&simulation, watcher) == 0);
+    assert(watcher->vm.cooldown == 0);
+    assert(watcher->vm.system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] == 7);
+}
+
+/*
+ * The lock word's high nibble picks the found-object record, and the switch
+ * at 0x2CA76 has exactly ONE case: LK_ENEMY.  LK_OBJECT -- and every other
+ * value -- arrives at the default and uses the OBJ record.  The square goes
+ * into `slot - 3' and `slot - 2', so 9/10 for an enemy lock and 5/6 for an
+ * object one, and the scanner head is pointed at it with calcdir().
+ */
+static void test_scnlock_follows_the_locked_tank(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *watcher = stage_scanner(&simulation, program,
+                                          sizeof(program));
+
+    /* An ENEMY lock on tank 1, with the type register a scan would leave. */
+    watcher->vm.system_variables[OMEGA_CCL_SYS_ENEMY_TYPE] =
+        (uint8_t)(OMEGA_FT_TANK | 1);
+    watcher->vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] =
+        (uint8_t)(OMEGA_LK_ENEMY | 1);
+
+    assert(omega_scnlock(&simulation, watcher) == (int8_t)-1);
+    assert(watcher->vm.system_variables[9] == 25);   /* ENEMYX  = slot - 3 */
+    assert(watcher->vm.system_variables[10] == 23);  /* ENEMYY  = slot - 2 */
+    /* calcdir(20, 20, 23, 25) is south-east, and it is a direct store. */
+    assert(watcher->vm.system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] ==
+           OMEGA_CCL_SOUTHEAST);
+    /* The lock itself is untouched, and nothing was charged. */
+    assert(watcher->vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] ==
+           (OMEGA_LK_ENEMY | 1));
+    assert(watcher->vm.cooldown == 0);
+
+    /* An OBJECT lock writes the other record. */
+    watcher->vm.system_variables[OMEGA_CCL_SYS_OBJECT_TYPE] =
+        (uint8_t)(OMEGA_FT_TANK | 1);
+    watcher->vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] =
+        (uint8_t)(OMEGA_LK_OBJECT | 1);
+    assert(omega_scnlock(&simulation, watcher) == (int8_t)-1);
+    assert(watcher->vm.system_variables[5] == 25);   /* OBJX */
+    assert(watcher->vm.system_variables[6] == 23);   /* OBJY */
+
+    /* And so does a mode the switch has no case for: 3 is not 2. */
+    watcher->vm.system_variables[5] = 0;
+    watcher->vm.system_variables[6] = 0;
+    watcher->vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] = (uint8_t)(0x30 | 1);
+    assert(omega_scnlock(&simulation, watcher) == (int8_t)-1);
+    assert(watcher->vm.system_variables[5] == 25);
+    assert(watcher->vm.system_variables[6] == 23);
+}
+
+/*
+ * calcdir()'s four arguments, in order (0x2CB6C..0x2CB8C pushes x, y, the
+ * tank's own column and then its own row, so the call is
+ * calcdir(tr_reg[23], tr_reg[22], y, x)).  calcdir compares SIGNS only, so
+ * the orders are told apart only from a square whose row and column differ
+ * and a target that is north of it: from (20, 18) to (19, 25) the answer is
+ * north-east, and every other ordering of those four gives south-east.
+ */
+static void test_scnlock_points_the_scanner_with_calcdir(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *watcher = stage_roster(&simulation, program,
+                                         sizeof(program), 2, 0);
+
+    park(&simulation, watcher, 20, 18, 53);
+    park(&simulation, &simulation.tanks[1], 19, 25, 53);
+    watcher->vm.specials[OMEGA_CCL_SPECIAL_LOCK] = 1;
+    watcher->vm.system_variables[OMEGA_CCL_SYS_SCAN_ANGLE] = 1;
+    watcher->vm.system_variables[OMEGA_CCL_SYS_ENEMY_TYPE] =
+        (uint8_t)(OMEGA_FT_TANK | 1);
+    watcher->vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] =
+        (uint8_t)(OMEGA_LK_ENEMY | 1);
+
+    assert(omega_scnlock(&simulation, watcher) == (int8_t)-1);
+    assert(watcher->vm.system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] ==
+           OMEGA_CCL_NORTHEAST);
+}
+
+/*
+ * `tank = lock & FT_WHO' (0x2CA66, `moveq #15,%d0 / andw'): FOUR bits, so
+ * the lock can name any of the fifteen tanks a battle can hold.  Tank 9 is
+ * the smallest number that tells a four-bit mask from a three-bit one.
+ */
+static void test_scnlock_reads_the_tank_out_of_the_low_nibble(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *watcher = stage_roster(&simulation, program,
+                                         sizeof(program), 10, 0);
+    size_t i;
+
+    park(&simulation, watcher, 20, 20, 53);
+    for (i = 1; i < 9; ++i) {
+        park(&simulation, &simulation.tanks[i], (int16_t)(40 + i), 40, 53);
+    }
+    park(&simulation, &simulation.tanks[9], 23, 25, 53);
+    watcher->vm.specials[OMEGA_CCL_SPECIAL_LOCK] = 1;
+    watcher->vm.system_variables[OMEGA_CCL_SYS_SCAN_ANGLE] = 1;
+    watcher->vm.system_variables[OMEGA_CCL_SYS_ENEMY_TYPE] =
+        (uint8_t)(OMEGA_FT_TANK | 9);
+    watcher->vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] =
+        (uint8_t)(OMEGA_LK_ENEMY | 9);
+
+    assert(omega_scnlock(&simulation, watcher) == (int8_t)-1);
+    assert(watcher->vm.system_variables[9] == 25);
+    assert(watcher->vm.system_variables[10] == 23);
+}
+
+/*
+ * The four ways a lock is dropped, all through unlscn() (0x2C992), which
+ * clears register 59 and charges CY_LOCK: the lock's FT_TANK bit set -- what
+ * was locked was not a tank at all -- an empty type register, a tank that is
+ * dead, and a sight line that is blocked.
+ *
+ * The dead test is INVGet(tank, R_ISDEAD) read as a TRUTH value, so unlike
+ * tnkat()'s signed test BOTH DEAD_HIT and DEAD_GONE break a lock.  A tank
+ * that is doomed but has not yet been swept still blocks its own square and
+ * can still be shot -- but it can no longer be followed.
+ */
+static void test_scnlock_drops_a_broken_lock(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *watcher;
+
+    /* 1. FT_TANK set: the lock was taken on terrain. */
+    watcher = stage_scanner(&simulation, program, sizeof(program));
+    watcher->vm.system_variables[OMEGA_CCL_SYS_ENEMY_TYPE] = 4;
+    watcher->vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] = OMEGA_FT_TANK;
+    assert(omega_scnlock(&simulation, watcher) == 0);
+    assert(watcher->vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] == 0);
+    assert(watcher->vm.cooldown == OMEGA_CCL_CY_LOCK);
+
+    /* 2. The type register has been cleared by a scan that found nothing. */
+    watcher = stage_scanner(&simulation, program, sizeof(program));
+    watcher->vm.system_variables[OMEGA_CCL_SYS_ENEMY_TYPE] = 0;
+    watcher->vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] =
+        (uint8_t)(OMEGA_LK_ENEMY | 1);
+    assert(omega_scnlock(&simulation, watcher) == 0);
+    assert(watcher->vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] == 0);
+    assert(watcher->vm.cooldown == OMEGA_CCL_CY_LOCK);
+
+    /* 3. The tank is dead -- and DEAD_HIT is enough, before the sweep. */
+    watcher = stage_scanner(&simulation, program, sizeof(program));
+    watcher->vm.system_variables[OMEGA_CCL_SYS_ENEMY_TYPE] =
+        (uint8_t)(OMEGA_FT_TANK | 1);
+    watcher->vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] =
+        (uint8_t)(OMEGA_LK_ENEMY | 1);
+    simulation.tanks[1].vm.system_variables[OMEGA_CCL_SYS_IS_DEAD] =
+        OMEGA_CCL_DEAD_HIT;
+    assert(omega_tnkhere(&simulation, 23, 25) == 1);  /* still on its square */
+    assert(omega_scnlock(&simulation, watcher) == 0);
+    assert(watcher->vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] == 0);
+    assert(watcher->vm.cooldown == OMEGA_CCL_CY_LOCK);
+
+    /* 4. The sight line is blocked. */
+    watcher = stage_scanner(&simulation, program, sizeof(program));
+    watcher->vm.system_variables[OMEGA_CCL_SYS_ENEMY_TYPE] =
+        (uint8_t)(OMEGA_FT_TANK | 1);
+    watcher->vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] =
+        (uint8_t)(OMEGA_LK_ENEMY | 1);
+    simulation.field.cell[21][22] = 54;
+    assert(!omega_cansee(&simulation.field, 20, 20, 23, 25));
+    assert(omega_scnlock(&simulation, watcher) == 0);
+    assert(watcher->vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] == 0);
+    assert(watcher->vm.cooldown == OMEGA_CCL_CY_LOCK);
+    /* Nothing was copied into the record on the way out. */
+    assert(watcher->vm.system_variables[9] == 0);
+    assert(watcher->vm.system_variables[10] == 0);
+}
+
+/*
+ * WHICH WAY the sight line is asked matters, because cansee() is not
+ * symmetric: 0x2CAD8 pushes the locked tank's square LAST and the watcher's
+ * own row and column first, so the question is "can the watcher see the
+ * target", and the answer can differ from "can the target see the watcher".
+ * One tree in the right place separates them, and the lock goes.
+ */
+static void test_scnlock_asks_whether_the_watcher_can_see_the_target(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *watcher = stage_roster(&simulation, program,
+                                         sizeof(program), 2, 0);
+
+    park(&simulation, watcher, 20, 20, 53);
+    park(&simulation, &simulation.tanks[1], 21, 22, 53);
+    simulation.field.cell[20][21] = 54;
+    assert(!omega_cansee(&simulation.field, 20, 20, 21, 22));
+    assert(omega_cansee(&simulation.field, 21, 22, 20, 20));
+
+    watcher->vm.specials[OMEGA_CCL_SPECIAL_LOCK] = 1;
+    watcher->vm.system_variables[OMEGA_CCL_SYS_SCAN_ANGLE] = 1;
+    watcher->vm.system_variables[OMEGA_CCL_SYS_ENEMY_TYPE] =
+        (uint8_t)(OMEGA_FT_TANK | 1);
+    watcher->vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] =
+        (uint8_t)(OMEGA_LK_ENEMY | 1);
+
+    assert(omega_scnlock(&simulation, watcher) == 0);
+    assert(watcher->vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] == 0);
+    assert(watcher->vm.cooldown == OMEGA_CCL_CY_LOCK);
+}
+
+/*
+ * unlscn()'s own gate (0x2C996, `tstb %a0@(17)'): without the Scanner Lock
+ * special item NOTHING happens -- the lock is not cleared and the five
+ * cycles are not charged.  So a tank that somehow holds a lock it could not
+ * have taken keeps it for the rest of the battle, free, and scnlock()
+ * answers 0 for it on every pass.
+ */
+static void test_unlscn_needs_the_scanner_lock_item(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *watcher = stage_scanner(&simulation, program,
+                                          sizeof(program));
+
+    watcher->vm.specials[OMEGA_CCL_SPECIAL_LOCK] = 0;
+    watcher->vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] = OMEGA_FT_TANK;
+
+    assert(omega_scnlock(&simulation, watcher) == 0);
+    assert(watcher->vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] ==
+           OMEGA_FT_TANK);
+    assert(watcher->vm.cooldown == 0);
+}
+
+/*
+ * delrow/delcol (simstat +10 and +12, A5 -836 and -834) are written only for
+ * the tank the display is following: 0x2CB1E compares curtank with simcur
+ * first.  Nothing here reads them -- the view that would is rendering -- but
+ * the comparison is the original's and is in.
+ */
+static void test_scnlock_scrolls_the_view_only_for_the_followed_tank(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *watcher = stage_scanner(&simulation, program,
+                                          sizeof(program));
+
+    watcher->vm.system_variables[OMEGA_CCL_SYS_ENEMY_TYPE] =
+        (uint8_t)(OMEGA_FT_TANK | 1);
+    watcher->vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] =
+        (uint8_t)(OMEGA_LK_ENEMY | 1);
+
+    simulation.curtank = 0;                     /* the watcher is followed */
+    assert(omega_scnlock(&simulation, watcher) == (int8_t)-1);
+    assert(simulation.del_row == 3 && simulation.del_col == 5);
+
+    simulation.del_row = 0;
+    simulation.del_col = 0;
+    simulation.curtank = 1;                     /* and now it is not */
+    assert(omega_scnlock(&simulation, watcher) == (int8_t)-1);
+    assert(simulation.del_row == 0 && simulation.del_col == 0);
+}
+
+/*
+ * distreg[] by raw index: the DIST member of each of the eight (X, Y, DIST)
+ * triples, in the table's own order, and the zero that ends the walk.  The
+ * values are the ST table's -- the Macintosh keeps them in A5 data that is
+ * not in OMEGA_flat.bin -- but the subscripts the code builds from them,
+ * `- 2' for the X and `- 1' for the Y, are the image's.
+ */
+static void test_distreg_table(void)
+{
+    static const uint8_t expected[] = {7, 11, 15, 31, 35, 50, 54, 44, 0};
+    unsigned i;
+
+    for (i = 0; i < sizeof(expected) / sizeof(expected[0]); ++i) {
+        assert(omega_distreg(i) == expected[i]);
+    }
+    assert(omega_distreg(9) == 0);
+}
+
+/*
+ * tnkdist() (0x2CFA8): the Chebyshev distance from the tank's own square to
+ * each sensed square, and zero wherever the X register is zero -- which is
+ * how "nothing sensed" is spelled.  Written through INVSet(), so a range
+ * would be clamped to 0..100; a 64-square board cannot produce more than 63.
+ */
+static void test_tnkdist_recomputes_the_eight_ranges(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *tank = stage_roster(&simulation, program, sizeof(program),
+                                      1, 0);
+
+    /* Row 20, column 25: NOT on the diagonal, so the X register and the Y
+       register cannot be exchanged without changing an answer. */
+    park(&simulation, tank, 20, 25, 53);
+    tank->vm.system_variables[0] = 42;          /* the terminator's victim */
+    tank->vm.system_variables[5] = 24;          /* OBJ at (23, 24) */
+    tank->vm.system_variables[6] = 23;
+    tank->vm.system_variables[9] = 0;           /* ENEMY: nothing sensed */
+    tank->vm.system_variables[10] = 40;
+    tank->vm.system_variables[11] = 99;         /* a stale range to clear */
+    tank->vm.system_variables[13] = 20;         /* OBSTACLE */
+    tank->vm.system_variables[14] = 10;
+    tank->vm.system_variables[29] = 10;         /* ALLY in the same row */
+    tank->vm.system_variables[30] = 20;
+    tank->vm.system_variables[33] = 1;          /* ALLYENEMY */
+    tank->vm.system_variables[34] = 1;
+    tank->vm.system_variables[48] = 63;         /* COPY in the far corner */
+    tank->vm.system_variables[49] = 63;
+    tank->vm.system_variables[52] = 25;         /* COPYENEMY on this square */
+    tank->vm.system_variables[53] = 20;
+    tank->vm.system_variables[42] = 5;          /* ENEMYHQ */
+    tank->vm.system_variables[43] = 35;
+
+    omega_tnkdist(&simulation, 0);
+
+    assert(tank->vm.system_variables[7] == 3);      /* max(1, 3) */
+    assert(tank->vm.system_variables[11] == 0);     /* X zero wins */
+    assert(tank->vm.system_variables[15] == 10);    /* max(5, 10) */
+    assert(tank->vm.system_variables[31] == 15);    /* max(15, 0) */
+    assert(tank->vm.system_variables[35] == 24);    /* max(24, 19) */
+    assert(tank->vm.system_variables[50] == 43);    /* max(38, 43) */
+    assert(tank->vm.system_variables[54] == 0);
+    assert(tank->vm.system_variables[44] == 20);    /* max(20, 15) */
+    /* The X and Y registers themselves are not touched. */
+    assert(tank->vm.system_variables[5] == 24 &&
+           tank->vm.system_variables[6] == 23);
+    /* And the walk stops at the table's zero rather than after eight: a
+       ninth round would write register 0, which nothing else ever does. */
+    assert(tank->vm.system_variables[0] == 42);
+}
+
+/*
+ * tnkmove()'s own answer, which the scheduler ORs into `chg': 0 for every
+ * refusal and (BYTE) -1 only after tnkmov() has run (0x2CF78 against
+ * 0x2CFA2).  An earlier revision threw this away, because nothing read it.
+ */
+static void test_the_mover_answers_the_byte_the_scheduler_ors(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *tank;
+
+    omega_simulation_init(&simulation);
+    omega_simulation_set_random_source(&simulation, max_random, NULL);
+    tank = stage_mover(&simulation, program, sizeof(program), 1, 53);
+    assert(omega_simulation_advance_tank(&simulation, tank) == (int8_t)-1);
+
+    /* On its destination: nothing to do, answer 0. */
+    tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] =
+        tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X];
+    assert(omega_simulation_advance_tank(&simulation, tank) == 0);
+
+    /* Stopped by a wall: answer 0, even though it paid for the step. */
+    omega_simulation_init(&simulation);
+    omega_simulation_set_random_source(&simulation, max_random, NULL);
+    tank = stage_mover(&simulation, program, sizeof(program), 1,
+                       OMEGA_TR_EDGE);
+    assert(omega_simulation_advance_tank(&simulation, tank) == 0);
+
+    /* Refused outright -- no drive part: answer 0. */
+    omega_simulation_init(&simulation);
+    tank = stage_mover(&simulation, program, sizeof(program), 1, 53);
+    tank->vm.parts[OMEGA_CCL_PART_DRIVE] = 0;
+    assert(omega_simulation_advance_tank(&simulation, tank) == 0);
+}
+
+/*
+ * The pass's scanning half end to end (0x2D474..0x2D4CA): inside the fuel
+ * gate the scanner is tracked first, the mover runs second, and if either
+ * changed anything the distances are recomputed -- for THIS tank, by its own
+ * number (`movew %a5@(-782),%sp@-' at 0x2D4C2, which is simcur).
+ */
+static void test_the_pass_tracks_the_lock_and_then_refreshes_the_ranges(void)
+{
+    const uint8_t program[] = {0x33, 0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *watcher = stage_scanner(&simulation, program,
+                                          sizeof(program));
+
+    watcher->vm.system_variables[OMEGA_CCL_SYS_ENEMY_TYPE] =
+        (uint8_t)(OMEGA_FT_TANK | 1);
+    watcher->vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] =
+        (uint8_t)(OMEGA_LK_ENEMY | 1);
+    watcher->vm.system_variables[11] = 99;      /* a stale ENEMYDIST */
+
+    assert(omega_simulation_step(&simulation) == OMEGA_CCL_OK);
+
+    /* scnlock() copied the square in ... */
+    assert(watcher->vm.system_variables[9] == 25);
+    assert(watcher->vm.system_variables[10] == 23);
+    assert(watcher->vm.system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] ==
+           OMEGA_CCL_SOUTHEAST);
+    /* ... and tnkdist() turned it into a range: max(5, 3). */
+    assert(watcher->vm.system_variables[11] == 5);
+}
+
+/*
+ * The first copy of the scanner gate (0x2D484, 0x2D490) keeps scnlock() from
+ * being called at all.  That is observable, because scnlock() would drop the
+ * lock and charge five cycles: a tank with no scanner arc keeps its lock
+ * untouched and pays nothing.
+ */
+static void test_the_scanner_gate_keeps_a_dead_scanner_out_of_scnlock(void)
+{
+    const uint8_t program[] = {0x33, 0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *watcher = stage_scanner(&simulation, program,
+                                          sizeof(program));
+
+    /* A lock that scnlock() would drop on sight, and no arc to scan with. */
+    watcher->vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] = OMEGA_FT_TANK;
+    watcher->vm.system_variables[OMEGA_CCL_SYS_SCAN_ANGLE] = 0;
+    assert(omega_simulation_step(&simulation) == OMEGA_CCL_OK);
+    assert(watcher->vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] ==
+           OMEGA_FT_TANK);
+    assert(watcher->vm.cooldown == 0);
+
+    /* And the other half of the gate: a wholly destroyed scanner. */
+    watcher->vm.system_variables[OMEGA_CCL_SYS_SCAN_ANGLE] = 1;
+    watcher->vm.system_variables[OMEGA_CCL_SYS_SCANNER_DAMAGE] =
+        OMEGA_CCL_DAMAGE_MAX;
+    assert(omega_simulation_step(&simulation) == OMEGA_CCL_OK);
+    assert(watcher->vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] ==
+           OMEGA_FT_TANK);
+    assert(watcher->vm.cooldown == 0);
+}
+
+/*
+ * `chg |= tnkmove()' and not `chg = tnkmove()' (0x2D4A2, `orb %d0,%fp@(-2)').
+ * A tank that tracked its lock but did not move still gets its distances
+ * recomputed -- the scanner's answer survives the mover's zero.
+ */
+static void test_chg_ors_the_scanner_and_the_mover(void)
+{
+    const uint8_t program[] = {0x33, 0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *watcher = stage_scanner(&simulation, program,
+                                          sizeof(program));
+
+    watcher->vm.system_variables[OMEGA_CCL_SYS_ENEMY_TYPE] =
+        (uint8_t)(OMEGA_FT_TANK | 1);
+    watcher->vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] =
+        (uint8_t)(OMEGA_LK_ENEMY | 1);
+    watcher->vm.system_variables[11] = 99;
+    /* It is standing on its destination, so the mover answers 0. */
+    assert(omega_simulation_advance_tank(&simulation, watcher) == 0);
+
+    assert(omega_simulation_step(&simulation) == OMEGA_CCL_OK);
+    assert(watcher->vm.system_variables[11] == 5);
+}
+
+/*
+ * `if (chg && ...)' and the number tnkdist() is given.  A tank whose scanner
+ * works but which neither tracked a lock nor moved leaves `chg' at 0 -- the
+ * gate passed, so scnlock() DID write it, with its own zero -- and its
+ * ranges are left as they are.  Meanwhile the tank that did track a lock is
+ * tank 1, not tank 0, and it is tank 1's ranges that are recomputed:
+ * 0x2D4C2 pushes simcur.
+ */
+static void test_nothing_changed_means_no_distance_refresh(void)
+{
+    const uint8_t program[] = {0x33, 0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *idle = stage_roster(&simulation, program, sizeof(program),
+                                      2, 0);
+    OmegaSimTank *watcher = &simulation.tanks[1];
+
+    park(&simulation, idle, 20, 20, 53);
+    park(&simulation, watcher, 23, 25, 53);
+
+    /* Tank 0: a working scanner, no lock, standing still. */
+    idle->vm.system_variables[OMEGA_CCL_SYS_SCAN_ANGLE] = 1;
+    idle->vm.system_variables[5] = 30;
+    idle->vm.system_variables[6] = 23;
+    idle->vm.system_variables[7] = 99;
+
+    /* Tank 1: the Scanner Lock item and an enemy lock on tank 0. */
+    watcher->vm.specials[OMEGA_CCL_SPECIAL_LOCK] = 1;
+    watcher->vm.system_variables[OMEGA_CCL_SYS_SCAN_ANGLE] = 1;
+    watcher->vm.system_variables[OMEGA_CCL_SYS_ENEMY_TYPE] = OMEGA_FT_TANK;
+    watcher->vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] = OMEGA_LK_ENEMY;
+    watcher->vm.system_variables[11] = 99;
+
+    assert(omega_simulation_step(&simulation) == OMEGA_CCL_OK);
+
+    assert(idle->vm.system_variables[7] == 99);     /* nothing changed */
+    assert(watcher->vm.system_variables[9] == 20);  /* the lock was tracked */
+    assert(watcher->vm.system_variables[10] == 20);
+    assert(watcher->vm.system_variables[11] == 5);  /* max(5, 3) */
+}
+
+/*
+ * A DELIBERATE DEFECT, reproduced: the original READS `chg' BEFORE IT IS
+ * WRITTEN.  The slot is written only inside the scanner gate (0x2D496) and
+ * OR-ed into unconditionally (0x2D49E), so on a tank whose scanner is dead
+ * the OR reads whatever the previous tank left in simexec's frame.  The
+ * reconstruction does not initialise it either.
+ *
+ * What this test pins is why that is harmless, which is the only part of it
+ * that can be observed at all: the gate on tnkdist() repeats the SAME two
+ * scanner tests, so a stale `chg' is thrown away by the very condition that
+ * stopped it being written.  Tank 0 below leaves a -1 in the slot; tank 1
+ * has no scanner arc and its ranges are not refreshed, whatever is in there.
+ */
+static void test_chg_is_read_before_it_is_written_on_purpose(void)
+{
+    const uint8_t program[] = {0x33, 0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *watcher = stage_scanner(&simulation, program,
+                                          sizeof(program));
+    OmegaSimTank *blind = &simulation.tanks[1];
+
+    /* Tank 0 tracks a lock, so it leaves -1 in the frame slot. */
+    watcher->vm.system_variables[OMEGA_CCL_SYS_ENEMY_TYPE] =
+        (uint8_t)(OMEGA_FT_TANK | 1);
+    watcher->vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] =
+        (uint8_t)(OMEGA_LK_ENEMY | 1);
+
+    /* Tank 1 has a sensed object and a stale range, but no arc to scan. */
+    blind->vm.system_variables[OMEGA_CCL_SYS_SCAN_ANGLE] = 0;
+    blind->vm.system_variables[5] = 30;
+    blind->vm.system_variables[6] = 23;
+    blind->vm.system_variables[7] = 99;
+
+    assert(omega_simulation_step(&simulation) == OMEGA_CCL_OK);
+
+    assert(watcher->vm.system_variables[11] == 5);  /* tank 0 was refreshed */
+    assert(blind->vm.system_variables[7] == 99);    /* tank 1 was not */
+}
+
+/*
+ * The SECOND copy of the scanner gate (0x2D4B0, 0x2D4BC) is re-read from the
+ * registers after tnkmove() has run, and that is not redundant: a wall is
+ * the one thing in the mover that raises SCANDAMAGE.  A tank whose scanner
+ * is at 97 tracks its lock, drives into a wall, loses the scanner on impact
+ * -- and does NOT get its distances refreshed, even though `chg' is set.
+ */
+static void test_a_wall_can_cancel_the_distance_refresh(void)
+{
+    const uint8_t program[] = {0x33, 0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *watcher = stage_scanner(&simulation, program,
+                                          sizeof(program));
+
+    omega_simulation_set_random_source(&simulation, max_random, NULL);
+    watcher->vm.system_variables[OMEGA_CCL_SYS_ENEMY_TYPE] =
+        (uint8_t)(OMEGA_FT_TANK | 1);
+    watcher->vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] =
+        (uint8_t)(OMEGA_LK_ENEMY | 1);
+    watcher->vm.system_variables[11] = 99;
+    watcher->vm.system_variables[OMEGA_CCL_SYS_SCANNER_DAMAGE] = 97;
+    /* A wall one square west, and a destination beyond it. */
+    simulation.field.cell[20][19] = OMEGA_TR_EDGE;
+    watcher->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] = 15;
+
+    assert(omega_simulation_step(&simulation) == OMEGA_CCL_OK);
+
+    /* The lock was tracked: the square went in. */
+    assert(watcher->vm.system_variables[9] == 25);
+    assert(watcher->vm.system_variables[10] == 23);
+    /* The wall took the scanner out ... */
+    assert(watcher->vm.system_variables[OMEGA_CCL_SYS_SCANNER_DAMAGE] ==
+           OMEGA_CCL_DAMAGE_MAX);
+    /* ... and the stale range stands. */
+    assert(watcher->vm.system_variables[11] == 99);
+}
+
 int main(void)
 {
     test_operand_decoding();
@@ -2477,7 +3268,28 @@ int main(void)
     test_doomed_tank_dies_at_the_end_of_its_own_pass();
     test_stall_counter_counts_passes_and_a_move_clears_it();
     test_simover_ends_the_battle();
-    puts("CCL VM control-flow, fuel, movement, battlefield, damage and "
-         "death tests passed");
+    test_stpline_walks_in_from_the_destination();
+    test_cansee_blocks_on_sight_blockers_only();
+    test_cansee_never_tests_the_square_it_starts_on();
+    test_cansee_is_not_symmetric();
+    test_scnlock_with_no_lock_costs_nothing();
+    test_scnlock_follows_the_locked_tank();
+    test_scnlock_points_the_scanner_with_calcdir();
+    test_scnlock_reads_the_tank_out_of_the_low_nibble();
+    test_scnlock_drops_a_broken_lock();
+    test_scnlock_asks_whether_the_watcher_can_see_the_target();
+    test_unlscn_needs_the_scanner_lock_item();
+    test_scnlock_scrolls_the_view_only_for_the_followed_tank();
+    test_distreg_table();
+    test_tnkdist_recomputes_the_eight_ranges();
+    test_the_mover_answers_the_byte_the_scheduler_ors();
+    test_the_pass_tracks_the_lock_and_then_refreshes_the_ranges();
+    test_the_scanner_gate_keeps_a_dead_scanner_out_of_scnlock();
+    test_chg_ors_the_scanner_and_the_mover();
+    test_nothing_changed_means_no_distance_refresh();
+    test_chg_is_read_before_it_is_written_on_purpose();
+    test_a_wall_can_cancel_the_distance_refresh();
+    puts("CCL VM control-flow, fuel, movement, battlefield, damage, death "
+         "and scanning tests passed");
     return 0;
 }

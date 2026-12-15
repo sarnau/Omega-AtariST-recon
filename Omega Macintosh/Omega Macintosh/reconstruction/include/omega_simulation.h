@@ -134,6 +134,23 @@ typedef struct OmegaSimulation {
      * reset, so it is NOT this counter.
      */
     int16_t stall_time;
+    /*
+     * simstat.delrow / delcol, the record's +10 and +12 (A5 -836 and -834
+     * on the Macintosh): how far the view has to scroll to keep the locked
+     * square in sight.  scnlock() writes them -- and ONLY for the tank the
+     * display is following -- at 0x2CB3A and 0x2CB4E.  Nothing here reads
+     * them; the view that would is rendering, which is a seam.  They are
+     * reconstructed because they are what makes `curtank' load-bearing.
+     */
+    int16_t del_row;
+    int16_t del_col;
+    /*
+     * curtank (A5 -19304), the tank the display follows.  scnlock() compares
+     * it with simcur at 0x2CB1E before it touches delrow/delcol, and
+     * picktnk() -- UI, not reconstructed -- is what moves it.  batlset
+     * leaves it at zero, so tank 0 is followed until a host says otherwise.
+     */
+    uint8_t curtank;
 } OmegaSimulation;
 
 void omega_simulation_init(OmegaSimulation *simulation);
@@ -241,15 +258,64 @@ OmegaCclResult omega_simulation_step(OmegaSimulation *simulation);
  * the destination, with the whole of the original's decision: the two
  * refusals, stepto(), the two fuel charges, the tr_wait recharge, the
  * tank-on-tank collision, the five terrain classes and their damage, and
- * tnkmov() to carry the occupancy bit over.  The original's own answer --
- * 0 when the tank did not move, (BYTE) -1 when it did -- feeds `chg', which
- * only tnkdist() reads, so it is not carried here; the result stays the
- * host's error channel.
+ * tnkmov() to carry the occupancy bit over.
  *
- * Not modelled, and left as seams: simsfx() and the scnlock()/tnkdist() half
- * of simexec's movement block.  simstat.stalltm = 0 (0x2CC88) is now in.
+ * It answers the original's own BYTE: 0 when the tank did not move and
+ * (BYTE) -1 when it did (`moveq #0' at 0x2CF78 and the rest, `moveq #-1' at
+ * 0x2CFA2, after tnkmov() and the two register writes).  That answer is what
+ * the scheduler ORs into `chg', and `chg' is what decides whether tnkdist()
+ * runs -- which is why it is carried out of here now and was not before.
+ *
+ * Not modelled, and left as a seam: simsfx().  simstat.stalltm = 0
+ * (0x2CC88) and the scnlock()/tnkdist() half of simexec's movement block
+ * are both in.
  */
-OmegaCclResult omega_simulation_advance_tank(OmegaSimulation *simulation,
-                                             OmegaSimTank *tank);
+int8_t omega_simulation_advance_tank(OmegaSimulation *simulation,
+                                     OmegaSimTank *tank);
+
+/*
+ * scnlock() -- recon/omega/scnlock.c, Macintosh 0x2CA42.  Track the square a
+ * locked-on scanner is following, once a pass, for one tank.  Answers the
+ * original's BOOLEAN: (BYTE) -1 if it re-aimed the scanner, 0 otherwise.
+ *
+ * Its caller runs it only when the tank has fuel, register 4 (SCANDAMAGE) is
+ * under DMG_MAX and register 3 (SCANANGLE) is non-zero -- the scheduler's
+ * own gate at 0x2D484 and 0x2D490, which this function does NOT repeat.
+ *
+ * Register 59 is the lock word: the scan mode in its high nibble and the
+ * locked tank in FT_WHO.  Nothing locked answers 0 and costs nothing, which
+ * is the common case.  A lock whose FT_TANK bit is set was taken on
+ * something that is not a tank; an empty type register, a dead tank or a
+ * blocked sight line breaks the lock.  Each of those four goes through
+ * unlscn(), which clears register 59 and charges CY_LOCK -- but only if the
+ * tank carries the Scanner Lock item.
+ *
+ * Otherwise the locked tank's square is copied into the found-object
+ * record's own X and Y -- `slot - 3' and `slot - 2', so 5/6 for an OBJECT
+ * lock and 9/10 for an ENEMY one -- and the scanner head is pointed at it
+ * with calcdir().  Those writes are DIRECT register stores, not INVSet()s,
+ * exactly as the image has them (0x2CB0A, 0x2CB18, 0x2CB96).
+ */
+int8_t omega_scnlock(OmegaSimulation *simulation, OmegaSimTank *curtnk);
+
+/*
+ * tnkdist() -- recon/omega/tnkdist.c, Macintosh 0x2CFA8.  Recompute one
+ * tank's eight tracked ranges: for each DIST register in distreg[], the
+ * Chebyshev distance from the tank's own square (registers 22 and 23) to the
+ * (X, Y) pair that sits two and one registers below it.  An X of zero means
+ * nothing is sensed and the range goes to zero.
+ *
+ * Unlike scnlock() this one goes entirely through INVGet()/INVSet(), so
+ * every range it writes is clamped to 0..100.
+ */
+void omega_tnkdist(OmegaSimulation *simulation, int16_t t);
+
+/*
+ * distreg[] -- recon/omega/operand.c, defined by tnkdist.c, A5 -59 on the
+ * Macintosh (`lea %a5@(-59),%a0' at 0x2CFB4, 0x2CFE2, 0x2D020, 0x2D062 and
+ * 0x2D082).  Entry i is the DIST member of the i'th (X, Y, DIST) triple and
+ * the table ends with a zero.  Out of range answers 0, which ends the walk.
+ */
+uint8_t omega_distreg(unsigned i);
 
 #endif

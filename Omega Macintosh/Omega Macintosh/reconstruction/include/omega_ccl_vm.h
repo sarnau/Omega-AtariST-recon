@@ -25,7 +25,14 @@ enum {
     OMEGA_CCL_CY_RAISE = 10,
     OMEGA_CCL_CY_ROTATE = 16,
     OMEGA_CCL_CY_MOVE = 40,
-    OMEGA_CCL_CY_FASTPASS = 10
+    OMEGA_CCL_CY_FASTPASS = 10,
+    /*
+     * CY_LOCK, what LOCK and UNLOCK SCANNER cost.  The two opcodes are not
+     * reconstructed, but unlscn() -- the body of UNLOCK SCANNER -- is also
+     * the helper scnlock() drops a broken lock through, and it charges this.
+     * Macintosh 0x2C9A8: `moveq #5 / moveb %d0,%a0@(68)'.
+     */
+    OMEGA_CCL_CY_LOCK = 5
 };
 
 enum {
@@ -53,7 +60,47 @@ enum {
     OMEGA_CCL_SYS_SCANNER_DAMAGE = 0x04,
     OMEGA_CCL_SYS_INTERNAL_DAMAGE = 0x11,
     OMEGA_CCL_SYS_ARMOR_DAMAGE = 0x19,
-    OMEGA_CCL_SYS_IS_DEAD = 0x3d
+    OMEGA_CCL_SYS_IS_DEAD = 0x3d,
+    /*
+     * The scanner's own four, which the pass's scanning half needs.
+     * tnkrec.h: R_SCANANGLE 3, R_OBJTYPE 8, R_ENEMYTYPE 12, R_SCANLOCK 59.
+     *
+     * The scheduler reads 3 and 4 as its gate on the whole of scanning
+     * (Macintosh 0x2D484 `cmpib #100,%a0@(74)' and 0x2D490
+     * `tstb %a0@(73)' -- tr_reg[] starts at tank + 70, so 74 is register 4
+     * and 73 register 3), scnlock() reads 59 at 0x2CA4A (`moveb
+     * %a0@(129),%d0') and writes registers 5/6 or 9/10 as `slot - 3' and
+     * `slot - 2' at 0x2CB0A and 0x2CB18 (offsets 67 and 68).
+     *
+     * Registers 5/6, 9/10, 7 and 11 have no names of their own here: they
+     * are reached as the (X, Y, DIST) triple below each type register,
+     * which is how both scnlock() and tnkdist() address them.
+     */
+    OMEGA_CCL_SYS_SCAN_ANGLE = 0x03,
+    OMEGA_CCL_SYS_OBJECT_TYPE = 0x08,
+    OMEGA_CCL_SYS_ENEMY_TYPE = 0x0c,
+    OMEGA_CCL_SYS_SCAN_LOCK = 0x3b
+};
+
+/*
+ * What a scan's type register and the lock word carry (tnkrec.h).  A type
+ * register holds a terrain class, or FT_TANK plus the tank's number in
+ * FT_WHO.  R_SCANLOCK keeps the tank in FT_WHO and the scan it came from in
+ * the high nibble -- LK_OBJECT for a SCAN FOR OBJECT, LK_ENEMY for a SCAN
+ * FOR ENEMY -- or FT_TANK on its own when what was locked was NOT a tank,
+ * which is the case scnlock() drops.
+ *
+ * The Macintosh pins all of it: 0x2CA5C is `btst #7,%fp@(-3)' on the lock,
+ * 0x2CA66 `moveq #15 / andw', and 0x2CA74 `asrw #4' feeding a switch whose
+ * inline table (0x2CA7A) has bounds 2..2 -- so only LK_ENEMY >> LK_SHIFT is
+ * a case and LK_OBJECT arrives at the default.
+ */
+enum {
+    OMEGA_FT_TANK = 0x80,
+    OMEGA_FT_WHO = 15,
+    OMEGA_LK_OBJECT = 0x10,
+    OMEGA_LK_ENEMY = 0x20,
+    OMEGA_LK_SHIFT = 4
 };
 
 /*

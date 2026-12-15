@@ -369,8 +369,8 @@ static void clrdest(OmegaSimTank *tank)
  * This is in the Macintosh image exactly as recon/omega/tnkmove.c describes
  * it for the ST.  test_crushed_hq_becomes_a_plain_crater pins it.
  */
-OmegaCclResult omega_simulation_advance_tank(OmegaSimulation *simulation,
-                                             OmegaSimTank *tank)
+int8_t omega_simulation_advance_tank(OmegaSimulation *simulation,
+                                     OmegaSimTank *tank)
 {
     int16_t row = (int16_t)tank->vm.system_variables[OMEGA_CCL_SYS_TANK_Y];
     int16_t col = (int16_t)tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X];
@@ -382,13 +382,13 @@ OmegaCclResult omega_simulation_advance_tank(OmegaSimulation *simulation,
 
     if (row == drow && col == t) {
         tank->at_destination = true;
-        return OMEGA_CCL_OK;
+        return 0;
     }
     if (tank->vm.system_variables[OMEGA_CCL_SYS_TREAD_DAMAGE] >=
             OMEGA_CCL_DAMAGE_MAX ||
         tank->vm.parts[OMEGA_CCL_PART_DRIVE] == 0) {
         clrdest(tank);
-        return OMEGA_CCL_OK;
+        return 0;
     }
     /* stepto (cansee.c, 0x2A742): one square on each axis that disagrees. */
     if (col < t) {
@@ -426,7 +426,7 @@ OmegaCclResult omega_simulation_advance_tank(OmegaSimulation *simulation,
         omega_tnkhurt(simulation, other, OMEGA_CCL_SYS_INTERNAL_DAMAGE, 4);
         omega_tnkhurt(simulation, other, OMEGA_CCL_SYS_TREAD_DAMAGE, 2);
         clrdest(tank);
-        return OMEGA_CCL_OK;
+        return 0;
     }
     t = (int16_t)omega_terrtyp((uint8_t)t);
     switch (t) {
@@ -447,7 +447,7 @@ OmegaCclResult omega_simulation_advance_tank(OmegaSimulation *simulation,
         omega_tnkhurt(simulation, simcur, OMEGA_CCL_SYS_TREAD_DAMAGE, 3);
         if (simulation_rand(simulation, 4)) {
             clrdest(tank);
-            return OMEGA_CCL_OK;
+            return 0;
         }
         omega_fldset(simulation, row, col, OMEGA_TR_STUMPS);
         break;
@@ -457,7 +457,7 @@ OmegaCclResult omega_simulation_advance_tank(OmegaSimulation *simulation,
         omega_tnkhurt(simulation, simcur, OMEGA_CCL_SYS_TREAD_DAMAGE, 2);
         if (simulation_rand(simulation, 4)) {
             clrdest(tank);
-            return OMEGA_CCL_OK;
+            return 0;
         }
         if (t == OMEGA_TR_HQ) {
             /*
@@ -484,7 +484,7 @@ OmegaCclResult omega_simulation_advance_tank(OmegaSimulation *simulation,
         omega_tnkhurt(simulation, simcur, OMEGA_CCL_SYS_SCANNER_DAMAGE, 3);
         omega_tnkhurt(simulation, simcur, OMEGA_CCL_SYS_WEAPON_DAMAGE, 3);
         clrdest(tank);
-        return OMEGA_CCL_OK;
+        return 0;
     default:
         break;
     }
@@ -494,7 +494,218 @@ OmegaCclResult omega_simulation_advance_tank(OmegaSimulation *simulation,
     tank->at_destination =
         row == drow &&
         col == (int16_t)tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X];
-    return OMEGA_CCL_OK;
+    return (int8_t)-1;
+}
+
+/*
+ * unlscn() -- recon/omega/trnface.c, Macintosh 0x2C992, all nine
+ * instructions of it:
+ *
+ *   0x2C996  tstb %a0@(17)   -- tr_spcl[SI_LOCK], the Scanner Lock item
+ *   0x2C9A0  clrb %a0@(129)  -- tr_reg[R_SCANLOCK] = 0
+ *   0x2C9AA  moveb #5,%a0@(68) -- tr_wait = CY_LOCK
+ *
+ * Without the item NOTHING happens -- not the clear and not the charge --
+ * which is the same gate the LOCK SCANNER opcode opens with.  So a tank that
+ * somehow holds a lock without the item keeps it forever and pays nothing,
+ * and scnlock() returns 0 for it on every pass.
+ *
+ * This is also optab slot 25, the UNLOCK SCANNER opcode, and that is a SEAM:
+ * the opcode table here does not have it.  The function is in because
+ * scnlock() is the other caller -- all three of its Macintosh call sites
+ * (0x2CB54, 0x2CB5C, 0x2CB64) are inside scnlock().
+ */
+static void unlscn(OmegaSimTank *curtnk)
+{
+    if (curtnk->vm.specials[OMEGA_CCL_SPECIAL_LOCK]) {
+        curtnk->vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] = 0;
+        curtnk->vm.cooldown = OMEGA_CCL_CY_LOCK;
+    }
+}
+
+/*
+ * scnlock() -- recon/omega/scnlock.c, Macintosh 0x2CA42, statement for
+ * statement.  The frame's five words are lock at -4, slot at -2, tank at -6,
+ * x at -8 and y at -10:
+ *
+ *   0x2CA4A  lock = curtnk->tr_reg[R_SCANLOCK] -- offset 129, moveb/extw,
+ *            so the lock word is read SIGNED
+ *   0x2CA54  tstw / beqw: nothing locked, answer 0 and charge nothing
+ *   0x2CA5C  btst #7,%fp@(-3): FT_TANK set means it was not a tank
+ *   0x2CA66  tank = lock & 15
+ *   0x2CA74  asrw #4 into the switch helper at A5 + 58 (jump-table entry 3),
+ *            whose inline table at 0x2CA7A is bounds 2, 2, a default
+ *            displacement and one case.  So LK_ENEMY >> LK_SHIFT is the only
+ *            named case (slot = 12 at 0x2CA82) and LK_OBJECT -- and every
+ *            other mode -- lands on the default (slot = 8 at 0x2CA8A).
+ *   0x2CA98  tstb %a0@(70 + slot): the type register still holds something
+ *   0x2CAA8  INVGet(tank, R_ISDEAD): and the tank is not gone
+ *   0x2CAB4  x = INVGet(tank, 22), y = INVGet(tank, 23)
+ *   0x2CAF8  cansee(tr_reg[23], tr_reg[22], y, x) -- jsr %pc@(0x2A8F4)
+ *   0x2CB0A  tr_reg[slot - 3] = x, tr_reg[slot - 2] = y -- DIRECT stores
+ *   0x2CB1E  simcur == curtank: only the followed tank scrolls the view
+ *   0x2CB3A  delrow = y - tr_reg[23], delcol = x - tr_reg[22]
+ *   0x2CB8C  tr_reg[R_SCANDIR] = calcdir(tr_reg[23], tr_reg[22], y, x)
+ *   0x2CB9A  moveq #-1: the answer that makes the scheduler run tnkdist()
+ *
+ * Three of the four refusals and the write pair are DIRECT register
+ * accesses, not INVGet()/INVSet(): the lock word has to be readable with its
+ * bit 7 set, and the X/Y it copies in are a tank's own square, which INVSet
+ * would clamp to 0..100 -- the same reason simkill() stores DEAD_GONE
+ * directly.  Only the three reads of the OTHER tank go through INVGet().
+ */
+int8_t omega_scnlock(OmegaSimulation *simulation, OmegaSimTank *curtnk)
+{
+    int16_t slot;
+    int16_t lock;
+    int16_t tank;
+    int16_t x;
+    int16_t y;
+
+    /*
+     * `moveb / extw': the lock word is sign-extended, like every other
+     * register read.  No test catches the cast on its own -- `lock' is only
+     * ever tested for zero, for bit 7 and, once bit 7 is known clear, shifted
+     * -- so the sign makes no difference to any answer.  It is here because
+     * the image reads it that way.
+     */
+    lock = (int16_t)(int8_t)
+        curtnk->vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK];
+    if (lock) {
+        if (!(lock & OMEGA_FT_TANK)) {
+            tank = (int16_t)(lock & OMEGA_FT_WHO);
+            switch (lock >> OMEGA_LK_SHIFT) {
+            case OMEGA_LK_ENEMY >> OMEGA_LK_SHIFT:
+                slot = OMEGA_CCL_SYS_ENEMY_TYPE;
+                break;
+            default:
+                slot = OMEGA_CCL_SYS_OBJECT_TYPE;
+                break;
+            }
+            if (curtnk->vm.system_variables[slot] &&
+                !omega_invget(simulation, tank, OMEGA_CCL_SYS_IS_DEAD)) {
+                x = omega_invget(simulation, tank, OMEGA_CCL_SYS_TANK_X);
+                y = omega_invget(simulation, tank, OMEGA_CCL_SYS_TANK_Y);
+                if (omega_cansee(&simulation->field,
+                                 (int16_t)(int8_t)curtnk->vm.system_variables
+                                     [OMEGA_CCL_SYS_TANK_Y],
+                                 (int16_t)(int8_t)curtnk->vm.system_variables
+                                     [OMEGA_CCL_SYS_TANK_X],
+                                 y, x)) {
+                    /*
+                     * Direct stores (0x2CB0A, 0x2CB18), not INVSet()s --
+                     * and no test separates the two, because a square is
+                     * 0..63 and INVSet's clamp is 0..100.  The distinction
+                     * is the image's and is kept for the same reason
+                     * simkill()'s DEAD_GONE store is.
+                     */
+                    curtnk->vm.system_variables[slot - 3] = (uint8_t)x;
+                    curtnk->vm.system_variables[slot - 2] = (uint8_t)y;
+                    if (curtnk->index == simulation->curtank) {
+                        simulation->del_row = (int16_t)
+                            (y - (int16_t)(int8_t)curtnk->vm.system_variables
+                                     [OMEGA_CCL_SYS_TANK_Y]);
+                        simulation->del_col = (int16_t)
+                            (x - (int16_t)(int8_t)curtnk->vm.system_variables
+                                     [OMEGA_CCL_SYS_TANK_X]);
+                    }
+                } else {
+                    unlscn(curtnk);
+                    return 0;
+                }
+            } else {
+                unlscn(curtnk);
+                return 0;
+            }
+        } else {
+            unlscn(curtnk);
+            return 0;
+        }
+        curtnk->vm.system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] =
+            (uint8_t)omega_ccl_direction_from_yx(
+                (int16_t)(int8_t)
+                    curtnk->vm.system_variables[OMEGA_CCL_SYS_TANK_Y],
+                (int16_t)(int8_t)
+                    curtnk->vm.system_variables[OMEGA_CCL_SYS_TANK_X],
+                y, x);
+        return (int8_t)-1;
+    }
+    return 0;
+}
+
+/*
+ * distreg[] -- recon/omega/operand.c, defined by tnkdist.c.  The eight DIST
+ * registers, in the table's own order, each the third member of an
+ * (X, Y, DIST) triple: 5/6/7, 9/10/11, 13/14/15, 29/30/31, 33/34/35,
+ * 48/49/50, 52/53/54 and 42/43/44 -- OBJ, ENEMY, OBSTACLE, ALLY, ALLYENEMY,
+ * COPY, COPYENEMY and ENEMYHQ.
+ *
+ * EVIDENCE, and its limit.  The Macintosh code pins the SHAPE of the table
+ * exactly: tnkdist (0x2CFA8) walks a BYTE array at A5 -59 until it reads a
+ * zero, and addresses each entry's X as `- 2' and its Y as `- 1' (0x2CFC0,
+ * 0x2CFEE, 0x2D02C).  The eight VALUES come from the ST module: the
+ * Macintosh A5 initialised data is a separate DATA resource and is not in
+ * `../OMEGA_flat.bin', so they cannot be read out of the image the way
+ * terrtyp[] and the part tables were.  The register numbering they rest on
+ * is confirmed many times over by the code that is in the image.
+ */
+static const uint8_t distreg[] = {
+    7, 11, 15, 31, 35, 50, 54, 44, 0
+};
+
+uint8_t omega_distreg(unsigned i)
+{
+    if (i >= sizeof(distreg) / sizeof(distreg[0])) {
+        return 0;
+    }
+    return distreg[i];
+}
+
+/*
+ * tnkdist() -- recon/omega/tnkdist.c, Macintosh 0x2CFA8, statement for
+ * statement.  Its frame is i at -2, d at -4 and three spill slots:
+ *
+ *   0x2CFB4  distreg[i] (A5 -59), then INVGet(t, distreg[i] - 2)
+ *   0x2CFD0  a zero X: d = 0 (0x2D05E `clrw %fp@(-4)')
+ *   0x2CFD4  INVGet(t, R_TANKX) parked at -6, then INVGet(t, distreg[i] - 2)
+ *            again -- the subscript is re-read and the register re-fetched
+ *   0x2D008  abs() through jump-table entry 365 (0x14DE4)
+ *   0x2D00E  the same again for R_TANKY and distreg[i] - 1
+ *   0x2D052  max() through entry 386 (0x14DC2), with the COLUMN difference
+ *            pushed first, so it is max(dcol, drow)
+ *   0x2D078  INVSet(t, distreg[i], d)
+ *   0x2D082  the loop test is at the BOTTOM: `for (i = 0; distreg[i]; i++)'
+ *
+ * The answer is the Chebyshev distance, the same metric getdist() (0x2B434)
+ * writes into R_XYDIST -- but reached a different way, and clamped by
+ * INVSet() to 0..100 where a 64 x 64 board can only produce 0..63 anyway.
+ */
+void omega_tnkdist(OmegaSimulation *simulation, int16_t t)
+{
+    int16_t i;
+    int16_t d;
+
+    for (i = 0; distreg[i]; i++) {
+        if (omega_invget(simulation, t, (int16_t)(distreg[i] - 2)) != 0) {
+            int16_t dcol = (int16_t)
+                (omega_invget(simulation, t, OMEGA_CCL_SYS_TANK_X) -
+                 omega_invget(simulation, t, (int16_t)(distreg[i] - 2)));
+            int16_t drow = (int16_t)
+                (omega_invget(simulation, t, OMEGA_CCL_SYS_TANK_Y) -
+                 omega_invget(simulation, t, (int16_t)(distreg[i] - 1)));
+
+            if (dcol < 0) {
+                dcol = (int16_t)-dcol;
+            }
+            if (drow < 0) {
+                drow = (int16_t)-drow;
+            }
+            d = dcol >= drow ? dcol : drow;
+        } else {
+            d = 0;
+        }
+        omega_invset(simulation, t, (int16_t)distreg[i], d);
+    }
 }
 
 static OmegaCclResult run_opcode(OmegaSimTank *tank)
@@ -535,12 +746,57 @@ static OmegaCclResult run_opcode(OmegaSimTank *tank)
  * ran ends with the death sweep, simkill(); the alternate-pass flag then
  * flips at the end of EVERY pass, productive or not.
  *
- * Still absent from the pass: scnlock(), tnkdist() and the `chg' flag.
+ * The scanning half of the pass is now in as well: scnlock(), tnkdist() and
+ * the `chg' flag between them, with the original's uninitialised read of
+ * `chg' reproduced -- see the comment on the declaration below.
+ *
+ * What a pass still does not do, measured against recon/omega/simexec.c: the
+ * trace argument and shwcode(), the Error() report for an out-of-range
+ * opcode, and the 88 opcodes that are not implemented.
  */
 OmegaCclResult omega_simulation_step(OmegaSimulation *simulation)
 {
     size_t attempts = 0;
     size_t index;
+    /*
+     * chg -- simexec's frame slot at fp@(-2), and THE ORIGINAL READS IT
+     * BEFORE IT IS WRITTEN.  It is declared here, once for the whole call,
+     * because that is where the original keeps it: one byte of simexec's
+     * own frame, live across every tank of every pass the call makes.
+     *
+     *   0x2D496  jsr scnlock / moveb %d0,%fp@(-2)  -- written only INSIDE
+     *            the scanner gate
+     *   0x2D49E  jsr tnkmove / orb %d0,%fp@(-2)    -- OR-ed in whatever
+     *            happened, every time
+     *
+     * So on a tank whose scanner is destroyed or has no arc, the `orb' reads
+     * whatever the slot last held -- the previous tank's answer, or, on the
+     * first tank of the first call, the stack as the caller left it.  It is
+     * deliberately NOT initialised here either.
+     *
+     * The bug cannot be observed, and the reason is worth stating because it
+     * is what makes reproducing it safe: the gate on tnkdist() repeats the
+     * SAME two scanner tests that gate the write, and nothing between them
+     * can make a failing test pass (tnkmove() can only raise SCANDAMAGE, and
+     * it never touches SCANANGLE).  So whenever `chg' is read stale, the
+     * test that follows throws the answer away.  Note that a scanner that
+     * works but finds nothing does NOT read it stale: the gate passed, so
+     * scnlock() wrote its own 0.
+     *
+     * Because of that, this is one of the four lines in this slice that no
+     * test can catch: writing `uint8_t chg = 0' here breaks nothing.
+     * test_chg_is_read_before_it_is_written_on_purpose names the defect and
+     * pins the condition that neutralises it.
+     */
+    uint8_t chg;
+
+    /*
+     * The slot is real, so its address is taken: an automatic object whose
+     * address is never taken has no defined value at all in C, while this
+     * one simply holds whatever is in the frame, which is what the original
+     * reads.  Nothing else uses the pointer.
+     */
+    (void)&chg;
 
     if (simulation->tank_count == 0) {
         return OMEGA_CCL_NO_EXECUTABLE_TANK;
@@ -609,9 +865,33 @@ OmegaCclResult omega_simulation_step(OmegaSimulation *simulation)
              * through a move also freezes its program.
              */
             if (tank->vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] != 0) {
-                result = omega_simulation_advance_tank(simulation, tank);
-                if (result != OMEGA_CCL_OK) {
-                    return result;
+                /*
+                 * The scanner gate, twice over, as the image has it: a
+                 * scanner that is not wholly destroyed (0x2D484,
+                 * `cmpib #100,%a0@(74) / bge' -- SIGNED, so the test is
+                 * `< DMG_MAX') and has an arc at all (0x2D490,
+                 * `tstb %a0@(73)').  The SECOND copy of it, at 0x2D4B0 and
+                 * 0x2D4BC, is re-read from the registers AFTER tnkmove()
+                 * has run -- which matters, because a wall raises
+                 * SCANDAMAGE: a tank that moves into a wall with its
+                 * scanner at 97 tracks its lock and then does not get its
+                 * distances refreshed.
+                 */
+                if ((int8_t)tank->vm
+                            .system_variables[OMEGA_CCL_SYS_SCANNER_DAMAGE] <
+                        OMEGA_CCL_DAMAGE_MAX &&
+                    tank->vm.system_variables[OMEGA_CCL_SYS_SCAN_ANGLE] != 0) {
+                    chg = (uint8_t)omega_scnlock(simulation, tank);
+                }
+                chg = (uint8_t)(chg |
+                                (uint8_t)omega_simulation_advance_tank(
+                                    simulation, tank));
+                if (chg &&
+                    (int8_t)tank->vm
+                            .system_variables[OMEGA_CCL_SYS_SCANNER_DAMAGE] <
+                        OMEGA_CCL_DAMAGE_MAX &&
+                    tank->vm.system_variables[OMEGA_CCL_SYS_SCAN_ANGLE] != 0) {
+                    omega_tnkdist(simulation, (int16_t)index);
                 }
             }
         }
