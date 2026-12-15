@@ -6,7 +6,10 @@ import binascii
 import os
 from PIL import Image, ImageDraw, ImageShow
 
-rootpath = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'Disk Images', 'Omega (Atari ST)', 'Omega - Omega')
+import omega_disk
+
+# The Atari ST tree by default; --platform amiga|mac or --root PATH.
+rootpath = omega_disk.data_root()
 
 colors = (
 		(0x00,0x00,0x00),
@@ -68,6 +71,25 @@ def processEntry(indent, basename, index, entries,entryCount,blobData, inputY, i
 	height,yOffset,xOffset,widthInBytes,version = struct.unpack('>hhhBB', data[:8])
 	inputX -= xOffset
 	data = data[8:]
+	if version & 0x80: # tile.h TY_MONO: one plane, drawn in ink and paper
+		# The Macintosh draws the battlefield in one plane at 24x24; the ST
+		# and Amiga use four planes at 16x16.  tile.h's TY_COPY and TY_COPYB
+		# are the only kinds the shipped terrain libraries use.
+		inputY -= yOffset
+		if (version & 0x0f) not in (0, 1):
+			print(' ' * indent + '### Index #%2d : mono kind %d is not supported' % (index, version & 0x0f))
+			return None
+		if not img:
+			img = Image.new('RGBA', (widthInBytes * 8, height), color = 'white')
+			inputY = 0
+			inputX = 0
+		draw = ImageDraw.Draw(img)
+		for y in range(0, height):
+			for x in range(0, widthInBytes * 8):
+				bit = data[y * widthInBytes + (x >> 3)] & (1 << (7 - (x & 7)))
+				# one plane is ink on paper, not an index into the ST palette
+				draw.point([(x + inputX, y + inputY)], (0,0,0) if bit else (255,255,255))
+		return img
 	if version == 0 or version == 1: # 4 planes: 4-bit color
 		inputY -= yOffset
 		#print(' ' * indent + 'Index #%d : Version:%d %dx%d, x:%d,y:%d' % (index, version, widthInBytes * 8, height, inputX,inputY))
@@ -258,8 +280,12 @@ def processFile(filename):
 
 
 terrainTiles = processFile(os.path.join(rootpath,'TERRAIN.TLB'))
-tileWidth = 16
-tileHeight = 16
+# A square is 16x16 on the ST and the Amiga and 24x24 on the Macintosh, so
+# take the size from the art rather than assuming it.
+drawn = [t for t in terrainTiles if t is not None]
+if not drawn:
+	raise SystemExit('no terrain tile in %s could be drawn' % rootpath)
+tileWidth, tileHeight = drawn[0].size
 
 mapBase = 'MAPS'
 try:
@@ -280,18 +306,29 @@ def loadMap(filename,basename):
 	img = Image.new('RGB', (64 * tileWidth, 64 * tileHeight), color = 'white')
 	for y in range(0,64):
 		for x in range(0,64):
-			img.paste(terrainTiles[themap[x + y * 64] & FM_CODE], (x * tileWidth,y * tileHeight))
+			tile = terrainTiles[themap[x + y * 64] & FM_CODE]
+			if tile is None: # a tile the library does not carry or could not draw
+				continue
+			img.paste(tile, (x * tileWidth,y * tileHeight))
 	img.save(os.path.join(mapBase,'%s.png' % (basename)))
 
 # the shipped .FL fields sit in the root, the saved .FLD fields in USER/
+# (the Macintosh keeps its user files in a sibling directory, so walk those too)
+# A map is named by its path under the tree it came from; a tree beside the
+# data one (the Macintosh's OMEGA_USER) adds its own name, so the two cannot
+# collide.
 mapFiles = []
-for dirpath, dirnames, filenames in os.walk(rootpath):
-	for filename in filenames:
-		if os.path.splitext(filename)[1].upper() in ('.FL','.FLD'):
-			mapFiles.append(os.path.relpath(os.path.join(dirpath,filename),rootpath))
+for searchRoot in omega_disk.search_roots():
+	prefix = '' if searchRoot == rootpath else os.path.basename(searchRoot) + os.sep
+	for dirpath, dirnames, filenames in os.walk(searchRoot):
+		dirnames.sort()
+		for filename in filenames:
+			if os.path.splitext(filename)[1].upper() in ('.FL','.FLD'):
+				full = os.path.join(dirpath,filename)
+				mapFiles.append((prefix + os.path.relpath(full,searchRoot), full))
 usedNames = set()
-for filename in sorted(mapFiles):
-	(basename,ext) = os.path.splitext(filename)
+for (name,filename) in sorted(mapFiles):
+	(basename,ext) = os.path.splitext(name)
 	basename = basename.replace(os.sep,'_')
 	if basename in usedNames:
 		basename += '_' + ext[1:]

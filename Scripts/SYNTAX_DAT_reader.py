@@ -102,7 +102,10 @@ def processFile(filename):
 		print('# %#04x (%d : %s)' % (index, len(entryData), binascii.hexlify(entryData).decode('utf-8')))
 		parse(entryData)
 
-rootpath = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'Disk Images', 'Omega (Atari ST)', 'Omega - Omega')
+import omega_disk
+
+# The Atari ST tree by default; --platform amiga|mac or --root PATH.
+rootpath = omega_disk.data_root()
 for filename in os.listdir(rootpath):
 	if filename.endswith("SYNTAX.DAT"):
 		processFile(os.path.join(rootpath,filename))
