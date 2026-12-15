@@ -64,16 +64,17 @@ tanks behave. The notable ones:
 
 ## Requirements
 
-- Python 3 (tested with 3.14).
+- Python 3 (tested with 3.14 and 3.15).
 - **Pillow**, for the tile graphics and the font. `main.py` loads them in
   every mode except tournaments, including `--headless`.
 - **PySDL2** and **pysdl2-dll**, only for the SDL2 window.
-- **pytest**, to run the tests.
 - The original game files in `disk/` (included).
+
+The tests need none of those: they run on the standard library alone.
 
 ```bash
 pip install -r requirements.txt   # PySDL2, pysdl2-dll, Pillow
-pip install pytest
+pip install pytest                # optional; the tests also run under unittest
 ```
 
 All commands below run from the `Omega_Python/` directory.
@@ -251,12 +252,13 @@ Compiler notes:
 ## Tests
 
 ```bash
-python3 -m pytest -q -p no:cacheprovider      # 965 tests
+python3 -m unittest discover                  # 978 tests, standard library only
+python3 -m pytest -q -p no:cacheprovider      # the same suite, where pytest is installed
 python3 verification/brute4.py 300 1          # prints "bad 0" when the simulator matches the C
 python3 verification/brute_lock.py 300 1      # scanner-lock step
 ```
 
-**pytest suite.** The `tests/test_c_*.py` files check the battle loop,
+**The suite.** The `tests/test_c_*.py` files check the battle loop,
 setup, movement, combat, scanning and the conditionals against the C. The
 rest of the suite covers:
 

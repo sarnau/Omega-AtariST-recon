@@ -59,7 +59,7 @@ omega_sim/
     _layout.py             shared layout constants
     code_trace.py          LiveCodeTrace for --show-code
 verification/              C-style model of scan/lock/IF handlers + brute-force comparison
-tests/                     pytest suite (925 tests); tests/opcodes/ unit tests
+tests/                     the test suite (978 tests); tests/opcodes/ unit tests
 ```
 
 The display, the tournament, the replay records, the tracer and the

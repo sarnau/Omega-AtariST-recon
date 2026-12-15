@@ -128,9 +128,11 @@ python3 -m omega_sim.tools.inspect_cli OGRE --histogram             # parts and 
 
 What holds it to the C:
 
-- `python3 -m pytest -q -p no:cacheprovider` — 965 tests (plus 397 subtests).
-  The `tests/test_c_*.py` files check the battle loop, setup, movement, combat,
-  scanning and the conditionals against the C.
+- `python3 -m unittest discover` — 978 tests, standard library only. The
+  `tests/test_c_*.py` files check the battle loop, setup, movement, combat,
+  scanning and the conditionals against the C. `python3 -m pytest -q` runs the
+  same suite where pytest is installed, and reports its 397 subtests
+  separately.
 - The **CCL compiler** rebuilds nine of the ten `.DSN` designs on the disk into
   byte-identical `.TNK` files. The tenth, `CONTROLL`, stores two variable bytes
   that a clean compile cannot produce; every other byte matches

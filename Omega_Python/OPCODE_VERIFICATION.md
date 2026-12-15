@@ -65,8 +65,8 @@ was, and it was wrong in several places (see
        that is not in the battle. The C reports that through `INVGet`'s
        error path, and no program can produce such a lock.
 
-3. **Unit and regression tests.** `python3 -m pytest -q` passes with
-   **925 tests and 393 subtests**. The tests that cite the C directly:
+3. **Unit and regression tests.** `python3 -m unittest discover` passes with
+   **978 tests** (pytest counts 397 of their subtests separately). The tests that cite the C directly:
 
    | File | Tests | Covers |
    |---|---:|---|
