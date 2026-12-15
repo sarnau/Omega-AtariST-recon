@@ -71,8 +71,8 @@
  * saves register 23 beside 8(a6) and register 22 beside 10(a6), and
  * 0x195e2 indexes the field array at 0x39f0e as row * 64 + column out of
  * that first pair.  It burns two units of fuel, refuses if the weapon is
- * damaged (register 28 >= 100), absent (tr_part[3] == 0), the tank dead
- * or the shield up, and charges tr_wait by weapon class.
+ * damaged (register 28 >= 100), absent (tr_part[3] == 0), the tank dry
+ * (register 18) or the shield up, and charges tr_wait by weapon class.
  *
  * WHICH SQUARE EACH FIRE FORM AIMS AT.  Four of them just hand over what
  * a SCAN or DETECT left behind: 43/42 is ENEMYHQ, 6/5 CLOSEST OBJECT,
