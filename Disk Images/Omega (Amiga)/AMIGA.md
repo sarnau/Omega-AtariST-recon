@@ -3,8 +3,9 @@
 **What this covers.** What is on the Amiga release's 880K floppy, how the
 Amiga material relates to the Atari ST release that this repository has
 reconstructed byte-identically in `recon/omega/`, and the state of the
-extracted tree in `Omega - OMEGA/`, which is damaged — by a virus on the
-original floppy, not by the extraction.
+extracted tree in `Omega - OMEGA/`, which was damaged by a virus on the
+original floppy, not by the extraction, and has been repaired with
+`repair_lamer.py` in this directory.
 
 **What it is based on.** A from-scratch parse of `Omega - OMEGA.adf` (OFS
 block structure and checksums, verified), a from-scratch Amiga MFM decode of
@@ -79,10 +80,21 @@ So all three ports are MicroMagic's.
 
 ## The state of `Omega - OMEGA/` — virus damage, not a platform difference
 
-The extracted tree in this directory is a faithful extraction of the `.adf`;
-I re-extracted independently and got the same bytes for every affected file.
-The `.adf` is in turn a faithful image of the floppy. The damage is on the
-floppy.
+**The extracted tree has since been repaired.** `repair_lamer.py` in this
+directory undoes the damage described below, and the tree here is its output:
+30 of the 31 damaged files were rewritten (`DISK.CFG` needed nothing), and
+`CREDITS.TLB` keeps the 488 bytes that cannot be recovered. The `.adf`,
+`.hfe`, `.mfi` and `.a2r` images are left exactly as the floppy was read, so
+the damage is still there to examine, and the repair can be reproduced from
+them at any time. Run the script from this directory; it is idempotent.
+
+Twenty-four of the thirty-one became byte-identical to their ST counterparts
+once repaired, and `tanc.ago` now begins with the Amiga hunk header
+`00 00 03 F3`.
+
+The extracted tree was a faithful extraction of the `.adf`; I re-extracted
+independently and got the same bytes for every affected file. The `.adf` is
+in turn a faithful image of the floppy. The damage was on the floppy.
 
 **Characterise it precisely, because it is easy to mistake for a difference
 between the Amiga and ST versions of a file.**
