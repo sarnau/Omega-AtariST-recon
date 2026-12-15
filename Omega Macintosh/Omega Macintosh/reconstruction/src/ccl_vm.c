@@ -132,6 +132,32 @@ int omega_ccl_amphibious(uint8_t chassis_part)
     return amphibious[chassis_part] != 0;
 }
 
+/*
+ * simdrow[] and simdcol[] -- recon/omega/operand.c, declared by branch.c and
+ * read by movshld.c's setdest and by fireops.c's two direction FIRE forms.
+ * See omega_ccl_vm.h for the Macintosh A5 offsets and for the run in the
+ * game's own DATA resource that confirms the thirty-two bytes.
+ */
+int16_t omega_ccl_simdrow(int16_t direction)
+{
+    static const int16_t row_step[8] = {-1, -1, 0, 1, 1, 1, 0, -1};
+
+    if (direction < 0 || direction > 7) {
+        return 0;
+    }
+    return row_step[direction];
+}
+
+int16_t omega_ccl_simdcol(int16_t direction)
+{
+    static const int16_t col_step[8] = {0, 1, 1, 1, 0, -1, -1, -1};
+
+    if (direction < 0 || direction > 7) {
+        return 0;
+    }
+    return col_step[direction];
+}
+
 uint8_t omega_ccl_class_damage_shift(uint8_t chassis_part)
 {
     static const uint8_t class_reduction[OMEGA_CCL_CHASSIS_CLASS_COUNT] = {
@@ -536,21 +562,23 @@ static OmegaCclResult execute_get_random(OmegaCclVm *vm, bool with_limit)
     return OMEGA_CCL_OK;
 }
 
-/* Macintosh ccl_set_move_destination, 0x0002C2A8. */
+/*
+ * Macintosh setdest, 0x0002C2A8 = recon/omega/movshld.c `setdest'.  The two
+ * delta tables are simdcol[]/simdrow[], the same pair the direction FIRE
+ * statements read -- A5 -756 and A5 -772 here as there.
+ */
 static void set_move_destination(OmegaCclVm *vm, uint16_t distance,
                                  OmegaCclDirection direction)
 {
-    static const int8_t delta_x[8] = {0, 1, 1, 1, 0, -1, -1, -1};
-    static const int8_t delta_y[8] = {-1, -1, 0, 1, 1, 1, 0, -1};
     int32_t destination_x;
     int32_t destination_y;
 
     direction = (OmegaCclDirection)((uint16_t)direction & 7u);
     vm->cooldown = OMEGA_CCL_CY_MOVE;
     destination_x = (int32_t)vm->system_variables[OMEGA_CCL_SYS_TANK_X] +
-                    (int32_t)delta_x[direction] * distance;
+                    (int32_t)omega_ccl_simdcol((int16_t)direction) * distance;
     destination_y = (int32_t)vm->system_variables[OMEGA_CCL_SYS_TANK_Y] +
-                    (int32_t)delta_y[direction] * distance;
+                    (int32_t)omega_ccl_simdrow((int16_t)direction) * distance;
     if (destination_x < 0) {
         destination_x = 0;
     } else if (destination_x > 0x3f) {

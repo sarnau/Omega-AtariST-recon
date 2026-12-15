@@ -986,7 +986,181 @@ void omega_dofire(OmegaSimulation *simulation, OmegaSimTank *curtnk,
     }
 }
 
-static OmegaCclResult run_opcode(OmegaSimTank *tank)
+/*
+ * THE SEVEN FIRE STATEMENTS -- recon/omega/fireops.c, optab slots 3, 30, 53,
+ * 90, 91, 92 and 99.  Each is the whole handler: there is no test, no charge
+ * and no register write in any of them, because dofire() owns all of that.
+ *
+ * The four stored-square forms are three instructions and a call each, and
+ * the Macintosh shape is the same in all four -- `moveal %a5@(-780),%a0' for
+ * curtnk, `moveb %a0@(70 + X),%d0 / extw / movew %d0,%sp@-' for the column,
+ * the same again for the row, then `jsr %pc@(0x2B04C) / addql #4,%sp'.  The
+ * X register is pushed first and so arrives as the SECOND parameter; 68000 C
+ * pushes right to left, so the last push is parameter one, and dofire's own
+ * body fixes parameter one as the row (`asll #6' on fp@(8) at 0x2B146).
+ *
+ *   firobj  0x2B30C  offsets 75, 76   = registers  5,  6  (OBJ)
+ *   firetnk 0x2B3A0  offsets 79, 80   = registers  9, 10  (ENEMY)
+ *   firobs  0x2B32C  offsets 83, 84   = registers 13, 14  (OBSTACLE)
+ *   firehq  0x2B2EC  offsets 112, 113 = registers 42, 43  (ENEMYHQ)
+ *
+ * The register reads are DIRECT, not INVGet()s -- the handlers never load the
+ * accessor's jump-table entry -- and sign-extended with `extw'.  That cast is
+ * INERT in all four: a scanned square is 0..63 and INVSet's clamp is 0..100,
+ * so the sign bit cannot be set.  It is here because the image reads the
+ * bytes that way, which is the same inertness dofire()'s own reads of
+ * registers 23 and 22 have.
+ */
+void omega_firobj(OmegaSimulation *simulation, OmegaSimTank *curtnk)
+{
+    omega_dofire(simulation, curtnk,
+                 (int16_t)(int8_t)
+                     curtnk->vm.system_variables[OMEGA_CCL_SYS_OBJECT_Y],
+                 (int16_t)(int8_t)
+                     curtnk->vm.system_variables[OMEGA_CCL_SYS_OBJECT_X]);
+}
+
+void omega_firetnk(OmegaSimulation *simulation, OmegaSimTank *curtnk)
+{
+    omega_dofire(simulation, curtnk,
+                 (int16_t)(int8_t)
+                     curtnk->vm.system_variables[OMEGA_CCL_SYS_ENEMY_Y],
+                 (int16_t)(int8_t)
+                     curtnk->vm.system_variables[OMEGA_CCL_SYS_ENEMY_X]);
+}
+
+void omega_firobs(OmegaSimulation *simulation, OmegaSimTank *curtnk)
+{
+    omega_dofire(simulation, curtnk,
+                 (int16_t)(int8_t)
+                     curtnk->vm.system_variables[OMEGA_CCL_SYS_OBSTACLE_Y],
+                 (int16_t)(int8_t)
+                     curtnk->vm.system_variables[OMEGA_CCL_SYS_OBSTACLE_X]);
+}
+
+void omega_firehq(OmegaSimulation *simulation, OmegaSimTank *curtnk)
+{
+    omega_dofire(simulation, curtnk,
+                 (int16_t)(int8_t)
+                     curtnk->vm.system_variables[OMEGA_CCL_SYS_ENEMY_HQ_Y],
+                 (int16_t)(int8_t)
+                     curtnk->vm.system_variables[OMEGA_CCL_SYS_ENEMY_HQ_X]);
+}
+
+/*
+ * The two direction forms, which have no stored square and build one.  The
+ * Macintosh firetdr (0x2B3C0) is the shape of both:
+ *
+ *   0x2B3C4  moveb %a0@(89),%d0 / extw / extl / addl %d0,%d0
+ *            -- register 19, the hull heading, doubled for a WORD index
+ *   0x2B3CE  lea %a5@(-772),%a0 / addal %d0,%a0 / movew %a0@,%d0
+ *            -- simdrow[dir]
+ *   0x2B3D6  lslw #2,%d0                       -- * 4
+ *   0x2B3DC  moveb %a0@(93),%d1 / extw / addw %d0,%d1
+ *            -- + register 23, the tank's row, in 16-bit signed arithmetic
+ *   0x2B3E4  the same again from A5 -756 (simdcol) against register 22
+ *   0x2B408  movew %d2,%sp@- / movew %d1,%sp@- / jsr %pc@(0x2B04C)
+ *            -- the column pushed first, so the ROW is parameter one
+ *
+ * firscn (0x2B34C) is instruction for instruction the same with offset 71 --
+ * register 1, the scanner head -- in place of 89.  That is the whole
+ * difference between the two statements.
+ *
+ * The `* 4' is a literal of fireops.c's own and not dofire's walk cap,
+ * although the two numbers agree: the statement aims at the far edge of
+ * weapon range and the walk then takes exactly four steps to get there.  (On
+ * the ST it is also the line that needed `-@mulglob' widened, because
+ * Alcyon rewrites a multiply by four into a shift before the flag's own
+ * guard is reached -- `lslw #2' is what the Macintosh compiler emitted too.)
+ *
+ * NOTHING CLAMPS THE SQUARE, and the honest version of that observation is
+ * that it is INERT.  A tank on row 2 firing North builds row -2, and dofire's
+ * fldclip() pulls it to 0 -- but fldclip clamps each axis to 0..MAPLAST,
+ * which is exactly what setdest() does to a MOVE destination, so a clamp here
+ * would be indistinguishable from no clamp.  No test can separate the two
+ * spellings.  What IS observable, and what the tests pin, is that there is no
+ * REFUSAL: a FIRE along a heading that leaves the board still fires, at the
+ * edge square, and pays in full.
+ */
+void omega_firscn(OmegaSimulation *simulation, OmegaSimTank *curtnk)
+{
+    int16_t dir = (int16_t)(int8_t)
+        curtnk->vm.system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION];
+
+    omega_dofire(simulation, curtnk,
+                 (int16_t)(omega_ccl_simdrow(dir) * 4 +
+                           (int16_t)(int8_t)curtnk->vm
+                               .system_variables[OMEGA_CCL_SYS_TANK_Y]),
+                 (int16_t)(omega_ccl_simdcol(dir) * 4 +
+                           (int16_t)(int8_t)curtnk->vm
+                               .system_variables[OMEGA_CCL_SYS_TANK_X]));
+}
+
+void omega_firetdr(OmegaSimulation *simulation, OmegaSimTank *curtnk)
+{
+    int16_t dir = (int16_t)(int8_t)
+        curtnk->vm.system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION];
+
+    omega_dofire(simulation, curtnk,
+                 (int16_t)(omega_ccl_simdrow(dir) * 4 +
+                           (int16_t)(int8_t)curtnk->vm
+                               .system_variables[OMEGA_CCL_SYS_TANK_Y]),
+                 (int16_t)(omega_ccl_simdcol(dir) * 4 +
+                           (int16_t)(int8_t)curtnk->vm
+                               .system_variables[OMEGA_CCL_SYS_TANK_X]));
+}
+
+/*
+ * FIRE WEAPON AT <n> <n> -- optab slot 53, Macintosh 0x2B414.
+ *
+ * THE OPERAND ORDER, settled from the instruction stream and not from the ST
+ * alone.  The whole function is seven instructions:
+ *
+ *   0x2B414  linkw %fp,#-2            one word of frame: the ST's `x'
+ *   0x2B418  jsr %pc@(0x2A1E8)        opval() -- the FIRST operand
+ *   0x2B41C  movew %d0,%fp@(-2)       parked in the temp
+ *   0x2B420  jsr %pc@(0x2A1E8)        opval() -- the SECOND operand, in d0
+ *   0x2B424  movew %fp@(-2),%sp@-     the temp pushed FIRST
+ *   0x2B428  movew %d0,%sp@-          the second operand pushed LAST
+ *   0x2B42A  jsr %pc@(0x2B04C)        dofire(...)
+ *
+ * The last push is the lowest stack address and so is parameter one, which
+ * dofire's body fixes as the ROW (fp@(8), the operand of the `asll #6' that
+ * indexes fldmap at 0x2B146).  So the SECOND operand fetched is the row and
+ * the FIRST is the column: the statement reads AT <x> <y>, and dofire takes
+ * (row, column).  That is exactly what the temp in the ST source is for --
+ * `x = opval(); dofire(opval(), x);' -- and it is why the original needs one:
+ * C does not order the evaluation of two arguments, so the fetches have to be
+ * sequenced by hand.
+ *
+ * CROSS-CHECKED against GET DISTANCE TO <n> <n> (0x2B434), the statement next
+ * to it in both binaries and the one already reconstructed here: it parks its
+ * first operand in fp@(-2) as well, subtracts the SECOND from register 23
+ * (the row, at 0x2B448) and the first from register 22 (the column, at
+ * 0x2B45C).  Two statements, one convention, read off two instruction
+ * streams: the first operand of an <x> <y> pair is the column.
+ *
+ * test_firexy_fetches_the_column_first fails if the two are swapped.
+ */
+OmegaCclResult omega_firexy(OmegaSimulation *simulation, OmegaSimTank *curtnk)
+{
+    uint16_t x;
+    uint16_t y;
+    OmegaCclResult result = omega_ccl_read_operand(&curtnk->vm, &x);
+
+    if (result != OMEGA_CCL_OK) {
+        return result;
+    }
+    result = omega_ccl_read_operand(&curtnk->vm, &y);
+    if (result != OMEGA_CCL_OK) {
+        return result;
+    }
+    omega_dofire(simulation, curtnk, (int16_t)y, (int16_t)x);
+    return OMEGA_CCL_OK;
+}
+
+static OmegaCclResult run_opcode(OmegaSimulation *simulation,
+                                 OmegaSimTank *tank)
 {
     uint8_t opcode;
 
@@ -1010,6 +1184,37 @@ static OmegaCclResult run_opcode(OmegaSimTank *tank)
     opcode = tank->vm.program[tank->vm.pc++];
     if (opcode > 0x6b) {
         return OMEGA_CCL_UNIMPLEMENTED_OPCODE;
+    }
+    /*
+     * The seven FIRE slots, which the VM layer cannot serve because they
+     * reach the grid and the roster.  In the original all 108 handlers are
+     * one table and the distinction does not arise; here optab is split
+     * between omega_ccl_execute_opcode() and these seven, and the split is
+     * the host's, not the image's.
+     */
+    switch (opcode) {
+    case 0x03: /* slot   3, firobj  (0x2B30C) */
+        omega_firobj(simulation, tank);
+        return OMEGA_CCL_OK;
+    case 0x1e: /* slot  30, firetnk (0x2B3A0) */
+        omega_firetnk(simulation, tank);
+        return OMEGA_CCL_OK;
+    case 0x35: /* slot  53, firexy  (0x2B414) */
+        return omega_firexy(simulation, tank);
+    case 0x5a: /* slot  90, firetdr (0x2B3C0) */
+        omega_firetdr(simulation, tank);
+        return OMEGA_CCL_OK;
+    case 0x5b: /* slot  91, firscn  (0x2B34C) */
+        omega_firscn(simulation, tank);
+        return OMEGA_CCL_OK;
+    case 0x5c: /* slot  92, firobs  (0x2B32C) */
+        omega_firobs(simulation, tank);
+        return OMEGA_CCL_OK;
+    case 0x63: /* slot  99, firehq  (0x2B2EC) */
+        omega_firehq(simulation, tank);
+        return OMEGA_CCL_OK;
+    default:
+        break;
     }
     return omega_ccl_execute_opcode(&tank->vm, opcode);
 }
@@ -1120,7 +1325,7 @@ OmegaCclResult omega_simulation_step(OmegaSimulation *simulation)
                 continue;
             }
             ran_tank = true;
-            result = run_opcode(tank);
+            result = run_opcode(simulation, tank);
             if (result != OMEGA_CCL_OK) {
                 return result;
             }

@@ -52,7 +52,7 @@
  *    53   0x199fa   FIRE WEAPON AT <x> <y>                   firexy
  *    89   0x19a20   GET DISTANCE TO <x> <y>                  getdist
  *   104   0x19a96   GET RANDOM                               getrand
- *   105   0x19a20+  GET RANDOM TO <value>                    getrndt
+ *   105   0x19aba   GET RANDOM TO <value>                    getrndt
  *
  * TWO SHARED ROUTINES, both below this file and both named on the same
  * model.  doscan 0x18e22 is committed scnfor.c's name for the sweep

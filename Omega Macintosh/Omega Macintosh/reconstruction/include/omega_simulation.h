@@ -301,12 +301,59 @@ void omega_hitfld(OmegaSimulation *simulation, int16_t row, int16_t col);
  * THE RANGE IS THE WALK, NOT A REFUSAL.  See OMEGA_CCL_FIRE_RANGE.
  *
  * The seven FIRE statements that call it are optab slots 3, 30, 53, 90, 91,
- * 92 and 99 (recon/omega/fireops.c) and NONE of them is implemented here:
- * they are the seam between this function and play.  tnkfire(), the
- * animation, is the other seam and is the draw-shot sink.
+ * 92 and 99 (recon/omega/fireops.c) and all seven are now in, below.
+ * tnkfire(), the animation, is the other seam and is the draw-shot sink.
  */
 void omega_dofire(OmegaSimulation *simulation, OmegaSimTank *curtnk,
                   int16_t row, int16_t col);
+
+/*
+ * THE SEVEN FIRE STATEMENTS -- recon/omega/fireops.c, and the whole of what
+ * joins dofire() to play.  Each works out one square and hands it over ROW
+ * FIRST; none of them tests anything, charges anything or touches a register,
+ * so every refusal and every cost is dofire()'s.
+ *
+ * The optab slot of each is read out of the Macintosh image itself rather
+ * than assumed.  optab[] is 108 longs at A5 -524 and the dispatcher indexes
+ * it with `asll #2' at 0x2D450; each long is a jump-table pointer, and
+ * `../omega_symbols.txt' numbers the jump table, so optab[i] is entry
+ * 505 + i.  Entry 505 is 0x2C51C (RESUME, slot 0) and entry 612 is 0x2B204
+ * (opbreak, slot 107) -- 108 entries exactly, with entry 613 outside the
+ * table -- and twenty-odd slots in between land on handlers this directory
+ * had already identified independently (0x2C36A at 506, 0x2C34A at 507,
+ * 0x2C8BA/8D4/8EE at 510..512, 0x2C53A/554/56E at 526..528, 0x2C384 at 582,
+ * 0x2C286 at 583, 0x2B434 at 594, 0x2B490/4A6 at 609/610).
+ *
+ *   omega_firobj    slot   3   0x2B30C   FIRE WEAPON AT CLOSEST OBJECT
+ *   omega_firetnk   slot  30   0x2B3A0   FIRE WEAPON AT ENEMY TANK
+ *   omega_firexy    slot  53   0x2B414   FIRE WEAPON AT <n> <n>
+ *   omega_firetdr   slot  90   0x2B3C0   FIRE WEAPON AT TANK DIRECTION
+ *   omega_firscn    slot  91   0x2B34C   FIRE WEAPON AT SCANNER DIRECTION
+ *   omega_firobs    slot  92   0x2B32C   FIRE WEAPON AT OBSTRUCTION
+ *   omega_firehq    slot  99   0x2B2EC   FIRE WEAPON AT ENEMY HQ
+ *
+ * Four of them are one line: they pass on a square a SCAN or a DETECT left
+ * in a register pair, and if nothing was ever scanned that pair is (0, 0) and
+ * the round is aimed at the top-left corner of the board.  Nothing checks.
+ *
+ * The two direction forms have no stored square, so they build one FOUR
+ * squares along a heading -- register 1 for the scanner head, register 19 for
+ * the hull -- out of simdrow[]/simdcol[].  See the note on omega_firetdr.
+ *
+ * FIRE AT <n> <n> is the one with an operand order to get wrong, and it is
+ * settled in omega_firexy's own comment.
+ */
+void omega_firobj(OmegaSimulation *simulation, OmegaSimTank *curtnk);
+void omega_firetnk(OmegaSimulation *simulation, OmegaSimTank *curtnk);
+void omega_firobs(OmegaSimulation *simulation, OmegaSimTank *curtnk);
+void omega_firehq(OmegaSimulation *simulation, OmegaSimTank *curtnk);
+void omega_firscn(OmegaSimulation *simulation, OmegaSimTank *curtnk);
+void omega_firetdr(OmegaSimulation *simulation, OmegaSimTank *curtnk);
+/*
+ * The only one that can fail: it reads two operands, and running off the end
+ * of the program image is a host error the original does not have.
+ */
+OmegaCclResult omega_firexy(OmegaSimulation *simulation, OmegaSimTank *curtnk);
 
 /*
  * simkill() -- recon/omega/simkill.c, Macintosh 0x2C9B0.  The death sweep:
