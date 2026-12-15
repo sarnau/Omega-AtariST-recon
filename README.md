@@ -9,7 +9,11 @@ This repository is a reverse-engineering and preservation project for that
 game. The Atari ST release is the reconstructed one: its source here rebuilds
 the original program byte for byte. The Amiga and Macintosh releases are
 archived — disk images and extracted files — and only the Macintosh one is
-partly reconstructed, 20 of its 108 opcodes. Three pieces of work sit in it:
+partly reconstructed, 20 of its 108 opcodes. Both ports were established to
+be the same C program as the ST one, compiled by different compilers; see
+[`Disk Images/Omega (Amiga)/AMIGA.md`](Disk%20Images/Omega%20%28Amiga%29/AMIGA.md),
+which also records the boot-block virus that damaged 32 blocks of the Amiga
+floppy. Three pieces of work sit in it:
 
 - **[`recon/`](recon/)** — reconstructed C and assembly source that rebuilds
   the original `OMEGA.PRG` **byte for byte**.
