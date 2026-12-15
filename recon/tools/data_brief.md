@@ -1,6 +1,6 @@
 # Brief: fill one stretch of OMEGA.PRG's initialised data
 
-You are working in `/Users/sarnau/GitHub/Omega-Origin-Systems/recon`, where OMEGA.PRG (Atari ST, Origin Systems, Alcyon C) is being reconstructed.
+You are working in `/Users/sarnau/GitHub/Omega-AtariST-recon/recon`, where OMEGA.PRG (Atari ST, Origin Systems, Alcyon C) is being reconstructed.
 
 State of the reconstruction:
 - **Text:** all 199568 bytes rebuild byte-identically from `omega/*.c` and `omega/*.s`.
@@ -35,7 +35,7 @@ State of the reconstruction:
 ## How to build without touching the shared tree
 
 ```bash
-cd /Users/sarnau/GitHub/Omega-Origin-Systems/recon
+cd /Users/sarnau/GitHub/Omega-AtariST-recon/recon
 W=<your scratch dir>
 mkdir -p $W/src $W/b
 cp omega/*.c omega/*.s $W/src/

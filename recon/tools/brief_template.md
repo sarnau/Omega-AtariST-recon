@@ -28,7 +28,7 @@ Target: **@@RANGE@@**. Probed: `link a6` frame(s), no tail gap, and no committed
 ```
 python3 - <<'EOF'
 import pathlib,struct,subprocess,tempfile
-d=pathlib.Path("/Users/sarnau/GitHub/Omega-Origin-Systems/Omega Game Code/OMEGA.PRG").read_bytes()
+d=pathlib.Path("/Users/sarnau/GitHub/Omega-AtariST-recon/Omega Game Code/OMEGA.PRG").read_bytes()
 tl,=struct.unpack(">I",d[2:6]); t=d[28:28+tl]
 lo,hi=@@LO@@,@@HI@@
 f=tempfile.NamedTemporaryFile(suffix=".bin",delete=False); f.write(t[lo:hi]); f.close()
@@ -53,8 +53,8 @@ links to the WRONG one; in both cases the compiler and the byte comparison stay 
 see that a committed file already uses your name for a different address, and an agent shipped
 exactly that clash (`curteam`, a BYTE at one address, already committed as a WORD at another):
 ```
-T=$(mktemp -d); cp /Users/sarnau/GitHub/Omega-Origin-Systems/recon/omega/*.c mymod.c $T/
-python3 /Users/sarnau/GitHub/Omega-Origin-Systems/recon/tools/namecheck.py $T
+T=$(mktemp -d); cp /Users/sarnau/GitHub/Omega-AtariST-recon/recon/omega/*.c mymod.c $T/
+python3 /Users/sarnau/GitHub/Omega-AtariST-recon/recon/tools/namecheck.py $T
 ```
 It must say `no name hazards`.
 **Opcode handlers are named from the game's own data**: `recon/tools/opcodes.py` prints all 108 optab
@@ -74,9 +74,9 @@ disagrees with these bytes in at least two places (op_lock_scanner, op_if_not_be
 cd <your dir>
 ASFLAGS="-j -k -q -r -m -g" CFLAGS="-s" \
 CGFLAGS="-p -v -i -b -k -y -z -h -C -q -B -E -F -G -H -S -O -R -I" \
-OPTFLAGS="-r -x -a" ALCYON=/Users/sarnau/GitHub/Omega-Origin-Systems/recon/toolchain \
-python3 /Users/sarnau/GitHub/Omega-Origin-Systems/recon/tools/alcyon_cc.py mymod.c .
-python3 /Users/sarnau/GitHub/Omega-Origin-Systems/recon/tools/verify_obj.py mymod.o @@LO@@ --strong
+OPTFLAGS="-r -x -a" ALCYON=/Users/sarnau/GitHub/Omega-AtariST-recon/recon/toolchain \
+python3 /Users/sarnau/GitHub/Omega-AtariST-recon/recon/tools/alcyon_cc.py mymod.c .
+python3 /Users/sarnau/GitHub/Omega-AtariST-recon/recon/tools/verify_obj.py mymod.o @@LO@@ --strong
 ```
 **Success = the target size, `unmasked mismatches: 0` AND `strong mismatches: 0`.**
 The first comparison masks relocated words, so two functions differing only in a call target match

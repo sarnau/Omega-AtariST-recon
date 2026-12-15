@@ -23,7 +23,7 @@ LO, HI = int(sys.argv[1], 0), int(sys.argv[2], 0)
 OUT = sys.argv[3]
 ELO, EHI = (int(sys.argv[4], 0), int(sys.argv[5], 0)) if len(sys.argv) > 5 else (HI, HI)
 HDRFILE = sys.argv[6] if len(sys.argv) > 6 else None
-PRG = "/Users/sarnau/GitHub/Omega-Origin-Systems/Omega Game Code/OMEGA.PRG"
+PRG = "/Users/sarnau/GitHub/Omega-AtariST-recon/Omega Game Code/OMEGA.PRG"
 
 def load():
     d = pathlib.Path(PRG).read_bytes()
