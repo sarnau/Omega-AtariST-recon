@@ -76,6 +76,24 @@ typedef struct OmegaSimTank {
 
 typedef void (*OmegaSimulationPostTick)(void *context, struct OmegaSimulation *simulation);
 
+/*
+ * tnkfire() -- the name recon/omega/dofire.c calls it by; the module is
+ * drwshot.c and the Macintosh routine is jump-table entry 88, 0x57C0 in
+ * CODE 2, reached from dofire() as `jsr %a5@(738)' at 0x2B19A.  It is
+ * identified beyond doubt: optchk(1), the (8013, 8008)-(8085, 8080) clip
+ * rectangle that is the nine-square tactical viewport, and the two INVGet()s
+ * of registers 23 and 22 are the first thing it does.
+ *
+ * Drawing the round is rendering, which this directory has not started, so
+ * the call is a SINK rather than a reconstruction -- the same treatment
+ * OmegaCclTurnTank and OmegaCclRanDry get.  It carries the four arguments
+ * dofire() pushes, in that order: the firing tank's own number, the square
+ * the round reached and which of the four shot kinds it was.
+ */
+typedef void (*OmegaSimulationDrawShot)(void *context, int16_t tank,
+                                        int16_t row, int16_t col,
+                                        int16_t kind);
+
 typedef struct OmegaSimulation {
     OmegaSimTank tanks[OMEGA_SIMULATION_MAX_TANKS];
     size_t tank_count;
@@ -83,6 +101,9 @@ typedef struct OmegaSimulation {
     bool alternate_pass;
     OmegaSimulationPostTick post_tick;
     void *post_tick_context;
+    /* tnkfire()'s seam -- see OmegaSimulationDrawShot above. */
+    OmegaSimulationDrawShot draw_shot;
+    void *draw_shot_context;
     /*
      * The battlefield, commons.h's fldmap[64][64], and simcpu.strty[] /
      * strtx[], the two teams' fixed start squares.  batlset.c fills all
@@ -161,6 +182,9 @@ OmegaCclResult omega_simulation_add_tank(OmegaSimulation *simulation,
 void omega_simulation_set_post_tick(OmegaSimulation *simulation,
                                     OmegaSimulationPostTick post_tick,
                                     void *context);
+void omega_simulation_set_draw_shot(OmegaSimulation *simulation,
+                                    OmegaSimulationDrawShot draw_shot,
+                                    void *context);
 /*
  * rand() -- recon/omega/rand.c, Macintosh 0x2EAAC: a 30-bit linear
  * congruential generator, `seed = seed * 27941 + 1', whose answer is
@@ -207,6 +231,82 @@ void omega_invset(OmegaSimulation *simulation, int16_t t, int16_t r,
  */
 void omega_tnkhurt(OmegaSimulation *simulation, int16_t tank, int16_t reg,
                    int16_t amt);
+
+/*
+ * hittnk() -- recon/omega/usefuel.c, Macintosh 0x2A56A.  A round has landed
+ * on a square with a tank on it.  The five rows of hitdmg[] for the FIRING
+ * tank's weapon are applied to the five registers hitreg[] names -- 17
+ * (internals), 25 (armour), 24 (treads), 28 (the weapon) and 4 (the scanner)
+ * -- in that order, each through tnkhurt(), so each is shifted by the
+ * TARGET's chassis class and randomised to 1..amt on the way in.
+ *
+ * `curtnk' is the tank that fired, not the one that is hit: the weapon comes
+ * out of A5 -780 at 0x2A5C6, and the target out of tnkhere() at 0x2A576.
+ * Those are two different tanks, and a shot that lands on the firing tank's
+ * own square makes them the same one.
+ *
+ * THE SHIELD IS THE TARGET'S, and it is asked once per row (0x2A5F8,
+ * INVGet(tank, 60)), so a weapon with a large shldsft[] is nearly harmless
+ * against a raised shield: a piercing round shifted three times does 1 to
+ * every register it touches, which tnkhurt()'s `rand(amt) + 1' floor keeps
+ * from being nothing at all.
+ *
+ * A square with no live tank on it is reported through Error() and looked up
+ * AGAIN (0x2A5BC) -- which answers the same -1, because nothing between the
+ * two calls changes the roster.  Error() is a host seam; the second lookup is
+ * reproduced, and a tank of -1 then flows into tnkhurt(), where INVGet
+ * answers 0 and INVSet drops the write, so the five rows cost nothing but
+ * five rolls of the generator.
+ */
+void omega_hittnk(OmegaSimulation *simulation, OmegaSimTank *curtnk,
+                  int16_t row, int16_t col);
+
+/*
+ * hitfld() -- recon/omega/usefuel.c, Macintosh 0x2A64A.  A round has landed
+ * on terrain.  Two classes are left alone -- TT_WALL and TT_WATER, tested for
+ * EQUALITY at 0x2A670 and 0x2A680 -- and everything else is rewritten through
+ * fldset(): code 83 becomes 84 and wipes a side's tmlive[] word, 90 and 91
+ * become 52, and anything else becomes TR_CRATER.
+ *
+ * WORTH READING BESIDE THE MOVER'S DEFECT.  tnkmove()'s `t == TR_HQ' can
+ * never match, because by then `t' holds the terrain class; this is the same
+ * line written correctly. The switch dispatches on fp@(-2) at 0x2A688 and the
+ * case-83 arm reads fp@(-2) at 0x2A6A0 -- the same slot, which still holds
+ * the terrain CODE, because hitfld() keeps the class in registers and never
+ * writes it back. So a headquarters shelled from a distance really does fall
+ * and really does wipe its side out, while one crushed under a tank's treads
+ * does not. Both behaviours are the original's and both are reproduced.
+ */
+void omega_hitfld(OmegaSimulation *simulation, int16_t row, int16_t col);
+
+/*
+ * dofire() -- recon/omega/dofire.c, Macintosh 0x2B04C.  Put a round on a
+ * square.  `curtnk' is the firing tank and (row, col) the square the
+ * statement asked for -- ROW first, which the callee's own body fixes.
+ *
+ * It burns fuel TWICE before it tests anything, so a shot that is refused
+ * still costs two charges.  Then it refuses outright, with nothing else
+ * spent and the stall counter untouched, if the weapon is wrecked (register
+ * 28 at DMG_MAX), not fitted (tr_part[PART_WEAPON] == 0), the tank is dry
+ * (register 18) or ITS OWN SHIELD IS UP (register 60) -- a tank cannot fire
+ * out from behind its shield, which is the trade RAISE SHIELD buys.
+ *
+ * Otherwise it clears simstat.stalltm -- a shot counts as something
+ * happening -- charges tr_wait by weapon class, clamps the target onto the
+ * board with fldclip(), and walks at most OMEGA_CCL_FIRE_RANGE steps along
+ * the line with stpline(), stopping early at a tank or at terrain of class
+ * TT_DEBRIS or above.  The round lands on whatever it stopped at: hittnk()
+ * if that square carries FM_TANK, hitfld() otherwise.
+ *
+ * THE RANGE IS THE WALK, NOT A REFUSAL.  See OMEGA_CCL_FIRE_RANGE.
+ *
+ * The seven FIRE statements that call it are optab slots 3, 30, 53, 90, 91,
+ * 92 and 99 (recon/omega/fireops.c) and NONE of them is implemented here:
+ * they are the seam between this function and play.  tnkfire(), the
+ * animation, is the other seam and is the draw-shot sink.
+ */
+void omega_dofire(OmegaSimulation *simulation, OmegaSimTank *curtnk,
+                  int16_t row, int16_t col);
 
 /*
  * simkill() -- recon/omega/simkill.c, Macintosh 0x2C9B0.  The death sweep:

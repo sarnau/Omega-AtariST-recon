@@ -3202,6 +3202,705 @@ static void test_a_wall_can_cancel_the_distance_refresh(void)
     assert(watcher->vm.system_variables[11] == 99);
 }
 
+/* ------------------------------------------------------------------ */
+/* Firing: dofire(), hittnk(), hitfld(), fldclip() and the hit tables.  */
+/* ------------------------------------------------------------------ */
+
+/*
+ * The three tables hittnk() is built out of, by RAW index, exactly as the
+ * image addresses them: hitdmg[] five rows of eight at A5 -574 with the row
+ * scaled by `asll #3', hitreg[] five bytes at A5 -534 and shldsft[] eight at
+ * A5 -592.  All three were read out of the Macintosh DATA resource as well as
+ * the ST module, so the values are not taken on trust.
+ *
+ * The stride is the point of the nested loop: reading hitdmg[] as eight rows
+ * of five instead of five of eight gives a different answer in 34 of the 40
+ * cells, and the two rows the game cares about most -- the weapon and the
+ * scanner -- differ from each other only at weapons 6 and 7.
+ */
+static void test_hit_tables(void)
+{
+    static const uint8_t expected[OMEGA_CCL_HIT_ROWS][OMEGA_CCL_WEAPON_COUNT] = {
+        { 10, 15, 18, 23, 28, 15, 40, 61 },
+        {  8, 10, 23, 28, 40, 56, 23, 61 },
+        {  4, 10, 15, 18, 35, 15, 45, 45 },
+        {  4, 10, 15, 10, 15, 15, 61, 45 },
+        {  4, 10, 15, 10, 15, 61, 61, 45 }
+    };
+    static const uint8_t registers[OMEGA_CCL_HIT_ROWS] = {17, 25, 24, 28, 4};
+    static const uint8_t shifts[OMEGA_CCL_WEAPON_COUNT] = {3, 3, 3, 2, 2, 1, 1, 1};
+    unsigned row;
+    unsigned wpn;
+
+    for (row = 0; row < OMEGA_CCL_HIT_ROWS; ++row) {
+        assert(omega_ccl_hit_register(row) == registers[row]);
+        for (wpn = 0; wpn < OMEGA_CCL_WEAPON_COUNT; ++wpn) {
+            assert(omega_ccl_hit_damage(row, (int16_t)wpn) ==
+                   expected[row][wpn]);
+        }
+    }
+    for (wpn = 0; wpn < OMEGA_CCL_WEAPON_COUNT; ++wpn) {
+        assert(omega_ccl_shield_shift((int16_t)wpn) == shifts[wpn]);
+    }
+    /* The five registers really are the ones the VM names. */
+    assert(registers[0] == OMEGA_CCL_SYS_INTERNAL_DAMAGE);
+    assert(registers[1] == OMEGA_CCL_SYS_ARMOR_DAMAGE);
+    assert(registers[2] == OMEGA_CCL_SYS_TREAD_DAMAGE);
+    assert(registers[3] == OMEGA_CCL_SYS_WEAPON_DAMAGE);
+    assert(registers[4] == OMEGA_CCL_SYS_SCANNER_DAMAGE);
+    /* Out of range -- including the wpn == -1 a weapon-less tank would
+       produce -- answers 0 rather than reading in front of the table. */
+    assert(omega_ccl_hit_damage(0, -1) == 0);
+    assert(omega_ccl_hit_damage(OMEGA_CCL_HIT_ROWS, 0) == 0);
+    assert(omega_ccl_shield_shift(-1) == 0);
+    assert(omega_ccl_hit_register(OMEGA_CCL_HIT_ROWS) == 0);
+}
+
+/*
+ * fldclip() (0x2A6EE): each axis clamped to 0..MAPLAST on its own, so a
+ * target off two edges is pulled in on both, and an on-board square is left
+ * exactly as it is.
+ */
+static void test_fldclip_clamps_both_axes(void)
+{
+    int16_t row;
+    int16_t col;
+
+    row = -5;
+    col = 200;
+    omega_fldclip(&row, &col);
+    assert(row == 0 && col == OMEGA_MAP_LAST);
+
+    row = 200;
+    col = -1;
+    omega_fldclip(&row, &col);
+    assert(row == OMEGA_MAP_LAST && col == 0);
+
+    row = 20;
+    col = 41;
+    omega_fldclip(&row, &col);
+    assert(row == 20 && col == 41);
+
+    /*
+     * MAPLAST itself comes through untouched -- but that is NOT a test of
+     * the `> MAPLAST' spelling, and no test can be: `>=' would write
+     * MAPLAST back over MAPLAST.  The spelling is in the code because the
+     * image has `cmpiw #63 / bles', and it is noted there as inert.
+     */
+    row = OMEGA_MAP_LAST;
+    col = 0;
+    omega_fldclip(&row, &col);
+    assert(row == OMEGA_MAP_LAST && col == 0);
+}
+
+/* The draw-shot sink: what tnkfire() would have been handed. */
+typedef struct ShotRecord {
+    unsigned shots;
+    int16_t tank;
+    int16_t row;
+    int16_t col;
+    int16_t kind;
+} ShotRecord;
+
+static void record_shot(void *context, int16_t tank, int16_t row, int16_t col,
+                        int16_t kind)
+{
+    ShotRecord *shot = context;
+
+    ++shot->shots;
+    shot->tank = tank;
+    shot->row = row;
+    shot->col = col;
+    shot->kind = kind;
+}
+
+/*
+ * A gunner fixture: two tanks on an empty field -- every cell is terrain code
+ * 0, which is TT_ROAD, so nothing blocks a round and nothing blocks sight.
+ * The gunner is tank 0 at (20, 20), armed, undamaged, shield down and
+ * standing on its destination; tank 1 is parked far away at (40, 40) so that
+ * it is not in any line a test draws unless the test puts it there.
+ */
+static OmegaSimTank *stage_gunner(OmegaSimulation *simulation,
+                                  const uint8_t *program, size_t size,
+                                  uint8_t weapon)
+{
+    OmegaSimTank *gunner = stage_roster(simulation, program, size, 2, 0);
+
+    park(simulation, gunner, 20, 20, 53);
+    park(simulation, &simulation->tanks[1], 40, 40, 53);
+    gunner->vm.parts[OMEGA_CCL_PART_WEAPON] = weapon;
+    /* The roll is forced to its top so that every amount below is the table
+       entry itself: tnkhurt()'s rand(amt) + 1 becomes amt. */
+    omega_simulation_set_random_source(simulation, max_random, NULL);
+    return gunner;
+}
+
+/*
+ * THE RANGE RULE, and it is not a refusal.  The walk runs at most four steps
+ * (0x2B182, `cmpiw #4') and then fires at wherever it got to.  A FIRE ten
+ * squares away therefore lands FOUR squares along the line: the square at
+ * (20, 24) takes the round and becomes a crater, the asked-for square at
+ * (20, 30) is never touched, and the shot is charged in full.
+ *
+ * The second half is the other side of the same loop: a target INSIDE four is
+ * reached, and the remaining iterations write nothing, because stpline()
+ * returns without touching (r, c) once the walk has arrived.
+ */
+static void test_dofire_lands_four_squares_along_the_line(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *gunner;
+    ShotRecord shot;
+
+    memset(&shot, 0, sizeof(shot));
+    gunner = stage_gunner(&simulation, program, sizeof(program), 1);
+    omega_simulation_set_draw_shot(&simulation, record_shot, &shot);
+
+    omega_dofire(&simulation, gunner, 20, 30);
+
+    assert(shot.shots == 1 && shot.tank == 0);
+    assert(shot.row == 20 && shot.col == 24);
+    assert(simulation.field.cell[20][24] == OMEGA_TR_CRATER);
+    /* Everything past the fourth square is untouched, the asked-for square
+       included. */
+    assert(simulation.field.cell[20][25] == 0);
+    assert(simulation.field.cell[20][30] == 0);
+    /* And the shot was paid for in full. */
+    assert(gunner->vm.cooldown == OMEGA_CCL_CY_SHELL);
+
+    /* A target two squares off is reached, not overshot. */
+    omega_dofire(&simulation, gunner, 20, 18);
+    assert(shot.shots == 2 && shot.row == 20 && shot.col == 18);
+    assert(simulation.field.cell[20][18] == OMEGA_TR_CRATER);
+}
+
+/*
+ * fldclip() is called on dofire's OWN parameters (0x2B112, two pea's), so a
+ * FIRE off the board is not refused -- it is aimed at the edge square the
+ * clamp produces, and the walk then runs its four steps towards that.
+ */
+static void test_dofire_clips_the_target_onto_the_board(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *gunner;
+    ShotRecord shot;
+
+    memset(&shot, 0, sizeof(shot));
+    gunner = stage_gunner(&simulation, program, sizeof(program), 1);
+    omega_simulation_set_draw_shot(&simulation, record_shot, &shot);
+
+    /* North of the board: the row clamps to 0 and the round goes four
+       squares that way. */
+    omega_dofire(&simulation, gunner, -40, 20);
+    assert(shot.row == 16 && shot.col == 20);
+    assert(simulation.field.cell[16][20] == OMEGA_TR_CRATER);
+
+    /* East of it, from a square close enough that the clamped target is
+       inside the walk: (20, 60) at (20, 200) lands on column MAPLAST. */
+    park(&simulation, gunner, 20, 60, 53);
+    omega_dofire(&simulation, gunner, 20, 200);
+    assert(shot.row == 20 && shot.col == OMEGA_MAP_LAST);
+    assert(simulation.field.cell[20][OMEGA_MAP_LAST] == OMEGA_TR_CRATER);
+}
+
+/*
+ * The walk stops early at a tank or at terrain of class TT_DEBRIS or above
+ * (0x2B160 and 0x2B178), and the round lands on the blocker -- not past it.
+ * Trees are class 4, so a wood two squares off eats a round aimed at
+ * something ten squares off, and the squares behind it are untouched.
+ */
+static void test_dofire_stops_at_the_first_blocker(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *gunner;
+    ShotRecord shot;
+
+    memset(&shot, 0, sizeof(shot));
+    gunner = stage_gunner(&simulation, program, sizeof(program), 1);
+    omega_simulation_set_draw_shot(&simulation, record_shot, &shot);
+    assert(omega_terrtyp(54) == OMEGA_TT_TREES);
+    simulation.field.cell[20][22] = 54;
+
+    omega_dofire(&simulation, gunner, 20, 30);
+
+    assert(shot.row == 20 && shot.col == 22);
+    assert(simulation.field.cell[20][22] == OMEGA_TR_CRATER);
+    assert(simulation.field.cell[20][23] == 0);
+    assert(simulation.field.cell[20][24] == 0);
+
+    /*
+     * TT_DEBRIS is the LOWEST class that stops a round, which is the whole
+     * point of the `>= 3' at 0x2B178 -- a wreck or a crater is cover.  Trees
+     * above would pass a `>= TT_TREES' reading of that test too, so this is
+     * the half that pins the number.
+     */
+    assert(omega_terrtyp(OMEGA_TR_BLAST) == OMEGA_TT_DEBRIS);
+    park(&simulation, gunner, 40, 20, 53);
+    simulation.field.cell[40][22] = OMEGA_TR_BLAST;
+    omega_dofire(&simulation, gunner, 40, 30);
+    assert(shot.row == 40 && shot.col == 22);
+    assert(simulation.field.cell[40][22] == OMEGA_TR_CRATER);
+    assert(simulation.field.cell[40][24] == 0);
+
+    /* Water is class 2 and does NOT stop a round -- it is below TT_DEBRIS --
+       so a round crosses it and lands four squares out as usual. */
+    assert(omega_terrtyp(44) == OMEGA_TT_WATER);
+    park(&simulation, gunner, 30, 20, 53);
+    simulation.field.cell[30][22] = 44;
+    omega_dofire(&simulation, gunner, 30, 30);
+    assert(shot.row == 30 && shot.col == 24);
+    assert(simulation.field.cell[30][22] == 44);
+    assert(simulation.field.cell[30][24] == OMEGA_TR_CRATER);
+}
+
+/*
+ * The two charges come FIRST (0x2B050), before any of the four refusals, so a
+ * shot that is refused still costs two units off the interpreter clock -- and
+ * nothing else: no cooldown, no stall clear, no round.
+ *
+ * All four refusals are here, each one on its own, with the weapon-damage
+ * test read as the image reads it: `cmpib #100 / bge', so 99 fires and 100
+ * does not.
+ */
+static void test_dofire_burns_two_charges_and_then_refuses(void)
+{
+    const uint8_t program[] = {0x33};
+    static const int refusal_count = 4;
+    int refusal;
+
+    for (refusal = 0; refusal < refusal_count; ++refusal) {
+        OmegaSimulation simulation;
+        OmegaSimTank *gunner = stage_gunner(&simulation, program,
+                                            sizeof(program), 1);
+        ShotRecord shot;
+        int16_t clock_before;
+
+        memset(&shot, 0, sizeof(shot));
+        omega_simulation_set_draw_shot(&simulation, record_shot, &shot);
+        switch (refusal) {
+        case 0:
+            gunner->vm.system_variables[OMEGA_CCL_SYS_WEAPON_DAMAGE] =
+                OMEGA_CCL_DAMAGE_MAX;
+            break;
+        case 1:
+            gunner->vm.parts[OMEGA_CCL_PART_WEAPON] = OMEGA_CCL_WP_NONE;
+            break;
+        case 2:
+            gunner->vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] = 0;
+            break;
+        default:
+            /* ITS OWN shield: a tank cannot shoot out from behind it. */
+            gunner->vm.system_variables[OMEGA_CCL_SYS_SHIELD_UP] = 1;
+            break;
+        }
+        gunner->vm.cooldown = 7;
+        simulation.stall_time = 42;
+        clock_before = gunner->vm.fuel_clock;
+
+        omega_dofire(&simulation, gunner, 20, 30);
+
+        /* Two usefuel()s went through, and nothing else did. */
+        assert(gunner->vm.fuel_clock ==
+               clock_before - 2 * OMEGA_CCL_CLK_STEP);
+        assert(gunner->vm.cooldown == 7);
+        assert(simulation.stall_time == 42);
+        assert(shot.shots == 0);
+        assert(simulation.field.cell[20][24] == 0);
+    }
+}
+
+/*
+ * 99 is not 100: the refusal is `>= DMG_MAX', so a weapon one point from
+ * destroyed still fires, at full effect.  This is the boundary the `bge' at
+ * 0x2B062 draws, and it is the line that makes WEAPDAMAGE worth tracking.
+ */
+static void test_dofire_fires_with_a_nearly_wrecked_weapon(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *gunner = stage_gunner(&simulation, program, sizeof(program),
+                                        1);
+
+    gunner->vm.system_variables[OMEGA_CCL_SYS_WEAPON_DAMAGE] =
+        OMEGA_CCL_DAMAGE_MAX - 1;
+    omega_dofire(&simulation, gunner, 20, 30);
+    assert(simulation.field.cell[20][24] == OMEGA_TR_CRATER);
+    assert(gunner->vm.cooldown == OMEGA_CCL_CY_SHELL);
+}
+
+/*
+ * The stall counter: `clrw %a5@(-846)' at 0x2B08A, AFTER the four refusals
+ * and before the switch.  So a shot that goes off counts as something
+ * happening and a shot that is refused does not -- which is the half of
+ * simstat.stalltm the death revision had to leave out because firing was not
+ * reconstructed.
+ */
+static void test_dofire_clears_the_stall_counter(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *gunner = stage_gunner(&simulation, program, sizeof(program),
+                                        1);
+
+    simulation.stall_time = 1000;
+    omega_dofire(&simulation, gunner, 20, 30);
+    assert(simulation.stall_time == 0);
+}
+
+/*
+ * tr_wait and the shot kind, by weapon, from the switch at 0x2B09C: the three
+ * shells and the nuke cost CY_SHELL and fire kind 0, the two lasers cost
+ * CY_BEAM and fire kind 3, and the gauss and plasma cost CY_GAUSS and fire
+ * kind `wpn - (WP_GAUSS - SH_GAUSS)', which is 1 and 2.
+ *
+ * The nuke is the entry worth having a test for: it is weapon EIGHT and it
+ * shares an arm with weapons 1, 2 and 3, which no amount of reading the
+ * weapon list in order would suggest.
+ */
+static void test_dofire_charges_tr_wait_by_weapon_class(void)
+{
+    static const uint8_t cost[] = {
+        0, OMEGA_CCL_CY_SHELL, OMEGA_CCL_CY_SHELL, OMEGA_CCL_CY_SHELL,
+        OMEGA_CCL_CY_BEAM, OMEGA_CCL_CY_BEAM, OMEGA_CCL_CY_GAUSS,
+        OMEGA_CCL_CY_GAUSS, OMEGA_CCL_CY_SHELL
+    };
+    static const int16_t kinds[] = {
+        0, OMEGA_CCL_SH_SHELL, OMEGA_CCL_SH_SHELL, OMEGA_CCL_SH_SHELL,
+        OMEGA_CCL_SH_BEAM, OMEGA_CCL_SH_BEAM, OMEGA_CCL_SH_GAUSS,
+        OMEGA_CCL_SH_PLASMA, OMEGA_CCL_SH_SHELL
+    };
+    const uint8_t program[] = {0x33};
+    uint8_t weapon;
+
+    for (weapon = OMEGA_CCL_WP_PIERCING; weapon <= OMEGA_CCL_WP_NUKE;
+         ++weapon) {
+        OmegaSimulation simulation;
+        OmegaSimTank *gunner = stage_gunner(&simulation, program,
+                                            sizeof(program), weapon);
+        ShotRecord shot;
+
+        memset(&shot, 0, sizeof(shot));
+        omega_simulation_set_draw_shot(&simulation, record_shot, &shot);
+        omega_dofire(&simulation, gunner, 20, 30);
+        assert(gunner->vm.cooldown == cost[weapon]);
+        assert(shot.shots == 1 && shot.kind == kinds[weapon]);
+    }
+}
+
+/*
+ * hittnk() (0x2A56A): the five rows of hitdmg[] go into registers 17, 25, 24,
+ * 28 and 4 in that order.  With the roll forced to its top and a class-1
+ * chassis -- clsred[0] is 0, so nothing is shifted -- each register ends up
+ * holding its own table entry, which is what separates the rows: a piercing
+ * round does 10 to internals and 8 to armour, and reading hitreg[] in any
+ * other order would swap them.
+ *
+ * The weapon is the FIRING tank's (A5 -780 at 0x2A5C6), not the target's,
+ * which the second half pins: the gunner carries a nuke and the target a
+ * piercing gun, and the target takes nuke damage.
+ */
+static void test_hittnk_applies_five_rows_in_order(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *gunner = stage_gunner(&simulation, program, sizeof(program),
+                                        OMEGA_CCL_WP_PIERCING);
+    OmegaSimTank *target = &simulation.tanks[1];
+
+    park(&simulation, target, 20, 24, 53);
+    omega_hittnk(&simulation, gunner, 20, 24);
+
+    assert(target->vm.system_variables[OMEGA_CCL_SYS_INTERNAL_DAMAGE] == 10);
+    assert(target->vm.system_variables[OMEGA_CCL_SYS_ARMOR_DAMAGE] == 8);
+    assert(target->vm.system_variables[OMEGA_CCL_SYS_TREAD_DAMAGE] == 4);
+    assert(target->vm.system_variables[OMEGA_CCL_SYS_WEAPON_DAMAGE] == 4);
+    assert(target->vm.system_variables[OMEGA_CCL_SYS_SCANNER_DAMAGE] == 4);
+    /* The gunner is untouched: hittnk damages one tank, not two. */
+    assert(gunner->vm.system_variables[OMEGA_CCL_SYS_INTERNAL_DAMAGE] == 0);
+
+    /* The same square again, with the GUNNER re-armed as a nuke: the amounts
+       jump to the nuke's column even though the target's weapon part has not
+       changed. */
+    gunner->vm.parts[OMEGA_CCL_PART_WEAPON] = OMEGA_CCL_WP_NUKE;
+    target->vm.system_variables[OMEGA_CCL_SYS_INTERNAL_DAMAGE] = 0;
+    target->vm.system_variables[OMEGA_CCL_SYS_ARMOR_DAMAGE] = 0;
+    omega_hittnk(&simulation, gunner, 20, 24);
+    assert(target->vm.parts[OMEGA_CCL_PART_WEAPON] == OMEGA_CCL_WP_PIERCING);
+    assert(target->vm.system_variables[OMEGA_CCL_SYS_INTERNAL_DAMAGE] == 61);
+    assert(target->vm.system_variables[OMEGA_CCL_SYS_ARMOR_DAMAGE] == 61);
+}
+
+/*
+ * The shield shift (0x2A5F8 / 0x2A60A), and it is the TARGET's shield, asked
+ * once per row.  A nuke is shldsft[7] == 1, so its 61/61/45/45/45 becomes
+ * 30/30/22/22/22 -- the shield halves a nuke, where it divides a piercing
+ * round by eight.
+ */
+static void test_hittnk_shifts_every_row_by_the_targets_shield(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *gunner = stage_gunner(&simulation, program, sizeof(program),
+                                        OMEGA_CCL_WP_NUKE);
+    OmegaSimTank *target = &simulation.tanks[1];
+
+    park(&simulation, target, 20, 24, 53);
+    target->vm.system_variables[OMEGA_CCL_SYS_SHIELD_UP] = 1;
+    /* The GUNNER's shield is irrelevant here -- and down, or dofire would
+       have refused; hittnk() itself never looks at it. */
+    assert(gunner->vm.system_variables[OMEGA_CCL_SYS_SHIELD_UP] == 0);
+
+    omega_hittnk(&simulation, gunner, 20, 24);
+
+    assert(target->vm.system_variables[OMEGA_CCL_SYS_INTERNAL_DAMAGE] == 30);
+    assert(target->vm.system_variables[OMEGA_CCL_SYS_ARMOR_DAMAGE] == 30);
+    assert(target->vm.system_variables[OMEGA_CCL_SYS_TREAD_DAMAGE] == 22);
+    assert(target->vm.system_variables[OMEGA_CCL_SYS_WEAPON_DAMAGE] == 22);
+    assert(target->vm.system_variables[OMEGA_CCL_SYS_SCANNER_DAMAGE] == 22);
+}
+
+static unsigned counted_rolls;
+
+static uint8_t counting_random(void *context, uint16_t inclusive_max)
+{
+    (void)context;
+    ++counted_rolls;
+    return (uint8_t)inclusive_max;
+}
+
+/*
+ * hittnk() on a square with no live tank on it: the original reports it with
+ * Error() and then ASKS THE SAME QUESTION AGAIN (0x2A5BC), which answers the
+ * same -1, and then runs all five rows anyway with a tank number of -1.
+ *
+ * Reproduced.  Nothing is damaged -- INVGet answers 0 for an out-of-range
+ * tank and INVSet drops the write -- but the five rolls of rand() are still
+ * spent, which is what makes the loop observable at all: a reconstruction
+ * that returned early would leave the generator in a different place and
+ * every later roll in the battle would differ.
+ */
+static void test_hittnk_on_an_empty_square_still_runs_its_five_rows(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *gunner = stage_gunner(&simulation, program, sizeof(program),
+                                        OMEGA_CCL_WP_NUKE);
+
+    omega_simulation_set_random_source(&simulation, counting_random, NULL);
+    counted_rolls = 0;
+    assert(omega_tnkhere(&simulation, 20, 24) == -1);
+
+    omega_hittnk(&simulation, gunner, 20, 24);
+
+    assert(counted_rolls == OMEGA_CCL_HIT_ROWS);
+    assert(simulation.tanks[1].vm.system_variables
+               [OMEGA_CCL_SYS_INTERNAL_DAMAGE] == 0);
+    assert(gunner->vm.system_variables[OMEGA_CCL_SYS_INTERNAL_DAMAGE] == 0);
+}
+
+/*
+ * A CONSEQUENCE OF THE WALK, not a separate rule: a tank that fires at its
+ * own square shoots itself.  stpline() writes nothing once the walk has
+ * arrived, and it has arrived before the first step when the target IS the
+ * source, so (r, c) stays on the tank, that cell carries FM_TANK, and
+ * hittnk() hands the whole five-row table to tnkhere()'s answer -- the firing
+ * tank.  Nothing in dofire() excludes it, on either platform.
+ */
+static void test_firing_at_your_own_square_hits_yourself(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *gunner = stage_gunner(&simulation, program, sizeof(program),
+                                        OMEGA_CCL_WP_PIERCING);
+    ShotRecord shot;
+
+    memset(&shot, 0, sizeof(shot));
+    omega_simulation_set_draw_shot(&simulation, record_shot, &shot);
+
+    omega_dofire(&simulation, gunner, 20, 20);
+
+    assert(shot.shots == 1 && shot.row == 20 && shot.col == 20);
+    assert(gunner->vm.system_variables[OMEGA_CCL_SYS_INTERNAL_DAMAGE] == 10);
+    assert(gunner->vm.system_variables[OMEGA_CCL_SYS_ARMOR_DAMAGE] == 8);
+    /* The square keeps its terrain: hittnk() ran, hitfld() did not. */
+    assert(simulation.field.cell[20][20] == (53 | OMEGA_FM_TANK));
+}
+
+/*
+ * A round that lands on a tank goes to hittnk() and a round that lands on
+ * terrain to hitfld(), decided by the same FM_TANK bit the walk broke on
+ * (0x2B1A0).  The two arms are mutually exclusive, which is what this watches:
+ * the tank in the way takes damage and its square keeps its terrain code.
+ */
+static void test_dofire_hits_the_tank_in_the_way(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *gunner = stage_gunner(&simulation, program, sizeof(program),
+                                        OMEGA_CCL_WP_NUKE);
+    OmegaSimTank *target = &simulation.tanks[1];
+
+    park(&simulation, target, 20, 22, 53);
+    omega_dofire(&simulation, gunner, 20, 30);
+
+    assert(target->vm.system_variables[OMEGA_CCL_SYS_INTERNAL_DAMAGE] == 61);
+    assert(simulation.field.cell[20][22] == (53 | OMEGA_FM_TANK));
+    /* And nothing behind it was cratered. */
+    assert(simulation.field.cell[20][23] == 0);
+    assert(simulation.field.cell[20][24] == 0);
+}
+
+/*
+ * hitfld()'s two exemptions (0x2A670, 0x2A680), tested for EQUALITY on the
+ * class: TT_WALL and TT_WATER are left exactly as they are, and every other
+ * class is cratered.  A wall is therefore the one thing in the game a round
+ * neither passes nor marks -- it stops the shot and shrugs it off.
+ */
+static void test_hitfld_leaves_wall_and_water_alone(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+
+    (void)stage_gunner(&simulation, program, sizeof(program), 1);
+    assert(omega_terrtyp(OMEGA_TR_EDGE) == OMEGA_TT_WALL);
+    assert(omega_terrtyp(44) == OMEGA_TT_WATER);
+    assert(omega_terrtyp(65) == OMEGA_TT_HOUSE);
+    assert(omega_terrtyp(54) == OMEGA_TT_TREES);
+
+    simulation.field.cell[10][10] = OMEGA_TR_EDGE;
+    simulation.field.cell[10][11] = 44;
+    simulation.field.cell[10][12] = 65;
+    simulation.field.cell[10][13] = 54;
+    simulation.field.cell[10][14] = OMEGA_TR_BLAST;
+
+    omega_hitfld(&simulation, 10, 10);
+    omega_hitfld(&simulation, 10, 11);
+    omega_hitfld(&simulation, 10, 12);
+    omega_hitfld(&simulation, 10, 13);
+    omega_hitfld(&simulation, 10, 14);
+
+    assert(simulation.field.cell[10][10] == OMEGA_TR_EDGE);
+    assert(simulation.field.cell[10][11] == 44);
+    assert(simulation.field.cell[10][12] == OMEGA_TR_CRATER);
+    assert(simulation.field.cell[10][13] == OMEGA_TR_CRATER);
+    /* Debris is class 3: it stops a round and it IS cratered. */
+    assert(simulation.field.cell[10][14] == OMEGA_TR_CRATER);
+}
+
+/*
+ * THE SAME LINE THE MOVER GETS WRONG.  hitfld()'s switch dispatches on the
+ * frame slot that holds the terrain CODE (0x2A688) and its case-83 arm reads
+ * that same slot (0x2A6A0), so shelling a headquarters really does turn it
+ * into the ruin, code 84, and really does wipe a side's tmlive[] word.
+ *
+ * tnkmove()'s `t == TR_HQ' cannot match, because by the time it is asked `t'
+ * holds the terrain class -- test_crushed_hq_becomes_a_plain_crater pins that
+ * defect.  The two together are the point: driving over an HQ does nothing
+ * special, shelling one ends the battle.
+ *
+ * Which side loses is decided by start square 0 alone, so a code-83 square
+ * that is not it takes TEAM_2 out whatever it is.  That is the original's
+ * logic, and the second half here reproduces it.
+ */
+static void test_hitfld_shells_the_headquarters_down(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+
+    (void)stage_gunner(&simulation, program, sizeof(program), 1);
+    omega_simulation_set_tank_team(&simulation, &simulation.tanks[0],
+                                   OMEGA_SIM_TEAM_1);
+    omega_simulation_set_tank_team(&simulation, &simulation.tanks[1],
+                                   OMEGA_SIM_TEAM_2);
+    omega_simulation_set_start_square(&simulation, 0, 30, 30);
+    omega_simulation_set_start_square(&simulation, 1, 31, 31);
+    simulation.field.cell[30][30] = OMEGA_TR_HQ;
+    simulation.field.cell[31][31] = OMEGA_TR_HQ;
+    assert(simulation.team_live[OMEGA_SIM_TEAM_1] == 1);
+    assert(simulation.team_live[OMEGA_SIM_TEAM_2] == 1);
+
+    omega_hitfld(&simulation, 30, 30);
+    assert(simulation.field.cell[30][30] == OMEGA_TR_HQRUIN);
+    assert(simulation.team_live[OMEGA_SIM_TEAM_1] == 0);
+    assert(simulation.team_live[OMEGA_SIM_TEAM_2] == 1);
+
+    omega_hitfld(&simulation, 31, 31);
+    assert(simulation.field.cell[31][31] == OMEGA_TR_HQRUIN);
+    assert(simulation.team_live[OMEGA_SIM_TEAM_2] == 0);
+    /* numlive is NOT touched -- only the two team words are -- and simover()
+       is what turns that into the end of the battle. */
+    assert(simulation.live_count == 2);
+    assert(omega_simover(&simulation));
+}
+
+/*
+ * The switch's other arm: codes 90 and 91 share a displacement (0x2A696 and
+ * 0x2A69A both resolve to 0x2A6CA) and become 52, which terrtyp[] makes
+ * WATER -- so destroying one of those two tiles leaves open water where a
+ * round cannot be marked again.  They are ground before the shot and water
+ * after it, which is the shape of a bridge going down.
+ */
+static void test_hitfld_codes_90_and_91_leave_water(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+
+    (void)stage_gunner(&simulation, program, sizeof(program), 1);
+    assert(omega_terrtyp(90) == OMEGA_TT_GROUND);
+    assert(omega_terrtyp(91) == OMEGA_TT_GROUND);
+    assert(omega_terrtyp(52) == OMEGA_TT_WATER);
+
+    simulation.field.cell[12][12] = 90;
+    simulation.field.cell[12][13] = 91;
+    omega_hitfld(&simulation, 12, 12);
+    omega_hitfld(&simulation, 12, 13);
+    assert(simulation.field.cell[12][12] == 52);
+    assert(simulation.field.cell[12][13] == 52);
+
+    /* And a second round on the same square now finds water and does
+       nothing, where a crater would have been cratered again. */
+    omega_hitfld(&simulation, 12, 12);
+    assert(simulation.field.cell[12][12] == 52);
+}
+
+/*
+ * Firing is wired to the deaths the previous revision put in: a round that
+ * caps a target's internals marks R_ISDEAD as DEAD_HIT through tnkhurt(), and
+ * the sweep turns that into DEAD_GONE and a wreck.  dofire() itself does not
+ * kill anything; this is the join between firing and simkill().
+ */
+static void test_a_round_that_caps_the_internals_dooms_the_tank(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *gunner = stage_gunner(&simulation, program, sizeof(program),
+                                        OMEGA_CCL_WP_NUKE);
+    OmegaSimTank *target = &simulation.tanks[1];
+
+    park(&simulation, target, 20, 22, 53);
+    target->vm.system_variables[OMEGA_CCL_SYS_INTERNAL_DAMAGE] =
+        (uint8_t)(OMEGA_CCL_DAMAGE_MAX - 1);
+
+    omega_dofire(&simulation, gunner, 20, 22);
+
+    assert(target->vm.system_variables[OMEGA_CCL_SYS_INTERNAL_DAMAGE] ==
+           OMEGA_CCL_DAMAGE_MAX);
+    assert(target->vm.system_variables[OMEGA_CCL_SYS_IS_DEAD] ==
+           OMEGA_CCL_DEAD_HIT);
+    /* Still blocking its square until the sweep runs. */
+    assert(omega_tnkhere(&simulation, 20, 22) == 1);
+
+    omega_simkill(&simulation);
+    assert((int8_t)target->vm.system_variables[OMEGA_CCL_SYS_IS_DEAD] ==
+           OMEGA_CCL_DEAD_GONE);
+    assert(simulation.field.cell[20][22] == OMEGA_TR_BLAST);
+    assert(omega_tnkhere(&simulation, 20, 22) == -1);
+}
+
 int main(void)
 {
     test_operand_decoding();
@@ -3289,7 +3988,25 @@ int main(void)
     test_nothing_changed_means_no_distance_refresh();
     test_chg_is_read_before_it_is_written_on_purpose();
     test_a_wall_can_cancel_the_distance_refresh();
-    puts("CCL VM control-flow, fuel, movement, battlefield, damage, death "
-         "and scanning tests passed");
+    test_hit_tables();
+    test_fldclip_clamps_both_axes();
+    test_dofire_lands_four_squares_along_the_line();
+    test_dofire_clips_the_target_onto_the_board();
+    test_dofire_stops_at_the_first_blocker();
+    test_dofire_burns_two_charges_and_then_refuses();
+    test_dofire_fires_with_a_nearly_wrecked_weapon();
+    test_dofire_clears_the_stall_counter();
+    test_dofire_charges_tr_wait_by_weapon_class();
+    test_hittnk_applies_five_rows_in_order();
+    test_hittnk_shifts_every_row_by_the_targets_shield();
+    test_hittnk_on_an_empty_square_still_runs_its_five_rows();
+    test_firing_at_your_own_square_hits_yourself();
+    test_dofire_hits_the_tank_in_the_way();
+    test_hitfld_leaves_wall_and_water_alone();
+    test_hitfld_shells_the_headquarters_down();
+    test_hitfld_codes_90_and_91_leave_water();
+    test_a_round_that_caps_the_internals_dooms_the_tank();
+    puts("CCL VM control-flow, fuel, movement, battlefield, damage, death, "
+         "scanning and firing tests passed");
     return 0;
 }

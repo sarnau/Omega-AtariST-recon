@@ -38,17 +38,16 @@
  * CODE 7 as well -- `recon/omega/cansee.c' is one module of six functions,
  * and the Macintosh keeps them in the same order the ST source has them:
  *
- *   fldclip  0x2A6EE   cansee.c        NOT reconstructed -- see below
+ *   fldclip  0x2A6EE   cansee.c
  *   stepto   0x2A742   cansee.c        inlined in the mover
  *   stpline  0x2A79E   cansee.c
  *   cansee   0x2A8F4   cansee.c
  *   tnkhere  0x2A976   cansee.c
  *   calcdir  0x2A9D6   cansee.c        omega_ccl_direction_from_yx()
  *
- * fldclip() (0x2A6EE: clamp *row and *col to 0..MAPLAST, `cmpiw #63' at
- * 0x2A708 and 0x2A72E) is the one of the six that scanning does not reach.
- * Its callers are the scan opcodes and dofire(), none of which is
- * reconstructed, so it is named here and left out.
+ * All six are now in.  fldclip() was the one scanning did not reach -- its
+ * callers are the two scan opcodes and dofire() -- and it came in with the
+ * firing revision, which is dofire()'s.
  *
  * NOT reconstructed, and deliberately left as seams: every repaint the
  * originals end with -- fldrdw() from fldset(), and mapcell()/drwdisp()/
@@ -131,6 +130,18 @@ void omega_fldocc(OmegaField *field, int16_t row, int16_t col);
  * shipped battlefields load here unchanged.
  */
 bool omega_rdfld(OmegaField *field, const char *path);
+
+/*
+ * fldclip() (0x2A6EE) -- pull a square onto the board, in place.  Each axis
+ * is clamped to 0..OMEGA_MAP_LAST independently, so a target off two edges is
+ * pulled in on both.
+ *
+ * It asks nothing about the grid and it is not a sight or legality test: all
+ * it guarantees is that fldmap[*row][*col] is in bounds.  dofire() runs it on
+ * its OWN two parameters before the walk, which is why a FIRE at a square off
+ * the board still fires -- at the edge square the clamp produces.
+ */
+void omega_fldclip(int16_t *row, int16_t *col);
 
 /*
  * stpline() (0x2A79E) -- one square along the straight line from (sr, sc) to

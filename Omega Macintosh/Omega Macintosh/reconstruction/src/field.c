@@ -99,6 +99,43 @@ bool omega_rdfld(OmegaField *field, const char *path)
 }
 
 /*
+ * fldclip() -- recon/omega/cansee.c, Macintosh 0x2A6EE, all twelve
+ * instructions of it:
+ *
+ *   0x2A6F2  t = *row -- the pointer is fp@(8), the value parked at fp@(-2)
+ *   0x2A6FA  tstw / bges: below zero, `clrw %a0@'
+ *   0x2A708  cmpiw #63 / bles: above MAPLAST, `moveq #63 / movew %d0,%a0@'
+ *   0x2A718  the same four again for *col, whose pointer is fp@(12)
+ *
+ * The two clamps are separate `if / else if' chains over the one scratch
+ * word, which is why the pointer is reloaded for every store.  MAPLAST is a
+ * literal 63 in the image, not the array bound: it is the last INDEX.
+ *
+ * INERT, and said so rather than left looking covered: the upper test is
+ * `> MAPLAST' because the image's is (`cmpiw #63 / bles'), but no test can
+ * tell it from `>= MAPLAST' -- the two differ only at MAPLAST itself, where
+ * one leaves the value alone and the other writes MAPLAST over MAPLAST.  The
+ * same is true of the lower test's `< 0' against `<= 0'.
+ */
+void omega_fldclip(int16_t *row, int16_t *col)
+{
+    int16_t t;
+
+    t = *row;
+    if (t < 0) {
+        *row = 0;
+    } else if (t > OMEGA_MAP_LAST) {
+        *row = OMEGA_MAP_LAST;
+    }
+    t = *col;
+    if (t < 0) {
+        *col = 0;
+    } else if (t > OMEGA_MAP_LAST) {
+        *col = OMEGA_MAP_LAST;
+    }
+}
+
+/*
  * stpline() -- recon/omega/cansee.c, Macintosh 0x2A79E, statement for
  * statement.  The frame's four words are dy at -2, dx at -4, n at -6 and m
  * at -8, and the two halves of the `if' are the same code with the axes

@@ -27,13 +27,22 @@ reproduce one more original bug. Deaths and the stall counter came next, in
 their own section: `simkill` (`0x2C9B0`), `explode` (`0x5F34`, in
 CODE 2), the sweep's call site (`0x2D4E4`), `simstat.stalltm` and `simover`
 (`0x2D540`), each disassembled and matched before it was written. The
-scanning half of a pass came last and has the final section: `scnlock`
+scanning half of a pass came after that: `scnlock`
 (`0x2CA42`), `tnkdist` (`0x2CFA8`), `cansee` (`0x2A8F4`), `stpline`
 (`0x2A79E`), `unlscn` (`0x2C992`) and the pass wiring at `0x2D480`. It found
 no defect in `src/` either, reproduces two more of the original's own, and
-records the first **limit of evidence** this audit has had to state: one
+recorded the first **limit of evidence** this audit had to state: one
 table's contents are not in the image at all. Deaths removed the last piece of host
 machinery standing in for original state — `OmegaSimTank::dead`.
+
+**Firing came last and has the final section**: `dofire` (`0x2B04C`),
+`hittnk` (`0x2A56A`), `hitfld` (`0x2A64A`), `fldclip` (`0x2A6EE`) and the
+three tables a hit is computed from. It found no defect in `src/` either. It
+**retires** the limit of evidence above — the A5 initialised data is not in
+`OMEGA_flat.bin`, but it *is* in the DATA resource extracted beside it, and
+every table this directory carries can be checked there. And it settles the
+other half of a pair the map revision opened: `hitfld` is the crushed-HQ line
+written *correctly*, so both behaviours are now in, with a test each.
 
 **Addresses** are offsets into `OMEGA_flat.bin`. The ones in the first table
 are in CODE 7 (flat base 0x26000). The battlefield slice added later is
@@ -499,22 +508,30 @@ not 16 (`cmpiw #15 / blts` at `0x2D0AE`) -- bytes of `simstat.posrow[]`
 (A5 `-830`, which is simstat + 16) with `POS_NONE`, 127; it belongs to the
 placement screen and is not reconstructed.
 
-**A LIMIT OF EVIDENCE, stated rather than papered over.** `distreg[]`'s eight
-values are the **ST** table's. The Macintosh code pins the table's shape
-exactly -- a `BYTE` array walked until it reads a zero, each entry's X
-addressed as `- 2` and its Y as `- 1` -- but the contents live in A5
-initialised data, which is a separate DATA resource and is **not** in
-`OMEGA_flat.bin`; a byte search of the whole 0x33000 image for the ST
-sequence finds nothing, as it must. Every register number the table names is
-confirmed elsewhere in the image, so this is a table whose shape is verified
-and whose contents are inherited, and the code says so.
+**A LIMIT OF EVIDENCE, stated rather than papered over -- and RETIRED by the
+firing revision.** `distreg[]`'s eight values were taken from the **ST**
+table. The Macintosh code pins the table's shape exactly -- a `BYTE` array
+walked until it reads a zero, each entry's X addressed as `- 2` and its Y as
+`- 1` -- but the contents live in A5 initialised data, which is a separate
+DATA resource and is **not** in `OMEGA_flat.bin`; a byte search of the whole
+0x33000 image for the ST sequence finds nothing, as it must.
+
+That conclusion was right about the flat image and wrong about the evidence
+available: the DATA resource is extracted beside it, as
+`../files/omega_extract_all/other/DATA_0.bin`, and `distreg[]`'s nine bytes
+`07 0b 0f 1f 23 32 36 2c 00` occur in it exactly once, at file offset
+`0x123B`. The values are confirmed from the Macintosh. See the firing section
+for what else that file settles, and for why its offsets cannot be converted
+to A5 offsets by a single constant.
 
 `cansee.c`'s six functions are all in CODE 7, in the ST source's order:
 `fldclip` `0x2A6EE` (84 bytes, `cmpiw #63` at `0x2A708` and `0x2A72E`),
 `stepto` `0x2A742`, `stpline` `0x2A79E`, `cansee` `0x2A8F4`, `tnkhere`
 `0x2A976`, `calcdir` `0x2A9D6`. `stpline` and `cansee` were added this
 revision; `fldclip` was identified and deliberately left out, because nothing
-in the pass calls it -- its callers are the scan opcodes and `dofire()`.
+in the pass calls it -- its callers are the scan opcodes and `dofire()`. It
+came in with the firing revision, which is `dofire()`'s, so the module is now
+complete.
 
 `stpline` matches statement for statement, including the two source forms
 `cansee.c` says are pinned by a byte: `asrw #1` at `0x2A82A` and `0x2A8BA`
@@ -600,6 +617,242 @@ links them pc-relative; and `cansee` computes `fldmap[r][c]` as a plain
 two-dimensional index where `cansee.c` carries `-@idx2d` for the ST's
 scheduling of the same expression. Same addresses read, same answers.
 
+## Firing
+
+Four routines and three tables, all in CODE 7, all disassembled before
+anything was written, and all matched against `recon/omega/dofire.c` and
+`recon/omega/usefuel.c`.
+
+| Routine | Macintosh | ST module | Bytes/shape |
+|---|---|---|---|
+| `dofire` | `0x2B04C` | `dofire.c` `dofire` | one `linkw %fp,#-14` frame, `0x2B04C`..`0x2B1C8` |
+| `hittnk` | `0x2A56A` | `usefuel.c` `hittnk` | `linkw %fp,#-8`, `0x2A56A`..`0x2A648` |
+| `hitfld` | `0x2A64A` | `usefuel.c` `hitfld` | `linkw %fp,#-4`, `0x2A64A`..`0x2A6EC` |
+| `fldclip` | `0x2A6EE` | `cansee.c` `fldclip` | `linkw %fp,#-2`, `0x2A6EE`..`0x2A740` |
+
+`usefuel.c` and `cansee.c` are both complete in this directory now -- all four
+and all six functions.
+
+### `dofire` (`0x2B04C`), statement for statement
+
+The frame's seven words are `r` at `-2`, `c` at `-4`, `sr` at `-6`, `sc` at
+`-8`, `i` at `-10`, `kind` at `-12` and `t` at `-14`; the parameters are `row`
+at `8` and `col` at `10`, in that order, which the callee's own `fldmap` index
+fixes rather than any call site.
+
+| Address | Instruction | C |
+|---|---|---|
+| `0x2B050` | `jsr %pc@(0x2A3C6)` twice | `usefuel(); usefuel();` -- before anything is tested |
+| `0x2B05C` | `cmpib #100,%a0@(98) / bgew` | `tr_reg[R_WEAPDAMAGE] >= DMG_MAX`, signed |
+| `0x2B06A` | `tstb %a0@(12) / beqw` | `!tr_part[PART_WEAPON]` (tank + 9 + 3) |
+| `0x2B076` | `tstb %a0@(88) / beqw` | `!tr_reg[R_FUELLEVEL]` |
+| `0x2B082` | `tstb %a0@(130) / bnew` | `tr_reg[R_SHIELDUP]` -- the tank's OWN shield |
+| `0x2B08A` | `clrw %a5@(-846)` | `simstat.stalltm = 0` |
+| `0x2B098` | `jsr %a5@(58)` | the switch on `tr_part[PART_WEAPON]`, dense helper (entry 3) |
+| `0x2B0EE` | `moveb %a0@(93),%d0 / extw` | `sr = r = tr_reg[R_TANKY]`, direct |
+| `0x2B100` | `moveb %a0@(92),%d0 / extw` | `sc = c = tr_reg[R_TANKX]`, direct |
+| `0x2B112` | `pea %fp@(10) / pea %fp@(8)` | `fldclip(&row, &col)` -- on dofire's OWN parameters |
+| `0x2B126` | `jsr %pc@(0x2A79E)` | `stpline(sr, sc, &r, &c, row, col)` |
+| `0x2B146` | `asll #6` on `-2`, A5 `-23402` | `t = fldmap[r][c]` |
+| `0x2B160` | `btst #7,%fp@(-13) / bnes` | `t & FM_TANK` ends the walk |
+| `0x2B168` | A5 `-740`, `cmpiw #3 / bges` | `(BYTE)(t = terrtyp[t]) >= TT_DEBRIS` ends it |
+| `0x2B182` | `cmpiw #4,%fp@(-10) / blts` | `for (i = 0; i < 4; i++)` |
+| `0x2B19A` | `jsr %a5@(738)` | `tnkfire(simcur, r, c, kind)`, entry 88 = `0x57C0`, CODE 2 |
+| `0x2B1A0` | `btst #7,%fp@(-13) / beqs` | `hittnk(r, c)` (`0x2A56A`) or `hitfld(r, c)` (`0x2A64A`) |
+
+**The switch table at `0x2B09C`** is the dense form: a low bound, a high
+bound, a default displacement and one displacement per case, each relative to
+its own word. Here it reads `0001 0008 004e | 0010 000e 000c 001a 0018 0028
+0026 0002`, which resolves to
+
+* `0x2B0A2 + 0x10`, `0x2B0A4 + 0x0E`, `0x2B0A6 + 0x0C` and `0x2B0B0 + 0x02`
+  all = **`0x2B0B2`**: weapons 1, 2, 3 and **8** -- `moveq #50` into tank + 68
+  and `clrw` the kind;
+* `0x2B0A8 + 0x1A` and `0x2B0AA + 0x18` = **`0x2B0C2`**: weapons 4 and 5 --
+  `moveq #30` and `moveq #3`;
+* `0x2B0AC + 0x28` and `0x2B0AE + 0x26` = **`0x2B0D4`**: weapons 6 and 7 --
+  `moveq #40` and then `tr_part[PART_WEAPON] - 5` (`subqw #5` at `0x2B0E8`);
+* `0x2B0A0 + 0x4E` = **`0x2B0EE`**, the default, which is the instruction
+  *after* both arms: a weapon part outside 1..8 charges nothing and leaves
+  `kind` as the frame found it.
+
+The same displacement convention was checked against two tables whose arms
+were already known -- `tnkmove`'s at `0x2CD84` (five classes, all five
+resolving to the addresses the map revision recorded) and `scnlock`'s at
+`0x2CA7A` -- so the reading is not circular.
+
+**THE RANGE IS THE WALK.** The loop at `0x2B120`..`0x2B188` runs at most four
+`stpline` steps and then falls through to the shot. There is no comparison of
+the distance anywhere in the function, and no refusal: a FIRE at a square ten
+away lands four squares along the line, at full cost. The number 4 that
+`WITHIN WEAPON RANGE` and `BEYOND WEAPON RANGE` test is the same number, and
+those two opcodes are not reconstructed. `test_dofire_lands_four_squares_along_the_line`
+pins it from both sides -- a target beyond four and a target inside it.
+
+**A consequence of the same loop, reproduced.** `stpline` returns without
+writing when the walk has already arrived, and it has arrived before its first
+call when the target *is* the source. So a tank firing at its own square
+leaves `(r, c)` on itself, reads its own cell, finds `FM_TANK`, and hands the
+whole five-row table to `hittnk`, whose `tnkhere` answers with the firing tank.
+`test_firing_at_your_own_square_hits_yourself` names it.
+
+### `hittnk` (`0x2A56A`)
+
+`tnkhere(row, col)` at `0x2A576`; `tstw / bges` past the error arm at
+`0x2A584`; `Error("Tank not found at %d %d %x", row, col, fldmap[row][col])`
+at `0x2A5A6` (`pea 0x3320`, then `jsr %a5@(1498)` = entry 183 = `0x2ECA0`);
+**`tnkhere` again** at `0x2A5BC`, into the same frame slot. Then
+`wpn = curtnk->tr_part[PART_WEAPON] - 1` out of A5 `-780` at `0x2A5CA`, and a
+five-iteration loop whose test is at the bottom (`cmpiw #5` at `0x2A63E`):
+`hitdmg[i][wpn]` (A5 `-574`, row scaled by `asll #3`), `INVGet(tank, 60)`
+(`jsr %a5@(1082)` = entry 131 = `0x83AC`), `dmg >>= shldsft[wpn]` (A5 `-592`,
+`asrw %d1,%d0`), `tnkhurt(tank, hitreg[i], dmg)` (A5 `-534`, then
+`jsr %pc@(0x2A4B8)`).
+
+Three things worth stating:
+
+* **`curtnk` is the tank that FIRED.** The weapon comes out of the current-tank
+  global and the target out of `tnkhere`; they are two different tanks.
+* **The shield is the TARGET's**, and it is asked once per row, inside the
+  loop. Hoisting it would be unobservable -- `tnkhurt` writes only the five
+  registers `hitreg[]` names and 60 is not one of them -- and the code says so.
+* **The second lookup is real and is reproduced.** It answers the same `-1`,
+  because nothing between the two calls changes the roster, and the loop then
+  runs with `tank == -1`: `INVGet` answers 0 and `INVSet` drops the write, so
+  nothing is damaged, but five rolls of `rand()` are still spent. That is
+  observable, because the generator is shared with the rest of the battle,
+  and `test_hittnk_on_an_empty_square_still_runs_its_five_rows` counts them.
+
+### `hitfld` (`0x2A64A`) -- the crushed-HQ line written correctly
+
+`t = fldmap[row][col]` at `0x2A64E`, read `moveb / extw` and **unmasked**;
+`terrtyp[t]` compared for **equality** with 6 at `0x2A670` and with 2 at
+`0x2A680`, each branching to the `rts`; then the switch at `0x2A688` through
+`jsr %a5@(42)` -- entry **1**, the *sparse* helper, a different one from the
+dense table `dofire` and `tnkmove` use. Its table at `0x2A690` is a count, a
+default displacement and three (displacement, value) pairs, each displacement
+relative to its own word: `0x2A692 + 0x0E = 0x2A6A0` for value 83,
+`0x2A696 + 0x34 = 0x2A6CA` for 90, `0x2A69A + 0x30 = 0x2A6CA` for 91 and
+`0x2A69E + 0x34 = 0x2A6D2` for the default. So 90 and 91 genuinely share an
+arm, exactly as the ST source has them.
+
+The case-83 arm reads `simcpu.strty[0]` (A5 `-2013`) against `row` and
+`strtx[0]` (A5 `-2011`) against `col`, clears `simstat.tmlive[TEAM_1]`
+(A5 `-842`) or `tmlive[TEAM_2]` (A5 `-840`), and sets the square to 84. The
+write is `fldset(row, col, sq)` through `jsr %a5@(666)` -- entry 79, `0x558E`
+in CODE 2, the same one the mover uses.
+
+**This is the pair the map revision opened.** `tnkmove`'s `t == TR_HQ`
+(`0x2CEBA`) compares 83 against a frame slot that by then holds the terrain
+*class*, so it never matches; `hitfld` dispatches on `fp@(-2)` at `0x2A688`
+and its case-83 arm reads `fp@(-2)` at `0x2A6A0` -- the same slot, which still
+holds the **code**, because `hitfld` keeps the class in registers and never
+writes it back. One line is broken and its twin is not, in the same source
+file's neighbour. Both behaviours are reproduced and both have a test:
+`test_crushed_hq_becomes_a_plain_crater` and
+`test_hitfld_shells_the_headquarters_down`.
+
+Two further details are the original's and are kept: which side loses is
+decided by start square **0 alone**, so a code-83 square that is not it takes
+`TEAM_2` out whatever it is; and `numlive` is not touched -- only the two team
+words are, and `simover()` is what turns that into the end of a battle.
+
+### The three tables, and the end of a limit of evidence
+
+`hitdmg[5][8]` A5 `-574`, `hitreg[5]` A5 `-534`, `shldsft[8]` A5 `-592`. The
+row stride of eight is fixed by the `asll #3` at `0x2A5E4`, which is what rules
+out reading the table as eight rows of five.
+
+The scanning revision recorded that A5 initialised data is a separate DATA
+resource and is **not** in `OMEGA_flat.bin`. That is true, and it is not the
+end of the matter: the resource is extracted beside the image, as
+`../files/omega_extract_all/other/DATA_0.bin` (4718 bytes). In it,
+
+| Table | File offset | A5 offset |
+|---|---|---|
+| `terrtyp[96]` | `0x0FB2` | `-740` |
+| `cpuspd[11]` words | `0x1012` | `-644` |
+| `shldsft[8]` | `0x102A` | `-592` |
+| `clsred[10]` | `0x1032` | `-584` |
+| `hitdmg[5][8]` | `0x103C` | `-574` |
+| `hitreg[5]` | `0x1064` | `-534` |
+| `distreg[9]` | `0x123B` | `-59` |
+
+Each sequence matches the ST byte for byte and occurs in the resource
+**exactly once**. The last four sit as one contiguous 63-byte run whose
+internal spacing -- 8, 10 and 40 bytes -- is exactly the spacing of the four
+A5 offsets the code loads, which is what makes the identification more than a
+byte search.
+
+**The resource is NOT a flat image of the A5 world**, and the next agent needs
+to know that before using it: between `cpuspd[]` and `shldsft[]` the A5 world
+has 30 bytes of `tkclock[]` (A5 `-622`, the per-tank interpreter clock
+`usefuel` spends) and the file has two. Uninitialised runs are elided, so a
+single constant does not convert file offsets to A5 offsets -- `terrtyp[]` and
+`shldsft[]` imply bases 28 bytes apart. Confirm a table by finding its bytes
+*and* checking the spacing of the contiguous run it belongs to.
+
+As a by-product this also confirms `mvcost[]`, `cpuadj[]`, `amphib[]`,
+`simdrow[]` and `simdcol[]`, all of which were carried over from the ST, and
+`tkclock[]`'s A5 address, which until now rested on `usefuel`'s loads alone.
+
+### Rules, revert checks and what is inert
+
+Fifty-two distinguishable rules went in with this revision. **45 were
+reverted one at a time**, with `rm -rf build` before each rebuild, and each
+watched to fail a **named** test; the mapping is in the fixtures row of
+`RECONSTRUCTION_STATUS.md`. Two of the first-pass checks failed to *compile*
+rather than failing a test and were re-run with corrected patches; two more
+"passed" because the patch happened to substitute an equal value, and were
+re-run with patches that changed it -- one of those two split into a separate
+check for the row and the column, which is why 45 checks cover what started as
+44 lines. The first pass also exposed two gaps in the tests themselves, both
+now closed: `fldclip`'s boundary assertion was claiming to pin a spelling it
+cannot (reworded), and the blocker test used only trees, class 4, so it could
+not tell `>= TT_DEBRIS` from `>= TT_TREES` -- a wreck was added.
+
+**Six rules are inert by construction and are named as such in the code**,
+beside the line:
+
+1. `fldclip`'s `> MAPLAST` (and `< 0`): `>=` would write `MAPLAST` over
+   `MAPLAST`, so no test can separate the two spellings.
+2. `dofire`'s `(int8_t)` on registers 23 and 22 -- a square is 0..63.
+3. `dofire`'s `(int8_t)` on the cell byte in the walk -- `t & FM_TANK` and the
+   masked `terrtyp[]` index answer the same either way.
+4. `dofire`'s `(int8_t)` on the weapon-damage refusal -- the register cannot
+   leave 0..100.
+5. `hitfld`'s unmasked, sign-extended cell read -- its only caller has already
+   established that `FM_TANK` is clear.
+6. `hittnk` asking the target's shield **inside** the loop, once per row.
+   Hoisting it out is indistinguishable: `tnkhurt` writes only the five
+   registers `hitreg[]` names, and register 60 is not one of them, so nothing
+   in the body can change the answer.
+
+One further line is **untestable rather than inert**: the switch's missing
+default arm, which leaves `tr_wait` and `kind` as the frame found them. A tank
+built in the designer cannot reach it -- part 0 is refused four lines above and
+the table has eight entries -- so it is only reachable from a corrupt `.TNK`.
+It is reproduced, with the address taken so that C does not make the read
+undefined where the 68000 merely makes it stale, which is the device
+`simexec`'s `chg` already uses.
+
+**Where the Macintosh differs from the ST.** Nothing behavioural. `dofire`
+reaches its switch through the A5 dense helper and `hitfld` through the sparse
+one, where the ST uses `c068 -j`'s `jmp` and `c168 -c`'s long `bra`; `dofire`
+calls `tnkfire` through the jump table because `drwshot` is in CODE 2, where
+the ST links it pc-relative; and `hittnk` reaches `INVGet` through the table
+for the same reason. Same addresses read, same answers.
+
+**Nothing new in `recon/omega` turned out to be wrong.** `dofire.c`'s header
+calls `hittnk` and `hitfld` "PROVISIONAL" names for `0x187ac` and `0x188b0`;
+the Macintosh confirms both routines are exactly what `usefuel.c` later
+settled them as, so that caveat can be read as discharged. The one ST comment
+worth flagging is `dofire.c`'s "refuses if ... the tank is dry (register 18) or
+the shield is up (register 60)" -- correct, but the surrounding `fireops.c`
+header says "the tank dead" where the test is on fuel, not on `R_ISDEAD`. The
+Macintosh reads tank + 88, which is register 18. `fireops.c`'s body is not
+reconstructed here, so nothing in this directory depends on it.
+
 ## Host adaptations, not original-source claims
 
 The original uses in-process pointers and fatal UI/error helpers; the
@@ -608,9 +861,14 @@ Turning, UI, rendering and the ran-dry bookkeeping are host-side integration
 points, not recovered original functions. `main.c` is a host `.TNK` runner,
 not the classic Macintosh Toolbox entry point.
 
-Collision, terrain, damage, the map and now deaths and the stall counter are
-**no longer** on that list: they are the reconstruction's own code, against
-the addresses above. `OmegaSimTank::dead`, which was on it, is gone -- death
+Collision, terrain, damage, the map, deaths, the stall counter and now the
+whole of what a round does are **no longer** on that list: they are the
+reconstruction's own code, against the addresses above. `tnkfire()`
+(`0x57C0`, CODE 2, jump-table entry 88) IS on it, as a sink --
+`OmegaSimulationDrawShot` -- in the same style as the turning and ran-dry
+sinks: the routine is identified beyond doubt (`optchk(1)`, the
+`(8013, 8008)`-`(8085, 8080)` viewport clip and the two `INVGet`s of registers
+23 and 22 are its first instructions) and it is pure rendering. `OmegaSimTank::dead`, which was on it, is gone -- death
 is register 61. Three
 host adaptations were added with the map and should be read as adaptations:
 
@@ -673,20 +931,27 @@ against that one file, what a pass still does not do:
   (`0x2A79E`), `unlscn()` (`0x2C992`) and the `chg` flag with the original's
   uninitialised read of it -- see the section above. What is left of it is
   the player-facing half: the scan opcodes (`SCAN FOR`, `DETECT
-  OBSTRUCTION`), which are where `fldclip()` (`0x2A6EE`) is called from, and
-  the scan tables behind them (`SCANTBL.DAT`, `R_SCANRANGE`, `R_SCANMODE`).
+  OBSTRUCTION`), over `doscan`, and the scan tables behind them
+  (`SCANTBL.DAT`, `R_SCANRANGE`, `R_SCANMODE`). `fldclip()` (`0x2A6EE`), the
+  one thing they shared with firing, is in.
 * **Locks.** `LOCK` / `UNLOCK SCANNER` as opcodes (optab slots 24 and 25),
   the Listener, the Jammer (`lokscan.c`, `jamscan.c`) and remote scanners.
   `R_SCANLOCK` itself is in, and `unlscn()` -- slot 25's body -- is in as
   `scnlock()`'s helper, but nothing dispatches to it.
-* **Firing.** `dofire()` and its two charges, the weapon table, shot types,
-  ranges and `hittnk` / `hitfld` (`usefuel.c`'s other three functions).
-* **Damage** is now in: `tnkhurt()` (`0x2A4B8`) and `clsred[]`, wired to the
-  mover's collision and terrain outcomes. What is left of it is the rest of
-  what drives it — the shield shift `shldsft[]`, `hitreg[]` and `hitdmg[]` —
-  which belong to `hittnk()` and so to firing. The guards that read
-  `TREADDAMAGE`, `WEAPDAMAGE` and `SCANDAMAGE` are reachable from play now:
-  a wall is the only terrain that touches the last two.
+* **Firing** is now in, for the round: `dofire()` (`0x2B04C`) with its two
+  charges, its four refusals, the weapon classes, the **four-square walk**
+  that is what a weapon's range actually is, `hittnk()` (`0x2A56A`),
+  `hitfld()` (`0x2A64A`) and the three hit tables -- see the section above.
+  What is left of it is the **seven FIRE statements** that call it (optab
+  slots 3, 30, 53, 90, 91, 92 and 99, `recon/omega/fireops.c`), which are
+  where the target square comes from, and `tnkfire()` (`0x57C0`, CODE 2,
+  entry 88), which is the animation and is a sink here.
+* **Damage** is now in and complete: `tnkhurt()` (`0x2A4B8`) with `clsred[]`,
+  wired to the mover's collision and terrain outcomes, and `shldsft[]`,
+  `hitreg[]` and `hitdmg[]` with it, which came in with `hittnk()`. The guards
+  that read `TREADDAMAGE`, `WEAPDAMAGE` and `SCANDAMAGE` are reachable from
+  play two ways now: a wall is the only terrain that touches the last two, and
+  a round touches all five.
 * **Deaths** are now in: `simkill()` (`0x2C9B0`) at the end of a productive
   pass (`0x2D4E4`), `explode()` (`0x5F34`) behind it, and `R_ISDEAD` unified
   on the register with both of its readers kept as they are --

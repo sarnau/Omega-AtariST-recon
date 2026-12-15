@@ -161,6 +161,132 @@ void omega_tnkhurt(OmegaSimulation *simulation, int16_t tank, int16_t reg,
 }
 
 /*
+ * hittnk() -- recon/omega/usefuel.c, Macintosh 0x2A56A, line for line:
+ *
+ *   0x2A576  tank = tnkhere(row, col) -- jsr %pc@(0x2A976); row is fp@(8),
+ *            which the fldmap index at 0x2A58C (`asll #6') confirms
+ *   0x2A584  tstw / bges past the whole Error() arm
+ *   0x2A5A6  Error("Tank not found at %d %d %x", row, col, fldmap[row][col])
+ *            -- pea 0x3320 / jsr %a5@(1498), jump-table entry 183 (0x2ECA0)
+ *   0x2A5BC  tnkhere(row, col) again, into the same frame slot
+ *   0x2A5CA  wpn = curtnk->tr_part[PART_WEAPON] - 1 (A5 -780, offset 12)
+ *   0x2A5DE  dmg = hitdmg[i][wpn] (A5 -574, the row scaled by `asll #3')
+ *   0x2A5F8  INVGet(tank, R_SHIELDUP) -- jsr %a5@(1082), entry 131
+ *   0x2A60A  dmg >>= shldsft[wpn] (A5 -592), `asrw %d1,%d0'
+ *   0x2A61E  tnkhurt(tank, hitreg[i], dmg) (A5 -534) -- jsr %pc@(0x2A4B8)
+ *   0x2A63E  cmpiw #5: the loop test is at the bottom
+ */
+void omega_hittnk(OmegaSimulation *simulation, OmegaSimTank *curtnk,
+                  int16_t row, int16_t col)
+{
+    int16_t tank;
+    int16_t i;
+    int16_t wpn;
+    int16_t dmg;
+
+    tank = omega_tnkhere(simulation, row, col);
+    if (tank < 0) {
+        /*
+         * Error() is a host seam.  The SECOND lookup is not: the original
+         * really does ask the same question again, and really does get the
+         * same answer, because nothing between the two calls can change the
+         * roster.  Reproduced so that the -1 reaches tnkhurt() exactly as it
+         * does in the image -- where INVGet answers 0 and INVSet drops the
+         * write, and the only trace left is five rolls of rand().
+         */
+        tank = omega_tnkhere(simulation, row, col);
+    }
+    wpn = (int16_t)(curtnk->vm.parts[OMEGA_CCL_PART_WEAPON] - 1);
+    for (i = 0; i < OMEGA_CCL_HIT_ROWS; i++) {
+        dmg = (int16_t)omega_ccl_hit_damage((unsigned)i, wpn);
+        /*
+         * INERT, and said so: the shield is asked INSIDE the loop, once per
+         * row, because the image asks it there (0x2A5F8 is inside the body
+         * the `blts' at 0x2A644 closes).  Hoisting it out would be
+         * indistinguishable -- tnkhurt() writes only the five registers
+         * hitreg[] names, and register 60 is not one of them, so nothing in
+         * the loop can change the answer.  No test can catch the difference.
+         */
+        if (omega_invget(simulation, tank, OMEGA_CCL_SYS_SHIELD_UP)) {
+            dmg = (int16_t)(dmg >> omega_ccl_shield_shift(wpn));
+        }
+        omega_tnkhurt(simulation, tank,
+                      (int16_t)omega_ccl_hit_register((unsigned)i), dmg);
+    }
+}
+
+/*
+ * hitfld() -- recon/omega/usefuel.c, Macintosh 0x2A64A, line for line:
+ *
+ *   0x2A64E  t = fldmap[row][col] (A5 -23402), read `moveb / extw' and
+ *            UNMASKED -- hitfld()'s only caller has already established that
+ *            FM_TANK is clear, so the byte is a bare terrain code
+ *   0x2A670  cmpib #6,terrtyp[t] / beqw -- TT_WALL, and it is `==', not `>='
+ *   0x2A680  cmpib #2,terrtyp[t] / beqw -- TT_WATER, the same shape
+ *   0x2A688  the switch on t, through jsr %a5@(42), jump-table entry 1 --
+ *            the SPARSE helper, whose table at 0x2A690 is a count of three, a
+ *            default displacement, three (displacement, value) pairs and
+ *            nothing else.  Each displacement is relative to its own word:
+ *            0x2A692 + 0x0E = 0x2A6A0 for 83, 0x2A696 + 0x34 = 0x2A6CA for
+ *            90, 0x2A69A + 0x30 = 0x2A6CA for 91 and 0x2A69E + 0x34 =
+ *            0x2A6D2 for the default.  So 90 and 91 really do share an arm.
+ *   0x2A6A0  simcpu.strty[0] == row (A5 -2013) and strtx[0] == col (-2011)
+ *   0x2A6B8  tmlive[TEAM_1] = 0 (A5 -842) or tmlive[TEAM_2] = 0 (A5 -840)
+ *   0x2A6E4  fldset(row, col, sq) -- jsr %a5@(666), jump-table entry 79
+ *
+ * The three tiles: 84 is the ruined headquarters, 52 is water (terrtyp[52] is
+ * TT_WATER), and 79 is the crater.  Codes 90 and 91 are the two tiles that
+ * leave water when they are destroyed, which is what a bridge or a dock does;
+ * they are left as bare numbers here because the ST source leaves them bare
+ * and nothing in either binary names them.
+ *
+ * WHICH SIDE LOSES.  The comparison is against start square 0 only, so a
+ * headquarters that is not on it wipes TEAM_2 whatever it is -- including a
+ * code-83 square that is neither side's base.  That is the original's logic
+ * and is reproduced; simover() is what acts on the two words.
+ */
+void omega_hitfld(OmegaSimulation *simulation, int16_t row, int16_t col)
+{
+    int16_t t;
+    int16_t sq;
+
+    /*
+     * INERT, and said so: the cell byte is read sign-extended and UNMASKED,
+     * as the image reads it (0x2A660, `moveb / extw' with no `andi').  No
+     * test can catch either choice, because hitfld()'s only caller has
+     * already established that FM_TANK is clear -- a square with a tank on it
+     * goes to hittnk() instead -- so the byte is always a bare 0..95 code and
+     * masking it or reading it unsigned gives the same number.
+     */
+    t = (int16_t)(int8_t)simulation->field.cell[row][col];
+    if (omega_terrtyp((uint8_t)t) == OMEGA_TT_WALL) {
+        return;
+    }
+    if (omega_terrtyp((uint8_t)t) == OMEGA_TT_WATER) {
+        return;
+    }
+    switch (t) {
+    case OMEGA_TR_HQ:
+        if ((int16_t)simulation->start_y[0] == row &&
+            (int16_t)simulation->start_x[0] == col) {
+            simulation->team_live[OMEGA_SIM_TEAM_1] = 0;
+        } else {
+            simulation->team_live[OMEGA_SIM_TEAM_2] = 0;
+        }
+        sq = OMEGA_TR_HQRUIN;
+        break;
+    case 90:
+    case 91:
+        sq = 52;
+        break;
+    default:
+        sq = OMEGA_TR_CRATER;
+        break;
+    }
+    omega_fldset(simulation, row, col, (int8_t)sq);
+}
+
+/*
  * recon/omega/usefuel.c, the three lines simkill() also uses: the tank comes
  * out of its side's count in tmlive[], its number goes on the end of
  * killist[] at slot numtank - numlive, and numlive drops.  R_ISDEAD is NOT
@@ -316,6 +442,14 @@ void omega_simulation_set_post_tick(OmegaSimulation *simulation,
 {
     simulation->post_tick = post_tick;
     simulation->post_tick_context = context;
+}
+
+void omega_simulation_set_draw_shot(OmegaSimulation *simulation,
+                                    OmegaSimulationDrawShot draw_shot,
+                                    void *context)
+{
+    simulation->draw_shot = draw_shot;
+    simulation->draw_shot_context = context;
 }
 
 /*
@@ -705,6 +839,150 @@ void omega_tnkdist(OmegaSimulation *simulation, int16_t t)
             d = 0;
         }
         omega_invset(simulation, t, (int16_t)distreg[i], d);
+    }
+}
+
+/*
+ * dofire() -- recon/omega/dofire.c, Macintosh 0x2B04C, statement for
+ * statement.  The frame's seven words are r at -2, c at -4, sr at -6, sc at
+ * -8, i at -10, kind at -12 and t at -14:
+ *
+ *   0x2B050  usefuel(), twice, BEFORE anything is tested (jsr %pc@(0x2A3C6))
+ *   0x2B05C  cmpib #100,%a0@(98) / bgew -- tr_reg[R_WEAPDAMAGE], SIGNED
+ *   0x2B06A  tstb %a0@(12)  / beqw -- tr_part[PART_WEAPON] (tank + 9 + 3)
+ *   0x2B076  tstb %a0@(88)  / beqw -- tr_reg[R_FUELLEVEL]
+ *   0x2B082  tstb %a0@(130) / bnew -- tr_reg[R_SHIELDUP]: the tank's OWN
+ *   0x2B08A  clrw %a5@(-846) -- simstat.stalltm = 0
+ *   0x2B098  the switch on the weapon, jsr %a5@(58), entry 3, dense table at
+ *            0x2B09C: bounds 1 and 8, cases 1/2/3/8 -> 0x2B0B2 (50, kind 0),
+ *            4/5 -> 0x2B0C2 (30, kind 3), 6/7 -> 0x2B0D4 (40, kind wpn - 5)
+ *   0x2B0EE  sr = r = tr_reg[R_TANKY] (offset 93), DIRECT and sign-extended
+ *   0x2B100  sc = c = tr_reg[R_TANKX] (offset 92)
+ *   0x2B112  fldclip(&row, &col) -- pea fp@(10) / pea fp@(8), so it clamps
+ *            dofire's OWN parameters, which is why both are pea'd
+ *   0x2B126  stpline(sr, sc, &r, &c, row, col) -- jsr %pc@(0x2A79E)
+ *   0x2B146  t = fldmap[r][c] (A5 -23402)
+ *   0x2B160  btst #7,%fp@(-13): a tank ends the walk
+ *   0x2B168  t = terrtyp[t] (A5 -740), `cmpiw #3 / bges': TT_DEBRIS and up
+ *   0x2B182  cmpiw #4,%fp@(-10): FOUR steps, and then it fires anyway
+ *   0x2B19A  tnkfire(simcur, r, c, kind) -- jsr %a5@(738), entry 88, 0x57C0
+ *   0x2B1A0  btst #7 again on the same byte: hittnk (0x2A56A) or hitfld
+ *            (0x2A64A)
+ *
+ * TWO THINGS THE SHAPE DECIDES, both reproduced:
+ *
+ *   The walk's four steps are a CAP, not a test.  A target ten squares off
+ *   is shot at from four squares along the line -- full cost, no refusal,
+ *   and whatever is standing there takes the round.
+ *
+ *   A tank that fires at its OWN square shoots itself.  stpline() writes
+ *   nothing when the walk has already arrived, so (r, c) stays on the
+ *   tank, that cell carries FM_TANK, and hittnk() hands the whole five-row
+ *   table to tnkhere()'s answer -- which is the firing tank.  Nothing in
+ *   dofire() excludes it.
+ */
+void omega_dofire(OmegaSimulation *simulation, OmegaSimTank *curtnk,
+                  int16_t row, int16_t col)
+{
+    int16_t r;
+    int16_t c;
+    int16_t sr;
+    int16_t sc;
+    int16_t i;
+    int16_t kind;
+    int16_t t;
+
+    /*
+     * `kind' is a frame slot the original leaves to the switch, and it is not
+     * initialised here either.
+     *
+     * The switch at 0x2B09C covers weapons 1..8 and its DEFAULT
+     * displacement jumps straight past all three arms, so a
+     * weapon part outside 1..8 leaves `kind' -- and tr_wait -- exactly as the
+     * frame found them.  A tank built in the designer cannot reach that (part
+     * 0 is refused four lines up and the table has eight entries), so the arm
+     * is only reachable from a corrupt `.TNK'; the address is taken below so
+     * that C does not make the read undefined where the 68000 merely makes it
+     * stale, which is the same device simexec()'s `chg' uses.
+     */
+    (void)&kind;
+
+    omega_ccl_use_fuel(&curtnk->vm);
+    omega_ccl_use_fuel(&curtnk->vm);
+    /*
+     * The weapon-damage test is SIGNED, as `cmpib #100 / bge' is -- and that
+     * cast is INERT, because INVSet() and tnkhurt() between them keep the
+     * register inside 0..100 and nothing writes a damage register directly.
+     * It is here because the image has it; no test can catch it.
+     */
+    if ((int8_t)curtnk->vm.system_variables[OMEGA_CCL_SYS_WEAPON_DAMAGE] >=
+            OMEGA_CCL_DAMAGE_MAX ||
+        !curtnk->vm.parts[OMEGA_CCL_PART_WEAPON] ||
+        !curtnk->vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] ||
+        curtnk->vm.system_variables[OMEGA_CCL_SYS_SHIELD_UP]) {
+        return;
+    }
+    simulation->stall_time = 0;
+    switch (curtnk->vm.parts[OMEGA_CCL_PART_WEAPON]) {
+    case OMEGA_CCL_WP_PIERCING:
+    case OMEGA_CCL_WP_EXPLOSIVE:
+    case OMEGA_CCL_WP_HEAT:
+    case OMEGA_CCL_WP_NUKE:
+        curtnk->vm.cooldown = OMEGA_CCL_CY_SHELL;
+        kind = OMEGA_CCL_SH_SHELL;
+        break;
+    case OMEGA_CCL_WP_LASER:
+    case OMEGA_CCL_WP_TURBOLASER:
+        curtnk->vm.cooldown = OMEGA_CCL_CY_BEAM;
+        kind = OMEGA_CCL_SH_BEAM;
+        break;
+    case OMEGA_CCL_WP_GAUSS:
+    case OMEGA_CCL_WP_PLASMA:
+        curtnk->vm.cooldown = OMEGA_CCL_CY_GAUSS;
+        kind = (int16_t)(curtnk->vm.parts[OMEGA_CCL_PART_WEAPON] -
+                         (OMEGA_CCL_WP_GAUSS - OMEGA_CCL_SH_GAUSS));
+        break;
+    }
+    /*
+     * The line starts on the tank's OWN square, read directly out of
+     * registers 23 and 22 (0x2B0EE, 0x2B100) rather than through INVGet().
+     * The two (int8_t) casts are INERT -- a square is 0..63, so the sign can
+     * never be set -- and are here only because the image reads the bytes
+     * with `moveb / extw'; this is the same inertness scnlock()'s reads of
+     * the same two registers have.
+     */
+    sr = r = (int16_t)(int8_t)
+        curtnk->vm.system_variables[OMEGA_CCL_SYS_TANK_Y];
+    sc = c = (int16_t)(int8_t)
+        curtnk->vm.system_variables[OMEGA_CCL_SYS_TANK_X];
+    omega_fldclip(&row, &col);
+    for (i = 0; i < OMEGA_CCL_FIRE_RANGE; i++) {
+        omega_stpline(sr, sc, &r, &c, row, col);
+        /* The (int8_t) here is INERT too: `t & FM_TANK' answers the same
+           either way, and the terrtyp[] index is masked back to a byte. */
+        t = (int16_t)(int8_t)simulation->field.cell[r][c];
+        /*
+         * The ST source writes the second test `(BYTE)(t = terrtyp[t]) >=
+         * TT_DEBRIS', and the cast is load-bearing THERE -- it is the second
+         * ext.w, and dofire.c is two bytes shorter without it.  It makes no
+         * numeric difference on either platform, because a terrain class is
+         * 0..6; what matters here is only that `t' keeps the RAW cell byte
+         * when FM_TANK short-circuits the `||', and the terrain class when it
+         * does not.  Both readings are used again after the loop.
+         */
+        if ((t & OMEGA_FM_TANK) != 0 ||
+            (t = (int16_t)omega_terrtyp((uint8_t)t)) >= OMEGA_TT_DEBRIS) {
+            break;
+        }
+    }
+    if (simulation->draw_shot != NULL) {
+        simulation->draw_shot(simulation->draw_shot_context,
+                              (int16_t)curtnk->index, r, c, kind);
+    }
+    if ((t & OMEGA_FM_TANK) != 0) {
+        omega_hittnk(simulation, curtnk, r, c);
+    } else {
+        omega_hitfld(simulation, r, c);
     }
 }
 
