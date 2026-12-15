@@ -37,8 +37,9 @@
  *     0..6 table explode.c names -- decides.  Class 0 and 1 are free
  *     going.  2 is water: a body the table at 0x32d14 does not mark
  *     amphibious takes 25 on register 17, which is most of a kill.  3 is
- *     just a noise.  4 and 5 are obstacles that are crushed flat -- a
- *     one-in-four chance of being stopped, then the square becomes 80, or
+ *     just a noise.  4 and 5 are obstacles that are crushed flat -- the
+ *     tank drives through only when rand(4) rolls zero, one time in four,
+ *     and is stopped the other three; the square then becomes 80, or
  *     84/79 for class 5 -- and 6 stops the tank outright with the heaviest
  *     damage of the five, on five registers rather than three.
  *   - a surviving move calls tnkmov() (0x2124a) with (simcur, row, col),
