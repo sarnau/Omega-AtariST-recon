@@ -1,0 +1,167 @@
+#ifndef OMEGA_FIELD_H
+#define OMEGA_FIELD_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+/*
+ * THE BATTLEFIELD.
+ *
+ * commons.h's `BYTE fldmap[MAPSIZE][MAPSIZE]' -- 64 x 64 cells, one byte
+ * each.  A cell carries the terrain code in bits 0..6 (FM_CODE) and "a
+ * cybertank stands here" in bit 7 (FM_TANK).  The outer ring, row or column
+ * 0 or MAPLAST, is the wall border; the random placer draws its candidates
+ * from rand(62) + 1 in both axes, so 1..62 is the playable interior.
+ *
+ * Every routine here was disassembled in `../OMEGA_flat.bin' and matched
+ * against the named `recon/omega' module.  The Macintosh keeps fldmap at
+ * A5 -23402 and simcpu at A5 -2176, which is how each address below was
+ * recognised.  The addresses are offsets into the flat image; these are in
+ * CODE 2 (flat base 0x1000), not CODE 7, because that is where the Macintosh
+ * build put the battlefield engine -- CODE 7's `tnkmove' reaches `fldset'
+ * through the A5 jump table (jsr %a5@(666) = entry 79) rather than
+ * pc-relative.
+ *
+ *   onmap    0x510A   onmap.c
+ *   fldclr   0x5182   fldclr.c        (jump-table entry 104)
+ *   clrtnks  0x505A   clrtnks.c       (entry 75)
+ *   tnkat    0x545C   tnkat.c
+ *   fldset   0x558E   fldset.c        (entry 79)
+ *   tnkmov   0x5DF0   tnkmov.c        (entry 94)
+ *   fldok    0x63BE   fldok.c         (entry 95)
+ *   fldocc   0x6BDE   fldocc.c        (entry 101)
+ *   tnkhere  0x2A976  usefuel.c/tnkmove.c's coined name, in CODE 7
+ *
+ * NOT reconstructed, and deliberately left as seams: every repaint the
+ * originals end with -- fldrdw() from fldset(), and mapcell()/drwdisp()/
+ * fldvis()/shwtank()/delay() from tnkmov().  Those are rendering, which this
+ * directory has not started.
+ */
+
+enum {
+    OMEGA_MAP_SIZE = 64,                /* commons.h MAPSIZE */
+    OMEGA_MAP_LAST = 63                 /* MAPLAST */
+};
+
+enum {
+    OMEGA_FM_TANK = 0x80,               /* commons.h FM_TANK */
+    OMEGA_FM_CODE = 0x7f                /* FM_CODE */
+};
+
+/*
+ * terrtyp[]'s classes (tile.h).  From OMEGA_TT_DEBRIS up a square stops
+ * shots, from OMEGA_TT_TREES up it blocks sight too.
+ */
+enum {
+    OMEGA_TT_ROAD = 0,
+    OMEGA_TT_GROUND = 1,
+    OMEGA_TT_WATER = 2,
+    OMEGA_TT_DEBRIS = 3,
+    OMEGA_TT_TREES = 4,
+    OMEGA_TT_HOUSE = 5,
+    OMEGA_TT_WALL = 6
+};
+
+/* The terrain codes the simulation itself writes (tile.h). */
+enum {
+    OMEGA_TR_CRATER = 79,
+    OMEGA_TR_STUMPS = 80,
+    OMEGA_TR_BLAST = 81,
+    OMEGA_TR_EDGE = 82,
+    OMEGA_TR_HQ = 83,
+    OMEGA_TR_HQRUIN = 84
+};
+
+/* The size of terrtyp[], and so the bound fldset() puts on a code. */
+enum { OMEGA_TERRAIN_CODES = 96 };
+
+/* The two start squares, simcpu.strty[]/strtx[] (commons.h). */
+enum { OMEGA_START_SQUARES = 2 };
+
+struct OmegaSimulation;
+
+typedef struct OmegaField {
+    uint8_t cell[OMEGA_MAP_SIZE][OMEGA_MAP_SIZE];
+} OmegaField;
+
+/*
+ * terrtyp[] (operand.c, Macintosh A5 -740): terrain code 0..95 to class.
+ * Out of range answers OMEGA_TT_ROAD; the original indexes the 96-byte
+ * table with whatever it is handed, and fldset() is what keeps a cell's
+ * code inside it.
+ */
+uint8_t omega_terrtyp(uint8_t code);
+
+/* onmap.c (0x510A): row and column both inside the 64 x 64 grid. */
+int omega_onmap(int16_t row, int16_t col);
+
+/* fldclr.c (0x5182): wipe FM_TANK from all 4096 cells, terrain untouched. */
+void omega_fldclr(OmegaField *field);
+
+/* clrtnks.c (0x505A): a named forwarder to fldclr(), nothing else. */
+void omega_clrtnks(OmegaField *field);
+
+/* fldocc.c (0x6BDE): `fldmap[row][col] |= 0x80'.  No bounds test -- the
+   original has none either, so the caller owes it an on-map square. */
+void omega_fldocc(OmegaField *field, int16_t row, int16_t col);
+
+/*
+ * rdfld.c (0x21D3E on the ST): a single read of the whole 4096-byte grid,
+ * true only on a full-length read.  The original takes a GEMDOS file
+ * handle; taking a path is this reconstruction's host adaptation.  The
+ * Macintosh `.FL' files are byte-identical to the Atari ST's, so the three
+ * shipped battlefields load here unchanged.
+ */
+bool omega_rdfld(OmegaField *field, const char *path);
+
+/*
+ * The four that consult the tank roster as well as the grid.  They take the
+ * simulation because the originals reach tnkptr[]/simcpu through globals.
+ */
+
+/* tnkat.c (0x545C): the number, PLUS ONE, of the tank standing on (y, x),
+   or zero.  Skips a tank whose R_ISDEAD is negative (DEAD_GONE). */
+int16_t omega_tnkat(const struct OmegaSimulation *simulation, int16_t y,
+                    int16_t x);
+
+/* tnkhere (0x2A976): the same scan, but the number itself, and -1 for
+   none.  tnkmove.c uses this one and fldok.c/mapcell.c the other. */
+int16_t omega_tnkhere(const struct OmegaSimulation *simulation, int16_t y,
+                      int16_t x);
+
+/*
+ * fldset.c (0x558E): bound the code to 0..95 and the square to the map,
+ * write the WHOLE cell byte -- which clears FM_TANK -- and then put the
+ * occupancy bit back by asking tnkat(), except for code 83, the start
+ * marker, whose squares must not be left flagged.
+ */
+void omega_fldset(struct OmegaSimulation *simulation, int16_t y, int16_t x,
+                  int8_t code);
+
+/*
+ * fldok.c (0x63BE): may a cybertank stand on (y, x)?  `t' is the tank
+ * asking: a number from 0 up is the mover's question, and that tank's own
+ * square is allowed; -1 is the placer's, which also refuses the terrain in
+ * nostart[].  Returns the original's BYTE: -1 for yes, 0 for no.
+ *
+ * NOTE: fldok() is NOT in the battle mover's path, on either platform.  Its
+ * Macintosh callers are the random placer (0x60AE, 0x60EE), the interior
+ * sweep (0x6650) and the monitor's "set a register" path (0x29688, which
+ * pushes curtank and then calls tnkmov()).  tnkmove() tests FM_TANK and
+ * terrtyp[] itself.
+ */
+int8_t omega_fldok(const struct OmegaSimulation *simulation, int16_t y,
+                   int16_t x, int16_t t);
+
+/*
+ * tnkmov.c (0x5DF0): put tank t on (row, col).  Reads the old square out of
+ * registers 23/22 with INVGet, returns at once if it has not changed, writes
+ * the new pair with INVSet and then moves FM_TANK across the grid --
+ * fldocc()'s primitive inlined twice.  The repaint that follows it in the
+ * original is a seam here.
+ */
+void omega_tnkmov(struct OmegaSimulation *simulation, int16_t t, int16_t row,
+                  int16_t col);
+
+#endif

@@ -1,0 +1,246 @@
+/*
+ * The battlefield grid and the routines that read and write it.
+ *
+ * Each function below was disassembled in `../OMEGA_flat.bin' and compared
+ * statement by statement with the `recon/omega' module named in its comment;
+ * `include/omega_field.h' lists the addresses together.  Every one of them is
+ * in CODE 2 except tnkhere, which CODE 7 keeps to itself.
+ */
+#include "omega_field.h"
+#include "omega_simulation.h"
+
+#include <stdio.h>
+
+/*
+ * terrtyp[] -- recon/omega/operand.c, 96 bytes at 0x32F1E on the ST and
+ * A5 -740 on the Macintosh, where tnkmove reads it at 0x2CD6E.
+ */
+uint8_t omega_terrtyp(uint8_t code)
+{
+    static const uint8_t terrain_type[OMEGA_TERRAIN_CODES] = {
+        OMEGA_TT_ROAD,   OMEGA_TT_GROUND, OMEGA_TT_GROUND, OMEGA_TT_GROUND,
+        OMEGA_TT_GROUND, OMEGA_TT_GROUND, OMEGA_TT_GROUND, OMEGA_TT_GROUND,
+        OMEGA_TT_GROUND, OMEGA_TT_GROUND, OMEGA_TT_ROAD,   OMEGA_TT_GROUND,
+        OMEGA_TT_GROUND, OMEGA_TT_GROUND, OMEGA_TT_ROAD,   OMEGA_TT_GROUND,
+        OMEGA_TT_GROUND, OMEGA_TT_ROAD,   OMEGA_TT_GROUND, OMEGA_TT_GROUND,
+        OMEGA_TT_ROAD,   OMEGA_TT_GROUND, OMEGA_TT_GROUND, OMEGA_TT_GROUND,
+        OMEGA_TT_GROUND, OMEGA_TT_GROUND, OMEGA_TT_GROUND, OMEGA_TT_GROUND,
+        OMEGA_TT_GROUND, OMEGA_TT_GROUND, OMEGA_TT_GROUND, OMEGA_TT_GROUND,
+        OMEGA_TT_GROUND, OMEGA_TT_GROUND, OMEGA_TT_GROUND, OMEGA_TT_GROUND,
+        OMEGA_TT_GROUND, OMEGA_TT_GROUND, OMEGA_TT_GROUND, OMEGA_TT_GROUND,
+        OMEGA_TT_GROUND, OMEGA_TT_GROUND, OMEGA_TT_GROUND, OMEGA_TT_GROUND,
+        OMEGA_TT_WATER,  OMEGA_TT_WATER,  OMEGA_TT_WATER,  OMEGA_TT_WATER,
+        OMEGA_TT_WATER,  OMEGA_TT_WATER,  OMEGA_TT_WATER,  OMEGA_TT_WATER,
+        OMEGA_TT_WATER,  OMEGA_TT_ROAD,   OMEGA_TT_TREES,  OMEGA_TT_ROAD,
+        OMEGA_TT_ROAD,   OMEGA_TT_GROUND, OMEGA_TT_GROUND, OMEGA_TT_GROUND,
+        OMEGA_TT_GROUND, OMEGA_TT_WALL,   OMEGA_TT_WALL,   OMEGA_TT_WALL,
+        OMEGA_TT_WALL,   OMEGA_TT_HOUSE,  OMEGA_TT_HOUSE,  OMEGA_TT_HOUSE,
+        OMEGA_TT_HOUSE,  OMEGA_TT_ROAD,   OMEGA_TT_WATER,  OMEGA_TT_WATER,
+        OMEGA_TT_HOUSE,  OMEGA_TT_HOUSE,  OMEGA_TT_HOUSE,  OMEGA_TT_HOUSE,
+        OMEGA_TT_TREES,  OMEGA_TT_GROUND, OMEGA_TT_ROAD,   OMEGA_TT_ROAD,
+        OMEGA_TT_DEBRIS, OMEGA_TT_DEBRIS, OMEGA_TT_WALL,   OMEGA_TT_HOUSE,
+        OMEGA_TT_DEBRIS, OMEGA_TT_WALL,   OMEGA_TT_WALL,   OMEGA_TT_WALL,
+        OMEGA_TT_TREES,  OMEGA_TT_GROUND, OMEGA_TT_GROUND, OMEGA_TT_GROUND,
+        OMEGA_TT_WALL,   OMEGA_TT_TREES,  OMEGA_TT_WALL,   OMEGA_TT_ROAD
+    };
+
+    if (code >= OMEGA_TERRAIN_CODES) {
+        return OMEGA_TT_ROAD;
+    }
+    return terrain_type[code];
+}
+
+/* onmap.c (0x510A): the plain array-bounds test on the map. */
+int omega_onmap(int16_t row, int16_t col)
+{
+    return row >= 0 && row < OMEGA_MAP_SIZE && col >= 0 &&
+           col < OMEGA_MAP_SIZE;
+}
+
+/*
+ * fldclr.c (0x5182): walk all 4096 cells with `&= 127'.  The bulk inverse of
+ * fldocc -- it wipes the tanks off the map and leaves the terrain alone.
+ */
+void omega_fldclr(OmegaField *field)
+{
+    uint8_t *p;
+    int i;
+
+    for (p = &field->cell[0][0], i = 0;
+         i < OMEGA_MAP_SIZE * OMEGA_MAP_SIZE; p++, i++) {
+        *p &= OMEGA_FM_CODE;
+    }
+}
+
+/* clrtnks.c (0x505A): a bare forwarder to fldclr, and nothing else. */
+void omega_clrtnks(OmegaField *field)
+{
+    omega_fldclr(field);
+}
+
+/* fldocc.c (0x6BDE): the "a tank is here" primitive. */
+void omega_fldocc(OmegaField *field, int16_t row, int16_t col)
+{
+    field->cell[row][col] |= OMEGA_FM_TANK;
+}
+
+/* rdfld.c: one read of the whole grid, true only on a full-length read. */
+bool omega_rdfld(OmegaField *field, const char *path)
+{
+    FILE *file = fopen(path, "rb");
+    size_t read;
+
+    if (file == NULL) {
+        return false;
+    }
+    read = fread(field->cell, 1, sizeof(field->cell), file);
+    (void)fclose(file);
+    return read == sizeof(field->cell);
+}
+
+/*
+ * tnkat.c (0x545C): three INVGet() calls a tank against numtank, and the
+ * answer is the tank's number PLUS ONE so that zero can mean "none".  The
+ * R_ISDEAD test comes last, after both coordinates have matched, and it is
+ * signed: a wreck no longer occupies its square.
+ */
+int16_t omega_tnkat(const struct OmegaSimulation *simulation, int16_t y,
+                    int16_t x)
+{
+    int16_t i;
+
+    for (i = 0; i < (int16_t)simulation->tank_count; i++) {
+        if (omega_invget(simulation, i, OMEGA_CCL_SYS_TANK_Y) != y) {
+            continue;
+        }
+        if (omega_invget(simulation, i, OMEGA_CCL_SYS_TANK_X) != x) {
+            continue;
+        }
+        if (omega_invget(simulation, i, OMEGA_CCL_SYS_IS_DEAD) <
+            OMEGA_CCL_DEAD_NO) {
+            continue;
+        }
+        return (int16_t)(i + 1);
+    }
+    return 0;
+}
+
+/* tnkhere (0x2A976): the same scan, returning the number itself or -1. */
+int16_t omega_tnkhere(const struct OmegaSimulation *simulation, int16_t y,
+                      int16_t x)
+{
+    int16_t i;
+
+    for (i = 0; i < (int16_t)simulation->tank_count; i++) {
+        if (omega_invget(simulation, i, OMEGA_CCL_SYS_TANK_Y) != y) {
+            continue;
+        }
+        if (omega_invget(simulation, i, OMEGA_CCL_SYS_TANK_X) != x) {
+            continue;
+        }
+        if (omega_invget(simulation, i, OMEGA_CCL_SYS_IS_DEAD) <
+            OMEGA_CCL_DEAD_NO) {
+            continue;
+        }
+        return i;
+    }
+    return -1;
+}
+
+/*
+ * fldset.c (0x558E).  The write is the whole cell byte, so it clears
+ * FM_TANK; the bit is put back by asking tnkat(), whose non-zero answer is
+ * used as a truth value only.  Code 83 -- the start marker drwstrt.c paints
+ * -- skips that restore, because those squares must not be left flagged.
+ *
+ * The three gates are the original's three unbraced `if (...) return;'.
+ * fldrdw(y, x, 2), the repaint that closes it, is a seam.
+ */
+void omega_fldset(struct OmegaSimulation *simulation, int16_t y, int16_t x,
+                  int8_t code)
+{
+    if (code < 0) {
+        return;
+    }
+    if (code >= (int8_t)OMEGA_TERRAIN_CODES) {
+        return;
+    }
+    if (!omega_onmap(y, x)) {
+        return;
+    }
+    simulation->field.cell[y][x] = (uint8_t)code;
+    if (code != OMEGA_TR_HQ && omega_tnkat(simulation, y, x)) {
+        simulation->field.cell[y][x] |= OMEGA_FM_TANK;
+    }
+}
+
+/*
+ * fldok.c (0x63BE).  noenter[] is terrain no tank may ever enter and
+ * nostart[] terrain that is passable but may not be a start square; both are
+ * terrain codes, which are ASCII characters.  recon/omega/sndfx.c defines
+ * them at 0x3388C and 0x337EA; the Macintosh reads them at A5 -19222 and
+ * A5 -19250, with the loop bounds 20 and 11 in the image (0x646C, 0x64AE).
+ *
+ * nostart[] is declared `BYTE nostart[12]' from an 11-character initialiser,
+ * so the loop runs to sizeof - 1 and never looks at the terminator.
+ */
+int8_t omega_fldok(const struct OmegaSimulation *simulation, int16_t y,
+                   int16_t x, int16_t t)
+{
+    static const uint8_t noenter[20] = {
+        '=', '>', '?', '@', 'A', 'B', 'C', 'D', 'H', 'I',
+        'J', 'K', 'R', 'S', 'U', 'V', 'W', 'X', '\\', '^'
+    };
+    static const uint8_t nostart[12] = ",-./01234FG";
+    int8_t ok;
+    int i;
+
+    ok = -1;
+    if (simulation->field.cell[y][x] & OMEGA_FM_TANK) {
+        if (omega_tnkat(simulation, y, x) - 1 != t) {
+            ok = 0;
+        }
+    }
+    for (i = 0; i < OMEGA_START_SQUARES && ok; i++) {
+        if (y == simulation->start_y[i] && x == simulation->start_x[i]) {
+            ok = 0;
+        }
+    }
+    for (i = 0; i < (int)sizeof(noenter) && ok; i++) {
+        if (simulation->field.cell[y][x] == noenter[i]) {
+            ok = 0;
+        }
+    }
+    if (t < 0) {
+        for (i = 0; i < (int)sizeof(nostart) - 1 && ok; i++) {
+            if (simulation->field.cell[y][x] == nostart[i]) {
+                ok = 0;
+            }
+        }
+    }
+    return ok;
+}
+
+/*
+ * tnkmov.c (0x5DF0): the occupancy half.  The old square comes out of
+ * registers 23 and 22 through INVGet, the new pair goes in through INVSet,
+ * and then FM_TANK moves across the grid -- fldocc()'s primitive inlined
+ * twice, which is exactly what the Macintosh does at 0x5E64 and 0x5E7A.
+ * The three-way repaint that follows in the original is a seam here.
+ */
+void omega_tnkmov(struct OmegaSimulation *simulation, int16_t t, int16_t row,
+                  int16_t col)
+{
+    int16_t orow;
+    int16_t ocol;
+
+    orow = omega_invget(simulation, t, OMEGA_CCL_SYS_TANK_Y);
+    ocol = omega_invget(simulation, t, OMEGA_CCL_SYS_TANK_X);
+    if (row == orow && col == ocol) {
+        return;
+    }
+    omega_invset(simulation, t, OMEGA_CCL_SYS_TANK_Y, row);
+    omega_invset(simulation, t, OMEGA_CCL_SYS_TANK_X, col);
+    simulation->field.cell[row][col] |= OMEGA_FM_TANK;
+    simulation->field.cell[orow][ocol] &= OMEGA_FM_CODE;
+}

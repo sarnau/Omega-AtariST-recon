@@ -1,10 +1,11 @@
 #include "omega_ccl_vm.h"
+#include "omega_field.h"
 #include "omega_simulation.h"
 
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <stdio.h>
+#include <string.h>
 
 static void test_operand_decoding(void)
 {
@@ -331,24 +332,23 @@ static void count_post_tick(void *context, OmegaSimulation *simulation)
     ++*count;
 }
 
-static bool capture_move(void *context, OmegaSimTank *tank, uint8_t new_y,
-                         uint8_t new_x)
-{
-    uint8_t *position = context;
-    (void)tank;
-    position[0] = new_y;
-    position[1] = new_x;
-    return true;
-}
-
-static bool reject_move(void *context, OmegaSimTank *tank, uint8_t new_y,
-                        uint8_t new_x)
+/*
+ * rand() stubs for the simulation layer.  rand(n) is 0..n-1, so returning
+ * the bound gives n - 1 -- the roll that STOPS a tank crushing a building,
+ * and the largest amount tnkhurt() can pick -- and returning zero gives the
+ * one-in-four crush and tnkhurt()'s smallest, `rand(amt) + 1' = 1.
+ */
+static uint8_t zero_random(void *context, uint16_t inclusive_max)
 {
     (void)context;
-    (void)tank;
-    (void)new_y;
-    (void)new_x;
-    return false;
+    (void)inclusive_max;
+    return 0;
+}
+
+static uint8_t max_random(void *context, uint16_t inclusive_max)
+{
+    (void)context;
+    return (uint8_t)inclusive_max;
 }
 
 static void test_simulation_scheduler(void)
@@ -474,14 +474,12 @@ static void test_move_charges_cooldown(void)
     OmegaSimulation simulation;
     OmegaSimTank *mover;
     OmegaSimTank *other;
-    uint8_t attempted_position[2] = {0, 0};
 
     omega_simulation_init(&simulation);
     assert(omega_simulation_add_tank(&simulation, move_program,
                                      sizeof(move_program), &mover) == OMEGA_CCL_OK);
     assert(omega_simulation_add_tank(&simulation, filler, sizeof(filler),
                                      &other) == OMEGA_CCL_OK);
-    omega_simulation_set_movement_sink(&simulation, capture_move, attempted_position);
     arm_tank(&mover->vm, 1, 3);
     mover->vm.system_variables[OMEGA_CCL_SYS_TANK_X] = 5;
     mover->vm.system_variables[OMEGA_CCL_SYS_TANK_Y] = 6;
@@ -495,14 +493,19 @@ static void test_move_charges_cooldown(void)
        there: the row must not move.  The move costs CY_MOVE. */
     assert(mover->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] == 6 &&
            mover->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_Y] == 6);
-    assert(attempted_position[0] == 6 && attempted_position[1] == 6);
     assert(mover->vm.system_variables[OMEGA_CCL_SYS_TANK_X] == 6 &&
            mover->vm.system_variables[OMEGA_CCL_SYS_TANK_Y] == 6);
-    assert(mover->vm.cooldown == OMEGA_CCL_CY_MOVE);
+    /*
+     * The opcode charged CY_MOVE, and then the mover's own step recharged
+     * tr_wait over it: CY_MOVE + mvcost[chassis 1] + cpuadj[drive 1], which
+     * is 40 + 5 + 8.  arm_tank() gives the tank chassis 1 and this one drive
+     * part 1.
+     */
+    assert(mover->vm.cooldown == OMEGA_CCL_CY_MOVE + 5 + 8);
 
     /* The next pass charges it one cycle; the other tank ends the pass. */
     assert(omega_simulation_step(&simulation) == OMEGA_CCL_OK);
-    assert(mover->vm.cooldown == OMEGA_CCL_CY_MOVE - 1);
+    assert(mover->vm.cooldown == OMEGA_CCL_CY_MOVE + 5 + 8 - 1);
 }
 
 static void test_native_movement_geometry(void)
@@ -510,28 +513,31 @@ static void test_native_movement_geometry(void)
     const uint8_t program[] = {0x33};
     OmegaSimulation simulation;
     OmegaSimTank *tank;
-    uint8_t attempted_position[2] = {0, 0};
 
     omega_simulation_init(&simulation);
     assert(omega_simulation_add_tank(&simulation, program, sizeof(program),
                                      &tank) == OMEGA_CCL_OK);
+    omega_simulation_set_random_source(&simulation, max_random, NULL);
     arm_tank(&tank->vm, 1, 3);
     tank->vm.system_variables[OMEGA_CCL_SYS_TANK_Y] = 2;
     tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] = 3;
     tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_Y] = 4;
     tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] = 1;
     tank->at_destination = false;
-    assert(omega_simulation_advance_tank(&simulation, tank) == OMEGA_CCL_NO_MOVEMENT_SINK);
 
-    omega_simulation_set_movement_sink(&simulation, capture_move, attempted_position);
+    /* Open ground, so the step lands: one square on each axis. */
     assert(omega_simulation_advance_tank(&simulation, tank) == OMEGA_CCL_OK);
-    assert(attempted_position[0] == 3 && attempted_position[1] == 2);
     assert(tank->vm.system_variables[OMEGA_CCL_SYS_TANK_Y] == 3 &&
            tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] == 2 && !tank->at_destination);
+    /* And tnkmov() carried the occupancy bit onto it. */
+    assert(simulation.field.cell[3][2] & OMEGA_FM_TANK);
 
-    omega_simulation_set_movement_sink(&simulation, reject_move, NULL);
+    /* A wall on the next square: the move is abandoned where it stands. */
+    simulation.field.cell[4][1] = OMEGA_TR_EDGE;
     assert(omega_simulation_advance_tank(&simulation, tank) == OMEGA_CCL_OK);
     assert(tank->at_destination &&
+           tank->vm.system_variables[OMEGA_CCL_SYS_TANK_Y] == 3 &&
+           tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] == 2 &&
            tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_Y] == 3 &&
            tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] == 2);
 }
@@ -893,12 +899,11 @@ static void test_move_step_charges_two(void)
     const uint8_t program[] = {0x33};
     OmegaSimulation simulation;
     OmegaSimTank *tank;
-    uint8_t attempted_position[2] = {0, 0};
 
     omega_simulation_init(&simulation);
     assert(omega_simulation_add_tank(&simulation, program, sizeof(program),
                                      &tank) == OMEGA_CCL_OK);
-    omega_simulation_set_movement_sink(&simulation, capture_move, attempted_position);
+    omega_simulation_set_random_source(&simulation, max_random, NULL);
     arm_tank(&tank->vm, 0, 5); /* no drive part yet */
     tank->vm.system_variables[OMEGA_CCL_SYS_TANK_Y] = 10;
     tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] = 10;
@@ -929,7 +934,6 @@ static void test_move_step_charges_two(void)
     tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] = 14;
     tank->at_destination = false;
     assert(omega_simulation_advance_tank(&simulation, tank) == OMEGA_CCL_OK);
-    assert(attempted_position[0] == 10 && attempted_position[1] == 11);
     assert(tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] == 11);
     assert(tank->vm.fuel_clock == 3);
     assert(tank->vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] == 50);
@@ -945,8 +949,8 @@ static void test_move_step_charges_two(void)
     assert(tank->vm.fuel_clock == 159 - OMEGA_CCL_CLK_STEP);
 
     /* A refused square costs the same two calls, charged before the square
-       is ever looked at. */
-    omega_simulation_set_movement_sink(&simulation, reject_move, NULL);
+       is ever looked at: a wall on the next square over. */
+    simulation.field.cell[10][13] = OMEGA_TR_EDGE;
     tank->vm.fuel_clock = 9;
     tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] = 14;
     tank->at_destination = false;
@@ -967,12 +971,10 @@ static void test_fuel_gates_movement(void)
     const uint8_t program[] = {0x33, 0x33, 0x33, 0x33, 0x33, 0x33};
     OmegaSimulation simulation;
     OmegaSimTank *tank;
-    uint8_t attempted_position[2] = {0, 0};
 
     omega_simulation_init(&simulation);
     assert(omega_simulation_add_tank(&simulation, program, sizeof(program),
                                      &tank) == OMEGA_CCL_OK);
-    omega_simulation_set_movement_sink(&simulation, capture_move, attempted_position);
     arm_tank(&tank->vm, 1, 1);
     tank->vm.system_variables[OMEGA_CCL_SYS_TANK_Y] = 20;
     tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] = 20;
@@ -1114,15 +1116,12 @@ static void test_stepto_semantics(void)
     for (heading = 0; heading < 8; ++heading) {
         OmegaSimulation simulation;
         OmegaSimTank *tank;
-        uint8_t attempted_position[2] = {0, 0};
         int destination_row = 30 + row_step[heading] * 5;
         int destination_column = 40 + column_step[heading] * 5;
 
         omega_simulation_init(&simulation);
         assert(omega_simulation_add_tank(&simulation, program, sizeof(program),
                                          &tank) == OMEGA_CCL_OK);
-        omega_simulation_set_movement_sink(&simulation, capture_move,
-                                           attempted_position);
         arm_tank(&tank->vm, 1, 5);
         tank->vm.system_variables[0x17] = 30;
         tank->vm.system_variables[0x16] = 40;
@@ -1133,8 +1132,6 @@ static void test_stepto_semantics(void)
         assert(omega_simulation_advance_tank(&simulation, tank) == OMEGA_CCL_OK);
         /* One square on each axis that disagrees, and none on one that
            already agrees. */
-        assert(attempted_position[0] == 30 + row_step[heading]);
-        assert(attempted_position[1] == 40 + column_step[heading]);
         assert(tank->vm.system_variables[0x17] == 30 + row_step[heading]);
         assert(tank->vm.system_variables[0x16] == 40 + column_step[heading]);
         assert(!tank->at_destination);
@@ -1150,13 +1147,11 @@ static void test_move_opcode_then_mover_walks_it(void)
     const uint8_t program[] = {0x01, 3, 0x33, 0x33, 0x33, 0x33};
     OmegaSimulation simulation;
     OmegaSimTank *tank;
-    uint8_t attempted_position[2] = {0, 0};
     int step;
 
     omega_simulation_init(&simulation);
     assert(omega_simulation_add_tank(&simulation, program, sizeof(program),
                                      &tank) == OMEGA_CCL_OK);
-    omega_simulation_set_movement_sink(&simulation, capture_move, attempted_position);
     arm_tank(&tank->vm, 1, 5);
     tank->vm.system_variables[0x17] = 12;  /* TANKY */
     tank->vm.system_variables[0x16] = 12;  /* TANKX */
@@ -1181,6 +1176,860 @@ static void test_move_opcode_then_mover_walks_it(void)
     assert(tank->at_destination);
     /* Only now does it fetch again. */
     assert(tank->vm.pc == 2);
+}
+
+/* ------------------------------------------------------------------ */
+/* The battlefield: commons.c's fldmap[], operand.c's terrtyp[], and    */
+/* onmap.c, fldclr.c, clrtnks.c, fldocc.c, tnkat.c, fldset.c, fldok.c,  */
+/* tnkmov.c and rdfld.c.                                                */
+/* ------------------------------------------------------------------ */
+
+/*
+ * terrtyp[] by RAW terrain code, all 96 of them (operand.c, Macintosh
+ * A5 -740).  The classes are what decides whether a square is free going,
+ * water, a building or a wall, so a single wrong entry changes the game;
+ * this is the whole table, not a sample.
+ */
+static void test_terrain_class_table(void)
+{
+    static const uint8_t expected[OMEGA_TERRAIN_CODES] = {
+        0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1,
+        1, 0, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+        1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2,
+        2, 2, 2, 2, 2, 0, 4, 0, 0, 1, 1, 1, 1, 6, 6, 6,
+        6, 5, 5, 5, 5, 0, 2, 2, 5, 5, 5, 5, 4, 1, 0, 0,
+        3, 3, 6, 5, 3, 6, 6, 6, 4, 1, 1, 1, 6, 4, 6, 0
+    };
+    unsigned code;
+
+    for (code = 0; code < OMEGA_TERRAIN_CODES; ++code) {
+        assert(omega_terrtyp((uint8_t)code) == expected[code]);
+    }
+    /* The codes the simulation writes itself, by name. */
+    assert(omega_terrtyp(OMEGA_TR_CRATER) == OMEGA_TT_ROAD);
+    assert(omega_terrtyp(OMEGA_TR_STUMPS) == OMEGA_TT_DEBRIS);
+    assert(omega_terrtyp(OMEGA_TR_EDGE) == OMEGA_TT_WALL);
+    assert(omega_terrtyp(OMEGA_TR_HQ) == OMEGA_TT_HOUSE);
+    assert(omega_terrtyp(OMEGA_TR_HQRUIN) == OMEGA_TT_DEBRIS);
+    /* Past the table, which fldset() is what keeps a cell out of. */
+    assert(omega_terrtyp(OMEGA_TERRAIN_CODES) == OMEGA_TT_ROAD);
+}
+
+/* onmap.c (0x510A): row >= 0 && row < 64 && col >= 0 && col < 64. */
+static void test_onmap_bounds(void)
+{
+    assert(omega_onmap(0, 0));
+    assert(omega_onmap(OMEGA_MAP_LAST, OMEGA_MAP_LAST));
+    assert(!omega_onmap(-1, 0));
+    assert(!omega_onmap(0, -1));
+    assert(!omega_onmap(OMEGA_MAP_SIZE, 0));
+    assert(!omega_onmap(0, OMEGA_MAP_SIZE));
+}
+
+/* fldocc.c (0x6BDE), fldclr.c (0x5182) and its forwarder clrtnks.c. */
+static void test_occupancy_bit_set_and_cleared_in_bulk(void)
+{
+    OmegaField field;
+    int i;
+
+    memset(&field, 0, sizeof(field));
+    field.cell[7][9] = 53;
+    omega_fldocc(&field, 7, 9);
+    assert(field.cell[7][9] == (53 | OMEGA_FM_TANK));
+
+    /* fldclr wipes the bit from all 4096 and leaves the terrain alone. */
+    field.cell[0][0] = OMEGA_TR_EDGE | OMEGA_FM_TANK;
+    field.cell[63][63] = 42 | OMEGA_FM_TANK;
+    omega_fldclr(&field);
+    assert(field.cell[7][9] == 53);
+    assert(field.cell[0][0] == OMEGA_TR_EDGE);
+    assert(field.cell[63][63] == 42);
+    for (i = 0; i < OMEGA_MAP_SIZE * OMEGA_MAP_SIZE; ++i) {
+        assert(((&field.cell[0][0])[i] & OMEGA_FM_TANK) == 0);
+    }
+
+    /* clrtnks is nothing but a named forwarder to fldclr. */
+    omega_fldocc(&field, 1, 1);
+    assert(field.cell[1][1] & OMEGA_FM_TANK);
+    omega_clrtnks(&field);
+    assert((field.cell[1][1] & OMEGA_FM_TANK) == 0);
+}
+
+/*
+ * tnkat.c (0x545C) answers the tank's number PLUS ONE, or zero; tnkhere
+ * (0x2A976) the number itself, or -1.  Both scan registers 23 then 22 and
+ * then skip a tank whose R_ISDEAD is NEGATIVE -- DEAD_GONE, not DEAD_HIT --
+ * so a hit tank still occupies its square and a wreck does not.
+ */
+static void test_tnkat_and_tnkhere(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *first;
+    OmegaSimTank *second;
+
+    omega_simulation_init(&simulation);
+    assert(omega_simulation_add_tank(&simulation, program, sizeof(program),
+                                     &first) == OMEGA_CCL_OK);
+    assert(omega_simulation_add_tank(&simulation, program, sizeof(program),
+                                     &second) == OMEGA_CCL_OK);
+    first->vm.system_variables[OMEGA_CCL_SYS_TANK_Y] = 11;
+    first->vm.system_variables[OMEGA_CCL_SYS_TANK_X] = 12;
+    second->vm.system_variables[OMEGA_CCL_SYS_TANK_Y] = 30;
+    second->vm.system_variables[OMEGA_CCL_SYS_TANK_X] = 31;
+
+    assert(omega_tnkat(&simulation, 11, 12) == 1);
+    assert(omega_tnkhere(&simulation, 11, 12) == 0);
+    assert(omega_tnkat(&simulation, 30, 31) == 2);
+    assert(omega_tnkhere(&simulation, 30, 31) == 1);
+    assert(omega_tnkat(&simulation, 11, 31) == 0);
+    assert(omega_tnkhere(&simulation, 11, 31) == -1);
+
+    /* DEAD_HIT still blocks the square. */
+    second->vm.system_variables[OMEGA_CCL_SYS_IS_DEAD] = OMEGA_CCL_DEAD_HIT;
+    assert(omega_tnkat(&simulation, 30, 31) == 2);
+    /* DEAD_GONE does not: the test is signed. */
+    second->vm.system_variables[OMEGA_CCL_SYS_IS_DEAD] =
+        (uint8_t)OMEGA_CCL_DEAD_GONE;
+    assert(omega_tnkat(&simulation, 30, 31) == 0);
+    assert(omega_tnkhere(&simulation, 30, 31) == -1);
+}
+
+/*
+ * fldset.c (0x558E): the code is bounded to 0..95 and the square to the map,
+ * the WHOLE cell byte is rewritten -- which clears FM_TANK -- and the bit is
+ * then put back by asking tnkat().  Code 83, the start marker, skips that
+ * restore, so a start square is never left flagged as occupied.
+ */
+static void test_fldset_rewrites_the_cell_and_restores_occupancy(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *tank;
+
+    omega_simulation_init(&simulation);
+    assert(omega_simulation_add_tank(&simulation, program, sizeof(program),
+                                     &tank) == OMEGA_CCL_OK);
+    tank->vm.system_variables[OMEGA_CCL_SYS_TANK_Y] = 20;
+    tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] = 21;
+
+    /* An empty square: the byte becomes exactly the code. */
+    simulation.field.cell[5][5] = 53;
+    omega_fldset(&simulation, 5, 5, 61);
+    assert(simulation.field.cell[5][5] == 61);
+
+    /* A square with a tank on it: the bit comes back. */
+    simulation.field.cell[20][21] = 53 | OMEGA_FM_TANK;
+    omega_fldset(&simulation, 20, 21, OMEGA_TR_CRATER);
+    assert(simulation.field.cell[20][21] ==
+           (OMEGA_TR_CRATER | OMEGA_FM_TANK));
+
+    /* Code 83 is the exception, even with the tank standing right there. */
+    omega_fldset(&simulation, 20, 21, OMEGA_TR_HQ);
+    assert(simulation.field.cell[20][21] == OMEGA_TR_HQ);
+
+    /* And a square with no tank on it does not gain the bit. */
+    simulation.field.cell[6][6] = OMEGA_FM_TANK;
+    omega_fldset(&simulation, 6, 6, 1);
+    assert(simulation.field.cell[6][6] == 1);
+
+    /* The three gates: a negative code, 96 and up, and an off-map square. */
+    simulation.field.cell[5][5] = 61;
+    omega_fldset(&simulation, 5, 5, -1);
+    assert(simulation.field.cell[5][5] == 61);
+    omega_fldset(&simulation, 5, 5, (int8_t)OMEGA_TERRAIN_CODES);
+    assert(simulation.field.cell[5][5] == 61);
+    omega_fldset(&simulation, 5, OMEGA_MAP_SIZE, 1);
+    omega_fldset(&simulation, OMEGA_MAP_LAST, OMEGA_MAP_SIZE, 1);
+    assert(simulation.field.cell[5][5] == 61);
+    /* Column 64 of row 5 is column 0 of row 6, so dropping the onmap() gate
+       would be visible here as well as out of the grid altogether. */
+    assert(simulation.field.cell[6][0] == 0);
+    /* 95 is the last code it will take. */
+    omega_fldset(&simulation, 5, 5, OMEGA_TERRAIN_CODES - 1);
+    assert(simulation.field.cell[5][5] == OMEGA_TERRAIN_CODES - 1);
+}
+
+/*
+ * fldok.c (0x63BE).  The third argument splits the question two ways: a tank
+ * number is the mover's -- its own square is allowed and only noenter[]
+ * terrain is refused -- and -1 is the placer's, which refuses nostart[] as
+ * well.  Both refuse the two start squares outright.
+ */
+static void test_fldok_mover_and_placer(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *first;
+    OmegaSimTank *second;
+
+    omega_simulation_init(&simulation);
+    assert(omega_simulation_add_tank(&simulation, program, sizeof(program),
+                                     &first) == OMEGA_CCL_OK);
+    assert(omega_simulation_add_tank(&simulation, program, sizeof(program),
+                                     &second) == OMEGA_CCL_OK);
+    first->vm.system_variables[OMEGA_CCL_SYS_TANK_Y] = 10;
+    first->vm.system_variables[OMEGA_CCL_SYS_TANK_X] = 10;
+    second->vm.system_variables[OMEGA_CCL_SYS_TANK_Y] = 50;
+    second->vm.system_variables[OMEGA_CCL_SYS_TANK_X] = 50;
+    omega_simulation_set_start_square(&simulation, 0, 2, 3);
+    omega_simulation_set_start_square(&simulation, 1, 4, 5);
+
+    /* Plain open ground. */
+    simulation.field.cell[20][20] = 53;
+    assert(omega_fldok(&simulation, 20, 20, 0) != 0);
+    assert(omega_fldok(&simulation, 20, 20, -1) != 0);
+
+    /* Tank 0's own square: tank 0 may stand there, nobody else may. */
+    simulation.field.cell[10][10] = 53 | OMEGA_FM_TANK;
+    assert(omega_fldok(&simulation, 10, 10, 0) != 0);
+    assert(omega_fldok(&simulation, 10, 10, 1) == 0);
+    assert(omega_fldok(&simulation, 10, 10, -1) == 0);
+
+    /* noenter[]: '=' is 61, refused whoever is asking. */
+    simulation.field.cell[21][21] = '=';
+    assert(omega_fldok(&simulation, 21, 21, 0) == 0);
+    assert(omega_fldok(&simulation, 21, 21, -1) == 0);
+    /* The last of the twenty, '^' = 94, so the loop really runs to 20. */
+    simulation.field.cell[21][22] = '^';
+    assert(omega_fldok(&simulation, 21, 22, 0) == 0);
+
+    /* nostart[]: ',' is 44, passable but not a start square. */
+    simulation.field.cell[22][22] = ',';
+    assert(omega_fldok(&simulation, 22, 22, 0) != 0);
+    assert(omega_fldok(&simulation, 22, 22, -1) == 0);
+    /* 'G' = 71 is the eleventh and last one the loop looks at. */
+    simulation.field.cell[22][23] = 'G';
+    assert(omega_fldok(&simulation, 22, 23, 0) != 0);
+    assert(omega_fldok(&simulation, 22, 23, -1) == 0);
+
+    /* The start squares themselves, for either question. */
+    simulation.field.cell[2][3] = 53;
+    simulation.field.cell[4][5] = 53;
+    assert(omega_fldok(&simulation, 2, 3, 0) == 0);
+    assert(omega_fldok(&simulation, 4, 5, -1) == 0);
+}
+
+/*
+ * A real battlefield.  rdfld.c reads the whole 4096-byte grid and nothing
+ * else; the Macintosh `.FL' files are byte-identical to the Atari ST's
+ * (checked for all three), so this is original data and not a fixture.
+ */
+static void test_real_battlefield_loads(void)
+{
+    OmegaField austin;
+    OmegaField houston;
+    int i;
+
+    memset(&austin, 0, sizeof(austin));
+    assert(omega_rdfld(&austin, "../Omega/OMEGA_DATA/AUSTIN.FL"));
+    assert(!omega_rdfld(&austin, "../Omega/OMEGA_DATA/NO_SUCH.FL"));
+    /* "true only on a full-length read": a 192-byte file is not a field. */
+    assert(!omega_rdfld(&austin, "../Omega/OMEGA_USER/ALPHA.TNK"));
+    /* The partial read must not have been kept, so reload. */
+    assert(omega_rdfld(&austin, "../Omega/OMEGA_DATA/AUSTIN.FL"));
+
+    /* commons.h: the outer ring is the wall border, and it really is one
+       code -- TR_EDGE, whose class is TT_WALL. */
+    for (i = 0; i < OMEGA_MAP_SIZE; ++i) {
+        assert(austin.cell[0][i] == OMEGA_TR_EDGE);
+        assert(austin.cell[OMEGA_MAP_LAST][i] == OMEGA_TR_EDGE);
+        assert(austin.cell[i][0] == OMEGA_TR_EDGE);
+        assert(austin.cell[i][OMEGA_MAP_LAST] == OMEGA_TR_EDGE);
+    }
+    assert(omega_terrtyp(OMEGA_TR_EDGE) == OMEGA_TT_WALL);
+
+    /* No cell in a shipped file carries FM_TANK: occupancy is the running
+       battle's, not the file's. */
+    for (i = 0; i < OMEGA_MAP_SIZE * OMEGA_MAP_SIZE; ++i) {
+        assert(((&austin.cell[0][0])[i] & OMEGA_FM_TANK) == 0);
+    }
+    /* Every code in the file is inside terrtyp[]. */
+    for (i = 0; i < OMEGA_MAP_SIZE * OMEGA_MAP_SIZE; ++i) {
+        assert((&austin.cell[0][0])[i] < OMEGA_TERRAIN_CODES);
+    }
+
+    memset(&houston, 0, sizeof(houston));
+    assert(omega_rdfld(&houston, "../Omega/OMEGA_DATA/HOUSTON.FL"));
+    assert(memcmp(&austin, &houston, sizeof(austin)) != 0);
+}
+
+/* ------------------------------------------------------------------ */
+/* rand(), the per-part tables, and tnkhurt().                          */
+/* ------------------------------------------------------------------ */
+
+/*
+ * rand() -- recon/omega/rand.c, Macintosh 0x2EAAC.  Pinned by its own
+ * output: seed 1 gives this sequence and no other generator does.
+ */
+static void test_rand_is_the_original_generator(void)
+{
+    static const int16_t hundreds[] = {0, 72, 15, 43, 69, 97, 98, 59};
+    static const int16_t fours[] = {0, 2, 0, 1, 2, 3, 3, 2};
+    int32_t seed;
+    unsigned i;
+
+    seed = 1;
+    for (i = 0; i < sizeof(hundreds) / sizeof(hundreds[0]); ++i) {
+        assert(omega_rand(&seed, 100) == hundreds[i]);
+    }
+    seed = 1;
+    for (i = 0; i < sizeof(fours) / sizeof(fours[0]); ++i) {
+        assert(omega_rand(&seed, 4) == fours[i]);
+    }
+    /* n <= 1 answers 0 without touching the seed. */
+    seed = 12345;
+    assert(omega_rand(&seed, 1) == 0 && seed == 12345);
+    assert(omega_rand(&seed, 0) == 0 && seed == 12345);
+}
+
+/*
+ * mvcost[], cpuadj[], amphib[] and clsred[] by RAW part index (operand.c),
+ * so a reordering cannot pass.  cpuadj[] is signed from part 4 up.
+ */
+static void test_part_tables(void)
+{
+    static const uint8_t move_cost[OMEGA_CCL_CHASSIS_PART_COUNT] = {
+        0, 5, 10, 0, 5, 5, 0, 10, 5, 5, 0
+    };
+    static const int8_t cpu_adjust[OMEGA_CCL_CHASSIS_PART_COUNT] = {
+        0, 8, 4, 0, -3, -6, -7, -10, -13, -17, -20
+    };
+    static const uint8_t amphibious[OMEGA_CCL_CHASSIS_PART_COUNT] = {
+        0, 0, 1, 0, 0, 1, 0, 0, 1, 1, 1
+    };
+    static const uint8_t class_shift[OMEGA_CCL_CHASSIS_CLASS_COUNT] = {
+        0, 0, 0, 2, 0, 2, 1, 2, 1, 1
+    };
+    unsigned part;
+
+    for (part = 0; part < OMEGA_CCL_CHASSIS_PART_COUNT; ++part) {
+        assert(omega_ccl_move_cost((uint8_t)part) == move_cost[part]);
+        assert(omega_ccl_cpu_adjust((uint8_t)part) == cpu_adjust[part]);
+        assert(omega_ccl_amphibious((uint8_t)part) == (amphibious[part] != 0));
+    }
+    /* clsred[] is indexed by the chassis part MINUS ONE. */
+    for (part = 1; part <= OMEGA_CCL_CHASSIS_CLASS_COUNT; ++part) {
+        assert(omega_ccl_class_damage_shift((uint8_t)part) ==
+               class_shift[part - 1]);
+    }
+    assert(omega_ccl_move_cost(OMEGA_CCL_CHASSIS_PART_COUNT) == 0);
+    assert(omega_ccl_cpu_adjust(OMEGA_CCL_CHASSIS_PART_COUNT) == 0);
+    assert(!omega_ccl_amphibious(OMEGA_CCL_CHASSIS_PART_COUNT));
+    /* Chassis 0 is the subscript the original reads in front of the table. */
+    assert(omega_ccl_class_damage_shift(0) == 0);
+}
+
+/*
+ * tnkhurt() -- usefuel.c, Macintosh 0x2A4B8.  The amount is shifted right by
+ * clsred[] on the TARGET's chassis class, randomised to 1..amt, added to the
+ * register and capped at DMG_MAX.
+ */
+static void test_tnkhurt_shifts_randomises_and_caps(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *tank;
+
+    omega_simulation_init(&simulation);
+    assert(omega_simulation_add_tank(&simulation, program, sizeof(program),
+                                     &tank) == OMEGA_CCL_OK);
+    omega_simulation_set_random_source(&simulation, max_random, NULL);
+
+    /* Chassis 1, clsred[0] = 0: no shift, and the largest roll gives amt. */
+    tank->vm.parts[OMEGA_CCL_PART_CLASS] = 1;
+    omega_tnkhurt(&simulation, 0, OMEGA_CCL_SYS_TREAD_DAMAGE, 12);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_TREAD_DAMAGE] == 12);
+    /* It ADDS to what is already there. */
+    omega_tnkhurt(&simulation, 0, OMEGA_CCL_SYS_TREAD_DAMAGE, 12);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_TREAD_DAMAGE] == 24);
+
+    /* Chassis 4, clsred[3] = 2: 12 >> 2 is 3. */
+    tank->vm.parts[OMEGA_CCL_PART_CLASS] = 4;
+    tank->vm.system_variables[OMEGA_CCL_SYS_TREAD_DAMAGE] = 0;
+    omega_tnkhurt(&simulation, 0, OMEGA_CCL_SYS_TREAD_DAMAGE, 12);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_TREAD_DAMAGE] == 3);
+
+    /* The smallest roll is rand(amt) + 1, which is 1 however big amt is. */
+    omega_simulation_set_random_source(&simulation, zero_random, NULL);
+    tank->vm.system_variables[OMEGA_CCL_SYS_TREAD_DAMAGE] = 0;
+    omega_tnkhurt(&simulation, 0, OMEGA_CCL_SYS_TREAD_DAMAGE, 99);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_TREAD_DAMAGE] == 1);
+
+    /* And an amount the shift drives to zero still costs one point. */
+    tank->vm.system_variables[OMEGA_CCL_SYS_TREAD_DAMAGE] = 0;
+    omega_tnkhurt(&simulation, 0, OMEGA_CCL_SYS_TREAD_DAMAGE, 2);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_TREAD_DAMAGE] == 1);
+
+    /* min(DMG_MAX, ...): the register caps, it does not wrap. */
+    omega_simulation_set_random_source(&simulation, max_random, NULL);
+    tank->vm.parts[OMEGA_CCL_PART_CLASS] = 1;
+    tank->vm.system_variables[OMEGA_CCL_SYS_TREAD_DAMAGE] = 99;
+    omega_tnkhurt(&simulation, 0, OMEGA_CCL_SYS_TREAD_DAMAGE, 40);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_TREAD_DAMAGE] ==
+           OMEGA_CCL_DAMAGE_MAX);
+}
+
+/*
+ * tnkhurt() marks R_ISDEAD only for the two registers that kill outright,
+ * R_INTDAMAGE and R_ARMORDAMAGE, only at DMG_MAX, and only while the
+ * register is still clear.  Nothing acts on it here: simkill() is the next
+ * stage, so a DEAD_HIT tank keeps running and keeps blocking its square.
+ */
+static void test_tnkhurt_marks_dead_only_for_internals_or_armour(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *tank;
+
+    omega_simulation_init(&simulation);
+    assert(omega_simulation_add_tank(&simulation, program, sizeof(program),
+                                     &tank) == OMEGA_CCL_OK);
+    omega_simulation_set_random_source(&simulation, max_random, NULL);
+    tank->vm.parts[OMEGA_CCL_PART_CLASS] = 1;
+
+    /* Treads at 100: the part is gone, the tank is not. */
+    tank->vm.system_variables[OMEGA_CCL_SYS_TREAD_DAMAGE] = 99;
+    omega_tnkhurt(&simulation, 0, OMEGA_CCL_SYS_TREAD_DAMAGE, 5);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_TREAD_DAMAGE] ==
+           OMEGA_CCL_DAMAGE_MAX);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_IS_DEAD] ==
+           OMEGA_CCL_DEAD_NO);
+    /* So are the scanner and the weapon. */
+    tank->vm.system_variables[OMEGA_CCL_SYS_SCANNER_DAMAGE] = 99;
+    omega_tnkhurt(&simulation, 0, OMEGA_CCL_SYS_SCANNER_DAMAGE, 5);
+    tank->vm.system_variables[OMEGA_CCL_SYS_WEAPON_DAMAGE] = 99;
+    omega_tnkhurt(&simulation, 0, OMEGA_CCL_SYS_WEAPON_DAMAGE, 5);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_IS_DEAD] ==
+           OMEGA_CCL_DEAD_NO);
+
+    /* Short of 100 the armour does not either. */
+    tank->vm.system_variables[OMEGA_CCL_SYS_ARMOR_DAMAGE] = 90;
+    omega_tnkhurt(&simulation, 0, OMEGA_CCL_SYS_ARMOR_DAMAGE, 5);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_ARMOR_DAMAGE] == 95);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_IS_DEAD] ==
+           OMEGA_CCL_DEAD_NO);
+    /* At 100 it does. */
+    omega_tnkhurt(&simulation, 0, OMEGA_CCL_SYS_ARMOR_DAMAGE, 20);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_ARMOR_DAMAGE] ==
+           OMEGA_CCL_DAMAGE_MAX);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_IS_DEAD] ==
+           OMEGA_CCL_DEAD_HIT);
+    /* R_ISDEAD is NOT set when it is still clear: a wreck stays DEAD_GONE. */
+    tank->vm.system_variables[OMEGA_CCL_SYS_IS_DEAD] =
+        (uint8_t)OMEGA_CCL_DEAD_GONE;
+    tank->vm.system_variables[OMEGA_CCL_SYS_INTERNAL_DAMAGE] = 99;
+    omega_tnkhurt(&simulation, 0, OMEGA_CCL_SYS_INTERNAL_DAMAGE, 5);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_INTERNAL_DAMAGE] ==
+           OMEGA_CCL_DAMAGE_MAX);
+    assert((int8_t)tank->vm.system_variables[OMEGA_CCL_SYS_IS_DEAD] ==
+           OMEGA_CCL_DEAD_GONE);
+    /* The simulation's own death flag is untouched: simkill() is not here. */
+    assert(!tank->dead);
+}
+
+/* ------------------------------------------------------------------ */
+/* The mover's real decision: tnkmove.c over stepto and tnkmov.        */
+/* ------------------------------------------------------------------ */
+
+/*
+ * One tank at (20, 20) heading east along row 20, with `code' on the square
+ * it is about to step onto.  arm_tank() gives it drive part 1 and fuel part
+ * 5; `chassis' replaces the chassis it sets.
+ */
+static OmegaSimTank *stage_mover(OmegaSimulation *simulation,
+                                 const uint8_t *program, size_t size,
+                                 uint8_t chassis, uint8_t code)
+{
+    OmegaSimTank *tank;
+
+    assert(omega_simulation_add_tank(simulation, program, size, &tank) ==
+           OMEGA_CCL_OK);
+    arm_tank(&tank->vm, 1, 5);
+    tank->vm.parts[OMEGA_CCL_PART_CLASS] = chassis;
+    tank->vm.system_variables[OMEGA_CCL_SYS_TANK_Y] = 20;
+    tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] = 20;
+    tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_Y] = 20;
+    tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] = 24;
+    tank->at_destination = false;
+    simulation->field.cell[20][20] = 53;
+    simulation->field.cell[20][21] = code;
+    omega_fldocc(&simulation->field, 20, 20);
+    return tank;
+}
+
+/*
+ * The per-step recharge the ledger recorded as missing: tr_wait becomes
+ * CY_MOVE + mvcost[tr_part[PART_CLASS]] + cpuadj[tr_part[PART_DRIVE]]
+ * (0x2CC8C..0x2CCBE), replacing setdest's flat 40.  The two subscripts are
+ * different tables on different parts, so this is checked with a chassis and
+ * a drive whose entries cannot be confused: chassis 7 costs 10 and drive 9
+ * takes 17 off, which is 33; reading them the other way round would give 35.
+ */
+static void test_move_recharges_tr_wait_from_both_tables(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *tank;
+
+    omega_simulation_init(&simulation);
+    tank = stage_mover(&simulation, program, sizeof(program), 7, 53);
+    tank->vm.parts[OMEGA_CCL_PART_DRIVE] = 9;
+    tank->vm.cooldown = OMEGA_CCL_CY_MOVE;
+    assert(omega_simulation_advance_tank(&simulation, tank) == OMEGA_CCL_OK);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] == 21);
+    assert(tank->vm.cooldown == OMEGA_CCL_CY_MOVE + 10 - 17);
+
+    /* And the recharge is paid even when the square turns the tank back:
+       0x2CC8C runs before fldmap is read at all. */
+    simulation.field.cell[20][22] = OMEGA_TR_EDGE;
+    tank->vm.cooldown = 0;
+    assert(omega_simulation_advance_tank(&simulation, tank) == OMEGA_CCL_OK);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] == 21);
+    assert(tank->vm.cooldown == OMEGA_CCL_CY_MOVE + 10 - 17);
+}
+
+/*
+ * Bit 7 of the destination cell is another tank: both take damage -- the
+ * mover 3/2/1 on armour, internals and treads and the tank already standing
+ * there 7/4/2 -- and the move is abandoned.  The amounts are shifted by the
+ * TARGET's chassis class, so the two tanks are given different ones: the
+ * mover is class 1 (no shift) and the other class 4 (shift 2), which turns
+ * 7, 4 and 2 into 1, 1 and 1.
+ */
+static void test_tank_collision_damages_both_and_stops(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *mover;
+    OmegaSimTank *other;
+
+    omega_simulation_init(&simulation);
+    omega_simulation_set_random_source(&simulation, max_random, NULL);
+    mover = stage_mover(&simulation, program, sizeof(program), 1, 53);
+    assert(omega_simulation_add_tank(&simulation, program, sizeof(program),
+                                     &other) == OMEGA_CCL_OK);
+    other->vm.parts[OMEGA_CCL_PART_CLASS] = 4;
+    other->vm.system_variables[OMEGA_CCL_SYS_TANK_Y] = 20;
+    other->vm.system_variables[OMEGA_CCL_SYS_TANK_X] = 21;
+    omega_fldocc(&simulation.field, 20, 21);
+
+    assert(omega_simulation_advance_tank(&simulation, mover) == OMEGA_CCL_OK);
+    /* The mover did not move, and its destination was cancelled. */
+    assert(mover->vm.system_variables[OMEGA_CCL_SYS_TANK_X] == 20);
+    assert(mover->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] == 20);
+    assert(mover->at_destination);
+    assert(mover->vm.system_variables[OMEGA_CCL_SYS_ARMOR_DAMAGE] == 3);
+    assert(mover->vm.system_variables[OMEGA_CCL_SYS_INTERNAL_DAMAGE] == 2);
+    assert(mover->vm.system_variables[OMEGA_CCL_SYS_TREAD_DAMAGE] == 1);
+    assert(other->vm.system_variables[OMEGA_CCL_SYS_ARMOR_DAMAGE] == 1);
+    assert(other->vm.system_variables[OMEGA_CCL_SYS_INTERNAL_DAMAGE] == 1);
+    assert(other->vm.system_variables[OMEGA_CCL_SYS_TREAD_DAMAGE] == 1);
+    /* Neither square changed hands. */
+    assert(simulation.field.cell[20][20] & OMEGA_FM_TANK);
+    assert(simulation.field.cell[20][21] & OMEGA_FM_TANK);
+}
+
+/*
+ * TT_WATER: a chassis amphib[] does not mark takes 2 on the armour, 25 on
+ * the internals and 4 on the treads -- and crosses anyway, which is what
+ * makes water most of a kill rather than a wall.  An amphibious hull takes
+ * nothing.
+ */
+static void test_water_damages_only_a_non_amphibious_hull(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *tank;
+
+    /* Chassis 1: amphib[1] is 0. */
+    omega_simulation_init(&simulation);
+    omega_simulation_set_random_source(&simulation, max_random, NULL);
+    tank = stage_mover(&simulation, program, sizeof(program), 1, 45);
+    assert(omega_terrtyp(45) == OMEGA_TT_WATER);
+    assert(omega_simulation_advance_tank(&simulation, tank) == OMEGA_CCL_OK);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] == 21);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_ARMOR_DAMAGE] == 2);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_INTERNAL_DAMAGE] == 25);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_TREAD_DAMAGE] == 4);
+    /* The water is still water: nothing is written back. */
+    assert(simulation.field.cell[20][21] == (45 | OMEGA_FM_TANK));
+
+    /* Chassis 2: amphib[2] is 1. */
+    omega_simulation_init(&simulation);
+    omega_simulation_set_random_source(&simulation, max_random, NULL);
+    tank = stage_mover(&simulation, program, sizeof(program), 2, 45);
+    assert(omega_simulation_advance_tank(&simulation, tank) == OMEGA_CCL_OK);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] == 21);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_ARMOR_DAMAGE] == 0);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_INTERNAL_DAMAGE] == 0);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_TREAD_DAMAGE] == 0);
+}
+
+/* TT_DEBRIS is a noise and nothing else: no damage, no terrain change. */
+static void test_debris_costs_nothing(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *tank;
+
+    omega_simulation_init(&simulation);
+    omega_simulation_set_random_source(&simulation, max_random, NULL);
+    tank = stage_mover(&simulation, program, sizeof(program), 1,
+                       OMEGA_TR_STUMPS);
+    assert(omega_terrtyp(OMEGA_TR_STUMPS) == OMEGA_TT_DEBRIS);
+    assert(omega_simulation_advance_tank(&simulation, tank) == OMEGA_CCL_OK);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] == 21);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_ARMOR_DAMAGE] == 0);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_INTERNAL_DAMAGE] == 0);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_TREAD_DAMAGE] == 0);
+    assert(simulation.field.cell[20][21] ==
+           (OMEGA_TR_STUMPS | OMEGA_FM_TANK));
+}
+
+/*
+ * TT_TREES: 5/2/3, then `if (rand(4)) { clrdest(); return 0; }'.  rand(n) is
+ * 0..n-1, so the tank is stopped THREE times in four and the trees go down
+ * to TR_STUMPS only on the roll of zero -- and the damage is taken either
+ * way, because the roll comes after it.
+ */
+static void test_trees_crush_one_time_in_four(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *tank;
+
+    assert(omega_terrtyp(54) == OMEGA_TT_TREES);
+
+    /* A non-zero roll: damage, and the tank stays where it is. */
+    omega_simulation_init(&simulation);
+    omega_simulation_set_random_source(&simulation, max_random, NULL);
+    tank = stage_mover(&simulation, program, sizeof(program), 1, 54);
+    assert(omega_simulation_advance_tank(&simulation, tank) == OMEGA_CCL_OK);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] == 20);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] == 20);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_ARMOR_DAMAGE] == 5);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_INTERNAL_DAMAGE] == 2);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_TREAD_DAMAGE] == 3);
+    assert(simulation.field.cell[20][21] == 54);
+
+    /* A zero roll: the trees are flattened and the tank drives on, and
+       fldset() leaves the new square flagged because tnkmov() follows. */
+    omega_simulation_init(&simulation);
+    omega_simulation_set_random_source(&simulation, zero_random, NULL);
+    tank = stage_mover(&simulation, program, sizeof(program), 1, 54);
+    assert(omega_simulation_advance_tank(&simulation, tank) == OMEGA_CCL_OK);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] == 21);
+    assert(simulation.field.cell[20][21] ==
+           (OMEGA_TR_STUMPS | OMEGA_FM_TANK));
+    assert((simulation.field.cell[20][20] & OMEGA_FM_TANK) == 0);
+    /* The smallest roll also gives the smallest damage, one point each. */
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_ARMOR_DAMAGE] == 1);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_INTERNAL_DAMAGE] == 1);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_TREAD_DAMAGE] == 1);
+}
+
+/*
+ * TT_HOUSE: 3/2/2 and the same one-in-four roll, and then the crushed
+ * building becomes TR_CRATER.
+ *
+ * THE ORIGINAL'S OWN BUG, and the point of this test: the arm that should
+ * turn a headquarters into TR_HQRUIN and wipe that side's strength word
+ * tests `t == TR_HQ' against the frame slot that by then holds the terrain
+ * CLASS, which is never more than 6.  So a crushed HQ -- terrain code 83,
+ * whose class is 5 -- becomes crater 79 like any other building, and
+ * simstat.tmlive[] is left alone.  Macintosh 0x2CEBA compares 83 against
+ * fp@(-8), the same slot the switch at 0x2CD82 dispatched on.  Reproduced
+ * deliberately; this test fails if someone "fixes" it.
+ */
+static void test_crushed_hq_becomes_a_plain_crater(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *tank;
+
+    /* An ordinary house first, so the crater is not an accident. */
+    omega_simulation_init(&simulation);
+    omega_simulation_set_random_source(&simulation, zero_random, NULL);
+    tank = stage_mover(&simulation, program, sizeof(program), 1, 65);
+    assert(omega_terrtyp(65) == OMEGA_TT_HOUSE);
+    assert(omega_simulation_advance_tank(&simulation, tank) == OMEGA_CCL_OK);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] == 21);
+    assert(simulation.field.cell[20][21] ==
+           (OMEGA_TR_CRATER | OMEGA_FM_TANK));
+
+    /* A non-zero roll stops the tank and leaves the house standing. */
+    omega_simulation_init(&simulation);
+    omega_simulation_set_random_source(&simulation, max_random, NULL);
+    tank = stage_mover(&simulation, program, sizeof(program), 1, 65);
+    assert(omega_simulation_advance_tank(&simulation, tank) == OMEGA_CCL_OK);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] == 20);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_ARMOR_DAMAGE] == 3);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_INTERNAL_DAMAGE] == 2);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_TREAD_DAMAGE] == 2);
+    assert(simulation.field.cell[20][21] == 65);
+
+    /* And now the headquarters, standing on team 1's own start square. */
+    omega_simulation_init(&simulation);
+    omega_simulation_set_random_source(&simulation, zero_random, NULL);
+    tank = stage_mover(&simulation, program, sizeof(program), 1, OMEGA_TR_HQ);
+    omega_simulation_set_start_square(&simulation, 0, 20, 21);
+    assert(simulation.team_live[OMEGA_SIM_TEAM_1] == 0);
+    simulation.team_live[OMEGA_SIM_TEAM_1] = 5;
+    simulation.team_live[OMEGA_SIM_TEAM_2] = 6;
+    assert(omega_simulation_advance_tank(&simulation, tank) == OMEGA_CCL_OK);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] == 21);
+    /* Crater 79, NOT ruin 84. */
+    assert(simulation.field.cell[20][21] ==
+           (OMEGA_TR_CRATER | OMEGA_FM_TANK));
+    /* And neither strength word was touched. */
+    assert(simulation.team_live[OMEGA_SIM_TEAM_1] == 5);
+    assert(simulation.team_live[OMEGA_SIM_TEAM_2] == 6);
+}
+
+/*
+ * TT_WALL: the heaviest of the five, on FIVE registers rather than three --
+ * 9 on the armour, 7 on the internals, 6 on the treads, 3 on the scanner and
+ * 3 on the weapon -- and the tank is stopped outright with no roll at all.
+ * This is also the only terrain that reaches SCANDAMAGE and WEAPDAMAGE from
+ * play, so it is what makes those two guards reachable without a test
+ * writing them.
+ */
+static void test_wall_stops_the_tank_and_hits_five_registers(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *tank;
+
+    omega_simulation_init(&simulation);
+    omega_simulation_set_random_source(&simulation, max_random, NULL);
+    tank = stage_mover(&simulation, program, sizeof(program), 1,
+                       OMEGA_TR_EDGE);
+    assert(omega_terrtyp(OMEGA_TR_EDGE) == OMEGA_TT_WALL);
+    assert(omega_simulation_advance_tank(&simulation, tank) == OMEGA_CCL_OK);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] == 20);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] == 20);
+    assert(tank->at_destination);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_ARMOR_DAMAGE] == 9);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_INTERNAL_DAMAGE] == 7);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_TREAD_DAMAGE] == 6);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_SCANNER_DAMAGE] == 3);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_WEAPON_DAMAGE] == 3);
+    /* The wall is still a wall. */
+    assert(simulation.field.cell[20][21] == OMEGA_TR_EDGE);
+}
+
+/*
+ * The damage the mover deals is now enough to reach the guards that read
+ * TREADDAMAGE: once the treads are at DMG_MAX the mover abandons every
+ * further move, and it does so before spending anything.  Walking a tank
+ * into a wall often enough does it from play alone -- which is what the
+ * ledger meant by those guards having been test-only.
+ */
+static void test_wall_damage_eventually_immobilises_the_tank(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *tank;
+    int16_t clock_before;
+    int attempt;
+
+    omega_simulation_init(&simulation);
+    omega_simulation_set_random_source(&simulation, max_random, NULL);
+    tank = stage_mover(&simulation, program, sizeof(program), 1,
+                       OMEGA_TR_EDGE);
+    tank->vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] = 100;
+
+    for (attempt = 0; attempt < 20; ++attempt) {
+        tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] = 24;
+        assert(omega_simulation_advance_tank(&simulation, tank) ==
+               OMEGA_CCL_OK);
+    }
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_TREAD_DAMAGE] ==
+           OMEGA_CCL_DAMAGE_MAX);
+
+    /* And now the first refusal costs nothing at all. */
+    clock_before = tank->vm.fuel_clock;
+    tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] = 24;
+    tank->vm.cooldown = 7;
+    assert(omega_simulation_advance_tank(&simulation, tank) == OMEGA_CCL_OK);
+    assert(tank->vm.fuel_clock == clock_before);
+    assert(tank->vm.cooldown == 7);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] == 20);
+}
+
+/*
+ * INVGet / INVSet -- invget.c, Macintosh 0x83AC and 0x8410.  The getter
+ * sign-extends tr_reg[r], which is a signed BYTE, and the setter stores
+ * max(0, min(v, 100)).  r below R_USER reaches the system registers and
+ * 66..97 the 32 user variables, which is how the original's one tr_reg[]
+ * maps onto this reconstruction's two arrays.
+ */
+static void test_invget_and_invset_clamp_and_reach(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *tank;
+
+    omega_simulation_init(&simulation);
+    assert(omega_simulation_add_tank(&simulation, program, sizeof(program),
+                                     &tank) == OMEGA_CCL_OK);
+
+    /* The clamp, both ends. */
+    omega_invset(&simulation, 0, OMEGA_CCL_SYS_TREAD_DAMAGE, 150);
+    assert(omega_invget(&simulation, 0, OMEGA_CCL_SYS_TREAD_DAMAGE) ==
+           OMEGA_CCL_DAMAGE_MAX);
+    omega_invset(&simulation, 0, OMEGA_CCL_SYS_TREAD_DAMAGE, -5);
+    assert(omega_invget(&simulation, 0, OMEGA_CCL_SYS_TREAD_DAMAGE) == 0);
+
+    /* A user variable, through the same accessor. */
+    omega_invset(&simulation, 0, OMEGA_CCL_REGISTER_USER + 3, 44);
+    assert(tank->vm.user_variables[3] == 44);
+    assert(omega_invget(&simulation, 0, OMEGA_CCL_REGISTER_USER + 3) == 44);
+
+    /* Out of range: the original reports it, this answers 0 and drops the
+       write.  Nothing in the game reaches here. */
+    assert(omega_invget(&simulation, -1, OMEGA_CCL_SYS_TREAD_DAMAGE) == 0);
+    assert(omega_invget(&simulation, 1, OMEGA_CCL_SYS_TREAD_DAMAGE) == 0);
+    assert(omega_invget(&simulation, 0, OMEGA_CCL_REGISTER_COUNT) == 0);
+    omega_invset(&simulation, 1, OMEGA_CCL_SYS_TREAD_DAMAGE, 7);
+    assert(omega_invget(&simulation, 0, OMEGA_CCL_SYS_TREAD_DAMAGE) == 0);
+}
+
+/*
+ * simexec.c gates the opcode fetch on the REGISTERS -- `tr_reg[R_TANKY] ==
+ * tr_reg[R_TANKDESTY] && tr_reg[R_TANKX] == tr_reg[R_TANKDESTX]' -- and not
+ * on any flag of its own.  Now that tnkmove() and clrdest() keep those
+ * registers, that is the test the scheduler asks: a tank whose squares
+ * disagree does not fetch even if a host has left at_destination set, and
+ * one whose squares agree does fetch even if it is clear.
+ */
+static void test_fetch_gate_reads_the_registers(void)
+{
+    const uint8_t program[] = {0x33, 0x33, 0x33, 0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *tank;
+
+    omega_simulation_init(&simulation);
+    assert(omega_simulation_add_tank(&simulation, program, sizeof(program),
+                                     &tank) == OMEGA_CCL_OK);
+    arm_tank(&tank->vm, 1, 5);
+    tank->vm.system_variables[OMEGA_CCL_SYS_TANK_Y] = 20;
+    tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] = 20;
+    tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_Y] = 20;
+    tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] = 22;
+    tank->at_destination = true;        /* a stale flag, deliberately */
+
+    assert(omega_simulation_step(&simulation) == OMEGA_CCL_OK);
+    assert(tank->vm.pc == 0);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] == 21);
+
+    /* On its destination it fetches, whatever the flag says. */
+    tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] = 21;
+    tank->at_destination = false;
+    tank->vm.cooldown = 0;
+    assert(omega_simulation_step(&simulation) == OMEGA_CCL_OK);
+    assert(tank->vm.pc == 1);
 }
 
 int main(void)
@@ -1219,6 +2068,28 @@ int main(void)
     test_move_destination_clamps_to_the_map();
     test_stepto_semantics();
     test_move_opcode_then_mover_walks_it();
-    puts("CCL VM control-flow, fuel and movement tests passed");
+    test_terrain_class_table();
+    test_onmap_bounds();
+    test_occupancy_bit_set_and_cleared_in_bulk();
+    test_tnkat_and_tnkhere();
+    test_fldset_rewrites_the_cell_and_restores_occupancy();
+    test_fldok_mover_and_placer();
+    test_real_battlefield_loads();
+    test_invget_and_invset_clamp_and_reach();
+    test_fetch_gate_reads_the_registers();
+    test_rand_is_the_original_generator();
+    test_part_tables();
+    test_tnkhurt_shifts_randomises_and_caps();
+    test_tnkhurt_marks_dead_only_for_internals_or_armour();
+    test_move_recharges_tr_wait_from_both_tables();
+    test_tank_collision_damages_both_and_stops();
+    test_water_damages_only_a_non_amphibious_hull();
+    test_debris_costs_nothing();
+    test_trees_crush_one_time_in_four();
+    test_crushed_hq_becomes_a_plain_crater();
+    test_wall_stops_the_tank_and_hits_five_registers();
+    test_wall_damage_eventually_immobilises_the_tank();
+    puts("CCL VM control-flow, fuel, movement, battlefield and damage "
+         "tests passed");
     return 0;
 }

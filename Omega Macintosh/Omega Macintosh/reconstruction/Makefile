@@ -18,11 +18,11 @@ app: $(MAC_APP)
 $(BUILD):
 	mkdir -p $(BUILD)
 
-$(TEST): src/ccl_vm.c src/simulation.c tests/test_ccl_vm.c include/omega_ccl_vm.h include/omega_simulation.h | $(BUILD)
-	$(CC) $(CFLAGS) -Iinclude src/ccl_vm.c src/simulation.c tests/test_ccl_vm.c -o $@
+$(TEST): src/ccl_vm.c src/field.c src/simulation.c tests/test_ccl_vm.c include/omega_ccl_vm.h include/omega_field.h include/omega_simulation.h | $(BUILD)
+	$(CC) $(CFLAGS) -Iinclude src/ccl_vm.c src/field.c src/simulation.c tests/test_ccl_vm.c -o $@
 
-$(APP): src/ccl_vm.c src/simulation.c src/main.c include/omega_ccl_vm.h include/omega_simulation.h | $(BUILD)
-	$(CC) $(CFLAGS) -Iinclude src/ccl_vm.c src/simulation.c src/main.c -o $@
+$(APP): src/ccl_vm.c src/field.c src/simulation.c src/main.c include/omega_ccl_vm.h include/omega_field.h include/omega_simulation.h | $(BUILD)
+	$(CC) $(CFLAGS) -Iinclude src/ccl_vm.c src/field.c src/simulation.c src/main.c -o $@
 
 $(MAC_APP): src/omega_app.m app/Info.plist | $(BUILD)
 	mkdir -p "$(MACOS)" "$(RESOURCES)"

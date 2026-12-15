@@ -41,7 +41,39 @@ enum {
     OMEGA_CCL_SYS_WEAPON_DAMAGE = 0x1c,
     OMEGA_CCL_SYS_XY_DISTANCE = 0x29,
     OMEGA_CCL_SYS_RANDOM_NUMBER = 0x2d,
-    OMEGA_CCL_SYS_SHIELD_UP = 0x3c
+    OMEGA_CCL_SYS_SHIELD_UP = 0x3c,
+    /*
+     * The other three damage registers tnkhurt() drives, and R_ISDEAD.
+     * tnkrec.h: R_SCANDAMAGE 4, R_INTDAMAGE 17, R_ARMORDAMAGE 25,
+     * R_ISDEAD 61.  The Macintosh tnkmove (0x2CBE8) pushes exactly 4, 17,
+     * 24, 25 and 28 into tnkhurt (0x2A4B8), and tnkhurt itself tests
+     * `reg == 17 || reg == 25' at 0x2A532 and reads register 61 at
+     * 0x2A542.
+     */
+    OMEGA_CCL_SYS_SCANNER_DAMAGE = 0x04,
+    OMEGA_CCL_SYS_INTERNAL_DAMAGE = 0x11,
+    OMEGA_CCL_SYS_ARMOR_DAMAGE = 0x19,
+    OMEGA_CCL_SYS_IS_DEAD = 0x3d
+};
+
+/*
+ * tnkrec.h's R_ISDEAD values.  tr_reg[] is a signed BYTE and INVGet
+ * sign-extends it (Macintosh 0x8406: moveb %a1@(70),%d0 / extw), which is
+ * what makes DEAD_GONE readable as -1.  tnkat()/tnkhere() skip a tank only
+ * when the register is NEGATIVE, so a DEAD_HIT tank still blocks its
+ * square.  Nothing in this reconstruction writes DEAD_GONE: simkill() is
+ * not reconstructed.
+ */
+enum {
+    OMEGA_CCL_DEAD_NO = 0,
+    OMEGA_CCL_DEAD_HIT = 1,
+    OMEGA_CCL_DEAD_GONE = -1
+};
+
+/* tr_reg[]: NREG registers, of which R_USER and up are the user variables. */
+enum {
+    OMEGA_CCL_REGISTER_COUNT = 98,
+    OMEGA_CCL_REGISTER_USER = 66
 };
 
 /* tnkrec.h's DMG_MAX: where a damage register caps and the part is gone. */
@@ -85,6 +117,19 @@ enum {
     OMEGA_CCL_DRIVE_PART_COUNT = 11
 };
 
+/*
+ * operand.c's other per-part tables: mvcost[] and amphib[] have one entry
+ * per chassis choice and cpuadj[] one per CPU choice -- eleven each, plus a
+ * pad byte -- while clsred[] has one per chassis CLASS, ten.  On the
+ * Macintosh tnkmove (0x2CBE8) reads mvcost at A5 -92 by tr_part[0] and
+ * cpuadj at A5 -81 by tr_part[2], amphib at A5 -70 by tr_part[0], and
+ * tnkhurt (0x2A4B8) reads clsred at A5 -584 by tr_part[0] MINUS ONE.
+ */
+enum {
+    OMEGA_CCL_CHASSIS_PART_COUNT = 11,
+    OMEGA_CCL_CHASSIS_CLASS_COUNT = 10
+};
+
 typedef enum OmegaCclResult {
     OMEGA_CCL_OK = 0,
     OMEGA_CCL_PROGRAM_OVERRUN,
@@ -93,7 +138,6 @@ typedef enum OmegaCclResult {
     OMEGA_CCL_BAD_COMPARISON,
     OMEGA_CCL_NO_RANDOM_SOURCE,
     OMEGA_CCL_NO_TURN_SINK,
-    OMEGA_CCL_NO_MOVEMENT_SINK,
     OMEGA_CCL_NO_EXECUTABLE_TANK,
     OMEGA_CCL_UNIMPLEMENTED_OPCODE
 } OmegaCclResult;
@@ -192,6 +236,27 @@ void omega_ccl_vm_set_ran_dry_sink(OmegaCclVm *vm, OmegaCclRanDry ran_dry,
  * is also what the real part 0 -- no drive -- is worth.
  */
 uint16_t omega_ccl_drive_speed(uint8_t drive_part);
+
+/*
+ * mvcost[] (A5 -92): the cycles a chassis adds to a move's recharge.
+ * cpuadj[] (A5 -81): what the CPU part takes off it -- SIGNED, and negative
+ * from part 4 up, so a faster CPU moves sooner.
+ * amphib[] (A5 -70): may this chassis cross water.
+ * Out of range answers what part 0 -- no part at all -- is worth, as for
+ * cpuspd[]; the originals bound none of the three.
+ */
+uint8_t omega_ccl_move_cost(uint8_t chassis_part);
+int8_t omega_ccl_cpu_adjust(uint8_t drive_part);
+int omega_ccl_amphibious(uint8_t chassis_part);
+
+/*
+ * clsred[] (A5 -584): how far tnkhurt() shifts an amount right before it
+ * applies it, by chassis class -- that is, by `tr_part[PART_CLASS] - 1'.
+ * The original does not check that subscript, so a tank with no chassis at
+ * all reads the byte in front of the table; this answers 0 there, the same
+ * host adaptation the operand arrays make.
+ */
+uint8_t omega_ccl_class_damage_shift(uint8_t chassis_part);
 
 /*
  * Battle setup for one tank's fuel (batlset.c): FUELLEVEL is the FUEL part

@@ -18,16 +18,6 @@ enum {
     OMEGA_TNK_CODE_OFFSET = 0x80
 };
 
-static bool accept_movement(void *context, OmegaSimTank *tank, uint8_t new_y,
-                            uint8_t new_x)
-{
-    (void)context;
-    (void)tank;
-    (void)new_y;
-    (void)new_x;
-    return true;
-}
-
 static const char *result_name(OmegaCclResult result)
 {
     switch (result) {
@@ -38,7 +28,6 @@ static const char *result_name(OmegaCclResult result)
     case OMEGA_CCL_BAD_COMPARISON: return "bad comparison";
     case OMEGA_CCL_NO_RANDOM_SOURCE: return "no random source";
     case OMEGA_CCL_NO_TURN_SINK: return "no turn sink";
-    case OMEGA_CCL_NO_MOVEMENT_SINK: return "no movement sink";
     case OMEGA_CCL_NO_EXECUTABLE_TANK: return "no executable tank";
     case OMEGA_CCL_UNIMPLEMENTED_OPCODE: return "unimplemented opcode";
     }
@@ -48,6 +37,7 @@ static const char *result_name(OmegaCclResult result)
 int main(int argc, char **argv)
 {
     const char *path = argc > 1 ? argv[1] : "../Omega/OMEGA_USER/ALPHA.TNK";
+    const char *field_path = argc > 3 ? argv[3] : "../Omega/OMEGA_DATA/AUSTIN.FL";
     unsigned long step_limit = 1;
     FILE *file;
     uint8_t *data;
@@ -100,7 +90,23 @@ int main(int argc, char **argv)
     omega_ccl_vm_load_fuel(&tank->vm);
     tank->alternate_round_enabled =
         tank->vm.specials[OMEGA_CCL_SPECIAL_ACCELERATOR] != 0;
-    omega_simulation_set_movement_sink(&simulation, accept_movement, NULL);
+    /*
+     * The battlefield.  rdfld.c reads the whole 4096-byte grid; the three
+     * shipped `.FL' files are byte-identical to the Atari ST's, so this is
+     * a real battlefield and not a fixture.  Without it every square would
+     * be terrain code 0, which is open road.
+     */
+    if (!omega_rdfld(&simulation.field, field_path)) {
+        fprintf(stderr, "cannot read battlefield: %s\n", field_path);
+        free(data);
+        return 2;
+    }
+    /* batlset.c places the tank on its team's start square and marks it. */
+    tank->vm.system_variables[OMEGA_CCL_SYS_TANK_Y] = 32;
+    tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] = 32;
+    tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_Y] = 32;
+    tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] = 32;
+    omega_fldocc(&simulation.field, 32, 32);
 
     for (step = 0; step < step_limit; ++step) {
         result = omega_simulation_step(&simulation);
@@ -111,10 +117,17 @@ int main(int argc, char **argv)
             return 1;
         }
     }
-    printf("%s: %lu scheduler steps, pc=%u, rounds=%u, fuel=%u, clock=%d\n",
-           path, step_limit, tank->vm.pc, simulation.rounds,
+    printf("%s on %s: %lu scheduler steps, pc=%u, rounds=%u, fuel=%u, "
+           "clock=%d, square=(%u,%u), terrain=%u\n",
+           path, field_path, step_limit, tank->vm.pc, simulation.rounds,
            tank->vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL],
-           tank->vm.fuel_clock);
+           tank->vm.fuel_clock,
+           tank->vm.system_variables[OMEGA_CCL_SYS_TANK_Y],
+           tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X],
+           (unsigned)(simulation.field
+                          .cell[tank->vm.system_variables[OMEGA_CCL_SYS_TANK_Y]]
+                                [tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X]] &
+                      OMEGA_FM_CODE));
     free(data);
     return 0;
 }

@@ -89,6 +89,63 @@ uint16_t omega_ccl_drive_speed(uint8_t drive_part)
     return cpu_speed[drive_part];
 }
 
+/*
+ * mvcost[], cpuadj[], amphib[] and clsred[] -- recon/omega/operand.c, at
+ * 0x32CF2, 0x32CFE, 0x32D14 and 0x32D0A on the ST.  The Macintosh reads
+ * mvcost and cpuadj at A5 -92 / -81 inside tnkmove (0x2CC96, 0x2CCAA),
+ * amphib at A5 -70 (0x2CDAE) and clsred at A5 -584 inside tnkhurt
+ * (0x2A4D2, with the -1 folded into the load as moveb %a0@(-1),%d1).
+ */
+uint8_t omega_ccl_move_cost(uint8_t chassis_part)
+{
+    static const uint8_t move_cost[OMEGA_CCL_CHASSIS_PART_COUNT] = {
+        0, 5, 10, 0, 5, 5, 0, 10, 5, 5, 0
+    };
+
+    if (chassis_part >= OMEGA_CCL_CHASSIS_PART_COUNT) {
+        return 0;
+    }
+    return move_cost[chassis_part];
+}
+
+int8_t omega_ccl_cpu_adjust(uint8_t drive_part)
+{
+    static const int8_t cpu_adjust[OMEGA_CCL_CHASSIS_PART_COUNT] = {
+        0, 8, 4, 0, -3, -6, -7, -10, -13, -17, -20
+    };
+
+    if (drive_part >= OMEGA_CCL_CHASSIS_PART_COUNT) {
+        return 0;
+    }
+    return cpu_adjust[drive_part];
+}
+
+int omega_ccl_amphibious(uint8_t chassis_part)
+{
+    static const uint8_t amphibious[OMEGA_CCL_CHASSIS_PART_COUNT] = {
+        0, 0, 1, 0, 0, 1, 0, 0, 1, 1, 1
+    };
+
+    if (chassis_part >= OMEGA_CCL_CHASSIS_PART_COUNT) {
+        return 0;
+    }
+    return amphibious[chassis_part] != 0;
+}
+
+uint8_t omega_ccl_class_damage_shift(uint8_t chassis_part)
+{
+    static const uint8_t class_reduction[OMEGA_CCL_CHASSIS_CLASS_COUNT] = {
+        0, 0, 0, 2, 0, 2, 1, 2, 1, 1
+    };
+
+    /* clsred[tr_part[PART_CLASS] - 1]: class 0 reads in front of the
+       table in the original.  See the header. */
+    if (chassis_part == 0 || chassis_part > OMEGA_CCL_CHASSIS_CLASS_COUNT) {
+        return 0;
+    }
+    return class_reduction[chassis_part - 1];
+}
+
 /* recon/omega/batlset.c: the per-tank fuel half of the battle setup. */
 void omega_ccl_vm_load_fuel(OmegaCclVm *vm)
 {

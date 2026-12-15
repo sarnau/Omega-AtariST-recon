@@ -2,9 +2,10 @@
 
 **What this covers.** An incremental, evidence-led reconstruction of the
 Macintosh Omega executable, currently the core of the cybertank p-code virtual
-machine, its scheduler and its fuel model, plus a host harness that can run a
-real `.TNK` file. It is a partial reconstruction: the fuel model without
-scanning, firing, damage, deaths or the map is one slice of the battle engine,
+machine, its scheduler, its fuel model, the battlefield map, the mover's whole
+decision and the damage routine, plus a host harness that can run a real
+`.TNK` file over a real battlefield. It is a partial reconstruction: without
+scanning, locks, firing or deaths this is several slices of the battle engine,
 not the engine.
 
 **What it is based on.** Originally: a Ghidra decompilation of
@@ -12,7 +13,7 @@ not the engine.
 that image, and `recon/omega/` — the byte-identical C reconstruction of the
 Atari ST `OMEGA.PRG`, which `make -C recon omega-prg` rebuilds exactly.
 
-**How much is verified.** Every Macintosh address the code cites has now been
+**How much is verified.** Every Macintosh address the code cites has been
 disassembled and compared with its Atari ST counterpart; the correspondence is
 line for line. That is recorded in
 [`GHIDRA_TRUTH_AUDIT.md`](GHIDRA_TRUTH_AUDIT.md), which also lists the **five
@@ -63,8 +64,53 @@ shape.
 * four of the original's defective conditional handlers as compatibility
   behaviour.
 
+`src/ccl_vm.c` also carries `operand.c`'s per-part tables, each by raw index:
+`cpuspd[]`, `mvcost[]`, `cpuadj[]`, `amphib[]` and `clsred[]`.
+
 Not implemented, and therefore an error rather than invented logic: everything
 else. `omega_ccl_execute_opcode` covers 20 of the 108 opcodes.
+
+## Third boundary: the battlefield, the mover and the damage
+
+`src/field.c` is `fldmap[64][64]` and the routines over it: `onmap`
+(`0x510A`), `fldclr` (`0x5182`), `clrtnks` (`0x505A`), `tnkat` (`0x545C`),
+`fldset` (`0x558E`), `tnkmov` (`0x5DF0`), `fldok` (`0x63BE`), `fldocc`
+(`0x6BDE`), `tnkhere` (`0x2A976`), `terrtyp[]` and `rdfld`. The first eight
+addresses are in **CODE 2**, not CODE 7 — the Macintosh build put the
+battlefield engine there and `tnkmove` calls into it through the A5 jump
+table, which is how `jsr %a5@(666)` became `fldset`. The audit explains the
+arithmetic.
+
+A cell holds the terrain code in bits 0..6 and "a cybertank stands here" in
+bit 7. `fldset` bounds the code to 0..95 and the square to the map, rewrites
+the whole byte -- which clears the occupancy bit -- and then puts the bit back
+by asking `tnkat`, except for code 83, the start marker, whose squares must
+not be left flagged. `fldok` answers whether a tank may stand on a square, and
+its third argument chooses between the mover's question (a tank number, whose
+own square is allowed) and the placer's stricter one (-1, which also refuses
+`nostart[]`). `fldok` is **not** in the battle mover's path on either
+platform; `tnkmove` reads the occupancy bit and `terrtyp[]` itself.
+
+`omega_simulation_advance_tank` is now the whole of `tnkmove` (`0x2CBE8`): the
+two refusals that cost nothing, `stepto`, the two fuel charges, the `tr_wait`
+recharge from `mvcost[]` and `cpuadj[]`, the tank-on-tank collision, the five
+terrain classes with their damage, the one-in-four crush, and `tnkmov` to
+carry the occupancy bit across. The `try_move` sink it used to inject all of
+that through is gone. `omega_tnkhurt` is `tnkhurt` (`0x2A4B8`), which is what
+makes the damage registers move at all: the amount is shifted by the target's
+chassis class, randomised to 1..amt, added and capped, and `R_ISDEAD` is
+marked only for the internals and the armour. Nothing acts on that mark --
+`simkill()` is the next stage, and the ledger says where the seam is.
+
+**One original defect is reproduced on purpose.** `tnkmove`'s `t == TR_HQ`
+test can never match, because by then `t` holds the terrain class and not the
+code, so a crushed headquarters becomes an ordinary crater and the strength
+word behind it is never wiped. `test_crushed_hq_becomes_a_plain_crater` fails
+if anybody repairs it.
+
+The battlefields are real: `AUSTIN.FL`, `HOUSTON.FL` and `SMALL.FL` on the
+Macintosh disk are byte-identical to the Atari ST's, and both `make run` and
+the suite load them.
 
 ## Second boundary: the fuel model
 
@@ -115,10 +161,10 @@ audit.
 make test
 ```
 
-Passes as of this revision
-(`CCL VM control-flow, fuel and movement tests passed`). Do a `rm -rf build`
-first: a stale binary has produced a false pass here before. What the suite
-covers:
+55 tests, all passing as of this revision
+(`CCL VM control-flow, fuel, movement, battlefield and damage tests passed`).
+Do a `rm -rf build` first: a stale binary has produced a false pass here
+before. What the suite covers:
 
 * control flow, operands, labels, the `DO` stack and its overflow, the
   assignments and the general conditional, plus a control-flow fixture taken
@@ -135,17 +181,31 @@ covers:
   must not happen on an already-empty tank, the two shield opcodes, the
   turn/rotate guards and their single charge, the per-pass shield drain, the
   mover's two charges and the fuel gate on the whole movement block;
-* the cooldown each opcode charges and the two scheduler rules.
+* the cooldown each opcode charges, the mover's own recharge from `mvcost[]`
+  and `cpuadj[]`, and the two scheduler rules;
+* the battlefield: `terrtyp[]` by raw code for all 96 entries, `onmap`'s four
+  bounds, `fldocc`/`fldclr`/`clrtnks`, `tnkat` against `tnkhere` including the
+  signed `R_ISDEAD` test, `fldset`'s three gates and its code-83 exception,
+  `fldok`'s two questions with `noenter[]`, `nostart[]` and the start squares,
+  and a real `AUSTIN.FL` read through `rdfld`;
+* the mover's decision: the tank collision and its asymmetric damage, water
+  against an amphibious hull and a plain one, debris, the one-in-four crush of
+  trees and buildings, the wall's five registers, and the HQ defect;
+* `tnkhurt`'s shift, roll, addition and cap, and the `R_ISDEAD` rule;
+* `rand()` by its own output, `INVGet`'s sign extension and `INVSet`'s clamp,
+  and the fetch gate reading the position registers rather than a flag.
 
-It does **not** cover the mover's collision and terrain handling, scanning,
-locks, firing, damage, deaths or anything above the VM — none of which is
-implemented.
+It does **not** cover scanning, locks, firing, deaths, the stall counter or
+anything above the VM — none of which is implemented.
 
 `make run` builds the host integration entry point, reads the tank's parts and
-special items out of the `.TNK` header, runs `batlset.c`'s fuel setup and
-executes the first reconstructed scheduling step from
-`../Omega/OMEGA_USER/ALPHA.TNK`. It is not a claim that the classic Macintosh
-Toolbox `main` has been recovered.
+special items out of the `.TNK` header, runs `batlset.c`'s fuel setup, loads
+`../Omega/OMEGA_DATA/AUSTIN.FL` through `rdfld`, puts the tank on a square and
+marks it, and executes the first reconstructed scheduling step from
+`../Omega/OMEGA_USER/ALPHA.TNK`. A second argument is the step count and a
+third another battlefield. It is not a claim that the classic Macintosh
+Toolbox `main` has been recovered, and the placement is the harness's own:
+`batlset.c`'s per-tank placement loop is not reconstructed.
 
 `make app` builds `build/Omega-Reconstruction.app`: a native macOS shell using
 the original main-window dimensions and the OSI menu naming. Both are verified
@@ -155,13 +215,18 @@ host UI, not a claim of pixel-perfect rendering.
 
 ## Suggested next step
 
-The five defects are fixed and the fuel side of `simexec.c` is in. What a pass
-still does not do, against that same file, is everything that is not fuel:
-`scnlock()` and `tnkdist()` (and the `chg` flag they feed, including the
-original's uninitialised read of it), `simkill()` and `R_ISDEAD`, and the map
-the mover walks over — `fldmap[]`, `terrtyp[]`, the tank occupancy bit, the
-terrain damage and the per-step `tr_wait` recharge from `mvcost[]` and
-`cpuadj[]`. `dofire()` and `tnkhurt()` are the other half of `usefuel.c`'s own
-module and are the natural next slice, because they are what finally makes the
-damage registers the existing guards read move at all. The audit lists the
-whole gap.
+The map, the mover and `tnkhurt()` are in. What a pass still does not do,
+against `simexec.c`, is scanning and deaths: `scnlock()` (`0x2CA42`) and
+`tnkdist()` (`0x2CFA8`) with the `chg` flag they feed — including the
+original's uninitialised read of it, and the mover's own return value, which
+is what `chg` is or-ed with — and `simkill()` (`0x2C9B0`) with the rest of
+`R_ISDEAD`, which `tnkhurt()` now sets and nothing reacts to.
+
+`simkill()` is the shorter of the two and it has a clear seam waiting for it:
+`tnkat()`/`tnkhere()` already test the register the way the original does, and
+`OmegaSimTank::dead` is the host flag that should stop being a second copy of
+it. After that, `dofire()` with `hittnk()` (`0x2A56A`) and `hitfld()`
+(`0x2A64A`) — the other two functions of `usefuel.c`, which already has its
+first two here — and then the two routines that fill the map, `batlset.c`'s
+placement loop and the random placer at `0x6074`. The audit lists the whole
+gap.

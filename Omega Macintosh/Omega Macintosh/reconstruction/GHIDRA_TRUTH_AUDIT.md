@@ -12,17 +12,24 @@ against two further sources: direct 68000 disassembly of `OMEGA_flat.bin`
 `OMEGA.PRG`. See `../OMEGA_Extraction_Report.md` for why the ST C is admissible
 evidence about the Macintosh: the two binaries are the same C program.
 
-**How much is verified.** Every address in the first table below has now been
+**How much is verified.** Every address in the tables below has been
 disassembled and matched against its ST counterpart. That turned three of the
 audit's "inferred" items into facts and turned up **five defects in the
 reconstruction** that the decompilation had hidden. A later pass added the
 fuel model the same way — `usefuel` at `0x2A3C6`, the two shield opcodes and
 the scheduler's two fuel points, each disassembled and matched line for line
 before it was written; that pass is in its own section below. Those are in their own
-section; they are code bugs, not documentation nits.
+section; they are code bugs, not documentation nits. The battlefield, the
+mover's full decision and `tnkhurt()` were added after that, on the same
+footing and in their own two sections; they found no further defect in `src/`,
+but they did establish that the battlefield engine is in CODE 2 and they
+reproduce one more original bug.
 
-**Addresses** are offsets into `OMEGA_flat.bin`. All of them are in CODE 7
-(flat base 0x26000).
+**Addresses** are offsets into `OMEGA_flat.bin`. The ones in the first table
+are in CODE 7 (flat base 0x26000). The battlefield slice added later is
+**not**: the Macintosh build put the battlefield engine in CODE 2 (flat base
+0x1000), and CODE 7 calls into it through the A5 jump table. Those addresses
+are in their own table below, with a note on how they were resolved.
 
 ---
 
@@ -60,7 +67,13 @@ statement with the named ST module.
 | Tank turn operand forms | `0x2C8BA`, `0x2C8D4`, `0x2C8EE` | `turntnk.c` `turnlft`, `turnrgt`, `turndir` | identical |
 | Death sweep | `0x2C9B0` | `simkill.c` `simkill` | called from the scheduler at the same point |
 | Scanner lock tracking | `0x2CA42` | `scnlock.c` `scnlock` | same call site and guard |
-| One-tile mover | `0x2CBE8` | `tnkmove.c` `tnkmove` | same caller and result use |
+| One-tile mover | `0x2CBE8` | `tnkmove.c` `tnkmove` | identical, all 1212 bytes' worth of structure — see its own section below |
+| Damage | `0x2A4B8` | `usefuel.c` `tnkhurt` | identical, statement by statement — see below |
+| Live-tank scan | `0x2A976` | `tnkmove.c`'s coined `tnkhere` | identical: the same three `INVGet` tests as `tnkat`, but the number itself and -1 for none |
+| Round on a tank | `0x2A56A` | `usefuel.c` `hittnk` | same shape, **not** reconstructed: `tnkhere()` then the `tank < 0` arm |
+| Round on terrain | `0x2A64A` | `usefuel.c` `hitfld` | same shape, **not** reconstructed: classes 6 and 2 refused, then a switch on the terrain code in `fp@(-2)` |
+| Register read / write | `0x83AC`, `0x8410` | `invget.c` `INVGet`, `INVSet` | identical, including the sign-extending `moveb %a1@(70),%d0 / extw` |
+| Random | `0x2EAAC` | `rand.c` `rand` | identical: the `n <= 1` shortcut, `lim = (0x3fffffff + n) / n`, the 27941 step (`0x6D25`) and the masked quotient |
 | Scanner distance refresh | `0x2CFA8` | `tnkdist.c` `tnkdist` | same guard |
 | Scheduler | `0x2D33E` | `simexec.c` `simexec` | identical, including the uninitialised read of `chg` |
 
@@ -218,14 +231,151 @@ Everything else the reconstruction implements — the branches, `DO`/`RESUME`,
 the assignments, the conditional, distance and random — makes no call at all,
 which `grep usefuel recon/omega/*.c` confirms for the whole game.
 
+## The battlefield, read out of CODE 2
+
+This was the largest gap left after the fuel model, and the first thing the
+work on it turned up is that the map routines are not in CODE 7 at all.
+`tnkmove` (`0x2CBE8`) reaches `fldset` as `jsr %a5@(666)`, an inter-segment
+call through the classic Macintosh jump table, not a pc-relative one. A loaded
+jump-table entry is eight bytes with the `JMP` at offset +2, and the table
+starts at A5 + 32, so `jsr %a5@(d)` is entry `(d - 34) / 8`; `../omega_symbols.txt`
+carries one label per entry with the index in its name. 666 is entry 79,
+`0x558E`, and from there the rest fell out by disassembly and pc-relative
+cross-reference.
+
+| Behaviour | Macintosh | JT entry | Atari ST counterpart | Result |
+|---|---|---|---|---|
+| Map bounds test | `0x510A` | — | `onmap.c` `onmap` | identical: `row >= 0 && row < 64 && col >= 0 && col < 64`, 0 or 1 |
+| Clear all tank bits | `0x5182` | 104 | `fldclr.c` `fldclr` | identical: a flat `BYTE *` and a trip counter over 4096 cells, `&= 127` |
+| Named forwarder | `0x505A` | 75 | `clrtnks.c` `clrtnks` | `jsr fldclr / rts` and nothing else — the Macintosh compiler dropped even the empty frame the ST has |
+| Which tank is here | `0x545C` | — | `tnkat.c` `tnkat` | identical, including the number **plus one** and the signed `R_ISDEAD` test coming last |
+| Set one square | `0x558E` | 79 | `fldset.c` `fldset` | identical: `code < 0`, `code >= 96`, `!onmap`, the whole-byte write, the `code != 83` restore through `tnkat`, then `fldrdw(y, x, 2)` |
+| Move a tank | `0x5DF0` | 94 | `tnkmov.c` `tnkmov` | identical in its occupancy half: `INVGet` 23/22, the early return, `INVSet` 23/22, then `ori` of bit 7 at `0x5E64` and `andi #127` at `0x5E7A` |
+| May a tank stand here | `0x63BE` | 95 | `fldok.c` `fldok` | identical: the occupant-is-me test, the two start squares, `noenter[20]` (A5 `-19222`), and `nostart[]`'s eleven only when `t < 0` |
+| Mark a square occupied | `0x6BDE` | 101 | `fldocc.c` `fldocc` | identical in effect, 30 bytes: bit 7 set in `fldmap[row][col]` |
+
+`fldmap` is at A5 `-23402` and `simcpu` at A5 `-2176` — `numtank` at `-2176`,
+`strty[0]` at `-2013` and `strtx[0]` at `-2011`, which are exactly
+`struct simcpu`'s +0, +163 and +165. `terrtyp[]` is at A5 `-740`, `mvcost[]`
+at `-92`, `cpuadj[]` at `-81`, `amphib[]` at `-70`, `clsred[]` at `-584`,
+`tnkptr[]` at `-1814`, `rseed` at `-17508`, `curtank` at `-19304`, `curtnk` at
+`-780`, `simcur` at `-782`, `simstat.stalltm` at `-846` and `tmlive[1]`/`[2]`
+at `-842`/`-840`.
+
+**Where the Macintosh differs from the ST, and where it does not.** Nothing
+behavioural turned up. The differences are all back-end:
+
+* `onmap` is 58 bytes of `sge/slt/tst.b` ladder on the ST and a
+  branch-to-0-or-1 on the Macintosh. Same two values, same order of tests.
+* `fldok`'s `sizeof` loop bounds compare `bge` (signed) on the Macintosh where
+  the ST's `bcc` shows `c068 -S` typing `sizeof` unsigned. The bounds are the
+  same 20 and 11.
+* `fldocc` compiles `*(col + fldmap[row])` the "unusual way round" on the ST,
+  with the column in the accumulator; the Macintosh compiles the plain
+  `fldmap[row][col]`. Same single `bset`.
+* `clrtnks` has no stack frame on the Macintosh.
+* The A5 data layout is its own: on the ST `mvcost`, `cpuadj`, `clsred` and
+  `amphib` sit in one run at `0x32CF2`..`0x32D14`, while the Macintosh puts
+  `clsred` far from the other three. The table *contents* are identical, which
+  is what matters, and the three that are still adjacent are 11 bytes apart on
+  the Macintosh against the ST's 12 — the ST's pad byte.
+
+**The data is identical too.** `AUSTIN.FL`, `HOUSTON.FL` and `SMALL.FL` on the
+Macintosh disk are byte-for-byte the Atari ST files (md5 checked for all
+three), 4096 bytes each, so `recon/omega/rdfld.c` describes the format
+exactly: one `Fread` of the whole grid, true only on a full-length read. In
+all three the outer ring is a single code, `TR_EDGE` 82, whose class is
+`TT_WALL`, and no cell carries `FM_TANK` — occupancy belongs to the running
+battle, not the file.
+
+## `tnkmove` and `tnkhurt`, read out of CODE 7
+
+`tnkhurt` (`0x2A4B8`) is `usefuel.c`'s second function and matches it
+statement for statement:
+
+| Macintosh | What it does | ST source |
+|---|---|---|
+| `0x2A4C4` | `tnkptr[]` at A5 `-1814`, `tank * 4`, then `tr_part[0]` at +9 | `tnkptr[tank]->tr_part[PART_CLASS]` |
+| `0x2A4D2` | `clsred[]` at A5 `-584`, loaded as `moveb %a0@(-1),%d1` | the `- 1` on the subscript |
+| `0x2A4E0` | `asrw %d1,%d0` | `amt >>= clsred[...]` |
+| `0x2A4EA` | `jsr %a5@(1522)` then `addqw #1,%d0` | `rand(amt) + 1` |
+| `0x2A4FE` | `INVGet(tank, reg)`, added in | `amt + INVGet(tank, reg)` |
+| `0x2A50E` | `jsr %a5@(2930)` with 100 pushed **second** | `min(DMG_MAX, ...)` |
+| `0x2A524` | `INVSet(tank, reg, amt)` | the store |
+| `0x2A52A`..`0x2A540` | `amt >= 100`, and `reg` is 17 or 25 | the two registers that kill |
+| `0x2A542` | `INVGet(tank, 61)`, `bne` out | `&& !INVGet(tank, R_ISDEAD)` |
+| `0x2A560` | `INVSet(tank, 61, 1)` | `DEAD_HIT` |
+
+The `min` is the one line in it with no test of its own: `INVSet` clamps to
+0..100 as well, and the `amt >= DMG_MAX` test is true either way, so the two
+clamps are redundant — in the original as much as here. The code says so.
+
+`tnkmove` (`0x2CBE8`) is the whole of `recon/omega/tnkmove.c`. The switch is
+worth spelling out because it is where the defect lives: `0x2CD82` calls the
+switch helper through A5 + 58 (jump-table entry 3) and is followed by an
+inline table of `0x0002`, `0x0006`, the default displacement and then one
+self-relative word per case, so the bounds are classes 2..6 and classes 0 and
+1 — road and ground — fall straight through to the default, which is free
+going. The case bodies are water `0x2CDA4`, debris `0x2CD96`, trees `0x2CDF4`,
+house `0x2CE62` and wall `0x2CF10`, and the default and every `break` land on
+`0x2CF7C`, which calls `tnkmov` and writes registers 23 and 22.
+
+**The original's own bug, confirmed on the Macintosh.** At `0x2CEBA` the house
+arm is `cmpiw #83,%fp@(-8)`. `fp@(-8)` is the slot the source calls `t`, which
+held the destination column, then the map cell, and then — written at
+`0x2CD7A`, immediately before the switch — the terrain *class*, which is never
+more than 6. So the test never matches: a crushed headquarters becomes crater
+79 like any other building, and the `strty`/`strtx` comparison and the
+`simstat.tmlive[]` wipe behind it are unreachable. `recon/omega/tnkmove.c`
+calls this out for the ST from the same `cmpi.w #83,-8(a6)`; it is in both
+binaries. The reconstruction keeps it, keeps the dead arm, and
+`test_crushed_hq_becomes_a_plain_crater` fails if anyone repairs it.
+
+Two smaller things the disassembly settles, both of which the ST comments get
+slightly wrong or leave implicit:
+
+* **The crush is one chance in four, not three.** `tnkmove.c`'s own header
+  says "a one-in-four chance of being stopped", but the code is
+  `if (rand(4)) { clrdest(); return 0; }` and `rand(n)` is 0..n-1, so the
+  tank is stopped three times in four and the building goes down on the roll
+  of zero. The Macintosh is the same code (`0x2CE34`, `0x2CEA2`). The damage
+  is taken either way, because the roll comes after it. This is a comment
+  error in `recon/omega`, not a code error in either reconstruction.
+* **The recharge is paid before the square is read.** `0x2CC8C`..`0x2CCBE`
+  writes `tr_wait` before `0x2CCC2` fetches the cell, so a move that is turned
+  back by a wall, a building or another tank still costs the full
+  `CY_MOVE + mvcost + cpuadj` — and the two `usefuel()` calls at `0x2CC80`
+  and `0x2CC84` are earlier still. Only the two refusals above `stepto`
+  (destroyed treads, no drive) cost nothing at all.
+
 ## Host adaptations, not original-source claims
 
-Unchanged from the original audit, and still accurate. The original uses
-in-process pointers and fatal UI/error helpers; the reconstruction uses checked
-program-relative offsets and explicit errors. Random, turning, collision,
-damage, UI and rendering callbacks are host-side integration points, not
-recovered original functions. `main.c` is a host `.TNK` runner, not the
-classic Macintosh Toolbox entry point.
+The original uses in-process pointers and fatal UI/error helpers; the
+reconstruction uses checked program-relative offsets and explicit errors.
+Turning, UI, rendering and the ran-dry bookkeeping are host-side integration
+points, not recovered original functions. `main.c` is a host `.TNK` runner,
+not the classic Macintosh Toolbox entry point.
+
+Collision, terrain, damage and the map are **no longer** on that list: they
+are the reconstruction's own code now, against the addresses above. Three
+host adaptations were added with them and should be read as adaptations:
+
+* **`rdfld()` takes a path**, where the original takes a GEMDOS file handle
+  from `fileact()`. The read itself -- one call for the whole grid, true only
+  at full length -- is the original's.
+* **`omega_simulation_set_random_source()`** overrides `rand()` for the
+  simulation layer, which is a test seam; unset, the simulation runs the real
+  generator over its own `rseed`. The original has one `rand()` and one seed,
+  and `OmegaCclVm::random_bounded` is a second handle to it, so a host that
+  wants a single stream must drive both from `omega_rand()`. `rndinit()`'s
+  seeding from XBIOS `Random()` is a host step.
+* **Out-of-range `INVGet` / `INVSet`** answer 0 and drop the write. The
+  original reports the range error through `Error()` and then reads or writes
+  anyway, which is not reproducible on a host. Nothing in the game reaches it.
+* **`clsred[chassis - 1]` with no chassis at all** reads the byte in front of
+  the table in the original; here it answers 0. This is the same adaptation the
+  operand arrays make, and it is unreachable in a real battle, where
+  `batlset.c` will not place a tank without a chassis.
 
 ## Still incomplete
 
@@ -241,26 +391,38 @@ against that one file, what a pass still does not do:
   (`lokscan.c`, `jamscan.c`), and `R_SCANLOCK` itself.
 * **Firing.** `dofire()` and its two charges, the weapon table, shot types,
   ranges and `hittnk` / `hitfld` (`usefuel.c`'s other three functions).
-* **Damage.** `tnkhurt()` (`0x2A4B8`), the chassis damage shift `clsred[]`,
-  the shield shift `shldsft[]` and `hitdmg[]`. Nothing in the reconstruction
-  can raise a damage register, so the guards that read `TREADDAMAGE`,
-  `WEAPDAMAGE` and `SCANDAMAGE` can only be exercised by a test writing them
-  directly.
+* **Damage** is now in: `tnkhurt()` (`0x2A4B8`) and `clsred[]`, wired to the
+  mover's collision and terrain outcomes. What is left of it is the rest of
+  what drives it — the shield shift `shldsft[]`, `hitreg[]` and `hitdmg[]` —
+  which belong to `hittnk()` and so to firing. The guards that read
+  `TREADDAMAGE`, `WEAPDAMAGE` and `SCANDAMAGE` are reachable from play now:
+  a wall is the only terrain that touches the last two.
 * **Deaths.** `simkill()` (`0x2C9B0`), the sweep at the end of a productive
-  pass, and `R_ISDEAD`. `OmegaSimTank::dead` is a flag a host sets; nothing
-  sets it from play.
-* **The map.** `fldmap[]`, `terrtyp[]`, `fldset()`, `tnkhere()` and the tank
-  occupancy bit. The mover's `try_move` callback stands in for the whole of
-  it, so terrain damage, crushing, water, walls and tank-on-tank collisions
-  are absent, and so is the per-step `tr_wait` recharge with `mvcost[]` and
-  `cpuadj[]` (the move keeps `setdest`'s flat 40).
-* **The stall counter.** `simstat.stalltm`, which a move or a shot resets and
-  the battle driver tests against 5120. `OmegaSimulation::rounds` counts
-  passes but is never reset, so it is not that counter.
+  pass, and what acts on `R_ISDEAD`. `tnkhurt()` now sets the register to
+  `DEAD_HIT`, and nothing reacts: no sweep, no explosion, no `DEAD_GONE`.
+  `OmegaSimTank::dead` is still a flag a host sets, and it is deliberately
+  not the same thing as the register — the register's two readers disagree on
+  purpose, since `tnkat()`/`tnkhere()` skip a tank only when it is negative
+  while the scheduler skips any non-zero one. Unifying them belongs with
+  `simkill()`.
+* **The map** is now in, and `try_move` is gone: see the CODE 2 section above.
+  What is left of it is the repaints -- `fldrdw`, `mapcell`, `drwdisp`,
+  `fldvis`, `shwtank`, `delay` -- which are rendering, and the two routines
+  that *fill* the map: `batlset.c`'s per-tank placement loop, which is
+  `fldocc()`'s only original caller, and the random placer at `0x6074`, which
+  is `fldok()`'s. Until those exist a host loads the grid itself, puts its
+  tanks on their squares and marks them, and names the two start squares.
+* **The stall counter.** `simstat.stalltm` at A5 `-846`, which a move or a
+  shot resets and the battle driver tests against 5120. `tnkmove` clears it at
+  `0x2CC88` and the reconstruction does not model it, so that one line of
+  `tnkmove` is a seam rather than a reconstruction.
+  `OmegaSimulation::rounds` counts passes but is never reset, so it is not
+  that counter.
 
-Collision occupancy, cooldown tables beyond `CY_MOVE` / `CY_ROTATE` /
-`CY_RAISE` / `CY_LOWER`, the Comm-Link, tank initialisation from a battle
-file, victory processing, UI, rendering and sound are still untouched. No code
+Cooldown tables beyond `CY_MOVE` (with its `mvcost[]`/`cpuadj[]` recharge),
+`CY_ROTATE`, `CY_RAISE` and `CY_LOWER`, the Comm-Link, tank initialisation
+from a battle file, victory processing, UI, rendering and sound are still
+untouched. No code
 here claims otherwise. All of them exist, byte-identically for the Atari ST,
 in `recon/omega/`; given how completely the routines above matched, that is
 where the next slice should be read from and then checked at the corresponding

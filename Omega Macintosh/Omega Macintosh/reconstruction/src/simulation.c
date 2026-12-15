@@ -5,6 +5,157 @@
 void omega_simulation_init(OmegaSimulation *simulation)
 {
     memset(simulation, 0, sizeof(*simulation));
+    /* rndinit() seeds rseed from XBIOS Random(); a fixed start keeps the
+       reconstruction reproducible.  A zero seed would stick at 1 for one
+       call and is not what the original ever holds. */
+    simulation->rseed = 1;
+}
+
+/*
+ * rand() -- recon/omega/rand.c, Macintosh 0x2EAAC, statement for statement:
+ * the n <= 1 shortcut, lim = (0x3fffffff + n) / n, the seed step by 27941
+ * (0x6D25 at 0x2EADC) and the masked quotient.
+ */
+int16_t omega_rand(int32_t *seed, int16_t n)
+{
+    int32_t lim;
+
+    if (n <= 1) {
+        return 0;
+    }
+    lim = (int32_t)((0x3fffffffL + n) / n);
+    *seed = (int32_t)((uint32_t)*seed * 27941u + 1u);
+    return (int16_t)((*seed & 0x3fffffffL) / lim);
+}
+
+/* The simulation layer's rand(), with the test override in front of it. */
+static int16_t simulation_rand(OmegaSimulation *simulation, int16_t n)
+{
+    if (simulation->random_bounded != NULL) {
+        if (n <= 1) {
+            return 0;
+        }
+        return (int16_t)simulation->random_bounded(simulation->random_context,
+                                                   (uint16_t)(n - 1));
+    }
+    return omega_rand(&simulation->rseed, n);
+}
+
+void omega_simulation_set_seed(OmegaSimulation *simulation, int32_t seed)
+{
+    simulation->rseed = seed;
+}
+
+void omega_simulation_set_random_source(OmegaSimulation *simulation,
+                                        OmegaCclRandomBounded random_bounded,
+                                        void *context)
+{
+    simulation->random_bounded = random_bounded;
+    simulation->random_context = context;
+}
+
+void omega_simulation_set_start_square(OmegaSimulation *simulation,
+                                       unsigned which, uint8_t y, uint8_t x)
+{
+    if (which >= OMEGA_START_SQUARES) {
+        return;
+    }
+    simulation->start_y[which] = y;
+    simulation->start_x[which] = x;
+}
+
+/*
+ * INVGet / INVSet -- recon/omega/invget.c, Macintosh 0x83AC and 0x8410.  The
+ * bounds test is `t < 0 || t >= simcpu.numtank || r < 0 || r >= 98'; the
+ * original reports it and carries on, which is not reproducible on a host.
+ */
+static bool register_in_range(const OmegaSimulation *simulation, int16_t t,
+                              int16_t r)
+{
+    return t >= 0 && (size_t)t < simulation->tank_count && r >= 0 &&
+           r < OMEGA_CCL_REGISTER_COUNT;
+}
+
+int16_t omega_invget(const OmegaSimulation *simulation, int16_t t, int16_t r)
+{
+    const OmegaCclVm *vm;
+    uint8_t value;
+
+    if (!register_in_range(simulation, t, r)) {
+        return 0;
+    }
+    vm = &simulation->tanks[t].vm;
+    value = r < OMEGA_CCL_REGISTER_USER
+                ? vm->system_variables[r]
+                : vm->user_variables[r - OMEGA_CCL_REGISTER_USER];
+    /* tr_reg[] is a signed BYTE and INVGet sign-extends it. */
+    return (int16_t)(int8_t)value;
+}
+
+void omega_invset(OmegaSimulation *simulation, int16_t t, int16_t r,
+                  int16_t v)
+{
+    OmegaCclVm *vm;
+    uint8_t *slot;
+
+    if (!register_in_range(simulation, t, r)) {
+        return;
+    }
+    vm = &simulation->tanks[t].vm;
+    slot = r < OMEGA_CCL_REGISTER_USER
+               ? &vm->system_variables[r]
+               : &vm->user_variables[r - OMEGA_CCL_REGISTER_USER];
+    if (v > OMEGA_CCL_DAMAGE_MAX) {
+        v = OMEGA_CCL_DAMAGE_MAX;
+    }
+    if (v < 0) {
+        v = 0;
+    }
+    *slot = (uint8_t)v;
+}
+
+/*
+ * tnkhurt() -- recon/omega/usefuel.c, Macintosh 0x2A4B8, line for line:
+ *
+ *   0x2A4C4  tnkptr[] at A5 -1814, tank * 4, then tr_part[0] at +9
+ *   0x2A4D2  clsred[] at A5 -584, loaded as moveb %a0@(-1),%d1 -- the -1
+ *   0x2A4E0  asrw %d1,%d0            amt >>= clsred[class - 1]
+ *   0x2A4EA  rand(amt), then addqw #1
+ *   0x2A4FE  INVGet(tank, reg), added in
+ *   0x2A50E  min(DMG_MAX, ...) -- 100 pushed second, so it is the left arg
+ *   0x2A524  INVSet(tank, reg, amt)
+ *   0x2A52A  amt >= 100, and reg is 17 or 25, and register 61 still clear
+ *   0x2A560  INVSet(tank, 61, 1)
+ */
+void omega_tnkhurt(OmegaSimulation *simulation, int16_t tank, int16_t reg,
+                   int16_t amt)
+{
+    uint8_t chassis = 0;
+
+    if (tank >= 0 && (size_t)tank < simulation->tank_count) {
+        chassis = simulation->tanks[tank].vm.parts[OMEGA_CCL_PART_CLASS];
+    }
+    amt = (int16_t)(amt >> omega_ccl_class_damage_shift(chassis));
+    amt = (int16_t)(simulation_rand(simulation, amt) + 1);
+    amt = (int16_t)(amt + omega_invget(simulation, tank, reg));
+    /*
+     * min(DMG_MAX, ...).  It is kept because the source has it, but it is
+     * the one line here with no test: INVSet clamps to 0..100 as well, and
+     * the `amt >= DMG_MAX' test below is true either way, so removing it
+     * changes nothing observable.  That is true of the original too -- the
+     * two clamps are redundant in the ST C and in the Macintosh image.
+     */
+    if (amt > OMEGA_CCL_DAMAGE_MAX) {
+        amt = OMEGA_CCL_DAMAGE_MAX;
+    }
+    omega_invset(simulation, tank, reg, amt);
+    if (amt >= OMEGA_CCL_DAMAGE_MAX &&
+        (reg == OMEGA_CCL_SYS_INTERNAL_DAMAGE ||
+         reg == OMEGA_CCL_SYS_ARMOR_DAMAGE) &&
+        !omega_invget(simulation, tank, OMEGA_CCL_SYS_IS_DEAD)) {
+        omega_invset(simulation, tank, OMEGA_CCL_SYS_IS_DEAD,
+                     OMEGA_CCL_DEAD_HIT);
+    }
 }
 
 /*
@@ -87,77 +238,173 @@ void omega_simulation_set_post_tick(OmegaSimulation *simulation,
     simulation->post_tick_context = context;
 }
 
-void omega_simulation_set_movement_sink(OmegaSimulation *simulation,
-                                        OmegaSimulationTryMove try_move,
-                                        void *context)
+/*
+ * clrdest() -- recon/omega/clrdest.c, Macintosh 0x2CBA4: the destination
+ * pair is set back to the tank's own square, so the next pass fetches an
+ * opcode again.
+ */
+static void clrdest(OmegaSimTank *tank)
 {
-    simulation->try_move = try_move;
-    simulation->movement_context = context;
+    tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_Y] =
+        tank->vm.system_variables[OMEGA_CCL_SYS_TANK_Y];
+    tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] =
+        tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X];
+    tank->at_destination = true;
 }
 
 /*
- * The coordinate half of tnkmove (Macintosh 0x0002CBE8, recon/omega's
- * tnkmove.c) and of the stepto it calls (0x0002A742, cansee.c): each axis
- * moves one square toward the destination pair, independently, so a diagonal
- * is one step of each.  What is not here is everything the original does with
- * the square it lands on -- the tank bit, the terrain classes and their
- * damage -- which is what the try_move sink stands in for, and the per-step
- * recharge of tr_wait with mvcost[class] + cpuadj[drive].
+ * tnkmove() -- recon/omega/tnkmove.c, Macintosh 0x2CBE8, disassembled for
+ * this revision and matched statement by statement.  The frame's five words
+ * are row, col, drow and the triple-duty `t', and the correspondence is:
  *
- * What IS here of the fuel side: the move is abandoned outright when the
- * treads are destroyed or there is no drive part, and a step that is taken
- * spends two usefuel() calls (0x2CC80 and 0x2CC84) BEFORE the square is
- * examined -- so the charge is paid even when the world layer then refuses
- * the square.
+ *   0x2CBEC  row/col/drow/t out of registers 23, 22, 21, 20 (tank + 93..90)
+ *   0x2CC24  both pairs equal: return 0, destination reached
+ *   0x2CC42  tread damage >= 100 (tank + 94), or no drive part (tank + 11):
+ *            clrdest() and return 0, with NOTHING spent
+ *   0x2CC6E  stepto(&row, &col, drow, t) at 0x2A742
+ *   0x2CC7A  simsfx(SFX_MOVE)                     -- seam
+ *   0x2CC80  usefuel(), twice, BEFORE the square is looked at
+ *   0x2CC88  simstat.stalltm = 0 (A5 -846)        -- seam
+ *   0x2CC8C  tr_wait = 40 + mvcost[class] + cpuadj[drive], into tank + 68
+ *   0x2CCC2  t = fldmap[row][col] (A5 -23402)
+ *   0x2CCDC  btst #7: another tank.  Both sides take damage -- the mover
+ *            3/2/1 and the tank already standing there 7/4/2 -- and the
+ *            move is abandoned.  tnkhere() at 0x2A976 names the other tank.
+ *   0x2CD6E  t = terrtyp[t] (A5 -740), then the switch at 0x2CD82, whose
+ *            inline table has bounds 2..6: classes 0 and 1 are free going.
+ *   0x2CDA4  water: a chassis amphib[] does not mark takes 2/25/4
+ *   0x2CD96  debris: a noise, nothing else
+ *   0x2CDF4  trees: 5/2/3, then rand(4) -- NON-ZERO stops the tank, so the
+ *            square is flattened to 80 only one time in four
+ *   0x2CE62  house: 3/2/2, the same roll, then the dead TR_HQ test below
+ *   0x2CF10  wall: 9/7/6 plus 3 on the scanner and 3 on the weapon, and the
+ *            tank is stopped outright
+ *   0x2CF7C  tnkmov(simcur, row, col) at A5 786, then registers 23 and 22
+ *
+ * THE ORIGINAL'S OWN BUG, reproduced deliberately: at 0x2CEBA the house arm
+ * compares 83 against the frame slot at -8 -- the slot `t' lives in, which
+ * by then holds the terrain CLASS, never more than 6.  So the test never
+ * matches, a crushed headquarters becomes crater 79 like any other building
+ * and the strty/strtx comparison and tmlive[] wipe behind it are dead code.
+ * This is in the Macintosh image exactly as recon/omega/tnkmove.c describes
+ * it for the ST.  test_crushed_hq_becomes_a_plain_crater pins it.
  */
 OmegaCclResult omega_simulation_advance_tank(OmegaSimulation *simulation,
                                              OmegaSimTank *tank)
 {
-    uint8_t current_y = tank->vm.system_variables[OMEGA_CCL_SYS_TANK_Y];
-    uint8_t current_x = tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X];
-    uint8_t destination_y = tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_Y];
-    uint8_t destination_x = tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X];
-    uint8_t new_y = current_y;
-    uint8_t new_x = current_x;
+    int16_t row = (int16_t)tank->vm.system_variables[OMEGA_CCL_SYS_TANK_Y];
+    int16_t col = (int16_t)tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X];
+    int16_t drow =
+        (int16_t)tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_Y];
+    int16_t t = (int16_t)tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X];
+    int16_t simcur = (int16_t)tank->index;
+    int16_t other;
 
-    if (current_y == destination_y && current_x == destination_x) {
+    if (row == drow && col == t) {
         tank->at_destination = true;
         return OMEGA_CCL_OK;
     }
-    /* tnkmove.c: destroyed treads or no drive part, and clrdest() stops the
-       tank where it stands.  No fuel is spent on the refusal. */
-    if (tank->vm.system_variables[OMEGA_CCL_SYS_TREAD_DAMAGE] >= OMEGA_CCL_DAMAGE_MAX ||
+    if (tank->vm.system_variables[OMEGA_CCL_SYS_TREAD_DAMAGE] >=
+            OMEGA_CCL_DAMAGE_MAX ||
         tank->vm.parts[OMEGA_CCL_PART_DRIVE] == 0) {
-        tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_Y] = current_y;
-        tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] = current_x;
-        tank->at_destination = true;
+        clrdest(tank);
         return OMEGA_CCL_OK;
     }
-    if (simulation->try_move == NULL) {
-        return OMEGA_CCL_NO_MOVEMENT_SINK;
+    /* stepto (cansee.c, 0x2A742): one square on each axis that disagrees. */
+    if (col < t) {
+        ++col;
+    } else if (col > t) {
+        --col;
     }
-    if (current_x < destination_x) {
-        ++new_x;
-    } else if (current_x > destination_x) {
-        --new_x;
-    }
-    if (current_y < destination_y) {
-        ++new_y;
-    } else if (current_y > destination_y) {
-        --new_y;
+    if (row < drow) {
+        ++row;
+    } else if (row > drow) {
+        --row;
     }
     omega_ccl_use_fuel(&tank->vm);
     omega_ccl_use_fuel(&tank->vm);
-    if (!simulation->try_move(simulation->movement_context, tank, new_y, new_x)) {
-        /* Native FUN_0002CBA4 cancels the target when movement cannot continue. */
-        tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_Y] = current_y;
-        tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] = current_x;
-        tank->at_destination = true;
+    tank->vm.cooldown = (uint8_t)
+        (OMEGA_CCL_CY_MOVE +
+         omega_ccl_move_cost(tank->vm.parts[OMEGA_CCL_PART_CLASS]) +
+         omega_ccl_cpu_adjust(tank->vm.parts[OMEGA_CCL_PART_DRIVE]));
+    t = (int16_t)simulation->field.cell[row][col];
+    if (t & OMEGA_FM_TANK) {
+        omega_tnkhurt(simulation, simcur, OMEGA_CCL_SYS_ARMOR_DAMAGE, 3);
+        omega_tnkhurt(simulation, simcur, OMEGA_CCL_SYS_INTERNAL_DAMAGE, 2);
+        omega_tnkhurt(simulation, simcur, OMEGA_CCL_SYS_TREAD_DAMAGE, 1);
+        other = omega_tnkhere(simulation, row, col);
+        omega_tnkhurt(simulation, other, OMEGA_CCL_SYS_ARMOR_DAMAGE, 7);
+        omega_tnkhurt(simulation, other, OMEGA_CCL_SYS_INTERNAL_DAMAGE, 4);
+        omega_tnkhurt(simulation, other, OMEGA_CCL_SYS_TREAD_DAMAGE, 2);
+        clrdest(tank);
         return OMEGA_CCL_OK;
     }
-    tank->vm.system_variables[OMEGA_CCL_SYS_TANK_Y] = new_y;
-    tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] = new_x;
-    tank->at_destination = new_y == destination_y && new_x == destination_x;
+    t = (int16_t)omega_terrtyp((uint8_t)t);
+    switch (t) {
+    case OMEGA_TT_DEBRIS:
+        /* simsfx(SFX_CRASH) only. */
+        break;
+    case OMEGA_TT_WATER:
+        if (!omega_ccl_amphibious(tank->vm.parts[OMEGA_CCL_PART_CLASS])) {
+            omega_tnkhurt(simulation, simcur, OMEGA_CCL_SYS_ARMOR_DAMAGE, 2);
+            omega_tnkhurt(simulation, simcur, OMEGA_CCL_SYS_INTERNAL_DAMAGE,
+                          25);
+            omega_tnkhurt(simulation, simcur, OMEGA_CCL_SYS_TREAD_DAMAGE, 4);
+        }
+        break;
+    case OMEGA_TT_TREES:
+        omega_tnkhurt(simulation, simcur, OMEGA_CCL_SYS_ARMOR_DAMAGE, 5);
+        omega_tnkhurt(simulation, simcur, OMEGA_CCL_SYS_INTERNAL_DAMAGE, 2);
+        omega_tnkhurt(simulation, simcur, OMEGA_CCL_SYS_TREAD_DAMAGE, 3);
+        if (simulation_rand(simulation, 4)) {
+            clrdest(tank);
+            return OMEGA_CCL_OK;
+        }
+        omega_fldset(simulation, row, col, OMEGA_TR_STUMPS);
+        break;
+    case OMEGA_TT_HOUSE:
+        omega_tnkhurt(simulation, simcur, OMEGA_CCL_SYS_ARMOR_DAMAGE, 3);
+        omega_tnkhurt(simulation, simcur, OMEGA_CCL_SYS_INTERNAL_DAMAGE, 2);
+        omega_tnkhurt(simulation, simcur, OMEGA_CCL_SYS_TREAD_DAMAGE, 2);
+        if (simulation_rand(simulation, 4)) {
+            clrdest(tank);
+            return OMEGA_CCL_OK;
+        }
+        if (t == OMEGA_TR_HQ) {
+            /*
+             * Never taken: `t' holds the terrain class here, not the code.
+             * Kept because the original has it, and because the arm behind
+             * it -- the start-square comparison and simstat.tmlive[] going
+             * to zero -- is what a working HQ crush would do.
+             */
+            omega_fldset(simulation, row, col, OMEGA_TR_HQRUIN);
+            if (simulation->start_y[0] == row &&
+                simulation->start_x[0] == col) {
+                simulation->team_live[OMEGA_SIM_TEAM_1] = 0;
+            } else {
+                simulation->team_live[OMEGA_SIM_TEAM_2] = 0;
+            }
+        } else {
+            omega_fldset(simulation, row, col, OMEGA_TR_CRATER);
+        }
+        break;
+    case OMEGA_TT_WALL:
+        omega_tnkhurt(simulation, simcur, OMEGA_CCL_SYS_ARMOR_DAMAGE, 9);
+        omega_tnkhurt(simulation, simcur, OMEGA_CCL_SYS_INTERNAL_DAMAGE, 7);
+        omega_tnkhurt(simulation, simcur, OMEGA_CCL_SYS_TREAD_DAMAGE, 6);
+        omega_tnkhurt(simulation, simcur, OMEGA_CCL_SYS_SCANNER_DAMAGE, 3);
+        omega_tnkhurt(simulation, simcur, OMEGA_CCL_SYS_WEAPON_DAMAGE, 3);
+        clrdest(tank);
+        return OMEGA_CCL_OK;
+    default:
+        break;
+    }
+    omega_tnkmov(simulation, simcur, row, col);
+    tank->vm.system_variables[OMEGA_CCL_SYS_TANK_Y] = (uint8_t)row;
+    tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] = (uint8_t)col;
+    tank->at_destination =
+        row == drow &&
+        col == (int16_t)tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X];
     return OMEGA_CCL_OK;
 }
 
@@ -165,7 +412,18 @@ static OmegaCclResult run_opcode(OmegaSimTank *tank)
 {
     uint8_t opcode;
 
-    if (!tank->at_destination) {
+    /*
+     * simexec.c fetches only when the tank stands on its destination, and it
+     * asks the REGISTERS -- `tr_reg[R_TANKY] == tr_reg[R_TANKDESTY] &&
+     * tr_reg[R_TANKX] == tr_reg[R_TANKDESTX]' -- not a stored flag.  Since
+     * tnkmove() and clrdest() now keep those registers themselves, the
+     * original's own test is what is asked here; OmegaSimTank::at_destination
+     * is a derived mirror of it.
+     */
+    if (tank->vm.system_variables[OMEGA_CCL_SYS_TANK_Y] !=
+            tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_Y] ||
+        tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] !=
+            tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X]) {
         return OMEGA_CCL_OK;
     }
     if (tank->vm.pc >= tank->vm.program_size) {
