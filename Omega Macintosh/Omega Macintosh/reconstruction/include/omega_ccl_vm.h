@@ -125,14 +125,35 @@ enum {
      * %a0@(129),%d0') and writes registers 5/6 or 9/10 as `slot - 3' and
      * `slot - 2' at 0x2CB0A and 0x2CB18 (offsets 67 and 68).
      *
-     * Registers 5/6, 9/10, 7 and 11 have no names of their own here: they
-     * are reached as the (X, Y, DIST) triple below each type register,
-     * which is how both scnlock() and tnkdist() address them.
+     * scnlock() and tnkdist() reach registers 5/6, 9/10, 7 and 11 as the
+     * (X, Y, DIST) triple below each type register; the seven FIRE
+     * statements name four of those pairs outright, which is where the eight
+     * numbers below it come from.
      */
     OMEGA_CCL_SYS_SCAN_ANGLE = 0x03,
     OMEGA_CCL_SYS_OBJECT_TYPE = 0x08,
     OMEGA_CCL_SYS_ENEMY_TYPE = 0x0c,
-    OMEGA_CCL_SYS_SCAN_LOCK = 0x3b
+    OMEGA_CCL_SYS_SCAN_LOCK = 0x3b,
+    /*
+     * The four stored squares the FIRE statements hand to dofire(), each a
+     * (column, row) pair in that register order (tnkrec.h: R_OBJX 5, R_OBJY
+     * 6, R_ENEMYX 9, R_ENEMYY 10, R_OBSTACLEX 13, R_OBSTACLEY 14,
+     * R_ENEMYHQX 42, R_ENEMYHQY 43).
+     *
+     * All eight are pinned by the Macintosh handler that reads them, at
+     * tank + 70 + r: firobj (0x2B30C) reads offsets 75 and 76, firetnk
+     * (0x2B3A0) 79 and 80, firobs (0x2B32C) 83 and 84, firehq (0x2B2EC) 112
+     * and 113.  In each one the X register is loaded and pushed FIRST, which
+     * makes it dofire()'s SECOND parameter -- the column.
+     */
+    OMEGA_CCL_SYS_OBJECT_X = 0x05,
+    OMEGA_CCL_SYS_OBJECT_Y = 0x06,
+    OMEGA_CCL_SYS_ENEMY_X = 0x09,
+    OMEGA_CCL_SYS_ENEMY_Y = 0x0a,
+    OMEGA_CCL_SYS_OBSTACLE_X = 0x0d,
+    OMEGA_CCL_SYS_OBSTACLE_Y = 0x0e,
+    OMEGA_CCL_SYS_ENEMY_HQ_X = 0x2a,
+    OMEGA_CCL_SYS_ENEMY_HQ_Y = 0x2b
 };
 
 /*
@@ -355,6 +376,39 @@ int8_t omega_ccl_cpu_adjust(uint8_t drive_part);
 int omega_ccl_amphibious(uint8_t chassis_part);
 
 /*
+ * simdrow[] and simdcol[] (recon/omega/operand.c; ST 0x32F06 and 0x32EF6):
+ * the row and column step for each of the eight compass points, 0 = North
+ * and clockwise from there.  They are WORD tables, not bytes, and they are
+ * genuinely global -- `setdest' (movshld.c) reads them and so do the two
+ * direction FIRE statements two modules away, which is the question
+ * recon/omega/movshld.c left open and recon/omega/fireops.c answers.
+ *
+ * MACINTOSH EVIDENCE, and this revision read it out of the Macintosh rather
+ * than inheriting it.  simdrow is at A5 -772 and simdcol at A5 -756: firscn
+ * (0x2B34C) and firetdr (0x2B3C0) each load `lea %a5@(-772),%a0' with the
+ * heading doubled for a word index, take `movew %a0@,%d0', scale it with
+ * `lslw #2' and add register 23, then do the same from `lea %a5@(-756),%a0'
+ * against register 22 -- so -772 is the ROW table and -756 the COLUMN one.
+ * setdest (0x2C2A8) reads the same two offsets.
+ *
+ * The thirty-two bytes themselves are in the game's DATA resource,
+ * `../files/omega_extract_all/other/DATA_0.bin': simdrow at file offset
+ * 0xF92 and simdcol at 0xFA2, sixteen apart exactly as the two A5 offsets
+ * are, followed at 0xFB2 by terrtyp[]'s ninety-six bytes (A5 -740, and
+ * -756 + 16 = -740) and at 0x1012 by cpuspd[]'s eleven words (A5 -644, and
+ * -740 + 96 = -644).  That run of four tables in A5 order is what
+ * identifies these two: the same 32 bytes also occur at 0xB6, but nothing
+ * resembling terrtyp[] follows them.  Both match the ST values.
+ *
+ * Out of range answers 0, the host adaptation the other tables here make;
+ * neither original bounds the subscript, and neither needs to -- registers
+ * 1 and 19 are written only by oprot()/opturn() (masked with 7) and by
+ * calcdir() (0..7).
+ */
+int16_t omega_ccl_simdrow(int16_t direction);
+int16_t omega_ccl_simdcol(int16_t direction);
+
+/*
  * clsred[] (A5 -584): how far tnkhurt() shifts an amount right before it
  * applies it, by chassis class -- that is, by `tr_part[PART_CLASS] - 1'.
  * The original does not check that subscript, so a tank with no chassis at
@@ -423,7 +477,14 @@ OmegaCclResult omega_ccl_branch_or_gosub(OmegaCclVm *vm);
 OmegaCclResult omega_ccl_do(OmegaCclVm *vm);
 OmegaCclResult omega_ccl_return(OmegaCclVm *vm);
 
-/* Execute only the currently reconstructed control-flow subset. */
+/*
+ * Execute only the currently reconstructed subset that a register file is
+ * enough for.  The seven FIRE statements are NOT here: they need the grid and
+ * the roster, so they are dispatched one layer up, by the scheduler in
+ * src/simulation.c, and declared in omega_simulation.h.  An opcode this
+ * function does not know answers OMEGA_CCL_UNIMPLEMENTED_OPCODE, FIRE
+ * included, which is why nothing may call it in place of the scheduler.
+ */
 OmegaCclResult omega_ccl_execute_opcode(OmegaCclVm *vm, uint8_t opcode);
 
 #endif

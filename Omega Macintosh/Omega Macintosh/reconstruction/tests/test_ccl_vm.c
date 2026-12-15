@@ -3901,6 +3901,355 @@ static void test_a_round_that_caps_the_internals_dooms_the_tank(void)
     assert(omega_tnkhere(&simulation, 20, 22) == -1);
 }
 
+/*
+ * simdrow[] and simdcol[] by raw compass point -- the two WORD tables at A5
+ * -772 and -756, read for this revision out of the game's own DATA resource
+ * (file offsets 0xF92 and 0xFA2 of DATA_0.bin) rather than inherited from the
+ * ST.  They are what setdest() and the two direction FIRE forms share.
+ */
+static void test_simdrow_and_simdcol_tables(void)
+{
+    static const int16_t row_step[8] = {-1, -1, 0, 1, 1, 1, 0, -1};
+    static const int16_t col_step[8] = {0, 1, 1, 1, 0, -1, -1, -1};
+    int16_t dir;
+
+    for (dir = 0; dir < 8; ++dir) {
+        assert(omega_ccl_simdrow(dir) == row_step[dir]);
+        assert(omega_ccl_simdcol(dir) == col_step[dir]);
+    }
+    /* Heading 0 is North and the eight run clockwise. */
+    assert(omega_ccl_simdrow(OMEGA_CCL_NORTH) == -1);
+    assert(omega_ccl_simdcol(OMEGA_CCL_NORTH) == 0);
+    assert(omega_ccl_simdcol(OMEGA_CCL_EAST) == 1);
+    assert(omega_ccl_simdrow(OMEGA_CCL_EAST) == 0);
+    /* Out of range answers 0 rather than reading past the table. */
+    assert(omega_ccl_simdrow(-1) == 0 && omega_ccl_simdcol(-1) == 0);
+    assert(omega_ccl_simdrow(8) == 0 && omega_ccl_simdcol(8) == 0);
+}
+
+/*
+ * THE FOUR STORED-SQUARE FIRE FORMS -- optab slots 3, 30, 92 and 99, the
+ * Macintosh handlers at 0x2B30C, 0x2B3A0, 0x2B32C and 0x2B2EC.  Each hands
+ * dofire() one register pair and nothing else.
+ *
+ * The four targets below are deliberately MIRRORED in pairs -- (18, 22)
+ * against (22, 18) and (17, 20) against (20, 17) -- so that a handler that
+ * read its pair the wrong way round would crater another form's square
+ * instead of its own, and so that reading the wrong PAIR lands on a square
+ * no test asked for.  All four are inside the four-square walk, so the round
+ * reaches exactly the square the register pair names.
+ *
+ * The pairs are written by raw register index: 5/6 OBJ, 9/10 ENEMY, 13/14
+ * OBSTACLE, 42/43 ENEMYHQ, X first in each.
+ */
+static void test_the_four_stored_square_fire_forms(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *gunner;
+    ShotRecord shot;
+
+    assert(OMEGA_CCL_SYS_OBJECT_X == 5 && OMEGA_CCL_SYS_OBJECT_Y == 6);
+    assert(OMEGA_CCL_SYS_ENEMY_X == 9 && OMEGA_CCL_SYS_ENEMY_Y == 10);
+    assert(OMEGA_CCL_SYS_OBSTACLE_X == 13 && OMEGA_CCL_SYS_OBSTACLE_Y == 14);
+    assert(OMEGA_CCL_SYS_ENEMY_HQ_X == 42 && OMEGA_CCL_SYS_ENEMY_HQ_Y == 43);
+
+    memset(&shot, 0, sizeof(shot));
+    gunner = stage_gunner(&simulation, program, sizeof(program), 1);
+    omega_simulation_set_draw_shot(&simulation, record_shot, &shot);
+    gunner->vm.system_variables[5] = 22;   /* OBJX */
+    gunner->vm.system_variables[6] = 18;   /* OBJY */
+    gunner->vm.system_variables[9] = 18;   /* ENEMYX */
+    gunner->vm.system_variables[10] = 22;  /* ENEMYY */
+    gunner->vm.system_variables[13] = 20;  /* OBSTACLEX */
+    gunner->vm.system_variables[14] = 17;  /* OBSTACLEY */
+    gunner->vm.system_variables[42] = 17;  /* ENEMYHQX */
+    gunner->vm.system_variables[43] = 20;  /* ENEMYHQY */
+
+    omega_firobj(&simulation, gunner);
+    assert(shot.shots == 1 && shot.row == 18 && shot.col == 22);
+    assert(simulation.field.cell[18][22] == OMEGA_TR_CRATER);
+    assert(simulation.field.cell[22][18] == 0);
+
+    omega_firetnk(&simulation, gunner);
+    assert(shot.shots == 2 && shot.row == 22 && shot.col == 18);
+    assert(simulation.field.cell[22][18] == OMEGA_TR_CRATER);
+
+    omega_firobs(&simulation, gunner);
+    assert(shot.shots == 3 && shot.row == 17 && shot.col == 20);
+    assert(simulation.field.cell[17][20] == OMEGA_TR_CRATER);
+    assert(simulation.field.cell[20][17] == 0);
+
+    omega_firehq(&simulation, gunner);
+    assert(shot.shots == 4 && shot.row == 20 && shot.col == 17);
+    assert(simulation.field.cell[20][17] == OMEGA_TR_CRATER);
+
+    /* Every one of the four paid the same full price dofire() charges. */
+    assert(gunner->vm.cooldown == OMEGA_CCL_CY_SHELL);
+    assert(simulation.stall_time == 0);
+}
+
+/*
+ * NOTHING CHECKS WHETHER ANYTHING WAS EVER SCANNED.  A tank whose OBJ pair is
+ * still (0, 0) -- which is what batlset leaves and what a failed SCAN leaves
+ * behind -- fires at the top-left corner of the board, so the round walks its
+ * four squares up the diagonal and craters whatever is there.  This is the
+ * original's behaviour on both platforms: the handler is three instructions
+ * and a call, with no test in it, and dofire()'s four refusals are about the
+ * weapon and the tank, never about the square.
+ */
+static void test_a_fire_form_with_nothing_scanned_aims_at_the_corner(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *gunner;
+    ShotRecord shot;
+
+    memset(&shot, 0, sizeof(shot));
+    gunner = stage_gunner(&simulation, program, sizeof(program), 1);
+    omega_simulation_set_draw_shot(&simulation, record_shot, &shot);
+    assert(gunner->vm.system_variables[OMEGA_CCL_SYS_OBJECT_X] == 0);
+    assert(gunner->vm.system_variables[OMEGA_CCL_SYS_OBJECT_Y] == 0);
+
+    omega_firobj(&simulation, gunner);
+
+    assert(shot.shots == 1 && shot.row == 16 && shot.col == 16);
+    assert(simulation.field.cell[16][16] == OMEGA_TR_CRATER);
+}
+
+/*
+ * THE OPERAND ORDER OF FIRE WEAPON AT <n> <n> -- optab slot 53, Macintosh
+ * 0x2B414, and the one place in this slice where getting it backwards would
+ * look plausible.
+ *
+ * The image settles it: `jsr opval / movew %d0,%fp@(-2)' parks the FIRST
+ * operand in the frame, the second `jsr opval' leaves the SECOND in d0, and
+ * then `movew %fp@(-2),%sp@-' pushes the temp before `movew %d0,%sp@-'
+ * pushes d0.  The last push is parameter one, which dofire's own body fixes
+ * as the row, so the FIRST operand fetched is the COLUMN.
+ *
+ * This test fails if the two are swapped: the gunner stands at (20, 20) and
+ * the operands are 22 then 18, so the round must land on row 18, column 22.
+ * Swapping them puts it on row 22, column 18 -- a different square, which is
+ * asserted to be untouched.
+ */
+static void test_firexy_fetches_the_column_first(void)
+{
+    const uint8_t program[] = {0x35, 22, 18};
+    OmegaSimulation simulation;
+    OmegaSimTank *gunner;
+    ShotRecord shot;
+
+    memset(&shot, 0, sizeof(shot));
+    gunner = stage_gunner(&simulation, program, sizeof(program), 1);
+    omega_simulation_set_draw_shot(&simulation, record_shot, &shot);
+    gunner->vm.pc = 1; /* The dispatcher has already consumed the opcode. */
+
+    assert(omega_firexy(&simulation, gunner) == OMEGA_CCL_OK);
+
+    assert(shot.shots == 1);
+    assert(shot.row == 18 && shot.col == 22);
+    assert(simulation.field.cell[18][22] == OMEGA_TR_CRATER);
+    assert(simulation.field.cell[22][18] == 0);
+    /* Both operand bytes were consumed, and only those two. */
+    assert(gunner->vm.pc == 3);
+
+    /*
+     * And the operands really are operands: a variable reference reaches the
+     * same two parameters in the same order.  0xB6 is system register 6 and
+     * 0xB5 register 5, so this is `FIRE AT OBJX OBJY' written out by hand.
+     */
+    {
+        const uint8_t indirect[] = {0x35, 0xb5, 0xb6};
+        OmegaSimTank *second;
+
+        memset(&shot, 0, sizeof(shot));
+        second = stage_gunner(&simulation, indirect, sizeof(indirect), 1);
+        omega_simulation_set_draw_shot(&simulation, record_shot, &shot);
+        second->vm.system_variables[5] = 23; /* OBJX, the column */
+        second->vm.system_variables[6] = 19; /* OBJY, the row */
+        second->vm.pc = 1;
+        assert(omega_firexy(&simulation, second) == OMEGA_CCL_OK);
+        assert(shot.row == 19 && shot.col == 23);
+    }
+}
+
+/*
+ * THE TWO DIRECTION FORMS -- optab slots 90 and 91, Macintosh 0x2B3C0 and
+ * 0x2B34C.  Neither has a stored square, so each builds one four squares
+ * along a heading: `simdrow[dir] * 4 + tr_reg[R_TANKY]' and
+ * `simdcol[dir] * 4 + tr_reg[R_TANKX]'.
+ *
+ * Which heading is the whole difference between the two statements, and the
+ * two registers are set to DIFFERENT headings here so that a handler reading
+ * the other one lands on another square: firscn reads register 1 (the scanner
+ * head, offset 71 at 0x2B350) and firetdr register 19 (the hull, offset 89 at
+ * 0x2B3C4).
+ */
+static void test_the_two_direction_fire_forms_reach_four_squares_out(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *gunner;
+    ShotRecord shot;
+    int16_t dir;
+
+    assert(OMEGA_CCL_SYS_SCANNER_DIRECTION == 1);
+    assert(OMEGA_CCL_SYS_MOVE_DIRECTION == 19);
+
+    /* All eight headings, each from a fresh field so no earlier crater can
+       stop a later round. */
+    for (dir = 0; dir < 8; ++dir) {
+        int16_t row = (int16_t)(20 + omega_ccl_simdrow(dir) * 4);
+        int16_t col = (int16_t)(20 + omega_ccl_simdcol(dir) * 4);
+
+        memset(&shot, 0, sizeof(shot));
+        gunner = stage_gunner(&simulation, program, sizeof(program), 1);
+        omega_simulation_set_draw_shot(&simulation, record_shot, &shot);
+        gunner->vm.system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] =
+            (uint8_t)dir;
+        /* The hull points the opposite way throughout. */
+        gunner->vm.system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION] =
+            (uint8_t)((dir + 4) & 7);
+
+        omega_firscn(&simulation, gunner);
+        assert(shot.shots == 1 && shot.row == row && shot.col == col);
+        assert(simulation.field.cell[row][col] == OMEGA_TR_CRATER);
+
+        omega_firetdr(&simulation, gunner);
+        assert(shot.shots == 2);
+        assert(shot.row == (int16_t)(20 - omega_ccl_simdrow(dir) * 4));
+        assert(shot.col == (int16_t)(20 - omega_ccl_simdcol(dir) * 4));
+    }
+
+    /*
+     * The multiplier is four and not one: three squares along the heading
+     * are left untouched in front of the round, which is also the proof that
+     * the walk went all the way rather than stopping where it started.
+     */
+    memset(&shot, 0, sizeof(shot));
+    gunner = stage_gunner(&simulation, program, sizeof(program), 1);
+    omega_simulation_set_draw_shot(&simulation, record_shot, &shot);
+    gunner->vm.system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] =
+        OMEGA_CCL_EAST;
+    omega_firscn(&simulation, gunner);
+    assert(shot.row == 20 && shot.col == 24);
+    assert(simulation.field.cell[20][21] == 0);
+    assert(simulation.field.cell[20][22] == 0);
+    assert(simulation.field.cell[20][23] == 0);
+    assert(simulation.field.cell[20][24] == OMEGA_TR_CRATER);
+}
+
+/*
+ * FIRING ALONG A HEADING FROM THE EDGE OF THE BOARD.  The handler builds its
+ * square with no clamp at all, so a tank two rows from the top firing North
+ * hands dofire() row -2; dofire's fldclip() then pulls the row to 0 and the
+ * walk arrives there after two of its four steps, the other two writing
+ * nothing.  There is no refusal anywhere in that path.
+ *
+ * Note what this does NOT test, and cannot.  Whether the HANDLER clamps is
+ * inert: fldclip() applies the same 0..MAPLAST clamp to the same two axes
+ * that setdest() applies to a MOVE destination, so clamping in the handler
+ * would give the identical square.  The code says so beside the line.  What
+ * is observable is the absence of a refusal, which is what is asserted here.
+ *
+ * The second half is the case that matters in play: on a real battlefield row
+ * 0 is TR_EDGE, whose class is TT_WALL, so the walk stops on it and hitfld()
+ * -- which leaves a wall alone -- does nothing at all.  A shot fired into the
+ * border is a shot thrown away, at full price.
+ */
+static void test_fire_along_a_heading_from_the_edge_is_not_refused(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *gunner;
+    ShotRecord shot;
+    int16_t col;
+
+    memset(&shot, 0, sizeof(shot));
+    gunner = stage_gunner(&simulation, program, sizeof(program), 1);
+    omega_simulation_set_draw_shot(&simulation, record_shot, &shot);
+    park(&simulation, gunner, 2, 20, 53);
+    gunner->vm.system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] =
+        OMEGA_CCL_NORTH;
+
+    omega_firscn(&simulation, gunner);
+
+    assert(shot.shots == 1 && shot.row == 0 && shot.col == 20);
+    assert(simulation.field.cell[0][20] == OMEGA_TR_CRATER);
+    assert(gunner->vm.cooldown == OMEGA_CCL_CY_SHELL);
+
+    /* Now the border as the shipped battlefields have it. */
+    memset(&shot, 0, sizeof(shot));
+    gunner = stage_gunner(&simulation, program, sizeof(program), 1);
+    omega_simulation_set_draw_shot(&simulation, record_shot, &shot);
+    for (col = 0; col < OMEGA_MAP_SIZE; ++col) {
+        simulation.field.cell[0][col] = OMEGA_TR_EDGE;
+    }
+    assert(omega_terrtyp(OMEGA_TR_EDGE) == OMEGA_TT_WALL);
+    park(&simulation, gunner, 2, 20, 53);
+    gunner->vm.system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] =
+        OMEGA_CCL_NORTH;
+
+    omega_firscn(&simulation, gunner);
+
+    assert(shot.shots == 1 && shot.row == 0 && shot.col == 20);
+    assert(simulation.field.cell[0][20] == OMEGA_TR_EDGE);
+    assert(gunner->vm.cooldown == OMEGA_CCL_CY_SHELL);
+}
+
+/*
+ * THE SEVEN OPTAB SLOTS, dispatched by the scheduler rather than called by
+ * hand.  optab[i] is jump-table entry 505 + i in `../omega_symbols.txt', and
+ * the seven FIRE handlers sit at entries 508, 535, 558, 595, 596, 597 and 604
+ * -- so slots 3, 30, 53, 90, 91, 92 and 99.  This walks all seven as opcode
+ * bytes in a tank's own program and insists each one puts a round on the
+ * board; a slot wired to the wrong number fires nothing.
+ */
+static void test_the_seven_fire_slots_run_from_the_opcode_stream(void)
+{
+    static const uint8_t slots[] = {0x03, 0x1e, 0x35, 0x5a, 0x5b, 0x5c, 0x63};
+    size_t which;
+
+    for (which = 0; which < sizeof(slots) / sizeof(slots[0]); ++which) {
+        uint8_t program[3];
+        OmegaSimulation simulation;
+        OmegaSimTank *gunner;
+        ShotRecord shot;
+
+        program[0] = slots[which];
+        program[1] = 22; /* FIRE AT <x> <y>'s two operands; ignored by the */
+        program[2] = 18; /* other six, which take none. */
+        memset(&shot, 0, sizeof(shot));
+        gunner = stage_gunner(&simulation, program, sizeof(program), 1);
+        omega_simulation_set_draw_shot(&simulation, record_shot, &shot);
+        /* Keep the second tank off the board's business for this pass. */
+        simulation.tanks[1].vm.cooldown = 200;
+        /* One reachable square in every pair a FIRE form might read, and a
+           heading that puts the direction forms on the board too. */
+        gunner->vm.system_variables[5] = 22;
+        gunner->vm.system_variables[6] = 18;
+        gunner->vm.system_variables[9] = 22;
+        gunner->vm.system_variables[10] = 18;
+        gunner->vm.system_variables[13] = 22;
+        gunner->vm.system_variables[14] = 18;
+        gunner->vm.system_variables[42] = 22;
+        gunner->vm.system_variables[43] = 18;
+        gunner->vm.system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] =
+            OMEGA_CCL_EAST;
+        gunner->vm.system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION] =
+            OMEGA_CCL_EAST;
+
+        assert(omega_simulation_step(&simulation) == OMEGA_CCL_OK);
+
+        assert(shot.shots == 1 && shot.tank == 0);
+        assert(gunner->vm.cooldown == OMEGA_CCL_CY_SHELL);
+        /* The opcode byte was consumed, and FIRE AT <x> <y>'s operands with
+           it -- the other six leave the program counter at one. */
+        assert(gunner->vm.pc == (slots[which] == 0x35 ? 3u : 1u));
+    }
+}
+
 int main(void)
 {
     test_operand_decoding();
@@ -4006,6 +4355,13 @@ int main(void)
     test_hitfld_shells_the_headquarters_down();
     test_hitfld_codes_90_and_91_leave_water();
     test_a_round_that_caps_the_internals_dooms_the_tank();
+    test_simdrow_and_simdcol_tables();
+    test_the_four_stored_square_fire_forms();
+    test_a_fire_form_with_nothing_scanned_aims_at_the_corner();
+    test_firexy_fetches_the_column_first();
+    test_the_two_direction_fire_forms_reach_four_squares_out();
+    test_fire_along_a_heading_from_the_edge_is_not_refused();
+    test_the_seven_fire_slots_run_from_the_opcode_stream();
     puts("CCL VM control-flow, fuel, movement, battlefield, damage, death, "
          "scanning and firing tests passed");
     return 0;

@@ -35,7 +35,7 @@ recorded the first **limit of evidence** this audit had to state: one
 table's contents are not in the image at all. Deaths removed the last piece of host
 machinery standing in for original state — `OmegaSimTank::dead`.
 
-**Firing came last and has the final section**: `dofire` (`0x2B04C`),
+**Firing came next**: `dofire` (`0x2B04C`),
 `hittnk` (`0x2A56A`), `hitfld` (`0x2A64A`), `fldclip` (`0x2A6EE`) and the
 three tables a hit is computed from. It found no defect in `src/` either. It
 **retires** the limit of evidence above — the A5 initialised data is not in
@@ -43,6 +43,17 @@ three tables a hit is computed from. It found no defect in `src/` either. It
 every table this directory carries can be checked there. And it settles the
 other half of a pair the map revision opened: `hitfld` is the crushed-HQ line
 written *correctly*, so both behaviours are now in, with a test each.
+
+**The seven FIRE statements came last and have the final section**: `firobj`
+(`0x2B30C`), `firetnk` (`0x2B3A0`), `firexy` (`0x2B414`), `firetdr`
+(`0x2B3C0`), `firscn` (`0x2B34C`), `firobs` (`0x2B32C`) and `firehq`
+(`0x2B2EC`) -- the first opcodes this directory has added in three revisions,
+taking it from 20 of 108 to 27. It found no defect in `src/` either. Its two
+general results are worth reading even if the statements are not: **`optab[]`
+can be read out of the image**, because `optab[i]` is jump-table entry
+505 + i, so no slot number here rests on the ST source any more; and
+**`simdrow[]`/`simdcol[]` are confirmed from the DATA resource**, which also
+shows how to disambiguate a table whose bytes occur twice.
 
 **Addresses** are offsets into `OMEGA_flat.bin`. The ones in the first table
 are in CODE 7 (flat base 0x26000). The battlefield slice added later is
@@ -853,6 +864,237 @@ header says "the tank dead" where the test is on fuel, not on `R_ISDEAD`. The
 Macintosh reads tank + 88, which is register 18. `fireops.c`'s body is not
 reconstructed here, so nothing in this directory depends on it.
 
+## The seven FIRE statements
+
+Seven handlers in CODE 7, all disassembled before anything was written and all
+matched against `recon/omega/fireops.c`. They are the first opcodes added here
+since the scanning revision, and they take the table from 20 of 108 to **27**.
+
+| Function | Macintosh | optab slot | Bytes/shape |
+|---|---|---|---|
+| `firehq` | `0x2B2EC` | 99 | no frame, `0x2B2EC`..`0x2B30A` |
+| `firobj` | `0x2B30C` | 3 | no frame, `0x2B30C`..`0x2B32A` |
+| `firobs` | `0x2B32C` | 92 | no frame, `0x2B32C`..`0x2B34A` |
+| `firscn` | `0x2B34C` | 91 | no frame, `0x2B34C`..`0x2B39E` |
+| `firetnk` | `0x2B3A0` | 30 | no frame, `0x2B3A0`..`0x2B3BE` |
+| `firetdr` | `0x2B3C0` | 90 | no frame, `0x2B3C0`..`0x2B412` |
+| `firexy` | `0x2B414` | 53 | `linkw %fp,#-2`, `0x2B414`..`0x2B432` |
+
+The Macintosh `fireops.c` is `0x2B1CA`..`0x2B4BC` — nineteen functions in the
+ST source's own order, between `dofire`'s `rts` at `0x2B1C8` and `opcall`
+(`branch.c`) at `0x2B4BE`. Only four of the nineteen take a stack frame here;
+the ST's Alcyon gives all nineteen a `link a6,#0`, which is code generation
+and not behaviour.
+
+### `optab[]`, and why no slot number is a guess any more
+
+Every previous revision took its slot numbers from `recon/omega`. They can be
+read out of the Macintosh instead.
+
+`optab[]` is **108 longs at A5 `-524`**. The dispatcher sign-extends the
+opcode byte, scales it with `asll #2` and indexes from `lea %a5@(-524),%a0`
+(`0x2D448`..`0x2D456`), then `moveal %a0@,%a0` and `jsr %a0@` (`0x2D458`, `0x2D45A`). So each entry is a
+long, and in the A5 world a function pointer in initialised data is a pointer
+to that function's **jump-table entry** — which is what makes `jsr %a0@` on it
+work. `../omega_symbols.txt` is the jump table, numbered, so the mapping is
+recoverable by position:
+
+> **`optab[i]` is jump-table entry 505 + i.**
+
+Three things make that more than a hypothesis:
+
+* **The ends line up.** Entry 505 is `0x2C51C`, which this ledger already
+  identified as the second `RESUME` (slot 0); entry 612 is `0x2B204`, which
+  is `opbreak` (slot 107, the last); entry 613 is `0x2D6D8`, outside CODE 7's
+  opcode run. 108 entries, no more and no fewer.
+* **Twenty-odd interior slots were already known from the other direction**
+  and all of them agree: `0x2C36A` at 506 and `0x2C34A` at 507 (slots 1 and
+  2, the two MOVE forms), `0x2C8BA`/`0x2C8D4`/`0x2C8EE` at 510..512 (the
+  three TURN forms, slots 5..7), `0x2C53A`/`0x2C554`/`0x2C56E` at 526..528
+  (the three ROTATE SCANNER forms, 21..23), `0x2C992` at 530 (`unlscn`, slot
+  25), `0x2B53E`/`0x2B530`/`0x2C4EE` at 554..556 (BRANCH, DO, RETURN, 49..51),
+  `0x2C120`/`0x2C148`/`0x2C17C` at 557/559/560 (the assignments, 52/54/55),
+  `0x2C384` at 582 and `0x2C286` at 583 (RAISE/LOWER SHIELD, 77 and 78),
+  `0x2B434` at 594 (`getdist`, 89) and `0x2B490`/`0x2B4A6` at 609/610 (the two
+  GET RANDOM forms, 104 and 105).
+* **All nineteen of `fireops.c`'s statements land on their declared slot**,
+  including the four that are nowhere near the FIRE block: `algntnk` 543 → 38,
+  `algnscn` 585 → 80, `comcpy` 567 → 62, `comclr` 593 → 88, `detobs` 515 → 10,
+  `dettnk` 541 → 36, `detscn` 542 → 37, `opbeep` 611 → 106, `opbreak`
+  612 → 107.
+
+So the seven slots below are read off the image, and `test_the_seven_fire_slots_run_from_the_opcode_stream`
+drives all seven as opcode bytes through the scheduler.
+
+### The four stored-square forms
+
+`firobj`, `firetnk`, `firobs` and `firehq` are one shape, three instructions
+and a call:
+
+| Address (`firobj`) | Instruction | C |
+|---|---|---|
+| `0x2B30C` | `moveal %a5@(-780),%a0` | `curtnk` |
+| `0x2B310` | `moveb %a0@(75),%d0 / extw / movew %d0,%sp@-` | `tr_reg[R_OBJX]`, pushed FIRST |
+| `0x2B318` | `moveal %a5@(-780),%a0` | `curtnk` again |
+| `0x2B31C` | `moveb %a0@(76),%d0 / extw / movew %d0,%sp@-` | `tr_reg[R_OBJY]`, pushed LAST |
+| `0x2B324` | `jsr %pc@(0x2B04C) / addql #4,%sp` | `dofire(y, x)` |
+
+`tr_reg[]` starts at tank + 70, so the four pairs are 75/76 = registers 5/6
+(OBJ), 79/80 = 9/10 (ENEMY), 83/84 = 13/14 (OBSTACLE) and 112/113 = 42/43
+(ENEMYHQ) — exactly the four `recon/omega/fireops.c` names. The X register is
+pushed first in all four, so it arrives as the **second** parameter; the last
+push is parameter one, which `dofire`'s own body fixes as the row (`asll #6`
+on `fp@(8)` at `0x2B146`). The reads are DIRECT, not `INVGet`s — the
+accessor's jump-table entry is never loaded — and sign-extended, which is
+inert because a scanned square is 0..63.
+
+**Nothing checks that anything was ever scanned.** There is no test in any of
+the four, and `dofire`'s own four refusals are about the weapon and the tank.
+A pair still at `(0, 0)` therefore aims the round at the board's top-left
+corner and the walk craters four squares up the diagonal. Reproduced, and
+named by `test_a_fire_form_with_nothing_scanned_aims_at_the_corner`.
+
+### The two direction forms
+
+`firetdr` (`0x2B3C0`) in full; `firscn` (`0x2B34C`) is instruction for
+instruction the same with offset 71 (register 1, the scanner head) in place of
+offset 89 (register 19, the hull). That one byte is the whole difference
+between the two statements.
+
+| Address | Instruction | C |
+|---|---|---|
+| `0x2B3C4` | `moveb %a0@(89),%d0 / extw / extl / addl %d0,%d0` | `dir`, doubled for a WORD index |
+| `0x2B3CE` | `lea %a5@(-772),%a0 / addal %d0,%a0 / movew %a0@,%d0` | `simdrow[dir]` |
+| `0x2B3D6` | `lslw #2,%d0` | `* 4` |
+| `0x2B3DC` | `moveb %a0@(93),%d1 / extw / addw %d0,%d1` | `+ tr_reg[R_TANKY]`, 16-bit |
+| `0x2B3E4` | the same from `lea %a5@(-756),%a0` against `%a0@(92)` | `simdcol[dir] * 4 + tr_reg[R_TANKX]` |
+| `0x2B408` | `movew %d2,%sp@- / movew %d1,%sp@-` | the column pushed first, so the ROW is parameter one |
+| `0x2B40C` | `jsr %pc@(0x2B04C) / addql #4,%sp` | `dofire(row, col)` |
+
+Three notes.
+
+* **A5 `-772` is the row table and `-756` the column table**, because `-772`'s
+  word is added to register 23 and `-756`'s to register 22. `setdest`
+  (`0x2C2A8`) reads the same two offsets. They are sixteen apart, which is
+  eight words, so the two tables are adjacent and 8-entry — and that is what
+  lets them be found in the DATA resource (below).
+* **The `* 4` is `fireops.c`'s own literal**, not `dofire`'s walk cap. The two
+  numbers agree, and the agreement is the design: the statement aims at the
+  far edge of weapon range and the walk takes exactly four steps to reach it.
+  On the ST this is the line that needed `-@mulglob` widened, because Alcyon
+  rewrites a multiply by four into a shift before that flag's guard is
+  reached; the Macintosh compiler emitted `lslw #2` too.
+* **Nothing clamps the square, and that is INERT.** A tank on row 2 firing
+  North builds row `-2` and `dofire`'s `fldclip()` pulls it to 0 — but
+  `fldclip` clamps each axis to `0..MAPLAST`, which is precisely what
+  `setdest` does to a MOVE destination, so a clamp in the handler would
+  produce the identical square and no test can separate the two spellings.
+  Said so in the code. What **is** observable is the absence of a refusal: the
+  shot happens, at the edge square, at full cost.
+  `test_fire_along_a_heading_from_the_edge_is_not_refused` pins it twice —
+  into an open square, where the edge craters, and into the `TR_EDGE` border a
+  shipped battlefield actually has, where the walk stops on a `TT_WALL` and
+  `hitfld()` leaves it alone, so the round is thrown away in full.
+
+### `firexy` (`0x2B414`), and the operand order
+
+The brief for this slice asked for this to be settled from the image rather
+than from the ST, because an earlier revision of this directory was bitten by
+two compensating errors of exactly this kind. Seven instructions:
+
+| Address | Instruction | C |
+|---|---|---|
+| `0x2B414` | `linkw %fp,#-2` | one word of frame: the ST's `x` |
+| `0x2B418` | `jsr %pc@(0x2A1E8)` | `opval()` — the **first** operand |
+| `0x2B41C` | `movew %d0,%fp@(-2)` | parked in the temp |
+| `0x2B420` | `jsr %pc@(0x2A1E8)` | `opval()` — the **second**, left in `d0` |
+| `0x2B424` | `movew %fp@(-2),%sp@-` | the temp pushed FIRST |
+| `0x2B428` | `movew %d0,%sp@-` | `d0` pushed LAST |
+| `0x2B42A` | `jsr %pc@(0x2B04C) / addql #4,%sp` | `dofire(...)` |
+
+The last push is the lowest stack address and so is parameter one, and
+parameter one is the row. **Therefore the first operand fetched is the column
+and the second is the row**: the statement reads `AT <x> <y>` and `dofire`
+takes `(row, column)`.
+
+Two independent corroborations:
+
+* **`getdist` (`0x2B434`)**, the statement next door and already
+  reconstructed here, parks its first operand in `fp@(-2)` too, subtracts the
+  **second** from register 23 (the row) at `0x2B448` and the **first** from
+  register 22 (the column) at `0x2B45C`. Same convention, different function,
+  different instruction stream. Note that the Macintosh compiler evaluates
+  `max`'s two arguments left to right here and Alcyon evaluates them right to
+  left (ST `0x19A2E` reads register 22 first) — and the convention survives
+  that, which is the point.
+* **The ST `firexy` (`0x199FA`)** pushes the temp at `0x19A08`, *before* it
+  calls `opval` the second time, where the Macintosh pushes it after. Two
+  different code generations, the same argument order.
+
+That is also what the temporary in the ST source is *for*. `dofire(opval(),
+opval())` would compile to either order, because C does not sequence two
+arguments' evaluation; `x = opval(); dofire(opval(), x);` sequences them by
+hand. `test_firexy_fetches_the_column_first` fires at `(x = 22, y = 18)` from
+`(20, 20)` and asserts the crater is at row 18 column 22 while row 22 column
+18 is untouched, so a swap fails it; it also checks that exactly two operand
+bytes are consumed, and repeats the shot with variable operands (`0xB5`,
+`0xB6`) to show that the order is the fetch order and not the literal order.
+
+### `simdrow[]` and `simdcol[]`, read out of the DATA resource
+
+The scanning revision recorded an evidence limit on `distreg[]` and the firing
+revision retired it; this one retires the same limit for the two compass-step
+tables, which until now carried the ST's values on trust.
+
+The Macintosh code pins the shape: two adjacent 8-entry WORD tables at A5
+`-772` (row) and `-756` (column), read by `setdest` and by both direction
+FIRE forms. In `../files/omega_extract_all/other/DATA_0.bin` the thirty-two
+bytes
+
+```
+ffff ffff 0000 0001 0001 0001 0000 ffff      simdrow, file 0x0F92
+0000 0001 0001 0001 0000 ffff ffff ffff      simdcol, file 0x0FA2
+```
+
+occur at `0x0F92`, sixteen apart exactly as the two A5 offsets are. **The
+spacing alone is not enough here, and this is the methodological point**: the
+same 32 bytes also occur at `0x00B6`, so a bytes-plus-spacing match has two
+candidates. What settles it is the *run of neighbouring tables in A5 order*:
+at `0x0FB2`, immediately after `simdcol`, come `terrtyp[]`'s ninety-six bytes
+(A5 `-740`, and `-756 + 16 = -740`), and at `0x1012`, immediately after those,
+`cpuspd[]`'s eleven words `0000 009f 0074 005f ...` (A5 `-644`, and
+`-740 + 96 = -644`). Four tables, four A5 offsets, one contiguous run. Nothing
+resembling `terrtyp[]` follows the occurrence at `0x00B6`.
+
+Both tables match the ST byte for byte. `src/ccl_vm.c` now holds **one** copy
+of each, behind `omega_ccl_simdrow()` / `omega_ccl_simdcol()`, read by
+`set_move_destination()` and by the two direction FIRE forms — which is what
+`recon/omega/fireops.c` establishes about the originals ("they are genuinely
+global and no reader owns them as statics"), and answers the question
+`recon/omega/movshld.c` left open. Breaking one entry now fails a movement
+fixture *and* a firing fixture.
+
+### What was revert-checked
+
+All **25** distinguishable new rules, one at a time, each with `build/`
+removed first, each caught by a named test: the four register pairs and the
+row/column order of each (`test_the_four_stored_square_fire_forms`); `firscn`
+reading register 1 and `firetdr` register 19, both multipliers, the two delta
+tables and their order (`test_the_two_direction_fire_forms_reach_four_squares_out`);
+`firscn`'s own square, caught from an asymmetric position by
+`test_fire_along_a_heading_from_the_edge_is_not_refused`; `firexy`'s operand
+order and its two operand fetches (`test_firexy_fetches_the_column_first`);
+all seven optab slot numbers
+(`test_the_seven_fire_slots_run_from_the_opcode_stream`); and the table values
+and bounds, which are caught by the older movement fixtures before the new
+table test even runs — `test_move_all_eight_headings` and
+`test_position_register_numbers` — which is itself the proof that the mover
+and the gunner now read one table.
+
+**One rule in the slice is inert and is named as such in the code**: the
+handlers' absence of a clamp, for the reason given above. Nothing else here
+resisted a test.
+
 ## Host adaptations, not original-source claims
 
 The original uses in-process pointers and fatal UI/error helpers; the
@@ -938,14 +1180,23 @@ against that one file, what a pass still does not do:
   the Listener, the Jammer (`lokscan.c`, `jamscan.c`) and remote scanners.
   `R_SCANLOCK` itself is in, and `unlscn()` -- slot 25's body -- is in as
   `scnlock()`'s helper, but nothing dispatches to it.
-* **Firing** is now in, for the round: `dofire()` (`0x2B04C`) with its two
+* **Firing** is now in and complete: `dofire()` (`0x2B04C`) with its two
   charges, its four refusals, the weapon classes, the **four-square walk**
   that is what a weapon's range actually is, `hittnk()` (`0x2A56A`),
-  `hitfld()` (`0x2A64A`) and the three hit tables -- see the section above.
-  What is left of it is the **seven FIRE statements** that call it (optab
-  slots 3, 30, 53, 90, 91, 92 and 99, `recon/omega/fireops.c`), which are
-  where the target square comes from, and `tnkfire()` (`0x57C0`, CODE 2,
-  entry 88), which is the animation and is a sink here.
+  `hitfld()` (`0x2A64A`) and the three hit tables, and as of the last
+  revision the **seven FIRE statements** that call it -- optab slots 3, 30,
+  53, 90, 91, 92 and 99, `recon/omega/fireops.c`, Macintosh `0x2B2EC`,
+  `0x2B30C`, `0x2B32C`, `0x2B34C`, `0x2B3A0`, `0x2B3C0` and `0x2B414`. See the
+  two sections above. The one thing left in firing is `tnkfire()` (`0x57C0`,
+  CODE 2, entry 88), which is the animation and is a sink here.
+* **The other twelve statements of `fireops.c`**, which are not firing and are
+  not implemented: the two ALIGN forms (`0x2B1CA` slot 38, `0x2B1DE` slot 80),
+  the two COMMLINK data statements (`0x2B236` slot 88, `0x2B266` slot 62), the
+  three DETECT forms (`0x2B2BC` slot 10, `0x2B2DC` slot 36, `0x2B2CC` slot 37)
+  over `doscan` (`0x2AB06`), and `BEEP` (`0x2B1F2`) and `BREAK` (`0x2B204`).
+  `GET DISTANCE` (`0x2B434`) and the two `GET RANDOM` forms (`0x2B490`,
+  `0x2B4A6`) are in. The module is `0x2B1CA`..`0x2B4BC` on the Macintosh and
+  keeps the ST source's nineteen-function order exactly.
 * **Damage** is now in and complete: `tnkhurt()` (`0x2A4B8`) with `clsred[]`,
   wired to the mover's collision and terrain outcomes, and `shldsft[]`,
   `hitreg[]` and `hitdmg[]` with it, which came in with `hittnk()`. The guards
