@@ -32,8 +32,61 @@ enum {
      * the helper scnlock() drops a broken lock through, and it charges this.
      * Macintosh 0x2C9A8: `moveq #5 / moveb %d0,%a0@(68)'.
      */
-    OMEGA_CCL_CY_LOCK = 5
+    OMEGA_CCL_CY_LOCK = 5,
+    /*
+     * What a FIRE costs, by weapon class.  dofire() (0x2B04C) charges one of
+     * the three out of its switch on tr_part[PART_WEAPON]: `moveq #50' at
+     * 0x2B0B6, `moveq #30' at 0x2B0C6 and `moveq #40' at 0x2B0D8, each
+     * followed by `moveb %d0,%a0@(68)'.
+     */
+    OMEGA_CCL_CY_SHELL = 50,
+    OMEGA_CCL_CY_BEAM = 30,
+    OMEGA_CCL_CY_GAUSS = 40
 };
+
+/*
+ * tr_part[PART_WEAPON]'s eight choices (tnkrec.h's WP_*), and the four shot
+ * kinds tnkfire() draws (SH_*).  dofire()'s switch pairs them: 1, 2, 3 and 8
+ * are shells, 4 and 5 beams, 6 and 7 the two heavy rounds, whose kind is the
+ * part number less (WP_GAUSS - SH_GAUSS).
+ *
+ * The pairing is read off the Macintosh switch table at 0x2B09C, which is the
+ * dense form -- bounds 1 and 8, a default displacement, then eight case
+ * displacements, each relative to its own word.  Cases 1, 2, 3 and 8 all
+ * resolve to 0x2B0B2, cases 4 and 5 to 0x2B0C2 and cases 6 and 7 to 0x2B0D4.
+ */
+enum {
+    OMEGA_CCL_WP_NONE = 0,
+    OMEGA_CCL_WP_PIERCING = 1,
+    OMEGA_CCL_WP_EXPLOSIVE = 2,
+    OMEGA_CCL_WP_HEAT = 3,
+    OMEGA_CCL_WP_LASER = 4,
+    OMEGA_CCL_WP_TURBOLASER = 5,
+    OMEGA_CCL_WP_GAUSS = 6,
+    OMEGA_CCL_WP_PLASMA = 7,
+    OMEGA_CCL_WP_NUKE = 8,
+    OMEGA_CCL_WEAPON_COUNT = 8
+};
+
+enum {
+    OMEGA_CCL_SH_SHELL = 0,
+    OMEGA_CCL_SH_GAUSS = 1,
+    OMEGA_CCL_SH_PLASMA = 2,
+    OMEGA_CCL_SH_BEAM = 3
+};
+
+/*
+ * HOW FAR A ROUND GOES, and it is not a refusal.  dofire()'s walk runs at
+ * most four steps and then fires at wherever it has got to: `clrw %fp@(-10)'
+ * at 0x2B120 and `cmpiw #4,%fp@(-10) / blts' at 0x2B182.  A FIRE at a square
+ * ten away therefore lands FOUR squares along the line, with no refusal and
+ * the full cost paid.  This is the number every WITHIN / BEYOND WEAPON RANGE
+ * opcode tests against, enforced here by the walk.
+ */
+enum { OMEGA_CCL_FIRE_RANGE = 4 };
+
+/* hitdmg[] is five rows -- one per register in hitreg[] -- of eight weapons. */
+enum { OMEGA_CCL_HIT_ROWS = 5 };
 
 enum {
     /* Offsets from the native system-variable base at tank + 0x46. */
@@ -309,6 +362,34 @@ int omega_ccl_amphibious(uint8_t chassis_part);
  * host adaptation the operand arrays make.
  */
 uint8_t omega_ccl_class_damage_shift(uint8_t chassis_part);
+
+/*
+ * The three tables hittnk() is built out of (recon/omega/operand.c, defined
+ * by usefuel.c; ST 0x32F7E, 0x32EF0 and 0x32F16):
+ *
+ *   hitdmg[row][wpn]  how much a round of weapon `wpn' does to the row'th
+ *                     register.  A5 -574, read as `lea %a5@(-574),%a0 /
+ *                     addal %d0,%a0 / addaw %fp@(-6),%a0' with the row
+ *                     scaled by `asll #3' (0x2A5DE..0x2A5F0), which is what
+ *                     fixes the stride at eight.
+ *   hitreg[row]       which register that row is.  A5 -534 (0x2A61E).
+ *   shldsft[wpn]      how far the amount is shifted right when the TARGET's
+ *                     shield is up.  A5 -592 (0x2A60A).
+ *
+ * `wpn' is `tr_part[PART_WEAPON] - 1', so 0..7; the original does not check
+ * it, and a weapon of 0 would read in front of both tables.  dofire() is
+ * hittnk()'s only caller and refuses a tank with no weapon, so that cannot
+ * happen in play; out of range answers 0 here, as the other operand tables do.
+ *
+ * EVIDENCE.  Unlike distreg[], these three could be read out of the Macintosh
+ * itself: `files/omega_extract_all/other/DATA_0.bin', the game's DATA
+ * resource, carries shldsft at file offset 0x102A, hitdmg at 0x103C and
+ * hitreg at 0x1064, and the three A5 offsets above are 18 and 40 apart
+ * exactly as those file offsets are.  All three match the ST byte for byte.
+ */
+uint8_t omega_ccl_hit_damage(unsigned row, int16_t wpn);
+uint8_t omega_ccl_hit_register(unsigned row);
+uint8_t omega_ccl_shield_shift(int16_t wpn);
 
 /*
  * Battle setup for one tank's fuel (batlset.c): FUELLEVEL is the FUEL part

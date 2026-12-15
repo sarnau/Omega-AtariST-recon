@@ -3,11 +3,12 @@
 **What this covers.** An incremental, evidence-led reconstruction of the
 Macintosh Omega executable, currently the core of the cybertank p-code virtual
 machine, its scheduler, its fuel model, the battlefield map, the mover's whole
-decision, the damage routine, deaths, the stall counter and now the scanning
-half of a battle pass, plus a host harness that can run a real `.TNK` file
-over a real battlefield. It is a partial reconstruction: without the scan
-opcodes, the lock statements or firing this is several slices of the battle
-engine, not the engine.
+decision, the damage routine, deaths, the stall counter, the scanning half of
+a battle pass and now **firing** -- what a round does, from the two fuel
+charges to the crater -- plus a host harness that can run a real `.TNK` file
+over a real battlefield. It is a partial reconstruction: with 20 of the 108
+opcodes implemented, and the scan and FIRE statements among the 88 that are
+not, this is several slices of the battle engine rather than the engine.
 
 **What it is based on.** Originally: a Ghidra decompilation of
 `../OMEGA_flat.bin`. As of this revision, also: direct 68000 disassembly of
@@ -66,7 +67,13 @@ shape.
   behaviour.
 
 `src/ccl_vm.c` also carries `operand.c`'s per-part tables, each by raw index:
-`cpuspd[]`, `mvcost[]`, `cpuadj[]`, `amphib[]` and `clsred[]`.
+`cpuspd[]`, `mvcost[]`, `cpuadj[]`, `amphib[]`, `clsred[]`, and -- new with
+firing -- `hitdmg[]`, `hitreg[]` and `shldsft[]`, the three a hit is computed
+from. Those three, and `distreg[]` with them, were confirmed against the
+Macintosh **DATA resource** (`../files/omega_extract_all/other/DATA_0.bin`)
+rather than taken from the ST on trust; earlier revisions recorded that A5
+initialised data was unavailable, which is true of `../OMEGA_flat.bin` and
+false of the extraction beside it.
 
 Not implemented, and therefore an error rather than invented logic: everything
 else. `omega_ccl_execute_opcode` covers 20 of the 108 opcodes.
@@ -76,7 +83,8 @@ else. `omega_ccl_execute_opcode` covers 20 of the 108 opcodes.
 `src/field.c` is `fldmap[64][64]` and the routines over it: `onmap`
 (`0x510A`), `fldclr` (`0x5182`), `clrtnks` (`0x505A`), `tnkat` (`0x545C`),
 `fldset` (`0x558E`), `tnkmov` (`0x5DF0`), `fldok` (`0x63BE`), `fldocc`
-(`0x6BDE`), `tnkhere` (`0x2A976`), `terrtyp[]` and `rdfld`. The first eight
+(`0x6BDE`), `tnkhere` (`0x2A976`), `fldclip` (`0x2A6EE`), `terrtyp[]` and
+`rdfld`. The first eight
 addresses are in **CODE 2**, not CODE 7 — the Macintosh build put the
 battlefield engine there and `tnkmove` calls into it through the A5 jump
 table, which is how `jsr %a5@(666)` became `fldset`. The audit explains the
@@ -182,6 +190,56 @@ back still counts. `omega_simover` is `simover` (`0x2D540`), the test against
 loop and `endbatl()` (`0x2D56A`) — is out of scope and is not reconstructed,
 and so is `dofire()`, the other routine that clears the counter.
 
+## Fifth boundary: firing
+
+`omega_dofire` is `dofire` (`0x2B04C` = `recon/omega/dofire.c`), the body the
+seven FIRE statements share. It burns **two** fuel charges before it tests
+anything, so a refused shot still costs them; then it refuses outright, with
+nothing else spent, if the weapon is at `DMG_MAX` (`0x2B05C` -- a signed
+`cmpib`/`bge`, so a weapon at 99 still fires at full effect), the weapon part
+is absent, the tank is dry, or **its own shield is up**. A tank cannot shoot
+out from behind its shield, and that is the trade `RAISE SHIELD` buys.
+
+Past the refusals it clears `simstat.stalltm` -- a shot counts as something
+happening -- and charges `tr_wait` by weapon class: weapons **1, 2, 3 and 8**
+cost `CY_SHELL` 50 and fire shot kind 0, **4 and 5** cost `CY_BEAM` 30 and
+fire kind 3, **6 and 7** cost `CY_GAUSS` 40 and fire kinds 1 and 2. The nuke
+sharing an arm with the three shells is read off the switch table at
+`0x2B09C`, not guessed from the weapon list.
+
+**The range is a walk, not a test, and this is the thing to know about
+firing.** `fldclip` (`0x2A6EE`) pulls the asked-for square onto the board --
+so a FIRE off the map is not refused, it is aimed at the edge -- and then the
+round walks at most **four** `stpline` steps from the tank's own square and
+lands wherever it got to. A FIRE ten squares away craters the square four
+along the line; the target is never touched and the shot is charged in full.
+The walk stops early at a tank or at terrain of class `TT_DEBRIS` or above, so
+a wreck or a wood is cover and water is not. One consequence falls out of the
+same shape and is reproduced: a tank that fires at its **own** square shoots
+itself, because `stpline` writes nothing once the walk has arrived.
+
+`omega_hittnk` is `hittnk` (`0x2A56A`) and `omega_hitfld` is `hitfld`
+(`0x2A64A`), the other two functions of `usefuel.c` -- which is now complete.
+A round on a tank applies the five rows of `hitdmg[]` for the **firing** tank's
+weapon to registers 17, 25, 24, 28 and 4 through `tnkhurt`, each shifted right
+by `shldsft[wpn]` when the **target's** shield is up. A round on terrain
+leaves walls and water exactly as they are, turns codes 90 and 91 into water,
+and craters everything else.
+
+**`hitfld` is the crushed-HQ line written correctly.** The mover's `t ==
+TR_HQ` can never match; `hitfld`'s switch dispatches on the frame slot that
+still holds the terrain *code*, so shelling a headquarters really does turn it
+into the ruin and really does wipe its side's strength word. Driving over one
+does not. Both are in, and
+`test_hitfld_shells_the_headquarters_down` sits beside
+`test_crushed_hq_becomes_a_plain_crater`.
+
+`tnkfire` -- `recon/omega/dofire.c`'s name for `drwshot.c`, jump-table entry
+88, `0x57C0` in CODE 2 -- is rendering and is a **sink**, not a stub: a host
+or a test is handed the firing tank, the square the round reached and the shot
+kind. What is **not** here is the seven FIRE statements themselves, optab slots
+3, 30, 53, 90, 91, 92 and 99, which are where the target square comes from.
+
 ## Confidence policy
 
 Every implemented behaviour must identify either its original function address
@@ -197,9 +255,9 @@ audit.
 make test
 ```
 
-85 tests, all passing as of this revision
-(`CCL VM control-flow, fuel, movement, battlefield, damage, death and
-scanning tests passed`); 64 before it.
+103 tests, all passing as of this revision
+(`CCL VM control-flow, fuel, movement, battlefield, damage, death, scanning
+and firing tests passed`); 85 before it.
 Do a `rm -rf build` first: a stale binary has produced a false pass here
 before. What the suite covers:
 
@@ -239,19 +297,34 @@ before. What the suite covers:
   that same pass;
 * the stall counter over a run of passes, the three places it is or is not
   cleared, and `simover()`'s five tests;
-* **new this revision**, the scanning half of a pass: `stpline()`'s walk
+* the scanning half of a pass: `stpline()`'s walk
   pinned square by square in both of its arms and in both directions, so the
   line it draws cannot drift; `cansee()`'s blockers, its untested starting
   square and its **asymmetry**; `scnlock()`'s four refusals, its two
   found-object records, `unlscn()`'s item gate, and the view scroll it writes
   only for the followed tank; `distreg[]` by raw index and `tnkdist()`'s eight
   ranges; and the pass wiring — the scanner gate in both of its copies, the
-  `chg` flag's OR, and the mover's own `0` / `(BYTE) -1` answer.
+  `chg` flag's OR, and the mover's own `0` / `(BYTE) -1` answer;
+* **new this revision**, firing: the three hit tables by raw index and out of
+  range; `fldclip` on each axis in both directions; the **four-square landing
+  square** and a target inside four; a target clipped in off two different
+  edges; the first blocker for a tank, a wood, a wreck (`TT_DEBRIS`, the
+  lowest class that stops a round) and water (which does not stop one); all
+  four refusals, each with the two fuel charges still spent and the stall
+  counter untouched; the 99-against-100 boundary on the weapon; `tr_wait` and
+  the shot kind for **all eight weapons**; `hittnk`'s five rows in order, the
+  target's shield shifting every one of them, the *firing* tank's weapon being
+  the one that counts, and the empty-square path still spending its five
+  rolls; firing at your own square; `hitfld`'s two exemptions, the
+  headquarters shelled down with the right side wiped, and codes 90 and 91
+  leaving water; and the join to deaths, where a round that caps the internals
+  dooms the tank and the sweep wrecks it.
 
 It does **not** cover the scan opcodes themselves (`SCAN FOR`, `DETECT
-OBSTRUCTION`), `LOCK` / `UNLOCK SCANNER`, the Jammer, the Listener, remote
-scanners, firing, or anything above the VM — none of which is implemented, nor
-the battle driver that would act on `simover()`.
+OBSTRUCTION`), the seven FIRE statements that call `dofire()`, `LOCK` /
+`UNLOCK SCANNER`, the Jammer, the Listener, remote scanners, `SELF DESTRUCT`,
+or anything above the VM — none of which is implemented, nor the battle driver
+that would act on `simover()`.
 
 `make run` builds the host integration entry point, reads the tank's parts and
 special items out of the `.TNK` header, runs `batlset.c`'s fuel setup, loads
@@ -270,23 +343,28 @@ host UI, not a claim of pixel-perfect rendering.
 
 ## Suggested next step
 
-The map, the mover, `tnkhurt()`, deaths, the stall counter and the pass's own
-scanning are in: `scnlock()` (`0x2CA42`), `tnkdist()` (`0x2CFA8`), `cansee()`
-(`0x2A8F4`) over `stpline()` (`0x2A79E`), the `chg` flag with the original's
-uninitialised read of it, and the mover's own return value, which is what
-`chg` is or-ed with. Measured against `simexec.c` a pass is now complete
-except for the opcodes themselves.
+The map, the mover, `tnkhurt()`, deaths, the stall counter, the pass's own
+scanning and the whole of what a round does are in. `recon/omega/usefuel.c`
+and `recon/omega/cansee.c` are both complete here, all four and all six
+functions; measured against `simexec.c` a battle pass is complete except for
+the opcodes themselves.
 
-What is left of scanning is the player-facing half: the scan opcodes
-(`SCAN FOR`, `DETECT OBSTRUCTION`, which are `fldclip()`'s callers —
-`0x2A6EE`, the one routine of `cansee.c` this slice did not need), `LOCK` /
-`UNLOCK SCANNER` (whose body `unlscn()` is in, because `scnlock()` calls it),
-the Listener, the Jammer and remote scanners.
+**The gap is now almost entirely the opcode table**: 20 of 108. The nearest
+work is the statements that drive what is already reconstructed —
 
-After that, `dofire()` with `hittnk()` (`0x2A56A`) and `hitfld()`
-(`0x2A64A`) — the other two functions of `usefuel.c`, which already has its
-first two here, and the other routine that clears the stall counter — then the
-two routines that fill the map, `batlset.c`'s placement loop and the random
-placer at `0x6074`, and the SELF DESTRUCT opcode (`scnfor.c` `selfdst`,
-opcode 4), which is the third writer of `R_ISDEAD`. The audit lists the whole
-gap.
+* the **seven FIRE statements** (optab 3, 30, 53, 90, 91, 92 and 99,
+  `recon/omega/fireops.c`), each of which works out a target square and calls
+  the `dofire()` that is already here. Four read a square a scan left behind;
+  the two direction forms build one four squares along a heading out of
+  `simdrow[]`/`simdcol[]`, and clamp nothing;
+* the **scan opcodes** (`SCAN FOR`, `DETECT OBSTRUCTION`) over `doscan`, the
+  other caller of `fldclip()`, with `SCANTBL.DAT`, `R_SCANRANGE` and
+  `R_SCANMODE` behind them;
+* `LOCK` / `UNLOCK SCANNER` (whose body `unlscn()` is already in, because
+  `scnlock()` calls it), the Listener, the Jammer and remote scanners;
+* `SELF DESTRUCT` (`scnfor.c` `selfdst`, opcode 4), the third writer of
+  `R_ISDEAD`.
+
+Below the opcodes, what is left is the two routines that *fill* the map —
+`batlset.c`'s per-tank placement loop and the random placer at `0x6074` — and
+then rendering, which has not started. The audit lists the whole gap.

@@ -146,6 +146,60 @@ uint8_t omega_ccl_class_damage_shift(uint8_t chassis_part)
     return class_reduction[chassis_part - 1];
 }
 
+/*
+ * hitdmg[][8], hitreg[] and shldsft[] -- recon/omega/operand.c, declared by
+ * usefuel.c, which is the only reader of all three.  See omega_ccl_vm.h for
+ * the Macintosh A5 offsets and for how the values were confirmed against the
+ * game's own DATA resource rather than taken from the ST on trust.
+ *
+ * The rows are the five registers hitreg[] names, in order: internals,
+ * armour, treads, the weapon and the scanner.  Reading the table the other
+ * way round -- eight rows of five -- is the mistake the stride at 0x2A5E4
+ * (`asll #3') rules out.
+ */
+uint8_t omega_ccl_hit_damage(unsigned row, int16_t wpn)
+{
+    static const uint8_t hit_damage[OMEGA_CCL_HIT_ROWS][OMEGA_CCL_WEAPON_COUNT] = {
+        { 10, 15, 18, 23, 28, 15, 40, 61 },
+        {  8, 10, 23, 28, 40, 56, 23, 61 },
+        {  4, 10, 15, 18, 35, 15, 45, 45 },
+        {  4, 10, 15, 10, 15, 15, 61, 45 },
+        {  4, 10, 15, 10, 15, 61, 61, 45 }
+    };
+
+    if (row >= OMEGA_CCL_HIT_ROWS || wpn < 0 ||
+        wpn >= OMEGA_CCL_WEAPON_COUNT) {
+        return 0;
+    }
+    return hit_damage[row][wpn];
+}
+
+uint8_t omega_ccl_hit_register(unsigned row)
+{
+    static const uint8_t hit_register[OMEGA_CCL_HIT_ROWS] = {
+        OMEGA_CCL_SYS_INTERNAL_DAMAGE, OMEGA_CCL_SYS_ARMOR_DAMAGE,
+        OMEGA_CCL_SYS_TREAD_DAMAGE, OMEGA_CCL_SYS_WEAPON_DAMAGE,
+        OMEGA_CCL_SYS_SCANNER_DAMAGE
+    };
+
+    if (row >= OMEGA_CCL_HIT_ROWS) {
+        return 0;
+    }
+    return hit_register[row];
+}
+
+uint8_t omega_ccl_shield_shift(int16_t wpn)
+{
+    static const uint8_t shield_shift[OMEGA_CCL_WEAPON_COUNT] = {
+        3, 3, 3, 2, 2, 1, 1, 1
+    };
+
+    if (wpn < 0 || wpn >= OMEGA_CCL_WEAPON_COUNT) {
+        return 0;
+    }
+    return shield_shift[wpn];
+}
+
 /* recon/omega/batlset.c: the per-tank fuel half of the battle setup. */
 void omega_ccl_vm_load_fuel(OmegaCclVm *vm)
 {
