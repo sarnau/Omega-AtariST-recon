@@ -238,7 +238,7 @@ mechanically. The five that are genuinely different:
 
 | File | Amiga | ST | What |
 |---|---:|---:|---|
-| `ALWAYS.TLB` | 6,252 | 7,012 | a different library: `tl_count` 54 against 63, and the entry offsets diverge from entry 36 on. The only tile library on the disk that is not the ST's |
+| `ALWAYS.TLB` | 6,252 | 7,012 | a different library: `tl_count` 54 against 63, first differing entry 35. The only tile library on the disk that is not the ST's; see [below](#alwaystlb--the-st-added-the-horizontal-scroll-bar) |
 | `OMEGA.FON` | 1,024 | 2,048 | see below |
 | `USER.UID` | 19 | 22 | the ST's is 22 zero bytes; the Amiga's carries a filled-in registration record (a flag byte and a personal name typed by whoever registered the original floppy) |
 | `user/VIPER.DSN` | 93 | 1,704 | a user tank, different on each disk |
@@ -524,6 +524,67 @@ frames and was evidently built with something else again.)
 
 ---
 
+## The two tile libraries that are not the ST's
+
+Both were open questions when this document was first written; both are now
+answered, from `recon/omega/`.
+
+### `ALWAYS.TLB` — the ST added the horizontal scroll bar
+
+Split both libraries the way `tlbread.c` does — the 10-byte `TLBHDR`, then
+`tl_count + 1` **long** offsets (`LONG toffset[8][97]`, `commons.c`), then the
+bodies — and the two line up entry for entry:
+
+| | |
+|---|---|
+| tiles, ST / Amiga | 63 / 54 |
+| byte-identical at the same index | 50 |
+| differing at the same index | 35, 39, 44, 45 |
+| in the ST only | 54..62 |
+
+**The nine the Amiga lacks are one widget.** `dialog.h` names them:
+`IMG_HTHUMB` is 54 with `IMG_NPHASE` 8 phases, so 54..61 are the eight
+positions of a **horizontal scroll bar's thumb**, and `IMG_HTROUGH` is 62,
+its trough. The thumb needs a tile per phase because it can sit on any
+column; the vertical bar, which needs no sub-column phase, is `IMG_VTHUMB`
+34 and `IMG_VTROUGH` 38 and is in both libraries. So the Amiga library is
+the one from before the horizontal scroll bar existed.
+
+**Three of the four differing entries are tiles the ST blanked.** `dlgbox()`
+adds a state to a widget's tile — `IMG_ON` 1, `IMG_DIM` 2, `IMG_LIT` 3 — so
+the short button at `IMG_SHORT` 42 owns 43, 44 and 45, and the vertical
+trough at 38 owns 39. In the ST library entries 39, 44 and 45 are 12-byte
+stubs, one row of one byte, drawing nothing; the Amiga has real art there (8
+and 10 rows). `dlgbtn.c` explains why the ST could throw them away: it folds
+`DF_DISABLED` and `DF_HILITE` into a single `hl = 1` and draws the tile plus
+`IMG_ON`, so the `IMG_DIM` and `IMG_LIT` faces are never asked for. Entry 35,
+the fourth, is `IMG_VTHUMB + 1`; the Amiga's is byte-identical to the ST's
+entry 58, one of the new horizontal thumb phases.
+
+Read together: the Amiga shipped the older library, and the ST's is the same
+library with four unused faces emptied and the horizontal scroll bar
+appended. Both carry the same 50 tiles in between, which is why every other
+screen matches.
+
+### `spindisk` — a second terrain set, which nothing opens
+
+`spindisk` is a `TLBR` library of 96 tiles, `TERRAIN.TLB`'s exact size and
+count, and every tile has the battlefield square's geometry: 16 rows, two
+bytes wide, `TY_COPYB`. 69 of the 96 differ from `TERRAIN.TLB`, in their
+pixels only. Rendered through this repository's `Scripts/Tile_reader.py`,
+they are plainly the same terrain — forest, rock, water margins, roads — in
+a different drawing: the clumps and edges are placed differently and some
+squares use different colours. It is a second revision of the battlefield
+art, not a different kind of file.
+
+Nothing loads it. `TLoad()` appends `.TLB` to the name it is given
+(`tload.c`), the startup sequence runs only `tanc.ago` and then `loop.ago`,
+and the string `spindisk` appears nowhere in the Amiga executable or in
+`recon/omega/`. The name is AmigaDOS's own for a drive-spinning utility, so
+the likeliest reading is that a working copy of the tile set was written over
+a file of that name and left on the release disk. Which revision came first
+is not established.
+
 ## What could not be determined
 
 * **Which compiler.** See above: no signature, so no name. The register
@@ -538,12 +599,6 @@ frames and was evidently built with something else again.)
   but half the ST's font height. Nothing here establishes the Amiga's screen
   mode, how the tiles are unpacked to the Amiga's bitplanes, or how the two
   facts are reconciled. The tile loader was not read.
-* **`ALWAYS.TLB`.** The one tile library that is not the ST's — 54 entries
-  against 63, diverging from entry 36. What the Amiga put there, and what the
-  nine missing entries were, is not established.
-* **`spindisk`.** A full tile library of `TERRAIN.TLB`'s size and count, under
-  a name the startup sequence never mentions. Whether the game opens it is not
-  established.
 * **`.CTL` versus `.TLB`.** The Macintosh disk carries both sets; the Amiga
   disk carries only `.TLB`, and those are the ST's. That is consistent with
   the Macintosh report's unproven reading that `.CTL` is the inherited ST art
