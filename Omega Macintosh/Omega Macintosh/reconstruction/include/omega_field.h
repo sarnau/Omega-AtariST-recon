@@ -34,6 +34,22 @@
  *   fldocc   0x6BDE   fldocc.c        (entry 101)
  *   tnkhere  0x2A976  usefuel.c/tnkmove.c's coined name, in CODE 7
  *
+ * And the sight geometry the scanning half of a pass needs, which is in
+ * CODE 7 as well -- `recon/omega/cansee.c' is one module of six functions,
+ * and the Macintosh keeps them in the same order the ST source has them:
+ *
+ *   fldclip  0x2A6EE   cansee.c        NOT reconstructed -- see below
+ *   stepto   0x2A742   cansee.c        inlined in the mover
+ *   stpline  0x2A79E   cansee.c
+ *   cansee   0x2A8F4   cansee.c
+ *   tnkhere  0x2A976   cansee.c
+ *   calcdir  0x2A9D6   cansee.c        omega_ccl_direction_from_yx()
+ *
+ * fldclip() (0x2A6EE: clamp *row and *col to 0..MAPLAST, `cmpiw #63' at
+ * 0x2A708 and 0x2A72E) is the one of the six that scanning does not reach.
+ * Its callers are the scan opcodes and dofire(), none of which is
+ * reconstructed, so it is named here and left out.
+ *
  * NOT reconstructed, and deliberately left as seams: every repaint the
  * originals end with -- fldrdw() from fldset(), and mapcell()/drwdisp()/
  * fldvis()/shwtank()/delay() from tnkmov().  Those are rendering, which this
@@ -115,6 +131,48 @@ void omega_fldocc(OmegaField *field, int16_t row, int16_t col);
  * shipped battlefields load here unchanged.
  */
 bool omega_rdfld(OmegaField *field, const char *path);
+
+/*
+ * stpline() (0x2A79E) -- one square along the straight line from (sr, sc) to
+ * (dr, dc), given the square (*r, *c) that the walk has reached.
+ *
+ * It is NOT a step forward from where you are: the walk is computed from the
+ * DESTINATION backwards.  n is `abs(*r - dr) - 1' on the major axis, the new
+ * major coordinate is dr +/- n, and the minor one is rounded with
+ * `(n * dx + (dy >> 1)) / dy' -- an integer divide, so the rounding is
+ * towards the destination.  A zero distance on the major axis returns
+ * without writing anything.
+ *
+ * `dy >> 1' and not `dy / 2' (0x2A82A `asrw #1'), and the divide is the
+ * 68000's own `divsw' (0x2A830).
+ */
+void omega_stpline(int16_t sr, int16_t sc, int16_t *r, int16_t *c, int16_t dr,
+                   int16_t dc);
+
+/*
+ * cansee() (0x2A8F4) -- is the sight line from (r, c) to (r2, c2) clear?
+ * Returns the original's BOOLEAN: (BYTE) -1 for yes, 0 for no.
+ *
+ * `while ((BYTE) -1)': step with stpline(), stop with -1 when the walk has
+ * arrived, and otherwise refuse the square if FM_TANK is set or its terrain
+ * class is OMEGA_TT_TREES or above.  Two consequences of that shape, both
+ * the original's and both kept:
+ *
+ *   - the square the walk STARTS on is never tested, because the first
+ *     thing the loop does is step.  A tank standing inside a wall can see
+ *     out of it.
+ *
+ *   - cansee() is NOT symmetric.  stpline() walks from the destination and
+ *     rounds the minor axis towards it, so the two directions of the same
+ *     pair of squares can take different lines: A can see B while B cannot
+ *     see A.  That is the original's behaviour on both platforms.
+ *
+ * The cell byte is read sign-extended and indexes terrtyp[] unmasked
+ * (0x2A94E, 0x2A962); the FM_TANK test at 0x2A956 is what keeps the index
+ * inside 0..127 and fldset() is what keeps a code inside 0..95.
+ */
+int8_t omega_cansee(const OmegaField *field, int16_t r, int16_t c, int16_t r2,
+                    int16_t c2);
 
 /*
  * The four that consult the tank roster as well as the grid.  They take the

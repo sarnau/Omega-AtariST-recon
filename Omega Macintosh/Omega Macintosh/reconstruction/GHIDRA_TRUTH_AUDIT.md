@@ -23,11 +23,16 @@ section; they are code bugs, not documentation nits. The battlefield, the
 mover's full decision and `tnkhurt()` were added after that, on the same
 footing and in their own two sections; they found no further defect in `src/`,
 but they did establish that the battlefield engine is in CODE 2 and they
-reproduce one more original bug. Deaths and the stall counter came last, in
-their own section at the end: `simkill` (`0x2C9B0`), `explode` (`0x5F34`, in
+reproduce one more original bug. Deaths and the stall counter came next, in
+their own section: `simkill` (`0x2C9B0`), `explode` (`0x5F34`, in
 CODE 2), the sweep's call site (`0x2D4E4`), `simstat.stalltm` and `simover`
-(`0x2D540`), each disassembled and matched before it was written. They found
-no defect in `src/` either, and they removed the last piece of host
+(`0x2D540`), each disassembled and matched before it was written. The
+scanning half of a pass came last and has the final section: `scnlock`
+(`0x2CA42`), `tnkdist` (`0x2CFA8`), `cansee` (`0x2A8F4`), `stpline`
+(`0x2A79E`), `unlscn` (`0x2C992`) and the pass wiring at `0x2D480`. It found
+no defect in `src/` either, reproduces two more of the original's own, and
+records the first **limit of evidence** this audit has had to state: one
+table's contents are not in the image at all. Deaths removed the last piece of host
 machinery standing in for original state — `OmegaSimTank::dead`.
 
 **Addresses** are offsets into `OMEGA_flat.bin`. The ones in the first table
@@ -449,6 +454,152 @@ same arithmetic reached a different way, and `explode` computes
 where `explode.c` carries `-@idxadd` for the ST's added-up form. Same
 addresses, same single byte read.
 
+## The scanning half of a pass
+
+Five routines and one flag, all in CODE 7, all disassembled before anything
+was written.
+
+`scnlock` (`0x2CA42`) is 354 bytes with a `link a6,#-10` frame and matches
+`recon/omega/scnlock.c` statement for statement:
+
+| Macintosh | What it does | ST source |
+|---|---|---|
+| `0x2CA46` `moveal %a5@(-780),%a0` + `moveb %a0@(129),%d0 / extw` | `lock = curtnk->tr_reg[R_SCANLOCK]` -- offset 129 is `tr_reg[59]`, read signed | the assignment |
+| `0x2CA54` `tstw %fp@(-4) / beqw` | `if (lock)`, and nothing locked costs nothing | the `if` |
+| `0x2CA5C` `btst #7,%fp@(-3)` | `!(lock & FT_TANK)` -- bit 7 means what was locked was not a tank | the second `if` |
+| `0x2CA66` `moveq #15,%d0 / andw` | `tank = lock & FT_WHO`, four bits, so any of fifteen tanks | the assignment |
+| `0x2CA74` `asrw #4` + `jsr %a5@(58)` | `switch (lock >> LK_SHIFT)` -- jump-table entry 3, the switch helper, with an inline table at `0x2CA7A` of `2, 2, <default>, <case>`: bounds **2..2** | the `switch` |
+| `0x2CA82` / `0x2CA8A` | `slot = R_ENEMYTYPE` for case 2, `slot = R_OBJTYPE` for the default | the two arms |
+| `0x2CA98` `tstb %a0@(70 + slot)` | `curtnk->tr_reg[slot]` -- the type register still holds something | the `&&`'s left half |
+| `0x2CAA8` `jsr %a5@(1082)` | `INVGet(tank, R_ISDEAD)` -- entry 131, `0x83AC` | its right half |
+| `0x2CAB4`, `0x2CAC6` | `x = INVGet(tank, 22)`, `y = INVGet(tank, 23)` | the two reads |
+| `0x2CAF8` `jsr %pc@(0x2A8F4)` | `cansee(tr_reg[23], tr_reg[22], y, x)` -- the watcher's square pushed last, the target's first | the `if` |
+| `0x2CB0A`, `0x2CB18` | `tr_reg[slot - 3] = x`, `tr_reg[slot - 2] = y` -- offsets 67 and 68, **direct** stores | the two assignments |
+| `0x2CB1E` `moveb %a5@(-19304),%d0 / extw / cmpw %a5@(-782)` | `simcur == curtank` | the inner `if` |
+| `0x2CB3A`, `0x2CB4E` | `simstat.delrow = y - tr_reg[23]` (A5 `-836`), `delcol = x - tr_reg[22]` (A5 `-834`) | the two assignments |
+| `0x2CB54`, `0x2CB5C`, `0x2CB64` | three `jsr %pc@(0x2C992) / moveq #0` -- `unlscn(); return (0);`, once per refusal | the three `else` arms |
+| `0x2CB8C` `jsr %pc@(0x2A9D6)` | `tr_reg[R_SCANDIR] = calcdir(tr_reg[23], tr_reg[22], y, x)`, stored at offset 71 | the assignment |
+| `0x2CB9A` `moveq #-1` | `return ((BYTE) -1)` | the answer `chg` is OR-ed with |
+
+`unlscn` (`0x2C992`) is nine instructions and is `recon/omega/trnface.c`'s:
+`tstb %a0@(17)` is `tr_spcl[SI_LOCK]`, `clrb %a0@(129)` is
+`tr_reg[R_SCANLOCK] = 0` and `moveb #5,%a0@(68)` is `tr_wait = CY_LOCK`.
+Without the item neither happens. It is also optab slot 25, the UNLOCK
+SCANNER opcode; the opcode table here does not reach it, so the opcode count
+stays at 20.
+
+`tnkdist` (`0x2CFA8`) matches `recon/omega/tnkdist.c`: `distreg[]` at A5
+`-59`, the loop test at the bottom (`braw 0x2D082` first), `INVGet(t,
+distreg[i] - 2)` read twice -- once for the zero test and once for the
+subtraction -- `abs()` through jump-table entry 365 (`0x14DE4`), `max()`
+through entry 386 (`0x14DC2`) with the **column** difference pushed first, and
+`INVSet(t, distreg[i], d)` through entry 128 (`0x8410`). `posclr`, the
+module's second function, is at `0x2D094` and fills the first `NTANK` -- 15,
+not 16 (`cmpiw #15 / blts` at `0x2D0AE`) -- bytes of `simstat.posrow[]`
+(A5 `-830`, which is simstat + 16) with `POS_NONE`, 127; it belongs to the
+placement screen and is not reconstructed.
+
+**A LIMIT OF EVIDENCE, stated rather than papered over.** `distreg[]`'s eight
+values are the **ST** table's. The Macintosh code pins the table's shape
+exactly -- a `BYTE` array walked until it reads a zero, each entry's X
+addressed as `- 2` and its Y as `- 1` -- but the contents live in A5
+initialised data, which is a separate DATA resource and is **not** in
+`OMEGA_flat.bin`; a byte search of the whole 0x33000 image for the ST
+sequence finds nothing, as it must. Every register number the table names is
+confirmed elsewhere in the image, so this is a table whose shape is verified
+and whose contents are inherited, and the code says so.
+
+`cansee.c`'s six functions are all in CODE 7, in the ST source's order:
+`fldclip` `0x2A6EE` (84 bytes, `cmpiw #63` at `0x2A708` and `0x2A72E`),
+`stepto` `0x2A742`, `stpline` `0x2A79E`, `cansee` `0x2A8F4`, `tnkhere`
+`0x2A976`, `calcdir` `0x2A9D6`. `stpline` and `cansee` were added this
+revision; `fldclip` was identified and deliberately left out, because nothing
+in the pass calls it -- its callers are the scan opcodes and `dofire()`.
+
+`stpline` matches statement for statement, including the two source forms
+`cansee.c` says are pinned by a byte: `asrw #1` at `0x2A82A` and `0x2A8BA`
+is `dy >> 1` and not `dy / 2`, and the zero-distance exits at `0x2A7EE` and
+`0x2A87E` are the braced form. The divide is `extl` + `divsw` (`0x2A830`).
+
+`cansee` is the `while ((BYTE) -1)` loop: `stpline` at the top (`0x2A904`),
+the arrival test **before** the cell is read (`0x2A924`), `fldmap[r][c]`
+(`0x2A93C`, `asl #6` on the row against A5 `-23402`), `btst #7` for FM_TANK
+(`0x2A956`) and `terrtyp[t]` against 4 (`0x2A962`, A5 `-740`). Two
+consequences, both the original's and both reproduced:
+
+* **The square it starts on is never tested**, because the loop steps first.
+  A tank standing in a wood can see out of it.
+* **cansee is not symmetric.** `stpline` computes each square from the
+  destination end and rounds the minor axis with an integer divide, so the
+  line from A to B and the line from B to A are not always the same squares.
+  With one tree at (20, 21), (20, 20) cannot see (21, 22) while (21, 22) can
+  see (20, 20). `scnlock` asks it watcher-to-target, so that is the direction
+  that keeps a lock.
+
+The cell byte is read sign-extended and indexes `terrtyp[]` **unmasked**; the
+FM_TANK test is what keeps the index inside 0..127 and `fldset()` is what
+keeps a code inside 0..95.
+
+**The pass wiring**, `0x2D474`..`0x2D4CA`, and the frame slots `op` at
+`fp@(-1)`, `chg` at `fp@(-2)`, `flag` at `fp@(-3)`:
+
+| Macintosh | What it does |
+|---|---|
+| `0x2D478` `tstb %a0@(88) / beqw 0x2D4CC` | `if (curtnk->tr_reg[R_FUELLEVEL])` -- the whole block |
+| `0x2D484` `cmpib #100,%a0@(74) / bges` | `tr_reg[R_SCANDAMAGE] < DMG_MAX`, signed |
+| `0x2D490` `tstb %a0@(73) / beqs` | `tr_reg[R_SCANANGLE]` |
+| `0x2D496` `jsr scnlock / moveb %d0,%fp@(-2)` | `chg = scnlock()` -- **inside** the gate |
+| `0x2D49E` `jsr tnkmove / orb %d0,%fp@(-2)` | `chg \|= tnkmove()` -- outside it, unconditionally |
+| `0x2D4A6` `tstb %fp@(-2) / beqs` | `if (chg && ...)` |
+| `0x2D4B0`, `0x2D4BC` | the same two scanner tests again, **re-read from the registers** |
+| `0x2D4C2` `movew %a5@(-782),%sp@- / jsr tnkdist` | `tnkdist(simcur)` |
+
+**The original's own bug, confirmed on the Macintosh.** `chg` is written only
+at `0x2D496` and OR-ed into at `0x2D49E`, so a tank whose scanner is destroyed
+or has no arc makes the `orb` read whatever the slot last held -- the previous
+tank's answer, or, on the first tank of the first call, the stack as the
+caller left it. The frame belongs to `simexec`, so the slot is live across
+every tank of every pass that call makes. `recon/omega/simexec.c` calls this
+out for the ST from the same object shape; it is in both binaries, and the
+reconstruction does not initialise it either.
+
+It **cannot be observed**, and that is worth stating because it is what makes
+reproducing it safe: the gate on `tnkdist()` repeats the same two scanner
+tests that gate the write, and nothing between them can turn a failing test
+into a passing one -- `tnkmove()` can only *raise* `R_SCANDAMAGE` and never
+touches `R_SCANANGLE`. A scanner that works but finds nothing does **not**
+read the slot stale: the gate passed, so `scnlock()` wrote its own 0.
+
+**The second copy of the gate is not redundant.** Because it is re-read after
+`tnkmove()`, and a wall is the one thing in the mover that damages the
+scanner, a tank whose scanner is at 97 can track its lock, drive into a wall,
+lose the scanner on impact and **not** get its distances refreshed, with
+`chg` set the whole time. `test_a_wall_can_cancel_the_distance_refresh`
+walks exactly that.
+
+**Four lines in this slice no test can catch**, each said so in the code:
+
+* `stpline`'s `dy >= dx`. `>` and `>=` differ only when `dy == dx`, and on a
+  pure diagonal both arms draw the same squares (`m` comes out `n` either
+  way).
+* `scnlock`'s two direct register stores. `INVSet`'s clamp is 0..100 and a
+  square is 0..63, so routing them through it changes nothing -- unlike
+  `simkill`'s `DEAD_GONE`, where the same distinction is load-bearing.
+* The sign extension on the lock word. `lock` is only tested for zero, for
+  bit 7, and -- once bit 7 is known clear -- shifted.
+* `chg` being uninitialised, for the reason above.
+
+The other 52 rules of this revision were each reverted by hand, rebuilt from
+scratch and watched to fail a named test.
+
+**Where the Macintosh differs from the ST.** Nothing behavioural. `scnlock`'s
+switch reaches its default through the Macintosh's A5 switch helper and an
+inline bounds table where the ST uses `c068 -j`'s `jmp`; `tnkdist` and
+`stpline` call the library `abs`/`max` through the jump table where the ST
+links them pc-relative; and `cansee` computes `fldmap[r][c]` as a plain
+two-dimensional index where `cansee.c` carries `-@idx2d` for the ST's
+scheduling of the same expression. Same addresses read, same answers.
+
 ## Host adaptations, not original-source claims
 
 The original uses in-process pointers and fatal UI/error helpers; the
@@ -480,6 +631,18 @@ host adaptations were added with the map and should be read as adaptations:
   operand arrays make, and it is unreachable in a real battle, where
   `batlset.c` will not place a tank without a chassis.
 
+And two came with scanning:
+
+* **`curtank` is a host-visible field.** `scnlock()` compares it with
+  `simcur` before it writes `simstat.delrow`/`delcol`; the routine that
+  moves it, `picktnk()` (`0x2D510`), is UI and is not reconstructed, so the
+  reconstruction exposes the field and leaves it at zero, which is where
+  `batlset` leaves it.
+* **`delrow` and `delcol` have no reader here.** They are reconstructed
+  because they are what makes the `curtank` comparison observable; the view
+  that would scroll by them is rendering, which this directory has not
+  started.
+
 And two more came with deaths:
 
 * **The live counts stop at zero.** `tmlive[]` and `numlive` are unsigned
@@ -505,13 +668,17 @@ And two more came with deaths:
 The fuel model above is one slice of `simexec.c`, not the engine. Measured
 against that one file, what a pass still does not do:
 
-* **Scanning.** `scnlock()` (`0x2CA42`) and `tnkdist()` (`0x2CFA8`) are not
-  reconstructed at all, so the lock is never tracked and the tracked
-  distances are never refreshed. The scheduler's fuel gate is in place around
-  where they would be called, and the `chg` flag they feed — including the
-  original's uninitialised read of it — is not modelled either.
-* **Locks.** `LOCK` / `UNLOCK SCANNER`, the Listener and the Jammer
-  (`lokscan.c`, `jamscan.c`), and `R_SCANLOCK` itself.
+* **Scanning** is now in, for the pass: `scnlock()` (`0x2CA42`),
+  `tnkdist()` (`0x2CFA8`), `cansee()` (`0x2A8F4`) over `stpline()`
+  (`0x2A79E`), `unlscn()` (`0x2C992`) and the `chg` flag with the original's
+  uninitialised read of it -- see the section above. What is left of it is
+  the player-facing half: the scan opcodes (`SCAN FOR`, `DETECT
+  OBSTRUCTION`), which are where `fldclip()` (`0x2A6EE`) is called from, and
+  the scan tables behind them (`SCANTBL.DAT`, `R_SCANRANGE`, `R_SCANMODE`).
+* **Locks.** `LOCK` / `UNLOCK SCANNER` as opcodes (optab slots 24 and 25),
+  the Listener, the Jammer (`lokscan.c`, `jamscan.c`) and remote scanners.
+  `R_SCANLOCK` itself is in, and `unlscn()` -- slot 25's body -- is in as
+  `scnlock()`'s helper, but nothing dispatches to it.
 * **Firing.** `dofire()` and its two charges, the weapon table, shot types,
   ranges and `hittnk` / `hitfld` (`usefuel.c`'s other three functions).
 * **Damage** is now in: `tnkhurt()` (`0x2A4B8`) and `clsred[]`, wired to the
