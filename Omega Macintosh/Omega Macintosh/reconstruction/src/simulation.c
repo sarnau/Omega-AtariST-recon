@@ -1181,6 +1181,14 @@ void omega_simulation_set_beep(OmegaSimulation *simulation,
     simulation->beep_context = context;
 }
 
+void omega_simulation_set_sound_fx(OmegaSimulation *simulation,
+                                   OmegaSimulationSoundFx sound_fx,
+                                   void *context)
+{
+    simulation->sound_fx = sound_fx;
+    simulation->sound_fx_context = context;
+}
+
 void omega_simulation_set_menu_item(OmegaSimulation *simulation,
                                     OmegaSimulationMenuItem menu_item,
                                     void *context)

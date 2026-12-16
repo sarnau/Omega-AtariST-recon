@@ -28,9 +28,328 @@ rule was then checked by reverting it and watching a test fail. **Two more
 defects of this directory's own came out of the last-two revision**, both in
 the slot-64 comparison handler, and both of them readings `GHIDRA_TRUTH_AUDIT.md`
 had already got right in 2026-09-15 without the code ever following; they are
-fixed, pinned, and described at the head of this file.
+fixed, pinned, and described at the last-two revision's section below.
 
-**This revision closes the opcode table: 108 of 108.** It adds **the last two
+**This revision adds the geometry the simulation depends on, and the sound
+contract.** It is the FIRST work in this directory outside the simulation
+proper, and it is deliberately NOT a renderer: what went in is the tactical
+viewport's **arithmetic** — the window's origin, the four-sided range test,
+the square-to-pixel map and the screen-point question — the option word that
+gates it, `setclip`'s own clamping, and `sndfx`'s return contract. **Drawing
+is explicitly out**: the scaler, the display size, the tile blitter, the
+sprite walk and the sound samples are named seams and nothing here draws
+anything. The opcode table is unchanged at **108 of 108** — none of these is
+in `optab[]` — and the test count moves from 228 to **241**.
+
+| routine | Macintosh | entry | ST | ST module | what it answers |
+|---|---|---|---|---|---|
+| `optinit` | `0x5034` | — | `0x2026A` | `optinit.c` | the display options at battle start |
+| `optchk` | `0x5060` | — | `0x202AC` | `optchk.c` | are ALL of these option bits set |
+| `optset` | `0x5098` | — | `0x202F4` | `optset.c` | turn option bits on or off |
+| `inview` | `0x5134` | — | `0x203B4` | `inview.c` | is a square inside the 9×9 window |
+| `vwleft` | `0x51E0` | 100 | `0x20490` | `vwleft.c` | `max(curcol - MAPVIEW / 2, -3)` |
+| `vwtop` | `0x51F6` | 76 | `0x204B0` | `vwtop.c` | `max(currow - MAPVIEW / 2, -3)` |
+| `fldxy` | `0x5250` | — | `0x20518` | `fldxy.c` | a square's screen pixel origin |
+| `fldvis` | `0x542E` | — | `0x20730` | `fldvis.c` | `!optchk(OPT_NOGRAPH) && inview(y, x)` |
+| `fldin` | `0x5636` | — | `0x20984` | `fldin.c` | is a screen point inside the map pane |
+| `sndfx` | `0x4EA4` | 80 | `0x20080` | `sndfx.c` | 0 when sound is off, `(BYTE) -1` when it played |
+| `setclip` | `0xA930` | 285 | `0x2C2BA` | `setclip.c` | the clip rectangle's clamp and its empty rule |
+| `max` | `0x14DC2` | 386 | `0x30824` | `minmax.c` | Origin's `max`, read at last |
+
+**HOW EACH ADDRESS WAS RESOLVED, and none of it from `optab[]`.** These are
+ordinary routines, so every one had to come off a call site or a constant.
+**`vwtop` and `vwleft` are the only two functions in `../OMEGA_flat.bin` that
+push `-3` into `max`** — the pattern `3f3c fffd` occurs exactly four times in
+the whole image and the other two are a dialog at `0x10098` and a screen at
+`0x2785C`. They were then told APART by `fldxy`, which calls `0x51E0` for the
+pixel COLUMN and `0x51F6` for the pixel ROW, and corroborated independently by
+`fldrc` (`0x520C`), the exact inverse, whose ROW statement reads the same
+A5 `-19306` that `0x51F6` reads. `../omega_symbols.txt` then gives entries 76
+and 100, and the only cross-segment callers in the image are `jsr %a5@(642)`
+at `0x1ED5A` and `jsr %a5@(834)` at `0x1ED6A`. `inview` is the only caller of
+both that calls each ONCE into a `linkw %fp,#-4` frame; `fldvis` is the only
+caller of `inview` that is a two-instruction option gate in front of it;
+`fldxy` and `fldin` came off their constants (8013/8008 and
+8013/8085/8008/8080). `sndfx` is `jsr %pc@(0x4ea4)` at `0x592C` with the
+literal 8 — `SFX_BEAM` — in front of it, and `setclip` is `jsr %a5@(2314)` =
+entry 285, the call `tnkfire` makes at `0x57E4` with (8013, 8008, 8085, 8080).
+`optinit`, `optchk` and `optset` are the three routines around the option word
+at A5 `-23412`.
+
+**NO MACINTOSH/ST DIVERGENCE in any of the twelve.** The differences are code
+generation only: a dense switch where the ST compiled a compare chain, `asl #3`
+for the × 8, and `moveq #-1` where the ST has a byte `move.b #-1`. The lock
+revision's `launscn` remains the only behavioural difference this project has
+found.
+
+**Seven things came out of it worth putting at the top.**
+
+* **THE VIEWPORT IS CLAMPED AT ONE END ONLY, AND THE MISSING CLAMP IS WHAT A
+  READER WOULD ADD.** `vwtop`/`vwleft` are eight instructions each and the
+  whole of them is `max(centre - 4, -3)`: `moveb %a5@(-19306),%d0 / extw /
+  movew #-3,%sp@- / subqw #4,%d0 / movew %d0,%sp@- / jsr %a5@(3122)`. There is
+  **no second compare**. So the window is allowed to start three squares ABOVE
+  and LEFT of the board — which is what the `-3` is for, the pane being wider
+  than the map's corner — and it is allowed to run off the BOTTOM and the
+  RIGHT without limit: a tank in row 63 puts the window's top at row 59 and
+  its last four rows past the edge. `test_the_viewport_clamps_only_at_the_near_edge`
+  asserts that `vwtop() + MAPVIEW` is allowed to exceed `MAPLAST`, so a far
+  clamp fails on either axis separately.
+* **ORIGIN'S `max` IS READ AT LAST, AND THE TWO BUILDS SPELL IT DIFFERENTLY —
+  WHICH CHANGES NOTHING.** This project has carried "the FIRST argument wins a
+  tie in Origin's `max`" as a standing guardrail since the firing revision
+  without ever reading the routine. `0x14DC2` is `cmpw %d6,%d7 / blts` over
+  d7 = argument one, so the Macintosh really is `a < b ? b : a` and really
+  does return the FIRST argument on a tie. Committed `recon/omega/minmax.c`
+  writes the other spelling, `a > b ? a : b`, which returns the SECOND. **The
+  guardrail is therefore literally true of the Macintosh and literally false
+  of the ST — and the difference is unobservable, because a tie means the two
+  values are equal.** It is INERT BY CONSTRUCTION here as everywhere and is
+  named rather than counted: `vwtop` ties only when `currow` is exactly 1, and
+  -3 is -3 either way. What WAS established from the frame is the argument
+  ORDER: the running value is pushed LAST (`0x5202`) and so is argument one,
+  with `-3` pushed first.
+* **`fldxy` ADDS ONE TO THE ROW AND NOTHING TO THE COLUMN, so it answers a
+  square's LOWER edge vertically and its LEFT edge horizontally.** `addqw
+  #1,%d1` at `0x5274` is in the row statement and there is no counterpart in
+  the column statement at `0x5258`. The consequence is the pair of 4s
+  `recon/omega/tnkfire.c`'s header had to explain, and the Macintosh has both
+  halves of it: the shot's centre is `(y - 4, x + 4)` (`subqw #4` /
+  `addqw #4` at `0x588E..0x589A`) and the blast glyph at the end puts them
+  BACK THE OTHER WAY ROUND, `Tdraw(sy2 + 4, sx2 - 4, 4, 44)` at
+  `0x5A7A..0x5A92`. `fldxy` also emits its COLUMN statement first, opposite to
+  its own parameter order, where `fldrc` — its exact inverse, next door at
+  `0x520C` — writes the row first; so that inversion is `fldxy`'s own and not
+  a house convention, exactly as `recon/omega/fldrc.c` says.
+* **WITH ANIMATION OFF NOTHING IS EVER VISIBLE, AND THAT IS WHAT MAKES THE
+  HEADLESS STORY COHERENT.** `fldvis` (`0x542E`) tests `optchk(OPT_NOGRAPH)`
+  FIRST and branches past the `inview` call (`0x543C`), so with the bit set it
+  answers 0 for **every square on the board** and every one of the original's
+  eight callers does nothing at all. That is the single fact behind three
+  separate seams this ledger already carries: both movers' animation sits
+  inside `if (fldvis(tnkrow, tnkcol))` in committed `tnkrot.c` and
+  `tnkturn.c`, `explode()`'s five frames sit behind its own `fldvis`, and
+  `tnkfire()` at `0x57C0` returns at its own `optchk(1)` (`0x57D0`) before it
+  reaches anything. **And `fldvis` IS the routine `tnkfire` consults** —
+  `jsr %pc@(0x542e)` at `0x5A70`, guarding the blast glyph, the repaint and
+  the one `sndfx` answer anybody reads. The firing revision's claim that
+  `tnkfire`'s sink is *correct* rather than missing rests on this routine, and
+  it now has it.
+* **BUT THE GAME'S OWN BATTLE START LEAVES ANIMATION ON.** `optinit`
+  (`0x5034`) clears the option word with a direct `clrw`, turns `OPT_B5` and
+  `OPT_B6` back on through the setter — two bits **nothing in either image
+  ever reads** — and clears `curtank`. `OPT_NOGRAPH` is left CLEAR. So a
+  headless host is the original **with the player's option turned on**, not
+  with the option a battle starts in, and
+  `test_option_init_leaves_animation_on_and_follows_tank_zero` is written
+  round the bit that is NOT set. This is a sharper statement than "a headless
+  reconstruction is the original with animation off": it says who has to turn
+  it off.
+* **`sndfx` ANSWERS "IT PLAYED" FOR A NUMBER IT DOES NOT KNOW.** The dense
+  switch at `0x4ED4` has bounds 0 and 8 and a default displacement of `0x142`
+  to `0x501E`, which is `Error("no sound effect %d", n)` — and that arm falls
+  into the same `moveq #-1,%d0` at `0x502E` as the nine that played. So
+  `sndfx(9)` plays nothing and reports that it did, and the one caller that
+  reads the answer would therefore skip its stand-in delay. All nine arms were
+  read out of the displacement table and resolved from each displacement's own
+  address, so the effect numbers are READ and not correlated: effect 0 is
+  group 12 cut to five units, 1 and 2 are the same sample on one voice and on
+  two, 4 is group 11 for 100, 5 is the only two-entry one (group 12 then group
+  11 from 75 for 50), 6 and 7 are groups 13 and 14, 8 is group 9 on three
+  voices and 3 is group 10. The bodies come out in the source order 1, 2, 4,
+  5, 8, 6, 7, 0, 3, default — which is `recon/omega/sndfx.c`'s own order,
+  statement for statement. The samples are SOUND and are a seam; the gate, the
+  bound and the answer are reconstructed.
+* **AND THE ANSWER IS NOT OBSERVABLE IN A HEADLESS HOST — which is a question
+  this revision SETTLED rather than assumed.** Six callers in either image;
+  **five discard what comes back** (`addql #2,%sp` and no test): `tnkfire`'s
+  beam and projectile sounds at `0x5930` and `0x59EC`, `tnkrot`'s turret notch
+  at `0x5B90`, `tnkturn`'s hull notch at `0x5C58`, and `simsfx` (`0x2CBC2`),
+  the simulation layer's own gate, `if (curtank == simcur && !dspmode())
+  sndfx(fx)`. **Exactly one reads it** — `movew #4 / jsr / tstb %d0 / bnes /
+  pea 0x20` at `0x5A9C..0x5AB2`, which is `if (!sndfx(SFX_BLAST))
+  delay(32L)` — and that caller is inside `tnkfire`, inside
+  `if (fldvis(row, col))`. **So it is unreachable headless twice over**:
+  `tnkfire` returns at its own `optchk(OPT_NOGRAPH)` before it gets there, and
+  even if it did not, `fldvis` answers 0 while that bit is set. The contract
+  is reconstructed because it is the routine's whole content and a host that
+  draws will need it, and it is **named as a SEAM, not claimed as a rule**: no
+  rule in this directory turns on the answer. Note also that the answer is
+  tested as a BYTE at the one call site even though the Macintosh returns
+  `moveq #-1` — a long — which is where `recon/omega/sndfx.c`'s `(BYTE) -1`
+  shows at the caller.
+
+**AND ONE CORRECTION TO THIS REVISION'S OWN BRIEF.** It said `currow`/`curcol`
+are "written by eight modules". It is **NINE** — `btlscr.c`, `ldfld.c`,
+`posset.c`, `seltank.c`, `teblock.c`, `tedctl.c`, `tefile.c`, `terundo.c` and
+`tnkmov.c`, eleven write sites between them, against twelve stores to the pair
+in the Macintosh image. Eight of the nine are screens, the editor or the file
+layer and are out of scope; the one that matters is `tnkmov` (`0x5DF0`), and
+the brief was right about that.
+
+**WHAT WAS WIRED, AND WHERE IT STOPS.** `omega_tnkmov()` now reproduces the
+middle arm of `tnkmov`'s three-way repaint, which is the one line of it that
+is not drawing:
+
+```
+0x5E7E  if (optchk(OPT_SATVIEW))  mapcell(orow, ocol); mapcell(row, col)
+0x5EAC  else if (t == curtank)    currow = row; curcol = col      <-- in
+0x5ECA                            mapset(curcol - 1, currow - 1); drwdisp()
+0x5EE4  else                      fldvis()/fldrdw()/shwtank()/delay(12L)
+```
+
+so the window **follows the running tank** — `tnkmove()` reaches `tnkmov()` on
+every surviving step (`jsr %a5@(786)` at `0x2CF88`, inside the battle mover and
+32 bytes before its `rts`) — but only for `curtank` and only while the
+satellite view is down. A tank the display is not following moves the grid and
+not the view, and under the satellite view nobody moves the view at all.
+`test_a_battle_pass_recentres_the_window_on_the_running_tank` drives that
+through the real caller, `omega_simulation_advance_tank()`, rather than
+calling `omega_tnkmov()` directly.
+
+**`setclip` WENT IN ONLY AS FAR AS ITS OWN ARITHMETIC GOES.** The two clamps
+at zero, the two at the screen edge and the degenerate rule are reconstructed;
+`scalexy` (`0xE5E2`, entry 260), `scrhigh` (`0x9B50`, entry 280, answering 200
+or 300) and `scrwide` (`0x9B62`, entry 288, answering 320 or 480) are the
+SCALER and the DISPLAY SIZE and are named host seams. Two details are worth
+recording. The near corner is clamped only from BELOW and the far corner only
+from ABOVE, so a rectangle wholly off the screen survives the four clamps with
+an impossible corner still in it; and the empty test is `>=`, not `>`, so a
+ONE-UNIT rectangle survives and a zero-width one is emptied. The store order
+in the image — `cliprgt, clipbot, cliplft, cliptop` at `0xA9B0..0xA9BC` — is
+`cliptop = cliplft = clipbot = cliprgt = 0` exactly.
+
+**Where it is tested.** Thirteen tests came with this revision, taking the
+suite from 228 to **241**, and **43 distinguishable rules were revert-checked
+one at a time** with `build/` removed first (`tests/revertcheck.py`, whose
+mutation table is this revision's). Every one of the 43 is caught by a NAMED
+test. **One mutation was first caught by the compiler** — spelling the
+sndfx default arm as `else if (n != n)` trips `-Wtautological-compare`, which
+is the compiler doing the catching and not a test, the same trap the
+predicate-IF and last-nine revisions hit — and it was re-spelled as the
+refusal a reader would ADD, `else { return 0; }`, which compiles cleanly and
+fails `test_an_unknown_sound_effect_still_answers_that_it_played`. **No
+fixture had to be strengthened**, because every geometry test was written
+round an ASYMMETRIC window from the start: the centre is (20, 40) and the
+window rows 16..24 against columns 36..44 everywhere, so (16, 44) is inside
+and (44, 16) is not, and an exchange of two axes cannot pass anywhere in the
+family.
+
+**FIVE RULES ARE INERT BY CONSTRUCTION and are named rather than counted.**
+Each was mutated against the whole suite and each still passes, which is what
+makes the claim a measurement rather than an opinion.
+
+* **Origin's `max` tie rule**, for the reason above: `a > b ? a : b` passes.
+* **`inview` caching its two origins in the frame.** The image calls `vwtop`
+  and `vwleft` ONCE each and reloads the locals for the two `+ MAPVIEW`
+  halves; calling again is the same function in a single-threaded host, so
+  the cache is reproduced because the frame shows it and not because anything
+  can see it.
+* **The two clamps `setclip` does NOT have.** Adding `if (top > scrhigh())
+  top = scrhigh()` or `if (bottom < 0) bottom = 0` changes no answer, because
+  any rectangle that would reach either fails the degenerate test afterwards
+  and is emptied either way.
+* **The SIGN of `currow`/`curcol`.** Both readers widen with `moveb / extw`,
+  but every writer in the game puts a square from 0..63 there, so `int8_t` and
+  `uint8_t` agree on every reachable value.
+* **`optchk`'s whole-mask rule is inert FROM PLAY.** `(optword & mask) ==
+  mask` differs from `& mask` only for a caller naming two bits, and no caller
+  in either image names more than one. It is counted among the 43 anyway,
+  because `omega_optchk()` is a routine a host can call and the test reaches
+  it — but the distinction shows in the instructions, not in the game.
+
+**Seams left, and named.** Four, and they are the whole of rendering as it
+touches this slice. (1) `scalexy`, `scrhigh` and `scrwide` — the scaler and
+the display size, behind `OmegaScreenSeams`. (2) The sound samples:
+`play_sound_effect` is `OmegaSimulationSoundFx`, carrying the effect number
+and nothing else. (3) `mapcell`, `mapset`, `drwdisp`, `fldrdw` and `shwtank`,
+the three repaints `tnkmov` ends with, of which only the one line above was
+lifted. (4) **`sndfx`'s ANSWER itself**, for the reason settled above: there
+is no reachable reader of it in a headless host, so the contract is
+reconstructed and documented but nothing here depends on it, and `Error()` is
+a seam as it is everywhere in this directory.
+
+**FOUR COMMENT ERRORS IN `recon/omega/` are reported and not edited**, all
+four contradicted by a committed module in the same tree as well as by the
+bytes. None affects anything built from the tree; `OMEGA.PRG` still builds
+byte-identically.
+
+* **`recon/omega/tnkmov.c` says both of `tnkmov`'s call sites are the
+  monitor's.**
+
+```
+ * Two call sites, both in the debugger/monitor's "set a register" path:
+ * 0xbd88 and 0x1bfba.
+```
+
+  `0x1bfba` is inside **`tnkmove`** — the BATTLE MOVER — not the monitor.
+  Committed `recon/omega/tnkmove.c` owns `0x1bb32`, states its length as 1212
+  bytes (so it runs to `0x1bfed`) and says in as many words that "a surviving
+  move calls `tnkmov()` (`0x2124a`) with (simcur, row, col), which is the call
+  site `tnkmov.c` already records" — and its body has exactly that call. The
+  bytes agree from both sides: a search of `OMEGA.PRG` for `4eb9 0002 124a`
+  finds `0xbd88` and `0x1bfba` and nothing else, and both ARE instruction
+  boundaries (this is not the two-bytes-high slip), while on the Macintosh the
+  matching pair is `jsr %a5@(786)` at `0x296A2` and at `0x2CF88`, the second
+  of which sits 32 bytes before the battle mover's own `rts` at `0x2CFA6`.
+  It matters because it is the sentence that decides whether the viewport
+  follows a tank during a battle at all: read as written, nothing in a battle
+  pass ever moves the window.
+* **`recon/omega/clrdest.c` names the wrong register, the wrong relation AND
+  the wrong connective in one sentence.**
+
+```
+ * the mover at 0x1bb32 reaches it when the fuel variable (24) is under
+ * 100 and the flag at block offset 11 is clear
+```
+
+  Register **24 is `R_TREADDAMAGE`**, not the fuel variable — `tnkrec.h` in
+  the same tree defines `R_TREADDAMAGE 24` and `R_FUELLEVEL 18` — and
+  committed `tnkmove.c`, which owns `0x1bb32`, both describes and writes the
+  guard as `if (curtnk->tr_reg[R_TREADDAMAGE] >= DMG_MAX ||
+  !curtnk->tr_part[PART_DRIVE])`. So it is **100 or more**, not under 100, and
+  **`||`**, not "and". The Macintosh settles all three instruction by
+  instruction: `cmpib #100,%a0@(94)` at `0x2CC42` — offset 94 is 70 + 24 — with
+  `bges` INTO the `clrdest` arm, and `tstb %a0@(11) / bnes` past it, both
+  reaching `jsr %pc@(0x2cba4)`. The rest of the entry is accurate, the "flag
+  at block offset 11" included: `tr_part[]` begins at tank + 9, so +11 is
+  `PART_DRIVE`.
+* **`recon/omega/sndfx.c` attributes effect 0 to both turn routines.**
+
+```
+ * effect 0, the turn notch tnkrot and tnkturn play, is group 12 cut to
+ * five units
+```
+
+  `tnkrot` plays effect 0 and **`tnkturn` plays effect 1**, which is a
+  DIFFERENT arm with a different duration. Committed `recon/omega/tnkrot.c`
+  writes `sndfx(SFX_TURRET)` and committed `recon/omega/tnkturn.c` writes
+  `sndfx(SFX_TURN)`, and the same file's own `sndfx.h` separates them — 0 "the
+  turret turning", 1 "the hull turning". The Macintosh agrees: `clrw %sp@-`
+  before the `jsr` at `0x5B90` in `tnkrot` against `movew #1,%sp@-` before the
+  one at `0x5C58` in `tnkturn`, landing on `0x4FE0` (group 12, offset 0,
+  duration 5, one channel) and `0x4EF0` (group 12, offset 0, duration **0**,
+  one channel). Everything else the paragraph says about the arms is right,
+  including that effect 5 is the only two-entry one.
+* **`recon/omega/fldvis.c` glosses the wrong half of its own expression.**
+
+```
+ * bit 1 is the one that restricts the player to the scanner window
+```
+
+  `OPT_NOGRAPH` is the FIGURES bit, not a restriction to the window: committed
+  `options.h` in the same tree calls `0x01` "the map as figures, not
+  graphics" and committed `dspmode.h` calls the same bit `DV_FIGURES`, "text
+  instead of graphics (OPT_NOGRAPH)". What restricts anything to the scanner
+  window is **`inview()`**, the other half of the very expression the sentence
+  is describing. This is a gloss rather than a wrong address, and it is the
+  mildest of the four, but it reads as though setting the bit narrowed the
+  view when what it does is turn the graphics off altogether — which is the
+  one thing about this routine a reader must get right.
+
+### The revision before it: the last two statements
+
+**That revision closed the opcode table: 108 of 108.** It added **the last two
 slots, 66 and 67 in DECIMAL** — `IF <value> <rel> <value> + <value> THEN` and
 its minus form — and, on the way, puts right **two defects of this
 directory's own** in the slot-64 handler the two of them share. The opcode
@@ -79,7 +398,7 @@ decimal. The claim is withdrawn and must not be restored.
   body "an A5-relative switch thunk in the flattened image" whose operator
   encodings "were therefore recovered by correlating original .DSN conditions
   with their compiled .TNK streams". **An audit finding that is never carried
-  into the code is not a finding.** Re-read for this revision, instruction by
+  into the code is not a finding.** Re-read for that revision, instruction by
   instruction, it is twenty instructions and an inline table: `andiw #255,%fp@(8)` and
   `andiw #255,%fp@(12)` at `0x2A33A` and `0x2A340`, then `jsr %a5@(58)` —
   jump-table entry 3, the DENSE switch helper — with bounds `0000 0005`, a
@@ -172,10 +491,10 @@ decimal. The claim is withdrawn and must not be restored.
   `test_the_last_two_slots_run_from_the_opcode_stream` both assert the
   cooldown is still zero afterwards.
 
-**Where it is tested.** Six tests came with this revision, taking the suite
+**Where it was tested.** Six tests came with that revision, taking the suite
 from 222 to **228**, and **11 distinguishable rules were revert-checked one
 at a time** with `build/` removed first (`tests/revertcheck.py`, whose
-mutation table is this revision's). Every one of the 11 is caught by a NAMED
+mutation table is that revision's). Every one of the 11 is caught by a NAMED
 test, and none had to be re-spelled for the compiler. **A twelfth rule is
 INERT BY CONSTRUCTION and is named rather than counted**: the mask on
 `oprel`'s LEFT operand, for the reason above. Two mutations were checked a
@@ -187,15 +506,15 @@ the `0x42`/`0x43` cases and an exchange of `ifsub`'s two operands still fail
 false arms land on a `0xFF` the scheduler refuses, which is what makes the
 fixture able to distinguish them.
 
-**Seams left, and named.** One, and it is not new: `oprel`'s left-hand mask
+**Seams it left, and named.** One, and it was not new then: `oprel`'s left-hand mask
 cannot be exercised because `omega_ccl_read_operand()` returns a `uint8_t`
 where the original's `opval()` returns a sign-extended WORD. The mask makes
 the difference unobservable in this family, as above; a host that widened
 operands the original's way would need no change to any rule here.
 
-**TWO COMMENT ERRORS IN `recon/omega/` are reported and not edited**, both in
+**TWO COMMENT ERRORS IN `recon/omega/` were reported by that revision and not edited**, both in
 `ifrange.c` and both contradicted by a committed module in the same tree as
-well as by the bytes. `ifops.c` and `operand.c` themselves came through this
+well as by the bytes. `ifops.c` and `operand.c` themselves came through that
 revision's checks clean — every size, every address and every flag claim in
 `ifops.c`'s header was re-derived and holds.
 
@@ -1603,8 +1922,9 @@ they are in CODE 7, whose flat base is 0x26000; the battlefield engine,
 | Opcode handlers | **108 of 108 — COMPLETE** | **This revision adds the LAST TWO** — slots 66 and 67 (`42 43`), `IF <value> <rel> <value> + <value> THEN` (`ifadd` `0x2BE34`) and its minus form (`ifsub` `0x2BE7E`), both in `omega_ccl_execute_opcode()` because each is the running tank's own register file from end to end, and both one-liners over the shared `oprel` (`0x2A336`) the slot-64 handler already used. Implemented: **every byte the dispatcher accepts, `00`..`6B` with no gap.** With them `optab[]` is closed; the two defects this revision found and fixed were in the slot-64 handler's copy of `oprel`, not in these two. The revision before added NINE — slots 0, 61, 81, 82, 83, 84, 85, 86 and 87 (`00 3D 51 52 53 54 55 56 57`): the fall-off-the-end `RESUME` (`opresum` `0x2C51C`), the five REPAIR forms (`repintl` `0x2C4BE`, `reparmr` `0x2C4B2`, `reptred` `0x2C4D6`, `repscan` `0x2C4CA`, `repweap` `0x2C4E2`, all one-liners over the private helper `repair` `0x2C41C`), `TRANSMIT CODE <n> TO TEAM` (`transmit` `0x2C662`) and the two Comm-Link switches (`comoff` `0x2C638`, `comon` `0x2C64C`). Eight live in `omega_ccl_execute_opcode()`; `TRANSMIT` alone is reached through the scheduler, because it writes into every team-mate's register file through `INVSet` and then calls `tnkdist()` on the recipient. ~~What is left is TWO slots, 66 and 67~~ — those two are **this revision's** and are described at the head of this row. Implemented as of that revision: `00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F 10 11 12 13 14 15 16 17 18 19 1A 1B 1C 1D 1E 1F 20 21 22 23 24 25 26 27 28 29 2A 2B 2C 2D 2E 2F 30 31 32 33 34 35 36 37 38 39 3A 3B 3C 3D 3E 3F 40 41 44 45 46 47 48 49 4A 4B 4C 4D 4E 4F 50 51 52 53 54 55 56 57 58 59 5A 5B 5C 5D 5E 5F 60 61 62 63 64 65 66 67 68 69 6A 6B` — every byte the dispatcher accepts except `42` and `43`. The revision before that added **forty**: every predicate IF statement -- slots 14, 15, 16, 17, 18, 19, 31, 32, 39, 40, 41, 42, 43, 44, 47, 48, 59, 60, 63, 65, 68, 69, 70, 71, 72, 73, 74, 75, 76, 79, 93, 94, 95, 96, 97, 98, 100, 101, 102 and 103 (`0E 0F 10 11 12 13 1F 20 27 28 29 2A 2B 2C 2F 30 3B 3C 3F 41 44 45 46 47 48 49 4A 4B 4C 4F 5D 5E 5F 60 61 62 64 65 66 67`). Thirty-two live in `omega_ccl_execute_opcode()`, because a predicate over the running tank's own registers, parts and special items needs nothing else; the eight that need the ROSTER, the START SQUARES or the KEYBOARD -- 93, 94, 95, 96, 97, 98, 102 and 103 -- are reached through the scheduler in `src/simulation.c` like the FIRE and scan statements. Four of the forty (`10 11 1F 20`, the fuel and weapon pairs) were already here as shared no-ops and now have four named handlers that do exactly what the original's four do, which is nothing: they are counted because the handler is the original's. Implemented: `01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F 10 11 12 13 14 15 16 17 18 19 1A 1B 1C 1D 1E 1F 20 21 22 23 24 25 26 27 28 29 2A 2B 2C 2D 2E 2F 30 31 32 33 34 35 36 37 38 39 3A 3B 3C 3E 3F 40 41 44 45 46 47 48 49 4A 4B 4C 4D 4E 4F 50 58 59 5A 5B 5C 5D 5E 5F 60 61 62 63 64 65 66 67 68 69 6A 6B`. ~~What is left is ELEVEN slots~~ — nine of those eleven are **this revision's** and are described at the head of this row. The revision before that added **five**: slots 8, 11, 12, 56 and 57 (`08 0B 0C 38 39`), the five heading statements that needed `dirto()` or an operand pair, and with them all THIRTEEN heading statements now run -- the other eight were already written and were stopped by the missing turn sink, not by the table. The revision before added thirteen: slots 4, 9, 24, 25, 26, 27, 28, 29, 33, 34, 35, 45 and 46 (`04 09 18 19 1A 1B 1C 1D 21 22 23 2D 2E`), the whole lock group plus SELF DESTRUCT. The one before that added six: slots 38, 62, 80, 88, 106 and 107 (`26 3E 50 58 6A 6B`), the last of `fireops.c`'s nineteen statements. Implemented: `01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 14 15 16 17 18 19 1A 1B 1C 1D 1E 21 22 23 24 25 26 2D 2E 31 32 33 34 35 36 37 38 39 3A 3E 40 4D 4E 50 58 59 5A 5B 5C 63 68 69 6A 6B`, plus `10 11 1F 20` as no-ops. All five of those slots live in `omega_ccl_execute_opcode()`, because a heading statement is the running tank's OWN register file from end to end. Nine of the lock revision's thirteen live in `omega_ccl_execute_opcode()` because the whole of each is the running tank's own register file, parts and special items; the four that need the ROSTER -- slots 9, 33, 34 and 35, which walk every tank through `INVGet()` -- are reached through the scheduler in `src/simulation.c` like the FIRE and scan statements. In the original all 108 are one `optab[]` and that split is the host's. The full 108-entry table, with statement text and cooldowns, is in `../OMEGA_Bytecode_Reference.md`. |
 | Known original defects | preserved where applicable | `10`, `11`, `1F`, `20` leave their labels unconsumed — confirmed on both platforms (`recon/omega/simthen.c` for the fuel pair, `ifops.c` and `ifnot.c` for the weapon pair). `66`, `67` -- **hexadecimal, so slots 102 and 103, the ALLY TANK pair** -- branch inside a loop and then advance the PC by 2 anyway (`simthen.c`); both are implemented and all five of their defects are pinned, as the predicate-IF paragraph below records.  **They are NOT slots 66 and 67 in DECIMAL**, the two `IF <value> <rel> <value> +/- <value>` forms: those are a different pair entirely, they carry **no** known defect of their own, and reading this row's hexadecimal as decimal is what once put a phantom defect against them in all three of this directory's documents. `58` clears ten registers where `COPY` copies eight, destroying `KITSLEFT` and `REMOTESLEFT` (`fireops.c`) — in since the FIRE-statement revision and pinned by `test_comclr_clears_ten_registers_and_that_is_the_bug`. **From the map revision:** `tnkmove`'s `t == TR_HQ` test can never match, because `t` holds the terrain *class* by then and not the code — the Macintosh compares 83 against the frame slot at `-8` at `0x2CEBA`, the same slot the switch dispatched on at `0x2CD82`. A crushed headquarters therefore becomes crater 79 like any other building and `simstat.tmlive[]` is left alone. Reproduced deliberately and pinned by `test_crushed_hq_becomes_a_plain_crater`. **From the scanning revision:** `cansee()` (`0x2A8F4`) is not symmetric — `stpline()` (`0x2A79E`) walks in from the destination and rounds the minor axis towards it, so one tree can leave A able to see B while B cannot see A. Reproduced and pinned by `test_cansee_is_not_symmetric`; `scnlock()` asks it watcher-to-target, which `test_scnlock_asks_whether_the_watcher_can_see_the_target` pins. And `simexec`'s `chg` is read before it is written (`0x2D4A2`) — reproduced, unobservable, and named by `test_chg_is_read_before_it_is_written_on_purpose`. **From the firing revision:** nothing new, and that is the finding — `hitfld()` (`0x2A64A`) turns out to be the *correct* twin of the crushed-HQ line, so a headquarters that is shelled really does fall and wipe its side out while one driven over does not; both are now in and `test_hitfld_shells_the_headquarters_down` sits beside `test_crushed_hq_becomes_a_plain_crater`. Two further original behaviours are reproduced without being defects: a tank can shoot **itself** by firing at its own square (`test_firing_at_your_own_square_hits_yourself`), and `hittnk()` on an empty square reports the miss, asks the same question again, and then runs all five rows with a tank number of -1, spending five rolls of `rand()` on nothing (`test_hittnk_on_an_empty_square_still_runs_its_five_rows`). **From the FIRE-statement revision:** no new defect either, and a third behaviour of the same kind — a FIRE form whose register pair was never written aims the round at the board's top-left corner, because the handler is three instructions and a call with no test in it and `dofire()`'s four refusals are about the weapon and the tank, never about the square (`test_a_fire_form_with_nothing_scanned_aims_at_the_corner`). **From the lock revision:** the first Macintosh/ST BEHAVIOURAL divergence this project has found, and it is a defect that exists on the ST and NOT on the Macintosh -- `launscn`'s candidate loop measures its distance with `INVGet(tank, ...)` in `OMEGA.PRG` (`movew %fp@(-16)` at `0x1aad8` and `0x1ab08`) and with `INVGet(i, ...)` in the Macintosh image (`movew %fp@(-8)` at `0x2BFEA` and `0x2C010`), so the ST locks onto the first live enemy in roster order and reports somebody else's range while the Macintosh finds the nearest. The Macintosh is followed, and `test_launscn_measures_the_candidate_and_not_the_incumbent` fails if either axis is put back to the ST's spelling. Three behaviours are reproduced without being defects: LOCK SCANNER is gated on the WEAPON's damage register, so a wrecked gun stops a lock and a missing scanner does not (`test_lock_is_gated_on_the_weapon_and_not_on_the_scanner_part`); a LAUNCH winner standing on the launching tank's own square is reported as type 0, i.e. as nothing found, with its square written anyway (`test_a_launch_winner_at_distance_zero_reports_type_zero`); and a tank with no Listener answers FALSE to IF TANK IS BEING SCANNED *and* to IF TANK IS NOT BEING SCANNED (`test_the_listener_gates_both_scanned_answers`). **From the heading revision:** two behaviours that are `dirto()`'s and that look like defects in this directory until the bytes are read. `dirto` (`0x2EA20`, entry 180) answers `DIR_COUNT` 8 for **due north** (`moveq #8` at `0x2EA4E`) and **-1 for the same square** (`moveq #-1` at `0x2EA9A`), and `opturn`/`oprot` fold with `andiw #7` (`0x2AADC`, `0x2AA88`): so TURN TANK TO <x> <y> aimed straight up comes out right only BY ACCIDENT, and aimed at the tank's own square faces it NORTH-WEST. Both are reproduced; `test_dirto_answers_eight_for_north_and_minus_one_for_here` pins the raw answers and `test_turning_to_your_own_square_faces_north_west` pins the fold, on both movers. A third behaviour is reproduced without being a defect, and it is the FIRE forms' shape again: none of the three stored-pair heading statements checks that anything was ever scanned, so a triple still at (0, 0) turns the tank towards the board's top-left corner -- and from that corner lands on the -1 and faces north-west. **From the predicate-IF revision:** the four slots at the head of this row stop being a footnote and become four named handlers -- `10`, `11`, `1F` and `20` are a bare `rts` on BOTH platforms, so `IF FUEL IS REMAINING`, `IF FUEL IS EMPTY`, `IF WEAPON IS FUNCTIONAL` and `IF WEAPON IS NOT FUNCTIONAL` fall through into their own THEN clause's label bytes and execute them as opcodes (`test_the_four_defective_slots_never_step_the_label`). `IF ALLY TANK <n> IS ACTIVE` and `IS INACTIVE` (slots 102, 103) carry FIVE defects between them and all five are reproduced: a vacuous guard `if (n || n < 8 || team)` where the author meant `&&`, so every operand passes; `branch()` INSIDE the roster loop with no break, so two matching allies branch twice and the second reads a label at the first's target; an unconditional `simpc += 2` after the loop, so a taken branch overshoots by two; no `i != simcur`, so the asking tank matches itself; and `asrw #4` on a sign-extended roster byte, so a place of 8..15 can never equal any operand. `IF ENEMY HQ WAS FOUND` and `WAS NOT FOUND` (65, 68) test register 42, the HQ's COLUMN, because the ENEMYHQ triple has no found latch -- so a headquarters in column 0 would read as NOT FOUND. And two behaviours are reproduced without being defects: nothing sighted counts as BEYOND WEAPON RANGE in all three range families, because a distance register is zero when nothing is sensed and only WITHIN excludes zero; and `IF LAST KEY PRESSED` does not consume the key while `IF LAST KEY PRESSED = <n>` consumes it only on a match, so a key of 0x80 or more answers the first TRUE for ever and can never equal any operand of the second. **From the last-nine revision:** one new defect and two behaviours that are not defects. The defect is **REPAIR spending a kit on an undamaged part** -- `repair()` decrements `tr_reg[R_KITSLEFT]` at `0x2C434`, twenty-two bytes before it loads the damage register at `0x2C44A`, so an intact part costs a kit and charges no cooldown and no fuel; the ST has the same two stores in the same order (`0x1b096` ahead of `0x1b0a8`), and `test_a_repair_on_an_intact_part_still_burns_a_kit` fails if the decrement is moved inside. The two that are NOT defects: **`TRANSMIT` tests `simcpu.tkteams[simcur]` twice** (`0x2C686` and `0x2C6A8`), which is redundant rather than wrong, and redundant in a precise way -- removing either copy alone is unobservable because the survivor refuses the same tanks, so the rule is the pair and the revert-check spells it that way; and **`TRANSMIT` fetches its operand before all three of its guards** (`0x2C666`), which looks like an oversight and is the only thing that keeps a refused TRANSMIT from desynchronising its program. Two further shapes are reproduced without being defects: `TRANSMIT` takes `PLACEOF` off a SIGN-EXTENDED roster byte (`moveb / extw / asrw #4` at `0x2C884`), the same limit the ally predicates already record, and `opresum` tests `tr_depth` twice -- once itself and again inside the `opret` it calls. **From the last-two revision:** no new ORIGINAL defect -- slots 66 and 67 match their ST counterparts statement for statement -- but **two defects of this directory's own**, both in the slot-64 handler the three comparison forms share and both of them things `GHIDRA_TRUTH_AUDIT.md` had already recorded correctly and the code had never been brought into line with: it masked neither operand to a byte, and it stopped the pass with a bad-relation error where the original's switch defaults to `moveq #0,%d0` at `0x2A3C0` and answers FALSE. Both are fixed, `OMEGA_CCL_BAD_COMPARISON` is gone from the result enum, and `test_an_unknown_relation_is_false_and_still_steps_the_label` and `test_the_sum_and_the_difference_wrap_before_the_comparison` fail if either comes back. Three behaviours are reproduced without being defects: a sum or difference that leaves 0..255 **wraps** before the comparison (5 - 10 compares as 251, 255 + 1 as 0); the relation is a RAW byte with no `andiw #127`, so a relation of 128 is 128 and not `=`; and neither statement charges a cycle or a drop of fuel. |
 | Tank and file formats | draft, **corrected** | `../files/omega_src/file_formats.c` had the drive-system and fuel-cell bytes swapped in both the `.TNK` and `.DSN` headers and took the program length from the size on disk; all three are fixed, along with a `.DSN` name field that was six bytes with two invented "security flags" where it is nine with an uncleared tail, and a nine-byte special-item run read as fourteen. The `.TNK` header is now: two checksum bytes at `0x00` left out of the sum they zero, the five parts at `0x02..0x06` in the order class, fuel, drive, weapon, scanner, nine special bytes, the **whole file's** length little-endian at `0x10`, and the format byte at `0x13` that must be 1. Checked by loading real files: `ALPHA.TNK` decodes to the same five indices `Scripts/Tank_reader.py` reports, and `CONTROLL.TNK` to the bytes `CONTROLL.DSN` carries. Nothing compiles the file, so it remains a description in the shape of C and says so. The corrected layouts, with evidence from Macintosh files, are in `../OMEGA_Bytecode_Reference.md`. `Scripts/Tank_reader.py` is a working reader and decodes all 22 Macintosh tank files. |
-| Simulation | partly reconstructed | The scheduler, the whole mover, the fuel model, the battlefield, `tnkhurt()`, deaths, the stall counter, the pass's own scanning, the whole of what a round does, the whole of what a sweep does, the end of a battle and its scoring, the whole lock group -- LOCK and UNLOCK SCANNER, the Jammer, the Listener's two IF forms, the remote scanners and their two IF forms, the four scanner-state IF forms and SELF DESTRUCT -- and now **all THIRTEEN heading statements**, with `R_DRAWDIR` reachable from every one of them and the turn sink installed so that they run inside a battle at all. ~~What `recon/omega` still holds byte-identically for the ST and this directory has not lifted is the repair statements, the Comm-Link transmit half and the between-battle machinery.~~ Those are all in: the between-battle machinery came with the series revision and **the five repair statements and `TRANSMIT` with the last-nine revision**, which also closed the cooldown table. What `recon/omega` still holds and this directory has not lifted is the `.SIM` file write and everything in rendering, UI and sound — **no opcode at all**, since the last-two revision closed `optab[]` at 108 of 108. The count of heading statements was **twelve** in this table and is thirteen: see the top of this file for the exhaustive caller scan that settles it. |
-| Rendering, UI, sound | not started | Needs resource-by-resource analysis. The Macintosh art (`.TLB`) is genuinely new; the `.CTL` set is near-identical to the ST tile libraries. |
+| Tactical viewport geometry | **verified, implemented, tested** | The 9x9 window's arithmetic, in CODE 2 beside the rest of the battlefield engine, matched routine for routine against `recon/omega`: `vwtop` `0x51F6` (entry 76) and `vwleft` `0x51E0` (entry 100) are `max(currow/curcol - MAPVIEW / 2, -3)` with **no far clamp at all**, so the window runs off the map's bottom and right; `inview` `0x5134` is the four-sided `row >= trow && row < trow + 9 && col >= lcol && col < lcol + 9` over both origins cached in a `linkw %fp,#-4` frame, ROW first; `fldvis` `0x542E` is `!optchk(OPT_NOGRAPH) && inview(y, x)`, so **with animation off nothing is ever visible**; `fldxy` `0x5250` is `*px = AT(8) + (x - vwleft()) * 8` and `*py = AT(13) + (y - vwtop() + 1) * 8` -- the **+1 is on the row only**, so the answer is a square's lower edge and its left edge; `fldin` `0x5636` is the pane's four pixel bounds 8013, 8085, 8008, 8080 with both uppers EXCLUSIVE. The option word at A5 `-23412` came with them: `optchk` `0x5060`, `optset` `0x5098` and `optinit` `0x5034`, which clears the word, sets the two bits nothing reads and leaves **OPT_NOGRAPH clear**. `tnkmov`'s own recentring (`0x5EB8`, `currow = row; curcol = col` under `t == curtank` and the satellite view down) is wired, so the window follows the running tank through `tnkmove`. Drawing is NOT here: see the row below. |
+| Simulation | **reconstructed, bar the `.SIM` file write** | The scheduler, the whole mover, the fuel model, the battlefield, `tnkhurt()`, deaths, the stall counter, the pass's own scanning, the whole of what a round does, the whole of what a sweep does, the end of a battle and its scoring, the whole lock group -- LOCK and UNLOCK SCANNER, the Jammer, the Listener's two IF forms, the remote scanners and their two IF forms, the four scanner-state IF forms and SELF DESTRUCT -- all THIRTEEN heading statements, with `R_DRAWDIR` reachable from every one of them and the turn sink installed so that they run inside a battle at all, the between-battle machinery, and the five repair statements and `TRANSMIT`, which also closed the cooldown table. ~~What `recon/omega` still holds byte-identically for the ST and this directory has not lifted is the repair statements, the Comm-Link transmit half and the between-battle machinery.~~ **THE ROW NO LONGER HEDGES, because everything it used to list as outstanding is in.** `optab[]` is closed at **108 of 108** as of the last-two revision, so there is no opcode left to lift, and measured against `recon/omega/simexec.c` a battle pass is complete bar the `trace`/`shwcode` argument and the `Error()` report, both of them display. **Exactly one thing in the simulation layer is still a sink and it is named**: the `.SIM` FILE WRITE (`wrtsim`, `0x80A4`) -- one 272-byte `Fwrite` whose record is documented field by field in `include/omega_simulation.h`, and two of whose ten fields are roster-screen and file-name state this directory deliberately does not hold. Everything else outstanding is in the row below. The count of heading statements was **twelve** in this table and is thirteen; see the heading revision's section for the exhaustive caller scan that settles it. |
+| Rendering, UI, sound | **the geometry the simulation depends on is in; DRAWING is not started** | **This is a two-part row as of the viewport revision, and the two parts must not be confused.** IN: the tactical viewport's ARITHMETIC and `sndfx`'s return contract -- `vwtop` (`0x51F6`, entry 76), `vwleft` (`0x51E0`, entry 100), `inview` (`0x5134`), `fldvis` (`0x542E`), `fldxy` (`0x5250`), `fldin` (`0x5636`), the option word behind them (`optinit` `0x5034`, `optchk` `0x5060`, `optset` `0x5098`), `setclip`'s own clamping and empty rule (`0xA930`, entry 285), Origin's `max` (`0x14DC2`, entry 386) and `sndfx` (`0x4EA4`, entry 80), each matched against `recon/omega`'s module of the same name. That is the half the SIMULATION needs: it is why a square is or is not visible, where a square sits on the pane, and what `if (!sndfx(SFX_BLAST)) delay(32L)` is answered with. NOT STARTED, and unchanged: **all the drawing**. `scalexy` (`0xE5E2`), `scrhigh` (`0x9B50`) and `scrwide` (`0x9B62`) -- the screen scaler and the display size -- are named host seams and the scaler is deliberately not reconstructed; so are `mapcell`, `mapset`, `drwdisp`, `fldrdw`, `shwtank`, `drwtank`, `drwshot`, `drwline`, `Tdraw`, `statdrw()` (`0x273D4`), `promo.c`'s promotion board, the tile blitter, the sprite walk, the menus and the sound samples behind `play_sound_effect`. Nothing in this directory draws anything, and QuickDraw is untouched. The art still needs resource-by-resource analysis: the Macintosh art (`.TLB`) is genuinely new; the `.CTL` set is near-identical to the ST tile libraries. |
 
 ## What a battle pass does not do — nothing, as of the last-two revision
 
@@ -1676,7 +1996,18 @@ revision put those six in. Every numbered group below is now closed too.
    (`0x8410`) is reached from nowhere else in the routine's 782 bytes. So
    **a headless reconstruction matches the original with animation switched
    off**, and the sink stays a sink. The animation itself is deliberately
-   not reconstructed.
+   not reconstructed. **The viewport revision supplied the two routines that
+   argument rests on and checked both**: `optchk` (`0x5060`) is
+   `(optword & mask) == mask`, and `fldvis` (`0x542E`) -- which `tnkfire`
+   consults at `0x5A70` before its blast glyph -- is
+   `!optchk(OPT_NOGRAPH) && inview()`, so with the bit set it answers 0 for
+   every square and the routine has nothing to do even past its own guard. It
+   also settled what `tnkfire`'s one reader of `sndfx` is worth in a headless
+   host: `if (!sndfx(SFX_BLAST)) delay(32L)` (`0x5A9C..0x5AB2`) is the ONLY
+   place in either image that reads a sound answer, and it is unreachable
+   twice over when animation is off. Note that `optinit` (`0x5034`) leaves
+   `OPT_NOGRAPH` CLEAR at battle start, so the equivalence is with the
+   original as the PLAYER sets it, not as a battle starts.
    ~~**What is left of `fireops.c`** is its other nine statements.~~
    **Done as of this revision: all nineteen of `fireops.c`'s statements are
    in.** The two ALIGN forms (`0x2B1CA` slot 38, `0x2B1DE` slot 80) over
@@ -1716,9 +2047,14 @@ revision put those six in. Every numbered group below is now closed too.
    to those four addresses; see the top of this file. Eight of the thirteen
    had been written by earlier revisions and **none of the thirteen could run
    inside a battle** until `omega_simulation_add_tank()` installed the turn
-   sinks this revision adds. What is left of the two movers is the animation
-   -- `drwtank()`, `dirstep()`, `sndfx()` and `delay()` -- which is rendering
-   and is the sink.
+   sinks that revision added. What is left of the two movers is the animation
+   -- `drwtank()`, `dirstep()` and `delay()` -- which is rendering and is the
+   sink. **`sndfx()` is no longer among them as of the viewport revision**:
+   `0x4EA4` is in, gate, bound and answer, and both movers' calls to it
+   discard what comes back, so what is left of them there is the sample. The
+   `fldvis()` both movers wrap their whole animation in is in too, which is
+   what makes "skips its animation" a reconstructed statement rather than an
+   assumed one.
 5. ~~**Damage.**~~ **Done.** `tnkhurt()` (`0x2A4B8`) and `clsred[]` are in,
    wired to the mover's collision and terrain outcomes exactly as
    `tnkmove.c` wires them. `TREADDAMAGE`, `WEAPDAMAGE` and `SCANDAMAGE` are
@@ -1751,9 +2087,15 @@ revision put those six in. Every numbered group below is now closed too.
 7. ~~**The map.**~~ **Done.** `fldmap[]`, `terrtyp[]`, `fldset()`, `onmap()`,
    `tnkat()`, `tnkhere()`, `fldok()`, `fldocc()`, `fldclr()`, `clrtnks()`,
    `tnkmov()`, the occupancy bit, the terrain damage and the per-step
-   `tr_wait` recharge are all in, and `try_move` is gone. What is left of the
-   map is: the repaints (`fldrdw`, `mapcell`, `drwdisp`, `fldvis`, `shwtank`),
-   which are rendering. ~~The two things that *fill* the map~~ are **done as
+   `tr_wait` recharge are all in, and `try_move` is gone. ~~What is left of the
+   map is: the repaints (`fldrdw`, `mapcell`, `drwdisp`, `fldvis`,
+   `shwtank`).~~ **`fldvis` came out of that list with the viewport revision**
+   -- `0x542E` is in, and with it `inview`, `vwtop`, `vwleft`, `fldxy`,
+   `fldin` and the option word, so the question "is this square visible" is
+   now answered here rather than deferred. `tnkmov`'s own recentring of the
+   window (`0x5EB8`) went in with them. What is left of the map is the
+   DRAWING: `fldrdw`, `mapcell`, `mapset`, `drwdisp` and `shwtank`.
+   ~~The two things that *fill* the map~~ are **done as
    of the series revision**: `batlset()` (`0x2D0BA`), where `fldocc()`'s single
    original caller is, and the random placer `fldrnd()` (`0x6074`, entry 106),
    which is `fldok()`'s. A host no longer puts its own tanks on squares or
@@ -1833,6 +2175,25 @@ revision put those six in. Every numbered group below is now closed too.
   "fixing" that, or replacing `stpline()` with an ordinary Bresenham walk,
   changes play. The same goes for `cansee()` never testing the square it
   starts on.
+
+* **GEOMETRY IS NOT DRAWING, and the line between them is where a seam
+  belongs.** The viewport revision put in `vwtop`, `vwleft`, `inview`,
+  `fldvis`, `fldxy`, `fldin`, `setclip`'s clamping and `sndfx`'s answer, and
+  stopped at `scalexy`, `scrhigh`, `scrwide`, `mapcell`, `mapset`, `drwdisp`,
+  `fldrdw`, `shwtank` and the sound samples. The test is whether the
+  SIMULATION can see the difference: `fldvis` decides whether a mover animates
+  and therefore whether `tnkfire` does anything, so it is a rule; the tile the
+  animation then paints is not. Reconstructing a scaler or a blitter to "make
+  the geometry usable" would put a thousand lines of unverifiable code behind
+  twelve lines of verified arithmetic.
+
+* **A VIEWPORT CLAMP THE ORIGINAL DOES NOT HAVE IS NOT A BUG TO FIX.**
+  `vwtop`/`vwleft` clamp at -3 on the near side and NOT AT ALL on the far
+  side, so the window runs off the map's bottom and right edges. Eight
+  instructions each, no second compare, on both platforms. Adding the far
+  clamp is the single most likely "correction" anyone will make to this
+  slice; `test_the_viewport_clamps_only_at_the_near_edge` asserts that
+  `vwtop() + MAPVIEW` is ALLOWED to exceed `MAPLAST`.
 
 * Do not tidy away a disagreement between two readers of the same state. The
   scheduler and `tnkat()` test `R_ISDEAD` differently on purpose, and the

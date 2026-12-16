@@ -8,6 +8,7 @@
  */
 #include "omega_field.h"
 #include "omega_simulation.h"
+#include "omega_viewport.h"
 
 #include <stdio.h>
 
@@ -433,11 +434,37 @@ int8_t omega_fldrnd(struct OmegaSimulation *simulation, int16_t n)
 }
 
 /*
- * tnkmov.c (0x5DF0): the occupancy half.  The old square comes out of
- * registers 23 and 22 through INVGet, the new pair goes in through INVSet,
- * and then FM_TANK moves across the grid -- fldocc()'s primitive inlined
- * twice, which is exactly what the Macintosh does at 0x5E64 and 0x5E7A.
- * The three-way repaint that follows in the original is a seam here.
+ * tnkmov.c (0x5DF0): the occupancy half, and -- as of the viewport revision --
+ * the one line of its repaint tail that is not drawing.  The old square comes
+ * out of registers 23 and 22 through INVGet, the new pair goes in through
+ * INVSet, and then FM_TANK moves across the grid -- fldocc()'s primitive
+ * inlined twice, which is exactly what the Macintosh does at 0x5E64 and
+ * 0x5E7A.
+ *
+ * THE REPAINT SPLITS THREE WAYS and the middle arm MOVES THE VIEWPORT, which
+ * is why it is here and the other two are not:
+ *
+ *   0x5E7E  if (optchk(OPT_SATVIEW))        -- the satellite view is up
+ *   0x5E8C      mapcell(orow, ocol); mapcell(row, col)      BOTH RENDERING
+ *   0x5EAC  else if (t == curtank)          -- the tank the display follows
+ *   0x5EB8      currow = row; curcol = col                  THE VIEWPORT
+ *   0x5ECA      mapset(curcol - 1, currow - 1); drwdisp()   BOTH RENDERING
+ *   0x5EE4  else
+ *   0x5EEC      if (fldvis(orow, ocol)) fldrdw(...)         ALL RENDERING
+ *               if (fldvis(row, col)) shwtank(...); delay(12L)
+ *
+ * So the 9x9 window FOLLOWS THE RUNNING TANK during a battle -- tnkmove()
+ * calls this on every surviving step (`jsr %a5@(786)' at 0x2CF88, which is
+ * inside the battle mover and 32 bytes before its `rts') -- but only for
+ * curtank and only while the satellite view is down.  A tank the display is
+ * not following moves the grid and not the view, and under the satellite view
+ * nobody moves the view at all.  The two stores are BYTES of the WORD
+ * arguments (`moveb %fp@(11)' / `moveb %fp@(13)'), unmasked, which is what
+ * makes commons.h's BYTE currow carry a square and nothing wider.
+ *
+ * `mapset' and `drwdisp' stay seams, so the reconstruction ends where the
+ * drawing begins; see include/omega_viewport.h for what the window's two
+ * numbers are then used for.
  */
 void omega_tnkmov(struct OmegaSimulation *simulation, int16_t t, int16_t row,
                   int16_t col)
@@ -454,6 +481,15 @@ void omega_tnkmov(struct OmegaSimulation *simulation, int16_t t, int16_t row,
     omega_invset(simulation, t, OMEGA_CCL_SYS_TANK_X, col);
     simulation->field.cell[row][col] |= OMEGA_FM_TANK;
     simulation->field.cell[orow][ocol] &= OMEGA_FM_CODE;
+    if (omega_optchk(simulation, OMEGA_OPT_SATVIEW)) {
+        /* mapcell(orow, ocol); mapcell(row, col) -- rendering, seams. */
+    } else if (t == (int16_t)simulation->curtank) {
+        simulation->cur_row = (int8_t)row;
+        simulation->cur_col = (int8_t)col;
+        /* mapset(curcol - 1, currow - 1); drwdisp() -- rendering, seams. */
+    } else {
+        /* fldvis()/fldrdw()/shwtank()/delay(12L) -- rendering, seams. */
+    }
 }
 
 /*

@@ -185,6 +185,20 @@ typedef void (*OmegaSimulationDrawShot)(void *context, int16_t tank,
 typedef void (*OmegaSimulationBeep)(void *context);
 
 /*
+ * play_sound_effect() -- sndplay.c, reached from every one of sndfx()'s nine
+ * arms as `jsr %a5@(1426)' (entry 174).  The arms differ only in the four-word
+ * entries they hand it -- group, start offset, duration and channel count,
+ * closed by SND_END -- and those nine entries are read out of the image and
+ * written down in `include/omega_viewport.h'.
+ *
+ * The samples are SOUND, which this directory has not started, so the call is
+ * a SINK carrying the one thing that tells the arms apart: the effect number
+ * sndfx() was given.  What is reconstructed is the gate in front of it, the
+ * 0..8 bound of the switch, and the answer that comes back.
+ */
+typedef void (*OmegaSimulationSoundFx)(void *context, int16_t n);
+
+/*
  * mnuitem() -- jump-table entry 350, 0x1350C in CODE 4, reached from
  * opbreak() as `jsr %a5@(2834)' at 0x2B22E with three WORDs.  Set one
  * attribute of one menu line; BREAK uses it to TICK the Single Step item.
@@ -468,6 +482,58 @@ typedef struct OmegaSimulation {
      */
     uint8_t curtank;
     /*
+     * currow (A5 -19306) and curcol (A5 -19305), the two BYTEs immediately
+     * BELOW curtank -- commons.h's "viewport centre row/column", the square
+     * the 9x9 tactical window is centred on.  `include/omega_viewport.h' is
+     * where the geometry built on them lives: vwtop() and vwleft() are
+     * max(this - MAPVIEW / 2, -3) and everything else follows from those two.
+     *
+     * THEY ARE SIGNED, commons.h's BYTE, and both readers widen them with
+     * `moveb / extw' (0x51E0, 0x51F6).  The sign is INERT and is named rather
+     * than claimed: every writer in the game puts a square from 0..63 here.
+     *
+     * WHO WRITES THEM, enumerated from both images rather than counted.  The
+     * ST source has NINE modules -- btlscr.c and seltank.c (the battle screen
+     * and the tank picker, `currow = INVGet(curtank, R_TANKY)'), ldfld.c and
+     * tefile.c and tedctl.c (`currow = curcol = 1'), posset.c (the start-
+     * position screen, twice), teblock.c (`currow += step'), terundo.c and
+     * tnkmov.c -- eleven write sites between them, and the Macintosh has
+     * twelve stores to the pair (0x5DA6, 0x5EB8, 0x67E0, 0x1BDD8, 0x1C180,
+     * 0x1E466, 0x1EAB8, 0x1ED00, 0x1F83C, 0x2026C, 0x28034 and one read-back
+     * pair at 0x1C102 that is not a write).  EIGHT of the nine modules are
+     * screens, the editor or the file layer and are out of scope.
+     *
+     * THE ONE THAT MATTERS TO A BATTLE is tnkmov() (0x5DF0, ST 0x2124A),
+     * which the battle mover tnkmove() calls on every surviving step
+     * (`jsr %a5@(786)' at 0x2CF88, ST `jsr 0x2124a' at 0x1BFBA) -- so the
+     * window FOLLOWS the running tank, but only the one the display is
+     * following and only when the satellite view is down.  That branch is
+     * reconstructed in omega_tnkmov(); the repaints on either side of it are
+     * not.
+     *
+     * INITIAL VALUE: the original's is ldfld()'s `currow = curcol = 1', and
+     * ldfld is the battlefield FILE layer, which is a seam here -- so
+     * omega_simulation_init()'s memset leaves the pair at 0 and a host that
+     * loads a battlefield names the centre itself.  Nothing in the simulation
+     * reads the pair until something asks a viewport question.
+     */
+    int8_t cur_row;
+    int8_t cur_col;
+    /*
+     * optword (A5 -23412), options.h's display option word -- the WORD
+     * optchk() ands its mask against and optset() turns bits in.  Only
+     * OPT_NOGRAPH and OPT_SATVIEW reach anything reconstructed: the first is
+     * what fldvis() negates and what makes tnkfire() return at once, and the
+     * second is the branch tnkmov() takes before it recentres the window.
+     *
+     * omega_simulation_init()'s memset leaves it at 0, which is OPT_NOGRAPH
+     * CLEAR -- animation ON, which is also what the original's own
+     * omega_optinit() leaves.  A headless host is therefore the original with
+     * the player's "no graphics" option TURNED ON, and a host that wants that
+     * equivalence sets the bit; it is not the state a battle starts in.
+     */
+    int16_t optword;
+    /*
      * simmode (A5 -1750, a WORD), simrun (A5 -1818) and simstep (A5 -1817),
      * the three globals BREAK writes or reads.  They belong to the battle
      * dispatcher, which is not reconstructed; they are here because the
@@ -496,6 +562,10 @@ typedef struct OmegaSimulation {
     /* BEEP's tone and BREAK's menu tick -- see the typedefs above. */
     OmegaSimulationBeep beep;
     void *beep_context;
+    /* sndfx()'s nine arms -- see OmegaSimulationSoundFx above.  The GATE in
+       front of it is simulation->menu_query, the same seam rstbatl() uses. */
+    OmegaSimulationSoundFx sound_fx;
+    void *sound_fx_context;
     OmegaSimulationMenuItem menu_item;
     void *menu_item_context;
     /* rstbatl()'s menu read and the `.SIM' write -- see the typedefs above. */
@@ -520,6 +590,9 @@ void omega_simulation_set_draw_shot(OmegaSimulation *simulation,
                                     void *context);
 void omega_simulation_set_beep(OmegaSimulation *simulation,
                                OmegaSimulationBeep beep, void *context);
+void omega_simulation_set_sound_fx(OmegaSimulation *simulation,
+                                   OmegaSimulationSoundFx sound_fx,
+                                   void *context);
 void omega_simulation_set_menu_item(OmegaSimulation *simulation,
                                     OmegaSimulationMenuItem menu_item,
                                     void *context);

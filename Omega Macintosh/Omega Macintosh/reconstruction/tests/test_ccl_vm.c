@@ -1,6 +1,7 @@
 #include "omega_ccl_vm.h"
 #include "omega_field.h"
 #include "omega_simulation.h"
+#include "omega_viewport.h"
 
 #include <assert.h>
 #include <stdio.h>
@@ -10237,6 +10238,540 @@ static void test_the_last_two_slots_run_from_the_opcode_stream(void)
     assert(runner->vm.cooldown == 0);
 }
 
+/* ------------------------------------------------------------------ */
+/* The tactical viewport's geometry, and sndfx()'s return contract.     */
+/* ------------------------------------------------------------------ */
+
+/*
+ * vwtop (0x51F6) and vwleft (0x51E0): max(centre - MAPVIEW / 2, -3), and
+ * NOTHING ELSE.  Both halves of that are checked here, and the second half is
+ * the one a reader would "correct":
+ *
+ *   - the NEAR clamp is -3 and not 0, so a tank in the top-left corner puts
+ *     the window three squares off the board;
+ *   - there is NO FAR CLAMP AT ALL, so a tank at row 63 puts the window's
+ *     last four rows past the map's edge.  The assertion says so in the form
+ *     a far clamp would break: vwtop() + MAPVIEW is allowed to exceed
+ *     MAPLAST.
+ *
+ * The centre is asymmetric (row 20, column 40) so that reading the row off
+ * curcol, or the column off currow, cannot pass.
+ */
+static void test_the_viewport_clamps_only_at_the_near_edge(void)
+{
+    OmegaSimulation simulation;
+
+    omega_simulation_init(&simulation);
+    simulation.cur_row = 20;
+    simulation.cur_col = 40;
+    assert(omega_vwtop(&simulation) == 16);
+    assert(omega_vwleft(&simulation) == 36);
+
+    /* The near clamp, from both sides of it and on the tie. */
+    simulation.cur_row = 2;
+    simulation.cur_col = 2;
+    assert(omega_vwtop(&simulation) == -2);
+    simulation.cur_row = 1;                   /* 1 - 4 == -3: max's tie */
+    assert(omega_vwtop(&simulation) == -3);
+    simulation.cur_row = 0;
+    simulation.cur_col = 0;
+    assert(omega_vwtop(&simulation) == -3);
+    assert(omega_vwleft(&simulation) == -3);
+
+    /* And no far clamp: the window runs off the bottom and the right. */
+    simulation.cur_row = OMEGA_MAP_LAST;
+    simulation.cur_col = OMEGA_MAP_LAST;
+    assert(omega_vwtop(&simulation) == OMEGA_MAP_LAST - OMEGA_MAPVIEW / 2);
+    assert(omega_vwleft(&simulation) == OMEGA_MAP_LAST - OMEGA_MAPVIEW / 2);
+    assert(omega_vwtop(&simulation) + OMEGA_MAPVIEW > OMEGA_MAP_LAST);
+    assert(omega_vwleft(&simulation) + OMEGA_MAPVIEW > OMEGA_MAP_LAST);
+}
+
+/*
+ * inview (0x5134): the four-sided range test over the cached origins, with
+ * the ROW as argument one.  The window is deliberately not square on the two
+ * axes -- rows 16..24 against columns 36..44 -- so that (16, 44) is inside
+ * and (44, 16) is not, which is what fails if the two arguments are
+ * exchanged, and each of the four bounds is probed from both sides of
+ * itself.
+ */
+static void test_inview_is_a_nine_square_window_and_takes_the_row_first(void)
+{
+    OmegaSimulation simulation;
+
+    omega_simulation_init(&simulation);
+    simulation.cur_row = 20;
+    simulation.cur_col = 40;
+
+    assert(omega_inview(&simulation, 16, 36));   /* the first square */
+    assert(omega_inview(&simulation, 24, 44));   /* the ninth */
+    assert(!omega_inview(&simulation, 15, 40));  /* one above */
+    assert(!omega_inview(&simulation, 25, 40));  /* one below */
+    assert(!omega_inview(&simulation, 20, 35));  /* one left */
+    assert(!omega_inview(&simulation, 20, 45));  /* one right */
+
+    assert(omega_inview(&simulation, 16, 44));
+    assert(!omega_inview(&simulation, 44, 16));
+}
+
+/*
+ * optchk (0x5060) answers whether EVERY bit of the mask is set, not whether
+ * any is: `(optword & mask) == mask'.
+ *
+ * Note what this test does and does not prove.  No caller in either image
+ * passes more than one bit, so the rule is INERT FROM PLAY; the two-bit mask
+ * below reaches it only because omega_optchk() is a routine a host can call.
+ * It is pinned anyway, because it is what the four instructions do.
+ */
+static void test_optchk_demands_every_bit_of_the_mask(void)
+{
+    OmegaSimulation simulation;
+
+    omega_simulation_init(&simulation);
+    simulation.optword = OMEGA_OPT_NOGRAPH;
+    assert(omega_optchk(&simulation, OMEGA_OPT_NOGRAPH) == 1);
+    assert(omega_optchk(&simulation, OMEGA_OPT_SATVIEW) == 0);
+    assert(omega_optchk(&simulation,
+                        OMEGA_OPT_NOGRAPH | OMEGA_OPT_SATVIEW) == 0);
+
+    simulation.optword = OMEGA_OPT_NOGRAPH | OMEGA_OPT_SATVIEW;
+    assert(omega_optchk(&simulation,
+                        OMEGA_OPT_NOGRAPH | OMEGA_OPT_SATVIEW) == 1);
+
+    omega_optset(&simulation, OMEGA_OPT_SATVIEW, 0);
+    assert(simulation.optword == OMEGA_OPT_NOGRAPH);
+    omega_optset(&simulation, OMEGA_OPT_SATVIEW, 1);
+    assert(simulation.optword == (OMEGA_OPT_NOGRAPH | OMEGA_OPT_SATVIEW));
+}
+
+/*
+ * optinit (0x5034): the display options at BATTLE START.  It clears the word
+ * outright, turns OPT_B5 and OPT_B6 back on -- which nothing in the game ever
+ * reads -- and puts the display back on tank 0.
+ *
+ * THE POINT OF THE TEST IS THE BIT THAT IS NOT SET: the game's own battle
+ * start leaves OPT_NOGRAPH CLEAR, so animation is ON.  A headless host is the
+ * original with the player's option turned on, not with the option a battle
+ * starts in.
+ */
+static void test_option_init_leaves_animation_on_and_follows_tank_zero(void)
+{
+    OmegaSimulation simulation;
+
+    omega_simulation_init(&simulation);
+    simulation.optword = (int16_t)0x00ff;
+    simulation.curtank = 7;
+    omega_optinit(&simulation);
+    assert(simulation.optword == (OMEGA_OPT_B5 | OMEGA_OPT_B6));
+    assert(omega_optchk(&simulation, OMEGA_OPT_NOGRAPH) == 0);
+    assert(omega_optchk(&simulation, OMEGA_OPT_SATVIEW) == 0);
+    assert(simulation.curtank == 0);
+}
+
+/*
+ * fldvis (0x542E): `!optchk(OPT_NOGRAPH) && inview(y, x)'.
+ *
+ * WITH THE GRAPHICS OPTION SET NOTHING IS EVER VISIBLE -- every square of the
+ * window included, which is checked square by square.  That is the whole
+ * reason a headless reconstruction matches the original rather than reducing
+ * it: the same bit is what makes tnkfire() return at once and what makes both
+ * movers skip their animation.
+ *
+ * The window is asymmetric again so that fldvis(16, 44) and fldvis(44, 16)
+ * cannot both pass.
+ */
+static void test_nothing_is_visible_while_the_graphics_option_is_set(void)
+{
+    OmegaSimulation simulation;
+    int16_t row;
+    int16_t col;
+
+    omega_simulation_init(&simulation);
+    simulation.cur_row = 20;
+    simulation.cur_col = 40;
+
+    assert(omega_fldvis(&simulation, 20, 40));
+    assert(omega_fldvis(&simulation, 16, 44));
+    assert(!omega_fldvis(&simulation, 44, 16));
+    assert(!omega_fldvis(&simulation, 15, 40));
+
+    /* The satellite view is a different bit and must not gate this one. */
+    omega_optset(&simulation, OMEGA_OPT_SATVIEW, 1);
+    assert(omega_fldvis(&simulation, 20, 40));
+
+    omega_optset(&simulation, OMEGA_OPT_NOGRAPH, 1);
+    for (row = 16; row <= 24; ++row) {
+        for (col = 36; col <= 44; ++col) {
+            assert(!omega_fldvis(&simulation, row, col));
+        }
+    }
+
+    omega_optset(&simulation, OMEGA_OPT_NOGRAPH, 0);
+    assert(omega_fldvis(&simulation, 20, 40));
+}
+
+/*
+ * fldxy (0x5250): a square's pixel origin, and THE ROW GETS A +1 WHERE THE
+ * COLUMN DOES NOT.
+ *
+ * For the window's top-left square the column answer is the pane's left edge
+ * EXACTLY, while the row answer is one whole square BELOW the pane's top --
+ * so the y is the square's lower edge and the x its left edge.  Putting the
+ * +1 on the column, on both, or on neither all fail here, and so does
+ * exchanging the two bases (8013 and 8008) or the two output pointers.
+ */
+static void test_fldxy_answers_the_lower_edge_of_a_row_and_the_left_of_a_column(void)
+{
+    OmegaSimulation simulation;
+    int16_t py;
+    int16_t px;
+
+    omega_simulation_init(&simulation);
+    simulation.cur_row = 20;
+    simulation.cur_col = 40;                  /* window 16..24 by 36..44 */
+
+    omega_fldxy(&simulation, 16, 36, &py, &px);
+    assert(px == OMEGA_VIEW_LEFT);
+    assert(py == OMEGA_VIEW_TOP + OMEGA_VIEW_CELL);
+    assert(py - OMEGA_VIEW_CELL == OMEGA_VIEW_TOP);
+
+    omega_fldxy(&simulation, 24, 44, &py, &px);
+    assert(px == OMEGA_VIEW_LEFT + 8 * OMEGA_VIEW_CELL);
+    assert(py == OMEGA_VIEW_BOTTOM);          /* the ninth row's lower edge */
+
+    /* One square along each axis, so the two scalings cannot be exchanged. */
+    omega_fldxy(&simulation, 17, 36, &py, &px);
+    assert(py == OMEGA_VIEW_TOP + 2 * OMEGA_VIEW_CELL);
+    assert(px == OMEGA_VIEW_LEFT);
+    omega_fldxy(&simulation, 16, 37, &py, &px);
+    assert(py == OMEGA_VIEW_TOP + OMEGA_VIEW_CELL);
+    assert(px == OMEGA_VIEW_LEFT + OMEGA_VIEW_CELL);
+
+    /*
+     * And the centre a caller has to build for itself, which is what
+     * recon/omega/tnkfire.c's header is about: (y - 4, x + 4).
+     */
+    omega_fldxy(&simulation, 20, 40, &py, &px);
+    assert(py - 4 == OMEGA_VIEW_TOP + 5 * OMEGA_VIEW_CELL - 4);
+    assert(px + 4 == OMEGA_VIEW_LEFT + 4 * OMEGA_VIEW_CELL + 4);
+}
+
+/*
+ * fldin (0x5636): is a SCREEN POINT inside the map pane?  Each of the four
+ * bounds is probed from both sides, both upper bounds are exclusive, and
+ * (8084, 8008) is inside while (8008, 8084) is not -- which is what fails if
+ * the two arguments are exchanged.
+ */
+static void test_fldin_bounds_the_map_pane_and_excludes_its_far_edges(void)
+{
+    assert(omega_fldin(OMEGA_VIEW_TOP, OMEGA_VIEW_LEFT));
+    assert(!omega_fldin(OMEGA_VIEW_TOP - 1, OMEGA_VIEW_LEFT));
+    assert(!omega_fldin(OMEGA_VIEW_TOP, OMEGA_VIEW_LEFT - 1));
+
+    assert(omega_fldin(OMEGA_VIEW_BOTTOM - 1, OMEGA_VIEW_RIGHT - 1));
+    assert(!omega_fldin(OMEGA_VIEW_BOTTOM, OMEGA_VIEW_RIGHT - 1));
+    assert(!omega_fldin(OMEGA_VIEW_BOTTOM - 1, OMEGA_VIEW_RIGHT));
+
+    assert(omega_fldin(OMEGA_VIEW_BOTTOM - 1, OMEGA_VIEW_LEFT));
+    assert(!omega_fldin(OMEGA_VIEW_LEFT, OMEGA_VIEW_BOTTOM - 1));
+}
+
+/*
+ * setclip's three seams, standing in for the scaler and the display size.
+ * The scaler is the IDENTITY here, which is exactly what makes the clamping
+ * visible: a real scalexy() would fold coords.h's anchors away first.
+ */
+static void identity_scalexy(void *context, int16_t y, int16_t x, int16_t *py,
+                             int16_t *px)
+{
+    (void)context;
+    *py = y;
+    *px = x;
+}
+
+static int16_t fake_scrhigh(void *context)
+{
+    (void)context;
+    return 300;                               /* 0x9B50's tall answer */
+}
+
+static int16_t fake_scrwide(void *context)
+{
+    (void)context;
+    return 480;                               /* 0x9B62's wide answer */
+}
+
+static const OmegaScreenSeams fake_screen = {identity_scalexy, fake_scrhigh,
+                                             fake_scrwide, NULL};
+
+/*
+ * setclip (0xA930): the NEAR corner is pulled up to zero and the FAR corner
+ * down to the screen, and neither is clamped the other way.
+ *
+ * scrhigh and scrwide answer different numbers (300 and 480) so that handing
+ * the height to the right edge cannot pass, and the two corners are given
+ * different offsets so that the argument-to-corner mapping is pinned as well.
+ */
+static void test_setclip_clamps_the_near_corner_low_and_the_far_corner_high(void)
+{
+    OmegaClipRect clip;
+
+    clip.top = clip.left = clip.bottom = clip.right = 99;
+    omega_setclip(&fake_screen, &clip, -10, -20, 100, 200);
+    assert(clip.top == 0 && clip.left == 0);
+    assert(clip.bottom == 100 && clip.right == 200);
+
+    omega_setclip(&fake_screen, &clip, 10, 20, 400, 600);
+    assert(clip.top == 10 && clip.left == 20);
+    assert(clip.bottom == 300 && clip.right == 480);
+
+    /* Inside the screen on every side: nothing is touched at all. */
+    omega_setclip(&fake_screen, &clip, 11, 22, 33, 44);
+    assert(clip.top == 11 && clip.left == 22);
+    assert(clip.bottom == 33 && clip.right == 44);
+}
+
+/*
+ * setclip's degenerate rule: `cliptop >= clipbot || cliplft >= cliprgt' empties
+ * ALL FOUR words rather than leaving the rectangle inverted, so the blitter's
+ * own test can be a plain compare.
+ *
+ * The comparison is `>=' and not `>', which is what the one-unit rectangle
+ * below separates: one unit survives and zero units is emptied.  Each of the
+ * four words is checked, because the original assigns the chain right to left
+ * and a partial store would leave one of them standing.
+ */
+static void test_a_degenerate_clip_rectangle_becomes_four_zeroes(void)
+{
+    OmegaClipRect clip;
+
+    /* One unit each way survives. */
+    omega_setclip(&fake_screen, &clip, 50, 60, 51, 61);
+    assert(clip.top == 50 && clip.left == 60);
+    assert(clip.bottom == 51 && clip.right == 61);
+
+    /* Zero height. */
+    omega_setclip(&fake_screen, &clip, 50, 60, 50, 61);
+    assert(clip.top == 0 && clip.left == 0);
+    assert(clip.bottom == 0 && clip.right == 0);
+
+    /* Zero width. */
+    omega_setclip(&fake_screen, &clip, 50, 60, 51, 60);
+    assert(clip.top == 0 && clip.left == 0);
+    assert(clip.bottom == 0 && clip.right == 0);
+
+    /* And inverted, which is the case the rule exists for. */
+    omega_setclip(&fake_screen, &clip, 50, 60, 49, 61);
+    assert(clip.top == 0 && clip.left == 0);
+    assert(clip.bottom == 0 && clip.right == 0);
+
+    /*
+     * A rectangle wholly below the screen: the TOP is not clamped down, so
+     * only the bottom moves, and the degenerate rule is what empties it.
+     */
+    omega_setclip(&fake_screen, &clip, 1000, 20, 1100, 200);
+    assert(clip.top == 0 && clip.left == 0);
+    assert(clip.bottom == 0 && clip.right == 0);
+}
+
+/* sndfx's two seams: the menu it asks and the player it hands the number. */
+typedef struct SoundProbe {
+    int16_t menu;
+    int16_t item;
+    int16_t attribute;
+    int16_t answer;
+    int queries;
+    int plays;
+    int16_t played;
+} SoundProbe;
+
+static int16_t probe_menu_query(void *context, int16_t menu, int16_t item,
+                                int16_t attribute)
+{
+    SoundProbe *probe = (SoundProbe *)context;
+
+    probe->menu = menu;
+    probe->item = item;
+    probe->attribute = attribute;
+    probe->queries++;
+    return probe->answer;
+}
+
+static void probe_sound_fx(void *context, int16_t n)
+{
+    SoundProbe *probe = (SoundProbe *)context;
+
+    probe->plays++;
+    probe->played = n;
+}
+
+static void stage_sound(OmegaSimulation *simulation, SoundProbe *probe)
+{
+    memset(probe, 0, sizeof(*probe));
+    probe->played = -99;
+    probe->answer = 1;
+    omega_simulation_init(simulation);
+    omega_simulation_set_menu_query(simulation, probe_menu_query, probe);
+    omega_simulation_set_sound_fx(simulation, probe_sound_fx, probe);
+}
+
+/*
+ * sndfx (0x4EA4): the gate and the answer.
+ *
+ *   - the menu asked is RS_MENU and the attribute MA_CHECK;
+ *   - the ITEM depends on simmode: SN_SOUND (7) while a simulation runs,
+ *     EV_SOUND (3) otherwise -- and `otherwise' really is everything else,
+ *     the clearance evaluation and the test run included, because EV_SOUND
+ *     and DB_SOUND are the same item;
+ *   - a menu that says no answers 0 AND PLAYS NOTHING;
+ *   - a menu that says yes answers (BYTE) -1.
+ */
+static void test_sndfx_asks_the_simulation_item_and_answers_minus_one(void)
+{
+    OmegaSimulation simulation;
+    SoundProbe probe;
+
+    stage_sound(&simulation, &probe);
+    simulation.simmode = OMEGA_SM_SIM;
+    assert(omega_sndfx(&simulation, OMEGA_SFX_BLAST) == (int8_t)-1);
+    assert(probe.menu == OMEGA_RS_MENU);
+    assert(probe.attribute == OMEGA_MA_CHECK);
+    assert(probe.item == OMEGA_SN_SOUND);
+    assert(probe.plays == 1 && probe.played == OMEGA_SFX_BLAST);
+
+    simulation.simmode = OMEGA_SM_EVAL;
+    assert(omega_sndfx(&simulation, OMEGA_SFX_TURN) == (int8_t)-1);
+    assert(probe.item == OMEGA_EV_SOUND);
+    assert(probe.played == OMEGA_SFX_TURN);
+
+    simulation.simmode = OMEGA_SM_TEST;
+    assert(omega_sndfx(&simulation, OMEGA_SFX_MOVE) == (int8_t)-1);
+    assert(probe.item == OMEGA_EV_SOUND);
+
+    /* Sound off: zero, and the player is never reached. */
+    probe.answer = 0;
+    probe.plays = 0;
+    simulation.simmode = OMEGA_SM_SIM;
+    assert(omega_sndfx(&simulation, OMEGA_SFX_BLAST) == 0);
+    assert(probe.plays == 0);
+    assert(probe.item == OMEGA_SN_SOUND);     /* and it still asked */
+}
+
+/*
+ * The dense switch's bounds are 0 and 8, and the default arm is NOT a
+ * refusal: it reports an error -- a seam here -- and falls into the same
+ * `moveq #-1' as the nine that played.
+ *
+ * SO AN UNRECOGNISED EFFECT NUMBER ANSWERS "IT PLAYED" WHILE PLAYING
+ * NOTHING, and the one caller that reads the answer would therefore skip its
+ * stand-in delay.  A reader would make the default answer 0; this is what
+ * fails then.  Both ends of the bound are probed, and every one of the nine
+ * recognised numbers is driven through with its own number arriving at the
+ * player, so two arms cannot be exchanged.
+ */
+static void test_an_unknown_sound_effect_still_answers_that_it_played(void)
+{
+    OmegaSimulation simulation;
+    SoundProbe probe;
+    int16_t n;
+
+    stage_sound(&simulation, &probe);
+    simulation.simmode = OMEGA_SM_SIM;
+
+    for (n = OMEGA_SFX_FIRST; n <= OMEGA_SFX_LAST; ++n) {
+        probe.plays = 0;
+        probe.played = -99;
+        assert(omega_sndfx(&simulation, n) == (int8_t)-1);
+        assert(probe.plays == 1 && probe.played == n);
+    }
+
+    /* One past each end, and two numbers no arm could ever mean. */
+    probe.plays = 0;
+    assert(omega_sndfx(&simulation, OMEGA_SFX_LAST + 1) == (int8_t)-1);
+    assert(omega_sndfx(&simulation, OMEGA_SFX_FIRST - 1) == (int8_t)-1);
+    assert(omega_sndfx(&simulation, 255) == (int8_t)-1);
+    assert(omega_sndfx(&simulation, -1) == (int8_t)-1);
+    assert(probe.plays == 0);
+}
+
+/*
+ * tnkmov (0x5DF0), the middle arm of its three-way repaint: the window
+ * follows the tank THE DISPLAY IS FOLLOWING, and nobody else.
+ *
+ * The square is asymmetric (row 30, column 41) so that the two stores cannot
+ * be exchanged, and all three arms are exercised: a tank that is not curtank
+ * moves nothing, the satellite view stops even curtank from moving it, and
+ * with the view down curtank moves both.
+ */
+static void test_the_window_follows_the_followed_tank_and_only_that_one(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+
+    (void)stage_roster(&simulation, program, sizeof(program), 2, 0);
+    simulation.cur_row = 7;
+    simulation.cur_col = 9;
+    simulation.curtank = 0;
+
+    /* Tank 1 is not the followed one: the grid moves and the window does not. */
+    omega_invset(&simulation, 1, OMEGA_CCL_SYS_TANK_Y, 30);
+    omega_invset(&simulation, 1, OMEGA_CCL_SYS_TANK_X, 30);
+    omega_tnkmov(&simulation, 1, 30, 41);
+    assert(simulation.field.cell[30][41] & OMEGA_FM_TANK);
+    assert(simulation.cur_row == 7 && simulation.cur_col == 9);
+
+    /* Under the satellite view not even the followed tank moves it. */
+    omega_optset(&simulation, OMEGA_OPT_SATVIEW, 1);
+    omega_invset(&simulation, 0, OMEGA_CCL_SYS_TANK_Y, 10);
+    omega_invset(&simulation, 0, OMEGA_CCL_SYS_TANK_X, 10);
+    omega_tnkmov(&simulation, 0, 11, 12);
+    assert(simulation.cur_row == 7 && simulation.cur_col == 9);
+
+    /* With the view down it does, and the row and the column keep their axes. */
+    omega_optset(&simulation, OMEGA_OPT_SATVIEW, 0);
+    omega_tnkmov(&simulation, 0, 30, 41);
+    assert(simulation.cur_row == 30 && simulation.cur_col == 41);
+    assert(omega_vwtop(&simulation) == 26);
+    assert(omega_vwleft(&simulation) == 37);
+}
+
+/*
+ * And the same thing driven through THE REAL CALLER: tnkmove() reaches
+ * tnkmov() on every surviving step (`jsr %a5@(786)' at 0x2CF88, inside the
+ * battle mover), so the window follows the running tank through an ordinary
+ * move without anything else being asked to.
+ *
+ * stage_mover puts the tank at (20, 20) heading for (20, 24), so one step
+ * takes it to (20, 21) -- the row and the column differ, which is what fails
+ * if the two stores are exchanged.  The tank is then taken off curtank and
+ * moved again to show that the arm, and not the move, is what writes.
+ */
+static void test_a_battle_pass_recentres_the_window_on_the_running_tank(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *tank;
+
+    omega_simulation_init(&simulation);
+    tank = stage_mover(&simulation, program, sizeof(program), 1, 53);
+    simulation.curtank = 0;
+    simulation.cur_row = 0;
+    simulation.cur_col = 0;
+
+    assert(omega_simulation_advance_tank(&simulation, tank) == (int8_t)-1);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] == 21);
+    assert(simulation.cur_row == 20 && simulation.cur_col == 21);
+    assert(omega_fldvis(&simulation, 20, 21));
+
+    /* Follow somebody else, and the next step leaves the window alone. */
+    simulation.curtank = 3;
+    tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] = 24;
+    simulation.field.cell[20][22] = 53;
+    (void)omega_simulation_advance_tank(&simulation, tank);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] == 22);
+    assert(simulation.cur_row == 20 && simulation.cur_col == 21);
+}
+
 int main(void)
 {
     test_operand_decoding();
@@ -10467,7 +11002,20 @@ int main(void)
     test_transmit_measures_the_distance_from_the_recipient();
     test_the_nine_remaining_slots_run_from_the_opcode_stream();
     test_the_last_two_slots_run_from_the_opcode_stream();
+    test_the_viewport_clamps_only_at_the_near_edge();
+    test_inview_is_a_nine_square_window_and_takes_the_row_first();
+    test_optchk_demands_every_bit_of_the_mask();
+    test_option_init_leaves_animation_on_and_follows_tank_zero();
+    test_nothing_is_visible_while_the_graphics_option_is_set();
+    test_fldxy_answers_the_lower_edge_of_a_row_and_the_left_of_a_column();
+    test_fldin_bounds_the_map_pane_and_excludes_its_far_edges();
+    test_setclip_clamps_the_near_corner_low_and_the_far_corner_high();
+    test_a_degenerate_clip_rectangle_becomes_four_zeroes();
+    test_sndfx_asks_the_simulation_item_and_answers_minus_one();
+    test_an_unknown_sound_effect_still_answers_that_it_played();
+    test_the_window_follows_the_followed_tank_and_only_that_one();
+    test_a_battle_pass_recentres_the_window_on_the_running_tank();
     puts("CCL VM control-flow, fuel, movement, battlefield, damage, death, "
-         "scanning, firing, scoring and lock tests passed");
+         "scanning, firing, scoring, lock and viewport tests passed");
     return 0;
 }
