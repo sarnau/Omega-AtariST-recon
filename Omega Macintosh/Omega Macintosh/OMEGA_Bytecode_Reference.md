@@ -124,8 +124,13 @@ Offset  Size  Field
 0x09    5     cybpart  -- class, FUEL, DRIVE, weapon, scanner: the same five
               bytes, in the same order, as .TNK bytes 0x02..0x06
 0x0E    9     cybspcl  -- the nine special-item flags
-0x17    9     cybpass  -- nine further bytes written with the record; purpose
-              not established
+0x17    9     cybpass  -- the design's access code: the author's own
+              password, copied out of the employee record (user.h ur_pass) by
+              ednew() when the design is created and compared by edopen() when
+              it is loaded.  A design whose first byte is non-zero opens only
+              for an employee whose password matches; the mismatch raises the
+              "Illegal Cybertank" box in cyberr.c.  dupgo.c clears the field
+              as it duplicates a design, so a copy carries no access code.
 0x20    ...   OCPL source text, CR+LF line endings, '*' comments in column 1,
               labels unindented and statements tab-indented
 ```
@@ -471,8 +476,11 @@ L0018:  BRANCH TO L0009                                31 00 09
   the Mac binary.
 * The p-code *compiler* (the editor's parser and code generator) has not been
   located in the Mac CODE resources; only the runtime, which lives in CODE 7.
-* `cybpass`, the nine bytes at `.DSN` offset 0x17, is unexplained on both
-  platforms.
+* The Mac's own access-code check -- the counterpart of the ST's `edopen()`
+  comparison of `cybpass` against the employee's password -- has not been
+  located in the CODE resources.  That the Mac has one is only inferred: its
+  three message strings sit adjacent in `STRS_0.bin` at 0x8b8, 0x8c8 and
+  0x8da, in the order `cyberr.c` passes them to `msgbox`.
 * Whether the Mac's editor enforces the ST's 32-user-variable limit is
   untested; the operand encoding leaves room for 48 and neither interpreter
   bounds-checks the read.
