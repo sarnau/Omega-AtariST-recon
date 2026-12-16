@@ -2199,6 +2199,162 @@ branches to TRUE on `bles`, which is WITHIN. The correct De Morgan is
 `!(x == 0 || x > 4)`. The body is right, so nothing built from `recon/omega`
 is affected, and the error is reported there rather than edited.
 
+## The last nine: RESUME, the five REPAIRs, TRANSMIT and the Comm-Link switches
+
+Read out of `optab[]` and then disassembled, and matched against
+`recon/omega/rotscn.c`, `repops.c`, `repair.c` and `comlink.c`. The
+slot-to-address rule is the one the heading revision proved for all 108
+entries -- `optab[i]` is jump-table entry `505 + i`, from the 108 longs at
+`../files/omega_extract_all/other/DATA_0.bin + 0x106A` -- and all 108 were
+re-read and re-checked this revision, with no mismatch.
+
+| slot | entry | Macintosh | ST | module |
+|---|---|---|---|---|
+| 0 | 505 | `0x2C51C` | `0x1b1ba` | `rotscn.c` `opresum` |
+| 61 | 566 | `0x2C638` | `0x1b366` | `comlink.c` `comoff` |
+| 81 | 586 | `0x2C4BE` | `0x1b12c` | `repops.c` `repintl` |
+| 82 | 587 | `0x2C4B2` | `0x1b118` | `repops.c` `reparmr` |
+| 83 | 588 | `0x2C4D6` | `0x1b154` | `repops.c` `reptred` |
+| 84 | 589 | `0x2C4CA` | `0x1b140` | `repops.c` `repscan` |
+| 85 | 590 | `0x2C4E2` | `0x1b168` | `repops.c` `repweap` |
+| 86 | 591 | `0x2C662` | `0x1b3b4` | `comlink.c` `transmit` |
+| 87 | 592 | `0x2C64C` | `0x1b38c` | `comlink.c` `comon` |
+
+One private helper came with them, in neither `optab[]` nor the jump table:
+`repair` (`0x2C41C`, ST `0x1b06a`), whose only callers in either image are the
+five forwarders above -- `jsr %pc@(0x2c41c)` at `0x2C4B6`, `0x2C4C2`,
+`0x2C4CE`, `0x2C4DA` and `0x2C4E6`, against `jsr 0x1b06a` at ST `0x1b120`,
+`0x1b134`, `0x1b148`, `0x1b15c` and `0x1b170`.
+
+**No divergence between the two releases anywhere in the nine.** Every routine
+matches its ST counterpart statement for statement; the only differences are
+code generation (`tstb` where the ST leaves the flags of a `moveb`, `extl` +
+`asll #2` where the ST has `aslw #2`, and the Macintosh frame being two bytes
+larger in `transmit` for one spill slot). The lock revision's `launscn`
+remains the only behavioural difference this project has found.
+
+**What the disassembly settled.**
+
+* **A REPAIR SPENDS A KIT EVEN ON AN INTACT PART.** `repair`'s store of the
+  decremented count is at `0x2C434`, twenty-two bytes ahead of the load of the
+  damage register at `0x2C44A`, so the kit is gone before the part is asked
+  about, and the `beqs 0x2C4AE` that follows skips the cooldown, both
+  `usefuel()` calls and the register write. The ST has the same two stores in
+  the same order (`0x1b096` ahead of `0x1b0a8`). So REPAIR on an undamaged
+  part costs one of the tank's four kits, **no fuel and no cycles**, and
+  reports nothing. Reproduced; `test_a_repair_on_an_intact_part_still_burns_a_kit`
+  fails if the decrement is moved inside the damage test.
+* **What a kit is worth, and in which direction `max` is called.** `movew #16`
+  twice at `0x2C460` and `0x2C474` into `rand()` (entry 186, `0x2EAAC`), then
+  `subqw #5` at `0x2C488`: 5..35 off the damage. The floor is `max()` (entry
+  386, `0x14DC2`) with the running value pushed FIRST and `clrw` pushed LAST,
+  so **zero is `max`'s first argument** -- which is what wins a tie in Origin's
+  `max`, though here the two can be equal only when both are zero, so the tie
+  rule is inert and is named rather than claimed. The store at `0x2C494` is a
+  DIRECT `moveb`, not an `INVSet`, so no 0..100 clamp applies; it cannot
+  matter, because the result is never larger than what went in.
+* **`CY_REPAIR` is 60 and it is the LAST of `tnkrec.h`'s fourteen `CY_*` to
+  get a reconstructed charger.** `moveq #60 / moveb %d0,%a0@(68)` at
+  `0x2C4A0`. Scanning `../OMEGA_flat.bin` for every write to tank + 68 gives
+  twenty-six references to that offset, of which three are inline switch-table
+  data (`0x2A358`) or belong to other structures in CODE 2 and CODE 4
+  (`0x9278`, `0x12E60`) and three more are a pointer already stepped by a
+  register number rather than `tr_wait` at all (`0x2AB62`, `0x2B008` inside
+  `doscan`, `0x2CB18` inside `scnlock`). The rest is the complete list of
+  cooldown traffic in the game, and every entry is now reconstructed:
+  `0x2AA64` / `0x2AAB8` `CY_ROTATE` 16, `0x2AB22` `CY_DETECT` 4, `0x2AB36`
+  `CY_SCAN` 8, `0x2B0B8` / `0x2B0C8` / `0x2B0DA` `CY_SHELL` 50 / `CY_BEAM` 30
+  / `CY_GAUSS` 40, `0x2BF40` `CY_JAM` 8, `0x2C0A6` `CY_REMOTE` 15, `0x2C27E`
+  `CY_LOCK` 5, `0x2C2A2` `CY_LOWER` 5, `0x2C2B2` `CY_MOVE` 40, `0x2C3AC`
+  `CY_RAISE` 10, `0x2C4A2` `CY_REPAIR` 60, `0x2C9AA` `CY_LOCK` 5 again,
+  `0x2CCBE` the mover's `CY_MOVE + mvcost[] + cpuadj[]` recharge, `0x2D0F8`
+  `batlset`'s clear, and the scheduler's own three -- `cmpib #10` at `0x2D38A`
+  (the `CY_FASTPASS` threshold, which is a comparison and not a charge),
+  `tstb` at `0x2D398` and `subqb #1` at `0x2D3A2`.
+  **The cooldown row of the status ledger closes here.**
+* **THE TWO RESUME SLOTS ARE TWO ROUTINES AND THE DIFFERENCE IS THE
+  DEPTH-ZERO ARM.** Slot 51 (`opret`, `0x2C4EE`, 46 bytes) tests `tr_depth` at
+  tank + 69, and at zero falls straight to its `rts` having done nothing; slot
+  0 (`opresum`, `0x2C51C`, 30 bytes) tests the same byte, CALLS `0x2C4EE` when
+  it is set (`jsr %pc@(0x2c4ee)` at `0x2C526`) and otherwise does
+  `lea %a0@(168),%a0 / movel %a0,%a5@(-776)` -- `simpc = tr_mem`, the program's
+  first byte, which is also what `batlset` puts in `tr_pc`. Both statements
+  render from the single `cmdtab` byte 82, so the editor emits slot 51 for a
+  RESUME inside a `DO` body and slot 0 for the one that ends the main program.
+  This is what the opcode byte 0 appearing MID-PROGRAM in ten of the
+  `moretanks` tanks does: it is neither padding nor an end marker, it sends
+  the tank back to the top.
+* **`opresum` tests the depth twice**, once itself and again inside the
+  `opret` it calls. Reproduced as the call it is, on both platforms.
+* **The two Comm-Link switches spend nothing.** Eighteen and twenty bytes;
+  `tstb %a0@(15)` is `tr_spcl[SI_COMMLINK]` (items at tank + 14, Comm-Link is
+  item 1) and the write is to tank + 134, register 64. There is **no**
+  `jsr %pc@(0x2a3c6)` and **no** write to tank + 68 in either, on either
+  platform. Without the item the register is left exactly as it stood.
+* **`transmit` fetches its operand before every guard.** `jsr %pc@(0x2a1e8)`
+  at `0x2C666` is the first instruction after the `linkw`, ahead of the item
+  test (`0x2C66E`), the switch test (`0x2C67A`) and the roster-byte test
+  (`0x2C686`). So a refused TRANSMIT still consumes its operand -- which is
+  the only thing it does, and the only thing that keeps the program in step.
+* **`tkteams[simcur]` is tested twice, and the two are MUTUALLY redundant.**
+  `0x2C686` in the guard and `0x2C6A8` inside the loop, where it is
+  loop-invariant and already implied by `TEAMOF(i) == TEAMOF(simcur)`. The
+  precise statement is not "the inner one is dead code": remove EITHER and
+  nothing changes, because the survivor refuses the same tanks, and only
+  removing BOTH lets a teamless sender reach a teamless team-mate. The rule is
+  therefore the pair, and that is how the revert-check spells it; a single
+  removal is unobservable and is named rather than counted.
+* **The enemy headquarters is the only conditional field.** `tstb %a0@(112) /
+  beqs` at `0x2C82C` guards registers 42 and 43; every other field, including
+  an ENEMY pair of (0, 0) and a code of zero, goes out unconditionally. Offset
+  112 is register 42, the HQ's COLUMN -- the same register slots 65 and 68 test
+  as `IF ENEMY HQ WAS FOUND`, because the ENEMYHQ triple has no found latch.
+  The two therefore agree exactly: a sender whose IF answers NOT FOUND is a
+  sender that transmits no headquarters.
+* **The ally's ranges are measured from the RECIPIENT.** `movew %fp@(-4)` --
+  the loop variable, not `simcur` -- is pushed into `tnkdist()` at `0x2C89A`
+  on the Macintosh and at the matching `jsr 0x1bfee` on the ST, and
+  `tnkdist()` reads `INVGet(t, R_TANKX)` / `INVGet(t, R_TANKY)` as its origin.
+  So registers 31 and 35 come out as how far the receiving tank is from the
+  squares it has just been handed.
+* **`PLACEOF` is taken off a sign-extended byte.** `moveb / extw / asrw #4` at
+  `0x2C884`, the same arithmetic shift on a sign-extended roster byte that the
+  ally predicates use, so a `tkteams[]` byte of 0x80 or more sends a NEGATIVE
+  ally number, which `INVSet` then clamps to 0. Kept as the image has it.
+* **The five damage registers, by raw number.** `movew #17`, `#25`, `#24`,
+  `#4` and `#28` at `0x2C4BE`, `0x2C4B2`, `0x2C4D6`, `0x2C4CA` and `0x2C4E2`.
+  The Macintosh keeps the five forwarders in the SAME text order as the ST --
+  ARMOR, INTERNAL, SCANNER, TREADS, WEAPON, alphabetical by the word after
+  REPAIR and not by opcode number -- which is an independent check on the
+  pairing.
+
+**Two comment errors in `recon/omega/repops.c` and one in `rotscn.c`**, all
+three reported and not edited, and all three contradicted by a committed
+module in the same tree as well as by the bytes.
+
+* **`repops.c` puts the hit-damage table at `0x42f7e`.** The same tree defines
+  it at `0x32f7e` in three places -- `operand.c`'s `BYTE hitdmg[][8]`,
+  `operand.h`'s `EXTERN` and `usefuel.c`'s header -- and `0x42f7e` is past the
+  end of `OMEGA.PRG`, which is 0x390b3 bytes including its 28-byte header, so
+  it cannot be an address in the image at all. A one-nibble slip.
+* **`repops.c` gives the table's five rows in the wrong order.** Its sentence
+  reads "the five rows of the hit-damage table at 0x42f7e, which are in the
+  order armor, internal, treads, scanner, weapon". The committed `hitreg[]`
+  (`operand.c`, `0x32ef0`) -- the table that says which register each row is --
+  is `R_INTDAMAGE, R_ARMORDAMAGE, R_TREADDAMAGE, R_WEAPDAMAGE, R_SCANDAMAGE`,
+  and `usefuel.c`'s header says the same ("registers 17 25 24 28 4"). The
+  Macintosh settles it outright: `hitreg[]` is at
+  `../files/omega_extract_all/other/DATA_0.bin + 0x1064` and its five bytes
+  are **17, 25, 24, 28, 4** -- internal, armor, treads, weapon, scanner. So
+  the first two and the last two are transposed. The sentence's ARGUMENT
+  survives -- these are the same five systems, no more and no fewer, which is
+  what it is cited for -- but the order it states is not the table's.
+* **`rotscn.c` puts `opret`'s only call site at `0x1b1cc`.** `repops.c` says
+  `0x1b1ca` for the same instruction, and `0x1b1ca` is right: disassembling
+  `OMEGA.PRG` at `0x1b1ba` gives `moveal 0x36eea,%a0 / moveb %a0@(69),%d0 /
+  beqs / jsr 0x1b17c`, and that `jsr` begins at `0x1b1ca`. `0x1b1cc` is the
+  second word of its extension, not an instruction boundary.
+
 ## Still incomplete
 
 The fuel model above is one slice of `simexec.c`, not the engine. Measured
@@ -2294,16 +2450,21 @@ against that one file, what a pass still does not do:
   `batlset` neither writes nor clears it -- it PRESERVES it across the
   register wipe, which is the whole reason a series has a score.
 
-* **The forty predicate IF statements** are in as of this revision -- see the
-  section above -- which takes the opcode table from 57 of 108 to **97 of
-  108**. What is left of the table is **eleven** slots: 0 (`RESUME`), 61 and
-  87 (the two Comm-Link switches), 66 and 67 (the two `IF <value> <rel>
-  <value> +/- <value>` forms, which carry a known original defect and are a
-  different machinery), 81..85 (the five REPAIR forms) and 86 (`TRANSMIT`).
+* **The forty predicate IF statements** came in one revision earlier, taking
+  the opcode table from 57 of 108 to 97 of 108, and **the last nine
+  statements that are not a comparison form** are in as of this revision --
+  see the two sections above -- which takes it to **106 of 108**. What is left
+  of the table is **two** slots: 66 and 67 in DECIMAL, the two
+  `IF <value> <rel> <value> +/- <value>` forms.  They carry no defect of their
+  own; `0x66` and `0x67` in the defects row are the ALLY TANK pair at slots
+  102 and 103, which is a different pair and is already in.
 
-Cooldown tables beyond `CY_MOVE` (with its `mvcost[]`/`cpuadj[]` recharge),
-`CY_ROTATE`, `CY_RAISE` and `CY_LOWER`, the Comm-Link, the `.SIM` FILE and the
-between-battle SCREENS, UI, rendering and sound are still untouched. Victory
+The cooldown tables are COMPLETE as of this revision -- all fourteen of
+`recon/omega/tnkrec.h`'s `CY_*` now have a reconstructed charger and every
+write to tank + 68 in the image is accounted for (see the section above) -- and
+so is the Comm-Link, whose four statements and one mailbox are all in. The
+`.SIM` FILE and the between-battle SCREENS, UI, rendering and sound are still
+untouched. Victory
 processing is no longer among them, and neither is tank initialisation at
 battle start: `batlset()` (`0x2D0BA`) is in, so the register wipe that keeps
 `R_WINS`, the derived scanner, the fuel and clock loads, the placement and the

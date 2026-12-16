@@ -9408,6 +9408,603 @@ static void test_the_forty_predicate_slots_run_from_the_opcode_stream(void)
     assert(runner->vm.pc == 119);
 }
 
+/* ------------------------------------------------------------------ */
+/* The last nine statements: RESUME, the five REPAIRs, the Comm-Link.   */
+/* ------------------------------------------------------------------ */
+
+/*
+ * A REPAIR on an INTACT part spends a kit and does nothing else -- no fuel,
+ * no cooldown, no register change.  repair() (0x2C41C) stores the decremented
+ * kit count at 0x2C434, twenty-six bytes AHEAD of the load of the damage
+ * register at 0x2C44A, so the kit is gone before the part is ever asked
+ * about.  Both platforms agree instruction for instruction
+ * (recon/omega/repair.c), so it is the original's order and not an artefact.
+ *
+ * This is the one a reader "corrects" by moving the decrement inside.
+ */
+static void test_a_repair_on_an_intact_part_still_burns_a_kit(void)
+{
+    static const uint8_t program[] = {0x52};
+    OmegaCclVm vm;
+    int16_t clock_before;
+
+    omega_ccl_vm_init(&vm, program, sizeof(program));
+    arm_tank(&vm, 1, 5);
+    omega_ccl_vm_set_random_source(&vm, max_random, NULL);
+    vm.system_variables[OMEGA_CCL_SYS_KITS_LEFT] = 4;
+    vm.system_variables[OMEGA_CCL_SYS_ARMOR_DAMAGE] = 0;
+    clock_before = vm.fuel_clock;
+
+    assert(omega_ccl_execute_opcode(&vm, 0x52) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_KITS_LEFT] == 3);
+    assert(vm.system_variables[OMEGA_CCL_SYS_ARMOR_DAMAGE] == 0);
+    assert(vm.cooldown == 0);
+    assert(vm.fuel_clock == clock_before);
+
+    /* And with no kit at all, nothing moves -- not even the count. */
+    vm.system_variables[OMEGA_CCL_SYS_KITS_LEFT] = 0;
+    vm.system_variables[OMEGA_CCL_SYS_ARMOR_DAMAGE] = 40;
+    assert(omega_ccl_execute_opcode(&vm, 0x52) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_KITS_LEFT] == 0);
+    assert(vm.system_variables[OMEGA_CCL_SYS_ARMOR_DAMAGE] == 40);
+    assert(vm.cooldown == 0);
+    assert(vm.fuel_clock == clock_before);
+}
+
+/*
+ * What one kit is worth, and what a DAMAGED part costs.  `n - rand(16) -
+ * rand(16) - 5', floored by max(): with the generator at its ceiling a kit
+ * takes 15 + 15 + 5 = 35 off and at its floor 0 + 0 + 5 = 5, so the range is
+ * 5..35.  CY_REPAIR 60 goes into the cooldown (0x2C4A0) and usefuel() is
+ * called TWICE (0x2C4A6, 0x2C4AA), the same pair tnkmove() pays for a square.
+ *
+ * The FLOOR is the part worth pinning: 3 - 5 is -2, and max(0, -2) is 0, not
+ * 253.  max()'s tie rule is INERT here -- the two arguments are equal only
+ * when both are zero -- and so is the missing INVSet clamp on the store at
+ * 0x2C494, because a damage register cannot exceed 100 and the result is
+ * never larger than what went in.  Both are named rather than claimed.
+ */
+static void test_a_repair_takes_five_to_thirty_five_off_and_floors_at_zero(void)
+{
+    static const uint8_t program[] = {0x52};
+    OmegaCclVm vm;
+    int16_t clock_before;
+
+    omega_ccl_vm_init(&vm, program, sizeof(program));
+    arm_tank(&vm, 1, 5);
+    omega_ccl_vm_set_random_source(&vm, max_random, NULL);
+    vm.system_variables[OMEGA_CCL_SYS_KITS_LEFT] = 4;
+    vm.system_variables[OMEGA_CCL_SYS_ARMOR_DAMAGE] = 90;
+    clock_before = vm.fuel_clock;
+
+    assert(omega_ccl_execute_opcode(&vm, 0x52) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_ARMOR_DAMAGE] == 90 - 35);
+    assert(vm.system_variables[OMEGA_CCL_SYS_KITS_LEFT] == 3);
+    assert(vm.cooldown == OMEGA_CCL_CY_REPAIR);
+    assert(vm.cooldown == 60);
+    assert(vm.fuel_clock == (int16_t)(clock_before - 2 * OMEGA_CCL_CLK_STEP));
+
+    /* The cheapest kit: KIT_BASE and nothing else. */
+    omega_ccl_vm_set_random_source(&vm, zero_random, NULL);
+    vm.cooldown = 0;
+    vm.system_variables[OMEGA_CCL_SYS_ARMOR_DAMAGE] = 90;
+    assert(omega_ccl_execute_opcode(&vm, 0x52) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_ARMOR_DAMAGE] == 90 - 5);
+    assert(vm.cooldown == OMEGA_CCL_CY_REPAIR);
+
+    /* The floor, where a byte would have wrapped. */
+    vm.system_variables[OMEGA_CCL_SYS_KITS_LEFT] = 4;
+    vm.system_variables[OMEGA_CCL_SYS_ARMOR_DAMAGE] = 3;
+    assert(omega_ccl_execute_opcode(&vm, 0x52) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_ARMOR_DAMAGE] == 0);
+}
+
+/*
+ * THE FIVE SLOTS NAME FIVE DIFFERENT REGISTERS, by RAW index, so a pair of
+ * forwarders wired the wrong way round fails here rather than passing.  The
+ * five constants are read off the Macintosh forwarders -- `movew #17' at
+ * 0x2C4BE, `#25' at 0x2C4B2, `#24' at 0x2C4D6, `#4' at 0x2C4CA and `#28' at
+ * 0x2C4E2 -- and they are the five registers tnkhurt() drives and the five
+ * rows of hitdmg[], no more and no fewer.
+ */
+static void test_the_five_repair_slots_name_five_different_registers(void)
+{
+    static const uint8_t program[] = {0x51};
+    static const struct {
+        uint8_t opcode;
+        unsigned reg;
+    } cases[] = {
+        {0x51, 17},  /* slot 81  REPAIR INTERNAL */
+        {0x52, 25},  /* slot 82  REPAIR ARMOR    */
+        {0x53, 24},  /* slot 83  REPAIR TREADS   */
+        {0x54, 4},   /* slot 84  REPAIR SCANNER  */
+        {0x55, 28}   /* slot 85  REPAIR WEAPON   */
+    };
+    static const unsigned all[] = {4, 17, 24, 25, 28};
+    size_t i;
+    size_t j;
+
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+        OmegaCclVm vm;
+
+        omega_ccl_vm_init(&vm, program, sizeof(program));
+        arm_tank(&vm, 1, 5);
+        omega_ccl_vm_set_random_source(&vm, zero_random, NULL);
+        vm.system_variables[OMEGA_CCL_SYS_KITS_LEFT] = 1;
+        for (j = 0; j < sizeof(all) / sizeof(all[0]); ++j) {
+            vm.system_variables[all[j]] = (uint8_t)(10 * (j + 1));
+        }
+        assert(omega_ccl_execute_opcode(&vm, cases[i].opcode) ==
+               OMEGA_CCL_OK);
+        for (j = 0; j < sizeof(all) / sizeof(all[0]); ++j) {
+            unsigned expect = (unsigned)(10 * (j + 1));
+
+            if (all[j] == cases[i].reg) {
+                expect -= OMEGA_CCL_KIT_BASE;
+            }
+            assert(vm.system_variables[all[j]] == expect);
+        }
+    }
+}
+
+/*
+ * THE TWO RESUME SLOTS ARE TWO DIFFERENT ROUTINES, and this is what tells
+ * them apart.  Slot 51 (`opret', 0x2C4EE) pops the DO stack and at depth zero
+ * DOES NOTHING AT ALL; slot 0 (`opresum', 0x2C51C) pops the same stack when
+ * there is something on it and otherwise points the pc at tr_mem -- the
+ * program's first byte, which batlset() also puts in tr_pc at battle start.
+ *
+ * Both statements render from the single cmdtab byte 82, so the editor emits
+ * slot 51 for a RESUME inside a DO body and slot 0 for the one that ends the
+ * main program; the difference lives entirely in the DEPTH-ZERO arm.
+ */
+static void test_the_two_resume_slots_are_not_the_same_routine(void)
+{
+    static const uint8_t program[] = {0x34, 0x00, 5, 0x00, 0x33, 0xff, 0xff};
+    OmegaCclVm vm;
+
+    /* With a frame outstanding the two agree: both pop it. */
+    omega_ccl_vm_init(&vm, program, sizeof(program));
+    vm.return_depth = 1;
+    vm.return_pc[0] = 5;
+    vm.pc = 3;
+    assert(omega_ccl_execute_opcode(&vm, 0x00) == OMEGA_CCL_OK);
+    assert(vm.pc == 5 && vm.return_depth == 0);
+
+    omega_ccl_vm_init(&vm, program, sizeof(program));
+    vm.return_depth = 1;
+    vm.return_pc[0] = 5;
+    vm.pc = 3;
+    assert(omega_ccl_execute_opcode(&vm, 0x33) == OMEGA_CCL_OK);
+    assert(vm.pc == 5 && vm.return_depth == 0);
+
+    /* At depth ZERO they part: slot 51 stands still, slot 0 restarts. */
+    omega_ccl_vm_init(&vm, program, sizeof(program));
+    vm.pc = 3;
+    assert(omega_ccl_execute_opcode(&vm, 0x33) == OMEGA_CCL_OK);
+    assert(vm.pc == 3 && vm.return_depth == 0);
+
+    omega_ccl_vm_init(&vm, program, sizeof(program));
+    vm.pc = 3;
+    assert(omega_ccl_execute_opcode(&vm, 0x00) == OMEGA_CCL_OK);
+    assert(vm.pc == 0 && vm.return_depth == 0);
+}
+
+/*
+ * AND THE SAME THING AS A BYTE IN A RUNNING PROGRAM, which is what the ten
+ * `moretanks' tanks carrying an opcode 0 mid-program actually do: the
+ * statement is not padding and not an end marker, it sends the tank back to
+ * the top and the program runs again.
+ */
+static void test_a_mid_program_zero_byte_restarts_the_program(void)
+{
+    static const uint8_t program[] = {0x34, 0x00, 5, 0x00};
+    OmegaSimulation simulation;
+    OmegaSimTank *runner = stage_roster(&simulation, program, sizeof(program),
+                                        1, 0);
+
+    park(&simulation, runner, 20, 20, 53);
+    assert(omega_simulation_step(&simulation) == OMEGA_CCL_OK);
+    assert(runner->vm.pc == 3);
+    assert(runner->vm.user_variables[0] == 5);
+
+    runner->vm.user_variables[0] = 0;
+    assert(omega_simulation_step(&simulation) == OMEGA_CCL_OK);
+    assert(runner->vm.pc == 0);
+    assert(omega_simulation_step(&simulation) == OMEGA_CCL_OK);
+    assert(runner->vm.pc == 3);
+    assert(runner->vm.user_variables[0] == 5);
+}
+
+/*
+ * SWITCH COMMLINK OFF (slot 61, 0x2C638) and ON (slot 87, 0x2C64C): one
+ * register, one item gate, and NOTHING ELSE -- no fuel and no cooldown, which
+ * was read off the Macintosh and not inherited.  There is no `jsr
+ * %pc@(0x2a3c6)' and no write to tank + 68 in either routine's eighteen and
+ * twenty bytes.
+ *
+ * Note which way the item gate falls: without the Comm-Link the register is
+ * left exactly as it was, so a register put there by other means survives
+ * both statements.
+ */
+static void test_switching_the_commlink_needs_the_item_and_costs_nothing(void)
+{
+    static const uint8_t program[] = {0x3d, 0x57};
+    OmegaCclVm vm;
+    int16_t clock_before;
+
+    omega_ccl_vm_init(&vm, program, sizeof(program));
+    arm_tank(&vm, 1, 5);
+    vm.specials[OMEGA_CCL_SPECIAL_COMMLINK] = 1;
+    vm.system_variables[OMEGA_CCL_SYS_COMMLINK] = 1;
+    clock_before = vm.fuel_clock;
+
+    assert(omega_ccl_execute_opcode(&vm, 0x3d) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_COMMLINK] == 0);
+    assert(vm.cooldown == 0 && vm.fuel_clock == clock_before);
+
+    assert(omega_ccl_execute_opcode(&vm, 0x57) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_COMMLINK] == 1);
+    assert(vm.cooldown == 0 && vm.fuel_clock == clock_before);
+
+    /* No item, no statement -- and the register is NOT cleared either. */
+    vm.specials[OMEGA_CCL_SPECIAL_COMMLINK] = 0;
+    assert(omega_ccl_execute_opcode(&vm, 0x3d) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_COMMLINK] == 1);
+    vm.system_variables[OMEGA_CCL_SYS_COMMLINK] = 0;
+    assert(omega_ccl_execute_opcode(&vm, 0x57) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_COMMLINK] == 0);
+    /* Neither arm spends anything. */
+    assert(vm.cooldown == 0 && vm.fuel_clock == clock_before);
+}
+
+/*
+ * TRANSMIT FETCHES ITS OPERAND BEFORE EVERY GUARD.  `code = opval()' is the
+ * first statement of the function (0x2C666), ahead of the Comm-Link item test
+ * (0x2C66E), the switch test (0x2C67A) and the roster-byte test (0x2C686).
+ * So all three refusals still CONSUME the operand byte and leave the pc one
+ * further on -- which is the only thing a refused TRANSMIT does, and the only
+ * thing that keeps the program in step.  A guard moved in front of the fetch
+ * would desynchronise every program that uses the statement.
+ *
+ * A PERFECTLY FIT TEAM-MATE STANDS BESIDE THE SENDER IN EVERY TRIAL, which
+ * is what makes each refusal mean something: with only the sender on the
+ * roster the loop has nobody to reach and a guard taken out would change
+ * nothing.  The first draft of this fixture did exactly that and three
+ * mutations walked through it.  Only the fourth trial, with the item, the
+ * switch and the team all in place, delivers.
+ *
+ * Trial two makes BOTH tanks teamless rather than only the sender, because
+ * `TEAMOF(i) == TEAMOF(simcur)' would otherwise refuse a teamless sender on
+ * its own and the roster-byte guard would again be untested.
+ */
+static void test_transmit_fetches_its_operand_before_every_guard(void)
+{
+    static const uint8_t program[] = {0x56, 77};
+    size_t trial;
+
+    for (trial = 0; trial < 4; ++trial) {
+        OmegaSimulation simulation;
+        OmegaSimTank *sender = stage_roster(&simulation, program,
+                                            sizeof(program), 2, 0);
+        int16_t clock_before;
+
+        simulation.tanks[1].vm.specials[OMEGA_CCL_SPECIAL_COMMLINK] = 1;
+        simulation.tanks[1].vm.system_variables[OMEGA_CCL_SYS_COMMLINK] = 1;
+        simulation.tkteams[0] = OMEGA_SIM_TEAM_1;
+        simulation.tkteams[1] = OMEGA_SIM_TEAM_1;
+
+        sender->vm.specials[OMEGA_CCL_SPECIAL_COMMLINK] =
+            (uint8_t)(trial != 0);
+        sender->vm.system_variables[OMEGA_CCL_SYS_COMMLINK] =
+            (uint8_t)(trial != 1);
+        if (trial == 2) {
+            simulation.tkteams[0] = 0;
+            simulation.tkteams[1] = 0;
+        }
+        sender->vm.pc = 1;
+        clock_before = sender->vm.fuel_clock;
+
+        assert(omega_transmit(&simulation, sender) == OMEGA_CCL_OK);
+        /* The operand is gone whatever the guards answered. */
+        assert(sender->vm.pc == 2);
+        /* No fuel and no cooldown anywhere in the 340 bytes. */
+        assert(sender->vm.cooldown == 0);
+        assert(sender->vm.fuel_clock == clock_before);
+        /* And only the fully qualified sender was heard. */
+        assert(omega_invget(&simulation, 1, 39) == (trial == 3 ? 77 : 0));
+    }
+}
+
+/*
+ * THE ALLY'S MAILBOX, FIELD BY FIELD AND BY RAW REGISTER INDEX, and the five
+ * reasons a team-mate is passed over.  The recipient's record is written
+ * through INVSet (jump-table entry 128) with the register number as a literal
+ * each time -- 29, 30, 32, 33, 34, 36, 39 and 47 -- so a field put in the
+ * wrong slot lands somewhere this test reads.
+ *
+ * WHO IS SKIPPED: the sender itself (`i != simcur'), a tank on another team
+ * (TEAMOF against TEAMOF), one whose own Comm-Link register is zero, one that
+ * is dead, and one that does not carry the Comm-Link ITEM.  The last three
+ * are three separate tests in the image -- INVGet(i, 64), INVGet(i, 61) and
+ * tnkptr[i]->tr_spcl[SI_COMMLINK] -- and all five are checked here.
+ *
+ * Note the asymmetry the shape produces: the SENDER's switch and item are
+ * tested, and so are the RECIPIENT's, but the recipient's team byte is only
+ * compared, never required to be non-zero on its own.
+ */
+static void test_transmit_fills_the_allys_mailbox_and_skips_the_unfit(void)
+{
+    static const uint8_t program[] = {0x56, 77};
+    OmegaSimulation simulation;
+    OmegaSimTank *sender = stage_roster(&simulation, program,
+                                        sizeof(program), 6, 0);
+    size_t i;
+
+    /* Everybody on team one but tank 2, and the sender in place two. */
+    simulation.tkteams[0] =
+        (uint8_t)(OMEGA_SIM_TEAM_1 | (2 << OMEGA_TM_PLACE));
+    simulation.tkteams[1] = OMEGA_SIM_TEAM_1;
+    simulation.tkteams[2] = OMEGA_SIM_TEAM_2;
+    simulation.tkteams[3] = OMEGA_SIM_TEAM_1;
+    simulation.tkteams[4] = OMEGA_SIM_TEAM_1;
+    simulation.tkteams[5] = OMEGA_SIM_TEAM_1;
+    for (i = 0; i < 6; ++i) {
+        simulation.tanks[i].vm.specials[OMEGA_CCL_SPECIAL_COMMLINK] = 1;
+        simulation.tanks[i].vm.system_variables[OMEGA_CCL_SYS_COMMLINK] = 1;
+        simulation.tanks[i].vm.system_variables[OMEGA_CCL_SYS_TANK_Y] = 25;
+        simulation.tanks[i].vm.system_variables[OMEGA_CCL_SYS_TANK_X] = 35;
+    }
+    /* Tank 3 has switched its Comm-Link off, tank 4 never had the item,
+       tank 5 is dead. */
+    simulation.tanks[3].vm.system_variables[OMEGA_CCL_SYS_COMMLINK] = 0;
+    simulation.tanks[4].vm.specials[OMEGA_CCL_SPECIAL_COMMLINK] = 0;
+    simulation.tanks[5].vm.system_variables[OMEGA_CCL_SYS_IS_DEAD] = 1;
+
+    sender->vm.system_variables[OMEGA_CCL_SYS_TANK_Y] = 20;
+    sender->vm.system_variables[OMEGA_CCL_SYS_TANK_X] = 30;
+    /*
+     * The enemy square is chosen so that the ally heading, the enemy heading
+     * AND the enemy heading measured from the SENDER are three different
+     * answers: from the recipient (25, 35) the sender lies north-west and the
+     * enemy south-west, while from the sender (20, 30) the enemy lies
+     * south-east.  An earlier fixture put the enemy where both origins agreed
+     * and a swapped calcdir origin walked through it.
+     */
+    sender->vm.system_variables[OMEGA_CCL_SYS_ENEMY_X] = 32;
+    sender->vm.system_variables[OMEGA_CCL_SYS_ENEMY_Y] = 28;
+    sender->vm.system_variables[OMEGA_CCL_SYS_ENEMY_HQ_X] = 11;
+    sender->vm.system_variables[OMEGA_CCL_SYS_ENEMY_HQ_Y] = 12;
+    sender->vm.pc = 1;
+
+    assert(omega_transmit(&simulation, sender) == OMEGA_CCL_OK);
+    assert(sender->vm.pc == 2);
+
+    /* Tank 1 is the only fit recipient, and every field by raw index. */
+    assert(omega_invget(&simulation, 1, 29) == 30);  /* R_ALLYX  = TANKX  */
+    assert(omega_invget(&simulation, 1, 30) == 20);  /* R_ALLYY  = TANKY  */
+    assert(omega_invget(&simulation, 1, 32) == OMEGA_CCL_NORTHWEST);
+    assert(omega_invget(&simulation, 1, 33) == 32);  /* R_ALLYENEMYX      */
+    assert(omega_invget(&simulation, 1, 34) == 28);  /* R_ALLYENEMYY      */
+    assert(omega_invget(&simulation, 1, 36) == OMEGA_CCL_SOUTHWEST);
+    assert(omega_invget(&simulation, 1, 42) == 11);  /* R_ENEMYHQX        */
+    assert(omega_invget(&simulation, 1, 43) == 12);  /* R_ENEMYHQY        */
+    assert(omega_invget(&simulation, 1, 39) == 77);  /* R_ALLYCODE        */
+    assert(omega_invget(&simulation, 1, 47) == 2);   /* R_ALLYNUM = place */
+
+    /* And nobody else heard anything, the sender included. */
+    for (i = 0; i < 6; ++i) {
+        if (i == 1) {
+            continue;
+        }
+        assert(omega_invget(&simulation, (int16_t)i, 39) == 0);
+        assert(omega_invget(&simulation, (int16_t)i, 29) == 0);
+        assert(omega_invget(&simulation, (int16_t)i, 47) == 0);
+    }
+}
+
+/*
+ * THE ENEMY HEADQUARTERS IS THE ONLY CONDITIONAL FIELD.  `if
+ * (curtnk->tr_reg[R_ENEMYHQX])' at 0x2C82C guards registers 42 and 43 and
+ * nothing else does: an ENEMY TANK pair of (0, 0) that was never scanned goes
+ * out regardless, and so does a code of zero.
+ *
+ * That hangs together with the predicate revision's finding that IF ENEMY HQ
+ * WAS FOUND (slot 65) tests register 42 -- the HQ's COLUMN -- because the
+ * ENEMYHQ triple has no found latch.  The same register answers both
+ * questions, so a sender whose IF says NOT FOUND is exactly a sender that
+ * transmits no headquarters, and a recipient's standing report survives.
+ */
+static void test_transmit_sends_the_headquarters_only_when_the_column_is_set(void)
+{
+    static const uint8_t program[] = {0x56, 0};
+    OmegaSimulation simulation;
+    OmegaSimTank *sender = stage_roster(&simulation, program,
+                                        sizeof(program), 2, 0);
+    size_t i;
+
+    simulation.tkteams[0] = OMEGA_SIM_TEAM_1;
+    simulation.tkteams[1] = OMEGA_SIM_TEAM_1;
+    for (i = 0; i < 2; ++i) {
+        simulation.tanks[i].vm.specials[OMEGA_CCL_SPECIAL_COMMLINK] = 1;
+        simulation.tanks[i].vm.system_variables[OMEGA_CCL_SYS_COMMLINK] = 1;
+    }
+    /* The recipient already knows where a headquarters is. */
+    omega_invset(&simulation, 1, OMEGA_CCL_SYS_ENEMY_HQ_X, 60);
+    omega_invset(&simulation, 1, OMEGA_CCL_SYS_ENEMY_HQ_Y, 61);
+    /* The sender's column is zero but its ROW is not, which is the pair a
+       reader would send anyway. */
+    sender->vm.system_variables[OMEGA_CCL_SYS_ENEMY_HQ_X] = 0;
+    sender->vm.system_variables[OMEGA_CCL_SYS_ENEMY_HQ_Y] = 44;
+    sender->vm.pc = 1;
+
+    assert(omega_transmit(&simulation, sender) == OMEGA_CCL_OK);
+    /* Nothing was sent, so the recipient's own report stands. */
+    assert(omega_invget(&simulation, 1, 42) == 60);
+    assert(omega_invget(&simulation, 1, 43) == 61);
+    /* But the unconditional fields went out, code zero included. */
+    assert(omega_invget(&simulation, 1, 29) == 0);
+    assert(omega_invget(&simulation, 1, 39) == 0);
+
+    /* With a column, both halves go. */
+    sender->vm.system_variables[OMEGA_CCL_SYS_ENEMY_HQ_X] = 7;
+    sender->vm.pc = 1;
+    assert(omega_transmit(&simulation, sender) == OMEGA_CCL_OK);
+    assert(omega_invget(&simulation, 1, 42) == 7);
+    assert(omega_invget(&simulation, 1, 43) == 44);
+}
+
+/*
+ * tnkdist(I), NOT tnkdist(simcur): the ranges the recipient reads are measured
+ * from the RECIPIENT's own square, which is what makes the message usable.
+ * `movew %fp@(-4),%sp@- / jsr %pc@(0x2cfa8)' at 0x2C89A pushes the loop
+ * variable; tnkdist() then reads INVGet(i, R_TANKX) and INVGet(i, R_TANKY) as
+ * the origin.
+ *
+ * Two recipients standing different distances away get DIFFERENT answers out
+ * of one call, which is what a sender-measured version cannot produce: it
+ * would leave both recipients' register 31 at zero and move the sender's
+ * instead.
+ */
+static void test_transmit_measures_the_distance_from_the_recipient(void)
+{
+    static const uint8_t program[] = {0x56, 5};
+    OmegaSimulation simulation;
+    OmegaSimTank *sender = stage_roster(&simulation, program,
+                                        sizeof(program), 3, 0);
+    size_t i;
+
+    for (i = 0; i < 3; ++i) {
+        simulation.tkteams[i] = OMEGA_SIM_TEAM_1;
+        simulation.tanks[i].vm.specials[OMEGA_CCL_SPECIAL_COMMLINK] = 1;
+        simulation.tanks[i].vm.system_variables[OMEGA_CCL_SYS_COMMLINK] = 1;
+    }
+    sender->vm.system_variables[OMEGA_CCL_SYS_TANK_Y] = 20;
+    sender->vm.system_variables[OMEGA_CCL_SYS_TANK_X] = 30;
+    sender->vm.system_variables[OMEGA_CCL_SYS_ENEMY_X] = 40;
+    sender->vm.system_variables[OMEGA_CCL_SYS_ENEMY_Y] = 50;
+    /* Recipient one five squares off on both axes, recipient two eight rows
+       off and none across. */
+    simulation.tanks[1].vm.system_variables[OMEGA_CCL_SYS_TANK_Y] = 25;
+    simulation.tanks[1].vm.system_variables[OMEGA_CCL_SYS_TANK_X] = 35;
+    simulation.tanks[2].vm.system_variables[OMEGA_CCL_SYS_TANK_Y] = 28;
+    simulation.tanks[2].vm.system_variables[OMEGA_CCL_SYS_TANK_X] = 30;
+    sender->vm.pc = 1;
+
+    assert(omega_transmit(&simulation, sender) == OMEGA_CCL_OK);
+
+    /* R_ALLYDIST 31, over the pair at 29 and 30 that has just been written. */
+    assert(omega_invget(&simulation, 1, 31) == 5);
+    assert(omega_invget(&simulation, 2, 31) == 8);
+    /* R_ALLYENEMYDIST 35, over the pair at 33 and 34. */
+    assert(omega_invget(&simulation, 1, 35) == 25);
+    assert(omega_invget(&simulation, 2, 35) == 22);
+    /* The sender measured nothing of its own. */
+    assert(omega_invget(&simulation, 0, 31) == 0);
+    assert(omega_invget(&simulation, 0, 35) == 0);
+}
+
+/*
+ * ALL NINE OF THIS REVISION'S SLOTS DRIVEN AS OPCODE BYTES through
+ * omega_simulation_step(), one per pass, with the pc and the five damage
+ * registers checked after EVERY pass.  That is what catches a slot wired to
+ * the wrong number: the per-pass register trace separates the five REPAIR
+ * forwarders from one another, which an end-state check cannot, and the pc
+ * trace catches TRANSMIT's operand.
+ *
+ * The program is also the chain the statements are meant to form: OFF, then
+ * ON, then five repairs, then a TRANSMIT that only works because the switch
+ * is back on, and finally the fall-off-the-end RESUME, which sends the pc to
+ * zero instead of leaving it where opcode 0x33 would.
+ */
+static void test_the_nine_remaining_slots_run_from_the_opcode_stream(void)
+{
+    static const uint8_t program[] = {
+        0x3d,       /* 0  slot 61  SWITCH COMMLINK OFF   */
+        0x57,       /* 1  slot 87  SWITCH COMMLINK ON    */
+        0x51,       /* 2  slot 81  REPAIR INTERNAL       */
+        0x52,       /* 3  slot 82  REPAIR ARMOR          */
+        0x53,       /* 4  slot 83  REPAIR TREADS         */
+        0x54,       /* 5  slot 84  REPAIR SCANNER        */
+        0x55,       /* 6  slot 85  REPAIR WEAPON         */
+        0x56, 9,    /* 7  slot 86  TRANSMIT CODE 9       */
+        0x00        /* 9  slot  0  RESUME, the restart   */
+    };
+    /* register 4, 17, 24, 25, 28 after each of the nine passes. */
+    static const uint8_t expect[9][5] = {
+        {10, 20, 30, 40, 50},   /* COMMLINK OFF  */
+        {10, 20, 30, 40, 50},   /* COMMLINK ON   */
+        {10, 15, 30, 40, 50},   /* INTERNAL 17   */
+        {10, 15, 30, 35, 50},   /* ARMOR    25   */
+        {10, 15, 25, 35, 50},   /* TREADS   24   */
+        { 5, 15, 25, 35, 50},   /* SCANNER   4   */
+        { 5, 15, 25, 35, 45},   /* WEAPON   28   */
+        { 5, 15, 25, 35, 45},   /* TRANSMIT      */
+        { 5, 15, 25, 35, 45}    /* RESUME        */
+    };
+    static const uint8_t regs[5] = {4, 17, 24, 25, 28};
+    static const uint16_t pcs[9] = {1, 2, 3, 4, 5, 6, 7, 9, 0};
+    /*
+     * The team-mate's whole program is one fall-off-the-end RESUME, which
+     * restarts it every pass, so it stays a listener and never moves a
+     * register of its own while the runner works through the nine.  (Slot
+     * 51's RESUME would not do: at depth zero it leaves the pc past the end
+     * of a one-byte program, which is the difference this revision pins.)
+     */
+    static const uint8_t listener[] = {0x00};
+    OmegaSimulation simulation;
+    OmegaSimTank *runner = stage_roster(&simulation, program, sizeof(program),
+                                        1, 0);
+    OmegaSimTank *mate = NULL;
+    size_t pass;
+    size_t i;
+
+    assert(omega_simulation_add_tank(&simulation, listener, sizeof(listener),
+                                     &mate) == OMEGA_CCL_OK);
+    arm_tank(&mate->vm, 1, 5);
+    omega_simulation_set_random_source(&simulation, zero_random, NULL);
+    park(&simulation, runner, 20, 20, 53);
+    park(&simulation, mate, 25, 25, 53);
+    simulation.tkteams[0] =
+        (uint8_t)(OMEGA_SIM_TEAM_1 | (3 << OMEGA_TM_PLACE));
+    simulation.tkteams[1] = OMEGA_SIM_TEAM_1;
+    for (i = 0; i < 2; ++i) {
+        simulation.tanks[i].vm.specials[OMEGA_CCL_SPECIAL_COMMLINK] = 1;
+        simulation.tanks[i].vm.system_variables[OMEGA_CCL_SYS_COMMLINK] = 1;
+        simulation.tanks[i].vm.system_variables[OMEGA_CCL_SYS_KITS_LEFT] = 5;
+    }
+    for (i = 0; i < 5; ++i) {
+        runner->vm.system_variables[regs[i]] = expect[0][i];
+    }
+
+    for (pass = 0; pass < 9; ++pass) {
+        uint16_t before = runner->vm.pc;
+        unsigned guard = 0;
+
+        /*
+         * A REPAIR charges sixty cycles, so the runner sits out most passes
+         * while its team-mate keeps going; step until the runner itself has
+         * moved.  What is being measured is the opcode, not the scheduler,
+         * which test_simulation_scheduler already pins.
+         */
+        do {
+            assert(omega_simulation_step(&simulation) == OMEGA_CCL_OK);
+        } while (runner->vm.pc == before && ++guard < 500u);
+        assert(runner->vm.pc == pcs[pass]);
+        for (i = 0; i < 5; ++i) {
+            assert(runner->vm.system_variables[regs[i]] == expect[pass][i]);
+        }
+    }
+    /* The RESUME really restarted it rather than running off the end. */
+    assert(runner->vm.pc == 0);
+    assert(runner->vm.return_depth == 0);
+    /* The TRANSMIT on pass eight reached the team-mate. */
+    assert(omega_invget(&simulation, 1, 39) == 9);
+    assert(omega_invget(&simulation, 1, 47) == 3);
+    /* And the switch really went off and back on. */
+    assert(runner->vm.system_variables[OMEGA_CCL_SYS_COMMLINK] == 1);
+}
+
 int main(void)
 {
     test_operand_decoding();
@@ -9621,6 +10218,17 @@ int main(void)
     test_battle_setup_clears_the_last_key();
     test_the_eight_simulation_slots_answer_by_opcode_byte();
     test_the_forty_predicate_slots_run_from_the_opcode_stream();
+    test_a_repair_on_an_intact_part_still_burns_a_kit();
+    test_a_repair_takes_five_to_thirty_five_off_and_floors_at_zero();
+    test_the_five_repair_slots_name_five_different_registers();
+    test_the_two_resume_slots_are_not_the_same_routine();
+    test_a_mid_program_zero_byte_restarts_the_program();
+    test_switching_the_commlink_needs_the_item_and_costs_nothing();
+    test_transmit_fetches_its_operand_before_every_guard();
+    test_transmit_fills_the_allys_mailbox_and_skips_the_unfit();
+    test_transmit_sends_the_headquarters_only_when_the_column_is_set();
+    test_transmit_measures_the_distance_from_the_recipient();
+    test_the_nine_remaining_slots_run_from_the_opcode_stream();
     puts("CCL VM control-flow, fuel, movement, battlefield, damage, death, "
          "scanning, firing, scoring and lock tests passed");
     return 0;

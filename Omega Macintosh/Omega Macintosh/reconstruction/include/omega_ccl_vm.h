@@ -62,8 +62,28 @@ enum {
      * the scan arm also clears the scanner lock on the way past.
      */
     OMEGA_CCL_CY_DETECT = 4,
-    OMEGA_CCL_CY_SCAN = 8
+    OMEGA_CCL_CY_SCAN = 8,
+    /*
+     * CY_REPAIR, the dearest cooldown in the table and the LAST of
+     * tnkrec.h's fourteen CY_* to get a reconstructed charger: `moveq #60 /
+     * moveb %d0,%a0@(68)' at 0x2C4A0 inside repair() (0x2C41C), the private
+     * helper all five REPAIR statements forward to.  It is charged only when
+     * the part was actually damaged -- see the handler -- so a REPAIR on an
+     * intact part spends a kit and costs no cycles at all.
+     */
+    OMEGA_CCL_CY_REPAIR = 60
 };
+
+/*
+ * What one repair kit is worth.  repair() (0x2C41C) takes
+ * `rand(KIT_ROLL) + rand(KIT_ROLL) + KIT_BASE' off the damage register and
+ * floors the result with max(): `movew #16,%sp@-' twice at 0x2C460 and
+ * 0x2C474 into rand() (jump-table entry 186, 0x2EAAC) and `subqw #5,%d1' at
+ * 0x2C488.  rand(n) answers 0..n-1, so a kit takes 5..35 off the damage,
+ * averaging 20 -- and a tank's four kits cannot be relied on to clear a part
+ * that is fully wrecked, since four of the worst rolls come to 20.
+ */
+enum { OMEGA_CCL_KIT_ROLL = 16, OMEGA_CCL_KIT_BASE = 5 };
 
 /*
  * tr_part[PART_WEAPON]'s eight choices (tnkrec.h's WP_*), and the four shot
@@ -262,6 +282,23 @@ enum {
      * -- see the comment on the handler, and the test that names it.
      */
     OMEGA_CCL_SYS_ALLY_X = 0x1d,
+    /*
+     * THE REST OF THE MAILBOX, which only TRANSMIT CODE <n> TO TEAM writes
+     * (tnkrec.h: R_ALLYY 30, R_ALLYDIR 32, R_ALLYENEMYX 33, R_ALLYENEMYY 34,
+     * R_ALLYENEMYDIR 36).  All five are pinned by the Macintosh transmit
+     * (0x2C662), which pushes the literal register number into INVSet
+     * (jump-table entry 128): `movew #30' at 0x2C742, `#32' at 0x2C796,
+     * `#33' at 0x2C7B0, `#34' at 0x2C7CA and `#36' at 0x2C81E.
+     *
+     * The two DIST members of the pair -- R_ALLYDIST 31 and R_ALLYENEMYDIST
+     * 35 -- are deliberately NOT here: transmit never writes them, it ends
+     * each recipient with tnkdist(i), and distreg[] carries 31 and 35.
+     */
+    OMEGA_CCL_SYS_ALLY_Y = 0x1e,
+    OMEGA_CCL_SYS_ALLY_DIR = 0x20,
+    OMEGA_CCL_SYS_ALLY_ENEMY_X = 0x21,
+    OMEGA_CCL_SYS_ALLY_ENEMY_Y = 0x22,
+    OMEGA_CCL_SYS_ALLY_ENEMY_DIR = 0x24,
     OMEGA_CCL_SYS_KITS_LEFT = 0x25,
     OMEGA_CCL_SYS_REMOTES_LEFT = 0x26,
     OMEGA_CCL_SYS_ALLY_CODE = 0x27,
@@ -381,7 +418,7 @@ enum {
  * tests are reproduced as they are.
  *
  * DEAD_HIT is written by tnkhurt() and by the SELF DESTRUCT opcode
- * (recon/omega/scnfor.c `selfdst', opcode 4, not implemented here);
+ * (recon/omega/scnfor.c `selfdst', opcode 4, in since the lock revision);
  * DEAD_GONE only by simkill(), as a DIRECT register store, because INVSet's
  * 0..100 clamp would turn -1 into 0.
  */
