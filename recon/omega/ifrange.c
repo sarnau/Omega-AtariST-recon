@@ -56,7 +56,7 @@
  *
  * The complement of this function sits immediately above it at 0x1a7aa
  * (slot 71, IS WITHIN WEAPON RANGE) and is the same two reads of register
- * 11 against the same 4, assembled as `!(x == 0 || x <= 4)' -- sle where
+ * 11 against the same 4, assembled as `!(x == 0 || x > 4)' -- sle where
  * this one has sgt and a closing sne.  That is the strongest single piece
  * of module evidence here; see BOUNDARIES below.
  *
