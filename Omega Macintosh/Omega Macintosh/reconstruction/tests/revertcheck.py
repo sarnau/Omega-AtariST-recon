@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Revert-check one rule at a time against the named tests.
 
-The driver is general; MUT below is the LAST-NINE revision's table -- optab
-slots 0, 61, 81..85, 86 and 87: the fall-off-the-end RESUME, the five REPAIR
-forms, TRANSMIT CODE <n> TO TEAM and the two SWITCH COMMLINK statements --
-kept as the record of what that revision checked and as the pattern for the
-next.
+The driver is general; MUT below is the LAST-TWO revision's table -- optab
+slots 66 and 67, `IF <value> <rel> <value> + <value> THEN' and its minus
+form (Macintosh ifadd 0x2BE34 and ifsub 0x2BE7E = recon/omega/ifops.c), plus
+the shared evaluator ccl_compare 0x2A336 (= recon/omega/operand.c `oprel'),
+whose byte mask and false-by-default arm this revision read off the switch
+table and put right.  Kept as the record of what that revision checked and
+as the pattern for the next.
 
 For each mutation: apply it to a pristine copy of the tree's sources,
 `rm -rf build`, rebuild, run the suite, and report WHICH named test failed.
@@ -32,152 +34,55 @@ V = "src/ccl_vm.c"
 H = "include/omega_ccl_vm.h"
 
 MUT = {
- # --- repair(), the shared helper behind slots 81..85 --------------------
- "repair_spends_the_kit_before_testing_the_part": (V,
-   "        vm->system_variables[OMEGA_CCL_SYS_KITS_LEFT] = (uint8_t)(n - 1);\n        if ((n = (int16_t)vm->system_variables[reg]) != 0) {",
-   "        if ((n = (int16_t)vm->system_variables[reg]) != 0) {\n            vm->system_variables[OMEGA_CCL_SYS_KITS_LEFT] =\n                (uint8_t)(vm->system_variables[OMEGA_CCL_SYS_KITS_LEFT] - 1);"),
- "repair_needs_a_kit_at_all": (V,
-   "    if ((n = (int16_t)vm->system_variables[OMEGA_CCL_SYS_KITS_LEFT]) != 0) {",
-   "    if (1) {\n        n = (int16_t)vm->system_variables[OMEGA_CCL_SYS_KITS_LEFT];"),
- "repair_rolls_the_dice_twice": (V,
-   "            n = (int16_t)(n - (int16_t)vm->random_bounded(\n                                  vm->random_context,\n                                  (uint16_t)(OMEGA_CCL_KIT_ROLL - 1)));\n            n = (int16_t)(n - (int16_t)vm->random_bounded(\n                                  vm->random_context,\n                                  (uint16_t)(OMEGA_CCL_KIT_ROLL - 1)));",
-   "            n = (int16_t)(n - (int16_t)vm->random_bounded(\n                                  vm->random_context,\n                                  (uint16_t)(OMEGA_CCL_KIT_ROLL - 1)));"),
- "repair_kit_roll_is_sixteen": (H,
-   "enum { OMEGA_CCL_KIT_ROLL = 16, OMEGA_CCL_KIT_BASE = 5 };",
-   "enum { OMEGA_CCL_KIT_ROLL = 15, OMEGA_CCL_KIT_BASE = 5 };"),
- "repair_kit_base_is_five": (H,
-   "enum { OMEGA_CCL_KIT_ROLL = 16, OMEGA_CCL_KIT_BASE = 5 };",
-   "enum { OMEGA_CCL_KIT_ROLL = 16, OMEGA_CCL_KIT_BASE = 0 };"),
- "repair_floors_the_result_at_zero": (V,
-   "            left = 0 >= n ? 0 : n;",
-   "            left = n;"),
- "repair_charges_sixty_cycles": (H,
-   "    OMEGA_CCL_CY_REPAIR = 60",
-   "    OMEGA_CCL_CY_REPAIR = 50"),
- "repair_charges_nothing_for_an_intact_part": (V,
-   "            vm->cooldown = OMEGA_CCL_CY_REPAIR;\n            omega_ccl_use_fuel(vm);\n            omega_ccl_use_fuel(vm);\n        }\n    }",
-   "        }\n        vm->cooldown = OMEGA_CCL_CY_REPAIR;\n        omega_ccl_use_fuel(vm);\n        omega_ccl_use_fuel(vm);\n    }"),
- "repair_burns_fuel_twice": (V,
-   "            omega_ccl_use_fuel(vm);\n            omega_ccl_use_fuel(vm);",
-   "            omega_ccl_use_fuel(vm);"),
- "repair_is_not_gated_on_the_repair_kit_item": (V,
-   "    if ((n = (int16_t)vm->system_variables[OMEGA_CCL_SYS_KITS_LEFT]) != 0) {",
-   "    if (vm->specials[OMEGA_CCL_SPECIAL_REPAIR] &&\n        (n = (int16_t)vm->system_variables[OMEGA_CCL_SYS_KITS_LEFT]) != 0) {"),
- "repair_internal_and_armor_slots_exchanged": (V,
-   "    case 0x51: /* slot  81, repintl (0x2C4BE) */\n        return execute_repair_internal(vm);\n    case 0x52: /* slot  82, reparmr (0x2C4B2) */\n        return execute_repair_armor(vm);",
-   "    case 0x51: /* slot  81, repintl (0x2C4BE) */\n        return execute_repair_armor(vm);\n    case 0x52: /* slot  82, reparmr (0x2C4B2) */\n        return execute_repair_internal(vm);"),
- "repair_treads_and_scanner_slots_exchanged": (V,
-   "    case 0x53: /* slot  83, reptred (0x2C4D6) */\n        return execute_repair_treads(vm);\n    case 0x54: /* slot  84, repscan (0x2C4CA) */\n        return execute_repair_scanner(vm);",
-   "    case 0x53: /* slot  83, reptred (0x2C4D6) */\n        return execute_repair_scanner(vm);\n    case 0x54: /* slot  84, repscan (0x2C4CA) */\n        return execute_repair_treads(vm);"),
- "repair_weapon_and_treads_slots_exchanged": (V,
-   "    case 0x53: /* slot  83, reptred (0x2C4D6) */\n        return execute_repair_treads(vm);\n    case 0x54: /* slot  84, repscan (0x2C4CA) */\n        return execute_repair_scanner(vm);\n    case 0x55: /* slot  85, repweap (0x2C4E2) */\n        return execute_repair_weapon(vm);",
-   "    case 0x53: /* slot  83, reptred (0x2C4D6) */\n        return execute_repair_weapon(vm);\n    case 0x54: /* slot  84, repscan (0x2C4CA) */\n        return execute_repair_scanner(vm);\n    case 0x55: /* slot  85, repweap (0x2C4E2) */\n        return execute_repair_treads(vm);"),
- "repair_internal_names_register_seventeen": (V,
-   "    return repair(vm, OMEGA_CCL_SYS_INTERNAL_DAMAGE);",
-   "    return repair(vm, OMEGA_CCL_SYS_IS_DEAD);"),
-
- # --- slots 61 / 87, the two SWITCH COMMLINK statements -------------------
- "commlink_off_writes_zero_and_on_writes_one": (V,
-   "    case 0x3d: /* slot  61, comoff  (0x2C638) */\n        return execute_commlink_off(vm);\n    case 0x57: /* slot  87, comon   (0x2C64C) */\n        return execute_commlink_on(vm);",
-   "    case 0x3d: /* slot  61, comoff  (0x2C638) */\n        return execute_commlink_on(vm);\n    case 0x57: /* slot  87, comon   (0x2C64C) */\n        return execute_commlink_off(vm);"),
- "commlink_off_needs_the_item": (V,
-   "    if (vm->specials[OMEGA_CCL_SPECIAL_COMMLINK]) {\n        vm->system_variables[OMEGA_CCL_SYS_COMMLINK] = 0;\n    }",
-   "    {\n        vm->system_variables[OMEGA_CCL_SYS_COMMLINK] = 0;\n    }"),
- "commlink_on_needs_the_item": (V,
-   "    if (vm->specials[OMEGA_CCL_SPECIAL_COMMLINK]) {\n        vm->system_variables[OMEGA_CCL_SYS_COMMLINK] = 1;\n    }",
-   "    {\n        vm->system_variables[OMEGA_CCL_SYS_COMMLINK] = 1;\n    }"),
- "commlink_on_charges_no_cooldown": (V,
-   "        vm->system_variables[OMEGA_CCL_SYS_COMMLINK] = 1;\n    }",
-   "        vm->system_variables[OMEGA_CCL_SYS_COMMLINK] = 1;\n        vm->cooldown = OMEGA_CCL_CY_ROTATE;\n    }"),
- "commlink_off_burns_no_fuel": (V,
-   "        vm->system_variables[OMEGA_CCL_SYS_COMMLINK] = 0;\n    }\n    return OMEGA_CCL_OK;\n}\n\nstatic OmegaCclResult execute_commlink_on",
-   "        vm->system_variables[OMEGA_CCL_SYS_COMMLINK] = 0;\n        omega_ccl_use_fuel(vm);\n    }\n    return OMEGA_CCL_OK;\n}\n\nstatic OmegaCclResult execute_commlink_on"),
-
- # --- slot 0, the fall-off-the-end RESUME ---------------------------------
- "resume_zero_restarts_at_the_program_start": (V,
-   "    if (vm->program_size == 0) {\n        return OMEGA_CCL_PROGRAM_OVERRUN;\n    }\n    vm->pc = 0;\n    return OMEGA_CCL_OK;\n}",
-   "    if (vm->program_size == 0) {\n        return OMEGA_CCL_PROGRAM_OVERRUN;\n    }\n    return OMEGA_CCL_OK;\n}"),
- "resume_zero_pops_a_frame_when_there_is_one": (V,
-   "    if (vm->return_depth != 0) {\n        return omega_ccl_return(vm);\n    }\n    if (vm->program_size == 0) {",
-   "    if (vm->return_depth == 0) {\n        return omega_ccl_return(vm);\n    }\n    if (vm->program_size == 0) {"),
- "the_two_resume_slots_are_exchanged": (V,
-   "    case 0x33:\n        return omega_ccl_return(vm);",
-   "    case 0x33:\n        return execute_resume(vm);"),
- # Wiring slot 0 straight to omega_ccl_return() orphans execute_resume() and
- # -Werror does the catching, which is not a test; the same mis-reading --
- # "the two RESUMEs are one routine" -- is already covered from both sides by
- # resume_zero_restarts_at_the_program_start and the_two_resume_slots_are_
- # exchanged.  What is left to pin is the DEPTH TEST itself: a slot 0 that
- # always restarts loses the DO frame.
- "resume_zero_prefers_the_pop_to_the_restart": (V,
-   "    if (vm->return_depth != 0) {\n        return omega_ccl_return(vm);\n    }\n    if (vm->program_size == 0) {",
-   "    if (vm->program_size == 0) {"),
-
- # --- slot 86, TRANSMIT CODE <n> TO TEAM ----------------------------------
- "transmit_fetches_the_operand_first": (S,
-   "    OmegaCclResult result = omega_ccl_read_operand(vm, &raw);\n\n    if (result != OMEGA_CCL_OK) {\n        return result;\n    }\n    code = (int16_t)raw;\n    if (vm->specials[OMEGA_CCL_SPECIAL_COMMLINK] == 0 ||",
-   "    OmegaCclResult result;\n\n    if (vm->specials[OMEGA_CCL_SPECIAL_COMMLINK] == 0) {\n        return OMEGA_CCL_OK;\n    }\n    result = omega_ccl_read_operand(vm, &raw);\n    if (result != OMEGA_CCL_OK) {\n        return result;\n    }\n    code = (int16_t)raw;\n    if (vm->specials[OMEGA_CCL_SPECIAL_COMMLINK] == 0 ||"),
- "transmit_needs_the_senders_item": (S,
-   "    if (vm->specials[OMEGA_CCL_SPECIAL_COMMLINK] == 0 ||\n        vm->system_variables[OMEGA_CCL_SYS_COMMLINK] == 0 ||",
-   "    if (vm->system_variables[OMEGA_CCL_SYS_COMMLINK] == 0 ||"),
- "transmit_needs_the_senders_switch": (S,
-   "        vm->system_variables[OMEGA_CCL_SYS_COMMLINK] == 0 ||\n        simulation->tkteams[simcur] == 0) {",
-   "        simulation->tkteams[simcur] == 0) {"),
- # The outer roster-byte guard and the loop's second copy of it are MUTUALLY
- # redundant: removing either alone is unobservable, because the one that is
- # left refuses the same tanks.  So the rule is the PAIR, and the mutation
- # takes both out at once.
- "transmit_needs_the_sender_on_a_team": (S,
-   "        simulation->tkteams[simcur] == 0) {\n        return OMEGA_CCL_OK;\n    }\n    for (i = 0; i < (int16_t)simulation->tank_count; i++) {\n        /*\n         * The second `simcpu.tkteams[simcur]' (0x2C6A8) is the image's and is\n         * kept; neither copy can change an answer the other has not already\n         * settled.\n         */\n        if (i == simcur || simulation->tkteams[simcur] == 0 ||",
-   "        0) {\n        return OMEGA_CCL_OK;\n    }\n    for (i = 0; i < (int16_t)simulation->tank_count; i++) {\n        if (i == simcur ||"),
- "transmit_skips_the_sender_itself": (S,
-   "        if (i == simcur || simulation->tkteams[simcur] == 0 ||",
-   "        if (simulation->tkteams[simcur] == 0 ||"),
- "transmit_compares_the_two_team_nibbles": (S,
-   "            (simulation->tkteams[i] & OMEGA_TM_TEAM) !=\n                (simulation->tkteams[simcur] & OMEGA_TM_TEAM) ||",
-   "            (simulation->tkteams[i] >> OMEGA_TM_PLACE) !=\n                (simulation->tkteams[simcur] >> OMEGA_TM_PLACE) ||"),
- "transmit_needs_the_recipients_switch": (S,
-   "            omega_invget(simulation, i, OMEGA_CCL_SYS_COMMLINK) == 0 ||\n            omega_invget(simulation, i, OMEGA_CCL_SYS_IS_DEAD) != 0 ||",
-   "            omega_invget(simulation, i, OMEGA_CCL_SYS_IS_DEAD) != 0 ||"),
- "transmit_skips_a_dead_recipient": (S,
-   "            omega_invget(simulation, i, OMEGA_CCL_SYS_IS_DEAD) != 0 ||\n            simulation->tanks[i].vm.specials[OMEGA_CCL_SPECIAL_COMMLINK] ==\n                0) {",
-   "            simulation->tanks[i].vm.specials[OMEGA_CCL_SPECIAL_COMMLINK] ==\n                0) {"),
- "transmit_needs_the_recipients_item": (S,
-   "            omega_invget(simulation, i, OMEGA_CCL_SYS_IS_DEAD) != 0 ||\n            simulation->tanks[i].vm.specials[OMEGA_CCL_SPECIAL_COMMLINK] ==\n                0) {\n            continue;\n        }",
-   "            omega_invget(simulation, i, OMEGA_CCL_SYS_IS_DEAD) != 0) {\n            continue;\n        }"),
- "transmit_pairs_ally_x_with_the_column": (S,
-   "        omega_invset(simulation, i, OMEGA_CCL_SYS_ALLY_X,\n                     (int16_t)vm->system_variables[OMEGA_CCL_SYS_TANK_X]);\n        omega_invset(simulation, i, OMEGA_CCL_SYS_ALLY_Y,\n                     (int16_t)vm->system_variables[OMEGA_CCL_SYS_TANK_Y]);",
-   "        omega_invset(simulation, i, OMEGA_CCL_SYS_ALLY_X,\n                     (int16_t)vm->system_variables[OMEGA_CCL_SYS_TANK_Y]);\n        omega_invset(simulation, i, OMEGA_CCL_SYS_ALLY_Y,\n                     (int16_t)vm->system_variables[OMEGA_CCL_SYS_TANK_X]);"),
- "transmit_points_the_ally_heading_at_the_sender": (S,
-   "            (int16_t)omega_ccl_direction_from_yx(\n                omega_invget(simulation, i, OMEGA_CCL_SYS_TANK_Y),\n                omega_invget(simulation, i, OMEGA_CCL_SYS_TANK_X),\n                (int16_t)vm->system_variables[OMEGA_CCL_SYS_TANK_Y],\n                (int16_t)vm->system_variables[OMEGA_CCL_SYS_TANK_X]));",
-   "            (int16_t)omega_ccl_direction_from_yx(\n                (int16_t)vm->system_variables[OMEGA_CCL_SYS_TANK_Y],\n                (int16_t)vm->system_variables[OMEGA_CCL_SYS_TANK_X],\n                omega_invget(simulation, i, OMEGA_CCL_SYS_TANK_Y),\n                omega_invget(simulation, i, OMEGA_CCL_SYS_TANK_X)));"),
- "transmit_sends_the_enemy_pair": (S,
-   "        omega_invset(simulation, i, OMEGA_CCL_SYS_ALLY_ENEMY_X,\n                     (int16_t)vm->system_variables[OMEGA_CCL_SYS_ENEMY_X]);\n        omega_invset(simulation, i, OMEGA_CCL_SYS_ALLY_ENEMY_Y,\n                     (int16_t)vm->system_variables[OMEGA_CCL_SYS_ENEMY_Y]);",
-   "        omega_invset(simulation, i, OMEGA_CCL_SYS_ALLY_ENEMY_X,\n                     (int16_t)vm->system_variables[OMEGA_CCL_SYS_ENEMY_Y]);\n        omega_invset(simulation, i, OMEGA_CCL_SYS_ALLY_ENEMY_Y,\n                     (int16_t)vm->system_variables[OMEGA_CCL_SYS_ENEMY_X]);"),
- "transmit_points_the_enemy_heading_from_the_recipient": (S,
-   "            (int16_t)omega_ccl_direction_from_yx(\n                omega_invget(simulation, i, OMEGA_CCL_SYS_TANK_Y),\n                omega_invget(simulation, i, OMEGA_CCL_SYS_TANK_X),\n                (int16_t)vm->system_variables[OMEGA_CCL_SYS_ENEMY_Y],\n                (int16_t)vm->system_variables[OMEGA_CCL_SYS_ENEMY_X]));",
-   "            (int16_t)omega_ccl_direction_from_yx(\n                (int16_t)vm->system_variables[OMEGA_CCL_SYS_TANK_Y],\n                (int16_t)vm->system_variables[OMEGA_CCL_SYS_TANK_X],\n                (int16_t)vm->system_variables[OMEGA_CCL_SYS_ENEMY_Y],\n                (int16_t)vm->system_variables[OMEGA_CCL_SYS_ENEMY_X]));"),
- "transmit_sends_the_headquarters_only_on_a_column": (S,
-   "        if (vm->system_variables[OMEGA_CCL_SYS_ENEMY_HQ_X]) {",
-   "        if (1) {"),
- "transmit_guards_the_headquarters_on_the_column_not_the_row": (S,
-   "        if (vm->system_variables[OMEGA_CCL_SYS_ENEMY_HQ_X]) {",
-   "        if (vm->system_variables[OMEGA_CCL_SYS_ENEMY_HQ_Y]) {"),
- # Dropping `code' leaves it set-but-not-used and -Werror catches it, which is
- # not a test, so this is spelled as an exchange of the two values the last
- # two INVSets carry.
- "transmit_sends_the_code_and_the_place_the_right_way_round": (S,
-   "        omega_invset(simulation, i, OMEGA_CCL_SYS_ALLY_CODE, code);\n        omega_invset(simulation, i, OMEGA_CCL_SYS_ALLY_NUM,\n                     (int16_t)((int16_t)(int8_t)simulation->tkteams[simcur] >>\n                               OMEGA_TM_PLACE));",
-   "        omega_invset(simulation, i, OMEGA_CCL_SYS_ALLY_CODE,\n                     (int16_t)((int16_t)(int8_t)simulation->tkteams[simcur] >>\n                               OMEGA_TM_PLACE));\n        omega_invset(simulation, i, OMEGA_CCL_SYS_ALLY_NUM, code);"),
- "transmit_sends_the_senders_place": (S,
-   "                     (int16_t)((int16_t)(int8_t)simulation->tkteams[simcur] >>\n                               OMEGA_TM_PLACE));",
-   "                     (int16_t)((int16_t)(int8_t)simulation->tkteams[simcur] &\n                               OMEGA_TM_TEAM));"),
- "transmit_measures_the_recipient": (S,
-   "        omega_tnkdist(simulation, i);",
-   "        omega_tnkdist(simulation, simcur);"),
- "transmit_slot_is_eighty_six": (S,
-   "    case 0x56: /* slot  86, transmit (0x2C662) */\n        return omega_transmit(simulation, tank);",
-   "    case 0x55: /* slot  86, transmit (0x2C662) */\n        return omega_transmit(simulation, tank);"),
+ # --- ccl_compare (0x2A336) = recon/omega/operand.c `oprel' ---------------
+ # NOT in the table, and INERT BY CONSTRUCTION rather than untested: the
+ # `andiw #255,%fp@(8)' on the LEFT operand.  The original needs it because
+ # opval() sign-extends a register byte, so a register of 200 arrives there
+ # as 0xFFC8; this directory's registers and literals are uint8_t and 0..127,
+ # so no program can hand ccl_compare a left operand outside 0..255 and no
+ # fixture can separate the two spellings.  Dropping it still passes, which
+ # is why it is named here instead of counted.  The RIGHT operand's mask is
+ # a different matter -- slots 66 and 67 put a WORD sum through it -- and is
+ # checked below.
+ "compare_masks_the_right_operand_to_a_byte": (V,
+   "    lhs = (uint16_t)(lhs & 0xffu);\n    rhs = (uint16_t)(rhs & 0xffu);",
+   "    lhs = (uint16_t)(lhs & 0xffu);"),
+ "an_unknown_relation_is_false": (V,
+   "    case 5: /* <= */\n        return lhs <= rhs;\n    default:\n        return false;",
+   "    case 5: /* <= */\n        return lhs <= rhs;\n    default:\n        return true;"),
+ "the_relation_encodings_keep_their_order": (V,
+   "    case 2: /* <  */\n        return lhs < rhs;\n    case 3: /* >  */\n        return lhs > rhs;",
+   "    case 2: /* <  */\n        return lhs > rhs;\n    case 3: /* >  */\n        return lhs < rhs;"),
+ # --- slots 66 and 67, ifadd 0x2BE34 and ifsub 0x2BE7E --------------------
+ "if_sub_subtracts_the_second_operand_from_the_first": (V,
+   "                    subtract ? (uint16_t)(first - second)\n                             : (uint16_t)(first + second)));",
+   "                    subtract ? (uint16_t)(second - first)\n                             : (uint16_t)(first + second)));"),
+ # Dropping the second read outright leaves it set-but-not-used and -Werror
+ # does the catching, which is not a test, so the sum is spelled as using
+ # only the operand it parked -- which still consumes both bytes.
+ "the_sum_adds_the_second_operand": (V,
+   "                    subtract ? (uint16_t)(first - second)\n                             : (uint16_t)(first + second)));",
+   "                    subtract ? (uint16_t)(first - second)\n                             : first));"),
+ "the_relation_is_a_raw_byte_and_not_an_operand": (V,
+   "    uint16_t second;\n    uint8_t op;\n    OmegaCclResult result = omega_ccl_read_operand(vm, &lhs);\n    if (result != OMEGA_CCL_OK) {\n        return result;\n    }\n    result = read_byte(vm, &op);",
+   "    uint16_t second;\n    uint16_t decoded;\n    uint8_t op;\n    OmegaCclResult result = omega_ccl_read_operand(vm, &lhs);\n    if (result != OMEGA_CCL_OK) {\n        return result;\n    }\n    result = omega_ccl_read_operand(vm, &decoded);\n    op = (uint8_t)decoded;"),
+ "the_relation_is_not_masked_to_seven_bits": (V,
+   "    /* The operand fetched FIRST is the minuend; ccl_compare masks the rest. */\n    return omega_ccl_if_then(",
+   "    op = (uint8_t)(op & 0x7fu);\n    return omega_ccl_if_then("),
+ "the_relation_is_read_after_the_first_operand": (V,
+   "    OmegaCclResult result = omega_ccl_read_operand(vm, &lhs);\n    if (result != OMEGA_CCL_OK) {\n        return result;\n    }\n    result = read_byte(vm, &op);\n    if (result != OMEGA_CCL_OK) {\n        return result;\n    }\n    result = omega_ccl_read_operand(vm, &first);",
+   "    OmegaCclResult result = read_byte(vm, &op);\n    if (result != OMEGA_CCL_OK) {\n        return result;\n    }\n    result = omega_ccl_read_operand(vm, &lhs);\n    if (result != OMEGA_CCL_OK) {\n        return result;\n    }\n    result = omega_ccl_read_operand(vm, &first);"),
+ "the_two_statements_end_in_if_then": (V,
+   "    /* The operand fetched FIRST is the minuend; ccl_compare masks the rest. */\n    return omega_ccl_if_then(\n        vm, compare(lhs, op,\n                    subtract ? (uint16_t)(first - second)\n                             : (uint16_t)(first + second)));",
+   "    (void)compare(lhs, op,\n                  subtract ? (uint16_t)(first - second)\n                           : (uint16_t)(first + second));\n    return OMEGA_CCL_OK;"),
+ "the_two_statements_charge_no_cooldown": (V,
+   "    /* The operand fetched FIRST is the minuend; ccl_compare masks the rest. */\n    return omega_ccl_if_then(",
+   "    vm->cooldown = 5;\n    return omega_ccl_if_then("),
+ # A handler cannot be told from its twin by a direct call, so the slot
+ # numbers are checked as a pairwise exchange of the two optab cases.
+ "slots_sixty_six_and_sixty_seven_are_not_exchanged": (V,
+   "    case 0x42: /* slot  66, ifadd   (0x2BE34) */\n        return execute_if_compare_sum(vm, false);\n    case 0x43: /* slot  67, ifsub   (0x2BE7E) */\n        return execute_if_compare_sum(vm, true);",
+   "    case 0x42: /* slot  66, ifadd   (0x2BE34) */\n        return execute_if_compare_sum(vm, true);\n    case 0x43: /* slot  67, ifsub   (0x2BE7E) */\n        return execute_if_compare_sum(vm, false);"),
 }
 
 def snapshot():

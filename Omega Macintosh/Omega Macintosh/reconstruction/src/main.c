@@ -25,7 +25,6 @@ static const char *result_name(OmegaCclResult result)
     case OMEGA_CCL_PROGRAM_OVERRUN: return "program overrun";
     case OMEGA_CCL_BAD_VARIABLE: return "bad variable";
     case OMEGA_CCL_BAD_TARGET: return "bad target";
-    case OMEGA_CCL_BAD_COMPARISON: return "bad comparison";
     case OMEGA_CCL_NO_RANDOM_SOURCE: return "no random source";
     case OMEGA_CCL_NO_TURN_SINK: return "no turn sink";
     case OMEGA_CCL_NO_EXECUTABLE_TANK: return "no executable tank";

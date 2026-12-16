@@ -131,9 +131,200 @@ static void test_general_conditional(void)
     program[2] = 5; /* 7 <= 7 is true. */
     vm.pc = 1;
     assert(omega_ccl_execute_opcode(&vm, 0x40) == OMEGA_CCL_OK && vm.pc == 0);
-    program[2] = 6;
+}
+
+/*
+ * ccl_compare (0x2A336) defaults to `moveq #0,%d0' at 0x2A3C0 for any
+ * relation byte outside its 0..5 switch bounds, and the handler then calls
+ * ccl_if_then like any other.  So an unknown relation is FALSE and the pc
+ * still steps past the label; it is NOT an error, and this directory used to
+ * stop the pass with OMEGA_CCL_BAD_COMPARISON here.  All three handlers that
+ * reach ccl_compare are checked, because the result code was shared.
+ */
+static void test_an_unknown_relation_is_false_and_still_steps_the_label(void)
+{
+    uint8_t compare_only[] = {0x40, 7, 6, 7, 0x00, 0x00, 0x33};
+    uint8_t with_sum[] = {0x42, 10, 6, 4, 6, 0x00, 0x00, 0x33};
+    static const uint8_t relations[] = {6, 7, 100, 128, 255};
+    OmegaCclVm vm;
+    size_t i;
+
+    for (i = 0; i < sizeof(relations); ++i) {
+        compare_only[2] = relations[i];
+        omega_ccl_vm_init(&vm, compare_only, sizeof(compare_only));
+        vm.pc = 1;
+        assert(omega_ccl_execute_opcode(&vm, 0x40) == OMEGA_CCL_OK);
+        assert(vm.pc == 6);
+
+        with_sum[2] = relations[i];
+        omega_ccl_vm_init(&vm, with_sum, sizeof(with_sum));
+        vm.pc = 1;
+        assert(omega_ccl_execute_opcode(&vm, 0x42) == OMEGA_CCL_OK);
+        assert(vm.pc == 7);
+
+        omega_ccl_vm_init(&vm, with_sum, sizeof(with_sum));
+        vm.pc = 1;
+        assert(omega_ccl_execute_opcode(&vm, 0x43) == OMEGA_CCL_OK);
+        assert(vm.pc == 7);
+    }
+}
+
+/*
+ * optab slots 66 and 67, the last two of the 108: Macintosh ifadd 0x2BE34
+ * and ifsub 0x2BE7E = recon/omega/ifops.c, ST 0x1A8A2 and 0x1A8FA.  Both
+ * are `IF <value> <rel> <value> +/- <value> THEN': one operand, a raw
+ * relation byte, two more operands and a label.
+ */
+static void test_if_add_and_if_sub_compare_against_a_sum(void)
+{
+    /* IF 10 <rel> 4 + 6 THEN 0 -- the sum is 10, the difference 254. */
+    uint8_t program[] = {0x42, 10, 0, 4, 6, 0x00, 0x00, 0x33};
+    /* ==, <>, <, >, >=, <= against a sum of 10 and a difference of 254. */
+    static const bool sum_true[6] = {true, false, false, false, true, true};
+    static const bool difference_true[6] = {false, true, true,
+                                            false, false, true};
+    OmegaCclVm vm;
+    uint8_t relation;
+
+    for (relation = 0; relation < 6; ++relation) {
+        program[2] = relation;
+
+        omega_ccl_vm_init(&vm, program, sizeof(program));
+        vm.pc = 1;
+        assert(omega_ccl_execute_opcode(&vm, 0x42) == OMEGA_CCL_OK);
+        assert(vm.pc == (sum_true[relation] ? 0 : 7));
+
+        omega_ccl_vm_init(&vm, program, sizeof(program));
+        vm.pc = 1;
+        assert(omega_ccl_execute_opcode(&vm, 0x43) == OMEGA_CCL_OK);
+        assert(vm.pc == (difference_true[relation] ? 0 : 7));
+    }
+    /* Neither statement charges a cycle or burns a drop of fuel. */
+    assert(vm.cooldown == 0);
+}
+
+/*
+ * The one thing about these two that a program CAN see of the asymmetry
+ * recon/omega/ifops.c writes into the two bodies: ifsub's minuend is the
+ * operand fetched FIRST.  Both images say so in their own stream -- the
+ * first opval() is parked (Macintosh `movew %d0,%fp@(-6)' at 0x2BE9E, ST the
+ * same at 0x1A922) and the second is what is taken off it.  For ifadd the
+ * order is inert, so the sum is pinned only as a sum.
+ */
+static void test_if_sub_subtracts_the_second_operand_from_the_first(void)
+{
+    /* IF var1 = 20 - 5 THEN: 15 one way round, 5 - 20 = 241 the other. */
+    uint8_t program[] = {0x43, 0x81, 0, 20, 5, 0x00, 0x00, 0x33};
+    OmegaCclVm vm;
+
+    omega_ccl_vm_init(&vm, program, sizeof(program));
+    vm.user_variables[1] = 15;
     vm.pc = 1;
-    assert(omega_ccl_execute_opcode(&vm, 0x40) == OMEGA_CCL_BAD_COMPARISON);
+    assert(omega_ccl_execute_opcode(&vm, 0x43) == OMEGA_CCL_OK);
+    assert(vm.pc == 0);
+
+    omega_ccl_vm_init(&vm, program, sizeof(program));
+    vm.user_variables[1] = 241; /* What an exchanged pair would produce. */
+    vm.pc = 1;
+    assert(omega_ccl_execute_opcode(&vm, 0x43) == OMEGA_CCL_OK);
+    assert(vm.pc == 7);
+
+    /* And slot 66 over the same two operands adds them: 20 + 5 is 25. */
+    program[0] = 0x42;
+    omega_ccl_vm_init(&vm, program, sizeof(program));
+    vm.user_variables[1] = 25;
+    vm.pc = 1;
+    assert(omega_ccl_execute_opcode(&vm, 0x42) == OMEGA_CCL_OK);
+    assert(vm.pc == 0);
+}
+
+/*
+ * ccl_compare masks BOTH operands to 0..255 before it compares them --
+ * `andiw #255,%fp@(8)' and `andiw #255,%fp@(12)' at 0x2A33A and 0x2A340, the
+ * relation at %fp@(10) between them left alone.  The arithmetic above it is
+ * a WORD `addw'/`subw', so a sum that runs past a byte and a negative
+ * difference both wrap before anybody looks at them.
+ *
+ * The mask is also what makes the host's value model inert here.  The
+ * original's opval() SIGN-extends a register byte (`moveb / extw'), so a
+ * register of 200 arrives as -56 where this directory's uint8_t registers
+ * make it 200 -- and 0xFFC8 + 100 and 200 + 100 have the same low byte, so
+ * the two agree on every answer in this family.
+ */
+static void test_the_sum_and_the_difference_wrap_before_the_comparison(void)
+{
+    /* IF 44 = var5 + 100 THEN, with var5 at 200: 300 wraps to 44. */
+    uint8_t over[] = {0x42, 44, 0, 0x85, 100, 0x00, 0x00, 0x33};
+    /* IF 0 = var6 + 1 THEN, with var6 at 255: 256 wraps to 0. */
+    uint8_t exactly[] = {0x42, 0, 0, 0x86, 1, 0x00, 0x00, 0x33};
+    /* IF var7 = 5 - 10 THEN, with var7 at 251: -5 wraps to 251.  The left
+       side has to be a variable because an operand byte of 251 has bit 7
+       set and would name a register, not stand for the number. */
+    uint8_t under[] = {0x43, 0x87, 0, 5, 10, 0x00, 0x00, 0x33};
+    OmegaCclVm vm;
+
+    omega_ccl_vm_init(&vm, over, sizeof(over));
+    vm.user_variables[5] = 200;
+    vm.pc = 1;
+    assert(omega_ccl_execute_opcode(&vm, 0x42) == OMEGA_CCL_OK);
+    assert(vm.pc == 0);
+
+    /* 44 < 44 is false where an unmasked 44 < 300 would be true. */
+    over[2] = 2;
+    omega_ccl_vm_init(&vm, over, sizeof(over));
+    vm.user_variables[5] = 200;
+    vm.pc = 1;
+    assert(omega_ccl_execute_opcode(&vm, 0x42) == OMEGA_CCL_OK);
+    assert(vm.pc == 7);
+
+    omega_ccl_vm_init(&vm, exactly, sizeof(exactly));
+    vm.user_variables[6] = 255;
+    vm.pc = 1;
+    assert(omega_ccl_execute_opcode(&vm, 0x42) == OMEGA_CCL_OK);
+    assert(vm.pc == 0);
+
+    omega_ccl_vm_init(&vm, under, sizeof(under));
+    vm.user_variables[7] = 251;
+    vm.pc = 1;
+    assert(omega_ccl_execute_opcode(&vm, 0x43) == OMEGA_CCL_OK);
+    assert(vm.pc == 0);
+
+    /* 251 < 251 is false where an unmasked 251 < 65531 would be true. */
+    under[2] = 2;
+    omega_ccl_vm_init(&vm, under, sizeof(under));
+    vm.user_variables[7] = 251;
+    vm.pc = 1;
+    assert(omega_ccl_execute_opcode(&vm, 0x43) == OMEGA_CCL_OK);
+    assert(vm.pc == 7);
+}
+
+/*
+ * `rel = *simpc++' and nothing else: the three handlers that take a relation
+ * read it with the bare pointer idiom (0x2BE02, 0x2BE40, 0x2BE8A) and never
+ * through opval(), and -- unlike slot 94's key byte, which is the only other
+ * raw read in the table with a mask on it -- they do not fold it with
+ * `andiw #127'.  Two consequences a program can see, and both are checked:
+ * an operand encoding in the relation slot is the NUMBER and not the
+ * variable it would name, and a relation of 128 is 128 and not 0.
+ */
+static void test_the_relation_byte_is_raw_neither_an_operand_nor_masked(void)
+{
+    /* 0x82 would name user variable 2 to opval(); raw it is relation 130. */
+    uint8_t as_variable[] = {0x42, 10, 0x82, 4, 6, 0x00, 0x00, 0x33};
+    /* 0x80 masked to seven bits would be `=' and so would branch. */
+    uint8_t high_bit[] = {0x42, 10, 0x80, 4, 6, 0x00, 0x00, 0x33};
+    OmegaCclVm vm;
+
+    omega_ccl_vm_init(&vm, as_variable, sizeof(as_variable));
+    vm.user_variables[2] = 0; /* `=', had the byte been decoded. */
+    vm.pc = 1;
+    assert(omega_ccl_execute_opcode(&vm, 0x42) == OMEGA_CCL_OK);
+    assert(vm.pc == 7);
+
+    omega_ccl_vm_init(&vm, high_bit, sizeof(high_bit));
+    vm.pc = 1;
+    assert(omega_ccl_execute_opcode(&vm, 0x42) == OMEGA_CCL_OK);
+    assert(vm.pc == 7);
 }
 
 static uint8_t largest_random_value(void *context, uint16_t inclusive_max)
@@ -10005,6 +10196,47 @@ static void test_the_nine_remaining_slots_run_from_the_opcode_stream(void)
     assert(runner->vm.system_variables[OMEGA_CCL_SYS_COMMLINK] == 1);
 }
 
+/*
+ * The last two slots driven as OPCODE BYTES through the scheduler, which is
+ * the only way to prove that 0x42 and 0x43 are wired to the right handlers:
+ * a test that calls a handler directly cannot tell one of a pair from the
+ * other.  The two statements are deliberately given targets that an
+ * exchanged pair would MISS -- each false arm falls onto a 0xFF the
+ * scheduler refuses -- so a swap of the two optab cases, or an exchange of
+ * ifsub's two operands, stops the run instead of passing quietly.
+ *
+ * Neither statement charges a cooldown or burns fuel (no `jsr %pc@(0x2A3C6)'
+ * and no write to tank + 68 anywhere in either routine -- 74 bytes for ifadd
+ * and 76 for ifsub, up to wpnok at 0x2BECA), so the
+ * tank runs one statement on every pass.
+ */
+static void test_the_last_two_slots_run_from_the_opcode_stream(void)
+{
+    static const uint8_t program[] = {
+        /*  0 */ 0x42, 0x82, 0x00, 4, 6, 0x00, 9,
+                      /* slot 66  IF var2 = 4 + 6 THEN 9  -- 10, so taken */
+        /*  7 */ 0xff, 0xff,          /* the sum's false arm: refused */
+        /*  9 */ 0x43, 0x83, 0x00, 4, 6, 0x00, 18,
+                      /* slot 67  IF var3 = 4 - 6 THEN 18 -- 254, so taken */
+        /* 16 */ 0xff, 0xff,          /* the difference's false arm */
+        /* 18 */ 0x33                 /* RETURN at depth zero: stands still */
+    };
+    OmegaSimulation simulation;
+    OmegaSimTank *runner = stage_roster(&simulation, program, sizeof(program),
+                                        1, 0);
+    unsigned passes;
+
+    park(&simulation, runner, 20, 20, 53);
+    runner->vm.user_variables[2] = 10;  /* 4 + 6, not 4 - 6 */
+    runner->vm.user_variables[3] = 254; /* 4 - 6 masked, not 4 + 6 */
+
+    for (passes = 0; passes < 50 && runner->vm.pc < 18; ++passes) {
+        assert(omega_simulation_step(&simulation) == OMEGA_CCL_OK);
+    }
+    assert(runner->vm.pc == 18);
+    assert(runner->vm.cooldown == 0);
+}
+
 int main(void)
 {
     test_operand_decoding();
@@ -10014,6 +10246,11 @@ int main(void)
     test_known_broken_conditionals_leave_label();
     test_assignment_and_saturation();
     test_general_conditional();
+    test_an_unknown_relation_is_false_and_still_steps_the_label();
+    test_if_add_and_if_sub_compare_against_a_sum();
+    test_if_sub_subtracts_the_second_operand_from_the_first();
+    test_the_sum_and_the_difference_wrap_before_the_comparison();
+    test_the_relation_byte_is_raw_neither_an_operand_nor_masked();
     test_distance_and_random();
     test_getdist_fetches_the_column_first();
     test_get_random_tops_out_at_99();
@@ -10229,6 +10466,7 @@ int main(void)
     test_transmit_sends_the_headquarters_only_when_the_column_is_set();
     test_transmit_measures_the_distance_from_the_recipient();
     test_the_nine_remaining_slots_run_from_the_opcode_stream();
+    test_the_last_two_slots_run_from_the_opcode_stream();
     puts("CCL VM control-flow, fuel, movement, battlefield, damage, death, "
          "scanning, firing, scoring and lock tests passed");
     return 0;

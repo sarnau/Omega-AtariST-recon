@@ -527,35 +527,74 @@ static OmegaCclResult execute_add_or_subtract(OmegaCclVm *vm, bool subtract)
 }
 
 /*
- * Macintosh ccl_compare, 0x0002A336.  Its code body is an A5-relative switch
- * thunk in the flattened image.  Operator encodings were therefore recovered
- * by correlating original .DSN conditions with their compiled .TNK streams:
- * INTREPID establishes 0..3 and 5; CONTROLL establishes 4.
+ * Macintosh ccl_compare, 0x0002A336 = recon/omega/operand.c `oprel' (ST
+ * 0x18504).  This comment used to say the body was "an A5-relative switch
+ * thunk" whose operator encodings had to be inferred from compiled .TNK
+ * streams.  It is nothing of the kind -- GHIDRA_TRUTH_AUDIT.md has said so
+ * since the 2026-09-15 re-audit, and this function went on ignoring it, which
+ * is where the two defects below came from.  Read instruction by instruction:
+ *
+ *   0x2A336  linkw %fp,#0
+ *   0x2A33A  andiw #255,%fp@(8)     THE LEFT OPERAND, MASKED IN PLACE
+ *   0x2A340  andiw #255,%fp@(12)    THE RIGHT OPERAND, MASKED IN PLACE
+ *   0x2A346  movew %fp@(10),%d0     the relation -- NOT masked
+ *   0x2A34A  jsr %a5@(58)           jump-table entry 3, the dense switch
+ *            0000 0005              bounds 0..5
+ *            006e                   default displacement -> 0x2A3C0
+ *            000c 001a 0028 0036 0044 0052   cases 0..5, each relative to
+ *                                   the word that follows its own
+ *   0x2A360  seq  0x2A370  sne  0x2A380  slt
+ *   0x2A390  sgt  0x2A3A0  sge  0x2A3B0  sle
+ *   0x2A3C0  moveq #0,%d0           ANY OTHER RELATION IS FALSE, NOT AN ERROR
+ *
+ * so the six encodings are read out of the table rather than correlated, in
+ * the order == != < > >= <=, which is also the order recon/omega/operand.c's
+ * header gives them.  Each case is `cmpw / Scc / negb / extw', so the answer
+ * is 0 or 1 and the comparisons are SIGNED WORD compares -- inert, because
+ * both sides have just been masked to 0..255 and the host's registers are
+ * uint8_t, so neither can be negative here.
+ *
+ * TWO DEFECTS IN THIS DIRECTORY'S OWN SLOT-64 CODE came out of that read and
+ * are fixed here.  (1) The mask was missing altogether: the original folds
+ * BOTH sides to a byte before comparing, which is what makes slots 66 and 67
+ * wrap.  (2) An unknown relation answered OMEGA_CCL_BAD_COMPARISON and
+ * stopped the pass, where the original answers FALSE and still steps the pc
+ * past the label -- the default arm above.  The result code is gone with it,
+ * so the check cannot be put back by accident.
+ * test_an_unknown_relation_is_false_and_still_steps_the_label pins the
+ * second and test_the_sum_and_the_difference_wrap_before_the_comparison the
+ * first.
+ *
+ * HALF OF THE MASK IS INERT BY CONSTRUCTION and is named rather than
+ * claimed.  Only the RIGHT side can arrive outside 0..255, and only from
+ * slots 66 and 67, whose WORD sum or difference is what wraps.  The LEFT
+ * side is always ccl_read_operand's answer -- a literal 0..127 or a uint8_t
+ * register -- so no program can tell `lhs & 255' from `lhs'.  The original
+ * needs both halves because its opval() SIGN-extends a register byte, which
+ * this host does not; the mask is kept on both sides because the image has
+ * it on both.
  */
-static OmegaCclResult compare(uint16_t lhs, uint8_t op, uint16_t rhs,
-                              bool *condition)
+static bool compare(uint16_t lhs, uint8_t op, uint16_t rhs)
 {
+    /* oprel masks both operands, and only the operands, to 0..255. */
+    lhs = (uint16_t)(lhs & 0xffu);
+    rhs = (uint16_t)(rhs & 0xffu);
+
     switch (op) {
     case 0: /* =  */
-        *condition = lhs == rhs;
-        return OMEGA_CCL_OK;
+        return lhs == rhs;
     case 1: /* <> */
-        *condition = lhs != rhs;
-        return OMEGA_CCL_OK;
+        return lhs != rhs;
     case 2: /* <  */
-        *condition = lhs < rhs;
-        return OMEGA_CCL_OK;
+        return lhs < rhs;
     case 3: /* >  */
-        *condition = lhs > rhs;
-        return OMEGA_CCL_OK;
+        return lhs > rhs;
     case 4: /* >= */
-        *condition = lhs >= rhs;
-        return OMEGA_CCL_OK;
+        return lhs >= rhs;
     case 5: /* <= */
-        *condition = lhs <= rhs;
-        return OMEGA_CCL_OK;
+        return lhs <= rhs;
     default:
-        return OMEGA_CCL_BAD_COMPARISON;
+        return false;
     }
 }
 
@@ -565,7 +604,6 @@ static OmegaCclResult execute_if_compare(OmegaCclVm *vm)
     uint16_t lhs;
     uint16_t rhs;
     uint8_t op;
-    bool condition;
     OmegaCclResult result = omega_ccl_read_operand(vm, &lhs);
     if (result != OMEGA_CCL_OK) {
         return result;
@@ -578,11 +616,104 @@ static OmegaCclResult execute_if_compare(OmegaCclVm *vm)
     if (result != OMEGA_CCL_OK) {
         return result;
     }
-    result = compare(lhs, op, rhs, &condition);
+    return omega_ccl_if_then(vm, compare(lhs, op, rhs));
+}
+
+/*
+ * IF <value> <rel> <value> + <value> THEN   -- optab slot 66, Macintosh
+ *   ifadd 0x0002BE34 = recon/omega/ifops.c `ifadd' (ST 0x1A8A2)
+ * IF <value> <rel> <value> - <value> THEN   -- optab slot 67, Macintosh
+ *   ifsub 0x0002BE7E = recon/omega/ifops.c `ifsub' (ST 0x1A8FA)
+ *
+ * The last two slots of the 108.  Both are the slot-64 handler above with a
+ * second right-hand operand folded in, and both end in the same
+ * ccl_compare (0x2A336) and ccl_if_then (0x2B572).  Addresses were read out
+ * of optab -- DATA_0.bin + 0x106A holds 0x11FA and 0x1202 for slots 66 and
+ * 67, which under (d - 34) / 8 are jump-table entries 571 and 572, and
+ * omega_symbols.txt resolves those to 0x2BE34 and 0x2BE7E.
+ *
+ * THE RELATION IS A RAW BYTE, not an operand.  Both read it the way slot 64
+ * does -- `moveal %a5@(-776),%a0 / addql #1,%a5@(-776) / moveb %a0@,%d0 /
+ * extw %d0' at 0x2BE40 and 0x2BE8A -- with no opval() and, unlike slot 94's
+ * key, no `andiw #127'.  So a relation can never be a variable and never a
+ * 16-bit value.  The idiom occurs at exactly ten places in OMEGA_flat.bin
+ * (0x2A1EC is opval itself and 0x2A28E/0x2A2A4 are oplab's two label bytes),
+ * which makes SEVEN optab handlers that read a raw byte: slots 52, 54 and 55
+ * read a destination (0x2C124, 0x2C14C, 0x2C180), slots 64, 66 and 67 read a
+ * relation (0x2BE02, 0x2BE40, 0x2BE8A) and slot 94 reads a key (0x2C3C6).
+ * Slot 93 reads nothing at all, so the LAST KEY pair is one raw reader and
+ * not two.
+ *
+ * THE OPERAND ORDER, settled from each image's own instruction stream.
+ * recon/omega/ifops.c writes the two bodies deliberately differently --
+ * ifadd as one expression `oprel(v, rel, opval() + opval())', ifsub with a
+ * named temporary `w = opval(); ... oprel(v, rel, w - opval())' -- because C
+ * does not order the evaluation of two arguments and a subtraction does not
+ * commute.  What each compiler then did:
+ *
+ *   ifadd, Macintosh 0x2BE34, linkw %fp,#-6
+ *     jsr 0x2A1E8 / movew %d0,%fp@(-6)   the FIRST operand, parked
+ *     jsr 0x2A1E8 / addw %fp@(-6),%d0    the SECOND, added to it
+ *   ifadd, ST 0x1A8A2, linkw %fp,#-4
+ *     jsr 0x18392 / movel %d0,%sp@-      the FIRST operand, pushed long
+ *     jsr 0x18392 / movel %d0,%d1 / movel %sp@+,%d0 / addw %d1,%d0
+ *   ifsub, Macintosh 0x2BE7E, linkw %fp,#-6
+ *     jsr 0x2A1E8 / movew %d0,%fp@(-6)   the FIRST operand = the MINUEND
+ *     jsr 0x2A1E8 / movew %fp@(-6),%d1 / subw %d0,%d1
+ *   ifsub, ST 0x1A8FA, linkw %fp,#-6
+ *     jsr 0x18392 / movew %d0,%fp@(-6)   the FIRST operand = the MINUEND
+ *     jsr 0x18392 / movel %d0,%d1 / movew %fp@(-6),%d0 / subw %d1,%d0
+ *
+ * BOTH RELEASES EVALUATE LEFT TO RIGHT in both statements, so the two agree
+ * and there is no divergence here.  The C-source asymmetry is visible only
+ * on the ST, where it costs ifadd two bytes of frame (-4 against ifsub's
+ * -6); the Macintosh compiler spilled the parked operand to a real frame
+ * slot in both, so its two frames are the same size.  That is code
+ * generation, not behaviour.
+ *
+ * For ifadd the order is INERT and is named rather than claimed: addition
+ * commutes and both operands are consumed either way, so no program can tell
+ * the two orders apart and no test asserts one.  For ifsub it is observable
+ * and is pinned -- test_if_sub_subtracts_the_second_operand_from_the_first.
+ *
+ * THE SUM AND THE DIFFERENCE WRAP, because ccl_compare masks both sides to a
+ * byte after the arithmetic is done in a WORD: 5 - 10 is 0xFFFB and compares
+ * as 251, and 0xFF + 1 compares as 0.  Both directions are pinned by
+ * test_the_sum_and_the_difference_wrap_before_the_comparison.
+ *
+ * NO KNOWN DEFECT OF THEIR OWN.  Earlier revisions of the three documents in
+ * this directory said these two carried one; that came of reading the defect
+ * row's HEXADECIMAL 66 and 67 -- the ALLY TANK pair at decimal 102 and 103 --
+ * as decimal, and is withdrawn.  These two slots match their ST counterparts
+ * statement for statement.
+ */
+static OmegaCclResult execute_if_compare_sum(OmegaCclVm *vm, bool subtract)
+{
+    uint16_t lhs;
+    uint16_t first;
+    uint16_t second;
+    uint8_t op;
+    OmegaCclResult result = omega_ccl_read_operand(vm, &lhs);
     if (result != OMEGA_CCL_OK) {
         return result;
     }
-    return omega_ccl_if_then(vm, condition);
+    result = read_byte(vm, &op);
+    if (result != OMEGA_CCL_OK) {
+        return result;
+    }
+    result = omega_ccl_read_operand(vm, &first);
+    if (result != OMEGA_CCL_OK) {
+        return result;
+    }
+    result = omega_ccl_read_operand(vm, &second);
+    if (result != OMEGA_CCL_OK) {
+        return result;
+    }
+    /* The operand fetched FIRST is the minuend; ccl_compare masks the rest. */
+    return omega_ccl_if_then(
+        vm, compare(lhs, op,
+                    subtract ? (uint16_t)(first - second)
+                             : (uint16_t)(first + second)));
 }
 
 /*
@@ -2295,8 +2426,12 @@ OmegaCclResult omega_ccl_execute_opcode(OmegaCclVm *vm, uint8_t opcode)
         return execute_add_or_subtract(vm, false);
     case 0x37:
         return execute_add_or_subtract(vm, true);
-    case 0x40:
+    case 0x40: /* slot  64, ifrel   (0x2BDF6) */
         return execute_if_compare(vm);
+    case 0x42: /* slot  66, ifadd   (0x2BE34) */
+        return execute_if_compare_sum(vm, false);
+    case 0x43: /* slot  67, ifsub   (0x2BE7E) */
+        return execute_if_compare_sum(vm, true);
     case 0x4d:
         return execute_raise_shield(vm);
     case 0x4e:

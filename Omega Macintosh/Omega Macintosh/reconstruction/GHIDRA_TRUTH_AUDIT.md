@@ -114,6 +114,31 @@ answers on a wrecked scanner and a dry tank; and **`R_DRAWDIR` is written on
 every sweep**, by `tnkrot`'s own closing `INVSet`. It also found **two comment
 errors in `recon/omega/tnkrot.c`**, reported and not edited.
 
+**The last two slots came last of all, and they close the table**: `ifadd`
+(`0x2BE34`, slot 66) and `ifsub` (`0x2BE7E`, slot 67), with the evaluator all
+three comparison forms share, `oprel` (`0x2A336`), decoded switch table and
+all. They take the directory from 106 of 108 opcodes to **108 of 108** and
+the suite from 222 to **228**, and they are the first statements since the
+`fireops.c` revision to find a defect in `src/` — **two of them, and both in
+the slot-64 handler rather than in the new pair.** Both are things *this
+document already had right*: the "Items the previous audit listed as
+inferred" section has said since 2026-09-15 that `0x2A336` "masks both
+operands with 255" and that "the default at `0x2A3C0` returns 0", and the
+code was never brought into line with either. The handler compared both
+operands unmasked, so a sum that runs past a byte did not wrap, and it
+stopped the pass with a bad-relation error where the original answers FALSE
+and steps the label. **An audit finding that is not carried into the code is
+not a finding**, which is the general result of this revision and the reason
+it is stated here at the top. Three more are worth reading even if the two
+statements are not: **the two releases agree on the evaluation order** of
+both right-hand operands, left to right, so `ifsub`'s minuend is the operand
+fetched first on both and the ST's two-byte smaller `ifadd` frame is the only
+trace of the C-source asymmetry; **`ifadd`'s order is inert** and is named
+rather than claimed; and **seven optab handlers read a raw byte, not one**,
+counted by enumerating the idiom in the image — which corrects a claim this
+document made about slot 94. It also found **two comment errors in
+`recon/omega/ifrange.c`**, reported and not edited.
+
 **Addresses** are offsets into `OMEGA_flat.bin`. The ones in the first table
 are in CODE 7 (flat base 0x26000). The battlefield slice added later is
 **not**: the Macintosh build put the battlefield engine in CODE 2 (flat base
@@ -132,7 +157,7 @@ statement with the named ST module.
 | Operand decoding | `0x2A1E8` | `operand.c` `opval` | identical, including reading user variables 32..47 out of bounds without a check |
 | Assignment store | `0x2A24C` | `operand.c` `opset` | identical: clamp 0..100, destination masked to 5 bits, written to register 66 + n |
 | Big-endian label read | `0x2A28A` | `operand.c` `oplab` | identical |
-| Comparison | `0x2A336` | `operand.c` `oprel` | identical, **and readable** — see below |
+| Comparison | `0x2A336` | `operand.c` `oprel` | identical, **and readable** — see below; the last-two revision decoded the switch table itself and found that `src/` had followed neither the byte mask nor the false-by-default arm |
 | Fuel spend | `0x2A3C6` | `usefuel.c` `usefuel` | identical, statement by statement — see below |
 | `LOWER SHIELD` | `0x2C286` | `movshld.c` `lowshld` | identical: the charge first, then the Shield item at tank + 21, register 60 cleared and 5 cycles. It does **not** test fuel |
 | `RAISE SHIELD` | `0x2C384` | `movshld.c` `raishld` | identical: the charge first, then the Shield item *and* fuel (tank + 88), register 60 set and 10 cycles |
@@ -197,7 +222,15 @@ The interpreter's function table is 108 entries, reached through A5 at
   `0x2A370`, `0x2A380`, `0x2A390`, `0x2A3A0` and `0x2A3B0` use `seq`, `sne`,
   `slt`, `sgt`, `sge`, `sle`, and the default at `0x2A3C0` returns 0. So the
   codes really are `=`, `<>`, `<`, `>`, `>=`, `<=` — the correlation reached
-  the right answer, and it no longer rests on correlation.
+  the right answer, and it no longer rests on correlation. **The last-two
+  revision decoded the inline table displacement by displacement** (bounds
+  `0000 0005`, default `006e`, cases `000c 001a 0028 0036 0044 0052`, each
+  relative to the word that follows its own) **and found that `src/` had
+  acted on neither half of this bullet**: it masked nothing and it returned an
+  error where the default returns 0. Both are now fixed and pinned; see that
+  revision's own section. The lesson is recorded there and is worth repeating
+  here — a reading that stops at this document and never reaches the code is
+  not a finding.
 * **`alternate_pass` / `alternate_round_enabled`.** The previous audit called
   these "structural interpretations of `0x2D33E`" whose "gameplay identity and
   initial state require an emulator trace". No trace is needed. The scheduler
@@ -2165,9 +2198,18 @@ agree.
   parameter one (it pushes `%fp@(10)`, `%fp@(8)`, register 22 and register 23
   into `dirto`). So **the first operand in the byte stream is the COLUMN**,
   the same order `firexy`, `getdist`, `trntoxy` and `rottoxy` use.
-* **Slot 94 is the only statement in the table that does not use `opval()`.**
-  It reads a raw byte, `*simpc++ & 127`, so its operand can never be a
-  variable and never a 16-bit value. It folds both sides through `toupper`
+* **Slot 94 reads a raw byte, `*simpc++ & 127`**, so its operand can never be
+  a variable and never a 16-bit value.  This section once called it "the only
+  statement in the table that does not use `opval()`"; **the last-two revision
+  counted them and it is one of SEVEN.**  The idiom -- `moveal %a5@(-776),%a0
+  / addql #1,%a5@(-776) / moveb %a0@,%d0` -- occurs at exactly ten places in
+  `../OMEGA_flat.bin`: `0x2A1EC` is `opval` itself and `0x2A28E`/`0x2A2A4` are
+  `oplab`'s two label bytes, leaving seven optab handlers -- slots 52, 54 and
+  55 reading a DESTINATION (`0x2C124`, `0x2C14C`, `0x2C180`), slots 64, 66 and
+  67 reading a RELATION (`0x2BE02`, `0x2BE40`, `0x2BE8A`) and slot 94 reading
+  a KEY (`0x2C3C6`).  What is true of slot 94 alone is the `andiw #127`: it is
+  the only one of the seven that masks what it read.  Slot 93 reads nothing at
+  all, so the LAST KEY pair is one raw reader, not two. It folds both sides through `toupper`
   (entry 383, `0x1586C`), whose `islower` (`0x15828`) is a SIGNED low-byte
   compare against 97..122, and clears `simkey` **only on a match**. Slot 93
   does not clear it at all.
@@ -2355,10 +2397,142 @@ module in the same tree as well as by the bytes.
   beqs / jsr 0x1b17c`, and that `jsr` begins at `0x1b1ca`. `0x1b1cc` is the
   second word of its extension, not an instruction boundary.
 
+## The last two: slots 66 and 67, the comparison forms with an operand pair
+
+Both addresses were read out of `optab[]` and then disassembled against
+`recon/omega/ifops.c`. The slot-to-address rule is the one the heading
+revision proved for all 108 entries -- `optab[i]` is jump-table entry
+`505 + i`, from the 108 longs at
+`../files/omega_extract_all/other/DATA_0.bin + 0x106A`.
+
+| slot | entry | optab long | Macintosh | ST | module |
+|---|---|---|---|---|---|
+| 64 | 569 | `0x11EA` | `0x2BDF6` | `0x1a858` | `ifrange.c` `ifrel` |
+| 66 | 571 | `0x11FA` | `0x2BE34` | `0x1a8a2` | `ifops.c` `ifadd` |
+| 67 | 572 | `0x1202` | `0x2BE7E` | `0x1a8fa` | `ifops.c` `ifsub` |
+
+Slot 64 is in the table because it is the pair's base form and the shared
+evaluator's third caller; it was already reconstructed, and this revision is
+what found two defects in it.
+
+One shared evaluator, in neither `optab[]` nor the jump table: **`oprel`
+(`0x2A336`, ST `0x18504`) = `recon/omega/operand.c`.** Its only callers in
+either image are those three slots -- `jsr %pc@(0x2a336)` at `0x2BE20`,
+`0x2BE6A` and `0x2BEB6`, against `jsr 0x18504` at ST `0x1a88a`, `0x1a8e2` and
+`0x1a93e`, which a byte search for `4eb9 0001 8504` confirms is the whole
+list.
+
+### `oprel`, decoded
+
+```
+0x2A336  linkw %fp,#0
+0x2A33A  andiw #255,%fp@(8)      the LEFT operand, masked in place
+0x2A340  andiw #255,%fp@(12)     the RIGHT operand, masked in place
+0x2A346  movew %fp@(10),%d0      the relation, NOT masked
+0x2A34A  jsr %a5@(58)            jump-table entry 3, the dense switch helper
+         0000 0005               bounds 0..5
+         006e                    default displacement -> 0x2A3C0
+         000c 001a 0028 0036 0044 0052    cases 0..5
+0x2A360  seq   0x2A370  sne   0x2A380  slt
+0x2A390  sgt   0x2A3A0  sge   0x2A3B0  sle
+0x2A3C0  moveq #0,%d0            any other relation: FALSE, not an error
+0x2A3C2  unlk / rts
+```
+
+Each case displacement is relative to the word that FOLLOWS its own, which is
+the same convention the sparse helper's `(displacement, value)` pairs use;
+that is what makes the six resolve to the six `Scc` bodies above. Each body is
+`movew %fp@(8),%d0 / cmpw %fp@(12),%d0 / Scc %d0 / negb %d0 / extw %d0`, so
+the answer is 0 or 1. The comparisons are SIGNED word compares and that is
+**inert**: both sides have just been masked to 0..255.
+
+The ST reaches the same six answers by a different route -- `c068` compiled a
+comparison chain (`cmpw #4 / beqs 0x18564`, `cmpw #5 / beqs 0x18576`) ending
+in `movew #0,%d0` at `0x185ac`, and each case closes with `andw #1,%d0`
+(`0x18526`, `0x18538`, ...) where the Macintosh has `negb / extw`. Same
+function, different code generation.
+
+### The two statements
+
+| | Macintosh | ST |
+|---|---|---|
+| frame | `ifadd` `linkw %fp,#-6`, `ifsub` `linkw %fp,#-6` | `ifadd` `linkw %fp,#-4`, `ifsub` `linkw %fp,#-6` |
+| `v` | `jsr %pc@(0x2a1e8) / movew %d0,%fp@(-2)` | `jsr 0x18392 / movew %d0,%fp@(-2)` |
+| `rel` | `moveal %a5@(-776),%a0 / addql #1,%a5@(-776) / moveb %a0@,%d0 / extw %d0 / movew %d0,%fp@(-4)` | the same against `0x36efe` |
+| `ifadd`'s two fetches | first parked in `%fp@(-6)` (`0x2BE3C`), second added to it (`addw %fp@(-6),%d0`, `0x2BE5C`) | first pushed as a LONG (`movel %d0,%sp@-`, `0x1a8ca`), second into `%d1`, `movel %sp@+,%d0 / addw %d1,%d0` |
+| `ifsub`'s two fetches | first parked in `%fp@(-6)` (`0x2BE9E`), `movew %fp@(-6),%d1 / subw %d0,%d1` | first parked in `%fp@(-6)` (`0x1a922`), `movew %fp@(-6),%d0 / subw %d1,%d0` |
+| tail | `jsr %pc@(0x2a336) / extw %d0 / jsr %pc@(0x2b572)` | `jsr 0x18504 / extw %d0 / jsr 0x19bcc` |
+
+**NO DIVERGENCE.** Both compilers evaluate the two right-hand operands LEFT TO
+RIGHT, so the operand fetched FIRST is `ifsub`'s minuend in both releases.
+`recon/omega/ifops.c` writes the two bodies deliberately differently --
+`ifadd` as one expression, `ifsub` with a named temporary, because C does not
+order the evaluation of two arguments and a subtraction does not commute --
+and the only trace of that asymmetry in the binaries is the ST's two-byte
+smaller `ifadd` frame. The Macintosh compiler spilled the parked operand to a
+frame slot in both, so its two frames are the same size and the asymmetry
+cannot be recovered from them. For `ifadd` the order is **inert** anyway
+(addition commutes and both operands are consumed either way); for `ifsub` it
+is observable and pinned.
+
+Neither routine contains a `jsr %pc@(0x2a3c6)` or a write to tank + 68, so
+neither charges fuel or a cooldown.
+
+### Two defects in `src/ccl_vm.c`, found here and fixed
+
+Both are in the slot-64 handler the three forms share, and both are things
+**this document already had right** -- the "Items the previous audit listed as
+inferred" section above has said since 2026-09-15 that `0x2A336` "masks both
+operands with 255" and that "the default at `0x2A3C0` returns 0". The code
+was never brought into line with that reading, and its own comment still
+carried the superseded "A5-relative switch thunk" account. An audit finding
+that is not carried into the code is not a finding.
+
+| what it did | what the image does | now pinned by |
+|---|---|---|
+| compared both operands unmasked | `andiw #255` on both before comparing, so a WORD sum or difference wraps to a byte first | `test_the_sum_and_the_difference_wrap_before_the_comparison` |
+| returned `OMEGA_CCL_BAD_COMPARISON` for a relation above 5, stopping the pass | `moveq #0,%d0` -- FALSE, and `simthen` still steps the pc past the label | `test_an_unknown_relation_is_false_and_still_steps_the_label` |
+
+`OMEGA_CCL_BAD_COMPARISON` has been removed from `OmegaCclResult` so the
+second cannot come back by accident. **Half of the first fix is inert by
+construction and is named rather than counted**: only the right-hand side can
+arrive outside 0..255, and only from slots 66 and 67, because every left-hand
+operand is `omega_ccl_read_operand()`'s answer and that is a `uint8_t`. The
+mask is also what makes the host's zero-extension inert where the original's
+`opval()` sign-extends (`moveb / extw` at `0x2A226` and `0x2A23A`): `0xFFC8 +
+100` and `200 + 100` have the same low byte.
+
+### Two comment errors in `recon/omega/`, reported and not edited
+
+* **`ifrange.c` gives `oprel`'s size as 184 bytes**; it is **176**.
+  Committed `operand.c`, which owns `0x18504`, says 176 in its own function
+  table, and its four sizes add to the 546 bytes it states for
+  `0x18392..0x185b4` (114 + 70 + 186 + 176). The bytes settle it: `unlk`/`rts`
+  at `0x185b0`/`0x185b2` and `usefuel`'s `linkw %fp,#-2` at `0x185b4`. 184 is
+  `ifrange.c`'s OWN module size (`0x1a7ea..0x1a8a2`; 66 + 44 + 74 = 184),
+  which the same paragraph uses correctly two sentences earlier.
+* **The same entry puts all three of `oprel`'s call sites two bytes too
+  high** -- `0x1a88c`, `0x1a8e4`, `0x1a940` for instructions that begin at
+  `0x1a88a`, `0x1a8e2`, `0x1a93e`. Committed `ifops.c` gives the three
+  correct addresses for the same three instructions, and a byte search for
+  `4eb9 0001 8504` agrees with `ifops.c`. The quoted addresses are the second
+  word of each `jsr`'s extension. This is the same slip the last-nine revision
+  reported in `rotscn.c` (`0x1b1cc` for `0x1b1ca`).
+
+Everything else in `ifops.c`'s and `operand.c`'s headers was re-derived for
+this revision and holds: the module range and the three function sizes
+(88 + 92 + 44 = 224, `0x1a8a2..0x1a982`), the three `optab` longs at
+`0x32e32`, `0x32e36` and `0x32da6` (`0x32d2a + 4 x 66`, `4 x 67`, `4 x 31`),
+the local layout (`v` at -2, `rel` at -4, `w` at -6), the `(BYTE)` cast that
+puts the `ext.w` between the `jsr` and the push, and `wpnok`'s own defect.
+
 ## Still incomplete
 
 The fuel model above is one slice of `simexec.c`, not the engine. Measured
-against that one file, what a pass still does not do:
+against that one file, what a pass still does not do — **and as of the
+last-two revision the answer for the OPCODE TABLE is "nothing": 108 of 108,
+every byte `simexec()` can dispatch has a handler here.** What is left below
+is the host's own gaps and the display:
 
 * **Scanning** is now in, for the pass: `scnlock()` (`0x2CA42`),
   `tnkdist()` (`0x2CFA8`), `cansee()` (`0x2A8F4`) over `stpline()`
@@ -2450,14 +2624,13 @@ against that one file, what a pass still does not do:
   `batlset` neither writes nor clears it -- it PRESERVES it across the
   register wipe, which is the whole reason a series has a score.
 
-* **The forty predicate IF statements** came in one revision earlier, taking
-  the opcode table from 57 of 108 to 97 of 108, and **the last nine
-  statements that are not a comparison form** are in as of this revision --
-  see the two sections above -- which takes it to **106 of 108**. What is left
-  of the table is **two** slots: 66 and 67 in DECIMAL, the two
-  `IF <value> <rel> <value> +/- <value>` forms.  They carry no defect of their
-  own; `0x66` and `0x67` in the defects row are the ALLY TANK pair at slots
-  102 and 103, which is a different pair and is already in.
+* **The opcode table is CLOSED: 108 of 108.** The forty predicate IF
+  statements took it from 57 to 97, the last nine statements that are not a
+  comparison form from 97 to 106, and **slots 66 and 67 -- the last two --
+  from 106 to 108 as of this revision**; see the sections above. They carry no
+  defect of their own; `0x66` and `0x67` in the defects row are the ALLY TANK
+  pair at slots 102 and 103, which is a different pair and has been in since
+  the predicate-IF revision.
 
 The cooldown tables are COMPLETE as of this revision -- all fourteen of
 `recon/omega/tnkrec.h`'s `CY_*` now have a reconstructed charger and every

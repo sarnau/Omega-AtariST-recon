@@ -12,10 +12,13 @@ and now **what sets a battle up and what happens between battles:
 `batlset()`, the random placer `fldrnd()`, `savesim()`, `simval()`,
 `rstbatl()` and the series through `batlcur`/`batltot`**, plus a host harness
 that runs a real `.TNK` file over a real battlefield through a RUN of battles
-and prints the scoreboard, and now **the forty predicate IF statements**, so
-a tank's program can finally ASK about what the rest of it already does. It is
-a partial reconstruction: with 97 of the 108 opcodes implemented, this is most
-of the battle engine's statement table but still not the engine.
+and prints the scoreboard, and now **the whole of the opcode table**: the last two
+slots, 66 and 67 in decimal, went in with this revision, so a tank's program
+can finally ASK about what the rest of it already does and say it in every
+form the editor can emit. It is a partial reconstruction: **all 108 opcodes
+are implemented**, which is the battle engine's whole statement table but
+still not the engine -- rendering, the UI, sound and the `.SIM` file write
+are untouched.
 
 **What it is based on.** Originally: a Ghidra decompilation of
 `../OMEGA_flat.bin`. As of this revision, also: direct 68000 disassembly of
@@ -98,20 +101,26 @@ initialised data was unavailable, which is true of `../OMEGA_flat.bin` and
 false of the extraction beside it.
 
 Not implemented, and therefore an error rather than invented logic: everything
-else. **106 of the 108 opcodes** are in, and they are reached through two
+else. **All 108 opcodes** are in -- the table is COMPLETE as of this
+revision -- and they are reached through two
 functions rather than one: `omega_ccl_execute_opcode` covers those a register
 file and the special-item array are enough for, and the scheduler in
 `src/simulation.c` covers the seven FIRE statements, the six scan statements,
 `BEEP`/`BREAK`, `TRANSMIT` and the eight predicate IF forms that need the
 roster, the start squares or the keyboard, which need the grid, the roster or
 the display. In the original all 108 are one `optab[]`; the split is the
-host's. The **two** slots still out are 66 and 67 in decimal, the
-`IF <var> <rel> <var> +/- <const>` comparison forms.  They carry no defect:
-`ifops.c` writes the add form with both operand fetches inside one expression
-and the subtract form with a temporary, because subtraction is not commutative
-and the evaluation order would change the answer.  The defect the defects row
-names under `66`, `67` is the ALLY TANK pair, which is hexadecimal for slots
-102 and 103 and is already in.
+host's. ~~The two slots still out are 66 and 67 in decimal~~ -- those two are
+**in as of this revision**: `ifadd` (`0x2BE34`, ST `0x1A8A2`) and `ifsub`
+(`0x2BE7E`, ST `0x1A8FA`), optab entries 571 and 572.  They carry **no
+defect**: `ifops.c` writes the add form with both operand fetches inside one
+expression and the subtract form with a temporary, because subtraction is not
+commutative and the evaluation order would change the answer -- and both
+compilers chose LEFT TO RIGHT, so the two releases agree and the only
+observable half of that asymmetry, `ifsub`'s minuend, is pinned.  The defect
+the defects row names under `66`, `67` is the ALLY TANK pair, which is
+hexadecimal for slots 102 and 103 and has been in since the predicate-IF
+revision; reading that row as decimal is what once put a phantom defect
+against these two.
 
 `optab[]` itself is now readable. It is 108 longs at A5 `-524`, indexed with
 `asll #2` at `0x2D450`, and every long is a jump-table pointer, so
@@ -487,9 +496,9 @@ audit.
 make test
 ```
 
-222 tests, all passing as of this revision
+228 tests, all passing as of this revision
 (`CCL VM control-flow, fuel, movement, battlefield, damage, death, scanning,
-firing, scoring and lock tests passed`); 211 before it.
+firing, scoring and lock tests passed`); 222 before it.
 Do a `rm -rf build` first: a stale binary has produced a false pass here
 before. What the suite covers:
 
@@ -497,6 +506,14 @@ before. What the suite covers:
   assignments and the general conditional, plus a control-flow fixture taken
   from the real `OMEGA_USER/ALPHA.TNK`, so it expects to run from this
   repository;
+* **the three comparison forms**, slots 64, 66 and 67, over the shared
+  `oprel`: all six relations against a sum and against a difference; the
+  minuend being the operand fetched FIRST; the byte mask that makes
+  `5 - 10` compare as 251 and `255 + 1` as 0; an unknown relation answering
+  FALSE and still stepping the label; the relation being a raw byte that is
+  neither decoded as an operand nor masked to seven bits; and both new slots
+  driven as opcode bytes through the scheduler with false arms that land on a
+  byte the scheduler refuses, so an exchanged pair cannot pass quietly;
 * the movement destination for **all eight headings**, forward and backward,
   read back by raw register index so a swapped header cannot pass, and the
   0..63 clamp on each axis independently;
@@ -735,14 +752,23 @@ the sweep engine with its six statements and now the end of a battle and its
 scoring are in.
 `recon/omega/usefuel.c`, `recon/omega/cansee.c`, `recon/omega/doscan.c` and
 `recon/omega/scnfor.c`'s three SCAN wrappers are all complete here; measured
-against `simexec.c` a battle pass is complete except for the opcodes
-themselves.
+against `simexec.c` a battle pass is complete, opcodes included, bar the
+`trace`/`shwcode` argument and the `Error()` report, which are display.
 
-**The gap is now TWO opcodes**: 106 of 108, after this revision put in the
-last nine statements that are not a comparison form. What is left is 66 and
-67, the two `IF <value> <rel> <value> +/- <value>` forms, which carry a known
-original defect and are deliberately the last two —
+**THERE IS NO GAP: 108 of 108.** This revision put in the last two slots and
+closed the table —
 
+* ~~the two comparison forms with an operand pair~~ — **done as of this
+  revision, and they are the last two of the 108**: slots 66 and 67
+  (`ifadd` `0x2BE34`, `ifsub` `0x2BE7E`, ST `0x1A8A2` and `0x1A8FA`, optab
+  entries 571 and 572), both one-liners over `oprel` (`0x2A336`) and
+  `simthen` (`0x2B572`). The relation is a RAW byte, never an operand and
+  never masked to seven bits, and `oprel` masks BOTH sides to 255 before
+  comparing, so a sum or difference that leaves 0..255 wraps first: 5 - 10
+  compares as 251. An unknown relation answers FALSE and still steps the
+  label. Reading `oprel`'s dense switch also put right two defects of this
+  directory's own in the slot-64 handler — a missing mask and a
+  bad-relation error where the original has none. See the ledger;
 * ~~RESUME, the five REPAIR forms, TRANSMIT and the two Comm-Link
   switches~~ — **done as of this revision**: slots 0 (`opresum` `0x2C51C`),
   81..85 (`repintl` `0x2C4BE`, `reparmr` `0x2C4B2`, `reptred` `0x2C4D6`,
