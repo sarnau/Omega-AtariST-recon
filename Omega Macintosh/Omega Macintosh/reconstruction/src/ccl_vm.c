@@ -964,6 +964,244 @@ static OmegaCclResult execute_lower_shield(OmegaCclVm *vm)
     return OMEGA_CCL_OK;
 }
 
+/*
+ * lokscan() -- LOCK <the> SCANNER, optab slot 24, Macintosh 0x2C1B2..0x2C284
+ * (212 bytes, one `linkw %fp,#-2' frame) = recon/omega/lokscan.c `lokscan'
+ * (ST 0x1ad14).  Instruction for instruction:
+ *
+ *   0x2C1B6  jsr %pc@(0x2A3C6) -- usefuel(), the FIRST thing, before any
+ *            test at all, exactly as lowshld and raishld do it.  A tank with
+ *            no Scanner Lock item, a wrecked scanner or a wrecked WEAPON
+ *            still pays for the statement.
+ *   0x2C1BE  tstb %a0@(17)  / beqw -- tr_spcl[SI_LOCK], the Scanner Lock
+ *   0x2C1CA  cmpib #100,%a0@(74) / beqw -- tr_reg[R_SCANDAMAGE] != DMG_MAX
+ *   0x2C1D8  cmpib #100,%a0@(98) / beqw -- tr_reg[R_WEAPDAMAGE] != DMG_MAX
+ *   0x2C1E6  moveb %a0@(133),%d0 / extw -- tr_reg[R_SCANMODE], then the
+ *            switch helper jsr %a5@(58) (jump-table entry 3) over the inline
+ *            table at 0x2C1F0: bounds 1 and 2, a default displacement of
+ *            0x8E (to the exit at 0x2C282) and two cases, 0x2C1FA and
+ *            0x2C236.
+ *   0x2C272  moveb %fp@(-1),%a0@(129) -- tr_reg[R_SCANLOCK], a DIRECT store
+ *   0x2C27E  moveb #5,%a0@(68) -- tr_wait = CY_LOCK
+ *
+ * THE WEAPON GATES THE SCANNER, and it is the same asymmetry oprot()
+ * (0x2AA5A) has: `cmpib #100,%a0@(98)' is register 28, the WEAPON's damage,
+ * and nothing in these 212 bytes reads tr_part[PART_SCANNER] at all.  So a
+ * tank whose weapon is wrecked cannot take a lock, and one whose scanner was
+ * never fitted can -- provided register 4 is still under 100, which on a
+ * tank with no scanner it is.  recon/omega/lokscan.c says in so many words
+ * that this is not a misread; the Macintosh agrees from its own bytes.
+ *
+ * LOCK HAS NO OPERAND.  It locks whatever the last sweep left: R_SCANMODE
+ * of SK_OBJECT takes the closest-object type (register 8), SK_ENEMY the
+ * enemy-tank type (register 12), and every other mode -- all three
+ * obstruction sweeps, SK_HQ, and a tank that has never scanned -- lands on
+ * the switch default and locks NOTHING, paying the fuel and no cycles.  An
+ * empty slot is the same: `tstw %fp@(-2) / beq' returns before the write.
+ *
+ * What goes into register 59 is the type byte requalified.  With FT_TANK set
+ * -- scnlock.c's "a tank, with its number in the low nibble" -- the number
+ * is kept and tagged LK_OBJECT or LK_ENEMY, which is the high nibble
+ * scnlock() switches on.  With FT_TANK clear, what was found was terrain,
+ * and the whole value is tagged FT_TANK instead: that is the one lock
+ * scnlock() refuses outright, so locking a tree drops itself on the next
+ * pass and charges CY_LOCK again through unlscn().
+ *
+ * The `extw' on the mode read and on each type read is reproduced and is
+ * INERT: the mode is 0..6 and a type byte is tested for zero and for bit 7
+ * and then masked with FT_WHO, so no answer here can see the sign.
+ */
+static OmegaCclResult execute_lock_scanner(OmegaCclVm *vm)
+{
+    int16_t lock;
+
+    omega_ccl_use_fuel(vm);
+    if (vm->specials[OMEGA_CCL_SPECIAL_LOCK] != 0 &&
+        vm->system_variables[OMEGA_CCL_SYS_SCANNER_DAMAGE] !=
+            OMEGA_CCL_DAMAGE_MAX &&
+        vm->system_variables[OMEGA_CCL_SYS_WEAPON_DAMAGE] !=
+            OMEGA_CCL_DAMAGE_MAX) {
+        switch ((int16_t)(int8_t)
+                    vm->system_variables[OMEGA_CCL_SYS_SCAN_MODE]) {
+        case OMEGA_SK_OBJECT:
+            lock = (int16_t)(int8_t)
+                vm->system_variables[OMEGA_CCL_SYS_OBJECT_TYPE];
+            if (lock == 0) {
+                return OMEGA_CCL_OK;
+            } else if (lock & OMEGA_FT_TANK) {
+                lock = (int16_t)((lock & OMEGA_FT_WHO) | OMEGA_LK_OBJECT);
+            } else {
+                lock = (int16_t)(lock | OMEGA_FT_TANK);
+            }
+            break;
+        case OMEGA_SK_ENEMY:
+            lock = (int16_t)(int8_t)
+                vm->system_variables[OMEGA_CCL_SYS_ENEMY_TYPE];
+            if (lock == 0) {
+                return OMEGA_CCL_OK;
+            } else if (lock & OMEGA_FT_TANK) {
+                lock = (int16_t)((lock & OMEGA_FT_WHO) | OMEGA_LK_ENEMY);
+            } else {
+                lock = (int16_t)(lock | OMEGA_FT_TANK);
+            }
+            break;
+        default:
+            return OMEGA_CCL_OK;
+        }
+        vm->system_variables[OMEGA_CCL_SYS_SCAN_LOCK] = (uint8_t)lock;
+        vm->cooldown = OMEGA_CCL_CY_LOCK;
+    }
+    return OMEGA_CCL_OK;
+}
+
+/*
+ * unlscn() -- UNLOCK <the> SCANNER, optab slot 25, Macintosh
+ * 0x2C992..0x2C9AE = recon/omega/trnface.c `unlscn' (ST 0x1b7dc).  All nine
+ * instructions of it, and NO FRAME:
+ *
+ *   0x2C996  tstb %a0@(17)     -- tr_spcl[SI_LOCK], the Scanner Lock item
+ *   0x2C9A0  clrb %a0@(129)    -- tr_reg[R_SCANLOCK] = 0
+ *   0x2C9AA  moveb #5,%a0@(68) -- tr_wait = CY_LOCK
+ *
+ * There is NO usefuel() here, and that is the asymmetry worth naming: LOCK
+ * burns a unit of fuel before it tests anything (0x2C1B6) and UNLOCK burns
+ * none, because 0x2C992 is a `moveal' and not a `jsr' -- the function has no
+ * link, no frame and no call in it.  So dropping a lock is free and taking
+ * one is not, while both charge the same five cycles.
+ *
+ * Without the item NOTHING happens -- not the clear and not the charge --
+ * which is the same gate LOCK opens with.  A tank that somehow holds a lock
+ * without the item keeps it forever and pays nothing, and scnlock() returns
+ * 0 for it on every pass.
+ *
+ * It has two callers: this optab slot and scnlock(), which drops a broken
+ * lock through it at 0x2CB54, 0x2CB5C and 0x2CB64.  One function serves
+ * both, as in the original.
+ */
+void omega_ccl_unlscn(OmegaCclVm *vm)
+{
+    if (vm->specials[OMEGA_CCL_SPECIAL_LOCK] != 0) {
+        vm->system_variables[OMEGA_CCL_SYS_SCAN_LOCK] = 0;
+        vm->cooldown = OMEGA_CCL_CY_LOCK;
+    }
+}
+
+/*
+ * The four scanner-state IF statements, and the two remote-scanner ones.
+ * Every one is a single omega_ccl_if_then() -- the Macintosh `jsr
+ * %pc@(0x2B572)' -- over a predicate built from the same three bytes:
+ * tr_reg[R_SCANDAMAGE] (tank + 74), tr_part[PART_SCANNER] (tank + 13) and
+ * tr_reg[R_SCANLOCK] (tank + 129), or tr_reg[R_REMOTESLEFT] (tank + 108).
+ *
+ *   slot 26  0x2BC66  scnlckd  IF <the> SCANNER <the> IS LOCKED
+ *   slot 27  0x2BD20  scnunlk  IF <the> SCANNER <the> IS UNLOCKED
+ *   slot 28  0x2BCFA  scnfunc  IF SCANNER <the> IS FUNCTIONAL
+ *   slot 29  0x2B9A6  nscnfnc  IF SCANNER <the> IS NOT FUNCTIONAL
+ *   slot 45  0x2BC52  remavl   IF REMOTE <the> SCANNER <the> IS AVAILABLE
+ *   slot 46  0x2B924  remunav  IF REMOTE <the> SCANNER <the> IS UNAVAILABLE
+ *
+ * = recon/omega/ifobstr.c (`scnlckd', `remavl'), ifscan.c (`scnunlk',
+ * `scnfunc') and simthen.c (`remunav'); slot 29's `nscnfnc' is ifnot.c's.
+ *
+ * THE OPERATORS ARE SPELLED OUT, not De Morgan'd, and the bytes say so.
+ * scnlckd is `< 100 && tr_part[4] && tr_reg[59]' -- `bges' at 0x2BC70 and
+ * two `beqs' past it -- and scnunlk is `>= 100 || !tr_part[4] ||
+ * !tr_reg[59]' with the same three bytes read in the same order and the
+ * branches the other way up (0x2BD2A, 0x2BD34, 0x2BD3E).  scnfunc is the
+ * first two thirds of scnlckd and nscnfnc the first two thirds of scnunlk.
+ * Written as `!(...)' each pair would compile to the other's branches, which
+ * is how recon/omega measured the spellings on the ST; here the two halves
+ * are written out so that neither can be "simplified" into the other.
+ *
+ * A DEAD OR MISSING SCANNER READS AS UNLOCKED, and that is not the same as
+ * "has no lock": a tank holding a lock whose scanner is then shot to 100
+ * answers TRUE to IS UNLOCKED and FALSE to IS LOCKED while register 59 still
+ * carries the lock -- and scnlock() is a separate reader that does not ask
+ * about the scanner at all, so the lock goes on being tracked.
+ *
+ * IF REMOTE SCANNER IS AVAILABLE is the BARE register, sign-extended and
+ * handed over as a value (0x2BC56 `moveb / extw' and no scc at all), where
+ * its negative twin materialises `== 0' with `seq / negb' (0x2B92C).  Both
+ * read nothing but tr_reg[R_REMOTESLEFT]: the Launcher special item is NOT
+ * consulted, so a tank that was built without one but somehow holds a count
+ * answers AVAILABLE -- the item is only tested by LAUNCH itself.
+ */
+static OmegaCclResult execute_if_scanner_locked(OmegaCclVm *vm)
+{
+    return omega_ccl_if_then(
+        vm, vm->system_variables[OMEGA_CCL_SYS_SCANNER_DAMAGE] <
+                    OMEGA_CCL_DAMAGE_MAX &&
+                vm->parts[OMEGA_CCL_PART_SCANNER] != 0 &&
+                vm->system_variables[OMEGA_CCL_SYS_SCAN_LOCK] != 0);
+}
+
+static OmegaCclResult execute_if_scanner_unlocked(OmegaCclVm *vm)
+{
+    return omega_ccl_if_then(
+        vm, vm->system_variables[OMEGA_CCL_SYS_SCANNER_DAMAGE] >=
+                    OMEGA_CCL_DAMAGE_MAX ||
+                vm->parts[OMEGA_CCL_PART_SCANNER] == 0 ||
+                vm->system_variables[OMEGA_CCL_SYS_SCAN_LOCK] == 0);
+}
+
+static OmegaCclResult execute_if_scanner_functional(OmegaCclVm *vm)
+{
+    return omega_ccl_if_then(
+        vm, vm->system_variables[OMEGA_CCL_SYS_SCANNER_DAMAGE] <
+                    OMEGA_CCL_DAMAGE_MAX &&
+                vm->parts[OMEGA_CCL_PART_SCANNER] != 0);
+}
+
+static OmegaCclResult execute_if_scanner_not_functional(OmegaCclVm *vm)
+{
+    return omega_ccl_if_then(
+        vm, vm->system_variables[OMEGA_CCL_SYS_SCANNER_DAMAGE] >=
+                    OMEGA_CCL_DAMAGE_MAX ||
+                vm->parts[OMEGA_CCL_PART_SCANNER] == 0);
+}
+
+static OmegaCclResult execute_if_remote_available(OmegaCclVm *vm)
+{
+    return omega_ccl_if_then(
+        vm, (int16_t)(int8_t)
+                vm->system_variables[OMEGA_CCL_SYS_REMOTES_LEFT] != 0);
+}
+
+static OmegaCclResult execute_if_remote_unavailable(OmegaCclVm *vm)
+{
+    return omega_ccl_if_then(
+        vm, vm->system_variables[OMEGA_CCL_SYS_REMOTES_LEFT] == 0);
+}
+
+/*
+ * selfdst() -- SELF DESTRUCT, optab slot 4, Macintosh 0x2C622..0x2C636
+ * (20 bytes, no frame) = recon/omega/scnfor.c `selfdst' (ST 0x1b33e):
+ *
+ *   0x2C626  tstb %a0@(131) / bnes -- tr_reg[R_ISDEAD], and the test is on
+ *            the MOVE, so it is `if (!...)' and not `== 0'
+ *   0x2C630  moveq #1 / moveb %d0,%a0@(131) -- DEAD_HIT, written DIRECTLY
+ *
+ * IT WRITES 1, NOT -1, and it is a REQUEST rather than a death.  DEAD_HIT is
+ * what tnkhurt() writes when it caps the armour or the internals, and
+ * simkill() is what turns it into DEAD_GONE at the END of the pass -- so the
+ * tank's own program finishes its turn, the scheduler's non-zero test stops
+ * it running on the NEXT pass, and tnkat()/tnkhere()'s negative test keeps it
+ * blocking its square until the sweep.  This is register 61's third writer
+ * and the last one; the other two are tnkhurt() and simkill().
+ *
+ * It costs NOTHING: no usefuel(), no tr_wait, no item and no part.  The
+ * guard is the only thing in it, and it is there so a tank cannot ask twice
+ * -- though the scheduler would not let it anyway, since it skips a tank
+ * whose register 61 is non-zero.
+ */
+static OmegaCclResult execute_self_destruct(OmegaCclVm *vm)
+{
+    if (!vm->system_variables[OMEGA_CCL_SYS_IS_DEAD]) {
+        vm->system_variables[OMEGA_CCL_SYS_IS_DEAD] = OMEGA_CCL_DEAD_HIT;
+    }
+    return OMEGA_CCL_OK;
+}
+
 OmegaCclResult omega_ccl_execute_opcode(OmegaCclVm *vm, uint8_t opcode)
 {
     switch (opcode) {
@@ -979,6 +1217,25 @@ OmegaCclResult omega_ccl_execute_opcode(OmegaCclVm *vm, uint8_t opcode)
     case 0x16:
     case 0x17:
         return execute_rotate_scanner(vm, opcode);
+    case 0x04: /* slot   4, selfdst (0x2C622) */
+        return execute_self_destruct(vm);
+    case 0x18: /* slot  24, lokscan (0x2C1B2) */
+        return execute_lock_scanner(vm);
+    case 0x19: /* slot  25, unlscn  (0x2C992) */
+        omega_ccl_unlscn(vm);
+        return OMEGA_CCL_OK;
+    case 0x1a: /* slot  26, scnlckd (0x2BC66) */
+        return execute_if_scanner_locked(vm);
+    case 0x1b: /* slot  27, scnunlk (0x2BD20) */
+        return execute_if_scanner_unlocked(vm);
+    case 0x1c: /* slot  28, scnfunc (0x2BCFA) */
+        return execute_if_scanner_functional(vm);
+    case 0x1d: /* slot  29, nscnfnc (0x2B9A6) */
+        return execute_if_scanner_not_functional(vm);
+    case 0x2d: /* slot  45, remavl  (0x2BC52) */
+        return execute_if_remote_available(vm);
+    case 0x2e: /* slot  46, remunav (0x2B924) */
+        return execute_if_remote_unavailable(vm);
     case 0x26: /* slot  38, algntnk (0x2B1CA) */
         return execute_align_tank(vm);
     case 0x50: /* slot  80, algnscn (0x2B1DE) */

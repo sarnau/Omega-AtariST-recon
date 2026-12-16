@@ -446,9 +446,9 @@ audit.
 make test
 ```
 
-146 tests, all passing as of this revision
+164 tests, all passing as of this revision
 (`CCL VM control-flow, fuel, movement, battlefield, damage, death, scanning,
-firing and scoring tests passed`); 134 before it.
+firing, scoring and lock tests passed`); 146 before it.
 Do a `rm -rf build` first: a stale binary has produced a false pass here
 before. What the suite covers:
 
@@ -615,15 +615,27 @@ scoring are in.
 against `simexec.c` a battle pass is complete except for the opcodes
 themselves.
 
-**The gap is now almost entirely the opcode table**: 39 of 108. The nearest
+**The gap is now almost entirely the opcode table**: 52 of 108. The nearest
 work is the statements that drive what is already reconstructed —
 
-* `LOCK` / `UNLOCK SCANNER` (whose body `unlscn()` is already in, because
-  `scnlock()` calls it), the Listener, the Jammer and remote scanners -- all
-  of which read the `R_SCANLOCK` the sweep engine now clears;
-* `SELF DESTRUCT` (`scnfor.c` `selfdst`, opcode 4), the third writer of
-  `R_ISDEAD`;
-* ~~the other nine statements of `fireops.c`~~ — **done as of this revision**,
+* ~~`LOCK` / `UNLOCK SCANNER`, the Listener, the Jammer and remote
+  scanners~~ — **done as of this revision**, all thirteen of them: `LOCK`
+  (`0x2C1B2` slot 24) and `UNLOCK` (`0x2C992` slot 25, whose body was already
+  in as `scnlock()`'s helper and is now one function with the opcode),
+  `jamscan` (`0x2BEE0` slot 33), the Listener's `scanned` (`0x2BC96` slot 34)
+  and `notscan` (`0x2B93C` slot 9), `launscn` (`0x2BF48` slot 35) with
+  `remavl` (`0x2BC52` slot 45) and `remunav` (`0x2B924` slot 46), and the four
+  scanner-state IF forms (`0x2BC66` 26, `0x2BD20` 27, `0x2BCFA` 28,
+  `0x2B9A6` 29). `launscn` is where the Macintosh and the ST turn out to
+  disagree on BEHAVIOUR for the first time in this project: the ST measures
+  its candidates to the incumbent and the Macintosh to the candidate, and the
+  Macintosh is followed;
+* ~~`SELF DESTRUCT` (`scnfor.c` `selfdst`, opcode 4), the third writer of
+  `R_ISDEAD`~~ — **done as of this revision** (`0x2C622` slot 4). It writes
+  `DEAD_HIT` 1 and not -1, costs nothing, and `simkill()` grants the request
+  at the end of the pass, so register 61 now has all three of its writers;
+* ~~the other nine statements of `fireops.c`~~ — **done in the revision
+  before it**,
   so all nineteen of the module's statements are in (`0x2B1CA`..`0x2B4BC`, in
   the ST source's own order): the two ALIGN forms (`0x2B1CA` slot 38,
   `0x2B1DE` slot 80), which cross the two movers over; the two Comm-Link data

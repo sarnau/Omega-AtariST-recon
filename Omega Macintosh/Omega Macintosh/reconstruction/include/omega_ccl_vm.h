@@ -27,12 +27,24 @@ enum {
     OMEGA_CCL_CY_MOVE = 40,
     OMEGA_CCL_CY_FASTPASS = 10,
     /*
-     * CY_LOCK, what LOCK and UNLOCK SCANNER cost.  The two opcodes are not
-     * reconstructed, but unlscn() -- the body of UNLOCK SCANNER -- is also
-     * the helper scnlock() drops a broken lock through, and it charges this.
-     * Macintosh 0x2C9A8: `moveq #5 / moveb %d0,%a0@(68)'.
+     * CY_LOCK, what LOCK and UNLOCK SCANNER cost, and they really do cost the
+     * same: `moveq #5 / moveb %d0,%a0@(68)' closes lokscan at 0x2C27C and
+     * unlscn at 0x2C9A8.  unlscn() is both optab slot 25's whole body and the
+     * helper scnlock() drops a broken lock through.
      */
     OMEGA_CCL_CY_LOCK = 5,
+    /*
+     * CY_JAM, what JAM SCANNER SIGNAL costs: `moveq #8 / moveb %d0,%a0@(68)'
+     * at 0x2BF3E, the last thing jamscan does and only with the Jammer
+     * fitted.  The same 8 a SCAN FOR costs, and twice a LOCK.
+     */
+    OMEGA_CCL_CY_JAM = 8,
+    /*
+     * CY_REMOTE, what LAUNCH REMOTE SCANNER costs: `moveq #15 / moveb
+     * %d0,%a0@(68)' at 0x2C0A4.  The dearest statement in the lock group, and
+     * it also spends one of the tank's remotes.
+     */
+    OMEGA_CCL_CY_REMOTE = 15,
     /*
      * What a FIRE costs, by weapon class.  dofire() (0x2B04C) charges one of
      * the three out of its switch on tr_part[PART_WEAPON]: `moveq #50' at
@@ -187,6 +199,13 @@ enum {
     OMEGA_CCL_SYS_OBJECT_Y = 0x06,
     OMEGA_CCL_SYS_ENEMY_X = 0x09,
     OMEGA_CCL_SYS_ENEMY_Y = 0x0a,
+    /*
+     * R_ENEMYDIST 11, the third member of the ENEMY triple.  LAUNCH REMOTE
+     * SCANNER is what puts a range there without a sweep: `moveb
+     * %fp@(-13),%a0@(81)' at 0x2C0F6 -- tank + 70 + 11 -- writes the winning
+     * distance DIRECTLY, no INVSet and so no 0..100 clamp.
+     */
+    OMEGA_CCL_SYS_ENEMY_DIST = 0x0b,
     OMEGA_CCL_SYS_OBSTACLE_X = 0x0d,
     OMEGA_CCL_SYS_OBSTACLE_Y = 0x0e,
     OMEGA_CCL_SYS_ENEMY_HQ_X = 0x2a,
@@ -602,6 +621,15 @@ OmegaCclResult omega_ccl_if_then(OmegaCclVm *vm, bool condition);
 OmegaCclResult omega_ccl_branch_or_gosub(OmegaCclVm *vm);
 OmegaCclResult omega_ccl_do(OmegaCclVm *vm);
 OmegaCclResult omega_ccl_return(OmegaCclVm *vm);
+
+/*
+ * unlscn() -- Macintosh 0x2C992, optab slot 25's whole body AND the helper
+ * scnlock() drops a broken lock through.  It is declared here rather than
+ * kept private because the original has one function with two callers and
+ * they live in different layers of this reconstruction: the opcode is served
+ * by omega_ccl_execute_opcode() and scnlock() is in src/simulation.c.
+ */
+void omega_ccl_unlscn(OmegaCclVm *vm);
 
 /*
  * Execute only the currently reconstructed subset that a register file is

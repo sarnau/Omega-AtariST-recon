@@ -683,7 +683,8 @@ OmegaCclResult omega_doscan(OmegaSimulation *simulation, OmegaSimTank *curtnk,
  * which -- the immediates 4, 5 and 6 are in the handlers themselves.
  *
  * SELF DESTRUCT (slot 4) sits immediately after the SCAN FOR trio in the ST's
- * scnfor.c and is still NOT reconstructed; it is a seam, not an omission.
+ * scnfor.c; it is in as of the lock revision, in the VM layer, because the
+ * whole of it is one register of the running tank (Macintosh 0x2C622).
  */
 void omega_scnobj(OmegaSimulation *simulation, OmegaSimTank *curtnk);
 void omega_scnenm(OmegaSimulation *simulation, OmegaSimTank *curtnk);
@@ -696,6 +697,31 @@ void omega_detscn(OmegaSimulation *simulation, OmegaSimTank *curtnk);
  * spent and the answer block cleared.
  */
 OmegaCclResult omega_detobs(OmegaSimulation *simulation, OmegaSimTank *curtnk);
+
+/*
+ * The four statements of the lock group that need the ROSTER, and so cannot
+ * live in the VM layer beside LOCK, UNLOCK and the six scanner IF forms:
+ *
+ *   omega_notscan  slot   9  entry 514  0x2B93C  IF TANK IS NOT BEING SCANNED
+ *   omega_jamscan  slot  33  entry 538  0x2BEE0  JAM SCANNER SIGNAL
+ *   omega_scanned  slot  34  entry 539  0x2BC96  IF TANK IS BEING SCANNED
+ *   omega_launscn  slot  35  entry 540  0x2BF48  LAUNCH REMOTE SCANNER
+ *
+ * = recon/omega/simthen.c `notscan', jamscan.c `jamscan', ifscan.c `scanned'
+ * and launscn.c `launscn'.  Every slot is read out of the Macintosh optab[]
+ * itself (108 longs at DATA_0.bin + 0x106A, each the jump-table displacement
+ * 0xFEA + 8i, so optab[i] is entry 505 + i) and not taken from the ST.
+ *
+ * The two IF forms answer through omega_ccl_if_then(), so they can fail the
+ * way every IF can -- a label that runs off the end of the program.  LAUNCH
+ * and JAM cannot fail: neither reads an operand.
+ */
+OmegaCclResult omega_notscan(OmegaSimulation *simulation,
+                             OmegaSimTank *curtnk);
+OmegaCclResult omega_scanned(OmegaSimulation *simulation,
+                             OmegaSimTank *curtnk);
+void omega_jamscan(OmegaSimulation *simulation, OmegaSimTank *curtnk);
+void omega_launscn(OmegaSimulation *simulation, OmegaSimTank *curtnk);
 
 /*
  * simkill() -- recon/omega/simkill.c, Macintosh 0x2C9B0.  The death sweep:

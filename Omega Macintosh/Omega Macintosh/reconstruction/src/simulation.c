@@ -921,29 +921,17 @@ int8_t omega_simulation_advance_tank(OmegaSimulation *simulation,
 }
 
 /*
- * unlscn() -- recon/omega/trnface.c, Macintosh 0x2C992, all nine
- * instructions of it:
- *
- *   0x2C996  tstb %a0@(17)   -- tr_spcl[SI_LOCK], the Scanner Lock item
- *   0x2C9A0  clrb %a0@(129)  -- tr_reg[R_SCANLOCK] = 0
- *   0x2C9AA  moveb #5,%a0@(68) -- tr_wait = CY_LOCK
- *
- * Without the item NOTHING happens -- not the clear and not the charge --
- * which is the same gate the LOCK SCANNER opcode opens with.  So a tank that
- * somehow holds a lock without the item keeps it forever and pays nothing,
- * and scnlock() returns 0 for it on every pass.
- *
- * This is also optab slot 25, the UNLOCK SCANNER opcode, and that is a SEAM:
- * the opcode table here does not have it.  The function is in because
- * scnlock() is the other caller -- all three of its Macintosh call sites
- * (0x2CB54, 0x2CB5C, 0x2CB64) are inside scnlock().
+ * unlscn() -- recon/omega/trnface.c, Macintosh 0x2C992 -- has moved into
+ * src/ccl_vm.c as omega_ccl_unlscn(), because it is BOTH optab slot 25's
+ * whole body and the helper scnlock() drops a broken lock through, and the
+ * original has one function for the two.  Its three Macintosh call sites
+ * inside scnlock() are 0x2CB54, 0x2CB5C and 0x2CB64, and the fourth
+ * reference is the optab entry itself.  The seam the scanning revision
+ * recorded here -- "the opcode table does not reach it" -- is closed.
  */
 static void unlscn(OmegaSimTank *curtnk)
 {
-    if (curtnk->vm.specials[OMEGA_CCL_SPECIAL_LOCK]) {
-        curtnk->vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] = 0;
-        curtnk->vm.cooldown = OMEGA_CCL_CY_LOCK;
-    }
+    omega_ccl_unlscn(&curtnk->vm);
 }
 
 /*
@@ -1895,6 +1883,270 @@ void omega_detscn(OmegaSimulation *simulation, OmegaSimTank *curtnk)
                        OMEGA_CCL_SYS_OBSTACLE_TYPE);
 }
 
+/*
+ * "Being scanned" IS A SEARCH, NOT A FLAG, and nothing marks the tank that is
+ * being watched.  Both statements walk the whole roster and ask every tank
+ * what its own scanner is locked on -- `INVGet(i, R_SCANLOCK)', jump-table
+ * entry 131 -- and a hit is any NON-ZERO lock word whose FT_WHO nibble is our
+ * number.  The high nibble, the mode, is never looked at, so an object lock
+ * counts as much as an enemy lock; nor is the watcher's own scanner asked
+ * about, so a tank whose scanner has since been wrecked is still watching as
+ * far as these two are concerned.  A tank locked on ITSELF would answer TRUE
+ * to both.
+ *
+ * THE LISTENER GATES THE ANSWER, NOT THE LOCK.  `tstb %a0@(18)' is
+ * tr_spcl[SI_LISTENER], and without the item neither statement searches at
+ * all: scanned() hands over the `found' it initialised to 0 and notscan()
+ * the 0 it assigns in the other arm of its `if'.  So a tank with no Listener
+ * is told neither that it is being scanned NOR that it is not, which is
+ * exactly what a detector is -- and recon/omega/simthen.c records that the
+ * IBM port gets slot 9 wrong here, answering TRUE where these bytes answer
+ * FALSE.  The two statements are therefore NOT each other's negation on a
+ * tank that cannot hear.
+ *
+ *   slot 34  0x2BC96  scanned  IF TANK IS BEING SCANNED      (`linkw #-6')
+ *   slot  9  0x2B93C  notscan  IF TANK IS NOT BEING SCANNED  (`linkw #-6')
+ *
+ * = recon/omega/ifscan.c `scanned' (ST 0x1a634) and recon/omega/simthen.c
+ * `notscan' (ST 0x1a12c).  The two differ only in where `found' is set: at
+ * 0x2BC9A scanned clears it before the item test and sets it to -1 on a hit
+ * (0x2BCD0), while at 0x2B950 notscan sets it to -1 BEFORE the loop and
+ * clears it on a hit (0x2B97E).  Both then `moveb %fp@(-5),%d0 / extw' and
+ * call simthen (0x2B572), and both break out of the loop on the first hit
+ * (`bras' past the increment at 0x2BCD6 and 0x2B982).
+ *
+ * `found' is a BYTE at fp@(-5) in a six-byte frame -- c068 -c packing, which
+ * recon/omega/ifscan.c measured -- and the value written is -1, not 1.  That
+ * is INERT here: simthen takes a BYTE and tests it for zero, so any non-zero
+ * value takes the branch.  It is written as the image writes it.
+ */
+static bool a_lock_names_us(OmegaSimulation *simulation, OmegaSimTank *curtnk)
+{
+    int16_t i;
+    int16_t lock;
+
+    for (i = 0; i < (int16_t)simulation->tank_count; i++) {
+        lock = omega_invget(simulation, i, OMEGA_CCL_SYS_SCAN_LOCK);
+        if (lock && (lock & OMEGA_FT_WHO) == (int16_t)curtnk->index) {
+            return true;
+        }
+    }
+    return false;
+}
+
+OmegaCclResult omega_scanned(OmegaSimulation *simulation, OmegaSimTank *curtnk)
+{
+    int8_t found = 0;
+
+    if (curtnk->vm.specials[OMEGA_CCL_SPECIAL_LISTENER]) {
+        if (a_lock_names_us(simulation, curtnk)) {
+            found = (int8_t)-1;
+        }
+    }
+    return omega_ccl_if_then(&curtnk->vm, found != 0);
+}
+
+OmegaCclResult omega_notscan(OmegaSimulation *simulation, OmegaSimTank *curtnk)
+{
+    int8_t found;
+
+    if (!curtnk->vm.specials[OMEGA_CCL_SPECIAL_LISTENER]) {
+        found = 0;
+    } else {
+        found = (int8_t)-1;
+        if (a_lock_names_us(simulation, curtnk)) {
+            found = 0;
+        }
+    }
+    return omega_ccl_if_then(&curtnk->vm, found != 0);
+}
+
+/*
+ * jamscan() -- JAM SCANNER SIGNAL, optab slot 33, Macintosh
+ * 0x2BEE0..0x2BF46 (104 bytes, one `linkw %fp,#-2' frame) =
+ * recon/omega/jamscan.c `jamscan' (ST 0x1a982):
+ *
+ *   0x2BEE4  jsr %pc@(0x2A3C6) -- usefuel(), the FIRST instruction after the
+ *            link and AHEAD of the load of curtnk at 0x2BEE8
+ *   0x2BEEC  tstb %a0@(19) / beqw -- tr_spcl[SI_JAMMER], the Jammer
+ *   0x2BEFA  INVGet(i, R_SCANLOCK) -- jsr %a5@(1082), entry 131 = 0x83AC
+ *   0x2BF08  andiw #15 / cmpw %a5@(-782) -- (lock & FT_WHO) == simcur
+ *   0x2BF12  INVSet(i, R_SCANLOCK, 0) -- jsr %a5@(1058), entry 128 = 0x8410
+ *   0x2BF26  moveb %a5@(-2176),%d0 / extw / cmpw -- numtank, a BYTE
+ *   0x2BF36  clrb %a0@(129) -- its OWN tr_reg[R_SCANLOCK], DIRECTLY
+ *   0x2BF40  moveb #8,%a0@(68) -- tr_wait = CY_JAM
+ *
+ * THE FUEL IS PAID AHEAD OF THE JAMMER TEST, so a tank with no Jammer still
+ * burns it and gets nothing -- the same order lokscan, lowshld and raishld
+ * have, and the jsr's position before the first `moveal' is what proves it.
+ *
+ * WHAT IT CLEARS IS OTHER TANKS' LOCKS, not its own view of them.  There is
+ * no jamming state anywhere: the statement reaches into every tank whose
+ * lock word names US in its low nibble and writes a zero over it, so the
+ * effect is permanent until that tank locks again.  Any mode counts, as in
+ * the two IF statements, and a NON-locked tank is reached too whenever
+ * `simcur' is 0 -- a clear lock word masks to 0, which equals tank 0's own
+ * number, so TANK 0 JAMMING CLEARS EVERY CLEAR LOCK WORD ON THE ROSTER.
+ * That is a write of 0 over 0 and so unobservable; it is named because the
+ * mask-then-compare is the original's and a "lock != 0" guard would be a
+ * different program.
+ *
+ * It then drops its OWN lock -- the jammer cannot see through its own noise
+ * -- and that one goes in directly, not through INVSet, while the roster's
+ * go through INVSet.  Both store 0, so the clamp cannot separate them; the
+ * distinction is the image's.
+ */
+void omega_jamscan(OmegaSimulation *simulation, OmegaSimTank *curtnk)
+{
+    int16_t i;
+
+    omega_ccl_use_fuel(&curtnk->vm);
+    if (curtnk->vm.specials[OMEGA_CCL_SPECIAL_JAMMER]) {
+        for (i = 0; i < (int16_t)simulation->tank_count; i++) {
+            if ((omega_invget(simulation, i, OMEGA_CCL_SYS_SCAN_LOCK) &
+                 OMEGA_FT_WHO) == (int16_t)curtnk->index) {
+                omega_invset(simulation, i, OMEGA_CCL_SYS_SCAN_LOCK, 0);
+            }
+        }
+        curtnk->vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] = 0;
+        curtnk->vm.cooldown = OMEGA_CCL_CY_JAM;
+    }
+}
+
+/*
+ * launscn() -- LAUNCH <the> REMOTE <the> SCANNER, optab slot 35, Macintosh
+ * 0x2BF48..0x2C11E (470 bytes, one `linkw %fp,#-16' frame) =
+ * recon/omega/launscn.c `launscn' (ST 0x1aa02).  The frame's eight words are
+ * dx at -2, dy at -4, dist at -6, i at -8, x at -10, y at -12, best at -14
+ * and tank at -16:
+ *
+ *   0x2BF4C  jsr %pc@(0x2A3C6) -- usefuel(), before every test
+ *   0x2BF54  tstb %a0@(20) / beqw -- tr_spcl[SI_LAUNCHER], the Launcher
+ *   0x2BF60  tstb %a0@(108) / beqw -- tr_reg[R_REMOTESLEFT], one must be left
+ *   0x2BF6C  moveb / extw / subqw #1 / moveb -- the count goes down by one
+ *   0x2BF7C  clrw -12, -10, -14, -16 -- y, x, best, tank, in that order,
+ *            which is the chain `tank = best = x = y = 0' right to left
+ *   0x2BF94  INVGet(i, R_ISDEAD) / tstw / bnew -- the candidate is alive
+ *   0x2BFA8  cmpw %a5@(-782) / beqw -- and is not us
+ *   0x2BFB4  tkteams[i] (A5 -2037) zero, or its nibble unequal to ours
+ *   0x2BFE6  dx = abs(INVGet(i, 22) - tr_reg[22]) -- abs is entry 365
+ *   0x2C00C  dy = abs(INVGet(i, 23) - tr_reg[23])
+ *   0x2C032  dist = max(dx, dy) -- entry 386, dx pushed LAST so it is the
+ *            first argument
+ *   0x2C044  cmpw %fp@(-14) / blt, then tstw %fp@(-14) / bne -- `dist < best
+ *            || best == 0', in that order
+ *   0x2C054  tank = i, best = dist, x = INVGet(tank, 22), y = INVGet(tank, 23)
+ *   0x2C096  tr_reg[R_SCANMODE] = SK_ENEMY (offset 133)
+ *   0x2C0A4  tr_wait = CY_REMOTE
+ *   0x2C0AE  tr_reg[R_ENEMYX] = x, tr_reg[R_ENEMYY] = y (offsets 79, 80)
+ *   0x2C0BE  simcur == curtank, and only then delrow = y - tr_reg[23]
+ *            (A5 -836) and delcol = x - tr_reg[22] (A5 -834), in that order
+ *   0x2C0F6  tr_reg[R_ENEMYDIST] = best (offset 81)
+ *   0x2C118  tr_reg[R_ENEMYTYPE] = best ? (tank | FT_TANK) : 0 (offset 82)
+ *
+ * THE MACINTOSH AND THE ST DISAGREE HERE, AND IT IS BEHAVIOUR, NOT CODE
+ * GENERATION.  recon/omega/launscn.c records a defect in the shipped ST: its
+ * two distance reads are `INVGet(tank, ...)' -- the tank already chosen, 0
+ * before anything is -- where every other use in the loop is `i'.  The ST
+ * bytes confirm it, `movew %fp@(-16),%sp@-' at 0x1aad8 and 0x1ab08.  THE
+ * MACINTOSH PUSHES `%fp@(-8)' AT BOTH SITES (0x2BFEA and 0x2C010), which is
+ * `i'.  Same frame, same slot numbering -- 0x2C054 writes `tank' at -16 from
+ * `i' at -8, and 0x2C064/0x2C076 read -16 back for x and y -- so the two
+ * builds really were compiled from different source.  The Macintosh code is
+ * the one without the bug, and this reconstruction is the Macintosh's: the
+ * candidate is measured to ITSELF, so `dist < best' can fire and the nearest
+ * enemy wins.  Breaking it to the ST's spelling is what
+ * test_launscn_measures_the_candidate_and_not_the_incumbent catches.
+ *
+ * WHAT IS STILL ODD, and is the original's on both platforms: `best == 0' is
+ * the only thing that admits the first candidate, so a winner standing on
+ * the launching tank's own square has distance 0, never displaces anything,
+ * and -- because R_ENEMYTYPE is `best ? ... : 0' -- IS REPORTED AS TYPE 0,
+ * i.e. as nothing found, while its X and Y are written anyway.
+ *
+ * It sets R_SCANMODE to SK_ENEMY whether or not it found anybody, so a LOCK
+ * SCANNER straight after a LAUNCH locks the ENEMY slot -- which is how the
+ * two statements join up, and the only way to reach SK_ENEMY without a sweep.
+ *
+ * max() is Origin's (entry 386, 0x14DC2) and lets the FIRST argument win a
+ * tie; here both arguments are equal on a tie, so the rule is INERT and is
+ * written as the plain `>=' this file's tnkdist() already uses.
+ *
+ * LIMIT OF EVIDENCE, the same one doscan() records: the original's test is
+ * `simcpu.tkteams[i] == 0 || TEAMOF(i) != TEAMOF(simcur)', on the RAW
+ * tkteams[] byte for the first half and its low nibble for the second.  This
+ * reconstruction keeps only the team nibble (OmegaSimTank::team, 0..2), so
+ * the first half is written `team == 0'.  A roster whose raw byte carried a
+ * place in its high nibble would separate them, and nothing here can.
+ */
+void omega_launscn(OmegaSimulation *simulation, OmegaSimTank *curtnk)
+{
+    int16_t dx;
+    int16_t dy;
+    int16_t dist;
+    int16_t i;
+    int16_t x;
+    int16_t y;
+    int16_t best;
+    int16_t tank;
+
+    omega_ccl_use_fuel(&curtnk->vm);
+    if (curtnk->vm.specials[OMEGA_CCL_SPECIAL_LAUNCHER] &&
+        curtnk->vm.system_variables[OMEGA_CCL_SYS_REMOTES_LEFT]) {
+        curtnk->vm.system_variables[OMEGA_CCL_SYS_REMOTES_LEFT] = (uint8_t)
+            ((int16_t)(int8_t)
+                 curtnk->vm.system_variables[OMEGA_CCL_SYS_REMOTES_LEFT] - 1);
+        tank = best = x = y = 0;
+        for (i = 0; i < (int16_t)simulation->tank_count; i++) {
+            if (!omega_invget(simulation, i, OMEGA_CCL_SYS_IS_DEAD) &&
+                i != (int16_t)curtnk->index &&
+                (simulation->tanks[i].team == 0 ||
+                 simulation->tanks[i].team != curtnk->team)) {
+                /*
+                 * `i', not `tank' -- see the header.  This is where the
+                 * Macintosh and the ST part company.
+                 */
+                dx = (int16_t)
+                    (omega_invget(simulation, i, OMEGA_CCL_SYS_TANK_X) -
+                     (int16_t)(int8_t)
+                         curtnk->vm.system_variables[OMEGA_CCL_SYS_TANK_X]);
+                if (dx < 0) {
+                    dx = (int16_t)-dx;
+                }
+                dy = (int16_t)
+                    (omega_invget(simulation, i, OMEGA_CCL_SYS_TANK_Y) -
+                     (int16_t)(int8_t)
+                         curtnk->vm.system_variables[OMEGA_CCL_SYS_TANK_Y]);
+                if (dy < 0) {
+                    dy = (int16_t)-dy;
+                }
+                dist = dx >= dy ? dx : dy;
+                if (dist < best || best == 0) {
+                    tank = i;
+                    best = dist;
+                    x = omega_invget(simulation, tank, OMEGA_CCL_SYS_TANK_X);
+                    y = omega_invget(simulation, tank, OMEGA_CCL_SYS_TANK_Y);
+                }
+            }
+        }
+        curtnk->vm.system_variables[OMEGA_CCL_SYS_SCAN_MODE] = OMEGA_SK_ENEMY;
+        curtnk->vm.cooldown = OMEGA_CCL_CY_REMOTE;
+        curtnk->vm.system_variables[OMEGA_CCL_SYS_ENEMY_X] = (uint8_t)x;
+        curtnk->vm.system_variables[OMEGA_CCL_SYS_ENEMY_Y] = (uint8_t)y;
+        if (curtnk->index == simulation->curtank) {
+            simulation->del_row = (int16_t)
+                (y - (int16_t)(int8_t)
+                         curtnk->vm.system_variables[OMEGA_CCL_SYS_TANK_Y]);
+            simulation->del_col = (int16_t)
+                (x - (int16_t)(int8_t)
+                         curtnk->vm.system_variables[OMEGA_CCL_SYS_TANK_X]);
+        }
+        curtnk->vm.system_variables[OMEGA_CCL_SYS_ENEMY_DIST] = (uint8_t)best;
+        curtnk->vm.system_variables[OMEGA_CCL_SYS_ENEMY_TYPE] =
+            (uint8_t)(best ? (tank | OMEGA_FT_TANK) : 0);
+    }
+}
+
 static OmegaCclResult run_opcode(OmegaSimulation *simulation,
                                  OmegaSimTank *tank)
 {
@@ -1969,6 +2221,16 @@ static OmegaCclResult run_opcode(OmegaSimulation *simulation,
     case 0x63: /* slot  99, firehq  (0x2B2EC) */
         omega_firehq(simulation, tank);
         return OMEGA_CCL_OK;
+    case 0x09: /* slot   9, notscan (0x2B93C) */
+        return omega_notscan(simulation, tank);
+    case 0x22: /* slot  34, scanned (0x2BC96) */
+        return omega_scanned(simulation, tank);
+    case 0x21: /* slot  33, jamscan (0x2BEE0) */
+        omega_jamscan(simulation, tank);
+        return OMEGA_CCL_OK;
+    case 0x23: /* slot  35, launscn (0x2BF48) */
+        omega_launscn(simulation, tank);
+        return OMEGA_CCL_OK;
     case 0x6a: /* slot 106, opbeep  (0x2B1F2) */
         omega_opbeep(simulation, tank);
         return OMEGA_CCL_OK;
@@ -1997,7 +2259,7 @@ static OmegaCclResult run_opcode(OmegaSimulation *simulation,
  *
  * What a pass still does not do, measured against recon/omega/simexec.c: the
  * trace argument and shwcode(), the Error() report for an out-of-range
- * opcode, and the 88 opcodes that are not implemented.
+ * opcode, and the 56 opcodes that are not implemented.
  */
 OmegaCclResult omega_simulation_step(OmegaSimulation *simulation)
 {
