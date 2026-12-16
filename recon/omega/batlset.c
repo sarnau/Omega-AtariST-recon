@@ -17,7 +17,7 @@
  * the tank on the field, and derives the registers the tank's parts
  * decide:
  *
- *	 3	drive type, 4 for part 10 and (n - 1) % 3 + 1 otherwise
+ *	 3	scanner angle, 4 for scanner 10 and (n - 1) % 3 + 1 otherwise
  *	 2	20/35/50 by the same part, in three bands
  *	18	part 1 times ten
  *	26	the high nibble of tkteams[i], the tank's place
