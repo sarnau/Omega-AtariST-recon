@@ -417,11 +417,19 @@ typedef enum OmegaCclResult {
 typedef uint8_t (*OmegaCclRandomBounded)(void *context, uint16_t inclusive_max);
 
 /*
- * The world side of a turn: tnkturn() and tnkrot() (oprot.c), which redraw
- * the hull and the turret and return nothing.  The VM now applies the
- * original's own guards (tread or weapon damage, the part, fuel) before it
- * gets here, so the faithful answer is always true; false is kept as the
- * host's veto for a world layer that is not reconstructed.
+ * The DRAWING side of a turn: tnkturn() (Macintosh 0x5BF4, jump-table entry
+ * 92) and tnkrot() (0x5B42, entry 102), which walk the sprite round one
+ * heading at a time with a sound on each step and return nothing.  The VM
+ * now applies the original's own guards (tread or weapon damage, the part,
+ * fuel) before it gets here, so the faithful answer is always true; false is
+ * kept as the host's veto for a world layer that is not reconstructed.
+ *
+ * The veto covers ONLY the heading register the statement is named for --
+ * R_TANKDIR for the hull, R_SCANDIR for the turret.  It does NOT cover
+ * R_DRAWDIR: both movers write register 62 OUTSIDE their `is this tank on
+ * screen' guard, so it moves whatever the display is doing, and the VM
+ * writes it whatever the sink answers.  src/simulation.c records the same
+ * division for doscan()'s own tnkrot() call.
  */
 typedef bool (*OmegaCclTurnTank)(void *context, uint8_t direction);
 typedef bool (*OmegaCclTurnScanner)(void *context, uint8_t direction);
@@ -445,6 +453,15 @@ typedef enum OmegaCclDirection {
     OMEGA_CCL_WEST = 6,
     OMEGA_CCL_NORTHWEST = 7
 } OmegaCclDirection;
+
+/*
+ * commons.h's DIR_COUNT and DIR_MASK.  DIR_COUNT is not a count of anything
+ * a loop here walks: it is the value dirto() answers for DUE NORTH, and
+ * DIR_MASK is what folds it back to OMEGA_CCL_NORTH at opturn()/oprot()'s
+ * `andiw #7' (Macintosh 0x2AADC and 0x2AA88).
+ */
+#define OMEGA_CCL_DIR_COUNT 8
+#define OMEGA_CCL_DIR_MASK 7
 
 /*
  * A host-safe view of the state accessed by the verified VM helpers.  System
@@ -607,13 +624,38 @@ void omega_ccl_vm_load_fuel(OmegaCclVm *vm);
 void omega_ccl_use_fuel(OmegaCclVm *vm);
 
 /*
- * The original calcdir: 0..7, North for the same square.  The game also has
- * dirto (1..8, 8 for due North, -1 for the same square, folded by & 7 at its
- * call sites), which IF TANK IS FACING and TURN TANK TO <x> <y> use; that one
- * is not reconstructed.
+ * The original calcdir: 0..7, North for the same square.
  */
 OmegaCclDirection omega_ccl_direction_from_yx(int16_t from_y, int16_t from_x,
                                                int16_t to_y, int16_t to_x);
+
+/*
+ * The game's OTHER heading test, and not an alternative spelling of the one
+ * above: dirto (Macintosh 0x2EA20, jump-table entry 180; recon/omega/rand.c,
+ * ST 0x158ca) answers 1..8 clockwise from NORTH-EAST, with DIR_COUNT for due
+ * north and -1 for the same square.  The answer is a WORD and not an
+ * OmegaCclDirection precisely because -1 and 8 have to survive it.
+ *
+ * It has exactly five call sites in the image -- `jsr %a5@(1474)' at 0x5722,
+ * 0x2B5AE, 0x2B5FA, 0x2C5A0 and 0x2C920 -- and FOUR of them fold the answer
+ * with DIR_MASK, so 8 lands on OMEGA_CCL_NORTH and -1 on
+ * OMEGA_CCL_NORTHWEST.  Both of those are reachable from play and both are
+ * reproduced here.  Two of the four are turnxy (0x2C8FC) and rotxy
+ * (0x2C57C), which fold inside opturn/oprot; the other two are the shared
+ * tails of IF TANK IS FACING (0x2B58A) and IF TANK IS NOT FACING (0x2B5D6),
+ * which fold with their own `andiw #7,%d0' at 0x2B5B4 and 0x2B600 and then
+ * compare against register 19 -- three callers each, the same three squares
+ * the TURN family takes.  Those six statements are not reconstructed yet;
+ * they read the same two position registers the same way round, which is the
+ * independent check on turnxy's argument order.
+ *
+ * The FIFTH call site is flddir (0x56DE, CODE 2, = recon/omega/flddir.c) and
+ * it does NOT use DIR_MASK: it maps 8 to DIR_N with an explicit compare
+ * (0x5734) and KEEPS -1 for "these two squares are the same", which is what
+ * its caller tnkfire (0x57C0) tests to decide whether to print "Bad Shot".
+ */
+int16_t omega_ccl_dirto(int16_t from_y, int16_t from_x, int16_t to_y,
+                        int16_t to_x);
 
 OmegaCclResult omega_ccl_read_operand(OmegaCclVm *vm, uint16_t *value);
 OmegaCclResult omega_ccl_read_label(OmegaCclVm *vm, uint16_t *label);
