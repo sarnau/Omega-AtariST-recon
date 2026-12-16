@@ -25,10 +25,13 @@
  * This module is committed turntnk.c/trnface.c's twin, instruction for
  * instruction.  turntnk.c already records the correspondence: the chassis
  * helper turnxy 0x1b708 and the scanner helper rotxy 0x1b256 differ only
- * in which mover they call -- 0x18da0 (opturn, which ends in tnkturn()
- * 0x20ff0 and INVSets register 19, the hull heading) against 0x18d26,
- * which ends in tnkrot() 0x20f16 and INVSets register 62, the SCANNER
- * facing.  Everything else is identical, down to the two registers read:
+ * in which mover they call -- 0x18da0 (opturn, which INVSets register 19,
+ * the hull heading, and ends in tnkturn() 0x20ff0) against 0x18d26
+ * (oprot, which INVSets register 1, the SCANNER facing, and ends in
+ * tnkrot() 0x20f16).  Each mover then writes 62, the drawn facing, on top
+ * of its statement's own register; committed oprot.c has both halves, the
+ * register written back being 1 or 19 and tnkrot()'s 62 coming after it.
+ * Everything else is identical, down to the two registers read:
  * both helpers take dirto() (0x158ca) from the tank's own row 23 and
  * column 22 to the square they are handed, because it is the tank's
  * position that both the chassis and the scanner rotate about.

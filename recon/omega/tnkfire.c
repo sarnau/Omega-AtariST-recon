@@ -1,5 +1,5 @@
 /*
- * DRWSHOT.C - fire a shot from a cybertank at a battlefield square and
+ * TNKFIRE.C - fire a shot from a cybertank at a battlefield square and
  * animate it across the tactical viewport, at 0x20b44.
  *
  * One function, 858 bytes, one link a6 frame and no tail gap.  It is the
