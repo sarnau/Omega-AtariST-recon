@@ -4250,6 +4250,918 @@ static void test_the_seven_fire_slots_run_from_the_opcode_stream(void)
     }
 }
 
+/* ------------------------------------------------------------------ */
+/* The sweep engine (doscan) and the six scan statements.              */
+/* ------------------------------------------------------------------ */
+
+/*
+ * A sweep fixture: three tanks, an empty field (terrain code 0, TT_ROAD, so
+ * nothing answers any kind of scan and nothing blocks sight), the real
+ * SCANTBL.DAT loaded, and the scanner (tank 0) at (20, 20) looking EAST with
+ * angle code 1 -- the narrow fan -- and range 20.  The other two are parked
+ * far away at (40, 40) and (50, 50), outside every fan a test draws unless the
+ * test moves them.  Tank 0 is also the tank the display follows, which is
+ * where simstat.delrow/delcol come from.
+ *
+ * Angle 1 going east is the fan worth building tests on, because its ray `i'
+ * covers exactly column 20 + i: rays 1..3 are the single squares (20, 21),
+ * (20, 22) and (20, 23), and from ray 4 on each ray is a short vertical
+ * segment at the next column out.  So "found at column 20 + k" means "ray k",
+ * and the ray count is directly observable.
+ */
+static OmegaSimTank *stage_sweeper(OmegaSimulation *simulation,
+                                   const uint8_t *program, size_t size)
+{
+    OmegaSimTank *scanner = stage_roster(simulation, program, size, 3, 0);
+
+    assert(omega_rdscan(simulation, "../Omega/OMEGA_DATA/SCANTBL.DAT"));
+    park(simulation, scanner, 20, 20, 0);
+    park(simulation, &simulation->tanks[1], 40, 40, 0);
+    park(simulation, &simulation->tanks[2], 50, 50, 0);
+    scanner->vm.system_variables[OMEGA_CCL_SYS_SCAN_ANGLE] = 1;
+    scanner->vm.system_variables[OMEGA_CCL_SYS_SCAN_RANGE] = 20;
+    scanner->vm.system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] =
+        OMEGA_CCL_EAST;
+    return scanner;
+}
+
+/*
+ * SCANTBL.DAT, and the one platform question this slice had to settle: the
+ * Macintosh file is the Atari ST's, byte for byte.  Both copies are read here
+ * and compared, so the claim is in the suite and not only in the ledger.
+ *
+ * The rest pins the format rdscan() and doscan() agree on -- 1024 bytes,
+ * forty big-endian WORD offsets, five angle rows of eight headings, every
+ * offset landing past the 80-byte header and inside the file -- and the one
+ * row a DETECT uses, row 0, whose eight streams are the single square one
+ * step along each heading.  A short file is not a table, and the partial read
+ * is NOT discarded, because the original reads into the pool first and checks
+ * the length afterwards.
+ */
+static void test_scantbl_dat_is_the_file_the_st_ships(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimulation atari;
+    int i;
+
+    (void)stage_sweeper(&simulation, program, sizeof(program));
+
+    assert(!omega_rdscan(&simulation, "../Omega/OMEGA_DATA/NO_SUCH.DAT"));
+    /* 192 bytes is not 1024. */
+    assert(!omega_rdscan(&simulation, "../Omega/OMEGA_USER/ALPHA.TNK"));
+    assert(omega_rdscan(&simulation, "../Omega/OMEGA_DATA/SCANTBL.DAT"));
+
+    omega_simulation_init(&atari);
+    assert(omega_rdscan(&atari, "../../../OMEGA/OMEGA.DSK/SCANTBL.DAT"));
+    assert(memcmp(simulation.scantbl, atari.scantbl,
+                  sizeof(atari.scantbl)) == 0);
+
+    for (i = 0; i < 40; ++i) {
+        int offset = (simulation.scantbl[i * 2] << 8) |
+                     simulation.scantbl[i * 2 + 1];
+
+        assert(offset >= 0 && 80 + offset < OMEGA_SCANTBL_SIZE);
+    }
+    /* Row 0, the DETECT fan: eight streams five bytes apart, each one
+       record and a restart byte. */
+    for (i = 0; i < 8; ++i) {
+        int offset = (simulation.scantbl[i * 2] << 8) |
+                     simulation.scantbl[i * 2 + 1];
+
+        assert(offset == i * 5);
+        /* Both ends of the record are the same square, and it is one step
+           along heading i. */
+        assert((int8_t)simulation.scantbl[80 + offset] ==
+               (int8_t)omega_ccl_simdrow((int16_t)i));
+        assert((int8_t)simulation.scantbl[80 + offset + 1] ==
+               (int8_t)omega_ccl_simdcol((int16_t)i));
+        assert(simulation.scantbl[80 + offset + 2] ==
+               simulation.scantbl[80 + offset]);
+        assert(simulation.scantbl[80 + offset + 3] ==
+               simulation.scantbl[80 + offset + 1]);
+        /* And the fifth byte restarts the stream where it began. */
+        assert(simulation.scantbl[80 + offset + 4] == 0x80);
+    }
+}
+
+/*
+ * THE ONE TEST EVERYTHING ELSE HANGS OFF: `what >= SK_OBSDIR'.  A DETECT
+ * charges CY_DETECT and leaves the scanner lock standing; a SCAN charges
+ * CY_SCAN, twice as much, and clears the lock on the way past.  Both file
+ * `what' in R_SCANMODE, which is the only register the two kinds share.
+ */
+static void test_a_detect_charges_four_and_a_scan_eight(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *scanner = stage_sweeper(&simulation, program,
+                                          sizeof(program));
+
+    /* The two costs and the mode register by their literal numbers, so that
+       renumbering any of them is caught here and not only where it is used:
+       tnkrec.h CY_DETECT 4, CY_SCAN 8, R_SCANMODE 63. */
+    assert(OMEGA_CCL_CY_DETECT == 4 && OMEGA_CCL_CY_SCAN == 8);
+    assert(OMEGA_CCL_SYS_SCAN_MODE == 63);
+
+    scanner->vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] =
+        (uint8_t)(OMEGA_LK_ENEMY | 1);
+    omega_detscn(&simulation, scanner);
+    assert(scanner->vm.cooldown == OMEGA_CCL_CY_DETECT);
+    assert(scanner->vm.system_variables[63] == OMEGA_SK_OBSSCAN);
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] ==
+           (OMEGA_LK_ENEMY | 1));
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_SCAN_MODE] ==
+           OMEGA_SK_OBSSCAN);
+
+    omega_scnobj(&simulation, scanner);
+    assert(scanner->vm.cooldown == OMEGA_CCL_CY_SCAN);
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] == 0);
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_SCAN_MODE] ==
+           OMEGA_SK_OBJECT);
+
+    /* And every kind files its own number, so R_SCANMODE really is `what'. */
+    omega_scnenm(&simulation, scanner);
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_SCAN_MODE] ==
+           OMEGA_SK_ENEMY);
+    omega_scnehq(&simulation, scanner);
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_SCAN_MODE] ==
+           OMEGA_SK_HQ);
+    omega_dettnk(&simulation, scanner);
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_SCAN_MODE] ==
+           OMEGA_SK_OBSTANK);
+}
+
+/*
+ * THE ASYMMETRY.  Every kind clears the three registers below `lastreg'; only
+ * an HQ scan leaves `lastreg' ITSELF alone, and it never writes it either.
+ * The reason is that the HQ answer is only three registers wide -- 44, 43, 42,
+ * with the DISTANCE as its found flag -- and 45 above them is RANDOMNUM, which
+ * GET RANDOM owns.  So a SCAN FOR ENEMY HQ is the one scan that does not
+ * destroy an answer another statement put there.
+ */
+static void test_the_hq_scan_is_the_only_one_that_keeps_its_top_register(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *scanner = stage_sweeper(&simulation, program,
+                                          sizeof(program));
+    int i;
+
+    for (i = 42; i <= 45; ++i) {
+        scanner->vm.system_variables[i] = 77;
+    }
+    omega_scnehq(&simulation, scanner);
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_RANDOM_NUMBER] == 77);
+    assert(scanner->vm.system_variables[44] == 0);
+    assert(scanner->vm.system_variables[43] == 0);
+    assert(scanner->vm.system_variables[42] == 0);
+
+    /* Every other kind clears all four. */
+    for (i = 5; i <= 8; ++i) {
+        scanner->vm.system_variables[i] = 77;
+    }
+    omega_scnobj(&simulation, scanner);
+    for (i = 5; i <= 8; ++i) {
+        assert(scanner->vm.system_variables[i] == 0);
+    }
+    for (i = 13; i <= 16; ++i) {
+        scanner->vm.system_variables[i] = 77;
+    }
+    omega_detscn(&simulation, scanner);
+    for (i = 13; i <= 16; ++i) {
+        assert(scanner->vm.system_variables[i] == 0);
+    }
+}
+
+/*
+ * THE THREE REFUSALS, and they are a SCAN's alone.  A wrecked scanner, no
+ * scanner part and an empty tank each stop the sweep -- but only after the
+ * answer block has been cleared, the cycles charged and the fuel clock
+ * stepped, so a refused scan is not a free one.  The wall two squares away is
+ * what a working scanner would have found.
+ */
+static void test_a_scan_refuses_a_wrecked_or_missing_scanner_or_no_fuel(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *scanner;
+    int16_t clock_before;
+    int which;
+
+    for (which = 0; which < 3; ++which) {
+        scanner = stage_sweeper(&simulation, program, sizeof(program));
+        simulation.field.cell[20][22] = OMEGA_TR_EDGE;
+        scanner->vm.system_variables[OMEGA_CCL_SYS_OBJECT_TYPE] = 77;
+        switch (which) {
+        case 0:
+            scanner->vm.system_variables[OMEGA_CCL_SYS_SCANNER_DAMAGE] =
+                OMEGA_CCL_DAMAGE_MAX;
+            break;
+        case 1:
+            scanner->vm.parts[OMEGA_CCL_PART_SCANNER] = 0;
+            break;
+        default:
+            scanner->vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] = 0;
+            break;
+        }
+        clock_before = scanner->vm.fuel_clock;
+
+        omega_scnobj(&simulation, scanner);
+
+        assert(scanner->vm.system_variables[OMEGA_CCL_SYS_OBJECT_TYPE] == 0);
+        assert(scanner->vm.cooldown == OMEGA_CCL_CY_SCAN);
+        assert(scanner->vm.fuel_clock ==
+               (int16_t)(clock_before - OMEGA_CCL_CLK_STEP));
+    }
+
+    /* The same scanner, intact, finds the wall. */
+    scanner = stage_sweeper(&simulation, program, sizeof(program));
+    simulation.field.cell[20][22] = OMEGA_TR_EDGE;
+    omega_scnobj(&simulation, scanner);
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_OBJECT_TYPE] ==
+           OMEGA_TT_WALL);
+}
+
+/*
+ * AND A DETECT REACHES NONE OF THEM.  With the scanner wrecked, unfitted and
+ * the tank bone dry all at once, DETECT OBSTRUCTION still answers.  That
+ * settles a point where this game's manual and this game disagree: the DETECT
+ * forms are not scanner statements at all, they are a one-square feel ahead
+ * that costs four cycles and works on a wreck.
+ */
+static void test_a_detect_works_with_no_scanner_and_no_fuel(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *scanner = stage_sweeper(&simulation, program,
+                                          sizeof(program));
+
+    simulation.field.cell[20][21] = OMEGA_TR_EDGE;
+    scanner->vm.system_variables[OMEGA_CCL_SYS_SCANNER_DAMAGE] =
+        OMEGA_CCL_DAMAGE_MAX;
+    scanner->vm.parts[OMEGA_CCL_PART_SCANNER] = 0;
+    scanner->vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] = 0;
+
+    omega_detscn(&simulation, scanner);
+
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_OBSTACLE_TYPE] ==
+           OMEGA_TT_WALL);
+    assert(scanner->vm.system_variables[15] == 1);
+    assert(scanner->vm.system_variables[14] == 20);
+    assert(scanner->vm.system_variables[13] == 21);
+    assert(scanner->vm.cooldown == OMEGA_CCL_CY_DETECT);
+}
+
+/*
+ * WHICH HEADING EACH DETECT FORM TAKES, and the register tnkrot() writes on
+ * the way.  All three share one answer block, so only the heading tells them
+ * apart: AT <n> takes an operand, AT TANK DIRECTION the hull (register 19),
+ * AT SCANNER DIRECTION the scanner head (register 1).  A wall is put one
+ * square along each of the three so that each form can only find its own.
+ *
+ * R_DRAWDIR is the side effect worth having: doscan calls tnkrot() on every
+ * sweep and tnkrot ends `INVSet(tank, 62, dir)' outside its drawing guard, so
+ * a DETECT AT <n> swings the drawn turret to the operand heading while
+ * leaving R_SCANDIR exactly where it was.
+ */
+static void test_the_three_detect_forms_take_three_different_headings(void)
+{
+    const uint8_t program[] = {OMEGA_CCL_WEST};
+    OmegaSimulation simulation;
+    OmegaSimTank *scanner = stage_sweeper(&simulation, program,
+                                          sizeof(program));
+
+    scanner->vm.system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION] =
+        OMEGA_CCL_SOUTH;
+    /* East: the scanner head.  South: the hull.  West: the operand. */
+    simulation.field.cell[20][21] = OMEGA_TR_EDGE;
+    simulation.field.cell[21][20] = 44;              /* water, class 2 */
+    simulation.field.cell[20][19] = OMEGA_TR_BLAST;  /* debris, class 3 */
+
+    omega_detscn(&simulation, scanner);
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_OBSTACLE_TYPE] ==
+           OMEGA_TT_WALL);
+    assert(scanner->vm.system_variables[13] == 21);
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_DRAW_DIR] ==
+           OMEGA_CCL_EAST);
+
+    omega_dettnk(&simulation, scanner);
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_OBSTACLE_TYPE] ==
+           OMEGA_TT_WATER);
+    assert(scanner->vm.system_variables[14] == 21);
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_DRAW_DIR] ==
+           OMEGA_CCL_SOUTH);
+
+    scanner->vm.pc = 0;
+    assert(omega_detobs(&simulation, scanner) == OMEGA_CCL_OK);
+    assert(scanner->vm.pc == 1);
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_OBSTACLE_TYPE] ==
+           OMEGA_TT_DEBRIS);
+    assert(scanner->vm.system_variables[13] == 19);
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_DRAW_DIR] ==
+           OMEGA_CCL_WEST);
+    /* And none of the three touched the scanner head itself. */
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] ==
+           OMEGA_CCL_EAST);
+
+    /*
+     * A DETECT uses ANGLE ROW 0, and only a diagonal can show it: row 0 going
+     * north-east is the three squares (19, 21), (18, 22) and (17, 23), while
+     * row 1 -- the narrowest scanner fan -- opens sideways instead and its
+     * first three rays stop at (18, 22).  Along the four straight headings the
+     * two rows are identical for three rays, which is why the straight cases
+     * above cannot tell them apart.
+     */
+    scanner = stage_sweeper(&simulation, program, sizeof(program));
+    scanner->vm.system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] =
+        OMEGA_CCL_NORTHEAST;
+    simulation.field.cell[17][23] = OMEGA_TR_EDGE;
+    omega_detscn(&simulation, scanner);
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_OBSTACLE_TYPE] ==
+           OMEGA_TT_WALL);
+    assert(scanner->vm.system_variables[15] == 3);
+    assert(scanner->vm.system_variables[14] == 17);
+    assert(scanner->vm.system_variables[13] == 23);
+
+    /* Running off the end of the program is the host error only AT <n> can
+       reach, and it happens after the block has been cleared. */
+    scanner->vm.system_variables[OMEGA_CCL_SYS_OBSTACLE_TYPE] = 77;
+    scanner->vm.pc = (uint16_t)sizeof(program);
+    assert(omega_detobs(&simulation, scanner) == OMEGA_CCL_PROGRAM_OVERRUN);
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_OBSTACLE_TYPE] == 0);
+}
+
+/*
+ * WHICH OF REGISTERS 2 AND 3 IS WHICH, which is the question the ST source's
+ * local names get backwards.  Register 3 is the ANGLE CODE and picks one of
+ * five fan shapes; register 2 is the RANGE and is the number of rays walked.
+ * The two are not interchangeable, and this is what says so: a wall at
+ * (18, 22) is two rows off the line of sight, so it is inside the WIDE fan's
+ * second ray and outside the narrow fan altogether.
+ *
+ *   angle 4, range 3  -- the 90-degree fan, three rays: found.
+ *   angle 1, range 3  -- the narrow fan, three rays: the rays are the three
+ *                        single squares straight ahead, so nothing.
+ *   angle 3, range 4  -- the two values swapped: still nothing, because the
+ *                        60-degree fan's second ray is (20, 22)-(21, 22).
+ */
+static void test_the_angle_picks_the_fan_and_the_range_counts_the_rays(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *scanner;
+
+    scanner = stage_sweeper(&simulation, program, sizeof(program));
+    simulation.field.cell[18][22] = OMEGA_TR_EDGE;
+    scanner->vm.system_variables[OMEGA_CCL_SYS_SCAN_ANGLE] = 4;
+    scanner->vm.system_variables[OMEGA_CCL_SYS_SCAN_RANGE] = 3;
+    omega_scnobj(&simulation, scanner);
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_OBJECT_TYPE] ==
+           OMEGA_TT_WALL);
+    assert(scanner->vm.system_variables[6] == 18);
+    assert(scanner->vm.system_variables[5] == 22);
+
+    scanner = stage_sweeper(&simulation, program, sizeof(program));
+    simulation.field.cell[18][22] = OMEGA_TR_EDGE;
+    scanner->vm.system_variables[OMEGA_CCL_SYS_SCAN_ANGLE] = 1;
+    scanner->vm.system_variables[OMEGA_CCL_SYS_SCAN_RANGE] = 3;
+    omega_scnobj(&simulation, scanner);
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_OBJECT_TYPE] == 0);
+
+    scanner = stage_sweeper(&simulation, program, sizeof(program));
+    simulation.field.cell[18][22] = OMEGA_TR_EDGE;
+    scanner->vm.system_variables[OMEGA_CCL_SYS_SCAN_ANGLE] = 3;
+    scanner->vm.system_variables[OMEGA_CCL_SYS_SCAN_RANGE] = 4;
+    omega_scnobj(&simulation, scanner);
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_OBJECT_TYPE] == 0);
+
+    /* And the count really is a count: ray k of the narrow fan going east
+       covers column 20 + k, so a range of two stops one square short. */
+    scanner = stage_sweeper(&simulation, program, sizeof(program));
+    simulation.field.cell[20][23] = OMEGA_TR_EDGE;
+    scanner->vm.system_variables[OMEGA_CCL_SYS_SCAN_RANGE] = 2;
+    omega_scnobj(&simulation, scanner);
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_OBJECT_TYPE] == 0);
+    scanner->vm.system_variables[OMEGA_CCL_SYS_SCAN_RANGE] = 3;
+    omega_scnobj(&simulation, scanner);
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_OBJECT_TYPE] ==
+           OMEGA_TT_WALL);
+}
+
+/*
+ * THE SHIELD HALVES THE RAY COUNT AND A DIAGONAL DOUBLES IT, in that order,
+ * so a shielded tank facing a diagonal gets its whole range back.
+ *
+ * The halving is watched going EAST, where ray 11 is the first to reach
+ * column 31: a range of 20 reaches it, the same range behind a raised shield
+ * does not.  The doubling is watched going NORTH-EAST with a range of FOUR,
+ * where the square (15, 24) is first touched by ray 8 -- so it is found only
+ * because the diagonal doubled four rays into eight.
+ */
+static void test_the_shield_halves_the_rays_and_a_diagonal_doubles_them(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *scanner;
+
+    scanner = stage_sweeper(&simulation, program, sizeof(program));
+    simulation.field.cell[20][31] = OMEGA_TR_EDGE;
+    omega_scnobj(&simulation, scanner);
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_OBJECT_TYPE] ==
+           OMEGA_TT_WALL);
+    assert(scanner->vm.system_variables[5] == 31);
+
+    scanner->vm.system_variables[OMEGA_CCL_SYS_SHIELD_UP] = 1;
+    omega_scnobj(&simulation, scanner);
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_OBJECT_TYPE] == 0);
+
+    scanner = stage_sweeper(&simulation, program, sizeof(program));
+    simulation.field.cell[15][24] = OMEGA_TR_EDGE;
+    scanner->vm.system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] =
+        OMEGA_CCL_NORTHEAST;
+    scanner->vm.system_variables[OMEGA_CCL_SYS_SCAN_RANGE] = 4;
+    omega_scnobj(&simulation, scanner);
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_OBJECT_TYPE] ==
+           OMEGA_TT_WALL);
+    assert(scanner->vm.system_variables[6] == 15);
+    assert(scanner->vm.system_variables[5] == 24);
+
+    /* Shield up as well: halved to two and doubled to four, so ray 8 is
+       out of reach again. */
+    scanner->vm.system_variables[OMEGA_CCL_SYS_SHIELD_UP] = 1;
+    omega_scnobj(&simulation, scanner);
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_OBJECT_TYPE] == 0);
+}
+
+/*
+ * WHAT EACH KIND ACCEPTS, read off one square at a time.  The thresholds are
+ * different and the ordering of terrtyp[]'s classes is what makes them
+ * different: a SCAN FOR CLOSEST OBJECT takes TT_DEBRIS and up, so it walks
+ * straight through water, while every DETECT OBSTRUCTION takes TT_WATER and
+ * up, so water obstructs a tank that neither sight nor a shell cares about.
+ * A SCAN FOR ENEMY TANK takes no terrain at all, at any class.
+ */
+static void test_the_three_kinds_have_three_different_terrain_thresholds(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *scanner = stage_sweeper(&simulation, program,
+                                          sizeof(program));
+
+    /* Water one square ahead, a wall three squares ahead. */
+    simulation.field.cell[20][21] = 44;
+    simulation.field.cell[20][23] = OMEGA_TR_EDGE;
+    assert(omega_terrtyp(44) == OMEGA_TT_WATER);
+
+    omega_detscn(&simulation, scanner);
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_OBSTACLE_TYPE] ==
+           OMEGA_TT_WATER);
+    assert(scanner->vm.system_variables[13] == 21);
+
+    omega_scnobj(&simulation, scanner);
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_OBJECT_TYPE] ==
+           OMEGA_TT_WALL);
+    assert(scanner->vm.system_variables[5] == 23);
+
+    omega_scnenm(&simulation, scanner);
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_ENEMY_TYPE] == 0);
+
+    /* TT_DEBRIS is the object threshold exactly: a wreck answers, ground
+       does not. */
+    scanner = stage_sweeper(&simulation, program, sizeof(program));
+    simulation.field.cell[20][22] = OMEGA_TR_BLAST;
+    assert(omega_terrtyp(OMEGA_TR_BLAST) == OMEGA_TT_DEBRIS);
+    omega_scnobj(&simulation, scanner);
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_OBJECT_TYPE] ==
+           OMEGA_TT_DEBRIS);
+}
+
+/*
+ * A FOUND TANK, and the two different ways the two kinds report one.  A SCAN
+ * puts FT_TANK plus the tank's own number in its type register -- so the
+ * number survives in FT_WHO and a reader can tell which tank it was -- while
+ * an OBSTRUCTION scan puts the flat OB_TANK, 7, one past TT_WALL, because all
+ * it is answering is "something is in the way".
+ *
+ * The square, the distance and the row/column order come with it: the
+ * distance is the SQUARE COUNT, max(|dy|, |dx|), not a diagonal, and the row
+ * goes in lastreg - 2 with the column below it in lastreg - 3.
+ */
+static void test_a_scan_names_the_tank_and_a_detect_just_says_tank(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *scanner = stage_sweeper(&simulation, program,
+                                          sizeof(program));
+
+    park(&simulation, &simulation.tanks[1], 20, 23, 0);
+
+    omega_scnobj(&simulation, scanner);
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_OBJECT_TYPE] ==
+           (OMEGA_FT_TANK | 1));
+    assert((scanner->vm.system_variables[OMEGA_CCL_SYS_OBJECT_TYPE] &
+            OMEGA_FT_WHO) == 1);
+    assert(scanner->vm.system_variables[7] == 3);
+    assert(scanner->vm.system_variables[6] == 20);
+    assert(scanner->vm.system_variables[5] == 23);
+
+    omega_detscn(&simulation, scanner);
+    /* 7 by its literal value: one past TT_WALL, and not a terrain class at
+       all, which is the whole point of OB_TANK. */
+    assert(OMEGA_OB_TANK == 7 && OMEGA_OB_TANK == OMEGA_TT_WALL + 1);
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_OBSTACLE_TYPE] == 7);
+    assert(scanner->vm.system_variables[15] == 3);
+    assert(scanner->vm.system_variables[14] == 20);
+    assert(scanner->vm.system_variables[13] == 23);
+
+    /* Off the straight line, so the distance is the larger of the two legs
+       and not their sum: ray 7 of the narrow fan reaches (19, 27). */
+    scanner = stage_sweeper(&simulation, program, sizeof(program));
+    park(&simulation, &simulation.tanks[1], 19, 27, 0);
+    omega_scnenm(&simulation, scanner);
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_ENEMY_TYPE] ==
+           (OMEGA_FT_TANK | 1));
+    assert(scanner->vm.system_variables[11] == 7);
+    assert(scanner->vm.system_variables[10] == 19);
+    assert(scanner->vm.system_variables[9] == 27);
+}
+
+/*
+ * WHICH TANKS COUNT.  The scanning tank is never its own answer, a team-mate
+ * is invisible to a SCAN but not to a DETECT -- an ally still blocks the road
+ * -- and a tank with no team at all treats everyone as fair game, because the
+ * guard is `!simcpu.tkteams[simcur]' on the SCANNER and not on the target.
+ */
+static void test_a_scan_skips_a_team_mate_and_a_detect_does_not(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *scanner = stage_sweeper(&simulation, program,
+                                          sizeof(program));
+
+    park(&simulation, &simulation.tanks[1], 20, 23, 0);
+
+    /* No teams: found. */
+    omega_scnenm(&simulation, scanner);
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_ENEMY_TYPE] ==
+           (OMEGA_FT_TANK | 1));
+
+    /* Both on team 1: not found by a SCAN. */
+    omega_simulation_set_tank_team(&simulation, scanner, OMEGA_SIM_TEAM_1);
+    omega_simulation_set_tank_team(&simulation, &simulation.tanks[1],
+                                   OMEGA_SIM_TEAM_1);
+    omega_scnenm(&simulation, scanner);
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_ENEMY_TYPE] == 0);
+    /* But a DETECT still reports it: an ally is still in the way. */
+    omega_detscn(&simulation, scanner);
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_OBSTACLE_TYPE] ==
+           OMEGA_OB_TANK);
+
+    /* The other team: found again. */
+    omega_simulation_set_tank_team(&simulation, &simulation.tanks[1],
+                                   OMEGA_SIM_TEAM_2);
+    omega_scnenm(&simulation, scanner);
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_ENEMY_TYPE] ==
+           (OMEGA_FT_TANK | 1));
+
+    /*
+     * A SQUARE WHOSE OCCUPANCY BIT OUTLIVES ITS TANK answers nothing at all.
+     * tnkhere() skips a tank whose R_ISDEAD is NEGATIVE, so a DEAD_GONE tank
+     * still carries FM_TANK until explode()/fldset() take the bit away -- and
+     * because FM_TANK is tested first and the terrain under it is never read,
+     * the wall code written under this one is invisible too.
+     */
+    scanner = stage_sweeper(&simulation, program, sizeof(program));
+    park(&simulation, &simulation.tanks[1], 20, 23, OMEGA_TR_EDGE);
+    simulation.tanks[1].vm.system_variables[OMEGA_CCL_SYS_IS_DEAD] =
+        (uint8_t)OMEGA_CCL_DEAD_GONE;
+    assert((simulation.field.cell[20][23] & OMEGA_FM_TANK) != 0);
+    assert(omega_tnkhere(&simulation, 20, 23) == -1);
+    omega_scnobj(&simulation, scanner);
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_OBJECT_TYPE] == 0);
+
+    /*
+     * AND THE SCANNER IS NEVER ITS OWN ANSWER, which is reachable because
+     * fldclip() can pull a ray back onto the square it started from: a tank
+     * in column 0 looking WEST has its first ray clamped to its own square.
+     * tnkhere() answers the scanner itself there and `t != simcur' drops it,
+     * so nothing is found; without that test the tank would report itself as
+     * FT_TANK | 0 and stop the sweep on the spot.
+     */
+    scanner = stage_sweeper(&simulation, program, sizeof(program));
+    park(&simulation, scanner, 20, 0, 0);
+    scanner->vm.system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] =
+        OMEGA_CCL_WEST;
+    omega_scnobj(&simulation, scanner);
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_OBJECT_TYPE] == 0);
+}
+
+/*
+ * SIGHT IS ASKED FOR TWO OF THE SIX KINDS ONLY: SCAN FOR ENEMY TANK and SCAN
+ * FOR ENEMY HQ.  Trees between the two tanks stop an enemy scan dead, while
+ * the same trees are themselves what a SCAN FOR CLOSEST OBJECT reports, and a
+ * DETECT reports them too -- neither of those calls cansee() at all.
+ *
+ * Note what the ray does NOT do: terrain never stops the sweep for an enemy
+ * scan, so the ray walks through the trees and reaches the tank; it is
+ * cansee() alone that refuses.
+ */
+static void test_only_the_two_enemy_scans_ask_for_a_sight_line(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *scanner = stage_sweeper(&simulation, program,
+                                          sizeof(program));
+
+    park(&simulation, &simulation.tanks[1], 20, 23, 0);
+    simulation.field.cell[20][22] = 54;
+    assert(omega_terrtyp(54) == OMEGA_TT_TREES);
+
+    omega_scnenm(&simulation, scanner);
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_ENEMY_TYPE] == 0);
+
+    /* The trees themselves answer the other two. */
+    omega_scnobj(&simulation, scanner);
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_OBJECT_TYPE] ==
+           OMEGA_TT_TREES);
+    assert(scanner->vm.system_variables[5] == 22);
+    omega_detscn(&simulation, scanner);
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_OBSTACLE_TYPE] ==
+           OMEGA_TT_TREES);
+
+    /* Clear the line and the enemy scan finds the tank behind them. */
+    simulation.field.cell[20][22] = 0;
+    omega_scnenm(&simulation, scanner);
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_ENEMY_TYPE] ==
+           (OMEGA_FT_TANK | 1));
+}
+
+/*
+ * SCAN FOR ENEMY HQ, which is the one kind that tests a RAW terrain code and
+ * not a class.  Both TR_HQ (class TT_HOUSE) and TR_HQRUIN (class TT_DEBRIS)
+ * are answers for the other kinds, so only the equality on 83 tells a
+ * standing headquarters from a shelled one.  A tank with a team
+ * must find the OTHER team's, which `2 - TEAMOF(simcur)' picks out of the two
+ * start squares.  A cybertank parked on top of a headquarters hides it
+ * completely, because a square carrying FM_TANK never has its terrain read.
+ */
+static void test_the_hq_scan_wants_the_enemy_square_and_a_sight_line(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *scanner;
+
+    /* No team: any standing headquarters, and nothing else. */
+    scanner = stage_sweeper(&simulation, program, sizeof(program));
+    simulation.field.cell[20][23] = OMEGA_TR_HQ;
+    omega_scnehq(&simulation, scanner);
+    assert(scanner->vm.system_variables[44] == 3);
+    assert(scanner->vm.system_variables[43] == 20);
+    assert(scanner->vm.system_variables[42] == 23);
+    /* And still nothing in 45, on the found path as well as the empty one. */
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_RANDOM_NUMBER] == 0);
+
+    /* A shelled headquarters is not one: the test is `t == 83' on the raw
+       code.  Its class is TT_DEBRIS, so a CLOSEST OBJECT scan still reports
+       the same square -- which is what shows the HQ kind is not reading the
+       class at all. */
+    simulation.field.cell[20][23] = OMEGA_TR_HQRUIN;
+    assert(omega_terrtyp(OMEGA_TR_HQRUIN) == OMEGA_TT_DEBRIS);
+    assert(omega_terrtyp(OMEGA_TR_HQ) == OMEGA_TT_HOUSE);
+    omega_scnehq(&simulation, scanner);
+    assert(scanner->vm.system_variables[44] == 0);
+    omega_scnobj(&simulation, scanner);
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_OBJECT_TYPE] ==
+           OMEGA_TT_DEBRIS);
+
+    /*
+     * A DIFFERENT building, code 65, shares TR_HQ's class exactly -- both are
+     * TT_HOUSE -- and the HQ scan ignores it while a CLOSEST OBJECT scan
+     * reports it.  That is the other half of "the raw code, not the class".
+     */
+    simulation.field.cell[20][23] = 65;
+    assert(omega_terrtyp(65) == OMEGA_TT_HOUSE);
+    omega_scnehq(&simulation, scanner);
+    assert(scanner->vm.system_variables[44] == 0);
+    omega_scnobj(&simulation, scanner);
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_OBJECT_TYPE] ==
+           OMEGA_TT_HOUSE);
+
+    /* Team 1 looks at start square 1, team 2 at start square 0. */
+    scanner = stage_sweeper(&simulation, program, sizeof(program));
+    simulation.field.cell[20][23] = OMEGA_TR_HQ;
+    omega_simulation_set_tank_team(&simulation, scanner, OMEGA_SIM_TEAM_1);
+    omega_simulation_set_start_square(&simulation, 0, 20, 23);
+    omega_scnehq(&simulation, scanner);
+    assert(scanner->vm.system_variables[44] == 0);
+    omega_simulation_set_start_square(&simulation, 1, 20, 23);
+    omega_scnehq(&simulation, scanner);
+    assert(scanner->vm.system_variables[44] == 3);
+
+    /* Trees in the way: the square is right but the sight line is not. */
+    simulation.field.cell[20][22] = 54;
+    omega_scnehq(&simulation, scanner);
+    assert(scanner->vm.system_variables[44] == 0);
+    simulation.field.cell[20][22] = 0;
+
+    /* A tank standing on it hides it. */
+    park(&simulation, &simulation.tanks[1], 20, 23, OMEGA_TR_HQ);
+    omega_scnehq(&simulation, scanner);
+    assert(scanner->vm.system_variables[44] == 0);
+}
+
+/*
+ * THE FIRST SQUARE THAT ANSWERS ENDS THE WHOLE SWEEP, not just the ray it is
+ * on, and simstat.delrow/delcol take the relative square -- but only for the
+ * tank the display is following and only for a SCAN.  A DETECT never scrolls
+ * the view, which is the other half of the `what < SK_OBSDIR' test at the top
+ * of the engine.
+ */
+static void test_the_nearest_answer_wins_and_only_a_scan_scrolls_the_view(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *scanner = stage_sweeper(&simulation, program,
+                                          sizeof(program));
+
+    simulation.field.cell[20][22] = OMEGA_TR_BLAST;
+    simulation.field.cell[20][23] = OMEGA_TR_EDGE;
+
+    omega_scnobj(&simulation, scanner);
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_OBJECT_TYPE] ==
+           OMEGA_TT_DEBRIS);
+    assert(scanner->vm.system_variables[5] == 22);
+    assert(simulation.del_row == 0 && simulation.del_col == 2);
+
+    /* A DETECT finds the same square and leaves the view alone -- it does not
+       even clear it. */
+    simulation.del_row = 9;
+    simulation.del_col = 9;
+    omega_detscn(&simulation, scanner);
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_OBSTACLE_TYPE] ==
+           OMEGA_TT_DEBRIS);
+    assert(simulation.del_row == 9 && simulation.del_col == 9);
+
+    /* Nor does a scan by a tank the display is NOT following. */
+    simulation.curtank = 2;
+    simulation.del_row = 9;
+    simulation.del_col = 9;
+    omega_scnobj(&simulation, scanner);
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_OBJECT_TYPE] ==
+           OMEGA_TT_DEBRIS);
+    assert(simulation.del_row == 9 && simulation.del_col == 9);
+
+    /* A scan that finds nothing still zeroes them for the followed tank. */
+    simulation.curtank = 0;
+    simulation.field.cell[20][22] = 0;
+    simulation.field.cell[20][23] = 0;
+    simulation.del_row = 9;
+    simulation.del_col = 9;
+    omega_scnobj(&simulation, scanner);
+    assert(simulation.del_row == 0 && simulation.del_col == 0);
+}
+
+/*
+ * WHEN THE SWEEP GIVES UP.  After every ray the engine asks whether BOTH ends
+ * have run off the same edge -- both rows 0, both columns 0, or both at
+ * MAPLAST -- and stops if they have, however many rays the range still allows.
+ *
+ * A tank one row from the top scanning NORTH hits that on its very first ray:
+ * both ends clip to row 0, so the sweep ends there.  The wreck at (0, 19) is
+ * inside ray 4 of the same fan and is never seen, which is what makes this
+ * observable at all -- take the test out and ray 4 finds it.
+ */
+static void test_the_sweep_stops_when_both_ends_leave_the_map(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *scanner = stage_sweeper(&simulation, program,
+                                          sizeof(program));
+
+    park(&simulation, scanner, 1, 20, 0);
+    scanner->vm.system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] =
+        OMEGA_CCL_NORTH;
+    simulation.field.cell[0][19] = OMEGA_TR_BLAST;
+
+    omega_scnobj(&simulation, scanner);
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_OBJECT_TYPE] == 0);
+
+    /* The same wreck IS found from three rows further down, which is what
+       shows the fan reaches it: ray 4 is the first to spread sideways, and
+       from row 4 it lands on row 0 without any earlier ray having put BOTH
+       ends there. */
+    scanner = stage_sweeper(&simulation, program, sizeof(program));
+    park(&simulation, scanner, 4, 20, 0);
+    scanner->vm.system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] =
+        OMEGA_CCL_NORTH;
+    simulation.field.cell[0][19] = OMEGA_TR_BLAST;
+    omega_scnobj(&simulation, scanner);
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_OBJECT_TYPE] ==
+           OMEGA_TT_DEBRIS);
+    assert(scanner->vm.system_variables[6] == 0);
+    assert(scanner->vm.system_variables[5] == 19);
+
+    /*
+     * THE WALK DOES NOT STOP WHEN THE ROW ARRIVES.  Ray 4 of the narrow fan
+     * going north is a HORIZONTAL segment -- (-4, -1) to (-4, +1) -- so its
+     * row has already arrived on the very first square and only the column
+     * still has to run.  The wreck at the far END of that segment is what
+     * says the walk keeps going: `else if (c == c2) break' and not a plain
+     * `else break'.  The distance is the row leg, four, not the column's one.
+     */
+    scanner = stage_sweeper(&simulation, program, sizeof(program));
+    park(&simulation, scanner, 4, 20, 0);
+    scanner->vm.system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] =
+        OMEGA_CCL_NORTH;
+    simulation.field.cell[0][21] = OMEGA_TR_BLAST;
+    omega_scnobj(&simulation, scanner);
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_OBJECT_TYPE] ==
+           OMEGA_TT_DEBRIS);
+    assert(scanner->vm.system_variables[7] == 4);
+    assert(scanner->vm.system_variables[6] == 0);
+    assert(scanner->vm.system_variables[5] == 21);
+}
+
+/*
+ * THE RAY STREAM RESTARTS FOUR BYTES IN, not at its beginning.  A record whose
+ * first byte is 0x8n sends the cursor to `base + n', and the shipped
+ * SCANTBL.DAT uses exactly two of the sixteen: 0x80 for the fans whose whole
+ * stream repeats, and 0x84 -- skip the first record -- for every heading of
+ * the 45-degree and 60-degree fans and for the four diagonals of the narrow
+ * one.
+ *
+ * The 45-degree fan going east is the cheapest place to watch it: it restarts
+ * at ray 4, and with `base' instead of `base + 4' that ray re-applies the
+ * opening record and the fan climbs one row slower from there on.  The wall at
+ * (18, 24) is inside ray 4 of the real stream and outside every ray of the
+ * broken one.
+ */
+static void test_the_ray_stream_restarts_four_bytes_in(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *scanner = stage_sweeper(&simulation, program,
+                                          sizeof(program));
+
+    scanner->vm.system_variables[OMEGA_CCL_SYS_SCAN_ANGLE] = 2;
+    scanner->vm.system_variables[OMEGA_CCL_SYS_SCAN_RANGE] = 8;
+    simulation.field.cell[18][24] = OMEGA_TR_EDGE;
+
+    omega_scnobj(&simulation, scanner);
+
+    assert(scanner->vm.system_variables[OMEGA_CCL_SYS_OBJECT_TYPE] ==
+           OMEGA_TT_WALL);
+    assert(scanner->vm.system_variables[7] == 4);
+    assert(scanner->vm.system_variables[6] == 18);
+    assert(scanner->vm.system_variables[5] == 24);
+
+    /* And the marker is an equality on the whole high nibble: 0x84 is a
+       restart, and the two the file uses are the only ones it uses. */
+    assert((0x84 & 240) == 128 && (0x84 & 15) == 4);
+}
+
+/*
+ * THE SIX SLOTS, run the way the game runs them: one opcode byte out of the
+ * tank's own program, through the scheduler's optab.  The slot numbers are
+ * the ones read out of the DATA resource's optab[] -- 10, 13, 20, 36, 37 and
+ * 58 -- and the only one that takes an operand is DETECT OBSTRUCTION AT <n>,
+ * which is why five of the six leave the program counter at one.
+ */
+static void test_the_six_scan_slots_run_from_the_opcode_stream(void)
+{
+    static const uint8_t slots[] = {0x0a, 0x0d, 0x14, 0x24, 0x25, 0x3a};
+    static const uint8_t modes[] = {
+        OMEGA_SK_OBSDIR, OMEGA_SK_HQ, OMEGA_SK_OBJECT,
+        OMEGA_SK_OBSTANK, OMEGA_SK_OBSSCAN, OMEGA_SK_ENEMY
+    };
+    size_t which;
+
+    for (which = 0; which < sizeof(slots) / sizeof(slots[0]); ++which) {
+        uint8_t program[2];
+        OmegaSimulation simulation;
+        OmegaSimTank *scanner;
+
+        program[0] = slots[which];
+        program[1] = OMEGA_CCL_EAST; /* AT <n>'s operand; the other five take
+                                        none and never read it. */
+        scanner = stage_sweeper(&simulation, program, sizeof(program));
+        simulation.tanks[1].vm.cooldown = 200;
+        simulation.tanks[2].vm.cooldown = 200;
+        scanner->vm.system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION] =
+            OMEGA_CCL_EAST;
+
+        assert(omega_simulation_step(&simulation) == OMEGA_CCL_OK);
+
+        assert(scanner->vm.system_variables[OMEGA_CCL_SYS_SCAN_MODE] ==
+               modes[which]);
+        assert(scanner->vm.cooldown == (modes[which] >= OMEGA_SK_OBSDIR
+                                            ? OMEGA_CCL_CY_DETECT
+                                            : OMEGA_CCL_CY_SCAN));
+        assert(scanner->vm.pc == (slots[which] == 0x0a ? 2u : 1u));
+    }
+}
+
 int main(void)
 {
     test_operand_decoding();
@@ -4362,6 +5274,23 @@ int main(void)
     test_the_two_direction_fire_forms_reach_four_squares_out();
     test_fire_along_a_heading_from_the_edge_is_not_refused();
     test_the_seven_fire_slots_run_from_the_opcode_stream();
+    test_scantbl_dat_is_the_file_the_st_ships();
+    test_a_detect_charges_four_and_a_scan_eight();
+    test_the_hq_scan_is_the_only_one_that_keeps_its_top_register();
+    test_a_scan_refuses_a_wrecked_or_missing_scanner_or_no_fuel();
+    test_a_detect_works_with_no_scanner_and_no_fuel();
+    test_the_three_detect_forms_take_three_different_headings();
+    test_the_angle_picks_the_fan_and_the_range_counts_the_rays();
+    test_the_shield_halves_the_rays_and_a_diagonal_doubles_them();
+    test_the_three_kinds_have_three_different_terrain_thresholds();
+    test_a_scan_names_the_tank_and_a_detect_just_says_tank();
+    test_a_scan_skips_a_team_mate_and_a_detect_does_not();
+    test_only_the_two_enemy_scans_ask_for_a_sight_line();
+    test_the_hq_scan_wants_the_enemy_square_and_a_sight_line();
+    test_the_nearest_answer_wins_and_only_a_scan_scrolls_the_view();
+    test_the_sweep_stops_when_both_ends_leave_the_map();
+    test_the_ray_stream_restarts_four_bytes_in();
+    test_the_six_scan_slots_run_from_the_opcode_stream();
     puts("CCL VM control-flow, fuel, movement, battlefield, damage, death, "
          "scanning and firing tests passed");
     return 0;

@@ -5,11 +5,11 @@ Macintosh Omega executable, currently the core of the cybertank p-code virtual
 machine, its scheduler, its fuel model, the battlefield map, the mover's whole
 decision, the damage routine, deaths, the stall counter, the scanning half of
 a battle pass, firing -- what a round does, from the two fuel charges to the
-crater -- and now **the seven FIRE statements that order one**, plus a host
+crater -- the seven FIRE statements that order one, and now **the sweep engine
+`doscan()` and the six scan statements over it**, plus a host
 harness that can run a real `.TNK` file over a real battlefield. It is a
-partial reconstruction: with 27 of the 108 opcodes implemented, and the scan
-statements still among the 81 that are not, this is several slices of the
-battle engine rather than the engine.
+partial reconstruction: with 33 of the 108 opcodes implemented, this is
+several slices of the battle engine rather than the engine.
 
 **What it is based on.** Originally: a Ghidra decompilation of
 `../OMEGA_flat.bin`. As of this revision, also: direct 68000 disassembly of
@@ -77,11 +77,11 @@ initialised data was unavailable, which is true of `../OMEGA_flat.bin` and
 false of the extraction beside it.
 
 Not implemented, and therefore an error rather than invented logic: everything
-else. **27 of the 108 opcodes** are in, and they are reached through two
+else. **33 of the 108 opcodes** are in, and they are reached through two
 functions rather than one: `omega_ccl_execute_opcode` covers the 20 a register
 file is enough for, and the scheduler in `src/simulation.c` covers the seven
-FIRE statements, which need the grid and the roster. In the original all 108
-are one `optab[]`; the split is the host's.
+FIRE statements and the six scan statements, which need the grid and the
+roster. In the original all 108 are one `optab[]`; the split is the host's.
 
 `optab[]` itself is now readable. It is 108 longs at A5 `-524`, indexed with
 `asll #2` at `0x2D450`, and every long is a jump-table pointer, so
@@ -91,7 +91,57 @@ are one `optab[]`; the split is the host's.
 exactly. All nineteen of `recon/omega/fireops.c`'s statements land on the slot
 that module's header gives them, and so does every handler this directory had
 already identified by other means. A slot number here no longer rests on the
-ST source alone.
+ST source alone. The six scan slots -- 10, 13, 20, 36, 37 and 58 -- were read
+straight out of it: the 108 longs are in the DATA resource at file offset
+`0x106C`, `0x00000FEA` up to `0x00001342` in steps of eight, which are the
+jump-table displacements of entries 505..612 and nothing else. That run is
+perfectly regular, so it identifies itself without the neighbouring-table
+trick the DATA resource usually needs.
+
+## The sweep engine and the six scan statements
+
+`doscan()` (`0x2AB06`, 1350 bytes, one `link %fp,#-38` frame) is the body of
+all six, and the largest single routine in `src/`. `src/simulation.c` carries
+it and the six one-line statements over it:
+
+| slot | optab entry | address | statement | call |
+| --- | --- | --- | --- | --- |
+| 10 | 515 | `0x2B2BC` | `DETECT OBSTRUCTION AT <n>` | `doscan(4, 16)` |
+| 13 | 518 | `0x2C5F2` | `SCAN FOR ENEMY HQ` | `doscan(3, 45)` |
+| 20 | 525 | `0x2C602` | `SCAN FOR THE CLOSEST OBJECT` | `doscan(1, 8)` |
+| 36 | 541 | `0x2B2DC` | `DETECT OBSTRUCTION AT TANK DIRECTION` | `doscan(5, 16)` |
+| 37 | 542 | `0x2B2CC` | `DETECT OBSTRUCTION AT SCANNER DIRECTION` | `doscan(6, 16)` |
+| 58 | 563 | `0x2C612` | `SCAN FOR THE ENEMY TANK` | `doscan(2, 12)` |
+
+Those six are the ONLY callers of `0x2AB06` in the whole Macintosh image --
+six `jsr %pc@` and no jump-table entry at all, so it is private to its file,
+exactly as `recon/omega/scnfor.c` says of the ST. Three things came out of the
+slice worth putting here:
+
+* **`SCANTBL.DAT` is the same file on both platforms**, byte for byte (md5
+  `7aba2b1aeda0618ced5febe1c4b3724f`, 1024 bytes, and the Amiga's too). So
+  the ray book needed no re-derivation -- only `rdscan()` (`0x26E16`) and the
+  walk. The suite reads both copies and compares them.
+* **A DETECT is not a scanner statement.** Every refusal in the engine is
+  inside the `what < 4` arm, so `DETECT OBSTRUCTION` answers with the scanner
+  wrecked, with no scanner fitted and with the tank dry. It charges 4 cycles
+  against a scan's 8, leaves the scanner lock alone, sweeps a fixed three
+  rays of angle row 0, and never scrolls the tactical view.
+* **Registers 2 and 3 are not what `doscan.c`'s local names suggest.**
+  `batlset` (`0x2D1B2`) derives both from the SCANNER part: register 3 gets
+  `4` for part 10 and `(n - 1) % 3 + 1` otherwise, an ANGLE CODE of 1..4, and
+  register 2 gets 20, 35 or 50, a RANGE. `doscan` then scales register 3 by
+  `asll #4` to pick one of `scantbl[]`'s five fan rows and uses register 2 as
+  the ray COUNT. The ST module calls the first `range` and the second `n`,
+  which is what reads backwards; the registers are named for what the player
+  sees.
+
+`tnkrot()` (jump-table entry 102, `0x5B42`) and `drwstep()` (entry 78,
+`0x5CE4`) are the animation the sweep plays and are seams here -- but
+`tnkrot`'s closing `INVSet(tank, 62, dir)` is outside its drawing guard, so
+`R_DRAWDIR` is written on every sweep and is reproduced. It is the one
+register a `DETECT OBSTRUCTION AT <n>` changes besides its own answer block,
+and it is not `R_SCANDIR`.
 
 ## Third boundary: the battlefield, the mover and the damage
 
@@ -320,9 +370,9 @@ audit.
 make test
 ```
 
-110 tests, all passing as of this revision
+127 tests, all passing as of this revision
 (`CCL VM control-flow, fuel, movement, battlefield, damage, death, scanning
-and firing tests passed`); 103 before it.
+and firing tests passed`); 110 before it.
 Do a `rm -rf build` first: a stale binary has produced a false pass here
 before. What the suite covers:
 
@@ -395,20 +445,35 @@ before. What the suite covers:
   pair was never scanned aiming at the corner; and all seven slots driven as
   opcode bytes through the scheduler.
 
-It does **not** cover the scan opcodes themselves (`SCAN FOR`, `DETECT
-OBSTRUCTION`), `LOCK` / `UNLOCK SCANNER`, the Jammer, the Listener, remote
-scanners, `SELF DESTRUCT`, the other twelve statements of
-`recon/omega/fireops.c` beyond the seven FIRE forms and `GET DISTANCE` /
-`GET RANDOM` (the two ALIGN forms, the two COMMLINK data statements, the three
-DETECT forms, `BEEP` and `BREAK`), or anything above the VM — none of which is
+and, new with this revision, the sweep engine and its six statements:
+`SCANTBL.DAT` against the Atari ST's own copy and against the format
+`doscan()` assumes; the two costs and the lock; the HQ scan's surviving top
+register; the three refusals a scan has and a detect has not; which heading
+each DETECT form takes and the `R_DRAWDIR` each writes; angle against range,
+including the two registers swapped; the shield halving the ray count and a
+diagonal doubling it; the `0x84` restart four bytes into the stream; the three
+terrain thresholds; `FT_TANK | n` against `OB_TANK`; a team-mate, a dead
+tank's stale occupancy bit and the scanner's own square; which kinds ask
+`cansee()`; the HQ scan's enemy start square, a building of the same class and
+a tank parked on top; the nearest answer ending the whole sweep;
+`delrow`/`delcol` for the followed tank and only for a scan; the
+both-ends-off-the-edge stop; and all six slots driven as opcode bytes through
+the scheduler.
+
+It does **not** cover `LOCK` / `UNLOCK SCANNER`, the Jammer, the Listener,
+remote scanners, `SELF DESTRUCT`, the other nine statements of
+`recon/omega/fireops.c` beyond the seven FIRE forms, the three DETECT forms
+and `GET DISTANCE` / `GET RANDOM` (the two ALIGN forms, the two COMMLINK data
+statements, `BEEP` and `BREAK`), or anything above the VM — none of which is
 implemented, nor the battle driver that would act on `simover()`.
 
 `make run` builds the host integration entry point, reads the tank's parts and
 special items out of the `.TNK` header, runs `batlset.c`'s fuel setup, loads
-`../Omega/OMEGA_DATA/AUSTIN.FL` through `rdfld`, puts the tank on a square and
-marks it, and executes the first reconstructed scheduling step from
-`../Omega/OMEGA_USER/ALPHA.TNK`. A second argument is the step count and a
-third another battlefield. It is not a claim that the classic Macintosh
+`../Omega/OMEGA_DATA/AUSTIN.FL` through `rdfld` and
+`../Omega/OMEGA_DATA/SCANTBL.DAT` through `rdscan`, puts the tank on a square
+and marks it, and executes the first reconstructed scheduling step from
+`../Omega/OMEGA_USER/ALPHA.TNK`. A second argument is the step count, a third
+another battlefield and a fourth another scanner table. It is not a claim that the classic Macintosh
 Toolbox `main` has been recovered, and the placement is the harness's own:
 `batlset.c`'s per-tank placement loop is not reconstructed.
 
@@ -421,30 +486,30 @@ host UI, not a claim of pixel-perfect rendering.
 ## Suggested next step
 
 The map, the mover, `tnkhurt()`, deaths, the stall counter, the pass's own
-scanning, the whole of what a round does and the seven statements that order
-one are in. `recon/omega/usefuel.c` and `recon/omega/cansee.c` are both
-complete here, all four and all six functions; measured against `simexec.c` a
-battle pass is complete except for the opcodes themselves.
+scanning, the whole of what a round does, the seven statements that order one
+and now the sweep engine and its six statements are in.
+`recon/omega/usefuel.c`, `recon/omega/cansee.c`, `recon/omega/doscan.c` and
+`recon/omega/scnfor.c`'s three SCAN wrappers are all complete here; measured
+against `simexec.c` a battle pass is complete except for the opcodes
+themselves.
 
-**The gap is now almost entirely the opcode table**: 27 of 108. The nearest
+**The gap is now almost entirely the opcode table**: 33 of 108. The nearest
 work is the statements that drive what is already reconstructed —
 
-* the **scan opcodes** (`SCAN FOR`, `DETECT OBSTRUCTION`) over `doscan`, the
-  other caller of `fldclip()`, with `SCANTBL.DAT`, `R_SCANRANGE` and
-  `R_SCANMODE` behind them;
 * `LOCK` / `UNLOCK SCANNER` (whose body `unlscn()` is already in, because
-  `scnlock()` calls it), the Listener, the Jammer and remote scanners;
+  `scnlock()` calls it), the Listener, the Jammer and remote scanners -- all
+  of which read the `R_SCANLOCK` the sweep engine now clears;
 * `SELF DESTRUCT` (`scnfor.c` `selfdst`, opcode 4), the third writer of
   `R_ISDEAD`;
-* the **other twelve statements of `fireops.c`**, now that the module's
+* the **other nine statements of `fireops.c`**, now that the module's
   Macintosh addresses are all known (`0x2B1CA`..`0x2B4BC`, nineteen functions
   in the ST source's own order): the two ALIGN forms (`0x2B1CA` slot 38,
   `0x2B1DE` slot 80), which cross the two movers over; the two COMMLINK data
   statements (`0x2B236` slot 88, `0x2B266` slot 62), including the shipped
-  bug where CLEAR wipes ten registers and COPY copies eight; the three DETECT
-  forms (`0x2B2BC` slot 10, `0x2B2DC` slot 36, `0x2B2CC` slot 37), which all
-  go through the unreconstructed `doscan` (`0x2AB06`); and `BEEP` (`0x2B1F2`)
-  and `BREAK` (`0x2B204`), which are UI.
+  bug where CLEAR wipes ten registers and COPY copies eight; and `BEEP`
+  (`0x2B1F2`) and `BREAK` (`0x2B204`), which are UI. The three DETECT forms
+  (`0x2B2BC` slot 10, `0x2B2DC` slot 36, `0x2B2CC` slot 37) are no longer
+  among them: they came in with the sweep engine.
 
 Below the opcodes, what is left is the two routines that *fill* the map —
 `batlset.c`'s per-tank placement loop and the random placer at `0x6074` — and

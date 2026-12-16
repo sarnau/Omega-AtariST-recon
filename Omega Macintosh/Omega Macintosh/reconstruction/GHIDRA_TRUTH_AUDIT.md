@@ -44,7 +44,7 @@ every table this directory carries can be checked there. And it settles the
 other half of a pair the map revision opened: `hitfld` is the crushed-HQ line
 written *correctly*, so both behaviours are now in, with a test each.
 
-**The seven FIRE statements came last and have the final section**: `firobj`
+**The seven FIRE statements came after that**: `firobj`
 (`0x2B30C`), `firetnk` (`0x2B3A0`), `firexy` (`0x2B414`), `firetdr`
 (`0x2B3C0`), `firscn` (`0x2B34C`), `firobs` (`0x2B32C`) and `firehq`
 (`0x2B2EC`) -- the first opcodes this directory has added in three revisions,
@@ -54,6 +54,21 @@ can be read out of the image**, because `optab[i]` is jump-table entry
 505 + i, so no slot number here rests on the ST source any more; and
 **`simdrow[]`/`simdcol[]` are confirmed from the DATA resource**, which also
 shows how to disambiguate a table whose bytes occur twice.
+
+**The sweep engine came last and has the final section**: `doscan` (`0x2AB06`)
+and the six statements over it -- `detobs` (`0x2B2BC`), `scnehq` (`0x2C5F2`),
+`scnobj` (`0x2C602`), `dettnk` (`0x2B2DC`), `detscn` (`0x2B2CC`) and `scnenm`
+(`0x2C612`) -- plus `rdscan` (`0x26E16`) and the `SCANTBL.DAT` ray book, taking
+the directory from 27 of 108 opcodes to 33. It found no defect in `src/`
+either. Four results are worth reading even if the engine is not:
+**`SCANTBL.DAT` is byte-identical on every platform the game shipped on**, so
+the one data file this slice needed did not have to be re-derived at all;
+**registers 2 and 3 were settled from `batlset` rather than from the ST
+module's local names**, which read backwards; **a DETECT is not a scanner
+statement** -- every refusal in the engine is inside the scan arm, so it
+answers on a wrecked scanner and a dry tank; and **`R_DRAWDIR` is written on
+every sweep**, by `tnkrot`'s own closing `INVSet`. It also found **two comment
+errors in `recon/omega/tnkrot.c`**, reported and not edited.
 
 **Addresses** are offsets into `OMEGA_flat.bin`. The ones in the first table
 are in CODE 7 (flat base 0x26000). The battlefield slice added later is
@@ -1095,6 +1110,370 @@ and the gunner now read one table.
 handlers' absence of a clamp, for the reason given above. Nothing else here
 resisted a test.
 
+## The sweep engine: `doscan` and the six scan statements
+
+`doscan` is `0x2AB06`..`0x2B04C` in CODE 7 -- 1350 bytes, one
+`linkw %fp,#-38` frame, ending exactly where committed `dofire` (`0x2B04C`)
+begins. It is `recon/omega/doscan.c`, whose ST twin is `0x18e22`..`0x19484`,
+1634 bytes and `link a6,#-32`. The six-byte difference in the frame is the
+whole story of the two compilers here: the ST's Alcyon kept its temporaries in
+registers and the Macintosh compiler spilled three words, so `-38` is the ST's
+thirty-two declared bytes plus six. That is what fixes the local set --
+fourteen locals, twelve `WORD` and two pointers, in the order the ST declares
+them:
+
+| slot | local | first written at |
+|---|---|---|
+| `-2` / `-4` | `sr` / `sc` | `0x2AC92`, `0x2ACA8` |
+| `-6` / `-8` | `r` / `c` | `0x2AD46`, `0x2AD4C` |
+| `-10` / `-12` | `r1` / `c1` | `0x2AC8A`, `0x2ACA0` |
+| `-14` / `-16` | `r2` / `c2` | `0x2AC8E`, `0x2ACA4` |
+| `-18` | `range` (the ANGLE row) | `0x2AC12` |
+| `-20` | `dir` | `0x2AB9C` |
+| `-22` | `n` (the RAY COUNT) | `0x2AC20` |
+| `-24` | `t` | `0x2ACBC` |
+| `-28` / `-32` | `base` / `p` | `0x2AC7C`, `0x2AC78` |
+| `-36` / `-38` | compiler temporaries | `0x2AFCE`, `0x2AFE2` |
+
+The register file is at tank + 70 and `tr_wait` at tank + 68 throughout, which
+is how every offset below becomes a register number. `curtnk` is A5 `-780`,
+`simcur` A5 `-782` (a WORD), `curtank` A5 `-19304` (a BYTE), `fldmap` A5
+`-23402`, `terrtyp[]` A5 `-740`, `simcpu.tkteams[]` A5 `-2037`,
+`simcpu.strty[]` A5 `-2013`, `simcpu.strtx[]` A5 `-2011`, `simstat.delrow` A5
+`-836` and `delcol` A5 `-834` -- every one of them an offset an earlier slice
+of this audit had already established.
+
+### `doscan` (`0x2AB06`), statement for statement
+
+```
+0x2AB0A  curtnk->tr_reg[R_SCANMODE] = what
+         moveal %a5@(-780),%a0 / moveb %fp@(9),%a0@(133)
+         -- 133 - 70 = register 63.  A direct byte store, not an INVSet.
+0x2AB14  cmpiw #4,%fp@(8) / blts         THE test: detect or scan
+0x2AB20    moveq #4  / moveb %d0,%a0@(68)   CY_DETECT, and no lock clear
+0x2AB2C    clrb %a0@(129)                   R_SCANLOCK (129 - 70 = 59)
+0x2AB34    moveq #8  / moveb %d0,%a0@(68)   CY_SCAN
+0x2AB3A  cmpiw #3,%fp@(8) / beqs 0x2AB4E
+         -- an HQ scan SKIPS the next clear and nothing else
+0x2AB42  moveaw %fp@(10),%a0 / addal %a5@(-780),%a0 / clrb %a0@(70)
+         -- tr_reg[lastreg] = 0; then 69, 68, 67 at 0x2AB56/62/6E, which
+            are lastreg - 1, - 2 and - 3
+0x2AB72  moveb %a5@(-19304),%d0 / extw / cmpw %a5@(-782),%d0 / bnes
+0x2AB7E  cmpiw #4,%fp@(8) / bges
+0x2AB86  clrw %a5@(-834) / clrw %a5@(-836)
+         -- delcol then delrow, which is `delrow = delcol = 0' compiled
+            right to left
+0x2AB8E  jsr %pc@(0x2A3C6)                usefuel(), ONCE, before everything
+0x2AB96  dir = tr_reg[R_SCANDIR]          moveb %a0@(71) / extw (71 - 70 = 1)
+0x2ABA0  cmpiw #4,%fp@(8) / blts 0x2ABE2  the scan arm
+0x2ABB0    jsr %pc@(0x2A1E8) / andiw #7   opval() & DIR_MASK, for what == 4
+0x2ABCA    moveb %a0@(89) / extw          R_TANKDIR (89 - 70 = 19), what == 5
+0x2ABD4    clrw %fp@(-18) / moveq #3      angle row 0, three rays
+0x2ABE6  cmpib #100,%a0@(74) / bgew 0x2B048   R_SCANDAMAGE (74 - 70 = 4)
+0x2ABF4  tstb %a0@(13)      / beqw 0x2B048    tr_part[PART_SCANNER] (9 + 4)
+0x2AC00  tstb %a0@(88)      / beqw 0x2B048    R_FUELLEVEL (88 - 70 = 18)
+0x2AC0C  moveb %a0@(73) / extw / movew %d0,%fp@(-18)   register 3 -> the row
+0x2AC1A  moveb %a0@(72) / extw / movew %d0,%fp@(-22)   register 2 -> the count
+0x2AC28  tstb %a0@(130) / beqs / asrw %fp@(-22)   R_SHIELDUP (130 - 70 = 60)
+0x2AC32  btst #0,%fp@(-19) / beqs / lslw %fp@(-22)   DIR_DIAG, then doubled
+0x2AC46  jsr %a5@(850)                    tnkrot(simcur, dir), entry 102
+0x2AC50  jsr %a5@(658)                    drwstep(simcur), entry 78
+0x2AC56  movew %fp@(-18),%d0 / extl / asll #4 / addl %a5@(-528),%d0
+0x2AC62  movew %fp@(-20),%d1 / extl / addl %d1,%d1 / addl %d1,%d0
+0x2AC6E  moveaw %a0@,%a0 / addal %a5@(-528),%a0 / lea %a0@(80),%a0
+         -- base = p = scantbl + 80 + *(WORD *)(scantbl + (row<<4) + (dir<<1))
+0x2AC84  sr = r1 = r2 = tr_reg[R_TANKY]   moveb %a0@(93) (93 - 70 = 23)
+0x2AC9A  sc = c1 = c2 = tr_reg[R_TANKX]   moveb %a0@(92) (92 - 70 = 22)
+0x2AFAC  subqw #1,%fp@(-22) / tstw / bgew 0x2ACB0      while (--n >= 0)
+0x2ACB8  t = *p++                          moveb %a0@,%d0 / extw -- SIGNED
+0x2ACC0  movew #240,%d0 / andw / cmpiw #128 / bnes     the restart marker
+0x2ACCE  moveq #15 / andw / swap / clrw / swap / addl %fp@(-28),%d0
+         -- p = base + (t & 15), zero-extended to a long
+0x2ACF6  r1 += t; then c1, r2, c2 at 0x2AD06/16/26, each a signed byte
+0x2AD2A  pea %fp@(-12) / pea %fp@(-10) / jsr 0x2A6EE   fldclip(&r1, &c1)
+0x2AD38  pea %fp@(-16) / pea %fp@(-14) / jsr 0x2A6EE   fldclip(&r2, &c2)
+0x2AD46  r = r1; c = c1
+0x2AD52  t = fldmap[r][c]                 asll #6 on the row, A5 -23402
+0x2AD6C  btst #7,%d0 / beqw 0x2AE34       FM_TANK
+0x2AD74    cmpiw #3,%fp@(8) / beqw 0x2AF1C    an HQ scan skips the square
+0x2AD7E    jsr %pc@(0x2A976)                  tnkhere(r, c) -- row pushed last
+0x2AD90    tstw / bltw 0x2AF1C                t < 0
+0x2AD9C    cmpw %a5@(-782),%d0 / beqw         t == simcur
+0x2ADA4    cmpiw #4,%fp@(8) / bges 0x2ADDE    a detect ignores teams
+0x2ADAC    lea %a5@(-2037),%a0 / addaw %a5@(-782),%a0 / tstb %a0@ / beqs
+           -- `!simcpu.tkteams[simcur]', the RAW byte
+0x2ADB8    tkteams[t] & 15 against tkteams[simcur] & 15, beqw   TEAMOF()
+0x2ADDE    cmpiw #2,%fp@(8) / bnes 0x2AE02    only SK_ENEMY asks cansee
+0x2ADE6    cansee(sr, sc, r, c) / tstb %d0 / beqw     jsr 0x2A8F4
+0x2AE0A    cmpiw #4,%fp@(8) / bges / moveq #7 : addiw #128,%d0
+           -- OB_TANK for a detect, t + FT_TANK for a scan
+0x2AE2C    moveb %d0,%a0@(70) / braw 0x2AFBC          tr_reg[lastreg], found
+0x2AE34  cmpiw #2,%fp@(8) / beqw 0x2AF1C    SK_ENEMY reads no terrain
+0x2AE42  jsr %a5@(58)                       the switch helper, entry 3 (0x158)
+0x2AE46  0001 0006 00d2 000c 00ce 0034 00a0 009e 009c
+         -- bounds 1..6, a default and six displacements, each relative to
+            its OWN word: default 0x2AF1C, case 1 0x2AE58, case 2 0x2AF1C
+            (unreachable), case 3 0x2AE84, cases 4/5/6 all 0x2AEF2
+0x2AE58  case 1: terrtyp[t] (A5 -740), cmpiw #3 / bltw    TT_DEBRIS and up
+0x2AE84  case 3: cmpiw #83,%fp@(-24) / bnew               the RAW code TR_HQ
+0x2AE8E          TEAMOF(simcur); if non-zero, strty[2 - t] == r (A5 -2013)
+                 and strtx[2 - t] == c (A5 -2011)
+0x2AED4          cansee(sr, sc, r, c); found with NOTHING stored
+0x2AEF2  cases 4/5/6: terrtyp[t], cmpiw #2 / blts         TT_WATER and up
+0x2AF1C  the step: row toward r2, and only with the row arrived does an
+         arrived column break; then the column, every pass
+0x2AF6C  (!r1 && !r2) || (!c1 && !c2) || both rows >= 63 || both cols >= 63
+0x2AFBC  found: max(abs(sr - r), abs(sc - c)) -- jsr %a5@(2954) twice for
+         abs (entry 365, 0x14DE4) and jsr %a5@(3122) for max (entry 386,
+         0x14DC2), with abs(sr - r) pushed as max's FIRST argument
+0x2AFFC  tr_reg[lastreg - 1] = that; then 68 and 67 at 0x2B008/16, the ROW
+         above the column
+0x2B01C  curtank == simcur && what < 4: delrow = r - sr, delcol = c - sc
+```
+
+Every line matches `recon/omega/doscan.c` statement for statement. No
+divergence beyond code generation.
+
+### Which register is the range and which the angle
+
+This is the one question the ST header leaves reading oddly, and it is settled
+from two independent Macintosh sites rather than from the ST's local names.
+
+`batlset` derives both from the SCANNER part, `tr_part[PART_SCANNER]` at
+tank + 13, read at `0x2D1B2`:
+
+```
+0x2D1BC  cmpiw #10,%fp@(-4) / bnes
+0x2D1C8    moveq #4 / moveb %d0,%a0@(73)        register 3 = 4 for part 10
+0x2D1D0    (n - 1) divsw #3, swap, +1 / moveb %d0,%a0@(73)   else 1..3
+0x2D1E8  cmpiw #4 / blts ; cmpiw #7 / blts
+0x2D1F8    moveq #50 : moveq #35 : moveq #20
+0x2D206    moveb %d0,%a0@(72)                   register 2 = 20, 35 or 50
+```
+
+So **register 3 (tank + 73) is an ANGLE CODE, 1..4**, and **register 2
+(tank + 72) is a RANGE, 20/35/50**. `doscan` then reads tank + 73 into the
+variable it scales by `asll #4` to index the forty-word header (`0x2AC0C`,
+`0x2AC5C`) and tank + 72 into the loop counter (`0x2AC1A`, `0x2AFAC`). The
+angle picks one of five fan shapes; the range is the number of rays walked
+along it. The ST's `doscan.c` names the first local `range` and the second
+`n`, which is what reads backwards; `recon/omega/tnkrec.h`'s register names
+are right, and `recon/omega/batlset.c` says the same thing from the other end.
+
+A useful consequence: the header index is at most `4 * 16 + 7 * 2 = 78`, and
+the header is 80 bytes, so in play the table read cannot leave it. The bound
+`src/simulation.c` puts on both reads is a host adaptation, named as such.
+
+### `SCANTBL.DAT` and `rdscan` (`0x26E16`)
+
+```
+0x26E1A  movel %a5@(-18744),%a5@(-528)    scantbl = mempool
+0x26E20  movew #1024,%sp@- / movel %a5@(-528),%sp@- / movew %fp@(8),%sp@-
+0x26E2C  jsr %a5@(3114) / cmpiw #1024,%d0 / beqs / moveq #0 : moveq #-1
+```
+
+Three lines, exactly `recon/omega/rdscan.c`'s `rdscan()`. The read happens
+before the length is checked, so a short file leaves the table part-written;
+that is reproduced, which is why `omega_rdscan` cannot be written as a read
+into a temporary.
+
+**The file is byte-identical on every platform the game shipped on.** All five
+copies in this repository -- `Omega Macintosh/.../OMEGA_DATA/SCANTBL.DAT`, the
+Atari ST's `OMEGA/OMEGA.DSK/SCANTBL.DAT`, the ST disk image's, the Amiga disk
+image's and `Omega_Python/disk/`'s -- are the same 1024 bytes, md5
+`7aba2b1aeda0618ced5febe1c4b3724f`. The suite reads the Macintosh copy and the
+ST copy and compares them, so the claim is checked and not asserted.
+
+The format, as `doscan` reads it and as `Scripts/SCANTBL_DAT_reader.py`
+independently reads it:
+
+* bytes 0..79: forty big-endian WORDs, five scanner-angle rows of eight
+  headings, each an offset from byte 80. The shipped values run 0..611.
+* byte 80 on: four-byte records of SIGNED deltas -- two for the NEAR end of
+  the ray and two for the FAR end, applied cumulatively to the tank's own
+  square.
+* a record whose first byte is `0x8n` is a restart: the cursor goes to
+  `base + n` and the record is read from there. The shipped file uses exactly
+  two of the sixteen -- `0x80` where the whole stream repeats and `0x84`
+  (skip the opening record) for every heading of the 45-degree and 60-degree
+  fans and for the four diagonals of the narrow one. That second value is why
+  `base + (t & 15)` is not `base`:
+  `test_the_ray_stream_restarts_four_bytes_in` fails if it is.
+
+Row 0 is the DETECT fan: eight five-byte streams -- one record plus a `0x80`
+-- each the single square one step along its heading, which is exactly
+`simdrow[]`/`simdcol[]` and is asserted against them. Angle row 1 going east
+is the fan the new tests are built on, because its ray `i` covers exactly
+column `TANKX + i`, so a found column names the ray.
+
+### The six statements, and the slot numbers
+
+Each is two pushes and a `jsr %pc@(0x2AB06)` with no stack frame at all --
+the Macintosh compiler left out the `link a6,#0` the ST's gave the three SCAN
+wrappers:
+
+| slot | optab entry | address | pushes | statement |
+|---|---|---|---|---|
+| 10 | 515 | `0x2B2BC` | `#16`, `#4` | `DETECT OBSTRUCTION AT <n>` |
+| 13 | 518 | `0x2C5F2` | `#45`, `#3` | `SCAN FOR ENEMY HQ` |
+| 20 | 525 | `0x2C602` | `#8`, `#1` | `SCAN FOR THE CLOSEST OBJECT` |
+| 36 | 541 | `0x2B2DC` | `#16`, `#5` | `DETECT OBSTRUCTION AT TANK DIRECTION` |
+| 37 | 542 | `0x2B2CC` | `#16`, `#6` | `DETECT OBSTRUCTION AT SCANNER DIRECTION` |
+| 58 | 563 | `0x2C612` | `#12`, `#2` | `SCAN FOR THE ENEMY TANK` |
+
+The pushes are listed in the order the handler makes them, so the SECOND one
+is argument one -- 68000 C pushes right to left, which makes the kind the
+first parameter and the answer block the second, exactly as
+`recon/omega/scnfor.c` writes `doscan(SK_HQ, R_RANDOMNUM)`.
+
+The slots are read out of `optab[]` and not assumed. The table is 108 longs at
+A5 `-524`, dispatched at `0x2D44E`..`0x2D45A` with
+`asll #2 / lea %a5@(-524),%a0 / addal %d0,%a0 / moveal %a0@,%a0 / jsr %a0@`,
+and the 108 longs are in the DATA resource at file offset `0x106C`:
+`0x00000FEA`, `0x00000FF2`, ... `0x00001342`, in steps of eight. Those are A5
+jump-table displacements, and `(d - 34) / 8` turns them into entry numbers
+505..612 -- 108 exactly. `optab[i]` is therefore the ADDRESS of jump-table
+entry 505 + i, which `jsr %a0@` jumps to and the entry's own `jmp` completes;
+`../omega_symbols.txt` numbers the entries, and that is where the six
+addresses above come from. The arithmetic run is perfectly regular, so unlike
+`simdrow[]` it identifies itself without needing a neighbouring table.
+
+Two confirmations worth recording. First, the three DETECT forms were left as
+named seams at `0x2B2BC`, `0x2B2DC` and `0x2B2CC` by the FIRE revision; all
+three are confirmed, and **which is which** is fixed by the immediates in the
+handlers themselves rather than by the slot numbering -- `0x2B2CC` pushes 6,
+the scanner heading, and `0x2B2DC` pushes 5, the hull. Second, a scan of the
+whole image for references to `0x2AB06` finds **six pc-relative `jsr`s and
+nothing else** -- no jump-table entry and no long constant -- so `doscan` is
+private to its file, exactly as `recon/omega/scnfor.c` says of the ST.
+
+### What the engine decides, and what it refuses
+
+* **A DETECT is not a scanner statement.** All three refusals are inside the
+  `what < 4` arm, so `DETECT OBSTRUCTION` answers with `R_SCANDAMAGE` at 100,
+  with `tr_part[PART_SCANNER]` zero and with `R_FUELLEVEL` zero. It charges 4
+  cycles against a scan's 8, leaves `R_SCANLOCK` alone, sweeps three rays of
+  angle row 0 whatever the scanner is, reports a tank as the flat `OB_TANK`
+  rather than `FT_TANK | n`, and never touches `simstat.delrow`/`delcol` --
+  not even to clear them. This settles against the game's manual a point this
+  project has met before: the DETECT forms are a one-square feel ahead, not a
+  use of the scanner.
+* **The HQ scan is the only kind that leaves `lastreg` alone**, and it is not
+  a defect. The HQ answer is three registers wide -- 44, 43, 42, with the
+  DISTANCE as its found flag, which `recon/omega/simthen.c`'s IF ENEMY HQ WAS
+  FOUND tests as `tr_reg[44] && <= 4` -- and 45 above them is `R_RANDOMNUM`,
+  which `recon/omega/fireops.c`'s two GET RANDOM forms own. Skipping the
+  clear, and storing nothing on the found path, is what keeps a `SCAN FOR
+  ENEMY HQ` from wiping another statement's answer.
+* **`R_DRAWDIR` is written on every sweep.** `tnkrot` (entry 102, `0x5B42`)
+  ends `INVSet(tank, 62, dir)` at `0x5BE2`, OUTSIDE the `is it on screen and
+  is it not already facing that way` guard, so a `DETECT OBSTRUCTION AT <n>`
+  swings the drawn turret to the operand heading while leaving `R_SCANDIR`
+  exactly where it was. `drwstep` (entry 78, `0x5CE4`) writes no register at
+  all. The drawing in both is a seam; the `INVSet` is reproduced, and
+  `src/simulation.c` deliberately does NOT route it through the
+  `turn_scanner` sink, whose contract is a host veto on a write of
+  `R_SCANDIR`.
+* **A square carrying `FM_TANK` is only ever a tank.** The terrain under it is
+  never read, and an HQ scan skips such a square outright, so a headquarters
+  with a cybertank standing on it cannot be found. A stale occupancy bit --
+  a `DEAD_GONE` tank whose `explode()`/`fldset()` has not run -- therefore
+  hides its square from every kind.
+* **Three different terrain thresholds**, and the ordering of `terrtyp[]`'s
+  classes is what makes them differ: `SCAN FOR CLOSEST OBJECT` takes
+  `TT_DEBRIS` and up, so it walks straight through water; every `DETECT
+  OBSTRUCTION` takes `TT_WATER` and up, so water obstructs a tank that
+  neither sight nor a shell cares about; `SCAN FOR ENEMY TANK` reads no
+  terrain at any class. `SCAN FOR ENEMY HQ` reads the RAW code and compares it
+  with 83, which is why neither the ruin 84 (class `TT_DEBRIS`) nor another
+  building of code 65..75 (class `TT_HOUSE`, the same class as 83) is an
+  answer.
+* **Sight is asked for two kinds only**, `SCAN FOR ENEMY TANK` and `SCAN FOR
+  ENEMY HQ`, and terrain never stops the ray for an enemy scan -- the walk
+  goes through the trees and reaches the tank, and `cansee()` alone refuses.
+* **The nearest answer ends the whole sweep**, not just the ray it is on: the
+  image reaches `0x2AFBC` with a `braw` from six places inside two nested
+  loops, which is why `src/simulation.c` uses the ST's `goto found`.
+* **The sweep gives up when both ends of a ray leave the same edge.** Either
+  end still on the board keeps it going, which is what lets a wide fan carry
+  on past a corner; both ends off, and the remaining range is abandoned.
+
+### Rules, revert checks and what is inert
+
+Of the **76** distinguishable new rules, **72 were revert-checked one at a
+time, each with `build/` removed first, and each was caught by a named test**.
+The full log is reproducible from the patch list; the mapping from rule to
+test is the one the code comments give.
+
+**Two rules are inert by construction and are named as such in the code:**
+
+* **Which axis the inner walk steps first.** Both axes are stepped on every
+  pass and the loop leaves only when both have arrived, so writing the column
+  pair before the row pair gives the same squares in the same order.
+  Reversing it leaves the suite passing. The order of the two TESTS inside
+  each pair is NOT inert: `else if (c == c2) break` against a plain
+  `else break` is what lets a horizontal ray finish its column, and
+  `test_the_sweep_stops_when_both_ends_leave_the_map` pins it on ray 4 of the
+  narrow fan going north, which is a horizontal segment.
+* **The `what != SK_ENEMY` guard in front of the terrain switch** (`0x2AE34`).
+  The switch's own table sends case 2 to the default arm, so `what == 2`
+  reaches the step either way. The ST writes both; so does this.
+
+**Two more cannot be revert-checked on a host at all, and are named as such
+too:** the two `fldclip()` calls. They are not inert in the original -- they
+are what keeps the `fldmap[]` index in range -- but on the board they change
+nothing, because a ray with one end off an edge still passes through that
+edge's square on its way to the other end, so the set of ON-BOARD squares
+walked is the same. The only states that separate clipped from unclipped are
+out-of-bounds reads of `fldmap[]`, which the 68000 performs harmlessly and a C
+host may not perform at all. Dropping either call leaves the suite passing and
+makes the cell read undefined.
+
+**No new defect in `src/`**, and no Macintosh/ST divergence beyond code
+generation.
+
+### Two comment errors in `recon/omega/tnkrot.c`, reported and not edited
+
+The ST tree gates on a byte-identical build and is not edited from here. Both
+are in the header comment only; the code is right.
+
+1. **The header is titled `TNKTURN.C`.** `recon/omega/tnkrot.c` opens
+   `TNKTURN.C - swing a cybertank round to a new facing, at 0x20f16`, but
+   `TNKTURN.C` is a different module -- `recon/omega/tnkturn.c`, `0x20ff0`,
+   the chassis half, correctly titled -- and this file defines `tnkrot` at
+   `0x20f16`, the scanner half. `tnkrot.h` has it right.
+2. **It places `drwstep`'s call site in the wrong routine.** The header says
+   the line before `0x21110`'s own call site `(0x18ff4, inside the
+   simulated-CPU move opcode)` is `0x20f16(tank, dir)`. `0x18ff4` is inside
+   the SWEEP ENGINE, `0x18e22`..`0x19484`, not a move opcode. This is exactly
+   the mistake `recon/omega/scnfor.c` flagged in `drwstep.c` -- "Worth a
+   one-line correction there, not made here" -- and `drwstep.c` has since been
+   corrected while `tnkrot.c` has not. This revision's disassembly of the
+   Macintosh twin confirms it from the other platform: the only caller of
+   `drwstep` (entry 78) in the region is `0x2AC50`, which is inside `doscan`
+   (`0x2AB06`..`0x2B04C`).
+
+### Limits of evidence
+
+* **`!simcpu.tkteams[simcur]`** (`0x2ADB4`) tests the RAW roster byte, whose
+  high nibble is the tank's place in its team (`commons.h` `PLACEOF`). This
+  reconstruction keeps only the team nibble on `OmegaSimTank`, so the test is
+  written `!team`. The two answers differ only for a tank with a place but no
+  team, and nothing in `recon/omega` writes a place -- `loadsim.c` masks the
+  nibble off and `batlset.c` only reads it -- so whether that combination
+  exists is not decidable from what is reconstructed. The team COMPARISONS are
+  the masked form the image has (`andiw #15` at `0x2ADC4` and `0x2ADD4`).
+* **The register NUMBERS** 2, 3, 59, 60, 62 and 63 are fixed by the offsets
+  the image uses -- tank + 72, 73, 129, 130, 132 and 133 against a register
+  file at tank + 70 -- and by
+  `batlset`'s derivations; which player-visible NAME belongs to each still
+  comes from `recon/omega/tnkrec.h`, which is the ST source's own naming and
+  not an image fact. Nothing in this slice depends on the names.
+* **The `SCANTBL.DAT` bounds** in `src/simulation.c` are host adaptations and
+  are named as such: the original holds a pointer and indexes it with
+  whatever the register file and the file's own bytes say. Neither bound can
+  be reached with the shipped file and a tank built in the designer.
+
 ## Host adaptations, not original-source claims
 
 The original uses in-process pointers and fatal UI/error helpers; the
@@ -1163,6 +1542,29 @@ And two more came with deaths:
   `fldocc()` and `tnkmov()`, which the map revision recorded the same way:
   the caller owes it an on-map square.
 
+And three came with the sweep engine:
+
+* **`scantbl` is an array in `OmegaSimulation`, not a pointer.** The original
+  points the global at the memory pool (`rdscan`, `0x26E16`) and indexes a
+  pointer from there; the reconstruction holds the 1024 bytes in the record,
+  which is the same adaptation `OmegaField` is. `omega_rdscan()` takes a path
+  where the original takes a file handle, as `omega_rdfld()` does. A fresh
+  simulation starts with the table all zero -- which is NOT a legal table --
+  so a host must call `omega_rdscan()` before a scan means anything.
+* **Both reads of `scantbl[]` are bounded**, and `p` and `base` are byte
+  offsets where the original has pointers, purely so there is something to
+  bound. Out of range answers 0, as the operand tables do. Neither bound can
+  be reached in play: the header index is at most 78 against an 80-byte
+  header, and the shipped file's longest stream ends well inside the first
+  700 bytes with every stream closed by an `0x8n` restart rather than running
+  on.
+* **`tnkrot()`'s animation and `drwstep()` are not sinks, they are absent.**
+  The `turn_scanner` sink was deliberately not reused: its contract is a host
+  veto on a write of `R_SCANDIR` (see `turn_scanner()` in `src/ccl_vm.c`), and
+  what `doscan` needs from `tnkrot` is an unconditional write of `R_DRAWDIR`,
+  which is not vetoable. The write is reproduced; the drawing is simply not
+  there, like every other repaint in this directory.
+
 ## Still incomplete
 
 The fuel model above is one slice of `simexec.c`, not the engine. Measured
@@ -1171,11 +1573,12 @@ against that one file, what a pass still does not do:
 * **Scanning** is now in, for the pass: `scnlock()` (`0x2CA42`),
   `tnkdist()` (`0x2CFA8`), `cansee()` (`0x2A8F4`) over `stpline()`
   (`0x2A79E`), `unlscn()` (`0x2C992`) and the `chg` flag with the original's
-  uninitialised read of it -- see the section above. What is left of it is
-  the player-facing half: the scan opcodes (`SCAN FOR`, `DETECT
-  OBSTRUCTION`), over `doscan`, and the scan tables behind them
-  (`SCANTBL.DAT`, `R_SCANRANGE`, `R_SCANMODE`). `fldclip()` (`0x2A6EE`), the
-  one thing they shared with firing, is in.
+  uninitialised read of it -- see the section above. **And the player-facing
+  half is in as of this revision**: `doscan()` (`0x2AB06`) and its six
+  statements -- optab slots 10, 13, 20, 36, 37 and 58 -- with `rdscan()`
+  (`0x26E16`) and `SCANTBL.DAT` behind them. `fldclip()` (`0x2A6EE`) now has
+  all three of its original callers here. What is left of scanning is only
+  the lock group below.
 * **Locks.** `LOCK` / `UNLOCK SCANNER` as opcodes (optab slots 24 and 25),
   the Listener, the Jammer (`lokscan.c`, `jamscan.c`) and remote scanners.
   `R_SCANLOCK` itself is in, and `unlscn()` -- slot 25's body -- is in as
@@ -1189,11 +1592,12 @@ against that one file, what a pass still does not do:
   `0x2B30C`, `0x2B32C`, `0x2B34C`, `0x2B3A0`, `0x2B3C0` and `0x2B414`. See the
   two sections above. The one thing left in firing is `tnkfire()` (`0x57C0`,
   CODE 2, entry 88), which is the animation and is a sink here.
-* **The other twelve statements of `fireops.c`**, which are not firing and are
+* **The other nine statements of `fireops.c`**, which are not firing and are
   not implemented: the two ALIGN forms (`0x2B1CA` slot 38, `0x2B1DE` slot 80),
-  the two COMMLINK data statements (`0x2B236` slot 88, `0x2B266` slot 62), the
-  three DETECT forms (`0x2B2BC` slot 10, `0x2B2DC` slot 36, `0x2B2CC` slot 37)
-  over `doscan` (`0x2AB06`), and `BEEP` (`0x2B1F2`) and `BREAK` (`0x2B204`).
+  the two COMMLINK data statements (`0x2B236` slot 88, `0x2B266` slot 62), and
+  `BEEP` (`0x2B1F2`) and `BREAK` (`0x2B204`). The three DETECT forms
+  (`0x2B2BC` slot 10, `0x2B2DC` slot 36, `0x2B2CC` slot 37) came in with the
+  sweep engine.
   `GET DISTANCE` (`0x2B434`) and the two `GET RANDOM` forms (`0x2B490`,
   `0x2B4A6`) are in. The module is `0x2B1CA`..`0x2B4BC` on the Macintosh and
   keeps the ST source's nineteen-function order exactly.
@@ -1208,7 +1612,9 @@ against that one file, what a pass still does not do:
   on the register with both of its readers kept as they are --
   `OmegaSimTank::dead` is gone. What is left of deaths is the SELF DESTRUCT
   opcode (`scnfor.c` `selfdst`, opcode 4), the register's third writer, and
-  `explode()`'s animation, which is rendering.
+  `explode()`'s animation, which is rendering. `selfdst` sits immediately
+  after the three SCAN wrappers in `scnfor.c` and was deliberately left out
+  of the sweep revision.
 * **The map** is now in, and `try_move` is gone: see the CODE 2 section above.
   What is left of it is the repaints -- `fldrdw`, `mapcell`, `drwdisp`,
   `fldvis`, `shwtank`, `delay` -- which are rendering, and the two routines

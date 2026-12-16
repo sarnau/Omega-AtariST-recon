@@ -1,5 +1,6 @@
 #include "omega_simulation.h"
 
+#include <stdio.h>
 #include <string.h>
 
 void omega_simulation_init(OmegaSimulation *simulation)
@@ -1159,6 +1160,453 @@ OmegaCclResult omega_firexy(OmegaSimulation *simulation, OmegaSimTank *curtnk)
     return OMEGA_CCL_OK;
 }
 
+/* ------------------------------------------------------------------ */
+/* The sweep engine and the six scan statements.                       */
+/* ------------------------------------------------------------------ */
+
+/*
+ * rdscan() -- recon/omega/rdscan.c, Macintosh 0x26E16.  The original is three
+ * lines: point the global at the pool, read 1024 bytes, answer whether that
+ * many arrived.  The read happens FIRST and the length is only then checked,
+ * so a short file leaves the table part-written; that is reproduced, which is
+ * why this cannot be written as a read-into-a-temporary.
+ */
+bool omega_rdscan(OmegaSimulation *simulation, const char *path)
+{
+    FILE *file = fopen(path, "rb");
+    size_t read;
+
+    if (file == NULL) {
+        return false;
+    }
+    read = fread(simulation->scantbl, 1, sizeof(simulation->scantbl), file);
+    (void)fclose(file);
+    return read == sizeof(simulation->scantbl);
+}
+
+/*
+ * The two reads of scantbl[], both HOST ADAPTATIONS of a bound the original
+ * does not have: it holds a pointer and indexes it with whatever the register
+ * file and the file's own bytes say.
+ *
+ * Neither bound can be reached in play.  The header index is
+ * `(R_SCANANGLE << 4) + (dir << 1)' and batlset writes 1..4 into R_SCANANGLE
+ * (0x2D1CA, 0x2D1E4) while every writer of a heading masks it with 7, so the
+ * worst case is 4 * 16 + 7 * 2 = 78 and the forty-word header is 80 bytes
+ * long.  The ray cursor is bounded by the shipped file, whose longest stream
+ * ends well inside the first 700 bytes and whose every stream restarts with
+ * an 0x8n byte rather than running on.  Out of range answers 0 here, which is
+ * the same adaptation terrtyp[] and the part tables make.
+ *
+ * `p' and `base' are byte OFFSETS where the original has pointers.  That is
+ * only so the bound above has something to test; the arithmetic is identical.
+ */
+static int16_t scantbl_byte(const OmegaSimulation *simulation, int32_t offset)
+{
+    if (offset < 0 || offset >= (int32_t)OMEGA_SCANTBL_SIZE) {
+        return 0;
+    }
+    /* `moveb %a0@,%d0 / extw %d0' (0x2ACB8 and the three after it): the
+       deltas are SIGNED bytes, which is what lets a ray run north or west. */
+    return (int16_t)(int8_t)simulation->scantbl[offset];
+}
+
+static int16_t scantbl_word(const OmegaSimulation *simulation, int32_t offset)
+{
+    if (offset < 0 || offset + 1 >= (int32_t)OMEGA_SCANTBL_SIZE) {
+        return 0;
+    }
+    /* `moveaw %a0@,%a0' (0x2AC6E) -- big-endian and sign-extended.  Every
+       offset in the shipped file is 0..611, so the sign is inert. */
+    return (int16_t)(uint16_t)(((uint16_t)simulation->scantbl[offset] << 8) |
+                               simulation->scantbl[offset + 1]);
+}
+
+OmegaCclResult omega_doscan(OmegaSimulation *simulation, OmegaSimTank *curtnk,
+                            int16_t what, int16_t lastreg)
+{
+    int16_t sr;
+    int16_t sc;
+    int16_t r;
+    int16_t c;
+    int16_t r1;
+    int16_t c1;
+    int16_t r2;
+    int16_t c2;
+    int16_t range;
+    int16_t dir;
+    int16_t n;
+    int16_t t;
+    int32_t base;
+    int32_t p;
+
+    /* A direct byte store (0x2AB0E), not an INVSet(): nothing clamps `what'. */
+    curtnk->vm.system_variables[OMEGA_CCL_SYS_SCAN_MODE] = (uint8_t)what;
+    if (what >= OMEGA_SK_OBSDIR) {
+        curtnk->vm.cooldown = OMEGA_CCL_CY_DETECT;
+    } else {
+        curtnk->vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] = 0;
+        curtnk->vm.cooldown = OMEGA_CCL_CY_SCAN;
+    }
+    /*
+     * THE ASYMMETRY (0x2AB3A).  Every kind but SK_HQ clears all four
+     * registers of its block; an HQ scan clears only the lower three, because
+     * register 45 is RANDOMNUM and does not belong to it.  See the header.
+     */
+    if (what != OMEGA_SK_HQ) {
+        curtnk->vm.system_variables[lastreg] = 0;
+    }
+    curtnk->vm.system_variables[lastreg - 1] = 0;
+    curtnk->vm.system_variables[lastreg - 2] = 0;
+    curtnk->vm.system_variables[lastreg - 3] = 0;
+    /*
+     * `simcur == curtank && what < SK_OBSDIR' (0x2AB72): the view only
+     * follows one tank, and a DETECT does not scroll it.  The original reads
+     * curtank as a BYTE and sign-extends it before the comparison; the host's
+     * two unsigned indices make that inert.
+     */
+    if (curtnk->index == simulation->curtank && what < OMEGA_SK_OBSDIR) {
+        simulation->del_row = simulation->del_col = 0;
+    }
+    /* ONE charge, and it is spent before every refusal below. */
+    omega_ccl_use_fuel(&curtnk->vm);
+    dir = (int16_t)(int8_t)
+        curtnk->vm.system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION];
+    if (what >= OMEGA_SK_OBSDIR) {
+        if (what == OMEGA_SK_OBSDIR) {
+            uint16_t operand;
+            OmegaCclResult result =
+                omega_ccl_read_operand(&curtnk->vm, &operand);
+
+            if (result != OMEGA_CCL_OK) {
+                return result;
+            }
+            dir = (int16_t)(operand & 7u);
+        } else if (what == OMEGA_SK_OBSTANK) {
+            dir = (int16_t)(int8_t)
+                curtnk->vm.system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION];
+        }
+        /* Angle row 0 and three rays, whatever the scanner is or is not. */
+        range = 0;
+        n = 3;
+    } else {
+        /*
+         * The three refusals, and all three are a SCAN's alone.  The damage
+         * test is signed, as `cmpib #100 / bge' is; that cast is INERT for
+         * the same reason dofire()'s is -- INVSet() and tnkhurt() keep a
+         * damage register inside 0..100.
+         */
+        if ((int8_t)curtnk->vm.system_variables[OMEGA_CCL_SYS_SCANNER_DAMAGE] >=
+                OMEGA_CCL_DAMAGE_MAX ||
+            !curtnk->vm.parts[OMEGA_CCL_PART_SCANNER] ||
+            !curtnk->vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL]) {
+            return OMEGA_CCL_OK;
+        }
+        range = (int16_t)(int8_t)
+            curtnk->vm.system_variables[OMEGA_CCL_SYS_SCAN_ANGLE];
+        n = (int16_t)(int8_t)
+            curtnk->vm.system_variables[OMEGA_CCL_SYS_SCAN_RANGE];
+        /*
+         * The shield halves the count and a diagonal doubles it, in that
+         * order, so the two cancel.  `n = n >> 1' is the image's `asrw'
+         * (0x2AC2E) -- arithmetic, and inert, because INVSet keeps the
+         * register at 0..100.  The diagonal test is `btst #0' on the low
+         * byte of the heading (0x2AC32), which is commons.h's DIR_DIAG.
+         */
+        if (curtnk->vm.system_variables[OMEGA_CCL_SYS_SHIELD_UP]) {
+            n = (int16_t)(n >> 1);
+        }
+        if (dir & 1) {
+            n = (int16_t)(n << 1);
+        }
+    }
+    /*
+     * tnkrot(simcur, dir) at 0x2AC46 and drwstep(simcur) at 0x2AC50 -- jump
+     * table entries 102 and 78, 0x5B42 and 0x5CE4, both in CODE 2 and both
+     * animation.  The drawing is a seam here, as every other repaint in this
+     * directory is, but tnkrot's own closing line is not: it is
+     * `INVSet(tank, 62, dir)' (0x5BE2), OUTSIDE the `is it on screen and is
+     * it not already facing that way' guard, so it happens on every sweep.
+     * The INVSet is reproduced; its 0..100 clamp is inert on a 0..7 heading.
+     *
+     * The turn-scanner sink is deliberately NOT used: its contract is a host
+     * VETO on the write of R_SCANDIR (see turn_scanner() in ccl_vm.c), and
+     * this write is of R_DRAWDIR and is not vetoable.
+     */
+    omega_invset(simulation, (int16_t)curtnk->index, OMEGA_CCL_SYS_DRAW_DIR,
+                 dir);
+    base = p = 80 + scantbl_word(simulation, ((int32_t)range << 4) +
+                                                 ((int32_t)dir << 1));
+    /*
+     * The near end of the ray and the walk cursor start on the tank's own
+     * square, read DIRECTLY out of registers 23 and 22 (0x2AC84, 0x2AC9A).
+     * The ST writes `sr = r1 = (BYTE)(r2 = ...)', one ext.w feeding all
+     * three; the casts are inert, a square being 0..63.
+     */
+    sr = r1 = r2 = (int16_t)(int8_t)
+        curtnk->vm.system_variables[OMEGA_CCL_SYS_TANK_Y];
+    sc = c1 = c2 = (int16_t)(int8_t)
+        curtnk->vm.system_variables[OMEGA_CCL_SYS_TANK_X];
+    while (--n >= 0) {
+        t = scantbl_byte(simulation, p++);
+        /*
+         * `(t & 240) == 128' -- the restart marker (0x2ACC0).  It is an
+         * EQUALITY on the whole high nibble, so only 0x80..0x8F restart and
+         * every other negative delta is a delta.  The new cursor is `base +
+         * (t & 15)', inside the ray's own stream, and the record is then read
+         * from there; a 0x80 restarts the stream from its beginning, which is
+         * how a scan longer than its fan keeps sweeping it.
+         */
+        if ((t & 240) == 128) {
+            p = base + (t & 15);
+            t = scantbl_byte(simulation, p++);
+        }
+        r1 = (int16_t)(r1 + t);
+        c1 = (int16_t)(c1 + scantbl_byte(simulation, p++));
+        r2 = (int16_t)(r2 + scantbl_byte(simulation, p++));
+        c2 = (int16_t)(c2 + scantbl_byte(simulation, p++));
+        /*
+         * Both ends onto the board, each axis independently (0x2AD32,
+         * 0x2AD40) -- which is why a ray that leaves the map is walked along
+         * the edge instead of being dropped, and which is what keeps the
+         * fldmap[] index below in range.
+         *
+         * NEITHER CALL CAN BE REVERT-CHECKED HERE, and they are not inert.
+         * On the board the clip changes nothing: a ray with one end off an
+         * edge still passes through that edge's square on its way to the
+         * other end, so the set of ON-BOARD squares walked is the same.  The
+         * only states that tell clipped from unclipped apart are ones where
+         * the walk reads fldmap[] out of bounds -- which the 68000 does
+         * harmlessly and a C host may not do at all.  Dropping either call
+         * leaves the suite passing; it also makes the read below undefined.
+         */
+        omega_fldclip(&r1, &c1);
+        omega_fldclip(&r2, &c2);
+        r = r1;
+        c = c1;
+        for (;;) { /* `while ((BYTE) -1)', the same shape as cansee()'s */
+            t = (int16_t)(int8_t)simulation->field.cell[r][c];
+            if ((t & OMEGA_FM_TANK) != 0) {
+                /*
+                 * A tank's square is a tank and nothing else: the terrain
+                 * under it is never looked at, and an HQ scan skips the
+                 * square outright (0x2AD74), so a headquarters with a tank
+                 * standing on it cannot be found.
+                 */
+                if (what != OMEGA_SK_HQ) {
+                    t = omega_tnkhere(simulation, r, c);
+                    if (t >= 0 && t != (int16_t)curtnk->index) {
+                        /*
+                         * `!simcpu.tkteams[simcur]' (0x2ADB4) is the RAW
+                         * roster byte, whose high nibble is the tank's place
+                         * in its team; this reconstruction keeps only the
+                         * team nibble, so it is written as `!team'.  LIMIT OF
+                         * EVIDENCE: the two differ for a tank with a place
+                         * but no team, and nothing in recon/omega writes a
+                         * place -- loadsim.c even masks the nibble off -- so
+                         * whether that combination exists is not decidable
+                         * from what is reconstructed.  The team comparisons
+                         * below ARE the masked form in the image (`andiw #15'
+                         * at 0x2ADC4 and 0x2ADD4), which is TEAMOF().
+                         */
+                        if (what >= OMEGA_SK_OBSDIR || !curtnk->team ||
+                            simulation->tanks[t].team != curtnk->team) {
+                            if (what != OMEGA_SK_ENEMY ||
+                                omega_cansee(&simulation->field, sr, sc, r,
+                                             c)) {
+                                curtnk->vm.system_variables[lastreg] =
+                                    (uint8_t)(what >= OMEGA_SK_OBSDIR
+                                                  ? OMEGA_OB_TANK
+                                                  : t + OMEGA_FT_TANK);
+                                goto found;
+                            }
+                        }
+                    }
+                }
+            /*
+             * INERT BY CONSTRUCTION, and the image has it anyway: the switch
+             * below has no arm for SK_ENEMY -- its table's case-2
+             * displacement points at the default (0x2AE4E) -- so `what == 2'
+             * reaches the step either way.  Written as the ST writes it; no
+             * test can tell the two apart, and removing it changes nothing.
+             */
+            } else if (what != OMEGA_SK_ENEMY) {
+                /*
+                 * The switch at 0x2AE42, whose inline table (0x2AE46) has
+                 * bounds 1..6, a default and six displacements: case 2 points
+                 * at the default -- it is already excluded above -- and cases
+                 * 4, 5 and 6 all point at ONE arm, which is the ST's
+                 * three-label fall-through.  The default arm is the step
+                 * below, which is what `default: break' is here.
+                 */
+                switch (what) {
+                case OMEGA_SK_OBJECT:
+                    t = (int16_t)omega_terrtyp((uint8_t)t);
+                    if (t >= OMEGA_TT_DEBRIS) {
+                        curtnk->vm.system_variables[lastreg] = (uint8_t)t;
+                        goto found;
+                    }
+                    break;
+                case OMEGA_SK_HQ:
+                    /*
+                     * The RAW terrain code, not its class (0x2AE84): TR_HQ
+                     * is class TT_HOUSE and TR_HQRUIN class TT_DEBRIS, both
+                     * of them answers for the other kinds, so only an
+                     * equality on 83 picks out a STANDING headquarters.
+                     * A tank with a team must find the
+                     * ENEMY's: `2 - TEAMOF(simcur)' indexes the two start
+                     * squares, so team 1 looks at index 1 and team 2 at index
+                     * 0.  A tank with no team takes any HQ it meets.
+                     */
+                    if (t == OMEGA_TR_HQ) {
+                        t = (int16_t)curtnk->team;
+                        if (!t ||
+                            ((int16_t)(int8_t)simulation->start_y[2 - t] == r &&
+                             (int16_t)(int8_t)simulation->start_x[2 - t] == c)) {
+                            if (omega_cansee(&simulation->field, sr, sc, r,
+                                             c)) {
+                                /* Nothing is stored: 44/43/42 are written
+                                   below and 45 is not this block's. */
+                                goto found;
+                            }
+                        }
+                    }
+                    break;
+                case OMEGA_SK_OBSDIR:
+                case OMEGA_SK_OBSTANK:
+                case OMEGA_SK_OBSSCAN:
+                    /* TT_WATER and up, so water obstructs a DETECT even
+                       though it blocks neither sight nor a shot. */
+                    t = (int16_t)omega_terrtyp((uint8_t)t);
+                    if (t >= OMEGA_TT_WATER) {
+                        curtnk->vm.system_variables[lastreg] = (uint8_t)t;
+                        goto found;
+                    }
+                    break;
+                default:
+                    break;
+                }
+            }
+            /*
+             * One square along the ray (0x2AF1C): the row first, and only
+             * when the row has arrived does an arrived column end the walk.
+             * The column is stepped after the row on every pass, so a
+             * diagonal ray moves diagonally.
+             *
+             * WHICH AXIS GOES FIRST IS INERT, and is named as such: both axes
+             * are stepped on every pass and the loop leaves only when BOTH
+             * have arrived, so writing the column pair first gives the same
+             * squares in the same order.  Reversing it leaves the suite
+             * passing.  The ORDER OF THE TWO TESTS inside each pair is not
+             * inert -- `else if (c == c2) break' against a plain `else
+             * break' is what lets a horizontal ray finish its column, which
+             * test_the_sweep_stops_when_both_ends_leave_the_map pins.
+             */
+            if (r < r2) {
+                r++;
+            } else if (r > r2) {
+                r--;
+            } else if (c == c2) {
+                break;
+            }
+            if (c < c2) {
+                c++;
+            } else if (c > c2) {
+                c--;
+            }
+        }
+        /*
+         * Give up when BOTH ends of the ray have run off the SAME edge
+         * (0x2AF6C).  Either end still on the board keeps the sweep going,
+         * which is what lets a wide fan carry on past a corner.
+         */
+        if ((!r1 && !r2) || (!c1 && !c2) ||
+            (r1 >= OMEGA_MAP_LAST && r2 >= OMEGA_MAP_LAST) ||
+            (c1 >= OMEGA_MAP_LAST && c2 >= OMEGA_MAP_LAST)) {
+            break;
+        }
+    }
+    return OMEGA_CCL_OK;
+    /*
+     * The image's own `braw 0x2AFBC' from six places inside two nested loops;
+     * written as the ST writes it, because nothing else reproduces "the first
+     * square that answers ends the WHOLE sweep, not just this ray".
+     */
+found:
+    {
+        /* max(abs(sr - r), abs(sc - c)) -- the library's two WORD routines,
+           jump-table entries 386 and 365 (0x14DC2 and 0x14DE4), reached as
+           `jsr %a5@(3122)' and `jsr %a5@(2954)'.  The distance is a square
+           count, not a diagonal: a tank four rows and one column away is at
+           range four. */
+        int16_t dr = (int16_t)(sr - r);
+        int16_t dc = (int16_t)(sc - c);
+
+        if (dr < 0) {
+            dr = (int16_t)-dr;
+        }
+        if (dc < 0) {
+            dc = (int16_t)-dc;
+        }
+        curtnk->vm.system_variables[lastreg - 1] =
+            (uint8_t)(dr < dc ? dc : dr);
+    }
+    /* Direct stores again (0x2B008, 0x2B016), and the ROW goes above the
+       column: lastreg - 2 is Y and lastreg - 3 is X. */
+    curtnk->vm.system_variables[lastreg - 2] = (uint8_t)r;
+    curtnk->vm.system_variables[lastreg - 3] = (uint8_t)c;
+    if (curtnk->index == simulation->curtank && what < OMEGA_SK_OBSDIR) {
+        simulation->del_row = (int16_t)(r - sr);
+        simulation->del_col = (int16_t)(c - sc);
+    }
+    return OMEGA_CCL_OK;
+}
+
+/*
+ * THE SIX SCAN STATEMENTS.  Two pushes and a call each, and the image agrees
+ * that is all they are: the three DETECT forms have no `link' at all
+ * (0x2B2BC, 0x2B2CC, 0x2B2DC) and neither do the three SCAN forms (0x2C5F2,
+ * 0x2C602, 0x2C612) -- the Macintosh compiler left the frame out where the
+ * ST's gave each of the three SCAN wrappers a `link a6,#0'.  Code generation,
+ * not behaviour.
+ */
+void omega_scnobj(OmegaSimulation *simulation, OmegaSimTank *curtnk)
+{
+    /* Cannot fail: only SK_OBSDIR reads an operand. */
+    (void)omega_doscan(simulation, curtnk, OMEGA_SK_OBJECT,
+                       OMEGA_CCL_SYS_OBJECT_TYPE);
+}
+
+void omega_scnenm(OmegaSimulation *simulation, OmegaSimTank *curtnk)
+{
+    (void)omega_doscan(simulation, curtnk, OMEGA_SK_ENEMY,
+                       OMEGA_CCL_SYS_ENEMY_TYPE);
+}
+
+void omega_scnehq(OmegaSimulation *simulation, OmegaSimTank *curtnk)
+{
+    (void)omega_doscan(simulation, curtnk, OMEGA_SK_HQ,
+                       OMEGA_CCL_SYS_RANDOM_NUMBER);
+}
+
+OmegaCclResult omega_detobs(OmegaSimulation *simulation, OmegaSimTank *curtnk)
+{
+    return omega_doscan(simulation, curtnk, OMEGA_SK_OBSDIR,
+                        OMEGA_CCL_SYS_OBSTACLE_TYPE);
+}
+
+void omega_dettnk(OmegaSimulation *simulation, OmegaSimTank *curtnk)
+{
+    (void)omega_doscan(simulation, curtnk, OMEGA_SK_OBSTANK,
+                       OMEGA_CCL_SYS_OBSTACLE_TYPE);
+}
+
+void omega_detscn(OmegaSimulation *simulation, OmegaSimTank *curtnk)
+{
+    (void)omega_doscan(simulation, curtnk, OMEGA_SK_OBSSCAN,
+                       OMEGA_CCL_SYS_OBSTACLE_TYPE);
+}
+
 static OmegaCclResult run_opcode(OmegaSimulation *simulation,
                                  OmegaSimTank *tank)
 {
@@ -1186,13 +1634,30 @@ static OmegaCclResult run_opcode(OmegaSimulation *simulation,
         return OMEGA_CCL_UNIMPLEMENTED_OPCODE;
     }
     /*
-     * The seven FIRE slots, which the VM layer cannot serve because they
-     * reach the grid and the roster.  In the original all 108 handlers are
-     * one table and the distinction does not arise; here optab is split
-     * between omega_ccl_execute_opcode() and these seven, and the split is
-     * the host's, not the image's.
+     * The seven FIRE slots and the six scan slots, which the VM layer cannot
+     * serve because they reach the grid and the roster.  In the original all
+     * 108 handlers are one table and the distinction does not arise; here
+     * optab is split between omega_ccl_execute_opcode() and these thirteen,
+     * and the split is the host's, not the image's.
      */
     switch (opcode) {
+    case 0x0a: /* slot  10, detobs  (0x2B2BC) */
+        return omega_detobs(simulation, tank);
+    case 0x0d: /* slot  13, scnehq  (0x2C5F2) */
+        omega_scnehq(simulation, tank);
+        return OMEGA_CCL_OK;
+    case 0x14: /* slot  20, scnobj  (0x2C602) */
+        omega_scnobj(simulation, tank);
+        return OMEGA_CCL_OK;
+    case 0x24: /* slot  36, dettnk  (0x2B2DC) */
+        omega_dettnk(simulation, tank);
+        return OMEGA_CCL_OK;
+    case 0x25: /* slot  37, detscn  (0x2B2CC) */
+        omega_detscn(simulation, tank);
+        return OMEGA_CCL_OK;
+    case 0x3a: /* slot  58, scnenm  (0x2C612) */
+        omega_scnenm(simulation, tank);
+        return OMEGA_CCL_OK;
     case 0x03: /* slot   3, firobj  (0x2B30C) */
         omega_firobj(simulation, tank);
         return OMEGA_CCL_OK;

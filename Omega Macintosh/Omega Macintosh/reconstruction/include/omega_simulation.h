@@ -27,6 +27,17 @@ struct OmegaSimulation;
  */
 enum { OMEGA_STALL_MAX = 5120 };
 
+/*
+ * SCANTBL.DAT, the ray book the sweep engine walks.  1024 bytes: forty
+ * big-endian WORD offsets -- five scanner-angle rows of eight headings -- and
+ * then, from byte 80 on, the four-byte delta records the offsets point into.
+ *
+ * The Macintosh file is BYTE-IDENTICAL to the Atari ST's (and to the Amiga's):
+ * md5 7aba2b1aeda0618ced5febe1c4b3724f for all of them, 1024 bytes each.  So
+ * the table needed no re-derivation, only the reader and the walk.
+ */
+enum { OMEGA_SCANTBL_SIZE = 1024 };
+
 typedef struct OmegaSimTank {
     OmegaCclVm vm;
     /*
@@ -114,6 +125,20 @@ typedef struct OmegaSimulation {
     OmegaField field;
     uint8_t start_y[OMEGA_START_SQUARES];
     uint8_t start_x[OMEGA_START_SQUARES];
+    /*
+     * scantbl -- recon/omega/rdscan.c, Macintosh 0x26E16, which is the whole
+     * of the original's loader: `scantbl = mempool' (the pool pointer at A5
+     * -18744 into the global at A5 -528) and then one 1024-byte read, true
+     * only on a full-length one.  doscan() is its only reader, through
+     * `addl %a5@(-528),%d0' at 0x2AC5E.
+     *
+     * The original keeps it as a POINTER into the memory pool; an array in
+     * the record is the same host adaptation OmegaField is.  A simulation
+     * starts with it all zero, which is not a legal table -- offset 0 and a
+     * ray of (0, 0, 0, 0) -- so omega_rdscan() has to be called before any
+     * SCAN or DETECT means anything.
+     */
+    uint8_t scantbl[OMEGA_SCANTBL_SIZE];
     /*
      * rand()'s seed, rseed (recon/omega/rand.c; Macintosh A5 -17508, read
      * and written by rand at 0x2EAAC).  rndinit() seeds it from XBIOS
@@ -203,6 +228,15 @@ void omega_simulation_set_random_source(OmegaSimulation *simulation,
 /* simcpu.strty[i] / strtx[i], which fldok() refuses outright. */
 void omega_simulation_set_start_square(OmegaSimulation *simulation,
                                        unsigned which, uint8_t y, uint8_t x);
+
+/*
+ * rdscan() -- recon/omega/rdscan.c, Macintosh 0x26E16: read SCANTBL.DAT's
+ * 1024 bytes, true only on a full-length read.  Like omega_rdfld() it takes a
+ * path where the original takes a GEMDOS (here a Macintosh) file handle, and
+ * like it the table is left half-written when the read is short, because the
+ * original reads straight into the pool and only then checks the length.
+ */
+bool omega_rdscan(OmegaSimulation *simulation, const char *path);
 
 /*
  * INVGet / INVSet -- recon/omega/invget.c, Macintosh 0x83AC and 0x8410: the
@@ -354,6 +388,150 @@ void omega_firetdr(OmegaSimulation *simulation, OmegaSimTank *curtnk);
  * of the program image is a host error the original does not have.
  */
 OmegaCclResult omega_firexy(OmegaSimulation *simulation, OmegaSimTank *curtnk);
+
+/*
+ * doscan() -- recon/omega/doscan.c, Macintosh 0x2AB06..0x2B04C (1350 bytes,
+ * one `link %fp,#-38' frame: the ST's thirty-two bytes of declared locals plus
+ * six of compiler temporaries, which is what identifies the local set).  It
+ * ends where committed dofire() (0x2B04C) begins.  The largest single routine
+ * this directory has taken on, and the body of all six scan statements.
+ *
+ * `what' is one of the SK_* kinds and `lastreg' names the four-register answer
+ * block it fills, TOP register first: 8 for CLOSEST OBJECT (8/7/6/5), 12 for
+ * ENEMY (12/11/10/9), 45 for ENEMY HQ (45/44/43/42) and 16 for OBSTACLE
+ * (16/15/14/13), which all three DETECT forms share.  The engine reaches them
+ * as `curtnk + lastreg' plus a constant displacement -- `moveaw %fp@(10),%a0 /
+ * addal %a5@(-780),%a0 / clrb %a0@(70)' at 0x2AB42, then 69, 68 and 67 -- so
+ * the block is lastreg, lastreg - 1 (the distance), lastreg - 2 (the row) and
+ * lastreg - 3 (the column).
+ *
+ * WHAT IT DOES, in the order the image does it:
+ *
+ *   R_SCANMODE = what, a direct byte store (0x2AB0E), not an INVSet().
+ *
+ *   `what >= SK_OBSDIR' -- the one test everything else hangs off (0x2AB14):
+ *   a DETECT charges CY_DETECT and leaves R_SCANLOCK alone, a SCAN clears
+ *   R_SCANLOCK and charges CY_SCAN (0x2AB2C, 0x2AB36).
+ *
+ *   The answer block is cleared -- EXCEPT that `lastreg' itself survives an
+ *   HQ scan (0x2AB3A, `cmpiw #3 / beqs' skipping only the first clear).  That
+ *   asymmetry is deliberate and not a defect: the HQ block is only the three
+ *   registers 44/43/42 (ENEMYHQDIST, ENEMYHQY, ENEMYHQX), with the DISTANCE
+ *   and not a type register as its found flag -- recon/omega/simthen.c's IF
+ *   ENEMY HQ WAS FOUND tests `tr_reg[44] && <= 4' -- and 45 is RANDOMNUM,
+ *   which GET RANDOM owns.  An HQ scan neither clears nor writes 45; it is
+ *   the only kind that leaves `lastreg' untouched on both paths.
+ *
+ *   For a SCAN by the tank the display follows, simstat.delrow/delcol are
+ *   zeroed (0x2AB86); a DETECT never touches them.
+ *
+ *   usefuel() (0x2AB8E) -- once, and BEFORE any refusal, so a refused scan
+ *   still spends its charge.
+ *
+ *   THE REFUSALS APPLY TO A SCAN ONLY (0x2ABE2..0x2AC04): a wrecked scanner
+ *   (R_SCANDAMAGE at DMG_MAX), no scanner part (tr_part[PART_SCANNER]) or an
+ *   empty tank (R_FUELLEVEL) each return with the block already cleared and
+ *   the cycles already charged.  A DETECT reaches none of them: it works with
+ *   a wrecked scanner, with no scanner at all and on an empty tank.  That
+ *   settles against the manual a point this project has met before -- the
+ *   DETECT forms are not scanner statements, they are a one-square feel ahead.
+ *
+ *   THE HEADING.  `dir' starts as R_SCANDIR (0x2AB96) and the obstruction
+ *   forms override it: SK_OBSDIR takes opval() & DIR_MASK (0x2ABB0), the
+ *   engine's only operand read and so the only way this can fail on the host;
+ *   SK_OBSTANK takes R_TANKDIR (0x2ABCA); SK_OBSSCAN keeps R_SCANDIR.
+ *
+ *   THE FAN.  A DETECT fixes angle row 0 and THREE rays (0x2ABD4).  A SCAN
+ *   takes the row from R_SCANANGLE and the ray count from R_SCANRANGE -- see
+ *   the note on those two in omega_ccl_vm.h, which is where the Macintosh
+ *   evidence for which is which lives -- halves the count when the tank's own
+ *   SHIELD is up (`asrw', 0x2AC2E) and doubles it on a DIAGONAL heading
+ *   (`btst #0' on the heading, `lslw', 0x2AC32).  Both in that order, so a
+ *   shielded tank facing a diagonal gets its count back.
+ *
+ *   tnkrot(simcur, dir) and drwstep(simcur) (0x2AC46, 0x2AC50).  Both are
+ *   animation and are seams here, but tnkrot's closing `INVSet(tank, 62, dir)'
+ *   is not: R_DRAWDIR is written on every sweep, which is the one register a
+ *   DETECT AT <n> changes besides its own answer block.
+ *
+ *   THE RAYS.  `base = p = scantbl + 80 + *(WORD *)(scantbl + (row << 4) +
+ *   (dir << 1))' (0x2AC56..0x2AC78).  Each ray is four SIGNED bytes -- two
+ *   deltas for the near end of the ray and two for the far end, applied to the
+ *   tank's own square cumulatively -- and a first byte of 0x8n restarts the
+ *   stream n bytes in from `base', which is how a long scan sweeps the same
+ *   fan over and over (0x2ACC0..0x2ACF0).
+ *
+ *   THE WALK.  Both ends are pulled onto the board with fldclip() and the
+ *   squares between them are walked one at a time, major axis first, until
+ *   the walk arrives (0x2AF1C..0x2AF6A).  The first square that answers writes
+ *   the block and stops the whole sweep; the distance is
+ *   `max(abs(sr - r), abs(sc - c))', the library's own two WORD routines
+ *   (jump-table entries 386 and 365).  For a SCAN by the followed tank,
+ *   delrow/delcol take the relative square (0x2B030).
+ *
+ *   WHEN IT GIVES UP.  After each ray, if BOTH ends have run off the same
+ *   edge -- both rows 0, both columns 0, both rows at MAPLAST or both columns
+ *   at MAPLAST -- the sweep stops early (0x2AF6C..0x2AFA8).
+ *
+ * WHAT ANSWERS, by kind.  A square carrying FM_TANK is only ever a tank: the
+ * terrain under it is never consulted, and for an HQ scan a tank's square is
+ * skipped outright (0x2AD74), so a headquarters with a cybertank standing on
+ * it cannot be found.  A tank answers when tnkhere() knows it, it is not the
+ * scanning tank, and either this is a DETECT, or the scanner has no team, or
+ * the tank is on the other team; a SCAN FOR ENEMY TANK also needs cansee().
+ * Otherwise SK_OBJECT takes terrtyp[] >= TT_DEBRIS, the obstruction forms
+ * terrtyp[] >= TT_WATER, SK_HQ the raw code TR_HQ -- the enemy's one, when the
+ * scanner has a team -- plus cansee(), and SK_ENEMY nothing at all.
+ *
+ * Returns OMEGA_CCL_OK except for DETECT OBSTRUCTION AT <n> running off the
+ * end of the program image, which is a host error the original does not have.
+ */
+OmegaCclResult omega_doscan(OmegaSimulation *simulation, OmegaSimTank *curtnk,
+                            int16_t what, int16_t lastreg);
+
+/*
+ * THE SIX SCAN STATEMENTS -- recon/omega/scnfor.c and recon/omega/fireops.c.
+ * Every one is two pushes and a call, and nothing else; the engine above owns
+ * every test, every charge and every register.
+ *
+ * The optab slot of each is READ OUT OF THE IMAGE, not assumed, the same way
+ * the seven FIRE slots were.  optab[] is 108 longs at A5 -524 and the
+ * dispatcher takes `optab[op]' with `asll #2 / lea %a5@(-524),%a0 / moveal
+ * %a0@,%a0 / jsr %a0@' at 0x2D44E..0x2D45A; each long is the ADDRESS of a
+ * jump-table entry, and `../omega_symbols.txt' numbers the table, so
+ * optab[i] is entry 505 + i.  The table itself is in the game's DATA
+ * resource: `../files/omega_extract_all/other/DATA_0.bin' carries 108
+ * consecutive longs at file offset 0x106C, 0x00000FEA up to 0x00001342 in
+ * steps of eight, and those are jump-table displacements -- (0xFEA - 34) / 8
+ * is 505 and (0x1342 - 34) / 8 is 612, which is 108 entries exactly.  That
+ * perfectly regular run is self-identifying, so this one did not need the
+ * neighbouring-table trick the DATA resource usually does.
+ *
+ *   omega_scnobj   slot  20  entry 525  0x2C602  doscan(1, 8)
+ *   omega_scnenm   slot  58  entry 563  0x2C612  doscan(2, 12)
+ *   omega_scnehq   slot  13  entry 518  0x2C5F2  doscan(3, 45)
+ *   omega_detobs   slot  10  entry 515  0x2B2BC  doscan(4, 16)
+ *   omega_dettnk   slot  36  entry 541  0x2B2DC  doscan(5, 16)
+ *   omega_detscn   slot  37  entry 542  0x2B2CC  doscan(6, 16)
+ *
+ * The three DETECT forms were left as named seams by an earlier revision at
+ * 0x2B2BC, 0x2B2DC and 0x2B2CC; all three are confirmed, and so is which is
+ * which -- the immediates 4, 5 and 6 are in the handlers themselves.
+ *
+ * SELF DESTRUCT (slot 4) sits immediately after the SCAN FOR trio in the ST's
+ * scnfor.c and is still NOT reconstructed; it is a seam, not an omission.
+ */
+void omega_scnobj(OmegaSimulation *simulation, OmegaSimTank *curtnk);
+void omega_scnenm(OmegaSimulation *simulation, OmegaSimTank *curtnk);
+void omega_scnehq(OmegaSimulation *simulation, OmegaSimTank *curtnk);
+void omega_dettnk(OmegaSimulation *simulation, OmegaSimTank *curtnk);
+void omega_detscn(OmegaSimulation *simulation, OmegaSimTank *curtnk);
+/*
+ * The only one that can fail, for the same reason omega_firexy() can: it is
+ * the one that reads an operand -- inside the engine, after the fuel has been
+ * spent and the answer block cleared.
+ */
+OmegaCclResult omega_detobs(OmegaSimulation *simulation, OmegaSimTank *curtnk);
 
 /*
  * simkill() -- recon/omega/simkill.c, Macintosh 0x2C9B0.  The death sweep:
