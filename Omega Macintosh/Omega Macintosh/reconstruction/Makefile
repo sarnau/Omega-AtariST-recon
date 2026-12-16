@@ -33,7 +33,7 @@ test: $(TEST)
 	$(TEST)
 
 run: $(APP)
-	$(APP) ../Omega/OMEGA_USER/ALPHA.TNK 1
+	$(APP) ../Omega/OMEGA_USER/ALPHA.TNK 4
 
 clean:
 	rm -rf $(BUILD)

@@ -95,6 +95,12 @@ enum { OMEGA_TERRAIN_CODES = 96 };
 /* The two start squares, simcpu.strty[]/strtx[] (commons.h). */
 enum { OMEGA_START_SQUARES = 2 };
 
+/*
+ * How many random candidates fldrnd() draws before it gives up and sweeps the
+ * interior instead: `cmpiw #500,%fp@(-2) / bges' at 0x60BC.
+ */
+enum { OMEGA_FLDRND_DARTS = 500 };
+
 struct OmegaSimulation;
 
 typedef struct OmegaField {
@@ -223,6 +229,42 @@ void omega_fldset(struct OmegaSimulation *simulation, int16_t y, int16_t x,
  */
 int8_t omega_fldok(const struct OmegaSimulation *simulation, int16_t y,
                    int16_t x, int16_t t);
+
+/*
+ * fldrnd() -- recon/omega/fldrnd.c, Macintosh 0x6074, CODE 2, jump-table
+ * entry 106 (`jsr %a5@(882)', which is batlset's own call at 0x2D19E and the
+ * only one in the image that is not fldrnd.c's own two).  The random placer:
+ * fldok()'s one caller besides the mover, and the half of the map that
+ * FILLS it.
+ *
+ *   0x6082  rand(62) + 1 for the row and again for the column -- which is
+ *           what makes row 0, row 63, column 0 and column 63 the wall border
+ *           no placed tank ever stands on
+ *   0x60AE  fldok(row, col, -1), the PLACER's question: the start squares
+ *           and nostart[]'s twelve codes are refused as well as noenter[]'s
+ *           twenty, and the -1 means "free of EVERY tank, this one
+ *           included", because this tank's old square has already been
+ *           vacated
+ *   0x60BC  500 darts (`cmpiw #500,%fp@(-2) / bges')
+ *   0x60DA  and then, only if all 500 missed, a straight sweep of the
+ *           interior, row 1..62 by column 1..62 (`cmpiw #63 / blts' on both
+ *           axes), taking the first square that passes
+ *
+ * THE ARGUMENT IS SIGNED AND BOTH SIGNS ARE USED (`tstw %fp@(8) / bges' at
+ * 0x6120).  From 0 up it is a TANK: the square goes into its own registers
+ * 23 and 22 through INVSet (0x6154, 0x6166) and the occupancy bit is then
+ * set BY HAND -- `bset #7,%a0@' at 0x617E on `fldmap[row] + col', the ST's
+ * `*(col + fldmap[row]) |= 0x80' -- and NOT through fldocc(), which this
+ * routine's own caller uses for the other arm.  A NEGATIVE argument is a
+ * TEAM's start marker instead, at index `-1 - n' (`moveq #-1,%d0 / subw
+ * %fp@(8),%d0' at 0x6126 and 0x6136): fldrnd(-1) places team one's square
+ * and fldrnd(-2) team two's, into simcpu.strty[]/strtx[] (A5 -2013, -2011)
+ * and with NO occupancy bit at all.
+ *
+ * It answers fldok()'s own BYTE -- 0 when the board has no free square left,
+ * which is the only way batlset() can fail.
+ */
+int8_t omega_fldrnd(struct OmegaSimulation *simulation, int16_t n);
 
 /*
  * tnkmov.c (0x5DF0): put tank t on (row, col).  Reads the old square out of

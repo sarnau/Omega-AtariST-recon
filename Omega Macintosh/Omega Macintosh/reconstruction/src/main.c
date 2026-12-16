@@ -34,12 +34,24 @@ static const char *result_name(OmegaCclResult result)
     return "unknown result";
 }
 
+/*
+ * ldfld()'s sink (entry 93, called from rstbatl at 0x27988).  The original
+ * builds the name out of simcpu.fldname and the `.SIM' path and reads the
+ * grid off disk 1 or 2; here the path came in on the command line.  Reloading
+ * it is what clears the last battle's craters and occupancy bits before the
+ * two headquarters are stamped back on, so it is not optional in a series.
+ */
+static bool reload_the_battlefield(void *context, OmegaField *field)
+{
+    return omega_rdfld(field, (const char *)context);
+}
+
 int main(int argc, char **argv)
 {
     const char *path = argc > 1 ? argv[1] : "../Omega/OMEGA_USER/ALPHA.TNK";
     const char *field_path = argc > 3 ? argv[3] : "../Omega/OMEGA_DATA/AUSTIN.FL";
     const char *scan_path = argc > 4 ? argv[4] : "../Omega/OMEGA_DATA/SCANTBL.DAT";
-    unsigned long step_limit = 1;
+    unsigned long step_limit = 4;
     FILE *file;
     uint8_t *data;
     long size;
@@ -48,6 +60,8 @@ int main(int argc, char **argv)
     OmegaCclResult result;
     unsigned long step;
     bool over = false;
+    bool promotion = false;
+    bool completed = false;
 
     if (argc > 2) {
         char *end;
@@ -88,8 +102,6 @@ int main(int argc, char **argv)
            sizeof(tank->vm.parts));
     memcpy(tank->vm.specials, data + OMEGA_TNK_SPECIALS_OFFSET,
            sizeof(tank->vm.specials));
-    /* batlset.c's fuel setup, so the tank can actually move and burn. */
-    omega_ccl_vm_load_fuel(&tank->vm);
     tank->alternate_round_enabled =
         tank->vm.specials[OMEGA_CCL_SPECIAL_ACCELERATOR] != 0;
     /*
@@ -115,22 +127,46 @@ int main(int argc, char **argv)
         free(data);
         return 2;
     }
-    /* batlset.c places the tank on its team's start square and marks it. */
-    tank->vm.system_variables[OMEGA_CCL_SYS_TANK_Y] = 32;
-    tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] = 32;
-    tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_Y] = 32;
-    tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] = 32;
-    omega_fldocc(&simulation.field, 32, 32);
+    /*
+     * BATTLE SETUP, and this is what the series revision replaced.  The host
+     * used to have to place its own tank, write its four position registers
+     * and mark the occupancy bit itself, because batlset() was a seam; now it
+     * calls batlset() (0x2D0BA) and the original does all of it -- the
+     * program counter, the register wipe with R_WINS kept, the square (here
+     * through the random placer, because nothing has set a fixed one), the
+     * scanner's angle and range, the fuel and the clock, the destination, the
+     * tank's number and weapon, its kits and remotes, and the team counters.
+     *
+     * It answers FALSE only when the battlefield has no free square left, and
+     * the screen dispatcher is what puts up "Invalid Battlefield"; this
+     * harness reports it and stops for the same reason.
+     */
+    if (!omega_batlset(&simulation)) {
+        fprintf(stderr, "invalid battlefield: %s\n", field_path);
+        free(data);
+        return 2;
+    }
+    /*
+     * A run of battles, which setbatl's dialog sets in the original.  With
+     * one tank on the roster simover() is true on the first pass --
+     * `numlive <= 1' (0x2D540) -- so each call of the driver scores a
+     * one-tank battle and rstbatl() sets the next one up, which is what the
+     * original would do with the same roster.
+     */
+    omega_simulation_set_battle_count(&simulation, 3);
+    omega_simulation_set_load_field(&simulation, reload_the_battlefield,
+                                    (void *)(uintptr_t)field_path);
 
     /*
      * The battle loop is the driver's, simidle() (0x26D36): one pass, then
-     * simover(), and on yes endbatl() to score it and the battle counter.
-     * With one tank on the roster simover() is true on the first pass --
-     * `numlive <= 1' (0x2D540) -- so the harness scores a one-tank battle
-     * and stops, which is what the original would do with the same roster.
+     * simover(), and on yes endbatl() to score it, the battle counter,
+     * simval(3) and then either rstbatl() for the next battle or the end of
+     * the run.  `completed' is the "Simulation Completed" arm -- the message
+     * box is UI, the two flags it clears are not.
      */
-    for (step = 0; step < step_limit && !over; ++step) {
-        result = omega_simidle(&simulation, &over);
+    for (step = 0; step < step_limit && !completed; ++step) {
+        result = omega_simidle_series(&simulation, &over, &promotion,
+                                      &completed);
         if (result != OMEGA_CCL_OK) {
             fprintf(stderr, "step %lu stopped: %s (pc=%u)\n", step,
                     result_name(result), tank->vm.pc);
@@ -138,6 +174,7 @@ int main(int argc, char **argv)
             return 1;
         }
     }
+
     printf("%s on %s: %lu scheduler steps, pc=%u, rounds=%u, fuel=%u, "
            "clock=%d, square=(%u,%u), terrain=%u\n",
            path, field_path, step, tank->vm.pc, simulation.rounds,
@@ -157,10 +194,12 @@ int main(int argc, char **argv)
     if (over) {
         unsigned place;
 
-        printf("battle %d over after %u passes (stall %d): "
+        printf("%s after %u passes (stall %d): batlcur=%d of %d, "
                "numbatl=%u, tank 0 wins=%d, places=",
-               simulation.batlcur, simulation.rounds, simulation.stall_time,
-               simulation.numbatl,
+               completed ? "run completed" : promotion ? "promotion board"
+                                                       : "battle over",
+               simulation.rounds, simulation.stall_time, simulation.batlcur,
+               simulation.batltot, simulation.numbatl,
                omega_invget(&simulation, 0, OMEGA_CCL_SYS_WINS));
         for (place = 0; place < OMEGA_SIM_PLACES; ++place) {
             printf("%s%u", place ? " " : "", simulation.tkranks[0][place]);

@@ -226,13 +226,22 @@ uint8_t omega_ccl_shield_shift(int16_t wpn)
     return shield_shift[wpn];
 }
 
-/* recon/omega/batlset.c: the per-tank fuel half of the battle setup. */
+/*
+ * recon/omega/batlset.c: the per-tank fuel half of the battle setup,
+ * Macintosh 0x2D20A..0x2D242.
+ *
+ * The store into register 18 is a DIRECT `moveb %d0,%a0@(88)' (0x2D21C), not
+ * an INVSet, so the 0..100 clamp does NOT apply and the WORD product is
+ * truncated to a byte.  Until this revision the reconstruction clamped it,
+ * which is a divergence a legal design cannot show -- a fuel part is 1..10,
+ * so the product is 10..100 -- but which a hand-made `.TNK' can.
+ */
 void omega_ccl_vm_load_fuel(OmegaCclVm *vm)
 {
-    uint16_t level = (uint16_t)(vm->parts[OMEGA_CCL_PART_FUEL] * 10u);
+    int16_t level = (int16_t)((int16_t)(int8_t)vm->parts[OMEGA_CCL_PART_FUEL] *
+                              (int16_t)10);
 
-    vm->system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] =
-        (uint8_t)(level > 100u ? 100u : level);
+    vm->system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] = (uint8_t)level;
     vm->fuel_clock = (int16_t)omega_ccl_drive_speed(vm->parts[OMEGA_CCL_PART_DRIVE]);
 }
 

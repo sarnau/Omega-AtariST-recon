@@ -578,8 +578,13 @@ through entry 386 (`0x14DC2`) with the **column** difference pushed first, and
 `INVSet(t, distreg[i], d)` through entry 128 (`0x8410`). `posclr`, the
 module's second function, is at `0x2D094` and fills the first `NTANK` -- 15,
 not 16 (`cmpiw #15 / blts` at `0x2D0AE`) -- bytes of `simstat.posrow[]`
-(A5 `-830`, which is simstat + 16) with `POS_NONE`, 127; it belongs to the
-placement screen and is not reconstructed.
+(A5 `-830`, which is simstat + 16) with `POS_NONE`, 127. It belongs to the
+placement screen, but the series revision carries its loop as
+`omega_simulation_clear_positions()` and `omega_simulation_init()` calls it,
+because `batlset` reads `posrow[]` and 0 is a real square on the wall border:
+a `memset`-cleared roster would place every tank at (0, 0) instead of asking
+the random placer. `positions_start_at_row_zero` in the revert table is the
+mutation that proves the difference.
 
 **A LIMIT OF EVIDENCE, stated rather than papered over -- and RETIRED by the
 firing revision.** `distreg[]`'s eight values were taken from the **ST**
@@ -1502,14 +1507,17 @@ are in the header comment only; the code is right.
 
 ### Limits of evidence
 
-* **`!simcpu.tkteams[simcur]`** (`0x2ADB4`) tests the RAW roster byte, whose
-  high nibble is the tank's place in its team (`commons.h` `PLACEOF`). This
-  reconstruction keeps only the team nibble on `OmegaSimTank`, so the test is
-  written `!team`. The two answers differ only for a tank with a place but no
-  team, and nothing in `recon/omega` writes a place -- `loadsim.c` masks the
-  nibble off and `batlset.c` only reads it -- so whether that combination
-  exists is not decidable from what is reconstructed. The team COMPARISONS are
-  the masked form the image has (`andiw #15` at `0x2ADC4` and `0x2ADD4`).
+* ~~**`!simcpu.tkteams[simcur]`** (`0x2ADB4`) tests the RAW roster byte~~ --
+  **CLOSED by the series revision.** The byte's high nibble is the tank's
+  place in its team (`commons.h` `PLACEOF`), and the thing that writes a place
+  is `savesim()` (`0x80C8`), which this revision reconstructs. So
+  `OmegaSimulation::tkteams[]` now carries the raw byte, `doscan`'s test
+  (`0x2ADB4`) and `launscn`'s (`0x2BFA2`) read it rather than the team nibble,
+  and `test_a_place_without_a_team_is_still_a_team_to_the_raw_byte` drives a
+  byte whose two nibbles disagree through `batlset`, `doscan` and `launscn` --
+  which no state this directory could reach before could produce. The team
+  COMPARISONS are still the masked form the image has (`andiw #15` at
+  `0x2ADC4` and `0x2ADD4`).
 * **The register NUMBERS** 2, 3, 59, 60, 62 and 63 are fixed by the offsets
   the image uses -- tank + 72, 73, 129, 130, 132 and 133 against a register
   file at tank + 70 -- and by
@@ -1622,9 +1630,16 @@ wrong for this game. The five consequences are each asserted separately in
 depends on the last of them: "not found" has to come back as the length, or
 nothing can tell a survivor from the tank that died first.
 
-`memset` in the same module is `(p, n, c)` for the same reason. It has no
-caller here -- `savesim()` is what uses it, on `tkranks[]`, and `savesim()` is
-a seam -- so it is not reconstructed, only recorded.
+`memset` in the same module is `(p, n, c)` for the same reason, and as of the
+series revision it HAS callers here: `batlset`'s register wipe
+(`jsr %a5@(3146)` at `0x2D120`) and `savesim`'s `tkranks[]` wipe (the same
+displacement at `0x813A`), the two the ST reconstruction names. Both were read
+out of the frame rather than assumed, and the routine itself was disassembled
+to settle it: `memset` is entry **389**, `0x14C8E`, where
+`movew %fp@(12),%d1` is the LENGTH, `moveb %fp@(15),%d0` the VALUE and
+`moveal %fp@(8),%a0` the pointer -- argument 2 is the count and argument 3 the
+fill, the reverse of C. `batlset` pushes `#0 / #98 / pea tr_reg`, 98 being
+`NREG`, and `savesim` pushes `#0 / #105 / pea tkranks`, 105 being 15 x 7.
 
 `memchr` itself has **twelve** call sites in the Macintosh image --
 `jsr %a5@(2986)` at `0x02000`, `0x023D0`, `0x03740`, `0x17BB2`, `0x1D142`,
@@ -1643,7 +1658,11 @@ will be using the same reversed signature.
 | `0x26D52` | `jsr %pc@(0x2d540) / tstb %d0 / beqw` | `if (simover())`, its `BOOLEAN` read as a byte |
 | `0x26D5C` | `jsr %pc@(0x2d56a)` | `endbatl()` -- the only call to it in the image |
 | `0x26D60` | `cmpiw #99,%a5@(-1824) / bges / addqw #1 : clrw` | `if (batlcur < 99) batlcur++; else batlcur = 0;` |
-| `0x26D72` on | `simval(3)`, `statdrw()`, `fileact(..., wrtsim, ...)` on `prtkind == PK_SIM`, `batlcur >= batltot` (A5 `-1826`) into `SCR_PROMO` or `msgwait`, else `rstbatl()`/`drwdisp()`, then `mapblnk()` | all seams |
+| `0x26D72` | `jsr %pc@(0x2d67a)` with `#3` | `simval(3)` -- reconstructed as of the series revision, and NOT inert here |
+| `0x26D80` | `cmpiw #4,%a5@(-18750) / bnes ... cmpiw #3,%a5@(-1750) / beqs` | `if (prtkind == PK_SIM && simmode != SM_TEST)` -- the `.SIM` rewrite's two gates, both reconstructed; `fileact(..., wrtsim, ...)` itself is the seam |
+| `0x26DAA` | `movew %a5@(-1824),%d0 / cmpw %a5@(-1826),%d0 / blts` | `if (batlcur < batltot)` -- another battle, or the end of the run |
+| `0x26DB8` | `jsr %pc@(0x27902)` | `rstbatl()` -- reconstructed as of the series revision |
+| `0x26DC4` on | `simmode == SM_EVAL` into `nxtscr = SCR_PROMO`, else `msgwait` and `simrun = simstep = 0`; `statdrw()`, `drwdisp()`, `mapblnk()` | the branch is reconstructed, the screens are seams |
 
 The ORDER is the behaviour: `simkill()` runs at the end of the pass
 `simexec()` just made, so a tank killed during that pass is already booked out
@@ -1709,21 +1728,42 @@ statement for statement.
    Macintosh twins of all four are `0x2B08A`, `0x2CC88`, `0x2D326` and
    `0x2D34A`, and this directory already carries every one of them.
 
-### The one inert rule
+### The inert rules
 
-`memchr`'s truncation of its value argument to a byte. Its only caller here
-passes a tank number in 0..14 into an array of tank numbers, so writing
-`c != (int16_t)*s++` passes the whole suite. It is named as inert beside the
-line.
+Two, both named beside the lines they describe:
+
+* `memchr`'s truncation of its value argument to a byte. Its only caller here
+  passes a tank number in 0..14 into an array of tank numbers, so writing
+  `c != (int16_t)*s++` passes the whole suite.
+* **`rstbatl`'s `simval(3)`** (`0x27A22`), added by the series revision.
+  `batlset`'s own tail clears `delrow` and `delcol` three instructions earlier
+  (`0x2D32A`, `0x2D32E`) and `simval(3)` clears the same two words
+  (`0x2D6A6`, `0x2D6AA`), so no reachable state separates a `rstbatl` that
+  makes the call from one that does not. It is written because the original
+  writes it. `simidle`'s own `simval(3)` (`0x26D72`) is a DIFFERENT call on an
+  arm that never reaches `rstbatl`, and that one is pinned by
+  `test_the_series_runs_to_batltot_and_then_ends`.
+* **`savesim`'s non-`else` second `if`** (`0x80FE`), which the series revision
+  checked rather than inherited: the Macintosh re-loads `tkteams[i]` with its
+  own `lea`/`addaw`/`cmpib #2` after the branch that may just have written
+  `tkteams[i] |= b << TM_PLACE`, exactly as the ST source does. With
+  `TM_PLACE` 4 a place can never make the byte read as `TEAM_2`, so `if` and
+  `else if` are observationally identical and no test can separate them. It is
+  safe only because of that constant, which is why it is recorded.
 
 ### Limits of evidence
 
-* **`batltot`** (A5 `-1826`) is read but not reconstructed: nothing here sets
-  up a second battle, so the field would have no reader. It is recorded in the
-  header beside `batlcur` rather than carried.
-* **`simrun`** (A5 `-1818`) and `simmode` (A5 `-1750`) are the driver's own
-  gates and are the host's loop here; the trace argument `simexec` takes from
-  `simmode == SM_TEST` has no counterpart, because `shwcode()` is rendering.
+* ~~**`batltot`** (A5 `-1826`) is read but not reconstructed~~ -- **carried as
+  of the series revision**, because `rstbatl()` now exists and the comparison
+  at `0x26DAA` is what ends a run. `omega_simulation_set_battle_count()` is
+  the host's way in.
+* ~~**`simrun`** (A5 `-1818`) and `simmode` (A5 `-1750`) are the driver's own
+  gates and are the host's loop here~~ -- also **carried as of the series
+  revision**: `simrun` is what `rstbatl` sets to -1 (`0x27A12`) and what the
+  message-box arm clears, and `simmode` gates both the `.SIM` rewrite and the
+  choice between the promotion board and that message box. The trace argument
+  `simexec` takes from `simmode == SM_TEST` still has no counterpart, because
+  `shwcode()` is rendering.
 * **Whether `tkranks[]` can be indexed out of range** is not decidable from
   the image, because the original checks nothing. It cannot happen with any
   state this reconstruction can reach -- `min()` caps the place at 6 and
@@ -2133,11 +2173,12 @@ against that one file, what a pass still does not do:
   of the sweep revision.
 * **The map** is now in, and `try_move` is gone: see the CODE 2 section above.
   What is left of it is the repaints -- `fldrdw`, `mapcell`, `drwdisp`,
-  `fldvis`, `shwtank`, `delay` -- which are rendering, and the two routines
-  that *fill* the map: `batlset.c`'s per-tank placement loop, which is
-  `fldocc()`'s only original caller, and the random placer at `0x6074`, which
-  is `fldok()`'s. Until those exist a host loads the grid itself, puts its
-  tanks on their squares and marks them, and names the two start squares.
+  `fldvis`, `shwtank`, `delay` -- which are rendering. ~~The two routines that
+  *fill* the map~~ are **in as of the series revision**: `batlset.c`'s
+  per-tank placement loop (`0x2D0BA`), which is `fldocc()`'s only original
+  caller, and the random placer `fldrnd` (`0x6074`, entry 106), which is
+  `fldok()`'s. A host no longer puts its own tanks on squares: `src/main.c`
+  calls `omega_batlset()` and that is this revision's demonstration.
 * **The stall counter** is now in: cleared at `0x2D326` and `0x2CC88`,
   counted up at `0x2D34A`, tested by `simover()` (`0x2D540`).
   `OmegaSimulation::rounds` counts passes, is never reset, and is still not
@@ -2146,17 +2187,34 @@ against that one file, what a pass still does not do:
   `endbatl()` (`0x2D56A`), which is where the counter decides that a draw pays
   nobody.
 * **Scoring a battle** is now in: `endbatl()` (`0x2D56A`) over Origin's
-  `memchr()` (`0x15036`), driven by `simidle()` (`0x26D36`). What is left past
-  the end of a battle is all seam: `savesim()`/`wrtsim` and the `.SIM` file --
-  which is also the only thing that ever clears `tkranks[]` and `numbatl` --
-  `rstbatl()` and the placement that would set up the next battle, `simval(3)`
-  and `statdrw()`, and the `SCR_PROMO` ending at `batltot`.
+  `memchr()` (`0x15036`), driven by `simidle()` (`0x26D36`). And as of the
+  series revision so is what happens **past** the end of a battle:
+  `savesim()`'s in-memory half (`0x80C8`, entry 129) -- the two place counters
+  and the two wipes, still the only thing in the game that clears `tkranks[]`
+  or `numbatl` -- `simval()` (`0x2D67A`), `rstbatl()`'s simulation half
+  (`0x27902`) with `batlset()` (`0x2D0BA`) under it, and `simidle`'s branch
+  at `0x26DAA`. What stays a seam is the `.SIM` FILE itself (`wrtsim`,
+  `0x80A4`, entry 126, one 272-byte `Fwrite`, whose record is documented field
+  by field in `include/omega_simulation.h`), `statdrw()`, the message box and
+  `nxtscr = SCR_PROMO`.
+* **Who reads `R_WINS`.** Settled exhaustively by scanning
+  `../OMEGA_flat.bin` for `movew #40,%sp@-` and classifying each of the 35
+  hits: **two readers**, both rendering -- `promo.c`'s promotion board
+  (`INVGet(0, 40)` at about `0x22CFE`) and **`statdrw()`'s battle panel**
+  (`INVGet(curtank, 40)` at `0x2757C`, compared against `lastval[]` at A5
+  `-1846`) -- and **three writers**: `ldtnk.c`'s `tr_reg[R_WINS] = 0` when a
+  tank is loaded, `setbatl`'s roster-wide `INVSet(i, 40, 0)` loop at
+  `0x27110`, and `endbatl`'s award (`0x2D5C6` read, `0x2D5D8` write).
+  `batlset` neither writes nor clears it -- it PRESERVES it across the
+  register wipe, which is the whole reason a series has a score.
 
 Cooldown tables beyond `CY_MOVE` (with its `mvcost[]`/`cpuadj[]` recharge),
-`CY_ROTATE`, `CY_RAISE` and `CY_LOWER`, the Comm-Link, tank initialisation
-from a battle file, the `.SIM` file and the between-battle screens, UI,
-rendering and sound are still untouched. Victory processing is no longer among
-them. No code
+`CY_ROTATE`, `CY_RAISE` and `CY_LOWER`, the Comm-Link, the `.SIM` FILE and the
+between-battle SCREENS, UI, rendering and sound are still untouched. Victory
+processing is no longer among them, and neither is tank initialisation at
+battle start: `batlset()` (`0x2D0BA`) is in, so the register wipe that keeps
+`R_WINS`, the derived scanner, the fuel and clock loads, the placement and the
+team bookkeeping are all reconstructed. No code
 here claims otherwise. All of them exist, byte-identically for the Atari ST,
 in `recon/omega/`; given how completely the routines above matched, that is
 where the next slice should be read from and then checked at the corresponding

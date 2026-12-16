@@ -249,8 +249,46 @@ enum {
     OMEGA_CCL_SYS_COPY_NUM = 0x2e,
     OMEGA_CCL_SYS_ALLY_NUM = 0x2f,
     OMEGA_CCL_SYS_COPY_X = 0x30,
-    OMEGA_CCL_SYS_COPY_CODE = 0x38
+    OMEGA_CCL_SYS_COPY_CODE = 0x38,
+    /*
+     * THE FIVE REGISTERS ONLY batlset() EVER WRITES (tnkrec.h: R_TANKNUM 26,
+     * R_TANKWEAPON 27, R_ALLYHQX 57, R_ALLYHQY 58, R_COMMLINK 64).  A tank's
+     * program can read all five and nothing in a battle moves any of them,
+     * which is why they arrive here with the per-tank setup loop and not
+     * before it.
+     *
+     * All five are pinned by the Macintosh batlset (0x2D0BA), at tank + 70 + r
+     * and every one a DIRECT `moveb' rather than an INVSet:
+     *
+     *   0x2D25E  moveb %d0,%a0@(96)   register 26 = PLACEOF(i) & TM_TEAM,
+     *            the tank's place in its team -- `asrw #4 / andiw #15' on the
+     *            raw simcpu.tkteams[i] byte at 0x2D254
+     *   0x2D26A  moveb %a0@(12),%a1@(97)  register 27 = tr_part[PART_WEAPON]
+     *   0x2D2D6  moveb %a0@,%a1@(127) register 57 = simcpu.strtx[TEAMOF - 1]
+     *   0x2D2C6  moveb %a0@,%a1@(128) register 58 = simcpu.strty[TEAMOF - 1]
+     *   0x2D2F2  moveb %d0,%a0@(134)  register 64 = 1, for a teamed tank only
+     *
+     * Registers 57 and 58 are the ALLY's headquarters -- the tank's OWN
+     * side's start square, which is the one the Comm-Link reports against --
+     * where R_ENEMYHQX/Y (42, 43) are the other side's and come from a sweep.
+     * recon/omega/tnkrec.h's comment on R_COPYX, which claims COPY DATA
+     * copies "48..58", is wrong about these two: see RECONSTRUCTION_STATUS.md.
+     */
+    OMEGA_CCL_SYS_TANK_NUM = 0x1a,
+    OMEGA_CCL_SYS_TANK_WEAPON = 0x1b,
+    OMEGA_CCL_SYS_ALLY_HQ_X = 0x39,
+    OMEGA_CCL_SYS_ALLY_HQ_Y = 0x3a,
+    OMEGA_CCL_SYS_COMMLINK = 0x40
 };
+
+/*
+ * batlset()'s two per-tank allowances: four repair kits for a tank carrying
+ * the Repair Kit special item and four remote scanners for one carrying the
+ * Launcher (`moveq #4' at 0x2D27E and 0x2D292, into registers 37 and 38).
+ * Neither is given to a tank without the item, and nothing else in the game
+ * ever raises either register -- the repair statements and LAUNCH spend them.
+ */
+enum { OMEGA_CCL_KITS_START = 4, OMEGA_CCL_REMOTES_START = 4 };
 
 /*
  * How many registers each Comm-Link statement touches, and they do NOT
@@ -612,6 +650,14 @@ uint8_t omega_ccl_shield_shift(int16_t wpn);
  * times ten and the first clock is cpuspd[] by the DRIVE part.  That first
  * fill is NOT doubled by the Energy Miser -- only a refill inside usefuel()
  * is -- so a Miser tank's first unit costs as many calls as anyone's.
+ *
+ * THE FUEL WRITE IS NOT CLAMPED, which this revision corrected.  The
+ * Macintosh is `moveb %a0@(10),%d0 / extw / mulsw #10 / moveb %d0,%a0@(88)'
+ * at 0x2D20A..0x2D21C -- a DIRECT byte store into register 18 with no INVSet
+ * and so no 0..100 clamp, and the product is truncated to a byte.  A legal
+ * design's fuel part is 1..10, which gives 10..100 and cannot reach the
+ * difference; a `.TNK' whose byte is 26 arrives with 260 & 255 = 4 units of
+ * fuel, where a clamp would give it 100.
  */
 void omega_ccl_vm_load_fuel(OmegaCclVm *vm);
 

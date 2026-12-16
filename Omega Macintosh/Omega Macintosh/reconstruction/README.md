@@ -7,12 +7,14 @@ decision, the damage routine, deaths, the stall counter, the scanning half of
 a battle pass, firing -- what a round does, from the two fuel charges to the
 crater -- the seven FIRE statements that order one, the sweep engine
 `doscan()` with the six scan statements over it, the end of a battle --
-`endbatl()` and the driver that scores it -- and now **the last nine
-statements of `recon/omega/fireops.c`, which completes that module**, plus a
-host harness that runs a real `.TNK` file over a real battlefield to the end
-of a battle and prints the scoreboard. It is a
-partial reconstruction: with 39 of the 108 opcodes implemented, this is
-several slices of the battle engine rather than the engine.
+`endbatl()` and the driver that scores it -- the thirteen heading statements,
+and now **what sets a battle up and what happens between battles:
+`batlset()`, the random placer `fldrnd()`, `savesim()`, `simval()`,
+`rstbatl()` and the series through `batlcur`/`batltot`**, plus a host harness
+that runs a real `.TNK` file over a real battlefield through a RUN of battles
+and prints the scoreboard. It is a partial reconstruction: with 57 of the 108
+opcodes implemented, this is several slices of the battle engine rather than
+the engine.
 
 **What it is based on.** Originally: a Ghidra decompilation of
 `../OMEGA_flat.bin`. As of this revision, also: direct 68000 disassembly of
@@ -147,7 +149,8 @@ slice worth putting here:
   against a scan's 8, leaves the scanner lock alone, sweeps a fixed three
   rays of angle row 0, and never scrolls the tactical view.
 * **Registers 2 and 3 are not what `doscan.c`'s local names suggest.**
-  `batlset` (`0x2D1B2`) derives both from the SCANNER part: register 3 gets
+  `batlset` (`0x2D0BA`, the derivation at `0x2D1B2`) derives both from the
+  SCANNER part: register 3 gets
   `4` for part 10 and `(n - 1) % 3 + 1` otherwise, an ANGLE CODE of 1..4, and
   register 2 gets 20, 35 or 50, a RANGE. `doscan` then scales register 3 by
   `asll #4` to pick one of `scantbl[]`'s five fan rows and uses register 2 as
@@ -183,11 +186,15 @@ if (simover())                                   0x26D52
         batlcur = batlcur < 99 ? batlcur + 1 : 0  0x26D60
 ```
 
--- and the rest of it (the `.SIM` write, `rstbatl()`, `simval(3)`,
-`statdrw()`, the `SCR_PROMO` ending at `batltot`) is screen and file work and
-is named as a seam. `src/main.c` now drives that loop and prints the
-scoreboard, so `make run` scores a battle rather than stepping a fixed number
-of passes.
+-- and the rest of it is in as of the series revision:
+`simval(3)` (`0x26D72`), the `.SIM` rewrite behind
+`prtkind == PK_SIM && simmode != SM_TEST` (`0x26D80`), and the branch at
+`0x26DAA` -- `rstbatl()` for another battle, or `nxtscr = SCR_PROMO` on the
+evaluation screen, or the message box that clears `simrun` and `simstep`.
+`statdrw()`, `drwdisp()`, `mapblnk()`, the message box itself and `nxtscr`
+stay seams. `src/main.c` drives that loop and prints the scoreboard, so
+`make run` plays a three-battle RUN rather than stepping a fixed number of
+passes.
 
 What `endbatl()` does is two passes and a counter:
 
@@ -471,9 +478,9 @@ audit.
 make test
 ```
 
-171 tests, all passing as of this revision
+190 tests, all passing as of this revision
 (`CCL VM control-flow, fuel, movement, battlefield, damage, death, scanning,
-firing, scoring and lock tests passed`); 164 before it.
+firing, scoring and lock tests passed`); 171 before it.
 Do a `rm -rf build` first: a stale binary has produced a false pass here
 before. What the suite covers:
 
@@ -620,10 +627,26 @@ fails if either turn sink is taken out of `omega_simulation_add_tank()`; and
 a FIRE sent due south while the drawn heading is east, which pins `tnkfire`'s
 seam.
 
-It does **not** cover anything the driver does past scoring: `savesim()` and
-the `.SIM` file, `rstbatl()`, and the between-battle screens; nor the two
-things that *fill* the map, `batlset.c`'s per-tank placement loop and the
-random placer at `0x6074`. `recon/omega/fireops.c` is complete, all nineteen
+It also covers what sets a battle up and what happens between battles, which
+is this revision's own nineteen: the register wipe with `R_WINS` kept and the
+user variables going with it; the scanner's angle and range over all ten
+scanner parts; the saved square marked with `fldocc()` against the random
+placer; a failed placement leaving the roster half-initialised; four kits and
+four remotes behind their items; the team branch on the RAW roster byte, the
+ally headquarters and the Comm-Link; the tail's counters and `curtank`; the
+unclamped fuel store; `fldrnd`'s hand-set occupancy bit, its `rand(62) + 1`
+pinned at both ends and over three hundred real rolls, its negative argument
+writing a team's start square with no occupancy bit, its five hundred darts,
+its fallback sweep, and the literal `-1` it hands `fldok()` in BOTH loops;
+`savesim`'s two independent place counters, its 105-byte wipe and its
+`numbatl` clear, shown to be the only reset of either; the place nibble
+reaching register 26; a raw roster byte whose two nibbles disagree, driven
+through `batlset` and `launscn`; `simval`'s three reads, its default and its
+case-3 reset; `rstbatl`'s two stamps, its guard on each, its flags and its
+doing nothing at all when the battlefield cannot be read; and the series --
+the comparison with `batltot`, the two endings, and the `.SIM` rewrite's two
+gates. What it does **not** cover is the `.SIM` FILE: see the seam note in
+`include/omega_simulation.h`. `recon/omega/fireops.c` is complete, all nineteen
 statements, and what is left of it is the two sinks `BEEP` and `BREAK` hang
 on. The `R_DRAWDIR` write the two ALIGN forms share with the TURN and ROTATE
 statements, which earlier revisions reported and did not close, **is closed**:
@@ -631,17 +654,21 @@ all thirteen heading statements write it, and the turn sink that had been
 stopping every one of them inside a battle is installed.
 
 `make run` builds the host integration entry point, reads the tank's parts and
-special items out of the `.TNK` header, runs `batlset.c`'s fuel setup, loads
+special items out of the `.TNK` header, loads
 `../Omega/OMEGA_DATA/AUSTIN.FL` through `rdfld` and
-`../Omega/OMEGA_DATA/SCANTBL.DAT` through `rdscan`, puts the tank on a square
-and marks it, and then runs the **battle driver** over
-`../Omega/OMEGA_USER/ALPHA.TNK` until `simover()` says the battle is over,
-printing the scoreboard `endbatl()` leaves. With one tank on the roster that
-is the first pass (`numlive <= 1`), which is what the original would do with
-the same roster. A second argument caps the number of passes, a third names
-another battlefield and a fourth another scanner table. It is not a claim that the classic Macintosh
-Toolbox `main` has been recovered, and the placement is the harness's own:
-`batlset.c`'s per-tank placement loop is not reconstructed.
+`../Omega/OMEGA_DATA/SCANTBL.DAT` through `rdscan`, calls **`batlset()`** --
+which is what places the tank, wipes its registers, arms its scanner and fuels
+it -- and then runs the **battle driver** over
+`../Omega/OMEGA_USER/ALPHA.TNK` through a three-battle run, printing the
+scoreboard `endbatl()` leaves. With one tank on the roster each battle is over
+on its first pass (`numlive <= 1`), which is what the original would do with
+the same roster, and `R_WINS` comes out at three across three register wipes.
+A second argument caps the number of passes, a third names
+another battlefield and a fourth another scanner table. It is not a claim that
+the classic Macintosh Toolbox `main` has been recovered. **The harness no
+longer places its own tanks**, which is this revision's own demonstration: it
+used to write the four position registers and set the occupancy bit itself
+because `batlset()` was a seam.
 
 `make app` builds `build/Omega-Reconstruction.app`: a native macOS shell using
 the original main-window dimensions and the OSI menu naming. Both are verified
@@ -705,9 +732,16 @@ work is the statements that drive what is already reconstructed —
   `0x2B4A6` slot 105), which were already in and were re-derived — the first
   had its operand order confirmed, the other two had an off-by-one fixed.
 
-Below the opcodes, what is left is the two routines that *fill* the map —
-`batlset.c`'s per-tank placement loop and the random placer at `0x6074` — the
-between-battle work now that a battle can end (`savesim()`/`wrtsim` and the
-`.SIM` file, `rstbatl()`, `simval(3)`, the `SCR_PROMO` screen `promo.c` draws
-from `R_WINS`, and `prnsim.c`'s rankings table over `tkranks[]`) — and then
-rendering, which has not started. The audit lists the whole gap.
+Below the opcodes, ~~the two routines that *fill* the map and the
+between-battle work~~ are **done as of this revision**: `batlset()`
+(`0x2D0BA`), the random placer `fldrnd()` (`0x6074`), `savesim()`'s in-memory
+half (`0x80C8`), `simval()` (`0x2D67A`), `rstbatl()`'s simulation half
+(`0x27902`) and `simidle()`'s series branch (`0x26DAA`). What is left below
+the opcodes is the `.SIM` FILE itself (`wrtsim`, `0x80A4` -- one 272-byte
+`Fwrite` of `struct simcpu`, whose record is documented in
+`include/omega_simulation.h` and whose two name fields this directory has no
+business holding), the two SCREENS the scoreboard feeds -- `promo.c`'s
+promotion board and `statdrw()`'s battle panel, which between them are the
+only two readers of `R_WINS` in the game -- `prnsim.c`'s rankings table over
+`tkranks[]`, and then rendering, which has not started. The audit lists the
+whole gap.

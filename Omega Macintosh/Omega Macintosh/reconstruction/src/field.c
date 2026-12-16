@@ -364,6 +364,75 @@ int8_t omega_fldok(const struct OmegaSimulation *simulation, int16_t y,
 }
 
 /*
+ * fldrnd.c (0x6074, CODE 2, jump-table entry 106) -- the random placer.  See
+ * include/omega_field.h for the instruction-by-instruction correspondence.
+ *
+ * TWO THINGS HERE ARE DELIBERATE AND MUST NOT BE TIDIED.
+ *
+ * The occupancy bit is set BY HAND and not through omega_fldocc(): the
+ * Macintosh is `bset #7,%a0@' at 0x617E on a pointer built as
+ * `fldmap + (row << 6) + col', where batlset's other arm four instructions
+ * earlier calls the out-of-line fldocc() instead (`jsr %a5@(842)' at
+ * 0x2D192).  The two spellings do the same thing to the same byte, and the
+ * original really does carry both.
+ *
+ * Both loops hand fldok() the literal -1 and not `n'.  That is not an
+ * oversight either: the square has to be free of EVERY tank including this
+ * one, because a tank being replaced has already left its old square, and
+ * `-1' is also what turns on fldok()'s second, larger terrain refusal.
+ */
+int8_t omega_fldrnd(struct OmegaSimulation *simulation, int16_t n)
+{
+    int16_t i;
+    int8_t ok;
+    int16_t row;
+    int16_t col;
+
+    /*
+     * `for (i = ok = 0; i < 500 && !ok; i++)'.  rand(62) + 1 is 1..62 --
+     * rand() answers 0..n-1 -- so neither axis can be 0 or MAPLAST and a
+     * placed tank is never on the wall border.
+     */
+    row = col = 0;
+    for (i = ok = 0; i < OMEGA_FLDRND_DARTS && !ok; i++) {
+        row = (int16_t)(omega_simulation_rand(simulation, 62) + 1);
+        col = (int16_t)(omega_simulation_rand(simulation, 62) + 1);
+        ok = omega_fldok(simulation, row, col, -1);
+    }
+    if (!ok) {
+        for (row = 1; row < OMEGA_MAP_LAST; row++) {
+            for (col = 1; col < OMEGA_MAP_LAST; col++) {
+                if ((ok = omega_fldok(simulation, row, col, -1)) != 0) {
+                    break;
+                }
+            }
+            if (ok) {
+                break;
+            }
+        }
+    }
+    if (ok) {
+        if (n < 0) {
+            /*
+             * A TEAM's start marker, at `-1 - n': fldrnd(-1) is team one's
+             * and fldrnd(-2) team two's.  Both are stored as the low byte of
+             * the WORD the loop left (`moveb %fp@(-5)' / `moveb %fp@(-7)' at
+             * 0x6132 and 0x6142) and NO occupancy bit is set, because a
+             * start square is terrain and not a tank.
+             */
+            omega_simulation_set_start_square(simulation,
+                                              (unsigned)(-1 - n),
+                                              (uint8_t)row, (uint8_t)col);
+        } else {
+            omega_invset(simulation, n, OMEGA_CCL_SYS_TANK_Y, row);
+            omega_invset(simulation, n, OMEGA_CCL_SYS_TANK_X, col);
+            simulation->field.cell[row][col] |= OMEGA_FM_TANK;
+        }
+    }
+    return ok;
+}
+
+/*
  * tnkmov.c (0x5DF0): the occupancy half.  The old square comes out of
  * registers 23 and 22 through INVGet, the new pair goes in through INVSet,
  * and then FM_TANK moves across the grid -- fldocc()'s primitive inlined
