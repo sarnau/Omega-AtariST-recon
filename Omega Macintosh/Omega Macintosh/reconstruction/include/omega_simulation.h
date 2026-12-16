@@ -986,6 +986,18 @@ OmegaCclResult omega_alyinac(OmegaSimulation *simulation,
                              OmegaSimTank *curtnk);
 
 /*
+ * TRANSMIT CODE <n> TO TEAM -- optab slot 86, jump-table entry 591, Macintosh
+ * 0x2C662 = recon/omega/comlink.c `transmit' (ST 0x1b3b4).  The only Comm-Link
+ * statement that is not one of the running tank's own registers: it writes
+ * into EVERY team-mate's register file through INVSet and then recomputes
+ * that team-mate's distance block, so it belongs with the roster statements
+ * and not in the VM layer.  Its two neighbours, slots 61 and 87, are in
+ * src/ccl_vm.c because switching the Comm-Link really is one register.
+ */
+OmegaCclResult omega_transmit(OmegaSimulation *simulation,
+                              OmegaSimTank *curtnk);
+
+/*
  * setkey() -- Macintosh 0x2D502, four instructions and the ONLY writer of
  * simstat.simkey besides batlset()'s clear: `moveb %fp@(9),%a5@(-832)', so
  * the BYTE of a word argument goes in and nothing is masked, folded or

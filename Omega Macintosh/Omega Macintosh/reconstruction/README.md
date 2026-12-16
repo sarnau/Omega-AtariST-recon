@@ -98,16 +98,20 @@ initialised data was unavailable, which is true of `../OMEGA_flat.bin` and
 false of the extraction beside it.
 
 Not implemented, and therefore an error rather than invented logic: everything
-else. **97 of the 108 opcodes** are in, and they are reached through two
+else. **106 of the 108 opcodes** are in, and they are reached through two
 functions rather than one: `omega_ccl_execute_opcode` covers those a register
 file and the special-item array are enough for, and the scheduler in
 `src/simulation.c` covers the seven FIRE statements, the six scan statements,
-`BEEP`/`BREAK` and the eight predicate IF forms that need the roster, the
-start squares or the keyboard, which need the grid, the roster or the display.
-In the original all 108 are one `optab[]`; the split is the host's. The
-**eleven** slots still out are 0 (`RESUME`), 61 and 87 (the two Comm-Link
-switches), 66 and 67 (the arithmetic IF forms), 81..85 (the five REPAIR forms)
-and 86 (`TRANSMIT`).
+`BEEP`/`BREAK`, `TRANSMIT` and the eight predicate IF forms that need the
+roster, the start squares or the keyboard, which need the grid, the roster or
+the display. In the original all 108 are one `optab[]`; the split is the
+host's. The **two** slots still out are 66 and 67 in decimal, the
+`IF <var> <rel> <var> +/- <const>` comparison forms.  They carry no defect:
+`ifops.c` writes the add form with both operand fetches inside one expression
+and the subtract form with a temporary, because subtraction is not commutative
+and the evaluation order would change the answer.  The defect the defects row
+names under `66`, `67` is the ALLY TANK pair, which is hexadecimal for slots
+102 and 103 and is already in.
 
 `optab[]` itself is now readable. It is 108 longs at A5 `-524`, indexed with
 `asll #2` at `0x2D450`, and every long is a jump-table pointer, so
@@ -483,9 +487,9 @@ audit.
 make test
 ```
 
-211 tests, all passing as of this revision
+222 tests, all passing as of this revision
 (`CCL VM control-flow, fuel, movement, battlefield, damage, death, scanning,
-firing, scoring and lock tests passed`); 190 before it.
+firing, scoring and lock tests passed`); 211 before it.
 Do a `rm -rf build` first: a stale binary has produced a false pass here
 before. What the suite covers:
 
@@ -632,7 +636,27 @@ fails if either turn sink is taken out of `omega_simulation_add_tank()`; and
 a FIRE sent due south while the drawn heading is east, which pins `tnkfire`'s
 seam.
 
-This revision's own twenty-one cover the forty predicate IF statements: the
+This revision's own eleven cover the last nine statements: a REPAIR on an
+INTACT part burning a kit and charging neither fuel nor cycles, and doing the
+same with no kit at all; what one kit is worth at both ends of the generator
+(5 and 35) and the floor that keeps three points of damage less five from
+wrapping to 253; the five REPAIR slots naming five different registers by RAW
+index, so a pairwise exchange of any two forwarders fails; the two RESUME
+slots told apart at depth zero, where slot 51 stands still and slot 0 goes to
+the top of the program; the same restart driven as a BYTE in a running
+program, which is what an opcode 0 mid-program in the `moretanks` tanks does;
+both Comm-Link switches behind the item and spending nothing; TRANSMIT
+consuming its operand under all three refusals, with a fit team-mate standing
+by in every trial so that a refusal taken out really does deliver; the ally's
+mailbox field by field by raw register index, with the five reasons a
+team-mate is passed over; the headquarters sent only when the COLUMN register
+is set; `tnkdist()` measured from the RECIPIENT, with two recipients at
+different distances in one call; and all nine slots driven as opcode BYTES
+through the scheduler with the pc and five damage registers checked after
+EVERY pass. Forty-two rules were revert-checked one at a time and every one
+is caught by a named test; three fixtures had to be strengthened first.
+
+The previous revision's twenty-one cover the forty predicate IF statements: the
 treads pair as one register and no part; the shield pair ignoring the shield
 ITEM; the obstruction pair pinned to `== 1` and not `!= 0`; the align pair
 comparing registers 19 and 1 and not the drawn heading; the four stored-pair
@@ -714,12 +738,21 @@ scoring are in.
 against `simexec.c` a battle pass is complete except for the opcodes
 themselves.
 
-**The gap is now eleven opcodes**: 97 of 108, after this revision put in the
-forty predicate IF statements. What is left is 0 (`RESUME`), 61 and 87 (the
-Comm-Link switches), 66 and 67 (the two `IF <value> <rel> <value> +/- <value>`
-forms, which carry a known original defect), 81..85 (the five REPAIR forms)
-and 86 (`TRANSMIT`) —
+**The gap is now TWO opcodes**: 106 of 108, after this revision put in the
+last nine statements that are not a comparison form. What is left is 66 and
+67, the two `IF <value> <rel> <value> +/- <value>` forms, which carry a known
+original defect and are deliberately the last two —
 
+* ~~RESUME, the five REPAIR forms, TRANSMIT and the two Comm-Link
+  switches~~ — **done as of this revision**: slots 0 (`opresum` `0x2C51C`),
+  81..85 (`repintl` `0x2C4BE`, `reparmr` `0x2C4B2`, `reptred` `0x2C4D6`,
+  `repscan` `0x2C4CA`, `repweap` `0x2C4E2`, all over the private helper
+  `repair` `0x2C41C`), 86 (`transmit` `0x2C662`) and 61 and 87 (`comoff`
+  `0x2C638`, `comon` `0x2C64C`). A REPAIR spends a kit even on an undamaged
+  part and then charges nothing; slot 0 is the fall-off-the-end RESUME and is
+  a DIFFERENT routine from slot 51's; TRANSMIT fetches its operand before
+  every guard and measures the ally's ranges from the RECIPIENT. The cooldown
+  table is complete with `CY_REPAIR`. See the ledger;
 * ~~the forty predicate IF statements~~ — **done as of this revision**, the
   biggest single step this table has taken: slots 14, 15, 16, 17, 18, 19, 31,
   32, 39, 40, 41, 42, 43, 44, 47, 48, 59, 60, 63, 65, 68, 69, 70, 71, 72, 73,

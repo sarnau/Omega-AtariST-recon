@@ -2900,6 +2900,159 @@ OmegaCclResult omega_alyinac(OmegaSimulation *simulation, OmegaSimTank *curtnk)
 }
 
 /*
+ * TRANSMIT CODE <n> TO TEAM -- optab slot 86, Macintosh 0x2C662 =
+ * recon/omega/comlink.c `transmit' (ST 0x1b3b4).  Resolved from optab[]: slot
+ * 86 is jump-table entry 591.  340 bytes, one `linkw %fp,#-6' frame holding
+ * `code' at -2, `i' at -4 and one spill slot at -6.
+ *
+ *   0x2C666  jsr %pc@(0x2a1e8) / movew %d0,%fp@(-2)
+ *            -- opval() is THE FIRST STATEMENT, before any guard
+ *   0x2C66E  tstb %a0@(15)  / beqw -- tr_spcl[SI_COMMLINK]
+ *   0x2C67A  tstb %a0@(134) / beqw -- tr_reg[R_COMMLINK], the switch
+ *   0x2C686  lea %a5@(-2037),%a0 / addaw %a5@(-782),%a0 / tstb %a0@ / beqw
+ *            -- simcpu.tkteams[simcur], the RAW roster byte
+ *   0x2C8A8  moveb %a5@(-2176),%d0 / extw / cmpw %fp@(-4),%d0 / bgtw
+ *            -- `for (i = 0; i < simcpu.numtank; i++)', test at the bottom
+ *   0x2C69C  cmpw %a5@(-782),%d0 / beqw     -- i != simcur
+ *   0x2C6A8  tkteams[simcur] AGAIN / beqw   -- the SECOND test of the same
+ *   0x2C6B6  (tkteams[i] & 15) == (tkteams[simcur] & 15) -- TEAMOF ==  TEAMOF
+ *   0x2C6DC  INVGet(i, 64) -- the recipient's own Comm-Link switch
+ *   0x2C6F0  INVGet(i, 61) / bnew -- and it must not be dead
+ *   0x2C704  tnkptr[i] (A5 -1814, i * 4) / tstb %a0@(15)
+ *            -- AND the recipient must carry the Comm-Link ITEM
+ *   0x2C71C  INVSet(i, 29, tr_reg[22]) and INVSet(i, 30, tr_reg[23])
+ *   0x2C750  INVSet(i, 32, calcdir(INVGet(i, 23), INVGet(i, 22),
+ *                                  tr_reg[23], tr_reg[22]))
+ *   0x2C7A4  INVSet(i, 33, tr_reg[9]) and INVSet(i, 34, tr_reg[10])
+ *   0x2C7D8  INVSet(i, 36, calcdir(INVGet(i, 23), INVGet(i, 22),
+ *                                  tr_reg[10], tr_reg[9]))
+ *   0x2C82C  tstb %a0@(112) / beqs -- `if (tr_reg[R_ENEMYHQX])', THE ONLY
+ *            conditional field, then INVSet(i, 42, ...) and INVSet(i, 43, ...)
+ *   0x2C86A  INVSet(i, 39, code)
+ *   0x2C87C  tkteams[simcur] / extw / asrw #4 -> INVSet(i, 47, PLACEOF)
+ *   0x2C89A  jsr %pc@(0x2cfa8) -- tnkdist(I), the RECIPIENT
+ *
+ * FIVE THINGS THE BYTES DECIDE, all reproduced.
+ *
+ *   THE OPERAND IS FETCHED BEFORE EVERY GUARD.  `code = opval()' is the first
+ *   statement of the function, so a tank with no Comm-Link, or with it
+ *   switched off, or on no team at all, still CONSUMES its operand byte and
+ *   leaves the pc one further on.  Anything else would desynchronise the
+ *   program, so this is the correct order and not a defect -- but it is not
+ *   the order a reader would write, and it is the only observable thing the
+ *   three refusals do.
+ *
+ *   `tkteams[simcur]' IS TESTED TWICE AND THE TWO ARE MUTUALLY REDUNDANT.
+ *   The inner one is loop-invariant and the outer guard has already refused a
+ *   zero -- but it is more exact than "the inner test is dead code": take
+ *   EITHER away and nothing changes, because the one that is left refuses the
+ *   same tanks, and only taking BOTH away lets a teamless sender talk to a
+ *   teamless team-mate.  So the rule is the pair, which is how the
+ *   revert-check spells it; a single removal is unobservable and is named as
+ *   such rather than counted.  Both are kept because both are in the image.
+ *
+ *   THE ENEMY HEADQUARTERS IS THE ONLY CONDITIONAL FIELD.  Every other value
+ *   transmit sends goes out unconditionally, including a square of (0, 0)
+ *   that was never scanned; registers 42 and 43 go out only when 42 is
+ *   non-zero.  Register 42 is the HQ's COLUMN and it is also the register
+ *   `IF ENEMY HQ WAS FOUND' (slot 65) tests, because the ENEMYHQ triple has
+ *   no found latch -- so the two agree exactly: a sender whose IF answers NOT
+ *   FOUND is a sender that transmits no headquarters, and a column of 0 reads
+ *   as "nothing to send" in both places.
+ *
+ *   THE ALLY'S DISTANCES ARE MEASURED FROM THE RECIPIENT.  `tnkdist(i)' --
+ *   the loop variable, not simcur -- so registers 31 and 35 come out as how
+ *   far the RECEIVING tank is from the squares it has just been handed, which
+ *   is what makes the message useful.  tnkdist() reads INVGet(i, R_TANKX) and
+ *   INVGet(i, R_TANKY), so the recipient's own position is the origin.
+ *   test_transmit_measures_the_distance_from_the_recipient fails if the
+ *   sender's number is passed instead.
+ *
+ *   PLACEOF IS TAKEN OFF A SIGN-EXTENDED BYTE.  `moveb / extw / asrw #4' at
+ *   0x2C884, the same arithmetic-shift-on-a-sign-extended-byte the ally
+ *   predicates use, so a roster byte of 0x80 or more sends a NEGATIVE ally
+ *   number -- which INVSet then clamps to 0.  Kept as the image has it.
+ *
+ * WHAT IT DOES NOT DO: there is no `jsr %pc@(0x2a3c6)' and no write to
+ * tank + 68 in the whole 340 bytes, so TRANSMIT is free -- no fuel and no
+ * cooldown, like its two SWITCH COMMLINK neighbours.  It does not write the
+ * sender's own mailbox either, so a tank cannot hear itself: the `i != simcur'
+ * test is the one roster test this family does have.
+ */
+OmegaCclResult omega_transmit(OmegaSimulation *simulation,
+                              OmegaSimTank *curtnk)
+{
+    OmegaCclVm *vm = &curtnk->vm;
+    uint16_t raw;
+    int16_t code;
+    int16_t i;
+    int16_t simcur = (int16_t)curtnk->index;
+    OmegaCclResult result = omega_ccl_read_operand(vm, &raw);
+
+    if (result != OMEGA_CCL_OK) {
+        return result;
+    }
+    code = (int16_t)raw;
+    if (vm->specials[OMEGA_CCL_SPECIAL_COMMLINK] == 0 ||
+        vm->system_variables[OMEGA_CCL_SYS_COMMLINK] == 0 ||
+        simulation->tkteams[simcur] == 0) {
+        return OMEGA_CCL_OK;
+    }
+    for (i = 0; i < (int16_t)simulation->tank_count; i++) {
+        /*
+         * The second `simcpu.tkteams[simcur]' (0x2C6A8) is the image's and is
+         * kept; neither copy can change an answer the other has not already
+         * settled.
+         */
+        if (i == simcur || simulation->tkteams[simcur] == 0 ||
+            (simulation->tkteams[i] & OMEGA_TM_TEAM) !=
+                (simulation->tkteams[simcur] & OMEGA_TM_TEAM) ||
+            omega_invget(simulation, i, OMEGA_CCL_SYS_COMMLINK) == 0 ||
+            omega_invget(simulation, i, OMEGA_CCL_SYS_IS_DEAD) != 0 ||
+            simulation->tanks[i].vm.specials[OMEGA_CCL_SPECIAL_COMMLINK] ==
+                0) {
+            continue;
+        }
+        omega_invset(simulation, i, OMEGA_CCL_SYS_ALLY_X,
+                     (int16_t)vm->system_variables[OMEGA_CCL_SYS_TANK_X]);
+        omega_invset(simulation, i, OMEGA_CCL_SYS_ALLY_Y,
+                     (int16_t)vm->system_variables[OMEGA_CCL_SYS_TANK_Y]);
+        omega_invset(
+            simulation, i, OMEGA_CCL_SYS_ALLY_DIR,
+            (int16_t)omega_ccl_direction_from_yx(
+                omega_invget(simulation, i, OMEGA_CCL_SYS_TANK_Y),
+                omega_invget(simulation, i, OMEGA_CCL_SYS_TANK_X),
+                (int16_t)vm->system_variables[OMEGA_CCL_SYS_TANK_Y],
+                (int16_t)vm->system_variables[OMEGA_CCL_SYS_TANK_X]));
+        omega_invset(simulation, i, OMEGA_CCL_SYS_ALLY_ENEMY_X,
+                     (int16_t)vm->system_variables[OMEGA_CCL_SYS_ENEMY_X]);
+        omega_invset(simulation, i, OMEGA_CCL_SYS_ALLY_ENEMY_Y,
+                     (int16_t)vm->system_variables[OMEGA_CCL_SYS_ENEMY_Y]);
+        omega_invset(
+            simulation, i, OMEGA_CCL_SYS_ALLY_ENEMY_DIR,
+            (int16_t)omega_ccl_direction_from_yx(
+                omega_invget(simulation, i, OMEGA_CCL_SYS_TANK_Y),
+                omega_invget(simulation, i, OMEGA_CCL_SYS_TANK_X),
+                (int16_t)vm->system_variables[OMEGA_CCL_SYS_ENEMY_Y],
+                (int16_t)vm->system_variables[OMEGA_CCL_SYS_ENEMY_X]));
+        if (vm->system_variables[OMEGA_CCL_SYS_ENEMY_HQ_X]) {
+            omega_invset(
+                simulation, i, OMEGA_CCL_SYS_ENEMY_HQ_X,
+                (int16_t)vm->system_variables[OMEGA_CCL_SYS_ENEMY_HQ_X]);
+            omega_invset(
+                simulation, i, OMEGA_CCL_SYS_ENEMY_HQ_Y,
+                (int16_t)vm->system_variables[OMEGA_CCL_SYS_ENEMY_HQ_Y]);
+        }
+        omega_invset(simulation, i, OMEGA_CCL_SYS_ALLY_CODE, code);
+        omega_invset(simulation, i, OMEGA_CCL_SYS_ALLY_NUM,
+                     (int16_t)((int16_t)(int8_t)simulation->tkteams[simcur] >>
+                               OMEGA_TM_PLACE));
+        omega_tnkdist(simulation, i);
+    }
+    return OMEGA_CCL_OK;
+}
+
+/*
  * THE TWO KEY STATEMENTS -- IF LAST KEY PRESSED, slot 93, Macintosh 0x2C3B2,
  * and IF LAST KEY PRESSED = <n>, slot 94, 0x2C3C2 = recon/omega/ifkey.c
  * `keypres' (ST 0x1afe2) and `keyeq' (0x1affc).
@@ -3023,14 +3176,17 @@ static OmegaCclResult run_opcode(OmegaSimulation *simulation,
         return OMEGA_CCL_UNIMPLEMENTED_OPCODE;
     }
     /*
-     * The seven FIRE slots, the six scan slots and BEEP/BREAK, which the VM
-     * layer cannot serve because they reach the grid, the roster and the
-     * display.  In the original all
-     * 108 handlers are one table and the distinction does not arise; here
-     * optab is split between omega_ccl_execute_opcode() and these fifteen,
-     * and the split is the host's, not the image's.  BEEP and BREAK join the
-     * list for the same reason: they are gated on `simcur == curtank', so
-     * they need the roster and the display, which the VM layer does not have.
+     * The TWENTY-EIGHT slots the VM layer cannot serve, because each reaches
+     * the grid, the roster or the display: the seven FIRE slots, the six scan
+     * slots, the four scanner-signal slots, BEEP and BREAK, the eight
+     * predicate IF statements that need the roster, the start squares or the
+     * keyboard, and TRANSMIT CODE <n> TO TEAM, which writes into every
+     * team-mate's register file.  In the original all 108 handlers are one
+     * table and the distinction does not arise; here optab is split between
+     * omega_ccl_execute_opcode() and these twenty-eight, and the split is the
+     * host's, not the image's.  BEEP and BREAK join the list for the same
+     * reason: they are gated on `simcur == curtank', so they need the roster
+     * and the display, which the VM layer does not have.
      */
     switch (opcode) {
     case 0x0a: /* slot  10, detobs  (0x2B2BC) */
@@ -3102,6 +3258,8 @@ static OmegaCclResult run_opcode(OmegaSimulation *simulation,
         return omega_alyact(simulation, tank);
     case 0x67: /* slot 103, alyinac (0x2B6DA) */
         return omega_alyinac(simulation, tank);
+    case 0x56: /* slot  86, transmit (0x2C662) */
+        return omega_transmit(simulation, tank);
     default:
         break;
     }
@@ -3124,7 +3282,8 @@ static OmegaCclResult run_opcode(OmegaSimulation *simulation,
  *
  * What a pass still does not do, measured against recon/omega/simexec.c: the
  * trace argument and shwcode(), the Error() report for an out-of-range
- * opcode, and the 56 opcodes that are not implemented.
+ * opcode, and the TWO opcodes that are not implemented -- slots 66 and 67,
+ * the `IF <var> <rel> <var> +/- <const>' comparison forms.
  */
 OmegaCclResult omega_simulation_step(OmegaSimulation *simulation)
 {

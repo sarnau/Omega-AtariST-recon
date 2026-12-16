@@ -1940,7 +1940,9 @@ static OmegaCclResult execute_if_beyond_range(OmegaCclVm *vm, uint8_t reg)
  * register along: the count and nothing else.  tr_spcl[SI_REPAIR], the
  * Repair Kit item batlset() gates the starting four on, is NOT consulted, so
  * a tank built without the item but holding a count answers AVAILABLE.  The
- * repair statements are what spend it, and they are not in yet.
+ * five REPAIR statements are what spend it, and they do not consult the item
+ * either -- see repair() below, which is also why a REPAIR on an intact part
+ * can turn an AVAILABLE into an UNAVAILABLE without repairing anything.
  */
 static OmegaCclResult execute_if_kit_available(OmegaCclVm *vm)
 {
@@ -2010,6 +2012,222 @@ static OmegaCclResult execute_if_weapon_functional(OmegaCclVm *vm)
 static OmegaCclResult execute_if_weapon_not_functional(OmegaCclVm *vm)
 {
     (void)vm;
+    return OMEGA_CCL_OK;
+}
+
+/*
+ * repair() -- Macintosh 0x2C41C = recon/omega/repair.c `repair' (ST
+ * 0x1b06a), the private helper all five REPAIR statements forward to.  It is
+ * in neither optab[] nor the jump table: on the Macintosh its only callers
+ * are the five `jsr %pc@(0x2c41c)' at 0x2C4B6, 0x2C4C2, 0x2C4CE, 0x2C4DA and
+ * 0x2C4E6, exactly as the ST has five and no more at 0x1b120..0x1b170.
+ *
+ *   0x2C420  moveal %a5@(-780),%a0 / moveb %a0@(107),%d0 / extw
+ *            movew %d0,%fp@(-2) / tstw %d0 / beqw 0x2C4AE
+ *            -- `if (n = tr_reg[R_KITSLEFT])', register 37 at tank + 70 + 37,
+ *               tested on the flags the move into the frame left
+ *   0x2C434  movew %fp@(-2),%d0 / subqw #1,%d0 / moveb %d0,%a0@(107)
+ *            -- THE KIT IS SPENT HERE, before anything asks about the part
+ *   0x2C442  moveaw %fp@(8),%a0 / addal %a5@(-780),%a0 / moveb %a0@(70),%d0
+ *            extw / movew %d0,%fp@(-2) / tstw %d0 / beqs 0x2C4AE
+ *            -- `if (n = tr_reg[reg])', the pointer stepped by the parameter
+ *   0x2C460  movew #16,%sp@- / jsr %a5@(1522) -- rand(KIT_ROLL), entry 186
+ *   0x2C474  the same again, both subtracted from n
+ *   0x2C488  subqw #5,%d1 -- KIT_BASE
+ *   0x2C48A  movew %d1,%sp@- / clrw %sp@- / jsr %a5@(3122) -- max(), entry
+ *            386 (0x14DC2), with ZERO pushed LAST and so max's FIRST
+ *            argument, which is the one that wins a tie
+ *   0x2C494  moveb %d0,%a0@(70) -- a DIRECT store, no INVSet and no clamp
+ *   0x2C4A0  moveq #60 / moveb %d0,%a0@(68) -- CY_REPAIR
+ *   0x2C4A6  jsr %pc@(0x2a3c6) twice -- usefuel(), the same pair tnkmove()
+ *            pays for one square of movement
+ *
+ * A KIT IS SPENT ON AN UNDAMAGED PART, AND THAT IS THE ORIGINAL'S ORDER.
+ * The decrement at 0x2C434 is OUTSIDE the second test -- the store into
+ * register 37 is 26 bytes ahead of the load of register `reg' -- so REPAIR on
+ * an intact part burns one of the tank's four kits, charges NO cooldown and
+ * spends NO fuel, and reports nothing.  Both platforms agree instruction for
+ * instruction, so this is not a code-generation artefact; a reader "fixing"
+ * it would move the decrement inside, and
+ * test_a_repair_on_an_intact_part_still_burns_a_kit is what fails then.
+ *
+ * NOTHING GATES IT ON THE REPAIR KIT ITEM.  tr_spcl[SI_REPAIR] is what
+ * batlset() hands the starting four kits out on; the statement itself never
+ * looks at it, exactly as IF REPAIR KIT IS AVAILABLE never does.  A tank
+ * without the item has a count of zero and so does nothing -- but a count
+ * put there by other means is spent.
+ */
+static OmegaCclResult repair(OmegaCclVm *vm, int16_t reg)
+{
+    int16_t n;
+
+    if ((n = (int16_t)vm->system_variables[OMEGA_CCL_SYS_KITS_LEFT]) != 0) {
+        vm->system_variables[OMEGA_CCL_SYS_KITS_LEFT] = (uint8_t)(n - 1);
+        if ((n = (int16_t)vm->system_variables[reg]) != 0) {
+            int16_t left;
+
+            if (vm->random_bounded == NULL) {
+                return OMEGA_CCL_NO_RANDOM_SOURCE;
+            }
+            n = (int16_t)(n - (int16_t)vm->random_bounded(
+                                  vm->random_context,
+                                  (uint16_t)(OMEGA_CCL_KIT_ROLL - 1)));
+            n = (int16_t)(n - (int16_t)vm->random_bounded(
+                                  vm->random_context,
+                                  (uint16_t)(OMEGA_CCL_KIT_ROLL - 1)));
+            n = (int16_t)(n - OMEGA_CCL_KIT_BASE);
+            /* max(0, n): the FIRST argument wins a tie, so a tie answers 0. */
+            left = 0 >= n ? 0 : n;
+            vm->system_variables[reg] = (uint8_t)left;
+            vm->cooldown = OMEGA_CCL_CY_REPAIR;
+            omega_ccl_use_fuel(vm);
+            omega_ccl_use_fuel(vm);
+        }
+    }
+    return OMEGA_CCL_OK;
+}
+
+/*
+ * THE FIVE REPAIR STATEMENTS -- five twenty-byte forwarders, each pushing one
+ * damage register and calling repair().  Read out of optab[] and then
+ * disassembled: optab slots 81..85 are jump-table entries 586..590, which
+ * ../omega_symbols.txt resolves to 0x2C4BE, 0x2C4B2, 0x2C4D6, 0x2C4CA and
+ * 0x2C4E2, and each of the five is `movew #k,%sp@- / jsr %pc@(0x2c41c) /
+ * addql #2,%sp / rts' with k = 17, 25, 24, 4 and 28.
+ *
+ *   slot 81  0x2C4BE  REPAIR INTERNAL  movew #17  R_INTDAMAGE
+ *   slot 82  0x2C4B2  REPAIR ARMOR     movew #25  R_ARMORDAMAGE
+ *   slot 83  0x2C4D6  REPAIR TREADS    movew #24  R_TREADDAMAGE
+ *   slot 84  0x2C4CA  REPAIR SCANNER   movew #4   R_SCANDAMAGE
+ *   slot 85  0x2C4E2  REPAIR WEAPON    movew #28  R_WEAPDAMAGE
+ *
+ * = recon/omega/repops.c `repintl', `reparmr', `reptred', `repscan' and
+ * `repweap' (ST 0x1b12c, 0x1b118, 0x1b154, 0x1b140 and 0x1b168).  The
+ * Macintosh keeps them in the SAME text order as the ST -- ARMOR, INTERNAL,
+ * SCANNER, TREADS, WEAPON, alphabetical by the word after REPAIR and not by
+ * opcode number -- which is independent confirmation that the slot-to-register
+ * pairing above is right and not a transcription of the ST's.
+ *
+ * These are the five registers tnkhurt() drives and the five rows of
+ * hitdmg[], no more and no fewer; there is no REPAIR FUEL and no REPAIR
+ * CHASSIS, because neither is a damage register.
+ */
+static OmegaCclResult execute_repair_internal(OmegaCclVm *vm)
+{
+    return repair(vm, OMEGA_CCL_SYS_INTERNAL_DAMAGE);
+}
+
+static OmegaCclResult execute_repair_armor(OmegaCclVm *vm)
+{
+    return repair(vm, OMEGA_CCL_SYS_ARMOR_DAMAGE);
+}
+
+static OmegaCclResult execute_repair_treads(OmegaCclVm *vm)
+{
+    return repair(vm, OMEGA_CCL_SYS_TREAD_DAMAGE);
+}
+
+static OmegaCclResult execute_repair_scanner(OmegaCclVm *vm)
+{
+    return repair(vm, OMEGA_CCL_SYS_SCANNER_DAMAGE);
+}
+
+static OmegaCclResult execute_repair_weapon(OmegaCclVm *vm)
+{
+    return repair(vm, OMEGA_CCL_SYS_WEAPON_DAMAGE);
+}
+
+/*
+ * SWITCH * COMMLINK OFF -- slot 61, Macintosh 0x2C638, and SWITCH * COMMLINK
+ * ON -- slot 87, 0x2C64C = recon/omega/comlink.c `comoff' (ST 0x1b366) and
+ * `comon' (0x1b38c).  Resolved from optab[]: slots 61 and 87 are jump-table
+ * entries 566 and 592.
+ *
+ *   0x2C638  moveal %a5@(-780),%a0 / tstb %a0@(15) / beqs 0x2C64A
+ *            moveal %a5@(-780),%a0 / clrb %a0@(134) / rts
+ *   0x2C64C  the same gate, then moveq #1 / moveb %d0,%a0@(134) / rts
+ *
+ * Offset 15 is tr_spcl[SI_COMMLINK] -- the item array is at tank + 14 and the
+ * Comm-Link is item 1 -- and offset 134 is register 64, R_COMMLINK, at
+ * tank + 70 + 64.  Eighteen and twenty bytes respectively.
+ *
+ * NO FUEL AND NO COOLDOWN, confirmed on the Macintosh and not inherited:
+ * there is no `jsr %pc@(0x2a3c6)' and no write to tank + 68 anywhere in
+ * either routine, which is why they are the two cheapest statements in the
+ * table that do anything at all.  CLEAR and COPY COMMLINK DATA are gated on
+ * the same item and are likewise free.  The register is the ONE thing a
+ * program can switch: batlset() writes 1 into it for every teamed tank, so a
+ * Comm-Link tank starts listening and OFF is what silences it.
+ */
+static OmegaCclResult execute_commlink_off(OmegaCclVm *vm)
+{
+    if (vm->specials[OMEGA_CCL_SPECIAL_COMMLINK]) {
+        vm->system_variables[OMEGA_CCL_SYS_COMMLINK] = 0;
+    }
+    return OMEGA_CCL_OK;
+}
+
+static OmegaCclResult execute_commlink_on(OmegaCclVm *vm)
+{
+    if (vm->specials[OMEGA_CCL_SPECIAL_COMMLINK]) {
+        vm->system_variables[OMEGA_CCL_SYS_COMMLINK] = 1;
+    }
+    return OMEGA_CCL_OK;
+}
+
+/*
+ * RESUME -- optab SLOT 0, Macintosh 0x2C51C = recon/omega/rotscn.c `opresum'
+ * (ST 0x1b1ba).  Slot 0 is jump-table entry 505.
+ *
+ * THERE ARE TWO RESUME SLOTS AND THEY ARE TWO DIFFERENT ROUTINES.  Slot 51
+ * (`opret', 0x2C4EE, entry 556) is already in as omega_ccl_return(); the two
+ * sit 46 bytes apart and the image settles the difference instruction by
+ * instruction:
+ *
+ *   0x2C4EE  opret, slot 51, 46 bytes
+ *            moveal curtnk / tstb %a0@(69) / beqs 0x2C51A   -- tr_depth
+ *            subqb #1,%a0@(69)                              -- in memory
+ *            moveb %a0@(69),%d0 / extw / extl / asll #2
+ *            addl curtnk,%d0 / moveal %d0,%a0
+ *            movel %a0@(36),%a5@(-776)  -- simpc = tr_seg[tr_depth], LONGs
+ *            rts                        -- and at depth 0, NOTHING
+ *
+ *   0x2C51C  opresum, slot 0, 30 bytes
+ *            moveal curtnk / tstb %a0@(69) / beqs 0x2C52C   -- the same byte
+ *            jsr %pc@(0x2c4ee) / bras 0x2C538               -- CALLS opret
+ *            moveal curtnk / lea %a0@(168),%a0
+ *            movel %a0,%a5@(-776)       -- simpc = tr_mem, THE PROGRAM START
+ *            rts
+ *
+ * So slot 0 is the FALL-OFF-THE-END handler: with a DO frame outstanding it
+ * is slot 51, and with none it RESTARTS THE PROGRAM rather than doing
+ * nothing.  tr_mem is tank + 168, the same address batlset() puts in tr_pc at
+ * battle start (`curtnk->tr_pc = curtnk->tr_mem'), which is why the restart
+ * is `pc = 0' here.  The editor emits slot 51 for a RESUME written inside a
+ * DO body and slot 0 for the one that ends the main program; both statements
+ * render from the single cmdtab byte 82, which is why one statement has two
+ * opcodes.
+ *
+ * THE DEPTH IS TESTED TWICE AND THAT IS THE IMAGE'S SHAPE.  opresum tests
+ * tr_depth and then calls opret, which tests it again -- `if (tr_depth)
+ * opret(); else ...' and not a merged body.  Reproduced as the call it is.
+ *
+ * WHY IT MATTERS BEYOND CONTROL FLOW: opcode byte 0 appears MID-PROGRAM in
+ * ten of the shipped `moretanks' tanks, which this project's compiler could
+ * not round-trip -- and this is what those bytes do when the interpreter
+ * reaches them with an empty DO stack.  They are not padding and they are not
+ * an end marker: they jump to the top of the program and the tank starts
+ * over.
+ */
+static OmegaCclResult execute_resume(OmegaCclVm *vm)
+{
+    if (vm->return_depth != 0) {
+        return omega_ccl_return(vm);
+    }
+    if (vm->program_size == 0) {
+        return OMEGA_CCL_PROGRAM_OVERRUN;
+    }
+    vm->pc = 0;
     return OMEGA_CCL_OK;
 }
 
@@ -2089,6 +2307,22 @@ OmegaCclResult omega_ccl_execute_opcode(OmegaCclVm *vm, uint8_t opcode)
         return execute_get_random(vm, false);
     case 0x69:
         return execute_get_random(vm, true);
+    case 0x00: /* slot   0, opresum (0x2C51C) */
+        return execute_resume(vm);
+    case 0x3d: /* slot  61, comoff  (0x2C638) */
+        return execute_commlink_off(vm);
+    case 0x57: /* slot  87, comon   (0x2C64C) */
+        return execute_commlink_on(vm);
+    case 0x51: /* slot  81, repintl (0x2C4BE) */
+        return execute_repair_internal(vm);
+    case 0x52: /* slot  82, reparmr (0x2C4B2) */
+        return execute_repair_armor(vm);
+    case 0x53: /* slot  83, reptred (0x2C4D6) */
+        return execute_repair_treads(vm);
+    case 0x54: /* slot  84, repscan (0x2C4CA) */
+        return execute_repair_scanner(vm);
+    case 0x55: /* slot  85, repweap (0x2C4E2) */
+        return execute_repair_weapon(vm);
 
     /* The thirty-two predicate IF statements this layer serves. */
     case 0x0e: /* slot  14, trdfunc (0x2BDDC) */
