@@ -302,6 +302,69 @@ OmegaCclDirection omega_ccl_direction_from_yx(int16_t from_y, int16_t from_x,
     return OMEGA_CCL_WEST;
 }
 
+/*
+ * dirto() -- Macintosh 0x2EA20 (jump-table entry 180, reached as
+ * `jsr %a5@(1474)') = recon/omega/rand.c `dirto' (ST 0x158ca).  It is NOT
+ * calcdir() above: it answers a DIFFERENT set of numbers, and both of the
+ * odd ones are reachable from play.
+ *
+ * The Macintosh frame is (y, x, ty, tx) at %fp@(8), @(10), @(12) and @(14),
+ * and the body is nine `cmpw' pairs with no slope measured at all:
+ *
+ *   0x2EA28  ty - y, bge -> 0x2EA54        the row decides the band first
+ *   0x2EA36  tx - x, bge -> 0x2EA3E        north-west is moveq #7
+ *   0x2EA46  tx - x, ble -> 0x2EA4E        north-east is moveq #1
+ *   0x2EA4E  moveq #8                      DUE NORTH IS 8, NOT 0
+ *   0x2EA5C  ty - y, ble -> 0x2EA7E
+ *   0x2EA66/74                             #5 south-west, #3 south-east
+ *   0x2EA7A  moveq #4                      due south
+ *   0x2EA86/94                             #6 west, #2 east
+ *   0x2EA9A  moveq #-1                     THE SAME SQUARE IS -1
+ *
+ * So the answer is 1..8 clockwise from north-east with DIR_COUNT for due
+ * north and -1 for "nowhere", where calcdir() answers 0..7 clockwise from
+ * north with DIR_N for the same square.  The two callers reconstructed here
+ * -- turnxy() and rotxy() -- hand the answer straight to opturn()/oprot(),
+ * whose
+ * `andiw #7,%fp@(8)' (0x2AADC, 0x2AA88) folds 8 to DIR_N, so north comes out
+ * right BY ACCIDENT; and it folds -1 to 7, so a tank ordered to face its own
+ * square faces NORTH-WEST.  Neither is a misreading and neither may be
+ * "corrected": test_dirto_answers_eight_for_north_and_minus_one_for_here and
+ * test_turning_to_your_own_square_faces_north_west pin both.
+ *
+ * The return type is WORD because -1 has to survive it; the fold to a
+ * heading is the caller's, exactly as it is in the original.
+ */
+int16_t omega_ccl_dirto(int16_t from_y, int16_t from_x, int16_t to_y,
+                        int16_t to_x)
+{
+    if (to_y < from_y) {
+        if (to_x < from_x) {
+            return OMEGA_CCL_NORTHWEST;
+        }
+        if (to_x > from_x) {
+            return OMEGA_CCL_NORTHEAST;
+        }
+        return OMEGA_CCL_DIR_COUNT;
+    }
+    if (to_y > from_y) {
+        if (to_x < from_x) {
+            return OMEGA_CCL_SOUTHWEST;
+        }
+        if (to_x > from_x) {
+            return OMEGA_CCL_SOUTHEAST;
+        }
+        return OMEGA_CCL_SOUTH;
+    }
+    if (to_x < from_x) {
+        return OMEGA_CCL_WEST;
+    }
+    if (to_x > from_x) {
+        return OMEGA_CCL_EAST;
+    }
+    return -1;
+}
+
 /* Macintosh ccl_read_operand, 0x0002A1E8. */
 OmegaCclResult omega_ccl_read_operand(OmegaCclVm *vm, uint16_t *value)
 {
@@ -781,10 +844,38 @@ static OmegaCclResult execute_move(OmegaCclVm *vm, bool backward)
  * cycles are charged unconditionally; the turn itself needs the treads
  * intact, a drive part and fuel, and only then does it spend a charge --
  * usefuel() is inside the guard, not in front of it.
+ *
+ * THE MOVER WRITES TWO REGISTERS, AND ONLY THE ANIMATION IS A SEAM.
+ * opturn's last instruction is `moveb %fp@(9),%a0@(89)' (0x2AAFC), register
+ * 19; but before it comes `jsr %a5@(770)' (0x2AAF2), jump-table entry 92 =
+ * tnkturn (0x5BF4, CODE 2), with `#-1' pushed as its third argument
+ * (0x2AAE6) so `turret' is always non-zero from an opcode.  tnkturn
+ * (= recon/omega/tnkturn.c) is
+ *
+ *     tnkcur(tank);
+ *     if (fldvis(tnkrow, tnkcol)) { if (turret) tnkrot(tank, tnkhul); ... }
+ *     INVSet(tank, R_TANKDIR, dir);
+ *     if (turret) INVSet(tank, R_DRAWDIR, dir);
+ *
+ * and the Macintosh bytes put both INVSets OUTSIDE the visibility guard:
+ * the `beqw 0x5CB6' at 0x5C12 and the `beqw 0x5CB6' at 0x5C32 both land on
+ * the `movew #19 / jsr %pc@(0x8410)' at 0x5CB6, and the second INVSet --
+ * `movew #62' at 0x5CD2, guarded only by `tstb %fp@(13)' at 0x5CC8, the
+ * turret flag -- follows it.  So an OFF-SCREEN tank updates both registers
+ * and only the drawing is skipped, which is why this reconstruction writes
+ * both and leaves the sink as the animation.
+ *
+ * The nested `tnkrot(tank, tnkhul)' at 0x5C24 writes R_DRAWDIR too, with the
+ * OLD hull heading, and is INSIDE the guard -- but tnkturn's own closing
+ * write overwrites it with `dir' on the way out, so the nested write is
+ * unobservable in register state and is deliberately not reconstructed.
+ *
+ * INVSet's 0..100 clamp (0x8410) is INERT on both writes: `andiw #7' has
+ * already folded dir to 0..7.
  */
 static OmegaCclResult turn_tank(OmegaCclVm *vm, uint16_t requested_direction)
 {
-    uint8_t direction = (uint8_t)(requested_direction & 7u);
+    uint8_t direction = (uint8_t)(requested_direction & OMEGA_CCL_DIR_MASK);
 
     vm->cooldown = OMEGA_CCL_CY_ROTATE;
     if (vm->system_variables[OMEGA_CCL_SYS_TREAD_DAMAGE] >= OMEGA_CCL_DAMAGE_MAX ||
@@ -799,6 +890,14 @@ static OmegaCclResult turn_tank(OmegaCclVm *vm, uint16_t requested_direction)
     if (vm->turn_tank(vm->turn_context, direction)) {
         vm->system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION] = direction;
     }
+    /*
+     * tnkturn's `if (turret) INVSet(tank, R_DRAWDIR, dir)', and `turret' is
+     * always non-zero from an opcode.  It is NOT subject to the sink's veto:
+     * that contract covers the heading register the statement is named for
+     * (see OmegaCclTurnTank), exactly as doscan()'s own tnkrot() call in
+     * src/simulation.c records for the same write.
+     */
+    vm->system_variables[OMEGA_CCL_SYS_DRAW_DIR] = direction;
     return OMEGA_CCL_OK;
 }
 
@@ -856,10 +955,29 @@ static OmegaCclResult execute_turn(OmegaCclVm *vm, uint8_t opcode)
  * Both damage tests are `cmpib #100 / bge', a SIGNED byte compare, so the
  * guard is `< DMG_MAX'; both part and fuel tests are bare `tstb' with no
  * `extw', so they are byte truth values.
+ *
+ * AND IT WRITES R_DRAWDIR TOO.  `jsr %a5@(850)' at 0x2AA9A is jump-table
+ * entry 102 = tnkrot (0x5B42, CODE 2) = recon/omega/tnkrot.c, which is
+ *
+ *     tnkcur(tank);
+ *     if (fldvis(tnkrow, tnkcol) && dir != tnkdir) { ...animate... }
+ *     INVSet(tank, R_DRAWDIR, dir);
+ *
+ * and the Macintosh puts that INVSet outside the guard beyond argument: the
+ * `beqw 0x5BDE' at 0x5B60 (not visible) and the `beqw 0x5BDE' at 0x5B6C
+ * (already facing that way) BOTH land on the `movew #62 / jsr %pc@(0x8410)'
+ * at 0x5BDE, which is also where the animation loop falls through to.  So
+ * the drawn turret heading is updated whatever the screen is doing, and the
+ * sink below stays what it was -- the drawing.
+ *
+ * `tnkdir', the heading the animation guard compares against, is itself
+ * register 62: tnkcur (0x50BA) caches INVGet(tank, 23), (tank, 22),
+ * (tank, 19) and (tank, 62) into tnkrow, tnkcol, tnkhul and tnkdir.
  */
 static OmegaCclResult turn_scanner(OmegaCclVm *vm, uint16_t requested_direction)
 {
-    uint8_t direction = (uint8_t)(requested_direction & 7u);
+    uint8_t direction = (uint8_t)(requested_direction & OMEGA_CCL_DIR_MASK);
+    bool applied;
 
     vm->cooldown = OMEGA_CCL_CY_ROTATE;
     if (vm->system_variables[OMEGA_CCL_SYS_WEAPON_DAMAGE] >= OMEGA_CCL_DAMAGE_MAX ||
@@ -871,7 +989,16 @@ static OmegaCclResult turn_scanner(OmegaCclVm *vm, uint16_t requested_direction)
     if (vm->turn_scanner == NULL) {
         return OMEGA_CCL_NO_TURN_SINK;
     }
-    if (vm->turn_scanner(vm->scanner_context, direction)) {
+    applied = vm->turn_scanner(vm->scanner_context, direction);
+    /*
+     * tnkrot's closing INVSet comes FIRST: the call at 0x2AA9A is ahead of
+     * oprot's own store at 0x2AAA4.  It is not subject to the sink's veto --
+     * that contract covers register 1, the heading the statement is named
+     * for (see OmegaCclTurnScanner), and this is register 62.
+     */
+    vm->system_variables[OMEGA_CCL_SYS_DRAW_DIR] = direction;
+    if (applied) {
+        /* oprot's own `moveb %fp@(9),%a0@(71)' at 0x2AAA4, register 1. */
         vm->system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] = direction;
     }
     return OMEGA_CCL_OK;
@@ -894,6 +1021,167 @@ static OmegaCclResult execute_rotate_scanner(OmegaCclVm *vm, uint8_t opcode)
     default: /* 0x17 */
         return turn_scanner(vm, amount);
     }
+}
+
+/*
+ * THE FIVE "TURN TO FACE A SQUARE" STATEMENTS, and the two private helpers
+ * all five funnel through -- Macintosh turnxy 0x2C8FC and rotxy 0x2C57C,
+ * = recon/omega/turntnk.c `turnxy' (ST 0x1b708) and recon/omega/rotface.c
+ * `rotxy' (ST 0x1b256).  Neither helper is in optab[]: no absolute long
+ * anywhere in OMEGA_flat.bin equals either address and the only references
+ * to them are the five pc-relative `jsr' operands at 0x2C94A, 0x2C96A,
+ * 0x2C988, 0x2C5CA and 0x2C5E8, all inside their own two modules.
+ *
+ * The two are instruction-for-instruction twins and differ only in the mover
+ * they end on.  turnxy (0x2C8FC):
+ *
+ *   0x2C900  movew %fp@(10),%sp@-   -- parameter 2
+ *   0x2C904  movew %fp@(8),%sp@-    -- parameter 1
+ *   0x2C90C  moveb %a0@(92),%d0 / extw / movew %d0,%sp@-   register 22
+ *   0x2C918  moveb %a0@(93),%d0 / extw / movew %d0,%sp@-   register 23
+ *   0x2C920  jsr %a5@(1474)         -- dirto, jump-table entry 180
+ *   0x2C928  jsr %pc@(0x2AAAE)      -- opturn   (rotxy: 0x2AA5A, oprot)
+ *
+ * Reading the pushes back off the stack -- last pushed is argument one --
+ * the call is dirto(reg 23, reg 22, parameter 1, parameter 2), so the
+ * helper's OWN order is (row, column) and the tank's own square goes in
+ * ROW FIRST.  That is the same way round flddir() and tnkfire() read 23 and
+ * 22, and recon/omega says so too.
+ *
+ * The `extw' on each of the two register reads is reproduced and is INERT:
+ * a square is 0..63, so neither byte can reach the sign bit.
+ *
+ * WHAT dirto() ANSWERS IS NOT A HEADING.  See omega_ccl_dirto() above: due
+ * north is 8 and the same square is -1, and the fold is opturn/oprot's
+ * `andiw #7'.  Passing the answer through as a uint16_t is what carries -1
+ * into that mask as 0xFFFF, which is what makes it come out NORTH-WEST.
+ */
+static OmegaCclResult turn_xy(OmegaCclVm *vm, int16_t row, int16_t col)
+{
+    return turn_tank(
+        vm, (uint16_t)omega_ccl_dirto(
+                (int16_t)(int8_t)vm->system_variables[OMEGA_CCL_SYS_TANK_Y],
+                (int16_t)(int8_t)vm->system_variables[OMEGA_CCL_SYS_TANK_X],
+                row, col));
+}
+
+static OmegaCclResult rot_xy(OmegaCclVm *vm, int16_t row, int16_t col)
+{
+    return turn_scanner(
+        vm, (uint16_t)omega_ccl_dirto(
+                (int16_t)(int8_t)vm->system_variables[OMEGA_CCL_SYS_TANK_Y],
+                (int16_t)(int8_t)vm->system_variables[OMEGA_CCL_SYS_TANK_X],
+                row, col));
+}
+
+/*
+ * TURN <the> TANK TO <x> <y> -- optab slot 8, Macintosh trntoxy 0x2C972 =
+ * recon/omega/trnface.c `trntoxy' (ST 0x1b7b6), and ROTATE <the> SCANNER TO
+ * <x> <y> -- optab slot 56, Macintosh rottoxy 0x2C5D2 =
+ * recon/omega/rotface.c `rottoxy' (ST 0x1b2d0).  Byte-for-byte the same
+ * shape over the other helper:
+ *
+ *   linkw %fp,#-2
+ *   jsr %pc@(0x2A1E8)      -- opval(), the FIRST operand
+ *   movew %d0,%fp@(-2)     -- PARKED, and the whole of the frame
+ *   jsr %pc@(0x2A1E8)      -- opval(), the SECOND operand, left in %d0
+ *   movew %fp@(-2),%sp@-   -- the parked one pushed FIRST  = parameter 2
+ *   movew %d0,%sp@-        -- the second one pushed LAST   = parameter 1
+ *   jsr <helper>
+ *
+ * THE COLUMN IS FETCHED FIRST.  The helper's parameter one is the ROW and
+ * it is the SECOND operand off the stream, so the statement reads
+ * `TURN TANK TO <x> <y>' -- which is how the Macintosh bytecode reference
+ * renders slots 8 and 56 as well.  The two-byte frame is the tell and is the
+ * only reason it can be read at all: C does not order the evaluation of two
+ * arguments, so `turnxy(opval(), opval())' would be a different program.
+ * This is the same trap firexy (0x2B414) and getdist (0x2B434) set, and
+ * getdist's version once hid here by cancelling out against swapped position
+ * registers, so test_turn_and_rotate_to_xy_fetch_the_column_first checks the
+ * answer from two different tank squares against an asymmetric target.
+ */
+static OmegaCclResult execute_turn_to_xy(OmegaCclVm *vm)
+{
+    uint16_t x;
+    uint16_t y;
+    OmegaCclResult result = omega_ccl_read_operand(vm, &x);
+
+    if (result != OMEGA_CCL_OK) {
+        return result;
+    }
+    result = omega_ccl_read_operand(vm, &y);
+    if (result != OMEGA_CCL_OK) {
+        return result;
+    }
+    return turn_xy(vm, (int16_t)y, (int16_t)x);
+}
+
+static OmegaCclResult execute_rotate_to_xy(OmegaCclVm *vm)
+{
+    uint16_t x;
+    uint16_t y;
+    OmegaCclResult result = omega_ccl_read_operand(vm, &x);
+
+    if (result != OMEGA_CCL_OK) {
+        return result;
+    }
+    result = omega_ccl_read_operand(vm, &y);
+    if (result != OMEGA_CCL_OK) {
+        return result;
+    }
+    return rot_xy(vm, (int16_t)y, (int16_t)x);
+}
+
+/*
+ * The three stored-square forms, each four instructions and no frame, each
+ * reading one of tnkdist's (X, Y, DIST) triples and handing the pair over
+ * ROW FIRST -- the X register is loaded and pushed first, which makes it the
+ * helper's SECOND argument, the column.  Exactly the convention the four
+ * stored-square FIRE forms have.
+ *
+ *   slot 11  TURN <the> TANK TO FACE ENEMY HQ     trnehq  0x2C932
+ *            offsets 112 and 113 = registers 42 and 43, ENEMYHQ
+ *   slot 12  TURN <the> TANK TO FACE <the> ENEMY TANK
+ *                                                 trnenm  0x2C952
+ *            offsets 79 and 80 = registers 9 and 10, ENEMY
+ *   slot 57  ROTATE <the> SCANNER TO FACE <the> ENEMY TANK
+ *                                                 rotenm  0x2C5B2
+ *            the same two offsets, over rotxy
+ *
+ * There is NO "ROTATE SCANNER TO FACE ENEMY HQ": the scanner half of
+ * recon/omega has two statements where the chassis half has three, and the
+ * Macintosh optab agrees -- entries 516, 517 and 562 are the only three
+ * handlers in the image that reach either helper from a stored pair.
+ *
+ * Nothing here checks that anything was ever scanned.  A triple still at
+ * (0, 0) is a legitimate square, so an unscanned ENEMY pair turns the tank
+ * towards the board's top-left corner -- or, from the corner itself, lands
+ * on dirto()'s -1 and faces it north-west.  The FIRE forms have the same
+ * shape and the same absence of a test.
+ *
+ * The `extw' on each of the six register reads is reproduced and is INERT:
+ * every one of them is a square, written only through INVSet, whose clamp
+ * is 0..100, so no byte here can reach the sign bit.
+ */
+static OmegaCclResult execute_turn_to_enemy_hq(OmegaCclVm *vm)
+{
+    return turn_xy(
+        vm, (int16_t)(int8_t)vm->system_variables[OMEGA_CCL_SYS_ENEMY_HQ_Y],
+        (int16_t)(int8_t)vm->system_variables[OMEGA_CCL_SYS_ENEMY_HQ_X]);
+}
+
+static OmegaCclResult execute_turn_to_enemy_tank(OmegaCclVm *vm)
+{
+    return turn_xy(
+        vm, (int16_t)(int8_t)vm->system_variables[OMEGA_CCL_SYS_ENEMY_Y],
+        (int16_t)(int8_t)vm->system_variables[OMEGA_CCL_SYS_ENEMY_X]);
+}
+
+static OmegaCclResult execute_rotate_to_enemy_tank(OmegaCclVm *vm)
+{
+    return rot_xy(
+        vm, (int16_t)(int8_t)vm->system_variables[OMEGA_CCL_SYS_ENEMY_Y],
+        (int16_t)(int8_t)vm->system_variables[OMEGA_CCL_SYS_ENEMY_X]);
 }
 
 /*
@@ -1217,6 +1505,16 @@ OmegaCclResult omega_ccl_execute_opcode(OmegaCclVm *vm, uint8_t opcode)
     case 0x16:
     case 0x17:
         return execute_rotate_scanner(vm, opcode);
+    case 0x08: /* slot   8, trntoxy (0x2C972) */
+        return execute_turn_to_xy(vm);
+    case 0x0b: /* slot  11, trnehq  (0x2C932) */
+        return execute_turn_to_enemy_hq(vm);
+    case 0x0c: /* slot  12, trnenm  (0x2C952) */
+        return execute_turn_to_enemy_tank(vm);
+    case 0x38: /* slot  56, rottoxy (0x2C5D2) */
+        return execute_rotate_to_xy(vm);
+    case 0x39: /* slot  57, rotenm  (0x2C5B2) */
+        return execute_rotate_to_enemy_tank(vm);
     case 0x04: /* slot   4, selfdst (0x2C622) */
         return execute_self_destruct(vm);
     case 0x18: /* slot  24, lokscan (0x2C1B2) */

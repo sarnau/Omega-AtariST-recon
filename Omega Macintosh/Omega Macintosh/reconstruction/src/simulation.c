@@ -618,6 +618,43 @@ OmegaCclResult omega_simidle(OmegaSimulation *simulation, bool *over)
     return result;
 }
 
+/*
+ * THE TURN SINK -- tnkturn (0x5BF4) and tnkrot (0x5B42), CODE 2, jump-table
+ * entries 92 and 102, = recon/omega/tnkturn.c and recon/omega/tnkrot.c.
+ *
+ * What is left of the two movers once their register writes are taken out is
+ * `tnkcur(tank); if (fldvis(tnkrow, tnkcol)) { sndfx(); drwtank(); delay();
+ * ... }' -- the sound and the sprite, one step of heading at a time, and
+ * nothing else.  Both of them put every INVSet OUTSIDE that visibility
+ * guard, so an off-screen tank's registers move exactly as a watched tank's
+ * do and the whole of the difference is pixels.  The VM layer therefore owns
+ * the register half (see turn_tank()/turn_scanner() in src/ccl_vm.c) and
+ * these two are the drawing: a seam, like every other repaint here.
+ *
+ * The sink's `true' is the faithful answer and the only one the original can
+ * give.  The VM has already applied opturn's and oprot's own three guards --
+ * the damage register, the part and the fuel -- before it calls, and past
+ * them the original always turns; `false' exists for a host that has a world
+ * layer of its own and wants to refuse, and nothing in this directory
+ * returns it.  Until this revision NOTHING installed either sink, so all
+ * THIRTEEN heading statements stopped a battle pass with
+ * OMEGA_CCL_NO_TURN_SINK -- eight of them were implemented and none of them
+ * could run.
+ */
+static bool tnkturn_draws_the_hull(void *context, uint8_t direction)
+{
+    (void)context;
+    (void)direction;
+    return true;
+}
+
+static bool tnkrot_draws_the_turret(void *context, uint8_t direction)
+{
+    (void)context;
+    (void)direction;
+    return true;
+}
+
 OmegaCclResult omega_simulation_add_tank(OmegaSimulation *simulation,
                                          const uint8_t *program,
                                          size_t program_size,
@@ -646,6 +683,10 @@ OmegaCclResult omega_simulation_add_tank(OmegaSimulation *simulation,
      * omega_simulation_set_random_source() installs in front of both.
      */
     omega_ccl_vm_set_random_source(&new_tank->vm, tank_random, new_tank);
+    omega_ccl_vm_set_turn_sink(&new_tank->vm, tnkturn_draws_the_hull,
+                               new_tank);
+    omega_ccl_vm_set_scanner_sink(&new_tank->vm, tnkrot_draws_the_turret,
+                                  new_tank);
     /* batlset.c: numlive is numtank, and a tank with no team counts in
        tmlive[TEAM_NONE]. */
     ++simulation->tank_count;

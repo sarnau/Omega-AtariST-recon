@@ -6913,6 +6913,439 @@ static void test_the_thirteen_lock_group_slots_run_from_the_opcode_stream(void)
     assert(runner->vm.system_variables[OMEGA_CCL_SYS_IS_DEAD] != 0);
 }
 
+/*
+ * dirto() -- Macintosh 0x2EA20, jump-table entry 180, reached by the two
+ * "face a square" helpers as `jsr %a5@(1474)'.  It is NOT calcdir(): all
+ * nine answers are checked here by raw number, because two of them are
+ * numbers no heading can be.
+ *
+ *   DUE NORTH IS 8, which is DIR_COUNT and not DIR_N -- `moveq #8,%d0' at
+ *   0x2EA4E.
+ *   THE SAME SQUARE IS -1 -- `moveq #-1,%d0' at 0x2EA9A.
+ *
+ * Both survive only because WORD is the return type; folding them inside
+ * dirto() would be the obvious "fix" and would change play, so this test
+ * asks for the raw values before any mask is applied.
+ */
+static void test_dirto_answers_eight_for_north_and_minus_one_for_here(void)
+{
+    /* (y, x) = (20, 20), one probe in each of the nine relations. */
+    assert(omega_ccl_dirto(20, 20, 10, 20) == OMEGA_CCL_DIR_COUNT); /* N  */
+    assert(omega_ccl_dirto(20, 20, 10, 30) == OMEGA_CCL_NORTHEAST);
+    assert(omega_ccl_dirto(20, 20, 20, 30) == OMEGA_CCL_EAST);
+    assert(omega_ccl_dirto(20, 20, 30, 30) == OMEGA_CCL_SOUTHEAST);
+    assert(omega_ccl_dirto(20, 20, 30, 20) == OMEGA_CCL_SOUTH);
+    assert(omega_ccl_dirto(20, 20, 30, 10) == OMEGA_CCL_SOUTHWEST);
+    assert(omega_ccl_dirto(20, 20, 20, 10) == OMEGA_CCL_WEST);
+    assert(omega_ccl_dirto(20, 20, 10, 10) == OMEGA_CCL_NORTHWEST);
+    assert(omega_ccl_dirto(20, 20, 20, 20) == -1);
+
+    /* It compares signs only -- no slope is measured -- so one square off
+       the axis is as diagonal as twenty. */
+    assert(omega_ccl_dirto(20, 20, 19, 40) == OMEGA_CCL_NORTHEAST);
+    assert(omega_ccl_dirto(20, 20, 0, 21) == OMEGA_CCL_NORTHEAST);
+
+    /* calcdir(), the OTHER heading test, answers differently for both of
+       the two odd cases, which is the whole reason there are two. */
+    assert(omega_ccl_direction_from_yx(20, 20, 10, 20) == OMEGA_CCL_NORTH);
+    assert(omega_ccl_direction_from_yx(20, 20, 20, 20) == OMEGA_CCL_NORTH);
+}
+
+/*
+ * THE TWO CONSEQUENCES OF THAT, both reachable from a tank's own program and
+ * neither of them to be "corrected".  opturn (0x2AAAE) and oprot (0x2AA5A)
+ * fold with `andiw #7,%fp@(8)' (0x2AADC, 0x2AA88):
+ *
+ *   8  & 7 == 0, so DUE NORTH comes out as DIR_N -- RIGHT, BY ACCIDENT.
+ *   -1 & 7 == 7, so a tank ordered to turn to ITS OWN SQUARE faces
+ *      NORTH-WEST.
+ *
+ * The second is the kind a reader would take for a bug in the
+ * reconstruction.  It is the original's, on both platforms.
+ */
+static void test_turning_to_your_own_square_faces_north_west(void)
+{
+    const uint8_t program[] = {0x08, 20, 20, 0x08, 20, 10, 0x38, 20, 20};
+    OmegaCclVm vm;
+    uint8_t captured_direction = 0xff;
+
+    omega_ccl_vm_init(&vm, program, sizeof(program));
+    arm_tank(&vm, 1, 5);
+    omega_ccl_vm_set_turn_sink(&vm, capture_turn, &captured_direction);
+    omega_ccl_vm_set_scanner_sink(&vm, capture_turn, &captured_direction);
+    vm.system_variables[OMEGA_CCL_SYS_TANK_Y] = 20;
+    vm.system_variables[OMEGA_CCL_SYS_TANK_X] = 20;
+    vm.system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION] = OMEGA_CCL_EAST;
+    vm.system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] = OMEGA_CCL_EAST;
+
+    /* TURN TANK TO 20 20 -- the tank's own square. */
+    vm.pc = 1;
+    assert(omega_ccl_execute_opcode(&vm, 0x08) == OMEGA_CCL_OK);
+    assert(captured_direction == OMEGA_CCL_NORTHWEST);
+    assert(vm.system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION] ==
+           OMEGA_CCL_NORTHWEST);
+
+    /* DUE NORTH, which is the 8 the mask folds to 0, from the same tank:
+       operands are <x> <y>, so column 20 and row 10 is straight up. */
+    vm.pc = 4;
+    assert(omega_ccl_execute_opcode(&vm, 0x08) == OMEGA_CCL_OK);
+    assert(captured_direction == OMEGA_CCL_NORTH);
+    assert(vm.system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION] ==
+           OMEGA_CCL_NORTH);
+
+    /* The scanner half folds identically -- it is the same mask in oprot. */
+    vm.pc = 7;
+    assert(omega_ccl_execute_opcode(&vm, 0x38) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] ==
+           OMEGA_CCL_NORTHWEST);
+}
+
+/*
+ * THE OPERAND ORDER of slots 8 and 56, decoded from the Macintosh frame and
+ * not assumed: trntoxy (0x2C972) and rottoxy (0x2C5D2) each park the FIRST
+ * opval() in `%fp@(-2)' and push it SECOND, so the first operand is the
+ * COLUMN and the second is the ROW.
+ *
+ * The trap this pins is the one getdist's version of it once hid behind:
+ * exchanging the two operands AND the two position registers cancels out on
+ * a symmetric fixture.  So the target is asymmetric -- six columns east and
+ * one row north -- and the same statement is run from two tank squares
+ * chosen so that every one of the four spellings gives a different answer.
+ */
+static void test_turn_and_rotate_to_xy_fetch_the_column_first(void)
+{
+    /* Operands are <x> <y> = column 30, row 19. */
+    const uint8_t program[] = {0x08, 30, 19, 0x38, 30, 19};
+    OmegaCclVm vm;
+    uint8_t captured_direction = 0xff;
+
+    omega_ccl_vm_init(&vm, program, sizeof(program));
+    arm_tank(&vm, 1, 5);
+    omega_ccl_vm_set_turn_sink(&vm, capture_turn, &captured_direction);
+    omega_ccl_vm_set_scanner_sink(&vm, capture_turn, &captured_direction);
+
+    /*
+     * FIRST SQUARE, (row 20, column 24): the target is NORTH-EAST.
+     *   exchange the two OPERANDS        -> south-west   CAUGHT
+     *   exchange the two REGISTERS       -> north-east   not caught
+     *   exchange BOTH                    -> south-west   CAUGHT
+     */
+    vm.system_variables[OMEGA_CCL_SYS_TANK_Y] = 20;
+    vm.system_variables[OMEGA_CCL_SYS_TANK_X] = 24;
+    vm.pc = 1;
+    assert(omega_ccl_execute_opcode(&vm, 0x08) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION] ==
+           OMEGA_CCL_NORTHEAST);
+    vm.pc = 4;
+    assert(omega_ccl_execute_opcode(&vm, 0x38) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] ==
+           OMEGA_CCL_NORTHEAST);
+
+    /*
+     * SECOND SQUARE, (row 10, column 35): the target is SOUTH-WEST, and this
+     * one catches what the first one cannot.
+     *   exchange the two OPERANDS        -> south-west   not caught
+     *   exchange the two REGISTERS       -> north-east   CAUGHT
+     *   exchange BOTH                    -> north-east   CAUGHT
+     * So between the two squares every one of the three mutations fails at
+     * least one assertion, which is the point: the double swap is the one
+     * that has hidden this bug class in this directory before.
+     */
+    vm.system_variables[OMEGA_CCL_SYS_TANK_Y] = 10;
+    vm.system_variables[OMEGA_CCL_SYS_TANK_X] = 35;
+    vm.pc = 1;
+    assert(omega_ccl_execute_opcode(&vm, 0x08) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION] ==
+           OMEGA_CCL_SOUTHWEST);
+    vm.pc = 4;
+    assert(omega_ccl_execute_opcode(&vm, 0x38) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] ==
+           OMEGA_CCL_SOUTHWEST);
+
+    /*
+     * And the operands really are consumed, both of them: two bytes of
+     * program, not one and not three.
+     */
+    vm.pc = 1;
+    assert(omega_ccl_execute_opcode(&vm, 0x08) == OMEGA_CCL_OK);
+    assert(vm.pc == 3);
+    vm.pc = 4;
+    assert(omega_ccl_execute_opcode(&vm, 0x38) == OMEGA_CCL_OK);
+    assert(vm.pc == 6);
+}
+
+/*
+ * THE THREE STORED-PAIR FORMS -- slots 11 (trnehq 0x2C932), 12 (trnenm
+ * 0x2C952) and 57 (rotenm 0x2C5B2).  Each reads one of tnkdist's triples
+ * ROW first: trnehq offsets 113 and 112 = registers 43 and 42, the other two
+ * offsets 80 and 79 = registers 10 and 9.
+ *
+ * The two pairs are written to MIRRORED squares by raw register index, so
+ * that a form reading the other triple, or reading its pair the other way
+ * round, lands on a different heading in every case.  And there is no fourth
+ * form: the scanner half has rotenm and no "ROTATE SCANNER TO FACE ENEMY HQ"
+ * -- nothing in the image reaches rotxy from an HQ pair.
+ */
+static void test_the_three_face_forms_read_their_stored_pair_row_first(void)
+{
+    const uint8_t program[] = {0x0b, 0x0c, 0x39};
+    OmegaCclVm vm;
+    uint8_t captured_direction = 0xff;
+
+    omega_ccl_vm_init(&vm, program, sizeof(program));
+    arm_tank(&vm, 1, 5);
+    omega_ccl_vm_set_turn_sink(&vm, capture_turn, &captured_direction);
+    omega_ccl_vm_set_scanner_sink(&vm, capture_turn, &captured_direction);
+    vm.system_variables[0x17] = 30;             /* register 23, TANKY */
+    vm.system_variables[0x16] = 30;             /* register 22, TANKX */
+    /* ENEMY HQ north-east: row 10, column 50. */
+    vm.system_variables[0x2b] = 10;             /* register 43 */
+    vm.system_variables[0x2a] = 50;             /* register 42 */
+    /* ENEMY south-west, the mirror of it: row 50, column 10. */
+    vm.system_variables[0x0a] = 50;             /* register 10 */
+    vm.system_variables[0x09] = 10;             /* register  9 */
+
+    assert(omega_ccl_execute_opcode(&vm, 0x0b) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION] ==
+           OMEGA_CCL_NORTHEAST);
+    assert(vm.cooldown == OMEGA_CCL_CY_ROTATE);
+
+    assert(omega_ccl_execute_opcode(&vm, 0x0c) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION] ==
+           OMEGA_CCL_SOUTHWEST);
+
+    /* rotenm reads the same pair and swings the TURRET, leaving the hull
+       where trnenm left it. */
+    vm.system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] = OMEGA_CCL_NORTH;
+    assert(omega_ccl_execute_opcode(&vm, 0x39) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] ==
+           OMEGA_CCL_SOUTHWEST);
+    assert(vm.system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION] ==
+           OMEGA_CCL_SOUTHWEST);
+
+    /* None of the three consumes an operand. */
+    assert(vm.pc == 0);
+
+    /*
+     * The chassis forms go through opturn, so the TREADS gate them and a
+     * wrecked weapon does not; the scanner form goes through oprot, so it is
+     * the other way round.  That is what proves slot 57 is not slot 12's
+     * twin with a different register.
+     */
+    vm.system_variables[OMEGA_CCL_SYS_WEAPON_DAMAGE] = OMEGA_CCL_DAMAGE_MAX;
+    vm.system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION] = OMEGA_CCL_NORTH;
+    vm.system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] = OMEGA_CCL_NORTH;
+    assert(omega_ccl_execute_opcode(&vm, 0x0b) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION] ==
+           OMEGA_CCL_NORTHEAST);
+    assert(omega_ccl_execute_opcode(&vm, 0x39) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] ==
+           OMEGA_CCL_NORTH);
+}
+
+/*
+ * R_DRAWDIR, register 62, AND EVERY ONE OF ITS THIRTEEN WRITERS FROM PLAY.
+ *
+ * opturn ends in tnkturn (0x5BF4) and oprot in tnkrot (0x5B42), and both
+ * movers write register 62 OUTSIDE their visibility guard -- 0x5CD2 behind
+ * nothing but the turret flag, and 0x5BDE the landing pad of both of
+ * tnkrot's early exits.  So every TURN, every ROTATE and both ALIGN forms
+ * move the drawn turret heading, and they move it even for a tank that is
+ * nowhere near the screen.  Before this revision none of them did.
+ *
+ * It is NOT vetoable: the sink's `false' refuses the heading register the
+ * statement is named for and register 62 goes in anyway, which is the same
+ * division doscan()'s own tnkrot() call already records.
+ */
+static void test_both_movers_write_the_drawn_heading(void)
+{
+    const uint8_t program[] = {0x07, 3, 0x17, 5, 0x26, 0x50, 0x07, 1};
+    OmegaCclVm vm;
+    uint8_t captured_direction = 0xff;
+
+    omega_ccl_vm_init(&vm, program, sizeof(program));
+    arm_tank(&vm, 1, 5);
+    omega_ccl_vm_set_turn_sink(&vm, capture_turn, &captured_direction);
+    omega_ccl_vm_set_scanner_sink(&vm, capture_turn, &captured_direction);
+    assert(vm.system_variables[OMEGA_CCL_SYS_DRAW_DIR] == 0);
+
+    /* TURN TANK TO 3 -- the hull mover. */
+    vm.pc = 1;
+    assert(omega_ccl_execute_opcode(&vm, 0x07) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION] ==
+           OMEGA_CCL_SOUTHEAST);
+    assert(vm.system_variables[OMEGA_CCL_SYS_DRAW_DIR] ==
+           OMEGA_CCL_SOUTHEAST);
+
+    /* ROTATE SCANNER TO 5 -- the turret mover, which must move 62 too and
+       must not be reading register 1 back out of it. */
+    vm.pc = 3;
+    assert(omega_ccl_execute_opcode(&vm, 0x17) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] ==
+           OMEGA_CCL_SOUTHWEST);
+    assert(vm.system_variables[OMEGA_CCL_SYS_DRAW_DIR] ==
+           OMEGA_CCL_SOUTHWEST);
+
+    /* Both ALIGN forms reach the same two movers, so both write it. */
+    vm.system_variables[OMEGA_CCL_SYS_DRAW_DIR] = OMEGA_CCL_NORTH;
+    assert(omega_ccl_execute_opcode(&vm, 0x26) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_DRAW_DIR] ==
+           OMEGA_CCL_SOUTHWEST);
+    vm.system_variables[OMEGA_CCL_SYS_DRAW_DIR] = OMEGA_CCL_NORTH;
+    assert(omega_ccl_execute_opcode(&vm, 0x50) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_DRAW_DIR] ==
+           OMEGA_CCL_SOUTHWEST);
+
+    /* A REFUSED turn writes nothing: the guard is in front of the mover, so
+       a wrecked drive leaves 62 alone and still charges the cycles. */
+    vm.system_variables[OMEGA_CCL_SYS_DRAW_DIR] = OMEGA_CCL_EAST;
+    vm.system_variables[OMEGA_CCL_SYS_TREAD_DAMAGE] = OMEGA_CCL_DAMAGE_MAX;
+    vm.cooldown = 0;
+    vm.pc = 7;
+    assert(omega_ccl_execute_opcode(&vm, 0x07) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_DRAW_DIR] == OMEGA_CCL_EAST);
+    assert(vm.cooldown == OMEGA_CCL_CY_ROTATE);
+
+    /* A HOST VETO does not stop it: register 62 is not the sink's to refuse,
+       and register 19 is.  Checked on BOTH movers -- the first draft of this
+       fixture only vetoed the hull, and a reconstruction that put oprot's
+       register-62 write inside the `applied' arm then passed. */
+    vm.system_variables[OMEGA_CCL_SYS_TREAD_DAMAGE] = 0;
+    vm.system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION] = OMEGA_CCL_EAST;
+    omega_ccl_vm_set_turn_sink(&vm, reject_turn, &captured_direction);
+    vm.pc = 7;
+    assert(omega_ccl_execute_opcode(&vm, 0x07) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION] ==
+           OMEGA_CCL_EAST);
+    assert(vm.system_variables[OMEGA_CCL_SYS_DRAW_DIR] ==
+           OMEGA_CCL_NORTHEAST);
+
+    vm.system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] = OMEGA_CCL_EAST;
+    vm.system_variables[OMEGA_CCL_SYS_DRAW_DIR] = OMEGA_CCL_EAST;
+    omega_ccl_vm_set_scanner_sink(&vm, reject_turn, &captured_direction);
+    vm.pc = 3; /* ROTATE SCANNER TO 5 */
+    assert(omega_ccl_execute_opcode(&vm, 0x17) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] ==
+           OMEGA_CCL_EAST);
+    assert(vm.system_variables[OMEGA_CCL_SYS_DRAW_DIR] ==
+           OMEGA_CCL_SOUTHWEST);
+}
+
+/*
+ * ALL THIRTEEN HEADING STATEMENTS DRIVEN AS OPCODE BYTES THROUGH THE
+ * SCHEDULER, which is what catches a slot wired to the wrong number -- and,
+ * this revision, what catches the missing sink.  Until omega_simulation_add_
+ * tank() installed one, every one of these stopped the pass with
+ * OMEGA_CCL_NO_TURN_SINK, so eight implemented statements could not run.
+ *
+ * Thirteen is the real count and it is exhaustive: opturn (0x2AAAE) and
+ * oprot (0x2AA5A) are absent from the jump table, no absolute long in
+ * OMEGA_flat.bin equals either address, and the fifteen pc-relative `jsr'
+ * operands that do reach them are 0x2B1D6, 0x2C8CC, 0x2C8E6, 0x2C8F4 and
+ * 0x2C928 (opturn, the last from turnxy), 0x2B1EA, 0x2C54C, 0x2C566,
+ * 0x2C574 and 0x2C5A8 (oprot, the last from rotxy), plus the five that reach
+ * the two helpers.  Seven chassis statements and six scanner ones.
+ */
+static void test_the_thirteen_heading_slots_run_from_the_opcode_stream(void)
+{
+    static const uint8_t program[] = {
+        0x05, 1,                /*  0  slot  5  TURN TANK LEFT 1          */
+        0x06, 2,                /*  2  slot  6  TURN TANK RIGHT 2         */
+        0x07, 3,                /*  4  slot  7  TURN TANK TO 3            */
+        0x08, 40, 10,           /*  6  slot  8  TURN TANK TO 40 10        */
+        0x0b,                   /*  9  slot 11  TURN TANK TO FACE E HQ    */
+        0x0c,                   /* 10  slot 12  TURN TANK TO FACE ENEMY   */
+        0x15, 1,                /* 11  slot 21  ROTATE SCANNER LEFT 1     */
+        0x16, 2,                /* 13  slot 22  ROTATE SCANNER RIGHT 2    */
+        0x17, 4,                /* 15  slot 23  ROTATE SCANNER TO 4       */
+        0x38, 10, 40,           /* 17  slot 56  ROTATE SCANNER TO 10 40   */
+        0x39,                   /* 20  slot 57  ROTATE SCANNER TO FACE E  */
+        0x26,                   /* 21  slot 38  ALIGN TANK WITH SCANNER   */
+        0x50,                   /* 22  slot 80  ALIGN SCANNER WITH TANK   */
+        0x33                    /* 23           RETURN                    */
+    };
+    OmegaSimulation simulation;
+    OmegaSimTank *runner = stage_roster(&simulation, program, sizeof(program),
+                                        2, 0);
+    unsigned passes;
+
+    park(&simulation, runner, 20, 20, 53);
+    park(&simulation, &simulation.tanks[1], 30, 30, 53);
+    /* The two stored pairs the FACE forms read, by raw register index. */
+    runner->vm.system_variables[0x2b] = 5;      /* ENEMY HQ row  */
+    runner->vm.system_variables[0x2a] = 60;     /* ENEMY HQ col  */
+    runner->vm.system_variables[0x0a] = 30;     /* ENEMY row     */
+    runner->vm.system_variables[0x09] = 30;     /* ENEMY col     */
+
+    for (passes = 0; passes < 400 && runner->vm.pc < 23; ++passes) {
+        assert(omega_simulation_step(&simulation) == OMEGA_CCL_OK);
+    }
+    assert(runner->vm.pc == 23);
+
+    /*
+     * The last two statements are the two ALIGN forms, and they settle both
+     * headings on the same value, so the state at the end names which mover
+     * ran last: ALIGN SCANNER WITH TANK took the turret to the hull's
+     * heading, which slot 57 before it had set from the ENEMY pair at
+     * (30, 30) -- south-east of (20, 20).
+     */
+    assert(runner->vm.system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION] ==
+           OMEGA_CCL_SOUTHEAST);
+    assert(runner->vm.system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] ==
+           OMEGA_CCL_SOUTHEAST);
+    assert(runner->vm.system_variables[OMEGA_CCL_SYS_DRAW_DIR] ==
+           OMEGA_CCL_SOUTHEAST);
+}
+
+/*
+ * tnkfire() -- Macintosh 0x57C0, CODE 2, jump-table entry 88 = 858-byte
+ * recon/omega/tnkfire.c (ST 0x20b44).  It is dofire()'s one remaining seam
+ * and this revision establishes that the seam is CORRECT rather than
+ * outstanding, from the Macintosh bytes:
+ *
+ *   0x57C4  movew #1,%sp@- / jsr %pc@(0x5060) / tstw %d0 / bnew 0x5ACA
+ *           -- optchk(OPT_NOGRAPH), and the branch is to the `unlk' at the
+ *           very end, so THE WHOLE ROUTINE is skipped when animation is off.
+ *   0x5834  jsr %pc@(0x5B42) -- tnkrot(tank, dir), the ONLY call in the 782
+ *           bytes that reaches INVSet at all, and the only register state
+ *           the routine touches: R_DRAWDIR.
+ *
+ * So with the game's own "no animation" option set the original writes
+ * nothing, and a headless reconstruction whose tnkfire does nothing is the
+ * original with that option on.  The assertion below is what would break if
+ * somebody later made the seam write register 62 anyway: the round is sent
+ * due SOUTH while the drawn heading is EAST, so a seam that turned the
+ * turret to the shot would be visible in register 62 and nowhere else.
+ */
+static void test_a_fire_leaves_the_drawn_heading_alone(void)
+{
+    static const uint8_t program[] = {
+        0x17, 2,                /* 0  ROTATE SCANNER TO 2 -- east        */
+        0x35, 20, 30,           /* 2  FIRE WEAPON AT <col 20> <row 30>   */
+        0x33                    /* 5                                     */
+    };
+    OmegaSimulation simulation;
+    OmegaSimTank *runner = stage_roster(&simulation, program, sizeof(program),
+                                        1, 0);
+    unsigned passes;
+
+    park(&simulation, runner, 20, 20, 53);
+    runner->vm.parts[OMEGA_CCL_PART_WEAPON] = 1;
+
+    for (passes = 0; passes < 100 && runner->vm.pc < 5; ++passes) {
+        assert(omega_simulation_step(&simulation) == OMEGA_CCL_OK);
+    }
+    assert(runner->vm.pc == 5);
+    assert(runner->vm.system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] ==
+           OMEGA_CCL_EAST);
+    /* The round really was fired, and it went SOUTH: dofire() walks four
+       squares along the line, so (24, 20) is the crater. */
+    assert(simulation.field.cell[24][20] == OMEGA_TR_CRATER);
+    /* The ROTATE wrote register 62; the FIRE did not touch it. */
+    assert(runner->vm.system_variables[OMEGA_CCL_SYS_DRAW_DIR] ==
+           OMEGA_CCL_EAST);
+}
+
 int main(void)
 {
     test_operand_decoding();
@@ -7079,6 +7512,13 @@ int main(void)
     test_a_launch_winner_at_distance_zero_reports_type_zero();
     test_launch_sets_enemy_mode_and_scrolls_only_for_the_watched_tank();
     test_the_thirteen_lock_group_slots_run_from_the_opcode_stream();
+    test_dirto_answers_eight_for_north_and_minus_one_for_here();
+    test_turning_to_your_own_square_faces_north_west();
+    test_turn_and_rotate_to_xy_fetch_the_column_first();
+    test_the_three_face_forms_read_their_stored_pair_row_first();
+    test_both_movers_write_the_drawn_heading();
+    test_the_thirteen_heading_slots_run_from_the_opcode_stream();
+    test_a_fire_leaves_the_drawn_heading_alone();
     puts("CCL VM control-flow, fuel, movement, battlefield, damage, death, "
          "scanning, firing, scoring and lock tests passed");
     return 0;

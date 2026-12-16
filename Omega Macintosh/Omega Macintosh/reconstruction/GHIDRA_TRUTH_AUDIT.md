@@ -80,7 +80,9 @@ longer provisional spellings** -- `0x27A1E` reads `simstep` back out of the
 very menu item BREAK ticks. It also found **one gap it is reporting rather
 than closing** -- `tnkrot`'s `R_DRAWDIR` write is missed by all twelve
 heading statements -- and **three comment errors in `recon/omega/`**, reported
-and not edited.
+and not edited. (The `R_DRAWDIR` gap was closed by the heading revision; the
+count of heading statements is **thirteen**, not twelve, and all three comment
+errors have since been corrected. See `RECONSTRUCTION_STATUS.md`.)
 
 **Scoring a battle came before that**: `endbatl`
 (`0x2D56A`), the driver `simidle` (`0x26D36`) that is its one caller, and
@@ -1915,6 +1917,17 @@ number either way, and `abs()`'s 16-bit negate.
 
 ### The gap this revision is reporting rather than closing
 
+> **Closed by the heading revision.** All thirteen heading statements now
+> write `R_DRAWDIR`, and the remedy below is not the one that was used: the
+> movers stayed in `src/ccl_vm.c`, because register 62 belongs to the RUNNING
+> tank and the VM layer has its own register file -- no roster was needed.
+> The count in the paragraph below is also wrong: it is **seven** chassis
+> statements (slots 5, 6, 7, 8, 11, 12, 38) and **six** turret ones (21, 22,
+> 23, 56, 57, 80), thirteen in all, proved by an exhaustive scan of the image
+> for every reference to `0x2AAAE`, `0x2AA5A`, `0x2C8FC` and `0x2C57C`.
+> `omega_simulation_add_tank()` also installed no turn sink at all, so none
+> of the thirteen could run inside a battle; that is fixed too.
+
 `tnkrot` (`0x5B42`, CODE 2, entry 102) ends `INVSet(tank, 62, dir)` at
 `0x5BDE`, **outside** its drawing guard -- which is exactly what the sweep
 engine's section established, and why `doscan` writes `R_DRAWDIR` on every
@@ -2099,9 +2112,11 @@ against that one file, what a pass still does not do:
   slot 36, `0x2B2CC` slot 37) came in with the sweep engine. The module is
   `0x2B1CA`..`0x2B4BC` on the Macintosh and keeps the ST source's
   nineteen-function order exactly. What is left of it is the two sinks --
-  `beep()` (entry 136) and `mnuitem()` (entry 350) -- and the `R_DRAWDIR`
-  write the two ALIGN forms share with the ten TURN/ROTATE statements, which
-  is reported in that section and not closed.
+  `beep()` (entry 136) and `mnuitem()` (entry 350). The `R_DRAWDIR` write the
+  two ALIGN forms share with the TURN/ROTATE statements, reported in that
+  section and not closed then, was closed by the heading revision -- and
+  "ten" is one short: there are eleven of them, thirteen heading statements
+  in all.
 * **Damage** is now in and complete: `tnkhurt()` (`0x2A4B8`) with `clsred[]`,
   wired to the mover's collision and terrain outcomes, and `shldsft[]`,
   `hitreg[]` and `hitdmg[]` with it, which came in with `hittnk()`. The guards

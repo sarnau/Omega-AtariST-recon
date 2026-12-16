@@ -65,12 +65,20 @@ shape.
 * distance and bounded random (`0x2B434`, `0x2B490`, `0x2B4A6`) — the first
   operand of `GET DISTANCE` is the **column**, and `rand()` answers 0..n-1, so
   `GET RANDOM` is 1..99 and never 100;
-* movement destination (`0x2C2A8`), turning (`0x2C8BA`..) and scanner
-  rotation (`0x2C53A`..), the last two with the original's own guards on the
-  part, the damage register and fuel (`0x2AAAE`, `0x2AA5A`);
+* movement destination (`0x2C2A8`) and **all thirteen heading statements** --
+  turning (`0x2C8BA`..), scanner rotation (`0x2C53A`..), the two "turn to a
+  square" forms (`0x2C972`, `0x2C5D2`), the three "face a stored pair" forms
+  (`0x2C932`, `0x2C952`, `0x2C5B2`) and the two ALIGN forms -- over `opturn`
+  (`0x2AAAE`) and `oprot` (`0x2AA5A`) with the original's own guards on the
+  part, the damage register and fuel, and over `dirto()` (`0x2EA20`), whose
+  answer is 8 for due north and -1 for the same square and is folded with
+  `& 7` by both movers, so a tank told to face its own square faces
+  north-west;
 * raising and lowering the shield (`0x2C384`, `0x2C286`);
 * the two ALIGN forms (`0x2B1CA`, `0x2B1DE`), which read the *other* mover's
-  heading register and hand it to `opturn` / `oprot`;
+  heading register and hand it to `opturn` / `oprot`; both movers also write
+  `R_DRAWDIR`, the drawn turret heading, because `tnkturn` (`0x5BF4`) and
+  `tnkrot` (`0x5B42`) put every `INVSet` outside their visibility guard;
 * the two Comm-Link data statements (`0x2B266`, `0x2B236`), with the shipped
   game's bug where CLEAR runs over ten registers and so wipes the repair kits
   and the remote scanners;
@@ -87,8 +95,8 @@ initialised data was unavailable, which is true of `../OMEGA_flat.bin` and
 false of the extraction beside it.
 
 Not implemented, and therefore an error rather than invented logic: everything
-else. **39 of the 108 opcodes** are in, and they are reached through two
-functions rather than one: `omega_ccl_execute_opcode` covers the 24 a register
+else. **57 of the 108 opcodes** are in, and they are reached through two
+functions rather than one: `omega_ccl_execute_opcode` covers those a register
 file and the special-item array are enough for, and the scheduler in
 `src/simulation.c` covers the seven FIRE statements, the six scan statements
 and `BEEP`/`BREAK`, which need the grid, the roster or the display. In the
@@ -152,7 +160,10 @@ slice worth putting here:
 `tnkrot`'s closing `INVSet(tank, 62, dir)` is outside its drawing guard, so
 `R_DRAWDIR` is written on every sweep and is reproduced. It is the one
 register a `DETECT OBSTRUCTION AT <n>` changes besides its own answer block,
-and it is not `R_SCANDIR`.
+and it is not `R_SCANDIR`. The same `INVSet` is reached from the heading
+statements, and as of the heading revision all thirteen of them write it too;
+`tnkturn` (`0x5BF4`, entry 92) has two of its own at `0x5CB6` and `0x5CD2`,
+registers 19 and 62, also outside its guard.
 
 ## The end of a battle: `endbatl()` and the driver
 
@@ -375,10 +386,24 @@ does not. Both are in, and
 `test_hitfld_shells_the_headquarters_down` sits beside
 `test_crushed_hq_becomes_a_plain_crater`.
 
-`tnkfire` -- `recon/omega/dofire.c`'s name for `drwshot.c`, jump-table entry
-88, `0x57C0` in CODE 2 -- is rendering and is a **sink**, not a stub: a host
-or a test is handed the firing tank, the square the round reached and the shot
-kind.
+`tnkfire` -- jump-table entry 88, `0x57C0` in CODE 2, 782 bytes, =
+`recon/omega/tnkfire.c` (ST `0x20b44`; note that that file's header is
+*titled* `DRWSHOT.C`, which is a different module in the same tree, at
+`0x209c2`) -- is rendering and is a **sink**, not a stub: a host or a test is
+handed the firing tank, the square the round reached and the shot kind.
+
+And the sink is **correct for a headless host**, which is a stronger claim
+than "not implemented". Its first instruction after the link is
+`optchk(OPT_NOGRAPH)` (`0x57C4`), branching to its own `unlk`, so the whole
+routine -- animation and all -- is skipped when the game's own "no animation"
+option is set. Its one effect on register state is the `tnkrot(tank, dir)` at
+`0x5834`, which turns the turret to face the shot, i.e. a write of
+`R_DRAWDIR` that the no-animation option already suppresses in the original;
+`INVSet` (`0x8410`) is reached from nowhere else in the routine. So a
+headless reconstruction whose `tnkfire` does nothing **is** the original with
+animation switched off. `test_a_fire_leaves_the_drawn_heading_alone` sends a
+round due south while the drawn heading is east, so a seam that later started
+writing register 62 anyway would fail.
 
 ## Sixth boundary: the seven FIRE statements
 
@@ -446,9 +471,9 @@ audit.
 make test
 ```
 
-164 tests, all passing as of this revision
+171 tests, all passing as of this revision
 (`CCL VM control-flow, fuel, movement, battlefield, damage, death, scanning,
-firing, scoring and lock tests passed`); 146 before it.
+firing, scoring and lock tests passed`); 164 before it.
 Do a `rm -rf build` first: a stale binary has produced a false pass here
 before. What the suite covers:
 
@@ -576,14 +601,34 @@ flags and ticking the right menu line; the four literals `BREAK` carries
 checked by value; and both statements driven as opcode bytes through the
 scheduler.
 
-It does **not** cover `LOCK` / `UNLOCK SCANNER`, the Jammer, the Listener,
-remote scanners, `SELF DESTRUCT`, or anything above the VM — none of which is
-implemented — nor anything the driver does past scoring: `savesim()` and the
-`.SIM` file, `rstbatl()`, and the between-battle screens. `recon/omega/fireops.c`
-is now complete, all nineteen statements, and what is left of it is the two
-sinks `BEEP` and `BREAK` hang on and the `R_DRAWDIR` write the two ALIGN forms
-share with the ten TURN/ROTATE statements, which the audit reports and does not
-close.
+From the heading revision: `dirto()`'s nine answers by raw number, the 8 for
+due north and the -1 for the same square included, with two probes one square
+off the axis to show that only signs are compared and `calcdir()` asked the
+same two questions so the two heading tests cannot be confused; the `& 7`
+fold on both movers, so that north comes out right and a tank ordered to its
+own square comes out north-west; the operand order of `TURN TANK TO <x> <y>`
+and `ROTATE SCANNER TO <x> <y>` run from **two** tank squares against one
+asymmetric target, so that an operand swap, a register swap and the double
+swap that cancels out all fail, with the program counter checked so exactly
+two operands are consumed; the three stored-pair forms against **mirrored**
+squares written by raw register index, with slot 57 shown to be gated on the
+weapon where slots 11 and 12 are gated on the treads; `R_DRAWDIR` written by
+both movers and both ALIGN forms, left alone when the guard refuses the turn,
+and written anyway when the host sink vetoes, on both movers; all thirteen
+heading slots driven as opcode bytes through the scheduler, which is what
+fails if either turn sink is taken out of `omega_simulation_add_tank()`; and
+a FIRE sent due south while the drawn heading is east, which pins `tnkfire`'s
+seam.
+
+It does **not** cover anything the driver does past scoring: `savesim()` and
+the `.SIM` file, `rstbatl()`, and the between-battle screens; nor the two
+things that *fill* the map, `batlset.c`'s per-tank placement loop and the
+random placer at `0x6074`. `recon/omega/fireops.c` is complete, all nineteen
+statements, and what is left of it is the two sinks `BEEP` and `BREAK` hang
+on. The `R_DRAWDIR` write the two ALIGN forms share with the TURN and ROTATE
+statements, which earlier revisions reported and did not close, **is closed**:
+all thirteen heading statements write it, and the turn sink that had been
+stopping every one of them inside a battle is installed.
 
 `make run` builds the host integration entry point, reads the tank's parts and
 special items out of the `.TNK` header, runs `batlset.c`'s fuel setup, loads
@@ -615,11 +660,24 @@ scoring are in.
 against `simexec.c` a battle pass is complete except for the opcodes
 themselves.
 
-**The gap is now almost entirely the opcode table**: 52 of 108. The nearest
+**The gap is now almost entirely the opcode table**: 57 of 108. The nearest
 work is the statements that drive what is already reconstructed —
 
+* ~~the heading statements~~ — **done as of this revision**, and the count
+  turns out to be **thirteen** rather than the twelve this file and the ledger
+  had been carrying: seven that turn the chassis (slots 5, 6, 7, 8, 11, 12,
+  38) and six that turn the turret (21, 22, 23, 56, 57, 80). Five were new
+  (`trntoxy` `0x2C972` slot 8, `trnehq` `0x2C932` slot 11, `trnenm` `0x2C952`
+  slot 12, `rottoxy` `0x2C5D2` slot 56 and `rotenm` `0x2C5B2` slot 57, over
+  the two private helpers `turnxy` `0x2C8FC` and `rotxy` `0x2C57C`); the
+  other eight had been written and **could not run inside a battle**, because
+  nothing installed a turn sink. The count is exhaustive and comes out of the
+  image: neither mover is in the jump table, no absolute long anywhere in
+  `../OMEGA_flat.bin` equals any of the four addresses, and the fifteen
+  pc-relative `jsr`s that reach them are the thirteen statements plus the two
+  helpers. There is no `ROTATE SCANNER TO FACE ENEMY HQ`;
 * ~~`LOCK` / `UNLOCK SCANNER`, the Listener, the Jammer and remote
-  scanners~~ — **done as of this revision**, all thirteen of them: `LOCK`
+  scanners~~ — **done in the revision before it**, all thirteen of them: `LOCK`
   (`0x2C1B2` slot 24) and `UNLOCK` (`0x2C992` slot 25, whose body was already
   in as `scnlock()`'s helper and is now one function with the opcode),
   `jamscan` (`0x2BEE0` slot 33), the Listener's `scanned` (`0x2BC96` slot 34)
@@ -631,11 +689,11 @@ work is the statements that drive what is already reconstructed —
   its candidates to the incumbent and the Macintosh to the candidate, and the
   Macintosh is followed;
 * ~~`SELF DESTRUCT` (`scnfor.c` `selfdst`, opcode 4), the third writer of
-  `R_ISDEAD`~~ — **done as of this revision** (`0x2C622` slot 4). It writes
+  `R_ISDEAD`~~ — **done in the same revision** (`0x2C622` slot 4). It writes
   `DEAD_HIT` 1 and not -1, costs nothing, and `simkill()` grants the request
   at the end of the pass, so register 61 now has all three of its writers;
-* ~~the other nine statements of `fireops.c`~~ — **done in the revision
-  before it**,
+* ~~the other nine statements of `fireops.c`~~ — **done two revisions
+  before**,
   so all nineteen of the module's statements are in (`0x2B1CA`..`0x2B4BC`, in
   the ST source's own order): the two ALIGN forms (`0x2B1CA` slot 38,
   `0x2B1DE` slot 80), which cross the two movers over; the two Comm-Link data

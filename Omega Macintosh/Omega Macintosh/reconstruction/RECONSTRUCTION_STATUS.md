@@ -26,10 +26,186 @@ the two shield opcodes and the scheduler's two fuel points were disassembled
 and matched against `recon/omega` before any of it was written — and every new
 rule was then checked by reverting it and watching a test fail.
 
-**This revision** adds **the lock group — thirteen statements — and with
-them the last writer of `R_ISDEAD`**. Every one was disassembled before it
-was written and matched against its `recon/omega` module. **The opcode count
-moves from 39 of 108 to 52**, and the test count from 146 to **164**.
+**This revision** finishes **the heading statements — all THIRTEEN of them —
+closes the `R_DRAWDIR` gap, installs the turn sink that was stopping every one
+of them inside a battle, and settles `tnkfire`**. Five statements are new;
+the other eight were in and could not run. Every address was disassembled
+before it was written and matched against its `recon/omega` module. **The
+opcode count moves from 52 of 108 to 57**, and the test count from 164 to
+**171**.
+
+| slot | Macintosh | statement | ST name | where |
+|---|---|---|---|---|
+| 8 | `0x2C972` | TURN \<the\> TANK TO \<x\> \<y\> | `trntoxy` (`trnface.c`) | `src/ccl_vm.c` |
+| 11 | `0x2C932` | TURN \<the\> TANK TO FACE ENEMY HQ | `trnehq` (`trnface.c`) | `src/ccl_vm.c` |
+| 12 | `0x2C952` | TURN \<the\> TANK TO FACE \<the\> ENEMY TANK | `trnenm` (`trnface.c`) | `src/ccl_vm.c` |
+| 56 | `0x2C5D2` | ROTATE \<the\> SCANNER TO \<x\> \<y\> | `rottoxy` (`rotface.c`) | `src/ccl_vm.c` |
+| 57 | `0x2C5B2` | ROTATE \<the\> SCANNER TO FACE \<the\> ENEMY TANK | `rotenm` (`rotface.c`) | `src/ccl_vm.c` |
+
+Every address was re-derived from `optab[]` and not taken from the ST. The
+108 longs at `../files/omega_extract_all/other/DATA_0.bin + 0x106A` were read
+out and **all 108 checked against the rule** — `(d - 34) / 8` is exactly
+`505 + i` for every slot, not just the ones this revision needed — and
+`../omega_symbols.txt` then resolves entry 513 to `0x2C972`, 516 to
+`0x2C932`, 517 to `0x2C952`, 561 to `0x2C5D2` and 562 to `0x2C5B2`. Two
+private helpers came with them and are in neither `optab[]` nor the jump
+table: `turnxy` (`0x2C8FC`) and `rotxy` (`0x2C57C`).
+
+**Six things came out of it worth putting at the top.**
+
+* **THE REAL NUMBER OF HEADING STATEMENTS IS THIRTEEN, and the figure is now
+  proved rather than counted.** This ledger said *twelve* ("the ten
+  TURN/ROTATE statements and the two ALIGN forms"), and ten undercounts the
+  TURN/ROTATE family by one: it is seven chassis statements and six scanner
+  ones. The proof is exhaustive and comes out of the image. Neither mover is
+  in the jump table, **no absolute long anywhere in `../OMEGA_flat.bin`
+  equals `0x2AAAE`, `0x2AA5A`, `0x2C8FC` or `0x2C57C`**, and there is no
+  `bsr` to any of the four, so every reference is a pc-relative `jsr` and
+  there are exactly fifteen: `0x2B1D6`, `0x2C8CC`, `0x2C8E6`, `0x2C8F4` and
+  `0x2C928` reach `opturn`; `0x2B1EA`, `0x2C54C`, `0x2C566`, `0x2C574` and
+  `0x2C5A8` reach `oprot`; `0x2C94A`, `0x2C96A` and `0x2C988` reach `turnxy`
+  and `0x2C5CA` and `0x2C5E8` reach `rotxy`. Slots 5, 6, 7, 8, 11, 12 and 38
+  turn the chassis; 21, 22, 23, 56, 57 and 80 turn the turret. There is **no
+  ROTATE SCANNER TO FACE ENEMY HQ**: the scanner half has two "face" forms
+  where the chassis half has three, which `recon/omega/rotface.c` also says.
+* **NONE OF THE THIRTEEN COULD RUN INSIDE A BATTLE, and eight of them were
+  implemented.** `omega_simulation_add_tank()` installed the ran-dry and
+  random sinks and no turn sink, so `turn_tank()`/`turn_scanner()` answered
+  `OMEGA_CCL_NO_TURN_SINK` and stopped the pass. Both sinks are now
+  installed, and `test_the_thirteen_heading_slots_run_from_the_opcode_stream`
+  drives all thirteen as opcode bytes through `omega_simulation_step()` --
+  which is what fails if either is taken out again.
+* **`R_DRAWDIR`'S GAP IS CLOSED, and the register writes are reconstructed
+  without moving the movers.** `opturn` (`0x2AAAE`) ends in `tnkturn`
+  (`0x5BF4`, entry 92) with `#-1` pushed as `turret` at `0x2AAE6`, and
+  `oprot` (`0x2AA5A`) in `tnkrot` (`0x5B42`, entry 102); both movers put
+  **every** `INVSet` outside their visibility guard. In `tnkrot` the `beqw
+  0x5BDE` at `0x5B60` (not on screen) and the `beqw 0x5BDE` at `0x5B6C`
+  (already facing that way) land on the same `movew #62 / jsr %pc@(0x8410)`
+  the animation loop falls through to; in `tnkturn` the `beqw 0x5CB6` at
+  `0x5C12` and at `0x5C32` land on `movew #19` and the `movew #62` behind the
+  turret flag follows it. So an off-screen tank's registers move exactly as a
+  watched tank's do, which is why the write belongs in the VM layer beside
+  the heading it accompanies and the roster was never needed: register 62 is
+  the RUNNING tank's own. The sink keeps its veto over the heading register
+  the statement is named for and has none over register 62 -- the same
+  division `doscan()`'s own `tnkrot()` call already records.
+* **`dirto()` IS NOT `calcdir()`, AND BOTH OF ITS ODD ANSWERS REACH PLAY.**
+  `dirto` (`0x2EA20`, entry 180, reached as `jsr %a5@(1474)`) answers 1..8
+  clockwise from NORTH-EAST: `moveq #8` at `0x2EA4E` for **due north** and
+  `moveq #-1` at `0x2EA9A` for **the same square**. `opturn`/`oprot` then
+  fold with `andiw #7,%fp@(8)` (`0x2AADC`, `0x2AA88`), so 8 becomes `DIR_N`
+  and **north is right by accident**, while -1 becomes 7 and **a tank ordered
+  to turn to its own square faces NORTH-WEST**. Nine separate assertions pin
+  the raw answers and two more pin the fold; the north-west one is exactly
+  the kind a reader would "fix".
+* **`trntoxy` AND `rottoxy` FETCH THE COLUMN FIRST, decoded from the
+  Macintosh frame.** Both are `linkw %fp,#-2`, both park the first `opval()`
+  in `%fp@(-2)` (`0x2C97A`, `0x2C5DA`) and push it **second** (`0x2C982`,
+  `0x2C5E2`), and the helper's first parameter is the ROW -- `turnxy`
+  (`0x2C8FC`) pushes `%fp@(10)` then `%fp@(8)` then register 22 then register
+  23 into `dirto`, so the call is `dirto(reg 23, reg 22, row, col)`. The
+  two-byte frame is the only reason it can be read at all, because C does not
+  order the evaluation of two arguments. That is the trap `firexy`
+  (`0x2B414`) and `getdist` (`0x2B434`) both set, and `getdist`'s version once
+  hid here behind a double swap that cancelled out, so
+  `test_turn_and_rotate_to_xy_fetch_the_column_first` runs an asymmetric
+  target from **two** tank squares: the first catches an operand swap, the
+  second catches a register swap, and both catch the double.
+* **`tnkfire`'s SEAM IS CORRECT FOR A HEADLESS HOST, which is a stronger
+  statement than "not implemented".** `0x57C0` (CODE 2, entry 88) opens
+  `movew #1,%sp@- / jsr %pc@(0x5060) / tstw %d0 / bnew 0x5ACA` --
+  `optchk(OPT_NOGRAPH)`, branching to the routine's own `unlk`, so **the
+  whole of it** is skipped when animation is off. Its one effect on register
+  state is the `jsr %pc@(0x5B42)` at `0x5834`, `tnkrot(tank, dir)`, turning
+  the turret to face the shot; `0x8410` (`INVSet`) is reached from nowhere
+  else in its 782 bytes, the only other calls into the register file being the
+  two `INVGet`s at `0x57F2` and `0x5804`. So with the game's own "no
+  animation" option set the original writes nothing at all, and a headless
+  reconstruction whose `tnkfire` does nothing **is** the original with that
+  option on. The right outcome was therefore to document the sink rather
+  than implement it, and `test_a_fire_leaves_the_drawn_heading_alone` sends a
+  round due south while the drawn heading is east, so a seam that later
+  started writing register 62 would fail.
+
+Of the 35 distinguishable new rules, **all 35 were revert-checked one at a
+time with `build/` removed first**, and each was caught by a NAMED TEST rather
+than by the compiler: five of the mutations had to be re-spelled as pairwise
+exchanges of two `optab` cases, and two sink mutations as a `(void)` of the
+function, because orphaning a `static` function makes `-Werror` do the
+catching and that is not a test. One rule needed the fixture strengthened
+before it was caught: `oprot`'s register-62 write was only shown to survive a
+host veto on the HULL mover, and moving it inside the turret mover's
+`applied` arm still passed, so `test_both_movers_write_the_drawn_heading` now
+vetoes both movers. **One thing that looks like a rule is not one and is
+named here rather than counted**: dirto's "the row decides the band first" is
+spelling, not behaviour -- the function is a nine-case truth table over the
+two sign comparisons, so any correct ordering is the same function and the
+nine per-answer checks are already exhaustive. **Three casts are inert and
+named in the code**: the `extw` on `turnxy`/`rotxy`'s two position reads and
+on the three stored forms' six pair reads (a square is written only through
+`INVSet`, which clamps to 0..100), and `INVSet`'s own clamp on both
+register-62 writes (`andiw #7` has already folded the heading to 0..7).
+**One write is unobservable and is deliberately not reconstructed**:
+`tnkturn`'s nested `tnkrot(tank, tnkhul)` at `0x5C24` writes register 62 with
+the OLD hull heading from inside the visibility guard, and `tnkturn`'s own
+closing write overwrites it with `dir` on the way out.
+
+**One seam is named and left, and it is the next stage's**: `dirto()` has
+exactly five call sites in the image -- `jsr %a5@(1474)` at `0x5722`,
+`0x2B5AE`, `0x2B5FA`, `0x2C5A0` and `0x2C920` -- and only the last two are
+this revision's. `0x2B58A` and `0x2B5D6` are the shared tails of **IF TANK IS
+FACING** and **IF TANK IS NOT FACING**, three callers each (`0x2B802`,
+`0x2B822`, `0x2B840` and `0x2B8A0`, `0x2B8C0`, `0x2B8DE`), so there are six
+more statements of this family and none of them is reconstructed. They are
+**independent corroboration of `turnxy`'s argument order**: both read
+`%a0@(92)` and `%a0@(93)` and push them in the same order into the same
+`dirto`, then fold with their own `andiw #7,%d0` (`0x2B5B4`, `0x2B600`) and
+compare against register 19. The fifth site, `flddir` (`0x56DE`, CODE 2, =
+`recon/omega/flddir.c`), does NOT use `DIR_MASK`: it maps 8 to `DIR_N` with an
+explicit compare at `0x5734` and keeps -1, which is what `tnkfire` tests to
+decide whether to print "Bad Shot". **Also left as seams, unchanged:** the
+map's two placement fillers (`batlset.c`'s per-tank loop and the random placer
+at `0x6074`) and everything between battles (`savesim`, `rstbatl`, the
+series).
+
+**Two comment errors in `recon/omega/` are reported and not edited**, both
+contradicted by a committed module in the same tree as well as by the
+Macintosh:
+
+* **`recon/omega/tnkfire.c`'s header is titled `DRWSHOT.C`**, which is the
+  name of a *different* committed module in the same directory. The file
+  defines `tnkfire` at `0x20b44` (858 bytes); `recon/omega/drwshot.c` defines
+  `drwshot` at `0x209c2` (144 bytes) and carries the same title line. Two
+  files cannot both be `DRWSHOT.C`, and `tnkfire.c`'s own "Names coined here"
+  block lists `0x209c2 drwshot` as a separate routine three paragraphs below
+  the title, so the header contradicts itself; `recon/omega/dofire.c` calls
+  the name "`tnkfire.c`'s". The title line looks like a stale copy of its
+  neighbour's. It matters because a reader looking for the module behind
+  jump-table entry 88 is sent to the 144-byte painter instead of the routine
+  that actually owns the `optchk(OPT_NOGRAPH)` guard and the `tnkrot()` call
+  -- which is the mistake this revision's own brief inherited.
+* **`recon/omega/rotface.c` names the wrong register for `oprot`'s own
+  store.** Its second paragraph has "`0x18da0` (opturn, which ends in
+  `tnkturn()` `0x20ff0` and INVSets register 19, the hull heading) against
+  `0x18d26`, which ends in `tnkrot()` `0x20f16` and INVSets register 62, the
+  SCANNER facing" -- pairing opturn's own write (19) against tnkrot's (62)
+  and so leaving out the register `oprot` itself writes. It is **register 1**,
+  `R_SCANDIR`. Committed `recon/omega/oprot.c` says so in two places: "the
+  register written back (1 / 19)" and "`tnkrot()` INVSets 62 **on top of
+  that**, the turret facing `tnkturn.c` caches in `tnkdir`". The Macintosh
+  bytes agree -- `moveb %fp@(9),%a0@(71)` at `0x2AAA4` is register 1 for
+  `oprot` against `moveb %fp@(9),%a0@(89)` at `0x2AAFC`, register 19, for
+  `opturn`, and `0x5BDE`'s `movew #62` belongs to `tnkrot`. The sentence is
+  a compressed summary rather than a wrong claim about the code, but as it
+  stands it reads as "the scanner statements write 62 and not 1", which is
+  the one thing about this family a reader must not believe: the FIRE
+  statements aim along register 1.
+
+**The revision before it** added **the lock group — thirteen statements — and
+with them the last writer of `R_ISDEAD`**. Every one was disassembled before
+it was written and matched against its `recon/omega` module. **The opcode
+count moved from 39 of 108 to 52**, and the test count from 146 to **164**.
 
 | slot | Macintosh | statement | ST name | where |
 |---|---|---|---|---|
@@ -150,9 +326,12 @@ zero, so any non-zero value would do. **One rule cannot be separated at
 all**: `jamscan` clears the roster's locks through `INVSet` and its own
 directly, and both store 0.
 
-**Three comment errors in `recon/omega/` are reported and not edited**, all
-three of them contradicted by a committed module in the same tree as well as
-by the Macintosh:
+**Three comment errors in `recon/omega/` were reported by that revision and
+have since been CORRECTED by the parent session** (`1d76a65`, comments only;
+`OMEGA.PRG` still builds byte-identical). They are kept here because the
+third is a fact about the two releases rather than a slip, and because the
+first is what this revision's slot 8 confirms. All three were contradicted by
+a committed module in the same tree as well as by the Macintosh:
 
 * `ifobstr.c`'s boundary paragraph gives the wrong optab slot for **both** of
   the negative twins it names: "`0x1a0da` (slot 8, IF MOVEMENT IS NOT
@@ -281,7 +460,9 @@ existing reconstruction is reported and not fixed** — see below: `oprot` and
 `opturn` both reach `tnkrot` (`0x5B42`), whose closing
 `INVSet(tank, 62, dir)` at `0x5BDE` is outside its drawing guard, so the ten
 TURN/ROTATE statements and the two ALIGN forms should all write `R_DRAWDIR`
-and none of them does. **Three comment errors in `recon/omega/` are reported
+and none of them does. (**Closed by the heading revision, and both of its
+figures were wrong**: it is eleven TURN/ROTATE statements and thirteen in all,
+and the remedy was not to move the movers -- see the top of this file.) **Three comment errors in `recon/omega/` are reported
 and not edited**, all of them counting slips:
 
 * `fireops.c`'s `BYTE-IDENTICAL:` paragraph still carries the figures from
@@ -585,7 +766,7 @@ they are in CODE 7, whose flat base is 0x26000; the battlefield engine,
 | The scan distances | **verified, implemented, tested** | `0x2CFA8` = `tnkdist.c` `tnkdist`. Eight `(X, Y, DIST)` triples through `distreg[]` (A5 `-59`), the Chebyshev distance from registers 22 and 23, zero wherever the X register is zero, all of it through `INVGet`/`INVSet` — `abs()` is jump-table entry 365 (`0x14DE4`) and `max()` entry 386 (`0x14DC2`), with the **column** difference pushed first. **Evidence limit:** the Macintosh pins the shape — a `BYTE` array walked to its zero, each entry's X at `- 2` and Y at `- 1` — but the eight values could not be read out of `../OMEGA_flat.bin`, because the A5 initialised data is a separate DATA resource. **Retired by the firing revision:** that resource is extracted beside the image, as `../files/omega_extract_all/other/DATA_0.bin`, and `distreg[]`'s nine bytes `07 0b 0f 1f 23 32 36 2c 00` occur in it exactly once, at `0x123B`. The values are the ST's and the Macintosh now says so too. |
 | Sight geometry | **verified, implemented, tested** | `cansee.c` is six routines and the Macintosh keeps them in the ST's order: `fldclip` `0x2A6EE`, `stepto` `0x2A742`, `stpline` `0x2A79E`, `cansee` `0x2A8F4`, `tnkhere` `0x2A976`, `calcdir` `0x2A9D6`. **All six are now in**: `fldclip` came with firing, which is its other caller, and is twelve instructions that clamp each axis to 0..`MAPLAST` on its own. Note what it is *not* — it asks nothing about the grid, so a FIRE off the board is not refused, it is aimed at the edge square. `cansee`'s loop steps **before** it judges, so the square it starts on is never tested — a tank in a wood sees out of it — and `stpline` walks in from the destination, rounding the minor axis towards it, which makes `cansee` **asymmetric**: A can see B while B cannot see A. Both are deliberate and pinned. |
 | The `chg` flag | **verified, implemented, tested** | `0x2D496`..`0x2D4CA`. `chg` is one byte of `simexec`'s own frame (`fp@(-2)`), live across every tank of every pass of one call. It is written **only inside** the scanner gate and OR-ed into unconditionally (`orb %d0,%fp@(-2)` at `0x2D4A2`), so **the original reads it before it is written** — reproduced, and deliberately not initialised here either. It cannot be observed: the gate on `tnkdist()` repeats the same two scanner tests that gate the write, and nothing between them can turn a failing test into a passing one. `test_chg_is_read_before_it_is_written_on_purpose` names it; `test_nothing_changed_means_no_distance_refresh` shows that a working scanner that finds nothing writes its own 0 rather than reading stale. |
-| Firing | **verified, implemented, tested** | `0x2B04C` = `dofire.c` `dofire`, disassembled line by line. Two `usefuel()` charges **before** anything is tested; then four refusals that spend nothing more and leave the stall counter alone — weapon at `DMG_MAX` (`0x2B05C`, signed `cmpib`/`bge`, so 99 still fires), no weapon part (`0x2B06A`), a dry tank (`0x2B076`) and **its own shield up** (`0x2B082`). Then `simstat.stalltm = 0` (`0x2B08A`), the `tr_wait` charge from the switch at `0x2B09C`, `fldclip()` on dofire's **own** two parameters (`0x2B112`, two `pea`s), the four-step walk, `tnkfire()` (`0x2B19A`, jump-table entry 88 = `0x57C0` in CODE 2, a seam) and then `hittnk()` or `hitfld()` on the same `FM_TANK` bit the walk broke on. Its seven callers are in as of this revision; see the FIRE-statement row below. |
+| Firing | **verified, implemented, tested** | `0x2B04C` = `dofire.c` `dofire`, disassembled line by line. Two `usefuel()` charges **before** anything is tested; then four refusals that spend nothing more and leave the stall counter alone — weapon at `DMG_MAX` (`0x2B05C`, signed `cmpib`/`bge`, so 99 still fires), no weapon part (`0x2B06A`), a dry tank (`0x2B076`) and **its own shield up** (`0x2B082`). Then `simstat.stalltm = 0` (`0x2B08A`), the `tr_wait` charge from the switch at `0x2B09C`, `fldclip()` on dofire's **own** two parameters (`0x2B112`, two `pea`s), the four-step walk, `tnkfire()` (`0x2B19A`, jump-table entry 88 = `0x57C0` in CODE 2, a seam, and **the right one**: see the firing item in the gap list -- the whole of it is behind `optchk(OPT_NOGRAPH)`) and then `hittnk()` or `hitfld()` on the same `FM_TANK` bit the walk broke on. Its seven callers are in as of this revision; see the FIRE-statement row below. |
 | Weapon range | **verified, implemented, tested** | **The four squares are a cap, not a test.** `clrw %fp@(-10)` at `0x2B120` and `cmpiw #4,%fp@(-10) / blts` at `0x2B182`: the walk runs at most four `stpline()` steps and then fires at wherever it got to. A FIRE ten squares away lands four squares along the line, at full cost and with no refusal — the `WITHIN` / `BEYOND WEAPON RANGE` opcodes test the same 4 from the other side, and neither is reconstructed. A target inside four is reached and the spare iterations write nothing, because `stpline()` returns untouched once the walk has arrived — which is also why **firing at your own square shoots yourself**. |
 | Weapon classes | **verified, implemented, tested** | The switch at `0x2B09C` is the dense form, bounds 1 and 8: weapons **1, 2, 3 and 8** cost `CY_SHELL` 50 and fire shot kind 0, **4 and 5** cost `CY_BEAM` 30 and fire kind 3, **6 and 7** cost `CY_GAUSS` 40 and fire kind `wpn - (WP_GAUSS - SH_GAUSS)`, which is 1 and 2. The nuke sharing an arm with the three shells is the entry no reading of the weapon list would predict. The default displacement jumps past both arms, so a weapon part outside 1..8 — only reachable from a corrupt `.TNK` — leaves `tr_wait` and the shot kind as the frame found them; that arm is reproduced and is **untestable**, and is said so in the code. |
 | What a hit does | **verified, implemented, tested** | `0x2A56A` = `usefuel.c` `hittnk`. `tnkhere()` names the target; the five rows of `hitdmg[]` for the **firing** tank's weapon go into registers 17, 25, 24, 28 and 4 in that order, each through `tnkhurt()`, and each shifted right by `shldsft[wpn]` when the **target's** shield is up — once per row, as the image asks it. A square with no live tank is reported through `Error()` and **looked up again** (`0x2A5BC`), which answers the same -1; all five rows then run anyway with a tank of -1, damaging nothing but still spending five rolls of `rand()`. Reproduced, because the generator is shared. |
@@ -617,11 +798,12 @@ they are in CODE 7, whose flat base is 0x26000; the battlefield engine,
 | Host entry point | implemented, tested | `src/main.c` loads a real `.TNK`, a real `.FL` and the real `SCANTBL.DAT` and drives **the battle driver**, not the bare scheduler: it calls `omega_simidle()` until the battle is over and then prints the scoreboard — the battle number, `numbatl`, tank 0's `R_WINS` and its seven `tkranks[]` columns. With one tank on the roster `simover()` is true on the first pass (`numlive <= 1`), so `make run` scores a one-tank battle, which is what the original would do with the same roster. An integration harness, not the Toolbox entry point. |
 | Scoring fixtures | implemented, tested | 7 tests came with this revision, which took the suite from 127 to **134**. `memchr`'s five differences from the standard function, including that it answers the LENGTH when the value is absent and that `n <= 0` reads nothing; the three win guards isolated one from another, with a `DEAD_GONE` tank, a tank that merely ran dry and a tank whose whole side is gone; the stalemate boundary on both sides of `STALL_MAX`, with the ranking pass shown to run inside a draw; a four-tank roster whose kill roll is `2, 0, 3`, so that the survivor finishes first, the first to die finishes last, and every tank's whole row is checked to be exactly one cell; a ten-tank roster that died in order, where the first FOUR to die all land in the seventh column; `R_WINS` read and written by **raw index 40** and `INVSet`'s clamp holding a tank at 100 victories; `numbatl` counted and then wrapped as the original's BYTE does; and the driver itself — two tanks alive scoring nothing, a tank killed during the pass making `simover()` true on that same call, and `batlcur` stepping and wrapping at 99. |
 | `fireops.c` statement fixtures | implemented, tested | 12 tests came with this revision, which took the suite from 134 to **146**: `getdist`'s operand order checked from two tank positions so that the double swap cannot pass, and its unclamped byte store shown with a distance of 120; GET RANDOM driven 500 times through the real generator to show the ceiling of 99 is reached and never passed, and GET RANDOM TO 0 and TO 1 shown to answer 1 with no generator consulted at all; both GET RANDOM forms run inside a battle pass, which they could not do before; each ALIGN form shown to move the *other* mover's register and to be gated by that mover's own part and damage register; the `oprot` asymmetry checked in all four directions (wrecked scanner and no scanner part do not stop a turret turn, a wrecked weapon and no weapon part do, and the hull mover is the mirror image); `comcpy`'s eight-plus-two shown against register 57, which a ten-long loop would reach; `comclr`'s ten-register run shown to wipe the repair kits and the remote scanners and to leave the ally code and number standing; BEEP heard only by the followed tank and silent for the others, with the follow moved to prove it both ways; BREAK inert for an unwatched tank and on both the simulation and evaluation screens, and on the test screen setting both flags and ticking the right menu line; and both statements run through the scheduler so the two optab slots themselves are exercised. |
+| Heading statement fixtures | implemented, tested | 7 tests came with this revision, which took the suite from 164 to **171**. `dirto()`'s nine answers each checked by RAW NUMBER, including the 8 for due north and the -1 for the same square that no heading can be, plus two probes one square off the axis to show that only signs are compared, and `calcdir()` asked the same two questions to show the two really do differ; the fold checked on both movers, so that north comes out right and a tank ordered to its own square comes out NORTH-WEST; the operand order of slots 8 and 56 run from TWO tank squares against one asymmetric target, the first catching an operand swap, the second a register swap and both the double swap that has hidden this bug class here before, with the program counter checked so that exactly two operands are consumed; the three stored-pair forms driven against MIRRORED squares written by raw register index, so that reading the other triple or reading a pair backwards lands somewhere else in every case, with slot 57 shown to be gated on the WEAPON where slots 11 and 12 are gated on the TREADS -- which is what proves it is `oprot`'s and not `opturn`'s; `R_DRAWDIR` shown to be written by both movers and by both ALIGN forms, NOT written when the guard refuses the turn, and written anyway when the host sink vetoes -- on both movers, which the first draft of the fixture did not do; all thirteen slots driven as opcode bytes through `omega_simulation_step()`, which is what fails if either turn sink is taken out of `omega_simulation_add_tank()` again; and a FIRE sent due SOUTH while the drawn heading is EAST, pinning `tnkfire`'s seam as correct rather than outstanding. |
 | Lock statement fixtures | implemented, tested | 18 tests came with this revision, which took the suite from 146 to **164**. LOCK's fuel charge shown to come before every one of its three gates and UNLOCK's shown not to exist, with both charging the same five cycles; the WEAPON gate checked in all four directions, including the tank with no scanner part that locks and then denies it; the mode switch driven over both named cases and seven others, with both type registers full, so neither case can be the other and the default is shown to cost the fuel and nothing else; the requalification checked in both arms for a tank and for terrain, the `FT_WHO` mask checked at 15, and an empty slot shown to leave a standing lock alone in both arms; the four scanner-state IF forms over four states, including the wrecked scanner that reads as UNLOCKED while register 59 still holds the lock and the 99-against-100 boundary; the two remote IF forms shown to read register 38 and nothing else, the Launcher item included; SELF DESTRUCT shown to write 1, to cost nothing and to refuse twice, and then driven through a real pass so that the statement runs, the pc advances, the sweep at the END of that pass craters the square and books the tank out, and the next pass passes it over; the Listener gate shown to make both answers FALSE and then to let the two disagree properly; the search shown to accept every lock mode that names us, a tank locked on itself included, and to ignore the subject's own scanner; JAM's fuel shown to go ahead of the Jammer test and its clear shown over a five-tank roster with two modes, a lock on somebody else and a terrain lock; LAUNCH's fuel and remote shown to go before anything and only with both items; its measurement pinned with four enemies east, south, north and west so that the ST's incumbent bug, either missing `abs()`, `min()` for `max()` and either half of the accept test all change the answer; its three refusals with the launcher placed LAST so that `i != simcur` can bite; the winner at range 0 reported as type 0; `SK_ENEMY` set whether or not anybody was found, with a LOCK run straight afterwards to show the join; delrow/delcol written row-first and only for the followed tank; and all thirteen slots driven as opcode bytes, nine through `omega_ccl_execute_opcode()` and four through the scheduler. |
-| Opcode handlers | **52 of 108** | This revision adds **thirteen**: slots 4, 9, 24, 25, 26, 27, 28, 29, 33, 34, 35, 45 and 46 (`04 09 18 19 1A 1B 1C 1D 21 22 23 2D 2E`), the whole lock group plus SELF DESTRUCT. The revision before added six: slots 38, 62, 80, 88, 106 and 107 (`26 3E 50 58 6A 6B`), the last of `fireops.c`'s nineteen statements. Implemented: `01 02 03 04 05 06 07 09 0A 0D 14 15 16 17 18 19 1A 1B 1C 1D 1E 21 22 23 24 25 26 2D 2E 31 32 33 34 35 36 37 3A 3E 40 4D 4E 50 58 59 5A 5B 5C 63 68 69 6A 6B`, plus `10 11 1F 20` as no-ops. Nine of the thirteen live in `omega_ccl_execute_opcode()` because the whole of each is the running tank's own register file, parts and special items; the four that need the ROSTER -- slots 9, 33, 34 and 35, which walk every tank through `INVGet()` -- are reached through the scheduler in `src/simulation.c` like the FIRE and scan statements. In the original all 108 are one `optab[]` and that split is the host's. The full 108-entry table, with statement text and cooldowns, is in `../OMEGA_Bytecode_Reference.md`. |
-| Known original defects | preserved where applicable | `10`, `11`, `1F`, `20` leave their labels unconsumed — confirmed on both platforms (`recon/omega/simthen.c` for the fuel pair, `ifops.c` and `ifnot.c` for the weapon pair). `66`, `67` branch inside a loop and then advance the PC by 2 anyway (`simthen.c`), still untested here. `58` clears ten registers where `COPY` copies eight, destroying `KITSLEFT` and `REMOTESLEFT` (`fireops.c`) — not implemented here at all. **From the map revision:** `tnkmove`'s `t == TR_HQ` test can never match, because `t` holds the terrain *class* by then and not the code — the Macintosh compares 83 against the frame slot at `-8` at `0x2CEBA`, the same slot the switch dispatched on at `0x2CD82`. A crushed headquarters therefore becomes crater 79 like any other building and `simstat.tmlive[]` is left alone. Reproduced deliberately and pinned by `test_crushed_hq_becomes_a_plain_crater`. **From the scanning revision:** `cansee()` (`0x2A8F4`) is not symmetric — `stpline()` (`0x2A79E`) walks in from the destination and rounds the minor axis towards it, so one tree can leave A able to see B while B cannot see A. Reproduced and pinned by `test_cansee_is_not_symmetric`; `scnlock()` asks it watcher-to-target, which `test_scnlock_asks_whether_the_watcher_can_see_the_target` pins. And `simexec`'s `chg` is read before it is written (`0x2D4A2`) — reproduced, unobservable, and named by `test_chg_is_read_before_it_is_written_on_purpose`. **From the firing revision:** nothing new, and that is the finding — `hitfld()` (`0x2A64A`) turns out to be the *correct* twin of the crushed-HQ line, so a headquarters that is shelled really does fall and wipe its side out while one driven over does not; both are now in and `test_hitfld_shells_the_headquarters_down` sits beside `test_crushed_hq_becomes_a_plain_crater`. Two further original behaviours are reproduced without being defects: a tank can shoot **itself** by firing at its own square (`test_firing_at_your_own_square_hits_yourself`), and `hittnk()` on an empty square reports the miss, asks the same question again, and then runs all five rows with a tank number of -1, spending five rolls of `rand()` on nothing (`test_hittnk_on_an_empty_square_still_runs_its_five_rows`). **From the FIRE-statement revision:** no new defect either, and a third behaviour of the same kind — a FIRE form whose register pair was never written aims the round at the board's top-left corner, because the handler is three instructions and a call with no test in it and `dofire()`'s four refusals are about the weapon and the tank, never about the square (`test_a_fire_form_with_nothing_scanned_aims_at_the_corner`). **From the lock revision:** the first Macintosh/ST BEHAVIOURAL divergence this project has found, and it is a defect that exists on the ST and NOT on the Macintosh -- `launscn`'s candidate loop measures its distance with `INVGet(tank, ...)` in `OMEGA.PRG` (`movew %fp@(-16)` at `0x1aad8` and `0x1ab08`) and with `INVGet(i, ...)` in the Macintosh image (`movew %fp@(-8)` at `0x2BFEA` and `0x2C010`), so the ST locks onto the first live enemy in roster order and reports somebody else's range while the Macintosh finds the nearest. The Macintosh is followed, and `test_launscn_measures_the_candidate_and_not_the_incumbent` fails if either axis is put back to the ST's spelling. Three behaviours are reproduced without being defects: LOCK SCANNER is gated on the WEAPON's damage register, so a wrecked gun stops a lock and a missing scanner does not (`test_lock_is_gated_on_the_weapon_and_not_on_the_scanner_part`); a LAUNCH winner standing on the launching tank's own square is reported as type 0, i.e. as nothing found, with its square written anyway (`test_a_launch_winner_at_distance_zero_reports_type_zero`); and a tank with no Listener answers FALSE to IF TANK IS BEING SCANNED *and* to IF TANK IS NOT BEING SCANNED (`test_the_listener_gates_both_scanned_answers`). |
+| Opcode handlers | **57 of 108** | This revision adds **five**: slots 8, 11, 12, 56 and 57 (`08 0B 0C 38 39`), the five heading statements that needed `dirto()` or an operand pair, and with them all THIRTEEN heading statements now run -- the other eight were already written and were stopped by the missing turn sink, not by the table. The revision before added thirteen: slots 4, 9, 24, 25, 26, 27, 28, 29, 33, 34, 35, 45 and 46 (`04 09 18 19 1A 1B 1C 1D 21 22 23 2D 2E`), the whole lock group plus SELF DESTRUCT. The one before that added six: slots 38, 62, 80, 88, 106 and 107 (`26 3E 50 58 6A 6B`), the last of `fireops.c`'s nineteen statements. Implemented: `01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 14 15 16 17 18 19 1A 1B 1C 1D 1E 21 22 23 24 25 26 2D 2E 31 32 33 34 35 36 37 38 39 3A 3E 40 4D 4E 50 58 59 5A 5B 5C 63 68 69 6A 6B`, plus `10 11 1F 20` as no-ops. All five of this revision's slots live in `omega_ccl_execute_opcode()`, because a heading statement is the running tank's OWN register file from end to end -- its position, one stored pair or two operands, and registers 1, 19 and 62 -- so closing the `R_DRAWDIR` gap did not need the roster and the two movers did not have to move out of the VM layer. Nine of the lock revision's thirteen live in `omega_ccl_execute_opcode()` because the whole of each is the running tank's own register file, parts and special items; the four that need the ROSTER -- slots 9, 33, 34 and 35, which walk every tank through `INVGet()` -- are reached through the scheduler in `src/simulation.c` like the FIRE and scan statements. In the original all 108 are one `optab[]` and that split is the host's. The full 108-entry table, with statement text and cooldowns, is in `../OMEGA_Bytecode_Reference.md`. |
+| Known original defects | preserved where applicable | `10`, `11`, `1F`, `20` leave their labels unconsumed — confirmed on both platforms (`recon/omega/simthen.c` for the fuel pair, `ifops.c` and `ifnot.c` for the weapon pair). `66`, `67` branch inside a loop and then advance the PC by 2 anyway (`simthen.c`), still untested here. `58` clears ten registers where `COPY` copies eight, destroying `KITSLEFT` and `REMOTESLEFT` (`fireops.c`) — not implemented here at all. **From the map revision:** `tnkmove`'s `t == TR_HQ` test can never match, because `t` holds the terrain *class* by then and not the code — the Macintosh compares 83 against the frame slot at `-8` at `0x2CEBA`, the same slot the switch dispatched on at `0x2CD82`. A crushed headquarters therefore becomes crater 79 like any other building and `simstat.tmlive[]` is left alone. Reproduced deliberately and pinned by `test_crushed_hq_becomes_a_plain_crater`. **From the scanning revision:** `cansee()` (`0x2A8F4`) is not symmetric — `stpline()` (`0x2A79E`) walks in from the destination and rounds the minor axis towards it, so one tree can leave A able to see B while B cannot see A. Reproduced and pinned by `test_cansee_is_not_symmetric`; `scnlock()` asks it watcher-to-target, which `test_scnlock_asks_whether_the_watcher_can_see_the_target` pins. And `simexec`'s `chg` is read before it is written (`0x2D4A2`) — reproduced, unobservable, and named by `test_chg_is_read_before_it_is_written_on_purpose`. **From the firing revision:** nothing new, and that is the finding — `hitfld()` (`0x2A64A`) turns out to be the *correct* twin of the crushed-HQ line, so a headquarters that is shelled really does fall and wipe its side out while one driven over does not; both are now in and `test_hitfld_shells_the_headquarters_down` sits beside `test_crushed_hq_becomes_a_plain_crater`. Two further original behaviours are reproduced without being defects: a tank can shoot **itself** by firing at its own square (`test_firing_at_your_own_square_hits_yourself`), and `hittnk()` on an empty square reports the miss, asks the same question again, and then runs all five rows with a tank number of -1, spending five rolls of `rand()` on nothing (`test_hittnk_on_an_empty_square_still_runs_its_five_rows`). **From the FIRE-statement revision:** no new defect either, and a third behaviour of the same kind — a FIRE form whose register pair was never written aims the round at the board's top-left corner, because the handler is three instructions and a call with no test in it and `dofire()`'s four refusals are about the weapon and the tank, never about the square (`test_a_fire_form_with_nothing_scanned_aims_at_the_corner`). **From the lock revision:** the first Macintosh/ST BEHAVIOURAL divergence this project has found, and it is a defect that exists on the ST and NOT on the Macintosh -- `launscn`'s candidate loop measures its distance with `INVGet(tank, ...)` in `OMEGA.PRG` (`movew %fp@(-16)` at `0x1aad8` and `0x1ab08`) and with `INVGet(i, ...)` in the Macintosh image (`movew %fp@(-8)` at `0x2BFEA` and `0x2C010`), so the ST locks onto the first live enemy in roster order and reports somebody else's range while the Macintosh finds the nearest. The Macintosh is followed, and `test_launscn_measures_the_candidate_and_not_the_incumbent` fails if either axis is put back to the ST's spelling. Three behaviours are reproduced without being defects: LOCK SCANNER is gated on the WEAPON's damage register, so a wrecked gun stops a lock and a missing scanner does not (`test_lock_is_gated_on_the_weapon_and_not_on_the_scanner_part`); a LAUNCH winner standing on the launching tank's own square is reported as type 0, i.e. as nothing found, with its square written anyway (`test_a_launch_winner_at_distance_zero_reports_type_zero`); and a tank with no Listener answers FALSE to IF TANK IS BEING SCANNED *and* to IF TANK IS NOT BEING SCANNED (`test_the_listener_gates_both_scanned_answers`). **From the heading revision:** two behaviours that are `dirto()`'s and that look like defects in this directory until the bytes are read. `dirto` (`0x2EA20`, entry 180) answers `DIR_COUNT` 8 for **due north** (`moveq #8` at `0x2EA4E`) and **-1 for the same square** (`moveq #-1` at `0x2EA9A`), and `opturn`/`oprot` fold with `andiw #7` (`0x2AADC`, `0x2AA88`): so TURN TANK TO <x> <y> aimed straight up comes out right only BY ACCIDENT, and aimed at the tank's own square faces it NORTH-WEST. Both are reproduced; `test_dirto_answers_eight_for_north_and_minus_one_for_here` pins the raw answers and `test_turning_to_your_own_square_faces_north_west` pins the fold, on both movers. A third behaviour is reproduced without being a defect, and it is the FIRE forms' shape again: none of the three stored-pair heading statements checks that anything was ever scanned, so a triple still at (0, 0) turns the tank towards the board's top-left corner -- and from that corner lands on the -1 and faces north-west. |
 | Tank and file formats | draft, **known wrong** | `../files/omega_src/file_formats.c` has the drive-system and fuel-cell bytes swapped in both the `.TNK` and `.DSN` headers and misreads the file-length word. The corrected layouts, with evidence from Macintosh files, are in `../OMEGA_Bytecode_Reference.md`. `Scripts/Tank_reader.py` is a working reader and decodes all 22 Macintosh tank files. |
-| Simulation | partly reconstructed | The scheduler, the whole mover, the fuel model, the battlefield, `tnkhurt()`, deaths, the stall counter, the pass's own scanning, the whole of what a round does, the whole of what a sweep does, the end of a battle and its scoring, and now **the whole lock group**: LOCK and UNLOCK SCANNER, the Jammer, the Listener's two IF forms, the remote scanners and their two IF forms, the four scanner-state IF forms and SELF DESTRUCT. What `recon/omega` still holds byte-identically for the ST and this directory has not lifted is the twelve heading statements, the repair statements, the Comm-Link transmit half and the between-battle machinery. |
+| Simulation | partly reconstructed | The scheduler, the whole mover, the fuel model, the battlefield, `tnkhurt()`, deaths, the stall counter, the pass's own scanning, the whole of what a round does, the whole of what a sweep does, the end of a battle and its scoring, the whole lock group -- LOCK and UNLOCK SCANNER, the Jammer, the Listener's two IF forms, the remote scanners and their two IF forms, the four scanner-state IF forms and SELF DESTRUCT -- and now **all THIRTEEN heading statements**, with `R_DRAWDIR` reachable from every one of them and the turn sink installed so that they run inside a battle at all. What `recon/omega` still holds byte-identically for the ST and this directory has not lifted is the repair statements, the Comm-Link transmit half and the between-battle machinery. The count of heading statements was **twelve** in this table and is thirteen: see the top of this file for the exhaustive caller scan that settles it. |
 | Rendering, UI, sound | not started | Needs resource-by-resource analysis. The Macintosh art (`.TLB`) is genuinely new; the `.CTL` set is near-identical to the ST tile libraries. |
 
 ## What a battle pass still does not do
@@ -629,8 +811,9 @@ they are in CODE 7, whose flat base is 0x26000; the battlefield engine,
 Measured against `recon/omega/simexec.c`, the one file the scheduler is a
 reconstruction of. The fuel model closed one of these, the map revision two
 more, the death revision two, the scanning revision the first, the firing
-revision the third and this one the second; what is left of a pass is **the
-56 opcodes that are not implemented**, and the reconstruction does not claim
+revision the third, the lock revision the second and this one the
+fourth; what is left of a pass is **the
+51 opcodes that are not implemented**, and the reconstruction does not claim
 otherwise. Note that
 firing never was part of a pass -- `simexec.c` does not call `dofire()`; the
 seven FIRE statements do, and the sweep engine is the same shape: `simexec.c`
@@ -678,8 +861,18 @@ those six in. What is missing is the remaining statement groups below.
    **And the seven FIRE statements are in as of this revision** — optab slots
    3, 30, 53, 90, 91, 92 and 99, Macintosh `0x2B2EC`, `0x2B30C`, `0x2B32C`,
    `0x2B34C`, `0x2B3A0`, `0x2B3C0` and `0x2B414` — so a tank's own program can
-   now order a round. `tnkfire()` (`0x57C0`, CODE 2, entry 88) is the one seam
-   left in firing and is a sink here, not a stub.
+   now order a round. `tnkfire()` (`0x57C0`, CODE 2, entry 88 = `recon/omega/tnkfire.c`,
+   ST `0x20b44`) is the one seam left in firing, and as of the heading
+   revision it is established as **correct for a headless host** rather than
+   outstanding: its first act is `optchk(OPT_NOGRAPH)` (`0x57C4`) with the
+   branch going to its own `unlk`, so the whole routine is skipped when
+   animation is off, and its one effect on register state is the
+   `tnkrot(tank, dir)` at `0x5834` -- a write of `R_DRAWDIR` that the
+   no-animation option already suppresses in the original. `INVSet`
+   (`0x8410`) is reached from nowhere else in the routine's 782 bytes. So
+   **a headless reconstruction matches the original with animation switched
+   off**, and the sink stays a sink. The animation itself is deliberately
+   not reconstructed.
    ~~**What is left of `fireops.c`** is its other nine statements.~~
    **Done as of this revision: all nineteen of `fireops.c`'s statements are
    in.** The two ALIGN forms (`0x2B1CA` slot 38, `0x2B1DE` slot 80) over
@@ -695,18 +888,34 @@ those six in. What is missing is the remaining statement groups below.
    with the sweep engine. Every address is read off the `optab[]` numbering;
    the module runs `0x2B1CA`..`0x2B4BC` and keeps the ST source's own
    nineteen-function order.
-   **The one gap this left is not in `fireops.c`:** `oprot` and `opturn` both
-   reach `tnkrot` (`0x5B42`, CODE 2, entry 102) -- `opturn` by way of
-   `tnkturn` (`0x5BF4`, entry 92), which calls it whenever its third argument
-   is non-zero, and `opturn` always passes `(BYTE) -1` -- and `tnkrot`'s
-   closing `INVSet(tank, 62, dir)` at `0x5BDE` is **outside** its drawing
-   guard, exactly as `doscan`'s call site shows. So the ten TURN/ROTATE
-   statements and the two ALIGN forms should every one of them write
-   `R_DRAWDIR`, and none of them does: `turn_tank`/`turn_scanner` live in the
-   VM layer, which has no `INVSet`. Closing it means moving the two movers
-   into `src/simulation.c`, which would touch the already-landed TURN and
-   ROTATE statements, so it is reported rather than done.
-4. ~~**Damage.**~~ **Done.** `tnkhurt()` (`0x2A4B8`) and `clsred[]` are in,
+   ~~**The one gap this left is not in `fireops.c`:**~~ **Closed as of this
+   revision, and the diagnosis was right.** `oprot` and `opturn` both reach
+   `tnkrot` (`0x5B42`, CODE 2, entry 102) -- `opturn` by way of `tnkturn`
+   (`0x5BF4`, entry 92), which calls it whenever its third argument is
+   non-zero, and `opturn` always passes `(BYTE) -1` -- and `tnkrot`'s closing
+   `INVSet(tank, 62, dir)` at `0x5BDE` is **outside** its drawing guard,
+   exactly as `doscan`'s call site shows; `tnkturn` has two of its own at
+   `0x5CB6` and `0x5CD2`, also outside, writing registers 19 and 62. What
+   was wrong was the *remedy*: the movers did not have to move into
+   `src/simulation.c`, because register 62 belongs to the RUNNING tank and
+   the VM layer has its own register file. `turn_tank()`/`turn_scanner()`
+   write it where they stand, and `INVSet`'s clamp is inert on a 0..7
+   heading. The two sinks keep their veto over registers 19 and 1 and have
+   none over 62.
+4. ~~**The heading statements.**~~ **Done as of this revision, and the family
+   is closed.** All **thirteen** are in -- seven that turn the chassis (slots
+   5, 6, 7, 8, 11, 12, 38) and six that turn the turret (21, 22, 23, 56, 57,
+   80) -- over `opturn` (`0x2AAAE`) and `oprot` (`0x2AA5A`) and their two
+   private helpers `turnxy` (`0x2C8FC`) and `rotxy` (`0x2C57C`), with
+   `dirto()` (`0x2EA20`, entry 180) behind the five "face a square" forms.
+   The count is proved by an exhaustive scan of the image for every reference
+   to those four addresses; see the top of this file. Eight of the thirteen
+   had been written by earlier revisions and **none of the thirteen could run
+   inside a battle** until `omega_simulation_add_tank()` installed the turn
+   sinks this revision adds. What is left of the two movers is the animation
+   -- `drwtank()`, `dirstep()`, `sndfx()` and `delay()` -- which is rendering
+   and is the sink.
+5. ~~**Damage.**~~ **Done.** `tnkhurt()` (`0x2A4B8`) and `clsred[]` are in,
    wired to the mover's collision and terrain outcomes exactly as
    `tnkmove.c` wires them. `TREADDAMAGE`, `WEAPDAMAGE` and `SCANDAMAGE` are
    now reachable from play: a wall is the one terrain that touches the last
@@ -714,7 +923,7 @@ those six in. What is missing is the remaining statement groups below.
    `test_wall_damage_eventually_immobilises_the_tank` walks through. `hitdmg[]`,
    `hitreg[]` and `shldsft[]` came in with firing, so nothing is missing here
    any more.
-5. ~~**Deaths.**~~ **Done.** `simkill()` (`0x2C9B0`) runs at the end of every
+6. ~~**Deaths.**~~ **Done.** `simkill()` (`0x2C9B0`) runs at the end of every
    productive pass (`0x2D4E4`), turns a `DEAD_HIT` tank into `DEAD_GONE`,
    wrecks its square through `explode()` (`0x5F34`, CODE 2) and books it out
    of `tmlive[]`/`killist[]`/`numlive` if it was still operational. The two
@@ -735,7 +944,7 @@ those six in. What is missing is the remaining statement groups below.
    `test_a_self_destructing_tank_finishes_its_pass_and_is_swept` walks the
    whole of it. **Register 61 now has all three of its writers**, so what is
    left of deaths is only `explode()`'s animation, which is rendering.
-6. ~~**The map.**~~ **Done.** `fldmap[]`, `terrtyp[]`, `fldset()`, `onmap()`,
+7. ~~**The map.**~~ **Done.** `fldmap[]`, `terrtyp[]`, `fldset()`, `onmap()`,
    `tnkat()`, `tnkhere()`, `fldok()`, `fldocc()`, `fldclr()`, `clrtnks()`,
    `tnkmov()`, the occupancy bit, the terrain damage and the per-step
    `tr_wait` recharge are all in, and `try_move` is gone. What is left of the
@@ -746,7 +955,7 @@ those six in. What is missing is the remaining statement groups below.
    host has to load the grid with `omega_rdfld()`, put its tanks on their
    squares and mark them with `omega_fldocc()` itself, and name the two start
    squares; `src/main.c` shows the shape of it.
-7. ~~**The stall counter.**~~ **Done.** `simstat.stalltm` (A5 `-846`) is
+8. ~~**The stall counter.**~~ **Done.** `simstat.stalltm` (A5 `-846`) is
    cleared at battle start (`0x2D326`), counted up once a pass (`0x2D34A`)
    and cleared by a move (`0x2CC88`); `omega_simover()` (`0x2D540`) is the
    test against `STALL_MAX` 5120. `OmegaSimulation::rounds` sits beside it,
@@ -760,7 +969,7 @@ those six in. What is missing is the remaining statement groups below.
    `simover()`, and on yes awards `R_WINS`, turns `killist[]` into finishing
    places in `simcpu.tkranks[]`, counts the battle and steps `batlcur`. The
    same stall counter is what makes a draw pay nobody.
-8. **Between battles.** What is left past the end of a battle, and all of it
+9. **Between battles.** What is left past the end of a battle, and all of it
    is a seam: `savesim()` and `wrtsim` — the `.SIM` file, which is also the
    only thing that ever clears `tkranks[]`/`numbatl` — `rstbatl()` and the
    per-tank placement that would set the next battle up, `simval(3)` and
