@@ -6,16 +6,27 @@
 void omega_simulation_init(OmegaSimulation *simulation)
 {
     memset(simulation, 0, sizeof(*simulation));
+    /*
+     * The loop at 0x2D094: `for (i = 0; i < 15; i++) posrow[i] = POS_NONE'.
+     * It has to run here because the memset above would otherwise leave every
+     * saved start row at 0, which is BELOW MAPSIZE and so reads as "this tank
+     * has a fixed square, at row 0" -- the wall border, where fldset() would
+     * put the whole roster.  In the original the screen dispatcher calls this
+     * loop immediately before batlset for the same reason.
+     */
+    omega_simulation_clear_positions(simulation);
     /* batlset.c's tail clears the status record (0x2D30E..0x2D336, with
        simstat.stalltm = 0 at 0x2D326); the memset above is that. */
     /* It also zeroes the scoreboard -- tkranks[], numbatl, batlcur -- which
        batlset.c does NOT: those are CUMULATIVE across the battles of a
-       series.  In the original it is savesim() (recon/omega/savesim.c) that
-       clears the first two, just before it writes a fresh `.SIM', with
-       `memset(simcpu.tkranks, sizeof(simcpu.tkranks), 0)' -- Origin's
-       (p, n, c) memset, the same reversed signature as its memchr.  savesim
-       and the `.SIM' file are seams here, so this init is the start of a
-       fresh series and nothing clears the scoreboard between battles. */
+       series.  In the original it is savesim() (recon/omega/savesim.c,
+       Macintosh 0x80C8) that clears the first two, just before it writes a
+       fresh `.SIM', with `memset(simcpu.tkranks, sizeof(simcpu.tkranks), 0)'
+       -- Origin's (p, n, c) memset, the same reversed signature as its
+       memchr -- and NOTHING ELSE IN THE GAME clears either: tkranks[] has
+       exactly three references in OMEGA_flat.bin and numbatl three writers'
+       worth of sites, counted in omega_savesim()'s comment.  omega_savesim()
+       is in as of the series revision; only the file write is a seam. */
     /* rndinit() seeds rseed from XBIOS Random(); a fixed start keeps the
        reconstruction reproducible.  A zero seed would stick at 1 for one
        call and is not what the original ever holds. */
@@ -39,8 +50,14 @@ int16_t omega_rand(int32_t *seed, int16_t n)
     return (int16_t)((*seed & 0x3fffffffL) / lim);
 }
 
-/* The simulation layer's rand(), with the test override in front of it. */
-static int16_t simulation_rand(OmegaSimulation *simulation, int16_t n)
+/*
+ * The simulation layer's rand(), with the test override in front of it.  It
+ * is not static because the random placer (omega_fldrnd, src/field.c) is in
+ * CODE 2 while rand() itself is in the library segment: the original reaches
+ * it through the A5 jump table (`jsr %a5@(1522)' at 0x6086 and 0x6096, entry
+ * 186 = 0x2EAAC), which is the same single generator over the same seed.
+ */
+int16_t omega_simulation_rand(OmegaSimulation *simulation, int16_t n)
 {
     if (simulation->random_bounded != NULL) {
         if (n <= 1) {
@@ -147,7 +164,7 @@ void omega_tnkhurt(OmegaSimulation *simulation, int16_t tank, int16_t reg,
         chassis = simulation->tanks[tank].vm.parts[OMEGA_CCL_PART_CLASS];
     }
     amt = (int16_t)(amt >> omega_ccl_class_damage_shift(chassis));
-    amt = (int16_t)(simulation_rand(simulation, amt) + 1);
+    amt = (int16_t)(omega_simulation_rand(simulation, amt) + 1);
     amt = (int16_t)(amt + omega_invget(simulation, tank, reg));
     /*
      * min(DMG_MAX, ...).  It is kept because the source has it, but it is
@@ -339,7 +356,7 @@ static uint8_t tank_random(void *context, uint16_t inclusive_max)
 {
     OmegaSimTank *tank = context;
 
-    return (uint8_t)simulation_rand(tank->simulation,
+    return (uint8_t)omega_simulation_rand(tank->simulation,
                                     (int16_t)(inclusive_max + 1u));
 }
 
@@ -576,9 +593,372 @@ void omega_endbatl(OmegaSimulation *simulation)
 }
 
 /*
- * simidle() -- recon/omega/simchar.c, Macintosh 0x26D36, the battle screen's
- * idle step, and the ONE caller of endbatl() in the image: the single
- * `jsr %pc@(0x2d56a)' is at 0x26D5C.  Only the scoring half is here:
+ * simstat.posrow[] -- the loop at 0x2D094, fifteen `moveb #127' into A5 -830
+ * and the columns left alone.  A function of its own in the image, whose one
+ * job is to say "nobody has a fixed start square" before batlset runs.
+ */
+void omega_simulation_clear_positions(OmegaSimulation *simulation)
+{
+    int i;
+
+    for (i = 0; i < OMEGA_SIMULATION_MAX_TANKS; i++) {
+        simulation->posrow[i] = OMEGA_POS_NONE;
+    }
+}
+
+/* What the start-position screen writes; UI in the original. */
+void omega_simulation_set_tank_position(OmegaSimulation *simulation,
+                                        unsigned which, uint8_t y, uint8_t x)
+{
+    if (which >= OMEGA_SIMULATION_MAX_TANKS) {
+        return;
+    }
+    simulation->posrow[which] = y;
+    simulation->poscol[which] = x;
+}
+
+/* setbatl()'s `nbattle = batltot = batlsel + 1'; the dialog is UI. */
+void omega_simulation_set_battle_count(OmegaSimulation *simulation,
+                                       int16_t battles)
+{
+    simulation->batltot = battles;
+}
+
+/*
+ * batlset() -- recon/omega/batlset.c, Macintosh 0x2D0BA..0x2D33A.  The
+ * per-tank setup loop; see include/omega_simulation.h for the whole
+ * instruction-by-instruction reading.
+ */
+bool omega_batlset(OmegaSimulation *simulation)
+{
+    int16_t numtank = (int16_t)simulation->tank_count;
+    int16_t i;
+    int16_t n;
+
+    /*
+     * `tmlive[TEAM_NONE] = tmlive[TEAM_1] = tmlive[TEAM_2] = 0'.  The
+     * Macintosh clears them TEAM_2 first (0x2D0BE, -840) because that is the
+     * order a C assignment chain stores in; the three are counted up again
+     * below, one tank at a time.
+     */
+    simulation->team_live[OMEGA_SIM_TEAM_NONE] = 0;
+    simulation->team_live[OMEGA_SIM_TEAM_1] = 0;
+    simulation->team_live[OMEGA_SIM_TEAM_2] = 0;
+    for (i = 0; i < numtank; i++) {
+        OmegaSimTank *curtnk = &simulation->tanks[i];
+        OmegaCclVm *vm = &curtnk->vm;
+
+        /*
+         * `curtnk->tr_pc = curtnk->tr_mem' -- the program counter back to the
+         * start of the tank's own code area, which here is offset 0 of the
+         * program the host handed omega_simulation_add_tank().
+         */
+        vm->pc = 0;
+        vm->cooldown = 0;
+        vm->return_depth = 0;
+        /*
+         * THE REGISTER WIPE, AND THE ONE THING THAT SURVIVES IT.  R_WINS is
+         * read into a local, the WHOLE 98-byte register file is memset to
+         * zero, and R_WINS is written back -- and because the write back is
+         * `moveb %fp@(-3)' (0x2D12A) it is the LOW BYTE of the WORD that was
+         * saved, which cannot matter because INVSet clamped it to 0..100 when
+         * endbatl() wrote it.
+         *
+         * NREG is 98: 66 system registers and 32 user variables, which the
+         * reconstruction keeps as two arrays, so the single memset is two
+         * here.  Everything else a tank learned -- every scan, every lock,
+         * every user variable, its damage, its fuel -- is gone.
+         */
+        n = (int16_t)vm->system_variables[OMEGA_CCL_SYS_WINS];
+        memset(vm->system_variables, 0, sizeof(vm->system_variables));
+        memset(vm->user_variables, 0, sizeof(vm->user_variables));
+        vm->system_variables[OMEGA_CCL_SYS_WINS] = (uint8_t)n;
+        /*
+         * THE SQUARE.  `simstat.posrow[i] < MAPSIZE' is `cmpib #64 / bges' on
+         * a signed byte, so POS_NONE (127) and anything else from 64 up sends
+         * the tank to the random placer.  The fixed arm writes the pair
+         * through INVSet and marks the square with fldocc(); the placer's own
+         * arm writes it and sets the bit by hand -- see omega_fldrnd().
+         */
+        if (simulation->posrow[i] < OMEGA_MAP_SIZE) {
+            omega_invset(simulation, i, OMEGA_CCL_SYS_TANK_Y,
+                         simulation->posrow[i]);
+            omega_invset(simulation, i, OMEGA_CCL_SYS_TANK_X,
+                         simulation->poscol[i]);
+            omega_fldocc(&simulation->field, simulation->posrow[i],
+                         simulation->poscol[i]);
+        } else if (!omega_fldrnd(simulation, i)) {
+            /*
+             * A FAILED PLACEMENT ABORTS SETUP MID-ROSTER, and that is
+             * reproduced rather than tidied into an all-or-nothing: the tanks
+             * already placed keep their squares and their wiped registers,
+             * and the rest of the roster is never initialised at all -- no
+             * scanner, no fuel, no destination, and still holding whatever
+             * the last battle left in its registers.
+             */
+            return false;
+        }
+        /*
+         * THE SCANNER'S ANGLE AND RANGE ARE DERIVED, NOT STORED.  Both come
+         * out of tr_part[PART_SCANNER] and nothing else, and the scanning
+         * revision derived exactly the same two from this same routine.
+         */
+        n = (int16_t)vm->parts[OMEGA_CCL_PART_SCANNER];
+        if (n == 10) {
+            vm->system_variables[OMEGA_CCL_SYS_SCAN_ANGLE] = 4;
+        } else {
+            vm->system_variables[OMEGA_CCL_SYS_SCAN_ANGLE] =
+                (uint8_t)((n - 1) % 3 + 1);
+        }
+        vm->system_variables[OMEGA_CCL_SYS_SCAN_RANGE] =
+            (uint8_t)(n < 4 ? 20 : n < 7 ? 35 : 50);
+        /* Register 18 and tkclock[i]; see omega_ccl_vm_load_fuel(). */
+        omega_ccl_vm_load_fuel(vm);
+        /*
+         * clrdest() (0x2CBA4): registers 21 and 20 take 23 and 22, two direct
+         * byte moves and no INVSet.  It makes the tank's destination the
+         * square it stands on, which is what stops it moving before its
+         * program asks.  The host flag below mirrors the same answer
+         * simexec() computes from the four registers.
+         */
+        vm->system_variables[OMEGA_CCL_SYS_DESTINATION_Y] =
+            vm->system_variables[OMEGA_CCL_SYS_TANK_Y];
+        vm->system_variables[OMEGA_CCL_SYS_DESTINATION_X] =
+            vm->system_variables[OMEGA_CCL_SYS_TANK_X];
+        curtnk->at_destination = true;
+        /*
+         * PLACEOF(i) & TM_TEAM -- the tank's place in its team, out of the
+         * high nibble of the RAW roster byte.  The mask is redundant after
+         * the shift of a byte, and the original writes it anyway.
+         */
+        vm->system_variables[OMEGA_CCL_SYS_TANK_NUM] =
+            (uint8_t)((simulation->tkteams[i] >> OMEGA_TM_PLACE) &
+                      OMEGA_TM_TEAM);
+        vm->system_variables[OMEGA_CCL_SYS_TANK_WEAPON] =
+            vm->parts[OMEGA_CCL_PART_WEAPON];
+        /*
+         * FOUR KITS AND FOUR REMOTES, each gated on its special item and
+         * neither given otherwise -- so a tank without the Launcher answers
+         * IF REMOTE SCANNER IS UNAVAILABLE for the whole battle.
+         */
+        if (vm->specials[OMEGA_CCL_SPECIAL_REPAIR]) {
+            vm->system_variables[OMEGA_CCL_SYS_KITS_LEFT] =
+                OMEGA_CCL_KITS_START;
+        }
+        if (vm->specials[OMEGA_CCL_SPECIAL_LAUNCHER]) {
+            vm->system_variables[OMEGA_CCL_SYS_REMOTES_LEFT] =
+                OMEGA_CCL_REMOTES_START;
+        }
+        /*
+         * THE TEAM BOOKKEEPING, and the test is on the RAW tkteams[] byte
+         * (`tstb %a0@' at 0x2D2A0) rather than on the team nibble.  A tank on
+         * a team takes its OWN side's headquarters into registers 58 and 57,
+         * is counted into tmlive[TEAMOF(i)] and has its Comm-Link switched
+         * on; a tank with no team is counted into tmlive[TEAM_NONE] and gets
+         * neither.  The index into strty[]/strtx[] is TEAMOF(i) - 1, so team
+         * one reads slot 0, and the counter is `(&tmlive[1])[n]', which is
+         * the same slot one further along.
+         */
+        if (simulation->tkteams[i]) {
+            n = (int16_t)((simulation->tkteams[i] & OMEGA_TM_TEAM) - 1);
+            /*
+             * TEAMOF(i) can be 0..15 and the original bounds neither
+             * subscript: a tank with a PLACE but no TEAM comes in here with
+             * n == -1 and reads the byte in front of strty[] and bumps the
+             * word in front of tmlive[1], which is tmlive[0].  savesim() is
+             * what writes a place, so the combination is reachable.  Reading
+             * off the end is not reproducible on a host, so an out-of-range
+             * team answers what team one would -- the same adaptation
+             * omega_terrtyp() and the operand tables make -- and the counter
+             * it bumps is the TEAM_NONE word, which is what the original's
+             * `(&tmlive[1])[-1]' happens to be.
+             */
+            if (n < 0 || n >= OMEGA_START_SQUARES) {
+                vm->system_variables[OMEGA_CCL_SYS_ALLY_HQ_Y] =
+                    simulation->start_y[0];
+                vm->system_variables[OMEGA_CCL_SYS_ALLY_HQ_X] =
+                    simulation->start_x[0];
+                ++simulation->team_live[OMEGA_SIM_TEAM_NONE];
+            } else {
+                vm->system_variables[OMEGA_CCL_SYS_ALLY_HQ_Y] =
+                    simulation->start_y[n];
+                vm->system_variables[OMEGA_CCL_SYS_ALLY_HQ_X] =
+                    simulation->start_x[n];
+                ++simulation->team_live[n + 1];
+            }
+            vm->system_variables[OMEGA_CCL_SYS_COMMLINK] = 1;
+        } else {
+            ++simulation->team_live[OMEGA_SIM_TEAM_NONE];
+        }
+        /*
+         * The two host mirrors of the roster byte, which carry no information
+         * batlset reads: the tank's own number (simcur) and the team nibble
+         * OmegaSimTank::team keeps decoded.
+         */
+        curtnk->index = (uint8_t)i;
+        curtnk->team = (uint8_t)(simulation->tkteams[i] & OMEGA_TM_TEAM);
+        curtnk->booked_out = false;
+    }
+    /*
+     * THE TAIL.  simkey is the key a tank's program can read -- UI input, and
+     * a seam here -- and seltank(0, 0) is the display's own, of which the one
+     * observable line is `curtank = 0'.  Then numlive takes numtank, the
+     * stall counter and the two blip deltas are cleared (delcol first, as the
+     * chain stores them) and the alternate-pass flag is reset.
+     */
+    simulation->curtank = 0;
+    simulation->live_count = simulation->tank_count;
+    simulation->stall_time = 0;
+    simulation->del_col = 0;
+    simulation->del_row = 0;
+    simulation->alternate_pass = false;
+    return true;
+}
+
+/*
+ * savesim() -- recon/omega/savesim.c, Macintosh 0x80C8, CODE 2, entry 129.
+ * The in-memory half; the file is a seam.  See include/omega_simulation.h.
+ */
+bool omega_savesim(OmegaSimulation *simulation)
+{
+    int16_t numtank = (int16_t)simulation->tank_count;
+    int16_t i;
+    int16_t b;
+    int16_t c;
+
+    i = 0;
+    b = c = 1;
+    while (i < numtank) {
+        if (simulation->tkteams[i] == OMEGA_SIM_TEAM_1) {
+            simulation->tkteams[i] |= (uint8_t)(b << OMEGA_TM_PLACE);
+            b++;
+        }
+        /*
+         * NOT AN `else'.  The Macintosh re-loads the byte at 0x80FE, after
+         * the branch above may have or-ed a place into it, and compares it
+         * with 2 again.  It is safe only because TM_PLACE is 4: a TEAM_1 tank
+         * leaves 0x11, 0x21, ... and never 2.  Written as the original has
+         * it, so that anyone who "tidies" it into an else-if has changed the
+         * program rather than its spelling.
+         */
+        if (simulation->tkteams[i] == OMEGA_SIM_TEAM_2) {
+            simulation->tkteams[i] |= (uint8_t)(c << OMEGA_TM_PLACE);
+            c++;
+        }
+        i++;
+    }
+    /*
+     * memset(simcpu.tkranks, sizeof(simcpu.tkranks), 0) and numbatl = 0 --
+     * the only reset of the scoreboard anywhere in the game.  105 bytes, 15
+     * rows of 7, which is what the Macintosh pushes as the length.
+     */
+    memset(simulation->tkranks, 0, sizeof(simulation->tkranks));
+    simulation->numbatl = 0;
+    if (simulation->write_sim != NULL) {
+        return simulation->write_sim(simulation->write_sim_context);
+    }
+    return true;
+}
+
+/*
+ * simval() -- recon/omega/simval.c, Macintosh 0x2D67A.  Read display value n,
+ * and case 3 is the panel's reset, which is the one arm that is not a read.
+ */
+int16_t omega_simval(OmegaSimulation *simulation, int16_t which)
+{
+    switch (which) {
+    case 0:
+        return (int16_t)simulation->live_count;
+    case 1:
+        return simulation->del_row;
+    case 2:
+        return simulation->del_col;
+    case 3:
+        /* `delrow = delcol = 0' -- one zero stored twice, delcol first. */
+        simulation->del_col = 0;
+        simulation->del_row = 0;
+        break;
+    default:
+        break;
+    }
+    return 0;
+}
+
+/*
+ * rstbatl() -- recon/omega/rstbatl.c, Macintosh 0x27902..0x27A38.  The
+ * simulation half: the two headquarters stamped back onto the reloaded grid,
+ * batlset(), and the three flags.  See include/omega_simulation.h for what
+ * stays a seam and why.
+ */
+void omega_rstbatl(OmegaSimulation *simulation)
+{
+    /*
+     * `if (ldfld(simmode == SM_EVAL ? 1 : 2, fname))' (0x27978, 0x27988).
+     * The reload is what WIPES the last battle -- its craters, its wrecks and
+     * every occupancy bit -- and the whole of the rest of this function is
+     * behind it, so a battlefield that cannot be read leaves the battle
+     * standing exactly as it was.  Building the name and reading the file are
+     * host work; with no sink installed the grid is left as it stands and
+     * setup goes ahead, which is the host adaptation.
+     */
+    if (simulation->load_field != NULL &&
+        !simulation->load_field(simulation->load_field_context,
+                                &simulation->field)) {
+        return;
+    }
+    /*
+     * optchk(OPT_NOGRAPH) / optset(OPT_NOGRAPH, (BYTE) -1) around the two
+     * stamps, and the saved value restored afterwards.  INERT HERE AND SAID
+     * SO: the only thing the option suppresses is fldset()'s own fldrdw()
+     * repaint, which is already a seam in this directory, so there is no
+     * state to save and nothing to restore.  It is named rather than written
+     * because a host that later grows a repaint must put it back.
+     */
+    /*
+     * `if (simcpu.strty[i]) fldset(strty[i], strtx[i], TR_HQ)' -- a start row
+     * of 0 means the team has no square and is not stamped.  The column is
+     * not tested, so a team with a row and no column stamps row, 0, which is
+     * the wall border.  fldset()'s own exception for code 83 is what keeps
+     * FM_TANK off the square it writes.
+     */
+    if (simulation->start_y[0]) {
+        omega_fldset(simulation, simulation->start_y[0],
+                     simulation->start_x[0], OMEGA_TR_HQ);
+    }
+    if (simulation->start_y[1]) {
+        omega_fldset(simulation, simulation->start_y[1],
+                     simulation->start_x[1], OMEGA_TR_HQ);
+    }
+    /*
+     * batlset()'s answer is DISCARDED -- there is no `tstb %d0' after
+     * `jsr %pc@(0x2d0ba)' at 0x27A02 -- so a battlefield with no free square
+     * leaves the run going with a half-initialised roster.  Reproduced.
+     */
+    (void)omega_batlset(simulation);
+    simulation->simrun = -1;
+    if (simulation->menu_query != NULL) {
+        simulation->simstep =
+            (int8_t)simulation->menu_query(simulation->menu_query_context,
+                                           OMEGA_RS_MENU, OMEGA_DB_STEP,
+                                           OMEGA_MA_CHECK);
+    }
+    /*
+     * simval(3) (0x27A22).  INERT BY CONSTRUCTION AND SAID SO HERE: batlset's
+     * own tail has already cleared the very two words it clears, three
+     * instructions earlier (`clrw %a5@(-834) / clrw %a5@(-836)' at 0x2D32A and
+     * 0x2D32E against simval's own pair at 0x2D6A6 and 0x2D6AA), so no state
+     * separates a rstbatl that makes this call from one that does not.  It is
+     * written because the original writes it, and it is NOT inert in
+     * simidle(), which calls simval(3) on an arm that never reaches here --
+     * that one IS pinned by a test.
+     */
+    (void)omega_simval(simulation, 3);
+}
+
+/*
+ * simidle() -- recon/omega/simchar.c, Macintosh 0x26D36..0x26E14, the battle
+ * screen's idle step, and the ONE caller of endbatl() in the image: the
+ * single `jsr %pc@(0x2d56a)' is at 0x26D5C.
  *
  *   0x26D3E  cmpiw #3,%a5@(-1750) / seq / neg / ext -- simmode == SM_TEST,
  *            the trace flag, which is a seam (the pass takes no such
@@ -587,18 +967,27 @@ void omega_endbatl(OmegaSimulation *simulation)
  *   0x26D52  jsr %pc@(0x2d540)   simover(), its answer read as a BYTE
  *   0x26D5C  jsr %pc@(0x2d56a)   endbatl()
  *   0x26D60  cmpiw #99,%a5@(-1824) / bges 0x26D6E -- batlcur++, or 0 past 99
+ *   0x26D72  jsr %pc@(0x2d67a)   simval(3)
+ *   0x26D7C  jsr %pc@(0x273d4)   statdrw() -- a seam
+ *   0x26D80  the `.SIM' rewrite, gated on prtkind and the screen
+ *   0x26DAA  the series: another battle, or one of the two endings
  *
- * and the rest -- simval(3), statdrw(), the `.SIM' write, rstbatl() and
- * drwdisp() for the next battle, the SCR_PROMO / "Simulation Completed"
- * ending when batlcur reaches batltot, and mapblnk() -- is screen and file
- * work that this directory has not started.  See the header.
+ * statdrw(), drwdisp(), mapblnk(), msgwait() and `nxtscr' are UI and are
+ * seams; the branch itself is not.
  */
-OmegaCclResult omega_simidle(OmegaSimulation *simulation, bool *over)
+OmegaCclResult omega_simidle_series(OmegaSimulation *simulation, bool *over,
+                                    bool *promotion, bool *completed)
 {
     OmegaCclResult result;
 
     if (over != NULL) {
         *over = false;
+    }
+    if (promotion != NULL) {
+        *promotion = false;
+    }
+    if (completed != NULL) {
+        *completed = false;
     }
     result = omega_simulation_step(simulation);
     if (result != OMEGA_CCL_OK) {
@@ -611,11 +1000,50 @@ OmegaCclResult omega_simidle(OmegaSimulation *simulation, bool *over)
         } else {
             simulation->batlcur = 0;
         }
+        (void)omega_simval(simulation, 3);
+        /*
+         * `if (prtkind == PK_SIM && simmode != SM_TEST) fileact(DISK_USER,
+         * simname, FA_CREATE, wrtsim, 0)'.  Note it is wrtsim DIRECTLY and
+         * not savesim(): the cumulative rankings are written out between
+         * battles, but the place renumbering and the two wipes belong to
+         * savesim() alone and do not happen here.
+         */
+        if (simulation->prtkind == OMEGA_PK_SIM &&
+            simulation->simmode != OMEGA_SM_TEST &&
+            simulation->write_sim != NULL) {
+            (void)simulation->write_sim(simulation->write_sim_context);
+        }
+        /*
+         * THE SERIES.  `batlcur < batltot' means another battle; the counter
+         * has already been stepped above, so a run of n battles plays
+         * 0..n - 1 and ends when batlcur reaches n.
+         */
+        if (simulation->batlcur < simulation->batltot) {
+            omega_rstbatl(simulation);
+            /* drwdisp() (0x618A) follows it, and is a seam. */
+        } else if (simulation->simmode == OMEGA_SM_EVAL) {
+            /* nxtscr = SCR_PROMO -- the promotion board, promo.c's screen. */
+            if (promotion != NULL) {
+                *promotion = true;
+            }
+        } else {
+            /* msgwait("Simulation Completed", ...), and then both flags. */
+            simulation->simrun = 0;
+            simulation->simstep = 0;
+            if (completed != NULL) {
+                *completed = true;
+            }
+        }
         if (over != NULL) {
             *over = true;
         }
     }
     return result;
+}
+
+OmegaCclResult omega_simidle(OmegaSimulation *simulation, bool *over)
+{
+    return omega_simidle_series(simulation, over, NULL, NULL);
 }
 
 /*
@@ -711,6 +1139,18 @@ void omega_simulation_set_tank_team(OmegaSimulation *simulation,
         ++simulation->team_live[team];
     }
     tank->team = team;
+    /*
+     * And the RAW roster byte with it, which is what batlset(), doscan() and
+     * launscn() read.  A PLAIN ASSIGNMENT, so the place nibble goes: that is
+     * what the game's own writers of this byte do -- recon/omega/neweval.c's
+     * `simcpu.tkteams[0] = simcpu.tkteams[1] = TEAM_NONE' -- and savesim() is
+     * the only thing that ever puts a place back.  (recon/omega/loadsim.c
+     * strips one on the way in with `simcpu.tkteams[i] &= TM_TEAM', which is
+     * the other half of the same convention; reading a `.SIM' is file work
+     * and a seam here.)  A test that wants a place without a team writes the
+     * byte itself.
+     */
+    simulation->tkteams[tank->index] = team;
 }
 
 void omega_simulation_set_post_tick(OmegaSimulation *simulation,
@@ -742,6 +1182,30 @@ void omega_simulation_set_menu_item(OmegaSimulation *simulation,
 {
     simulation->menu_item = menu_item;
     simulation->menu_item_context = context;
+}
+
+void omega_simulation_set_menu_query(OmegaSimulation *simulation,
+                                     OmegaSimulationMenuQuery menu_query,
+                                     void *context)
+{
+    simulation->menu_query = menu_query;
+    simulation->menu_query_context = context;
+}
+
+void omega_simulation_set_write_sim(OmegaSimulation *simulation,
+                                    OmegaSimulationWriteSim write_sim,
+                                    void *context)
+{
+    simulation->write_sim = write_sim;
+    simulation->write_sim_context = context;
+}
+
+void omega_simulation_set_load_field(OmegaSimulation *simulation,
+                                     OmegaSimulationLoadField load_field,
+                                     void *context)
+{
+    simulation->load_field = load_field;
+    simulation->load_field_context = context;
 }
 
 /*
@@ -909,7 +1373,7 @@ int8_t omega_simulation_advance_tank(OmegaSimulation *simulation,
         omega_tnkhurt(simulation, simcur, OMEGA_CCL_SYS_ARMOR_DAMAGE, 5);
         omega_tnkhurt(simulation, simcur, OMEGA_CCL_SYS_INTERNAL_DAMAGE, 2);
         omega_tnkhurt(simulation, simcur, OMEGA_CCL_SYS_TREAD_DAMAGE, 3);
-        if (simulation_rand(simulation, 4)) {
+        if (omega_simulation_rand(simulation, 4)) {
             clrdest(tank);
             return 0;
         }
@@ -919,7 +1383,7 @@ int8_t omega_simulation_advance_tank(OmegaSimulation *simulation,
         omega_tnkhurt(simulation, simcur, OMEGA_CCL_SYS_ARMOR_DAMAGE, 3);
         omega_tnkhurt(simulation, simcur, OMEGA_CCL_SYS_INTERNAL_DAMAGE, 2);
         omega_tnkhurt(simulation, simcur, OMEGA_CCL_SYS_TREAD_DAMAGE, 2);
-        if (simulation_rand(simulation, 4)) {
+        if (omega_simulation_rand(simulation, 4)) {
             clrdest(tank);
             return 0;
         }
@@ -1716,17 +2180,20 @@ OmegaCclResult omega_doscan(OmegaSimulation *simulation, OmegaSimTank *curtnk,
                         /*
                          * `!simcpu.tkteams[simcur]' (0x2ADB4) is the RAW
                          * roster byte, whose high nibble is the tank's place
-                         * in its team; this reconstruction keeps only the
-                         * team nibble, so it is written as `!team'.  LIMIT OF
-                         * EVIDENCE: the two differ for a tank with a place
-                         * but no team, and nothing in recon/omega writes a
-                         * place -- loadsim.c even masks the nibble off -- so
-                         * whether that combination exists is not decidable
-                         * from what is reconstructed.  The team comparisons
-                         * below ARE the masked form in the image (`andiw #15'
-                         * at 0x2ADC4 and 0x2ADD4), which is TEAMOF().
+                         * in its team, where the two comparisons after it are
+                         * the MASKED form (`andiw #15' at 0x2ADC4 and
+                         * 0x2ADD4), which is TEAMOF().  The scanning revision
+                         * recorded this as a limit of evidence because the
+                         * reconstruction had only the decoded nibble; the raw
+                         * byte is in as of the series revision, so the first
+                         * half is now the raw byte and the two halves really
+                         * can differ -- savesim() is what makes them, and a
+                         * tank whose place was renumbered is still seen as
+                         * "has a team" here even if its team were cleared
+                         * afterwards.
                          */
-                        if (what >= OMEGA_SK_OBSDIR || !curtnk->team ||
+                        if (what >= OMEGA_SK_OBSDIR ||
+                            !simulation->tkteams[curtnk->index] ||
                             simulation->tanks[t].team != curtnk->team) {
                             if (what != OMEGA_SK_ENEMY ||
                                 omega_cansee(&simulation->field, sr, sc, r,
@@ -2113,12 +2580,13 @@ void omega_jamscan(OmegaSimulation *simulation, OmegaSimTank *curtnk)
  * tie; here both arguments are equal on a tie, so the rule is INERT and is
  * written as the plain `>=' this file's tnkdist() already uses.
  *
- * LIMIT OF EVIDENCE, the same one doscan() records: the original's test is
- * `simcpu.tkteams[i] == 0 || TEAMOF(i) != TEAMOF(simcur)', on the RAW
- * tkteams[] byte for the first half and its low nibble for the second.  This
- * reconstruction keeps only the team nibble (OmegaSimTank::team, 0..2), so
- * the first half is written `team == 0'.  A roster whose raw byte carried a
- * place in its high nibble would separate them, and nothing here can.
+ * THE TEAM TEST, and the limit of evidence the lock revision recorded here is
+ * LIFTED: the original's test is `simcpu.tkteams[i] == 0 || TEAMOF(i) !=
+ * TEAMOF(simcur)', the RAW roster byte for the first half and its low nibble
+ * for the second, and the raw byte is now in the record (see
+ * OmegaSimulation::tkteams).  A tank whose place nibble savesim() wrote is
+ * therefore "on a team" for the first half whatever its team nibble says, and
+ * the two halves can be broken apart one at a time.
  */
 void omega_launscn(OmegaSimulation *simulation, OmegaSimTank *curtnk)
 {
@@ -2141,7 +2609,15 @@ void omega_launscn(OmegaSimulation *simulation, OmegaSimTank *curtnk)
         for (i = 0; i < (int16_t)simulation->tank_count; i++) {
             if (!omega_invget(simulation, i, OMEGA_CCL_SYS_IS_DEAD) &&
                 i != (int16_t)curtnk->index &&
-                (simulation->tanks[i].team == 0 ||
+                /*
+                 * `simcpu.tkteams[i] == 0' is the RAW roster byte (0x2BFB4),
+                 * where the comparison beside it is TEAMOF() -- the lock
+                 * revision recorded the first half as a limit of evidence
+                 * because only the decoded nibble was kept; the raw byte is
+                 * in as of the series revision and the two halves are now
+                 * separable.
+                 */
+                (simulation->tkteams[i] == 0 ||
                  simulation->tanks[i].team != curtnk->team)) {
                 /*
                  * `i', not `tank' -- see the header.  This is where the

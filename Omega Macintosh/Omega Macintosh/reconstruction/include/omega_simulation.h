@@ -41,6 +41,31 @@ enum { OMEGA_STALL_MAX = 5120 };
 enum { OMEGA_SIM_PLACES = 7 };
 
 /*
+ * commons.h's TM_PLACE and POS_NONE, and the `.SIM' document kind.
+ *
+ * TM_PLACE 4 is where savesim() puts a tank's place in its team inside the
+ * same byte that holds the team: `lslw #4,%d0 / orb %d0,%a0@' at 0x80F6 and
+ * 0x8116 of the Macintosh savesim (0x80C8).  batlset reads the place back out
+ * with `asrw #4 / andiw #15' (0x2D254) and the team with `andiw #15'
+ * (0x2D2B0), so the two nibbles never collide -- which is what makes
+ * savesim's second `if' safe even though it is NOT an `else'; see
+ * omega_savesim().
+ *
+ * POS_NONE 127 is "this tank has no fixed start square".  batlset tests the
+ * saved row with `cmpib #64,%a0@ / bges' (0x2D138), so ANY value from
+ * MAPSIZE up means the same thing and the tank goes to the random placer.
+ *
+ * PK_SIM 4 is prtkind's value for an open `.SIM', which is simidle()'s gate
+ * on rewriting the file between battles (`cmpiw #4,%a5@(-18750)', 0x26D80).
+ */
+enum {
+    OMEGA_TM_PLACE = 4,
+    OMEGA_TM_TEAM = 15,
+    OMEGA_POS_NONE = 127,
+    OMEGA_PK_SIM = 4
+};
+
+/*
  * commons.h's SM_*: which of runsim()'s three screens owns the machine.
  * `simmode' is A5 -1750 on the Macintosh and it is a WORD, as the ST
  * declares it, and it is compared against 1, 2 and 3 and NOTHING ELSE
@@ -170,6 +195,79 @@ typedef void (*OmegaSimulationBeep)(void *context);
 typedef void (*OmegaSimulationMenuItem)(void *context, int16_t menu,
                                         int16_t item, int16_t attribute);
 
+/*
+ * mnuqry() -- jump-table entry 349 (`jsr %a5@(2802)'), the READ twin of
+ * mnuitem(): ask one attribute of one menu line.  rstbatl() uses it for
+ * exactly one thing, `simstep = mnuqry(RS_MENU, DB_STEP, MA_CHECK)'
+ * (0x27A0C..0x27A1E), which reads the Single Step item's tick back out of the
+ * menu that BREAK ticks -- so the menu bar, and not a variable, is where the
+ * single-step flag actually lives between battles.
+ *
+ * Menus are UI, so this is a sink like OmegaSimulationMenuItem; with no sink
+ * installed rstbatl() leaves simstep alone, which is a host adaptation and is
+ * said so there.
+ */
+typedef int16_t (*OmegaSimulationMenuQuery)(void *context, int16_t menu,
+                                            int16_t item, int16_t attribute);
+
+/*
+ * wrtsim() -- recon/omega/wrtsim.c, Macintosh 0x80A4, CODE 2, jump-table
+ * entry 126.  THE WHOLE OF IT is `Fwrite(fh, &simcpu, 272) == 272':
+ * `movew #272,%sp@- / pea %a5@(-2176) / movew %fp@(8),%sp@- /
+ * jsr %a5@(2914)' and then `cmpiw #272,%d0 / seq / negb / extw'.  So the
+ * `.SIM' file is one 272-byte image of `struct simcpu' and nothing else --
+ * no header, no version, no checksum -- and the same 272 that rdsim() reads
+ * back and that wrtbatl() (0x27A3A) writes as the first record of a `.SIP'.
+ *
+ * THE RECORD, field by field, from commons.h with the A5 offsets this
+ * directory has confirmed one at a time (numtank at A5 -2176 = simcpu + 0):
+ *
+ *     +0    BYTE   numtank        entries in the roster
+ *     +1    BYTE   (pad)
+ *     +2    BYTE   numbatl        battles fought            A5 -2174
+ *     +3    BYTE   (pad)
+ *     +4    BYTE   tanknam[15][9] the roster's names
+ *     +139  BYTE   tkteams[15]    team in TM_TEAM, place >> TM_PLACE
+ *                                                           A5 -2037
+ *     +154  BYTE   fldname[9]     "SMALL"/"HOUSTON"/"AUSTIN"
+ *     +163  BYTE   strty[2]       the two teams' start rows  A5 -2013
+ *     +165  BYTE   strtx[2]       and their columns          A5 -2011
+ *     +167  BYTE   tkranks[15][7] times finished in each place
+ *                                                           A5 -2009
+ *
+ * 167 + 105 = 272 exactly, which is the length the two Fwrites push.
+ *
+ * THE FILE ITSELF IS A SEAM AND THAT IS A DELIBERATE CHOICE, not an omission:
+ * two of the ten fields -- tanknam[] and fldname[] -- are the names a
+ * selector filled in and the battlefield file to load, and this
+ * reconstruction holds neither, because loading a `.FL' is omega_rdfld()'s
+ * caller's business and a tank's name has no bearing on a battle.  Writing
+ * 272 bytes would mean inventing them.  What IS simulation rather than I/O is
+ * savesim()'s own first half, the place renumbering and the two wipes, and
+ * that is reconstructed in full -- see omega_savesim().
+ *
+ * The sink stands where `fileact(DISK_USER, simname, FA_CREATE, wrtsim, ...)'
+ * does, so a host that wants the file writes it, and the GATE in front of the
+ * between-battle write is reconstructed and tested.
+ */
+typedef bool (*OmegaSimulationWriteSim)(void *context);
+
+/*
+ * ldfld() -- jump-table entry 93 (`jsr %a5@(778)'), reached from rstbatl at
+ * 0x27988 with the disk number and the file name it has just built.  It
+ * reloads the whole 4096-byte grid from the battle's `.FL' or `.FLD', which
+ * is what WIPES the last battle's craters, wrecks and occupancy bits before
+ * the two headquarters are stamped back on and batlset() places the roster.
+ *
+ * Building the name is host work and reading the file is omega_rdfld()'s, so
+ * this is a sink -- but the ORDER is not a seam and is reproduced: reload,
+ * then stamp, then batlset, and ALL THREE behind `if (ldfld(...))', so a
+ * missing battlefield leaves the battle exactly as it was and only the text
+ * pane is wiped.  With no sink installed the grid is left as it stands and
+ * setup goes ahead, which is a host adaptation and is said so in the code.
+ */
+typedef bool (*OmegaSimulationLoadField)(void *context, OmegaField *field);
+
 typedef struct OmegaSimulation {
     OmegaSimTank tanks[OMEGA_SIMULATION_MAX_TANKS];
     size_t tank_count;
@@ -190,6 +288,42 @@ typedef struct OmegaSimulation {
     OmegaField field;
     uint8_t start_y[OMEGA_START_SQUARES];
     uint8_t start_x[OMEGA_START_SQUARES];
+    /*
+     * simstat.posrow[15] / poscol[15], A5 -830 and -814 -- the status
+     * record's two 15-byte arrays of SAVED start squares, one per tank, which
+     * the start-position screen (SCR_POSITION, posset) fills in and which
+     * batlset reads at 0x2D130 and 0x2D15A.  A row of POS_NONE, or anything
+     * from MAPSIZE up, means "this tank has no fixed square" and sends it to
+     * the random placer instead.
+     *
+     * They are NOT simcpu.strty[]/strtx[] above, which are the two TEAMS'
+     * headquarters: these are fifteen tanks' own squares and they live in a
+     * different record.
+     *
+     * omega_simulation_init() fills posrow[] with POS_NONE, which is the loop
+     * at 0x2D094 the screen dispatcher runs immediately before batlset; see
+     * omega_simulation_clear_positions().
+     */
+    uint8_t posrow[OMEGA_SIMULATION_MAX_TANKS];
+    uint8_t poscol[OMEGA_SIMULATION_MAX_TANKS];
+    /*
+     * simcpu.tkteams[15], A5 -2037 -- THE RAW ROSTER BYTE, team in the low
+     * nibble (TM_TEAM) and the tank's place in its team in the high one
+     * (>> TM_PLACE).  OmegaSimTank::team keeps the low nibble decoded, which
+     * is all a battle needs; this array keeps the byte itself, because three
+     * places in the game read the WHOLE byte and not the nibble:
+     *
+     *   batlset   `if (simcpu.tkteams[i])' (0x2D2A0) -- which side of the
+     *             ally-headquarters branch the tank takes
+     *   doscan    `!simcpu.tkteams[simcur]' (0x2ADB4)
+     *   launscn   `tkteams[i] == 0 || TEAMOF(i) != TEAMOF(simcur)' (0x2BFB4)
+     *
+     * and because savesim() is what WRITES the place nibble, so until this
+     * revision nothing here could produce a byte where the two halves
+     * differ.  The last two were recorded as limits of evidence by the
+     * scanning and lock revisions; both are now closed.
+     */
+    uint8_t tkteams[OMEGA_SIMULATION_MAX_TANKS];
     /*
      * scantbl -- recon/omega/rdscan.c, Macintosh 0x26E16, which is the whole
      * of the original's loader: `scantbl = mempool' (the pool pointer at A5
@@ -255,6 +389,30 @@ typedef struct OmegaSimulation {
     uint8_t numbatl;
     int16_t batlcur;
     /*
+     * THE SERIES, and these two are what turns one battle into a run of them.
+     *
+     *   batltot  A5 -1826, a WORD -- how many battles the run is.  setbatl()
+     *            (the "Set number of battles." dialog, whose Macintosh body
+     *            ends at 0x27136) writes `batlcur = 0; nbattle = batltot =
+     *            batlsel + 1' and then calls rstbatl() and clears every
+     *            tank's R_WINS.  simidle compares the two with
+     *            `movew %a5@(-1824),%d0 / cmpw %a5@(-1826),%d0 / blts' at
+     *            0x26DAA: BELOW means another battle, so a run of n battles
+     *            plays battles 0..n-1 and ends when batlcur reaches n.
+     *   prtkind  A5 -18750, a WORD -- which document is open (commons.h's
+     *            PK_*).  simidle rewrites the `.SIM' between battles only
+     *            while it is PK_SIM and the screen is not the test run
+     *            (0x26D80, 0x26D88), so a simulation loaded from a file keeps
+     *            its cumulative rankings on disc and a test run never
+     *            touches one.
+     *
+     * omega_simulation_init() leaves batltot at 0, which is "the run is
+     * already over": a host that wants a series calls
+     * omega_simulation_set_battle_count().
+     */
+    int16_t batltot;
+    int16_t prtkind;
+    /*
      * simstat.stalltm, the first word of the 48-byte status record -- A5
      * -846 on the Macintosh, which is how the whole record was located
      * (tmlive[0] at -844, numlive at -838, simkey at -832, simflip at -831).
@@ -318,6 +476,13 @@ typedef struct OmegaSimulation {
     void *beep_context;
     OmegaSimulationMenuItem menu_item;
     void *menu_item_context;
+    /* rstbatl()'s menu read and the `.SIM' write -- see the typedefs above. */
+    OmegaSimulationMenuQuery menu_query;
+    void *menu_query_context;
+    OmegaSimulationWriteSim write_sim;
+    void *write_sim_context;
+    OmegaSimulationLoadField load_field;
+    void *load_field_context;
 } OmegaSimulation;
 
 void omega_simulation_init(OmegaSimulation *simulation);
@@ -336,6 +501,43 @@ void omega_simulation_set_beep(OmegaSimulation *simulation,
 void omega_simulation_set_menu_item(OmegaSimulation *simulation,
                                     OmegaSimulationMenuItem menu_item,
                                     void *context);
+void omega_simulation_set_menu_query(OmegaSimulation *simulation,
+                                     OmegaSimulationMenuQuery menu_query,
+                                     void *context);
+void omega_simulation_set_write_sim(OmegaSimulation *simulation,
+                                    OmegaSimulationWriteSim write_sim,
+                                    void *context);
+void omega_simulation_set_load_field(OmegaSimulation *simulation,
+                                     OmegaSimulationLoadField load_field,
+                                     void *context);
+
+/*
+ * batltot, the length of the run (setbatl's `nbattle = batltot = batlsel + 1'
+ * after its dialog closes).  The dialog is UI; the number is not.
+ */
+void omega_simulation_set_battle_count(OmegaSimulation *simulation,
+                                       int16_t battles);
+
+/*
+ * simstat.posrow[] / poscol[]: the per-tank SAVED start squares.
+ *
+ * omega_simulation_clear_positions() is the loop at 0x2D094 -- fifteen
+ * `moveb #127' into A5 -830, one per roster slot and the COLUMNS deliberately
+ * left alone, because a row of POS_NONE is the whole of "no fixed square"
+ * and batlset never looks at the column unless the row is below MAPSIZE.  It
+ * is a function of its own in the image with the screen dispatcher as its
+ * caller, called immediately before batlset (ST 0x04b3c, which
+ * recon/omega/batlset.c names), and omega_simulation_init() calls it so that
+ * a fresh simulation starts with every tank placed at random.
+ *
+ * omega_simulation_set_tank_position() is what the start-position screen
+ * does; it is UI in the original and a host step here.  Pass a row of
+ * OMEGA_POS_NONE -- or anything from OMEGA_MAP_SIZE up -- to put a tank back
+ * on the random placer.
+ */
+void omega_simulation_clear_positions(OmegaSimulation *simulation);
+void omega_simulation_set_tank_position(OmegaSimulation *simulation,
+                                        unsigned which, uint8_t y, uint8_t x);
 
 /*
  * BEEP -- optab slot 106, Macintosh opbeep 0x2B1F2 = recon/omega/fireops.c
@@ -813,37 +1015,231 @@ int16_t omega_memchr(const uint8_t *s, int16_t n, int16_t c);
  *
  *   The battle.  simcpu.numbatl++.
  *
- * Out of scope and named as seams: savesim() and the `.SIM' file simidle()
- * writes after this, the between-battle screens, and all of the rendering.
+ * It resets NOTHING.  rstbatl() is what clears the battle for the next one,
+ * and as of the series revision rstbatl() is in; calling this twice still
+ * scores the same battle twice, as it would in the original.
  */
 void omega_endbatl(OmegaSimulation *simulation);
+
+/*
+ * batlset() -- recon/omega/batlset.c, Macintosh 0x2D0BA..0x2D33A (640 bytes,
+ * one `linkw %fp,#-4' frame), THE PER-TANK SETUP LOOP: what makes a roster
+ * into a battle.  Two references in the image, both in the screen dispatcher
+ * (`jsr %pc@(0x2d0ba)' at 0x27A02 inside rstbatl and one more), and it is
+ * fldocc()'s SINGLE original caller.
+ *
+ * (Earlier revisions of this ledger cited `batlset (0x2D1B2)', which is an
+ * address INSIDE it -- the load of the scanner part.  The frame is at
+ * 0x2D0BA and the `rts' at 0x2D33A.)
+ *
+ * First the three team counters, stored TEAM_2 down (`clrw %a5@(-840)',
+ * `-842', `-844' at 0x2D0BE..0x2D0C6), which is the chain
+ * `tmlive[TEAM_NONE] = tmlive[TEAM_1] = tmlive[TEAM_2] = 0'.  Then, for every
+ * tank of the roster:
+ *
+ *   0x2D0E4  tr_pc = tr_mem   -- `lea %a0@(168),%a0 / movel %a0,%a1@(32)',
+ *            the program counter back to the start of the tank's own code
+ *   0x2D0F8  tr_wait = 0, tr_depth = 0 -- no cooldown and an empty DO stack
+ *   0x2D108  n = tr_reg[40]   -- R_WINS, SAVED
+ *   0x2D112  memset(tr_reg, 98, 0)  -- Origin's (p, LENGTH, value), pushed
+ *            value first and the pointer LAST, entry 389 = 0x14C8E, which
+ *            reads its length at `%fp@(12)' and its value at `%fp@(15)'.
+ *            NREG is 98: the whole register file, system and user alike
+ *   0x2D126  tr_reg[40] = n   -- and R_WINS PUT BACK.  THIS IS WHAT MAKES A
+ *            SERIES POSSIBLE: a tank's victory count is the one thing it
+ *            carries out of a battle, and everything else it learned is gone
+ *   0x2D130  the square: posrow[i] below MAPSIZE places the tank there with
+ *            two INVSets and marks it with fldocc(); otherwise fldrnd(i)
+ *            draws one, and A FAILED PLACEMENT ABORTS SETUP MID-ROSTER --
+ *            `tstb %d0 / bnes / moveq #0 / braw' at 0x2D1A4 returns FALSE on
+ *            the spot, so the tanks already placed STAY placed and the rest
+ *            are never initialised at all
+ *   0x2D1AE  registers 3 and 2 from tr_part[PART_SCANNER]: angle 4 for part
+ *            10 and `(n - 1) % 3 + 1' otherwise, range 20 below part 4, 35
+ *            below part 7 and 50 from there
+ *   0x2D20A  register 18 = tr_part[PART_FUEL] * 10, and tkclock[i] =
+ *            cpuspd[tr_part[PART_DRIVE]] -- omega_ccl_vm_load_fuel()
+ *   0x2D244  clrdest() (0x2CBA4): registers 21 and 20 take 23 and 22, so the
+ *            tank's destination is the square it stands on and it will not
+ *            move until its program says so
+ *   0x2D248  register 26 = PLACEOF(i) & TM_TEAM, register 27 = the weapon
+ *            part, registers 37 and 38 = 4 each for the Repair Kit and the
+ *            Launcher, and then the team branch: a tank with a non-zero RAW
+ *            tkteams[] byte takes its own side's headquarters into registers
+ *            58 and 57, is counted into tmlive[TEAMOF(i)] and gets
+ *            register 64 = 1; a tank with none is counted into
+ *            tmlive[TEAM_NONE] and gets NO ally headquarters and NO Comm-Link
+ *
+ * and then the tail: simkey = 0, seltank(0, 0), numlive = numtank,
+ * stalltm = 0, delcol = delrow = 0, simflip = 0, and `return (BYTE) -1'.
+ *
+ * EVERY REGISTER WRITE IN THE LOOP IS A DIRECT `moveb' except the two that
+ * place the tank, which go through INVSet.  So the derived registers are not
+ * clamped to 0..100 -- nothing here can exceed it anyway except the fuel
+ * level of an illegal design; see omega_ccl_vm_load_fuel().
+ *
+ * seltank(0, 0) is UI apart from one line: `curtank = tank' (0x5D8E).  With
+ * the redraw flag 0 the rest -- currow/curcol and mapset() -- is the viewport
+ * and drwdisp() is not reached at all (`tstb %fp@(11) / beqs' at 0x5DDA), so
+ * what this reproduces is the one byte a battle can observe.
+ */
+bool omega_batlset(OmegaSimulation *simulation);
+
+/*
+ * savesim() -- recon/omega/savesim.c, Macintosh 0x80C8, CODE 2, jump-table
+ * entry 129.  The `.SIM' save entry point, and the IN-MEMORY half of it is
+ * simulation rather than I/O:
+ *
+ *   0x80DC  number the tanks WITHIN each team.  Two counters from 1, run
+ *           independently over the same array: a tank whose byte is TEAM_1
+ *           takes `tkteams[i] |= b << TM_PLACE' and b steps, a tank whose
+ *           byte is TEAM_2 takes `|= c << TM_PLACE' and c steps.  So the
+ *           place is 1-based and in roster order, and a tank with no team
+ *           keeps a place of 0
+ *   0x8130  memset(simcpu.tkranks, 105, 0) -- Origin's (p, LENGTH, value)
+ *           again, on the second call site this revision confirms.  105 is
+ *           sizeof(tkranks), 15 x 7
+ *   0x8140  simcpu.numbatl = 0
+ *
+ * and only then `fileact(DISK_USER, simname, FA_CREATE, wrtsim, (BYTE) -1)'.
+ *
+ * THE SECOND `if' IS NOT AN `else', and the Macintosh confirms it rather than
+ * the ST being taken on trust: 0x80FE re-loads `tkteams[i]' with its own
+ * `lea %a5@(-2037),%a0 / addaw %fp@(-2),%a0 / cmpib #2,%a0@' AFTER the branch
+ * that may just have or-ed a place into it.  With TM_TEAM 15 and TM_PLACE 4
+ * the two nibbles cannot collide -- a TEAM_1 tank comes out as 0x11, 0x21,
+ * ... and never as 2 -- so it is safe; a smaller TM_PLACE would make it a
+ * bug, which is why it is checked and not assumed.
+ *
+ * THIS IS THE ONLY RESET OF THE SCOREBOARD IN THE GAME.  simcpu.tkranks[] is
+ * referenced at exactly three places in OMEGA_flat.bin -- the memset here
+ * (0x8136), endbatl's `addqb #1' (0x2D658) and the promotion board's read
+ * (0x2333C) -- and simcpu.numbatl at the clear here (0x8140), endbatl's
+ * increment (0x2D672) and two reads.  Nothing else clears either, which is
+ * why a series accumulates until the simulation is saved.
+ *
+ * It answers fileact()'s result, which is the write sink's here; with no sink
+ * installed the in-memory half still runs and the answer is `true'.
+ */
+bool omega_savesim(OmegaSimulation *simulation);
+
+/*
+ * simval() -- recon/omega/simval.c, Macintosh 0x2D67A, the function that
+ * follows endbatl() exactly as 0x1c8e6 follows 0x1c7a4 on the ST.  "Read
+ * display value n" for the battle-status panel, over the dense switch helper
+ * (`jsr %a5@(58)', entry 3) whose inline table at 0x2D686 is bounds 0 and 3,
+ * a default displacement to the `moveq #0' at 0x2D6AE, and four cases.
+ *
+ *   0  simstat.numlive  (A5 -838)
+ *   1  simstat.delrow   (A5 -836)
+ *   2  simstat.delcol   (A5 -834)
+ *   3  delrow = delcol = 0, and answer 0 -- the RESET the panel does when it
+ *      starts over, which is why simidle() calls simval(3) after a battle
+ *
+ * Case 3 is the one that is not a read, and it is the one this directory
+ * needs: it is written as the original's chain, `clrw -834' then `clrw -836'
+ * (0x2D6A6, 0x2D6AA), delcol first.  Which of the pair is the column is
+ * fixed by the panel and not by the two writers; recon/omega/simval.c
+ * settles it from fillrec()'s argument order on the ST, and the Macintosh
+ * agrees by the same case numbering.  Anything outside 0..3 answers 0.
+ */
+int16_t omega_simval(OmegaSimulation *simulation, int16_t which);
+
+/*
+ * rstbatl() -- recon/omega/rstbatl.c, Macintosh 0x27902..0x27A38, `linkw
+ * %fp,#-202'.  PUT THE BATTLE BACK TO ITS START, which is what simidle()
+ * calls between the battles of a series (`jsr %pc@(0x27902)' at 0x26DEA).
+ *
+ * Most of it is host and UI, and stays a seam -- building the battlefield's
+ * file name ("FL" beside simcpu.fldname for the clearance evaluation, "FLD"
+ * beside the `.SIM' otherwise, 0x27906..0x27972), the read itself behind
+ * OmegaSimulationLoadField, and at the end the text-pane wipe behind
+ * `if (!varpage)' (0x27A2C).
+ *
+ * THE SIMULATION HALF is everything ldfld's success guards, and the fact that
+ * it guards ALL of it is itself a rule:
+ *
+ *   0x27988  if (ldfld(simmode == SM_EVAL ? 1 : 2, fname)) -- and nothing
+ *            below runs when the battlefield cannot be read
+ *   0x27994  opt = optchk(OPT_NOGRAPH); optset(OPT_NOGRAPH, (BYTE) -1)
+ *            -- graphics suppressed around the two stamps, so fldset()'s
+ *            repaint does not fire while the map is being rebuilt
+ *   0x279B0  if (strty[0]) fldset(strty[0], strtx[0], TR_HQ)
+ *   0x279D0  if (strty[1]) fldset(strty[1], strtx[1], TR_HQ)
+ *            -- the two teams' headquarters stamped back onto the reloaded
+ *            grid.  A start row of 0 means the team has no square, so it is
+ *            not stamped; and fldset()'s own code-83 exception is what keeps
+ *            the occupancy bit OFF a start square
+ *   0x279F0  optset(OPT_NOGRAPH, opt)  -- and restored
+ *   0x27A02  batlset()
+ *   0x27A06  simrun = (BYTE) -1
+ *   0x27A0C  simstep = mnuqry(RS_MENU, DB_STEP, MA_CHECK)
+ *   0x27A22  simval(3)
+ *
+ * batlset()'s answer is DISCARDED here -- there is no `tstb %d0' after the
+ * call -- so a battlefield with no free square leaves the run going with a
+ * half-initialised roster.  The caller that does test it is the screen
+ * dispatcher, which puts up "Invalid Battlefield"; that is UI.
+ *
+ * The graphics suppression is inert in a headless reconstruction, which has
+ * no repaint to suppress, and is named as such in the code.
+ */
+void omega_rstbatl(OmegaSimulation *simulation);
 
 /*
  * simidle() -- recon/omega/simchar.c, Macintosh 0x26D36..0x26E14, the battle
  * screen's idle step and endbatl()'s ONE caller in either image (the only
  * `jsr %pc@(0x2d56a)' in OMEGA_flat.bin is at 0x26D5C).
  *
- * Only the scoring half is reconstructed, which is the first four things it
- * does:
- *
  *   0x26D4C  simexec(simmode == SM_TEST)  -- one battle pass
  *   0x26D52  simover()                    -- is the battle over?
  *   0x26D5C  endbatl()                    -- and if so, score it
  *   0x26D60  batlcur = batlcur < 99 ? batlcur + 1 : 0
+ *   0x26D72  simval(3)                    -- the panel's blip reset
+ *   0x26D7C  statdrw()                    -- a seam
+ *   0x26D80  if (prtkind == PK_SIM && simmode != SM_TEST)
+ *                fileact(DISK_USER, simname, FA_CREATE, wrtsim, 0)
+ *            -- the `.SIM' rewritten between battles, so the cumulative
+ *            rankings reach the disc.  NOTE the fifth argument is 0 here and
+ *            (BYTE) -1 in savesim(), and note that it is wrtsim DIRECTLY:
+ *            the place renumbering and the two wipes are savesim()'s alone
+ *            and do NOT happen between battles
+ *   0x26DAA  if (batlcur < batltot) { rstbatl(); drwdisp(); }
+ *            else if (simmode == SM_EVAL) nxtscr = SCR_PROMO;
+ *            else { msgwait("Simulation Completed", ...);
+ *                   simrun = simstep = 0; }
  *
- * Everything after that is screen and file work and is a seam: simval(3)
- * (0x2D67A), statdrw() (0x273D4), the `.SIM' write through wrtsim, rstbatl()
- * and drwdisp() for the next battle of the series, msgwait()/SCR_PROMO when
- * batlcur reaches batltot, and mapblnk() under the satellite view.  The
- * `simrun' gate around the whole of it (A5 -1818, `tstb' at 0x26D36) is the
- * host's loop here.
+ * SO THE SERIES IS THE COMPARISON AT 0x26DAA, and the two endings differ by
+ * screen: the clearance evaluation goes to the PROMOTION BOARD and a
+ * simulation just stops with a message box.  `nxtscr' and msgwait() are UI
+ * and are seams; what is reconstructed is the branch itself, through
+ * `promotion' and `completed' below, and rstbatl() on the other arm.
  *
- * `over' is set to whether the battle ended on this call; it may be NULL.
- * The original's simexec() answers nothing, so the OmegaCclResult below is a
- * host adaptation: a pass that cannot run any tank stops the driver instead
- * of spinning.
+ * Still seams: statdrw() (0x273D4), drwdisp() (0x618A), mapblnk() under the
+ * satellite view, and the `simrun' gate around the whole of it (A5 -1818,
+ * `tstb' at 0x26D36), which is the host's loop here.
+ *
+ * `over' is set to whether the battle ended on this call; it may be NULL, and
+ * so may the other two.  `promotion' reports `nxtscr = SCR_PROMO' and
+ * `completed' the message-box ending, which are the two arms of the run's
+ * own end.  The original's simexec() answers nothing, so the OmegaCclResult
+ * below is a host adaptation: a pass that cannot run any tank stops the
+ * driver instead of spinning.
+ *
+ * omega_simidle() is the same function with the two new flags dropped, kept
+ * so that a host that does not care about the series need not pass them.
  */
+OmegaCclResult omega_simidle_series(OmegaSimulation *simulation, bool *over,
+                                    bool *promotion, bool *completed);
 OmegaCclResult omega_simidle(OmegaSimulation *simulation, bool *over);
+
+/*
+ * rand() for the layer, over the one seed at A5 -17508 with the test override
+ * in front of it.  The random placer is in CODE 2 and reaches the generator
+ * through the A5 jump table (entry 186, `jsr %a5@(1522)' at 0x6086), which is
+ * the same single stream everything else uses.
+ */
+int16_t omega_simulation_rand(OmegaSimulation *simulation, int16_t n);
 
 /*
  * Move a tank between the tmlive[] counts.  batlset.c does this while it

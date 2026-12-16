@@ -7346,6 +7346,937 @@ static void test_a_fire_leaves_the_drawn_heading_alone(void)
            OMEGA_CCL_EAST);
 }
 
+/* ======================================================================
+ * THE SERIES: batlset() (0x2D0BA), fldrnd() (0x6074), savesim() (0x80C8),
+ * simval() (0x2D67A), rstbatl() (0x27902) and simidle()'s between-battle
+ * half (0x26D72..0x26DEE).
+ * ====================================================================== */
+
+/*
+ * A roster whose tanks are NOT placed and NOT armed: batlset() is what does
+ * both, so a fixture that pre-armed them could not show it doing so.  The
+ * grid is left all zero -- terrain code 0, open road -- so the random placer
+ * can put a tank anywhere in the interior.
+ */
+static OmegaSimTank *stage_series(OmegaSimulation *simulation,
+                                  const uint8_t *program, size_t size,
+                                  size_t count, size_t which)
+{
+    OmegaSimTank *tank = NULL;
+    size_t i;
+
+    omega_simulation_init(simulation);
+    for (i = 0; i < count; ++i) {
+        OmegaSimTank *added;
+
+        assert(omega_simulation_add_tank(simulation, program, size, &added) ==
+               OMEGA_CCL_OK);
+        added->vm.parts[OMEGA_CCL_PART_CLASS] = 1;
+        added->vm.parts[OMEGA_CCL_PART_FUEL] = 5;
+        added->vm.parts[OMEGA_CCL_PART_DRIVE] = 1;
+        added->vm.parts[OMEGA_CCL_PART_WEAPON] = 1;
+        added->vm.parts[OMEGA_CCL_PART_SCANNER] = 1;
+        if (i == which) {
+            tank = added;
+        }
+    }
+    assert(tank != NULL);
+    return tank;
+}
+
+/* A random source that always answers the same number, for fldrnd(). */
+static uint8_t fixed_roll(void *context, uint16_t inclusive_max)
+{
+    (void)inclusive_max;
+    return (uint8_t)(uintptr_t)context;
+}
+
+/*
+ * And one that answers two DIFFERENT numbers in turn, so that fldrnd's two
+ * axes can be told apart: the first roll is the row and the second the
+ * column.  Without it every candidate would be on the diagonal and a
+ * reconstruction that wrote the pair backwards would pass.
+ */
+static unsigned roll_turn;
+
+static uint8_t alternating_roll(void *context, uint16_t inclusive_max)
+{
+    const uint8_t *pair = (const uint8_t *)context;
+
+    (void)inclusive_max;
+    return pair[roll_turn++ & 1u];
+}
+
+/* mnuqry()'s sink: what the Single Step menu line says. */
+static int16_t menu_says(void *context, int16_t menu, int16_t item,
+                         int16_t attribute)
+{
+    assert(menu == OMEGA_RS_MENU && item == OMEGA_DB_STEP &&
+           attribute == OMEGA_MA_CHECK);
+    return (int16_t)(intptr_t)context;
+}
+
+/* wrtsim()'s sink: count the `.SIM' writes. */
+static int sim_writes;
+
+static bool count_a_sim_write(void *context)
+{
+    (void)context;
+    ++sim_writes;
+    return true;
+}
+
+/* ldfld()'s sink: how many reloads, and whether they succeed. */
+static int field_reloads;
+
+static bool reload_succeeds(void *context, OmegaField *field)
+{
+    (void)context;
+    ++field_reloads;
+    omega_fldclr(field);
+    return true;
+}
+
+static bool reload_fails(void *context, OmegaField *field)
+{
+    (void)context;
+    (void)field;
+    ++field_reloads;
+    return false;
+}
+
+/*
+ * FACT ONE, AND IT IS WHAT MAKES A SERIES POSSIBLE: R_WINS survives the
+ * register wipe and NOTHING ELSE DOES.
+ *
+ * batlset reads register 40 into a local (`moveb %a0@(110),%d0' at 0x2D108),
+ * memsets the WHOLE 98-byte register file to zero (0x2D112, Origin's
+ * `memset(p, 98, 0)' -- entry 389 = 0x14C8E, length at %fp@(12) and value at
+ * %fp@(15)) and writes register 40 back (0x2D12A).  NREG 98 covers the
+ * sixty-six system registers AND the thirty-two user variables, which this
+ * reconstruction keeps as two arrays, so the test checks both: a user
+ * variable a tank's program set in the last battle is gone too.
+ */
+static void test_batlset_keeps_the_wins_and_wipes_everything_else(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *tank = stage_series(&simulation, program, sizeof(program),
+                                      1, 0);
+    int i;
+
+    tank->vm.system_variables[OMEGA_CCL_SYS_WINS] = 7;
+    tank->vm.system_variables[OMEGA_CCL_SYS_INTERNAL_DAMAGE] = 61;
+    tank->vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] = 0x12;
+    tank->vm.system_variables[OMEGA_CCL_SYS_SHIELD_UP] = 1;
+    tank->vm.system_variables[OMEGA_CCL_SYS_ENEMY_X] = 44;
+    tank->vm.system_variables[OMEGA_CCL_SYS_ALLY_CODE] = 99;
+    for (i = 0; i < OMEGA_CCL_USER_VARIABLES; ++i) {
+        tank->vm.user_variables[i] = (uint8_t)(i + 1);
+    }
+    tank->vm.pc = 17;
+    tank->vm.cooldown = 42;
+    tank->vm.return_depth = 3;
+
+    assert(omega_batlset(&simulation));
+
+    /* The one survivor. */
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_WINS] == 7);
+    /* Everything the last battle left behind. */
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_INTERNAL_DAMAGE] == 0);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] == 0);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_SHIELD_UP] == 0);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_ENEMY_X] == 0);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_ALLY_CODE] == 0);
+    /* The wipe is 98 long, so the user variables go with them. */
+    for (i = 0; i < OMEGA_CCL_USER_VARIABLES; ++i) {
+        assert(tank->vm.user_variables[i] == 0);
+    }
+    /* tr_pc = tr_mem, tr_wait = 0, tr_depth = 0. */
+    assert(tank->vm.pc == 0);
+    assert(tank->vm.cooldown == 0);
+    assert(tank->vm.return_depth == 0);
+}
+
+/*
+ * FACT THREE: the scanner's angle and range are DERIVED from tr_part[4] and
+ * stored nowhere.  Angle 4 for part 10 (`cmpiw #10 / bnes' at 0x2D1BC and
+ * `moveq #4' at 0x2D1C8) and `(n - 1) % 3 + 1' otherwise (0x2D1D0..0x2D1DE);
+ * range 20 below part 4, 35 below part 7 and 50 from there (0x2D1E8..0x2D200).
+ *
+ * The scanning revision derived exactly this pair from this same routine and
+ * this one corroborates it rather than inheriting it -- the two readings are
+ * independent and they agree.
+ */
+static void test_batlset_derives_the_scanner_angle_and_range_from_the_part(void)
+{
+    static const uint8_t angle[11] = {0, 1, 2, 3, 1, 2, 3, 1, 2, 3, 4};
+    static const uint8_t range[11] = {20, 20, 20, 20, 35, 35, 35, 50, 50, 50,
+                                      50};
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    int part;
+
+    for (part = 1; part <= 10; ++part) {
+        OmegaSimTank *tank = stage_series(&simulation, program,
+                                          sizeof(program), 1, 0);
+
+        tank->vm.parts[OMEGA_CCL_PART_SCANNER] = (uint8_t)part;
+        assert(omega_batlset(&simulation));
+        assert(tank->vm.system_variables[OMEGA_CCL_SYS_SCAN_ANGLE] ==
+               angle[part]);
+        assert(tank->vm.system_variables[OMEGA_CCL_SYS_SCAN_RANGE] ==
+               range[part]);
+    }
+}
+
+/*
+ * The saved square, and the one place fldocc() has an original caller.
+ * `simstat.posrow[i] < MAPSIZE' (`cmpib #64,%a0@ / bges' at 0x2D138) picks
+ * the arm: below, the pair goes in through INVSet (0x2D154, 0x2D170) and the
+ * cell is marked with fldocc(row, col) (0x2D192, entry 101); POS_NONE sends
+ * the tank to the random placer instead.
+ *
+ * The other half of the same test is that clrdest() ran: registers 21 and 20
+ * take 23 and 22, so the tank's destination is the square it is standing on.
+ */
+static void test_batlset_places_a_saved_square_and_marks_it(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *tank = stage_series(&simulation, program, sizeof(program),
+                                      2, 0);
+
+    omega_simulation_set_tank_position(&simulation, 0, 20, 41);
+    /* Tank 1 keeps POS_NONE and so goes to the placer. */
+
+    assert(omega_batlset(&simulation));
+
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_TANK_Y] == 20);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X] == 41);
+    assert((simulation.field.cell[20][41] & OMEGA_FM_TANK) != 0);
+    /* clrdest(): the destination is the square it stands on. */
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_Y] == 20);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] == 41);
+    assert(tank->at_destination);
+    /* The placed tank is somewhere in the interior, and marked. */
+    assert(simulation.tanks[1].vm.system_variables[OMEGA_CCL_SYS_TANK_Y] >= 1);
+    assert(simulation.tanks[1].vm.system_variables[OMEGA_CCL_SYS_TANK_Y] <= 62);
+    assert((simulation.field
+                .cell[simulation.tanks[1].vm.system_variables
+                          [OMEGA_CCL_SYS_TANK_Y]]
+                     [simulation.tanks[1].vm.system_variables
+                          [OMEGA_CCL_SYS_TANK_X]] &
+            OMEGA_FM_TANK) != 0);
+}
+
+/*
+ * FACT FIVE: A FAILED PLACEMENT ABORTS SETUP MID-ROSTER, and the original is
+ * reproduced rather than tidied into an all-or-nothing.  `tstb %d0 / bnes /
+ * moveq #0 / braw 0x2D338' at 0x2D1A4 returns FALSE the moment fldrnd fails,
+ * so the roster is left in three states at once: the tanks already placed are
+ * set up, the tank that failed has been WIPED but not derived, and the tanks
+ * behind it have not been touched at all.
+ */
+static void test_a_failed_placement_aborts_setup_mid_roster(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *tank = stage_series(&simulation, program, sizeof(program),
+                                      3, 0);
+    int row;
+    int col;
+
+    /* Terrain '=' is noenter[0], so no square of the interior will do. */
+    for (row = 0; row < OMEGA_MAP_SIZE; ++row) {
+        for (col = 0; col < OMEGA_MAP_SIZE; ++col) {
+            simulation.field.cell[row][col] = '=';
+        }
+    }
+    /* Tank 0 has a saved square, so it is placed without asking fldok(). */
+    omega_simulation_set_tank_position(&simulation, 0, 20, 41);
+    simulation.tanks[1].vm.system_variables[OMEGA_CCL_SYS_WINS] = 5;
+    simulation.tanks[1].vm.user_variables[0] = 77;
+    simulation.tanks[2].vm.user_variables[0] = 88;
+    simulation.tanks[2].vm.pc = 23;
+
+    assert(!omega_batlset(&simulation));
+
+    /* Tank 0 was placed and set up in full, and it STAYS placed. */
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_TANK_Y] == 20);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_SCAN_RANGE] == 20);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] == 50);
+    /* Tank 1 was wiped -- that happens BEFORE the placement -- and then the
+       routine left, so it has no scanner, no fuel and no square. */
+    assert(simulation.tanks[1].vm.user_variables[0] == 0);
+    assert(simulation.tanks[1].vm.system_variables[OMEGA_CCL_SYS_WINS] == 5);
+    assert(simulation.tanks[1].vm.system_variables[OMEGA_CCL_SYS_SCAN_RANGE] ==
+           0);
+    assert(simulation.tanks[1].vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] ==
+           0);
+    /* Tank 2 was never reached at all: not even its register file. */
+    assert(simulation.tanks[2].vm.user_variables[0] == 88);
+    assert(simulation.tanks[2].vm.pc == 23);
+    /* And the tail never ran, so numlive and the counters are untouched. */
+    assert(simulation.stall_time == 0);
+}
+
+/*
+ * FACT SIX: four kits and four remotes, each gated on its own special item,
+ * and R_COMMLINK only for a tank on a team.  `tstb %a0@(16) / beqs' is
+ * tr_spcl[SI_REPAIR] at 0x2D274 and `tstb %a0@(20)' tr_spcl[SI_LAUNCHER] at
+ * 0x2D288, each followed by `moveq #4'.
+ *
+ * The team half is the same test from the other side: a tank whose RAW
+ * roster byte is zero is counted into tmlive[TEAM_NONE], gets NO ally
+ * headquarters and NO Comm-Link, where a tank on a team gets all three.
+ */
+static void test_batlset_gives_four_kits_and_four_remotes_with_the_item(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *fitted = stage_series(&simulation, program, sizeof(program),
+                                        2, 0);
+    OmegaSimTank *bare = &simulation.tanks[1];
+
+    fitted->vm.specials[OMEGA_CCL_SPECIAL_REPAIR] = 1;
+    fitted->vm.specials[OMEGA_CCL_SPECIAL_LAUNCHER] = 1;
+    fitted->vm.parts[OMEGA_CCL_PART_WEAPON] = 6;
+    omega_simulation_set_start_square(&simulation, 0, 9, 11);
+    omega_simulation_set_start_square(&simulation, 1, 54, 52);
+    omega_simulation_set_tank_team(&simulation, fitted, OMEGA_SIM_TEAM_2);
+
+    assert(omega_batlset(&simulation));
+
+    assert(fitted->vm.system_variables[OMEGA_CCL_SYS_KITS_LEFT] == 4);
+    assert(fitted->vm.system_variables[OMEGA_CCL_SYS_REMOTES_LEFT] == 4);
+    assert(bare->vm.system_variables[OMEGA_CCL_SYS_KITS_LEFT] == 0);
+    assert(bare->vm.system_variables[OMEGA_CCL_SYS_REMOTES_LEFT] == 0);
+    /* The weapon part lands in register 27 whatever the item flags say. */
+    assert(fitted->vm.system_variables[OMEGA_CCL_SYS_TANK_WEAPON] == 6);
+    assert(bare->vm.system_variables[OMEGA_CCL_SYS_TANK_WEAPON] == 1);
+    /* Team two's own headquarters, out of strty[1]/strtx[1]. */
+    assert(fitted->vm.system_variables[OMEGA_CCL_SYS_ALLY_HQ_Y] == 54);
+    assert(fitted->vm.system_variables[OMEGA_CCL_SYS_ALLY_HQ_X] == 52);
+    assert(fitted->vm.system_variables[OMEGA_CCL_SYS_COMMLINK] == 1);
+    /* The unteamed tank gets none of it. */
+    assert(bare->vm.system_variables[OMEGA_CCL_SYS_ALLY_HQ_Y] == 0);
+    assert(bare->vm.system_variables[OMEGA_CCL_SYS_ALLY_HQ_X] == 0);
+    assert(bare->vm.system_variables[OMEGA_CCL_SYS_COMMLINK] == 0);
+    /* One in tmlive[TEAM_2] and one in tmlive[TEAM_NONE]. */
+    assert(simulation.team_live[OMEGA_SIM_TEAM_NONE] == 1);
+    assert(simulation.team_live[OMEGA_SIM_TEAM_1] == 0);
+    assert(simulation.team_live[OMEGA_SIM_TEAM_2] == 1);
+}
+
+/*
+ * The tail (0x2D30E..0x2D336): simkey = 0, seltank(0, 0) -- of which
+ * `curtank = tank' is the one line a battle can observe -- numlive = numtank,
+ * stalltm = 0, delcol = delrow = 0, simflip = 0.  The counters are rebuilt
+ * from scratch, so a roster whose bookkeeping has drifted is put right.
+ */
+static void test_batlset_rebuilds_the_counters_and_follows_tank_zero(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *tank = stage_series(&simulation, program, sizeof(program),
+                                      4, 0);
+
+    (void)tank;
+    simulation.curtank = 3;
+    simulation.live_count = 1;
+    simulation.stall_time = 900;
+    simulation.del_row = 4;
+    simulation.del_col = -5;
+    simulation.alternate_pass = true;
+    simulation.team_live[OMEGA_SIM_TEAM_NONE] = 99;
+    simulation.team_live[OMEGA_SIM_TEAM_1] = 99;
+
+    assert(omega_batlset(&simulation));
+
+    assert(simulation.curtank == 0);
+    assert(simulation.live_count == 4);
+    assert(simulation.stall_time == 0);
+    assert(simulation.del_row == 0 && simulation.del_col == 0);
+    assert(!simulation.alternate_pass);
+    assert(simulation.team_live[OMEGA_SIM_TEAM_NONE] == 4);
+    assert(simulation.team_live[OMEGA_SIM_TEAM_1] == 0);
+}
+
+/*
+ * batlset's fuel write is a DIRECT `moveb' (0x2D21C) and is therefore NOT
+ * clamped to 0..100: the WORD product is truncated to a byte.  A legal
+ * design's fuel part is 1..10, which gives 10..100 and cannot show the
+ * difference, so this drives an illegal one -- part 26 gives 260, and 260 is
+ * 4 in a byte where a clamp would give 100.
+ */
+static void test_the_battle_start_fuel_is_truncated_and_not_clamped(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *tank = stage_series(&simulation, program, sizeof(program),
+                                      1, 0);
+
+    tank->vm.parts[OMEGA_CCL_PART_FUEL] = 26;
+    assert(omega_batlset(&simulation));
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] == 4);
+    /* And a legal one is the plain product. */
+    tank->vm.parts[OMEGA_CCL_PART_FUEL] = 10;
+    assert(omega_batlset(&simulation));
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] == 100);
+}
+
+/*
+ * FACT FOUR, first half: fldrnd() sets the occupancy bit BY HAND -- `bset
+ * #7,%a0@' at 0x617E on `fldmap[row] + col' -- and not through fldocc(),
+ * which its own caller uses four instructions earlier.  The square goes into
+ * the tank's own registers 23 and 22 through INVSet.
+ *
+ * `rand(62) + 1' is pinned at both ends by forcing the generator: 0 gives row
+ * 1 and column 1, and 61 -- rand()'s top answer for 62 -- gives 62 and 62.
+ * So neither axis can ever be 0 or MAPLAST, which is the wall border.
+ */
+static void test_fldrnd_marks_the_square_by_hand(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *tank = stage_series(&simulation, program, sizeof(program),
+                                      1, 0);
+
+    static const uint8_t bottom[2] = {0, 61};
+    static const uint8_t top[2] = {61, 0};
+    int probe;
+
+    (void)tank;
+    /* The FIRST roll is the row and the second the column, so an exchange of
+       the pair lands somewhere else in both halves below. */
+    roll_turn = 0;
+    omega_simulation_set_random_source(&simulation, alternating_roll,
+                                       (void *)(uintptr_t)bottom);
+    assert(omega_fldrnd(&simulation, 0) != 0);
+    assert(omega_invget(&simulation, 0, OMEGA_CCL_SYS_TANK_Y) == 1);
+    assert(omega_invget(&simulation, 0, OMEGA_CCL_SYS_TANK_X) == 62);
+    assert((simulation.field.cell[1][62] & OMEGA_FM_TANK) != 0);
+
+    omega_fldclr(&simulation.field);
+    roll_turn = 0;
+    omega_simulation_set_random_source(&simulation, alternating_roll,
+                                       (void *)(uintptr_t)top);
+    assert(omega_fldrnd(&simulation, 0) != 0);
+    assert(omega_invget(&simulation, 0, OMEGA_CCL_SYS_TANK_Y) == 62);
+    assert(omega_invget(&simulation, 0, OMEGA_CCL_SYS_TANK_X) == 1);
+    assert((simulation.field.cell[62][1] & OMEGA_FM_TANK) != 0);
+
+    /*
+     * And the LIMIT is 62, not MAPSIZE: three hundred candidates off the real
+     * generator never leave the interior, because `rand(62) + 1' is 1..62 and
+     * rows and columns 0 and MAPLAST are the wall border.  A blank grid is
+     * terrain code 0, which fldok() accepts, so a limit of 63 would put a
+     * tank on the border rather than being refused there.
+     */
+    omega_simulation_set_random_source(&simulation, NULL, NULL);
+    for (probe = 0; probe < 300; ++probe) {
+        omega_fldclr(&simulation.field);
+        assert(omega_fldrnd(&simulation, 0) != 0);
+        assert(omega_invget(&simulation, 0, OMEGA_CCL_SYS_TANK_Y) >= 1);
+        assert(omega_invget(&simulation, 0, OMEGA_CCL_SYS_TANK_Y) <= 62);
+        assert(omega_invget(&simulation, 0, OMEGA_CCL_SYS_TANK_X) >= 1);
+        assert(omega_invget(&simulation, 0, OMEGA_CCL_SYS_TANK_X) <= 62);
+    }
+}
+
+/*
+ * FACT FOUR, second half: a NEGATIVE argument writes a TEAM's start square
+ * instead of a tank's registers, at index `-1 - n' (`moveq #-1,%d0 / subw
+ * %fp@(8),%d0' at 0x6126 and 0x6136).  So fldrnd(-1) is team one's and
+ * fldrnd(-2) team two's -- and NO occupancy bit is set, because a start
+ * square is terrain and not a tank.
+ */
+static void test_a_negative_fldrnd_writes_a_start_square_and_no_tank_bit(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+
+    static const uint8_t square[2] = {9, 40};
+
+    (void)stage_series(&simulation, program, sizeof(program), 1, 0);
+    roll_turn = 0;
+    omega_simulation_set_random_source(&simulation, alternating_roll,
+                                       (void *)(uintptr_t)square);
+
+    assert(omega_fldrnd(&simulation, -1) != 0);
+    assert(simulation.start_y[0] == 10 && simulation.start_x[0] == 41);
+    assert(simulation.start_y[1] == 0 && simulation.start_x[1] == 0);
+    /* No tank bit, and the tank's own registers were not touched. */
+    assert((simulation.field.cell[10][41] & OMEGA_FM_TANK) == 0);
+    assert(omega_invget(&simulation, 0, OMEGA_CCL_SYS_TANK_Y) == 0);
+    assert(omega_invget(&simulation, 0, OMEGA_CCL_SYS_TANK_X) == 0);
+
+    /* Team two goes in the other slot -- and (10, 41) is now refused by
+       fldok(), because a start square is never a start square twice, so the
+       next free candidate is wherever the sweep finds one. */
+    roll_turn = 0;
+    assert(omega_fldrnd(&simulation, -2) != 0);
+    assert(simulation.start_y[0] == 10 && simulation.start_x[0] == 41);
+    assert(simulation.start_y[1] != 0);
+    assert(!(simulation.start_y[1] == 10 && simulation.start_x[1] == 41));
+}
+
+/*
+ * The five hundred darts and the sweep behind them.  With the generator
+ * forced onto one square that fldok() refuses, all 500 candidates miss and
+ * the routine falls back to a straight scan of the interior, row 1..62 by
+ * column 1..62, taking the FIRST square that passes -- which is why the
+ * answer here is (1, 1) and not anything nearer the forced candidate.
+ *
+ * And when the whole interior is refused as well it answers 0, which is the
+ * only way batlset() can fail.
+ */
+static void test_fldrnd_falls_back_to_a_sweep_and_then_gives_up(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    int row;
+    int col;
+
+    (void)stage_series(&simulation, program, sizeof(program), 1, 0);
+    omega_simulation_set_random_source(&simulation, fixed_roll,
+                                       (void *)(uintptr_t)29u);
+    /*
+     * (30, 30) is the forced candidate, and ',' is nostart[0] -- terrain a
+     * tank may cross but may not START on.  Only the PLACER's question
+     * refuses it, so this also pins the literal -1 fldrnd hands fldok():
+     * asking with `n' instead would accept the square and never sweep.
+     */
+    simulation.field.cell[30][30] = ',';
+
+    assert(omega_fldrnd(&simulation, 0) != 0);
+    assert(omega_invget(&simulation, 0, OMEGA_CCL_SYS_TANK_Y) == 1);
+    assert(omega_invget(&simulation, 0, OMEGA_CCL_SYS_TANK_X) == 1);
+
+    /*
+     * Now refuse everything, including the sweep's own squares -- and refuse
+     * it with nostart[] terrain again, so that the literal -1 the SWEEP hands
+     * fldok() is load-bearing too: asking with `n' would accept (1, 1) and
+     * answer success where the original gives up.
+     */
+    for (row = 0; row < OMEGA_MAP_SIZE; ++row) {
+        for (col = 0; col < OMEGA_MAP_SIZE; ++col) {
+            simulation.field.cell[row][col] = ',';
+        }
+    }
+    omega_invset(&simulation, 0, OMEGA_CCL_SYS_TANK_Y, 0);
+    assert(omega_fldrnd(&simulation, 0) == 0);
+    assert(omega_invget(&simulation, 0, OMEGA_CCL_SYS_TANK_Y) == 0);
+}
+
+/*
+ * FACT SEVEN AND FACT EIGHT: savesim()'s renumbering, and the only reset of
+ * the scoreboard in the whole game.
+ *
+ * Two counters from 1 run INDEPENDENTLY over the same array in roster order,
+ * `tkteams[i] |= b << TM_PLACE' and `|= c << TM_PLACE' (0x80F6, 0x8116), so
+ * the first TEAM_1 tank is place 1 and so is the first TEAM_2 tank.  Then
+ * `memset(tkranks, 105, 0)' (0x8136, Origin's (p, LENGTH, value) on its
+ * second call site this revision confirms) and `numbatl = 0' (0x8140).
+ *
+ * A tank with no team keeps a place of 0, which is what makes batlset's
+ * `if (simcpu.tkteams[i])' a team test at all.
+ */
+static void test_savesim_numbers_the_teams_and_wipes_the_scoreboard(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *tank = stage_series(&simulation, program, sizeof(program),
+                                      5, 0);
+    int i;
+    int place;
+
+    (void)tank;
+    omega_simulation_set_tank_team(&simulation, &simulation.tanks[0],
+                                   OMEGA_SIM_TEAM_1);
+    omega_simulation_set_tank_team(&simulation, &simulation.tanks[1],
+                                   OMEGA_SIM_TEAM_2);
+    omega_simulation_set_tank_team(&simulation, &simulation.tanks[2],
+                                   OMEGA_SIM_TEAM_1);
+    /* Tank 3 has no team at all. */
+    omega_simulation_set_tank_team(&simulation, &simulation.tanks[4],
+                                   OMEGA_SIM_TEAM_2);
+    for (i = 0; i < OMEGA_SIMULATION_MAX_TANKS; ++i) {
+        for (place = 0; place < OMEGA_SIM_PLACES; ++place) {
+            simulation.tkranks[i][place] = (uint8_t)(i + place + 1);
+        }
+    }
+    simulation.numbatl = 12;
+    sim_writes = 0;
+    omega_simulation_set_write_sim(&simulation, count_a_sim_write, NULL);
+
+    assert(omega_savesim(&simulation));
+
+    /* Team one: places 1 and 2.  Team two: places 1 and 2 as well. */
+    assert(simulation.tkteams[0] == (uint8_t)((1 << OMEGA_TM_PLACE) |
+                                              OMEGA_SIM_TEAM_1));
+    assert(simulation.tkteams[1] == (uint8_t)((1 << OMEGA_TM_PLACE) |
+                                              OMEGA_SIM_TEAM_2));
+    assert(simulation.tkteams[2] == (uint8_t)((2 << OMEGA_TM_PLACE) |
+                                              OMEGA_SIM_TEAM_1));
+    assert(simulation.tkteams[3] == 0);
+    assert(simulation.tkteams[4] == (uint8_t)((2 << OMEGA_TM_PLACE) |
+                                              OMEGA_SIM_TEAM_2));
+    /* All 105 cells, not just the five tanks on the roster. */
+    for (i = 0; i < OMEGA_SIMULATION_MAX_TANKS; ++i) {
+        for (place = 0; place < OMEGA_SIM_PLACES; ++place) {
+            assert(simulation.tkranks[i][place] == 0);
+        }
+    }
+    assert(simulation.numbatl == 0);
+    assert(sim_writes == 1);
+}
+
+/*
+ * The place nibble reaches play, and it reaches it through batlset: register
+ * 26 is `PLACEOF(i) & TM_TEAM', the high nibble of the raw roster byte
+ * (`asrw #4 / andiw #15' at 0x2D254).  So a tank's program can read which
+ * number it is within its own team, and the number only exists once the
+ * simulation has been saved.
+ */
+static void test_the_place_nibble_reaches_register_twenty_six(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+
+    (void)stage_series(&simulation, program, sizeof(program), 3, 0);
+    omega_simulation_set_tank_team(&simulation, &simulation.tanks[0],
+                                   OMEGA_SIM_TEAM_1);
+    omega_simulation_set_tank_team(&simulation, &simulation.tanks[1],
+                                   OMEGA_SIM_TEAM_1);
+    omega_simulation_set_tank_team(&simulation, &simulation.tanks[2],
+                                   OMEGA_SIM_TEAM_1);
+
+    /* Before the save nobody has a place. */
+    assert(omega_batlset(&simulation));
+    assert(simulation.tanks[0].vm.system_variables[OMEGA_CCL_SYS_TANK_NUM] ==
+           0);
+
+    assert(omega_savesim(&simulation));
+    assert(omega_batlset(&simulation));
+
+    assert(simulation.tanks[0].vm.system_variables[OMEGA_CCL_SYS_TANK_NUM] ==
+           1);
+    assert(simulation.tanks[1].vm.system_variables[OMEGA_CCL_SYS_TANK_NUM] ==
+           2);
+    assert(simulation.tanks[2].vm.system_variables[OMEGA_CCL_SYS_TANK_NUM] ==
+           3);
+}
+
+/*
+ * THE RAW ROSTER BYTE AND THE TEAM NIBBLE REALLY CAN DIFFER, which closes the
+ * limit of evidence the scanning and lock revisions both recorded.
+ * savesim() writes a place; clearing the team afterwards leaves a byte whose
+ * high nibble is set and whose low nibble is 0.  Three places in the game read
+ * the WHOLE byte, and this drives two of them:
+ *
+ *   batlset  `if (simcpu.tkteams[i])' (0x2D2A0) takes the TEAM arm, so the
+ *            tank gets a Comm-Link it has no team to use
+ *   launscn  `tkteams[i] == 0 || TEAMOF(i) != TEAMOF(simcur)' (0x2BFB4)
+ *            refuses a candidate that the nibble alone would accept
+ */
+static void test_a_place_without_a_team_is_still_a_team_to_the_raw_byte(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *launcher = stage_series(&simulation, program,
+                                          sizeof(program), 2, 0);
+
+    omega_simulation_set_tank_team(&simulation, &simulation.tanks[0],
+                                   OMEGA_SIM_TEAM_1);
+    omega_simulation_set_tank_team(&simulation, &simulation.tanks[1],
+                                   OMEGA_SIM_TEAM_1);
+    assert(omega_savesim(&simulation));
+    /* Back to no team, but the places stay: 0x10 and 0x20. */
+    simulation.tanks[0].team = OMEGA_SIM_TEAM_NONE;
+    simulation.tanks[1].team = OMEGA_SIM_TEAM_NONE;
+    simulation.tkteams[0] = (uint8_t)(1 << OMEGA_TM_PLACE);
+    simulation.tkteams[1] = (uint8_t)(2 << OMEGA_TM_PLACE);
+
+    assert(omega_batlset(&simulation));
+    /* The raw byte is non-zero, so batlset took the TEAM arm. */
+    assert(launcher->vm.system_variables[OMEGA_CCL_SYS_COMMLINK] == 1);
+    assert(simulation.team_live[OMEGA_SIM_TEAM_NONE] == 2);
+
+    /* And launscn refuses the other tank, where `team == 0' would admit it. */
+    park(&simulation, launcher, 30, 30, 53);
+    park(&simulation, &simulation.tanks[1], 30, 34, 53);
+    launcher->vm.specials[OMEGA_CCL_SPECIAL_LAUNCHER] = 1;
+    launcher->vm.system_variables[OMEGA_CCL_SYS_REMOTES_LEFT] = 1;
+    omega_launscn(&simulation, launcher);
+    assert(launcher->vm.system_variables[OMEGA_CCL_SYS_ENEMY_TYPE] == 0);
+}
+
+/*
+ * simval() (0x2D67A): read display value n, over the dense switch helper
+ * whose inline table at 0x2D686 is bounds 0 and 3.  Case 3 is the RESET the
+ * panel does when it starts over, and it is why simidle() calls simval(3)
+ * after a battle -- it answers 0 and clears the pair, delcol first.
+ */
+static void test_simval_reads_three_values_and_case_three_resets_the_pair(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+
+    (void)stage_series(&simulation, program, sizeof(program), 3, 0);
+    simulation.live_count = 2;
+    simulation.del_row = 5;
+    simulation.del_col = -7;
+
+    assert(omega_simval(&simulation, 0) == 2);
+    assert(omega_simval(&simulation, 1) == 5);
+    assert(omega_simval(&simulation, 2) == -7);
+    /* Outside 0..3 the default displacement answers 0 and changes nothing. */
+    assert(omega_simval(&simulation, 4) == 0);
+    assert(simulation.del_row == 5 && simulation.del_col == -7);
+
+    assert(omega_simval(&simulation, 3) == 0);
+    assert(simulation.del_row == 0 && simulation.del_col == 0);
+    /* numlive is a read and case 3 does not touch it. */
+    assert(omega_simval(&simulation, 0) == 2);
+}
+
+/*
+ * rstbatl() (0x27902): the simulation half.  The two headquarters are stamped
+ * back onto the reloaded grid -- each behind `if (simcpu.strty[i])', so a
+ * team with no square is not stamped -- then batlset(), simrun = -1, simstep
+ * from the menu, and simval(3).
+ *
+ * fldset()'s own exception for code 83 is what keeps FM_TANK off a start
+ * square, which is why the two stamped cells are TR_HQ and nothing else.
+ */
+static void test_rstbatl_stamps_both_headquarters_and_sets_the_run_flags(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *tank = stage_series(&simulation, program, sizeof(program),
+                                      1, 0);
+
+    omega_simulation_set_start_square(&simulation, 0, 9, 11);
+    omega_simulation_set_start_square(&simulation, 1, 54, 52);
+    omega_simulation_set_menu_query(&simulation, menu_says,
+                                    (void *)(intptr_t)-1);
+    simulation.simrun = 0;
+    simulation.simstep = 0;
+    simulation.del_row = 3;
+    simulation.del_col = 4;
+    tank->vm.pc = 9;
+    tank->vm.system_variables[OMEGA_CCL_SYS_WINS] = 2;
+
+    omega_rstbatl(&simulation);
+
+    assert(simulation.field.cell[9][11] == OMEGA_TR_HQ);
+    assert(simulation.field.cell[54][52] == OMEGA_TR_HQ);
+    /* batlset() ran: the register file was wiped and the tank was placed. */
+    assert(tank->vm.pc == 0);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_WINS] == 2);
+    assert(tank->vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] == 50);
+    assert(simulation.live_count == 1);
+    /* The three flags. */
+    assert(simulation.simrun == -1);
+    assert(simulation.simstep == -1);
+    assert(simulation.del_row == 0 && simulation.del_col == 0);
+
+    /* A team with no start row is not stamped. */
+    omega_simulation_init(&simulation);
+    assert(omega_simulation_add_tank(&simulation, program, sizeof(program),
+                                     NULL) == OMEGA_CCL_OK);
+    omega_simulation_set_start_square(&simulation, 1, 54, 52);
+    omega_rstbatl(&simulation);
+    assert(simulation.field.cell[54][52] == OMEGA_TR_HQ);
+    assert(simulation.field.cell[0][0] == 0);
+}
+
+/*
+ * ldfld()'s answer guards THE WHOLE of rstbatl's second half (`if
+ * (ldfld(...))' at 0x27988): a battlefield that cannot be read leaves the
+ * battle standing exactly as it was -- no stamps, no batlset(), no flags.
+ */
+static void test_rstbatl_does_nothing_when_the_battlefield_cannot_be_read(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *tank = stage_series(&simulation, program, sizeof(program),
+                                      1, 0);
+
+    omega_simulation_set_start_square(&simulation, 0, 9, 11);
+    field_reloads = 0;
+    omega_simulation_set_load_field(&simulation, reload_fails, NULL);
+    tank->vm.pc = 9;
+    tank->vm.user_variables[0] = 44;
+
+    omega_rstbatl(&simulation);
+
+    assert(field_reloads == 1);
+    assert(simulation.field.cell[9][11] == 0);
+    assert(tank->vm.pc == 9);
+    assert(tank->vm.user_variables[0] == 44);
+    assert(simulation.simrun == 0);
+}
+
+/*
+ * THE SERIES.  simidle()'s `if (batlcur < batltot)' (0x26DAA) is what turns
+ * one battle into a run of them: the counter has already been stepped, so a
+ * run of n battles plays 0..n - 1 and ends when batlcur reaches n.  On the
+ * other arm the two endings differ by SCREEN -- the clearance evaluation goes
+ * to the promotion board (`nxtscr = SCR_PROMO', 0x26DBC) and a simulation
+ * stops with a message box and clears simrun and simstep (0x26DE0).
+ */
+static void test_the_series_runs_to_batltot_and_then_ends(void)
+{
+    /* Four opcodes, because the last probe below restarts a finished run
+       without rstbatl() to put the program counter back. */
+    const uint8_t program[] = {0x33, 0x33, 0x33, 0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *tank = stage_series(&simulation, program, sizeof(program),
+                                      1, 0);
+    bool over;
+    bool promotion;
+    bool completed;
+
+    (void)tank;
+    assert(omega_batlset(&simulation));
+    omega_simulation_set_battle_count(&simulation, 2);
+    field_reloads = 0;
+    omega_simulation_set_load_field(&simulation, reload_succeeds, NULL);
+    simulation.simrun = -1;
+    simulation.simstep = -1;
+
+    /* Battle 0: one tank, so simover() is true at once.  Another follows. */
+    assert(omega_simidle_series(&simulation, &over, &promotion, &completed) ==
+           OMEGA_CCL_OK);
+    assert(over && !promotion && !completed);
+    assert(simulation.batlcur == 1);
+    assert(field_reloads == 1);
+    assert(simulation.simrun == -1);
+
+    /* Battle 1 is the last: batlcur reaches batltot and the run ends. */
+    assert(omega_simidle_series(&simulation, &over, &promotion, &completed) ==
+           OMEGA_CCL_OK);
+    assert(over && !promotion && completed);
+    assert(simulation.batlcur == 2);
+    assert(field_reloads == 1);
+    assert(simulation.simrun == 0 && simulation.simstep == 0);
+
+    /* The same ending on the evaluation screen goes to the promotion board
+       instead, and leaves the two flags alone. */
+    simulation.batlcur = 2;
+    simulation.simmode = OMEGA_SM_EVAL;
+    simulation.simrun = -1;
+    simulation.simstep = -1;
+    simulation.del_row = 6;
+    simulation.del_col = 7;
+    assert(omega_simidle_series(&simulation, &over, &promotion, &completed) ==
+           OMEGA_CCL_OK);
+    assert(over && promotion && !completed);
+    assert(simulation.simrun == -1 && simulation.simstep == -1);
+    /* simidle's OWN simval(3) (0x26D72), on an arm that does not reach
+       rstbatl() and so cannot be borrowing rstbatl's. */
+    assert(simulation.del_row == 0 && simulation.del_col == 0);
+}
+
+/*
+ * THE HEADLINE OF THE WHOLE STAGE: R_WINS accumulates across the battles of a
+ * series and nothing else does.  Three battles, three register wipes, and the
+ * victory count comes out at three while a user variable written during a
+ * battle does not survive the next setup.
+ *
+ * numbatl counts the battles and tkranks[] records the places, and NOTHING
+ * clears either between battles -- only savesim() does, which is what the last
+ * two assertions show.
+ */
+static void test_wins_accumulate_across_the_battles_of_a_series(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *tank = stage_series(&simulation, program, sizeof(program),
+                                      1, 0);
+    bool completed = false;
+    int battle;
+
+    assert(omega_batlset(&simulation));
+    omega_simulation_set_battle_count(&simulation, 3);
+    omega_simulation_set_load_field(&simulation, reload_succeeds, NULL);
+
+    for (battle = 0; battle < 3; ++battle) {
+        tank->vm.user_variables[0] = (uint8_t)(battle + 1);
+        assert(omega_simidle_series(&simulation, NULL, NULL, &completed) ==
+               OMEGA_CCL_OK);
+        /* rstbatl() wiped it, except after the LAST battle, where the run
+           ends instead of setting another one up. */
+        assert(tank->vm.user_variables[0] ==
+               (battle == 2 ? (uint8_t)(battle + 1) : 0));
+        assert(omega_invget(&simulation, 0, OMEGA_CCL_SYS_WINS) ==
+               (int16_t)(battle + 1));
+    }
+    assert(completed);
+    assert(omega_invget(&simulation, 0, OMEGA_CCL_SYS_WINS) == 3);
+    assert(simulation.numbatl == 3);
+    assert(simulation.tkranks[0][0] == 3);
+
+    /* savesim() is the only thing that clears either. */
+    assert(omega_savesim(&simulation));
+    assert(simulation.numbatl == 0);
+    assert(simulation.tkranks[0][0] == 0);
+    /* And it does NOT clear R_WINS, which is setbatl's job and not its. */
+    assert(omega_invget(&simulation, 0, OMEGA_CCL_SYS_WINS) == 3);
+}
+
+/*
+ * The `.SIM' is rewritten BETWEEN battles, and only for an open `.SIM' off
+ * the test screen: `if (prtkind == PK_SIM && simmode != SM_TEST)' at 0x26D80
+ * and 0x26D88.  Note what it calls -- wrtsim DIRECTLY, not savesim() -- so
+ * the place renumbering and the two wipes do NOT happen between battles, and
+ * the rankings on disc are cumulative.
+ */
+static void test_the_sim_is_rewritten_only_for_an_open_sim_off_the_test_screen(void)
+{
+    static const struct {
+        int16_t prtkind;
+        int16_t simmode;
+        int writes;
+    } cases[] = {
+        {OMEGA_PK_SIM, OMEGA_SM_SIM, 1},
+        {OMEGA_PK_SIM, OMEGA_SM_EVAL, 1},
+        {OMEGA_PK_SIM, OMEGA_SM_TEST, 0},
+        {0, OMEGA_SM_SIM, 0},
+        {3, OMEGA_SM_SIM, 0}
+    };
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    size_t which;
+
+    for (which = 0; which < sizeof(cases) / sizeof(cases[0]); ++which) {
+        OmegaSimTank *tank = stage_series(&simulation, program,
+                                          sizeof(program), 1, 0);
+
+        (void)tank;
+        assert(omega_batlset(&simulation));
+        omega_simulation_set_battle_count(&simulation, 4);
+        omega_simulation_set_load_field(&simulation, reload_succeeds, NULL);
+        simulation.prtkind = cases[which].prtkind;
+        simulation.simmode = cases[which].simmode;
+        simulation.tkteams[0] = OMEGA_SIM_TEAM_1;
+        simulation.tanks[0].team = OMEGA_SIM_TEAM_1;
+        sim_writes = 0;
+        omega_simulation_set_write_sim(&simulation, count_a_sim_write, NULL);
+
+        assert(omega_simidle_series(&simulation, NULL, NULL, NULL) ==
+               OMEGA_CCL_OK);
+
+        assert(sim_writes == cases[which].writes);
+        /* It is wrtsim and not savesim: no renumbering, no wipe. */
+        assert(simulation.tkteams[0] == OMEGA_SIM_TEAM_1);
+        assert(simulation.numbatl == 1);
+    }
+}
+
 int main(void)
 {
     test_operand_decoding();
@@ -7519,6 +8450,25 @@ int main(void)
     test_both_movers_write_the_drawn_heading();
     test_the_thirteen_heading_slots_run_from_the_opcode_stream();
     test_a_fire_leaves_the_drawn_heading_alone();
+    test_batlset_keeps_the_wins_and_wipes_everything_else();
+    test_batlset_derives_the_scanner_angle_and_range_from_the_part();
+    test_batlset_places_a_saved_square_and_marks_it();
+    test_a_failed_placement_aborts_setup_mid_roster();
+    test_batlset_gives_four_kits_and_four_remotes_with_the_item();
+    test_batlset_rebuilds_the_counters_and_follows_tank_zero();
+    test_the_battle_start_fuel_is_truncated_and_not_clamped();
+    test_fldrnd_marks_the_square_by_hand();
+    test_a_negative_fldrnd_writes_a_start_square_and_no_tank_bit();
+    test_fldrnd_falls_back_to_a_sweep_and_then_gives_up();
+    test_savesim_numbers_the_teams_and_wipes_the_scoreboard();
+    test_the_place_nibble_reaches_register_twenty_six();
+    test_a_place_without_a_team_is_still_a_team_to_the_raw_byte();
+    test_simval_reads_three_values_and_case_three_resets_the_pair();
+    test_rstbatl_stamps_both_headquarters_and_sets_the_run_flags();
+    test_rstbatl_does_nothing_when_the_battlefield_cannot_be_read();
+    test_the_series_runs_to_batltot_and_then_ends();
+    test_wins_accumulate_across_the_battles_of_a_series();
+    test_the_sim_is_rewritten_only_for_an_open_sim_off_the_test_screen();
     puts("CCL VM control-flow, fuel, movement, battlefield, damage, death, "
          "scanning, firing, scoring and lock tests passed");
     return 0;
