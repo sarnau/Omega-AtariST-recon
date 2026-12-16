@@ -46,6 +46,19 @@
  * the first live enemy in roster order and reports a range that belongs to
  * somebody else.  I have kept it exactly as written.
  *
+ * The Macintosh build does not have this bug, and it is the only place
+ * in the game where the two releases are known to behave differently
+ * rather than merely compile differently.  Its own LAUNCH REMOTE
+ * SCANNER, at 0x2bf48 in the flat image, pushes the loop counter at
+ * both distance sites -- fp@(-8) at 0x2bfea and 0x2c010, the same slot
+ * 0x2c054 copies into `tank' at -16 and 0x2c064 reads back for x -- so
+ * it is compiled from the INVGet(i, 22) spelling tested above, measures
+ * each candidate to itself, and really does find the nearest enemy.
+ * The frame layout is identical, so this is a difference of source and
+ * not of code generation: whoever ported the game fixed it, or worked
+ * from a revision in which it was already fixed.  0x1aada's fff0 is the
+ * whole of the difference.
+ *
  * Every source form below is pinned by a byte difference, not chosen:
  *   curtnk->tr_reg[R_REMOTESLEFT] = curtnk->tr_reg[R_REMOTESLEFT] - 1    206 bytes differ as either
  *                                                  --x or x -= 1 (both take

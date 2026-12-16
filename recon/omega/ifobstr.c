@@ -35,8 +35,8 @@
  * the two follow the editor's statement menu, not the alphabet, and no
  * break inside either block is evidence of a file boundary.  The evidence
  * here is positive rather than negative: the three functions' own negative
- * twins are the first two entries of that negative block, 0x1a0da (slot 8,
- * IF MOVEMENT IS NOT OBSTRUCTED) and 0x1a106 (slot 40, IF REMOTE SCANNER
+ * twins are the first two entries of that negative block, 0x1a0da (slot 40,
+ * IF MOVEMENT IS NOT OBSTRUCTED) and 0x1a106 (slot 46, IF REMOTE SCANNER
  * IS UNAVAILABLE) -- IS LOCKED has no negated form, its place being taken
  * by the separate IS UNLOCKED statement at 0x1a6e8.  Concatenating this
  * module with shlddwn.c/ifscan.c is cheap if the parent wants it: same

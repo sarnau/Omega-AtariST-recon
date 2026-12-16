@@ -3,7 +3,11 @@
  *
  * Four functions, 192 bytes, four link a6 frames and no tail gap:
  * trnehq 0x1b74e (52), trnenm 0x1b782 (52), trntoxy 0x1b7b6 (38) and
- * unlscn 0x1b7dc (50).  0x1b80e is tnkdead(), which simexec.c declares.
+ * unlscn 0x1b7dc (50).  0x1b80e is committed simkill.c, the end-of-pass
+ * sweep that grants the self-destruct requests this opcode's neighbour
+ * scnfor.c files; tnkdead was a working name for it and survives
+ * nowhere else in the tree, and what simexec.c declares and calls is
+ * simkill.
  *
  * All four are entries in optab[], the 108-entry opcode table at 0x32d2a
  * that simexec.c dispatches through, so nothing in the text calls them by
