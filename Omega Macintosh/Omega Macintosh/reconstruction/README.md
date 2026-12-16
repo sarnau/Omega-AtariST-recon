@@ -8,17 +8,30 @@ a battle pass, firing -- what a round does, from the two fuel charges to the
 crater -- the seven FIRE statements that order one, the sweep engine
 `doscan()` with the six scan statements over it, the end of a battle --
 `endbatl()` and the driver that scores it -- the thirteen heading statements,
-and now **what sets a battle up and what happens between battles:
+what sets a battle up and what happens between battles --
 `batlset()`, the random placer `fldrnd()`, `savesim()`, `simval()`,
-`rstbatl()` and the series through `batlcur`/`batltot`**, plus a host harness
+`rstbatl()` and the series through `batlcur`/`batltot` -- plus a host harness
 that runs a real `.TNK` file over a real battlefield through a RUN of battles
-and prints the scoreboard, and now **the whole of the opcode table**: the last two
-slots, 66 and 67 in decimal, went in with this revision, so a tank's program
-can finally ASK about what the rest of it already does and say it in every
-form the editor can emit. It is a partial reconstruction: **all 108 opcodes
-are implemented**, which is the battle engine's whole statement table but
-still not the engine -- rendering, the UI, sound and the `.SIM` file write
-are untouched.
+and prints the scoreboard, **the whole of the opcode table** (the last two
+slots, 66 and 67 in decimal, closed it, so a tank's program can ASK about what
+the rest of it already does and say it in every form the editor can emit),
+and now **the geometry the simulation depends on and the sound contract**:
+the tactical viewport's arithmetic -- `vwtop`, `vwleft`, `inview`, `fldvis`,
+`fldxy`, `fldin`, the option word behind them and `setclip`'s own clamping --
+together with `sndfx`'s return answer. It is a partial reconstruction: **all
+108 opcodes are implemented**, which is the battle engine's whole statement
+table but still not the engine.
+
+**THE VIEWPORT SLICE IS NOT A RENDERER.** What went in is the arithmetic the
+SIMULATION turns on -- whether a square is visible (which is what decides
+whether both movers animate and therefore whether `tnkfire()` does anything at
+all), where a square sits on the pane, and what
+`if (!sndfx(SFX_BLAST)) delay(32L)` is answered with. **All the drawing is
+still untouched**: the screen scaler `scalexy`, the display size `scrhigh` and
+`scrwide`, `mapcell`, `mapset`, `drwdisp`, `fldrdw`, `shwtank`, `drwtank`,
+`drwshot`, `Tdraw`, the tile blitter, the menus and the sound samples are all
+named host seams, and QuickDraw is not reconstructed anywhere. What else
+remains unlifted is the UI, the rest of sound, and the `.SIM` file write.
 
 **What it is based on.** Originally: a Ghidra decompilation of
 `../OMEGA_flat.bin`. As of this revision, also: direct 68000 disassembly of
@@ -254,6 +267,68 @@ Three things came out of the slice worth putting here:
 `killist[]` all survive it, because `rstbatl()` is what clears them for the
 next battle and `rstbatl()` is a seam. Calling it twice scores the same battle
 twice, which is the original, and the driver test does exactly that.
+
+## The tactical viewport: the geometry, not the drawing
+
+`src/viewport.c` is the arithmetic of the 9x9 tactical window and `sndfx`'s
+answer, and it is where this directory's boundary with rendering now sits.
+Twelve routines, all in CODE 2 except `setclip` and the metrics behind it, all
+matched against the `recon/omega` module of the same name:
+
+| routine | Macintosh | entry | ST module | what it answers |
+|---|---|---|---|---|
+| `optinit` | `0x5034` | — | `optinit.c` | the display options at battle start |
+| `optchk` | `0x5060` | — | `optchk.c` | are ALL of these option bits set |
+| `optset` | `0x5098` | — | `optset.c` | turn option bits on or off |
+| `inview` | `0x5134` | — | `inview.c` | is a square inside the 9x9 window |
+| `vwleft` | `0x51E0` | 100 | `vwleft.c` | `max(curcol - MAPVIEW / 2, -3)` |
+| `vwtop` | `0x51F6` | 76 | `vwtop.c` | `max(currow - MAPVIEW / 2, -3)` |
+| `fldxy` | `0x5250` | — | `fldxy.c` | a square's screen pixel origin |
+| `fldvis` | `0x542E` | — | `fldvis.c` | `!optchk(OPT_NOGRAPH) && inview(y, x)` |
+| `fldin` | `0x5636` | — | `fldin.c` | is a screen point inside the map pane |
+| `sndfx` | `0x4EA4` | 80 | `sndfx.c` | 0 when sound is off, `(BYTE) -1` when it played |
+| `setclip` | `0xA930` | 285 | `setclip.c` | the clip rectangle's clamp and its empty rule |
+| `max` | `0x14DC2` | 386 | `minmax.c` | Origin's `max`, read at last |
+
+Four things are worth knowing before reading the code.
+
+**The window is clamped at the near edge only.** `vwtop` and `vwleft` are
+`max(centre - 4, -3)` and nothing else -- eight instructions each, no second
+compare -- so the window may start three squares above and left of the board
+and may also run off its bottom and right without limit. Adding the far clamp
+is the likeliest "correction" anyone will make here, and
+`test_the_viewport_clamps_only_at_the_near_edge` is written to fail when they
+do.
+
+**`fldxy` adds one to the row and nothing to the column**, so it answers a
+square's LOWER edge vertically and its LEFT edge horizontally. That is why
+`tnkfire` builds a centre as `(y - 4, x + 4)` and then puts the two 4s back the
+other way round for the glyph it finishes with.
+
+**With animation off nothing is ever visible.** `fldvis` tests
+`optchk(OPT_NOGRAPH)` first and branches past `inview`, so with the bit set it
+answers 0 for every square on the board. That single fact is why both movers
+skip their animation, why `explode()`'s five frames never run and why
+`tnkfire()` returns at once -- it is the routine the whole "a headless
+reconstruction IS the original with animation off" argument rests on, and
+`tnkfire` consults it directly. Note that `optinit`, the game's own battle
+start, leaves the bit CLEAR: the equivalence is with the original as the
+player sets it.
+
+**`sndfx`'s answer has exactly one reader, and it is not reachable headless.**
+Five of the six callers in either image discard it; the sixth is
+`if (!sndfx(SFX_BLAST)) delay(32L)` inside `tnkfire`, inside
+`if (fldvis(row, col))`. The contract is reconstructed because it is the
+routine's whole content, and it is named as a seam rather than claimed as a
+rule. An unrecognised effect number reports an error and still answers that it
+played.
+
+`setclip` went in as far as its own arithmetic goes -- the two clamps at zero,
+the two at the screen edge and the degenerate rule that stores four zeroes
+rather than an inverted rectangle -- while `scalexy` (`0xE5E2`), `scrhigh`
+(`0x9B50`) and `scrwide` (`0x9B62`) are the screen scaler and the display size
+and stay named seams behind `OmegaScreenSeams`. The scaler is deliberately not
+reconstructed.
 
 ## Third boundary: the battlefield, the mover and the damage
 
@@ -496,9 +571,9 @@ audit.
 make test
 ```
 
-228 tests, all passing as of this revision
+241 tests, all passing as of this revision
 (`CCL VM control-flow, fuel, movement, battlefield, damage, death, scanning,
-firing, scoring and lock tests passed`); 222 before it.
+firing, scoring, lock and viewport tests passed`); 228 before it.
 Do a `rm -rf build` first: a stale binary has produced a false pass here
 before. What the suite covers:
 
@@ -506,6 +581,26 @@ before. What the suite covers:
   assignments and the general conditional, plus a control-flow fixture taken
   from the real `OMEGA_USER/ALPHA.TNK`, so it expects to run from this
   repository;
+* **the tactical viewport's geometry**: the near clamp at -3 from both sides
+  of it and on the tie, and the ABSENCE of a far clamp asserted as such on
+  both axes separately; `inview`'s four bounds each probed from both sides of
+  itself, with the window deliberately not square -- rows 16..24 against
+  columns 36..44 -- so that (16, 44) is inside and (44, 16) is not and no
+  exchange of axes can pass anywhere in the family; `fldvis` answering 0 for
+  every one of the window's eighty-one squares while the graphics bit is set,
+  and the satellite-view bit NOT gating it; `fldxy`'s +1 on the row and not
+  the column, checked as "the column answer is the pane's left edge exactly
+  while the row answer is one whole square below the pane's top"; `fldin`'s
+  four pixel bounds with both uppers exclusive; `optchk` refusing a two-bit
+  mask with one bit set, and `optinit` leaving OPT_NOGRAPH clear; `setclip`'s
+  two clamps each way with a height and a width that differ, its one-unit
+  rectangle surviving where a zero-unit one is emptied, and all four words
+  checked after an empty one; `sndfx` asking item 7 in a simulation and item 3
+  everywhere else, answering 0 and playing nothing when the menu says no, all
+  nine effect numbers arriving at the player with their own number, and an
+  unrecognised number still answering that it played; and the window following
+  the running tank through `omega_simulation_advance_tank()`, the real caller,
+  with the two other arms of `tnkmov`'s repaint exercised as well;
 * **the three comparison forms**, slots 64, 66 and 67, over the shared
   `oprel`: all six relations against a sum and against a difference; the
   minuend being the operand fetched FIRST; the byte mask that makes
@@ -755,11 +850,14 @@ scoring are in.
 against `simexec.c` a battle pass is complete, opcodes included, bar the
 `trace`/`shwcode` argument and the `Error()` report, which are display.
 
-**THERE IS NO GAP: 108 of 108.** This revision put in the last two slots and
-closed the table —
+**THERE IS NO GAP: 108 of 108.** The last-two revision put in the last two
+slots and closed the table; **this revision adds no opcode at all** -- none of
+the viewport routines is in `optab[]` -- so the number stands, and what it
+added instead is the geometry section above. The table below is the record of
+how the 108 were closed.
 
-* ~~the two comparison forms with an operand pair~~ — **done as of this
-  revision, and they are the last two of the 108**: slots 66 and 67
+* ~~the two comparison forms with an operand pair~~ — **done as of the
+  last-two revision, and they are the last two of the 108**: slots 66 and 67
   (`ifadd` `0x2BE34`, `ifsub` `0x2BE7E`, ST `0x1A8A2` and `0x1A8FA`, optab
   entries 571 and 572), both one-liners over `oprel` (`0x2A336`) and
   `simthen` (`0x2B572`). The relation is a RAW byte, never an operand and
@@ -770,7 +868,7 @@ closed the table —
   directory's own in the slot-64 handler — a missing mask and a
   bad-relation error where the original has none. See the ledger;
 * ~~RESUME, the five REPAIR forms, TRANSMIT and the two Comm-Link
-  switches~~ — **done as of this revision**: slots 0 (`opresum` `0x2C51C`),
+  switches~~ — **done as of the last-nine revision**: slots 0 (`opresum` `0x2C51C`),
   81..85 (`repintl` `0x2C4BE`, `reparmr` `0x2C4B2`, `reptred` `0x2C4D6`,
   `repscan` `0x2C4CA`, `repweap` `0x2C4E2`, all over the private helper
   `repair` `0x2C41C`), 86 (`transmit` `0x2C662`) and 61 and 87 (`comoff`
@@ -779,8 +877,8 @@ closed the table —
   a DIFFERENT routine from slot 51's; TRANSMIT fetches its operand before
   every guard and measures the ally's ranges from the RECIPIENT. The cooldown
   table is complete with `CY_REPAIR`. See the ledger;
-* ~~the forty predicate IF statements~~ — **done as of this revision**, the
-  biggest single step this table has taken: slots 14, 15, 16, 17, 18, 19, 31,
+* ~~the forty predicate IF statements~~ — **done as of the predicate-IF
+  revision**, the biggest single step this table has taken: slots 14, 15, 16, 17, 18, 19, 31,
   32, 39, 40, 41, 42, 43, 44, 47, 48, 59, 60, 63, 65, 68, 69, 70, 71, 72, 73,
   74, 75, 76, 79, 93, 94, 95, 96, 97, 98, 100, 101, 102 and 103, over
   `simthen()` (`0x2B572`), `branch()` (`0x2B53E`) and the two private helpers
@@ -832,7 +930,7 @@ closed the table —
   had its operand order confirmed, the other two had an off-by-one fixed.
 
 Below the opcodes, ~~the two routines that *fill* the map and the
-between-battle work~~ are **done as of this revision**: `batlset()`
+between-battle work~~ are **done as of the series revision**: `batlset()`
 (`0x2D0BA`), the random placer `fldrnd()` (`0x6074`), `savesim()`'s in-memory
 half (`0x80C8`), `simval()` (`0x2D67A`), `rstbatl()`'s simulation half
 (`0x27902`) and `simidle()`'s series branch (`0x26DAA`). What is left below
@@ -842,5 +940,7 @@ the opcodes is the `.SIM` FILE itself (`wrtsim`, `0x80A4` -- one 272-byte
 business holding), the two SCREENS the scoreboard feeds -- `promo.c`'s
 promotion board and `statdrw()`'s battle panel, which between them are the
 only two readers of `R_WINS` in the game -- `prnsim.c`'s rankings table over
-`tkranks[]`, and then rendering, which has not started. The audit lists the
-whole gap.
+`tkranks[]`, and then DRAWING, which has not started -- though as of the
+viewport revision the geometry drawing would be built on, `vwtop`/`vwleft`/
+`inview`/`fldvis`/`fldxy`/`fldin`/`setclip` and `sndfx`'s answer, is in and
+tested. The audit lists the whole gap.
