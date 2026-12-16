@@ -3,6 +3,24 @@
  * Reconstructed from extracted data file analysis and decompilation
  * Original (C) 1989 Stuart B. Marks / Origin Systems
  *
+ * NOT the authority on these formats.  The layouts below were corrected
+ * against three sources that are: recon/omega/tnkrec.h, whose struct tnkrec
+ * puts tr_part[5] at offset 9 and tr_spcl[9] at 14 in the order class,
+ * fuel, drive, weapon, scanner; recon/omega/ldtnk.c, which is the game's
+ * own loader rebuilt byte-identically and takes the program length from a
+ * little-endian word at 0x10 less the 128-byte header, refuses a format
+ * byte at 0x13 that is not 1, and checksums the file with the two bytes at
+ * 0x00 left out; and Scripts/Tank_reader.py, a working reader that decodes
+ * every tank file on every release and reads class, fuel and drive from
+ * bytes 2, 3 and 4.  Three .TNK files confirm the length word exactly, and
+ * CONTROLL.DSN and CONTROLL.TNK carry the same part and special bytes in
+ * the same order from their respective headers on.
+ *
+ * The fuller account, with the Macintosh evidence, is in
+ * ../OMEGA_Bytecode_Reference.md.  Nothing compiles this file; it is a
+ * description of the formats in the shape of C, so prefer those sources if
+ * they and this ever disagree again.
+ *
  * File extensions used by OMEGA:
  *   .DSN  - Cybertank design (chassis config + CCL source text)
  *   .TNK  - Authorized cybertank (chassis config + compiled CCL bytecode)
@@ -22,19 +40,18 @@
 /* ================================================================
  * DSN FORMAT - Cybertank Design File
  *
- * Verified by hex analysis of VIPER.DSN, ALPHA.DSN, etc.
- *
  * Offset  Size  Description
- * 0x00    6     Tank name (null-terminated ASCII, padded)
- * 0x06    2     Security/version flags
- * 0x08    1     Padding
- * 0x09    1     Tank class index
- * 0x0A    1     Drive system index
- * 0x0B    1     Fuel cells selection
- * 0x0C    1     Weapon type index
- * 0x0D    1     Scanner type index
- * 0x0E    14    Special items flags (1 byte per possible item)
- * 0x1C    4     Reserved
+ * 0x00    9     Tank name: up to 8 characters and a NUL.  The bytes after
+ *               the NUL are NOT cleared -- DINKY.DSN, ALPHA.DSN and
+ *               SENTRY.DSN all carry a stray 'S' from whatever was in the
+ *               buffer before -- so read to the NUL and never to the end.
+ * 0x09    1     Tank class index      (tr_part[0])
+ * 0x0A    1     Fuel cells selection  (tr_part[1])
+ * 0x0B    1     Drive system index    (tr_part[2])
+ * 0x0C    1     Weapon type index     (tr_part[3])
+ * 0x0D    1     Scanner type index    (tr_part[4])
+ * 0x0E    9     Special items, one byte each, non-zero when fitted
+ * 0x17    9     Unused
  * 0x20    var   CCL source code (CR+LF line endings, ASCII text)
  *               Comments start with * in column 1
  *               Labels are unindented
@@ -43,11 +60,10 @@
 
 #define DSN_HEADER_SIZE     0x20
 #define DSN_NAME_OFFSET     0x00
-#define DSN_NAME_LENGTH     6
-#define DSN_SECURITY_OFFSET 0x06
+#define DSN_NAME_LENGTH     9
 #define DSN_CLASS_OFFSET    0x09
-#define DSN_DRIVE_OFFSET    0x0A
-#define DSN_FUEL_OFFSET     0x0B
+#define DSN_FUEL_OFFSET     0x0A
+#define DSN_DRIVE_OFFSET    0x0B
 #define DSN_WEAPON_OFFSET   0x0C
 #define DSN_SCANNER_OFFSET  0x0D
 #define DSN_SPECIAL_OFFSET  0x0E
@@ -74,15 +90,13 @@ int dsn_load(const char *filename, ChassisConfig *config, char **ccl_source)
 
     /* Parse chassis configuration */
     memcpy(config->name, &header[DSN_NAME_OFFSET], DSN_NAME_LENGTH);
-    config->name[DSN_NAME_LENGTH] = '\0';
-    config->security_flags[0] = header[DSN_SECURITY_OFFSET];
-    config->security_flags[1] = header[DSN_SECURITY_OFFSET + 1];
+    config->name[DSN_NAME_LENGTH - 1] = '\0';   /* 8 characters at most */
     config->tank_class    = header[DSN_CLASS_OFFSET];
     config->drive_system  = header[DSN_DRIVE_OFFSET];
     config->fuel_cells    = header[DSN_FUEL_OFFSET];
     config->weapon_type   = header[DSN_WEAPON_OFFSET];
     config->scanner_type  = header[DSN_SCANNER_OFFSET];
-    memcpy(config->special_items, &header[DSN_SPECIAL_OFFSET], 14);
+    memcpy(config->special_items, &header[DSN_SPECIAL_OFFSET], 9);
 
     /* Read CCL source code */
     long ccl_size = fsize - DSN_HEADER_SIZE;
@@ -106,14 +120,12 @@ int dsn_save(const char *filename, const ChassisConfig *config, const char *ccl_
     memset(header, 0, DSN_HEADER_SIZE);
 
     memcpy(&header[DSN_NAME_OFFSET], config->name, DSN_NAME_LENGTH);
-    header[DSN_SECURITY_OFFSET]     = config->security_flags[0];
-    header[DSN_SECURITY_OFFSET + 1] = config->security_flags[1];
     header[DSN_CLASS_OFFSET]   = config->tank_class;
     header[DSN_DRIVE_OFFSET]   = config->drive_system;
     header[DSN_FUEL_OFFSET]    = config->fuel_cells;
     header[DSN_WEAPON_OFFSET]  = config->weapon_type;
     header[DSN_SCANNER_OFFSET] = config->scanner_type;
-    memcpy(&header[DSN_SPECIAL_OFFSET], config->special_items, 14);
+    memcpy(&header[DSN_SPECIAL_OFFSET], config->special_items, 9);
 
     fwrite(header, 1, DSN_HEADER_SIZE, f);
 
@@ -133,17 +145,22 @@ int dsn_save(const char *filename, const ChassisConfig *config, const char *ccl_
  * and cross-referenced against DSN source to crack the bytecode.
  *
  * Offset  Size  Description
- * 0x00    2     Padding (always 0x00 0x00)
- * 0x02    1     Tank class index
- * 0x03    1     Drive system index
- * 0x04    1     Fuel cells selection
- * 0x05    1     Weapon type index
- * 0x06    1     Scanner type index
- * 0x07    9     Special items flags
- * 0x10    1     Bytecode flags
- * 0x11    1     Additional flags
- * 0x12    2     Bytecode metadata
- * 0x14    108   Reserved (user variable initial state, zeroed)
+ * 0x00    2     Checksum bytes.  Every other byte of the header and every
+ *               byte of the program, summed modulo 256, must come to zero;
+ *               these two are left out of that sum.
+ * 0x02    1     Tank class index      (tr_part[0])
+ * 0x03    1     Fuel cells selection  (tr_part[1])
+ * 0x04    1     Drive system index    (tr_part[2])
+ * 0x05    1     Weapon type index     (tr_part[3])
+ * 0x06    1     Scanner type index    (tr_part[4])
+ * 0x07    9     Special items, one byte each, non-zero when fitted
+ * 0x10    2     Length of the WHOLE FILE, LITTLE-endian.  The program is
+ *               this less the 0x80-byte header.  BUSTER.TNK is 306 bytes
+ *               and carries 32 01; ALPHA.TNK 192 and c0 00; VIPER.TNK 269
+ *               and 0d 01.
+ * 0x12    1     Unknown; differs between tanks
+ * 0x13    1     Format version, and the game refuses anything but 1
+ * 0x14    108   Reserved
  * 0x80    var   CCL bytecode program
  *
  * Bytecode format: see omega_types.h for opcode definitions.
@@ -153,8 +170,10 @@ int dsn_save(const char *filename, const ChassisConfig *config, const char *ccl_
 
 #define TNK_HEADER_SIZE     0x80
 #define TNK_CLASS_OFFSET    0x02
-#define TNK_DRIVE_OFFSET    0x03
-#define TNK_FUEL_OFFSET     0x04
+#define TNK_FUEL_OFFSET     0x03
+#define TNK_DRIVE_OFFSET    0x04
+#define TNK_LENGTH_OFFSET   0x10
+#define TNK_VERSION_OFFSET  0x13
 #define TNK_WEAPON_OFFSET   0x05
 #define TNK_SCANNER_OFFSET  0x06
 #define TNK_SPECIAL_OFFSET  0x07
@@ -196,8 +215,20 @@ int tnk_load(const char *filename, CyberTank *tank)
     tank->cycle_counter = 0;
     memset(tank->user_vars, 0, MAX_USER_VARS);
 
-    /* Copy bytecode program */
-    long program_size = fsize - TNK_BYTECODE_OFFSET;
+    /* The file says how long it is, little-endian, at 0x10, and the game
+     * takes the program length from that word less the header rather than
+     * from the size on disk.  Refuse a file whose word disagrees, and a
+     * format byte that is not 1, exactly as the game's loader does. */
+    long stated = data[TNK_LENGTH_OFFSET] | (data[TNK_LENGTH_OFFSET + 1] << 8);
+    if (stated != fsize || data[TNK_VERSION_OFFSET] != 1) {
+        free(data);
+        return -1;
+    }
+
+    /* Copy bytecode program.  CyberTank::program is a flexible array
+     * member, so the caller must have allocated room for it; this copy has
+     * no bound of its own.  That is the draft's shape and is left alone. */
+    long program_size = stated - TNK_BYTECODE_OFFSET;
     if (program_size > 0) {
         memcpy(tank->program, &data[TNK_BYTECODE_OFFSET], program_size);
     }

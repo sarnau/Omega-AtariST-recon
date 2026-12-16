@@ -252,15 +252,16 @@ typedef struct SimState {
  * ================================================================ */
 
 typedef struct ChassisConfig {
-    char        name[8];            /* 0x00: tank name, null-padded */
-    uint8_t     security_flags[2];  /* 0x06: security/version */
-    uint8_t     tank_class;         /* 0x08: tank class index */
-    uint8_t     padding_09;         /* 0x09 */
-    uint8_t     drive_system;       /* 0x0A: drive system */
-    uint8_t     fuel_cells;         /* 0x0B: fuel cell selection */
+    char        name[9];            /* 0x00: up to 8 characters and a NUL;
+                                       the bytes after the NUL are not
+                                       cleared, so read only to the NUL */
+    uint8_t     tank_class;         /* 0x09: tank class index */
+    uint8_t     fuel_cells;         /* 0x0A: fuel cell selection */
+    uint8_t     drive_system;       /* 0x0B: drive system */
     uint8_t     weapon_type;        /* 0x0C: weapon type */
     uint8_t     scanner_type;       /* 0x0D: scanner type */
-    uint8_t     special_items[14];  /* 0x0E: special item flags */
+    uint8_t     special_items[9];   /* 0x0E: one byte per item */
+    uint8_t     unused[9];          /* 0x17 */
     /* 0x20: CCL source code follows (in .DSN files) */
 } ChassisConfig;
 
@@ -269,16 +270,17 @@ typedef struct ChassisConfig {
  * ================================================================ */
 
 typedef struct TNKHeader {
-    uint8_t     padding[2];         /* 0x00: always 00 00 */
+    uint8_t     checksum[2];        /* 0x00: left out of the sum they make
+                                       come to zero modulo 256 */
     uint8_t     tank_class;         /* 0x02 */
-    uint8_t     drive_system;       /* 0x03 */
-    uint8_t     fuel_cells;         /* 0x04 */
+    uint8_t     fuel_cells;         /* 0x03 */
+    uint8_t     drive_system;       /* 0x04 */
     uint8_t     weapon_type;        /* 0x05 */
     uint8_t     scanner_type;       /* 0x06 */
     uint8_t     special_items[9];   /* 0x07-0x0F */
-    uint8_t     bytecode_flags;     /* 0x10 */
-    uint8_t     bytecode_flags2;    /* 0x11 */
-    uint8_t     bytecode_meta[2];   /* 0x12-0x13 */
+    uint8_t     file_length[2];     /* 0x10: whole file, LITTLE-endian */
+    uint8_t     unknown_12;         /* 0x12: differs between tanks */
+    uint8_t     format_version;     /* 0x13: must be 1 */
     uint8_t     reserved[108];      /* 0x14-0x7F */
     /* 0x80: CCL bytecode follows */
 } TNKHeader;
