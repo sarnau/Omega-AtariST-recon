@@ -55,11 +55,38 @@ can be read out of the image**, because `optab[i]` is jump-table entry
 **`simdrow[]`/`simdcol[]` are confirmed from the DATA resource**, which also
 shows how to disambiguate a table whose bytes occur twice.
 
-**Scoring a battle came last and has the final section**: `endbatl`
+**The rest of `fireops.c` came last and has the final section**: the nine
+statements the FIRE and DETECT work left behind -- `algntnk` (`0x2B1CA`),
+`comcpy` (`0x2B266`), `algnscn` (`0x2B1DE`), `comclr` (`0x2B236`), `getdist`
+(`0x2B434`), `getrand` (`0x2B490`), `getrndt` (`0x2B4A6`), `opbeep`
+(`0x2B1F2`) and `opbreak` (`0x2B204`) -- plus the two rotation routines the
+ALIGN forms reach and Origin's `abs`, `max` and `rand`. With them every one of
+the module's nineteen statements is in, and the directory goes from 33 of 108
+opcodes to **39** while the suite goes from 134 to **146**. It **found one
+defect in `src/`** and one gap beside it, both in code earlier revisions
+landed: GET RANDOM could roll **100** where the original tops out at 99,
+because the handler passed `rand()`'s own argument to a seam whose contract is
+0..limit inclusive; and the VM's random seam was never wired to the
+simulation's `rand()`, so neither GET RANDOM form could run inside a battle at
+all. Four more results are worth reading even if the statements are not:
+**`getdist`'s operand order is settled from the instruction stream**, the
+first operand being the column, pinned against the double swap that cancels
+out; **the `oprot` asymmetry holds on the Macintosh**, read off the two
+routines side by side -- turning the scanner needs the WEAPON and turning the
+hull needs the TREADS, and neither routine looks at the scanner's own damage
+register; **`comclr` wipes the repair kits and the remote scanners**, the
+shipped game's bug, reproduced and pinned; and **`simrun` and `simstep` are no
+longer provisional spellings** -- `0x27A1E` reads `simstep` back out of the
+very menu item BREAK ticks. It also found **one gap it is reporting rather
+than closing** -- `tnkrot`'s `R_DRAWDIR` write is missed by all twelve
+heading statements -- and **three comment errors in `recon/omega/`**, reported
+and not edited.
+
+**Scoring a battle came before that**: `endbatl`
 (`0x2D56A`), the driver `simidle` (`0x26D36`) that is its one caller, and
 Origin's own `memchr` (`0x15036`) underneath it. It found no defect in `src/`
 either, and it adds **no opcode** -- `endbatl` is not a handler and has no
-`optab[]` slot -- so the directory stays at 33 of 108 while the suite goes
+`optab[]` slot -- so the directory stayed at 33 of 108 while the suite went
 from 127 to 134. Three results are worth reading even if the scoring is not:
 **the `memchr` this game links is not the one in `<string.h>`** -- it takes a
 length second and answers an index, and a reconstruction written against the
@@ -70,7 +97,7 @@ against the same `STALL_MAX` that declared it a stalemate**, so one number
 does both jobs. It also found **two comment errors in
 `recon/omega/endbatl.c`**, reported and not edited.
 
-**The sweep engine came before that**: `doscan` (`0x2AB06`)
+**The sweep engine came before that again**: `doscan` (`0x2AB06`)
 and the six statements over it -- `detobs` (`0x2B2BC`), `scnehq` (`0x2C5F2`),
 `scnobj` (`0x2C602`), `dettnk` (`0x2B2DC`), `detscn` (`0x2B2CC`) and `scnenm`
 (`0x2C612`) -- plus `rdscan` (`0x26E16`) and the `SCANTBL.DAT` ray book, taking
@@ -1701,6 +1728,249 @@ line.
   `memchr`'s answer being below the roll's length puts the other end at
   `numlive` or above -- but that is an argument, not a disassembly.
 
+## The rest of `fireops.c`: the nine remaining statements
+
+`recon/omega/fireops.c` holds nineteen statements. The sweep engine took its
+three DETECT forms and the revision before that its seven FIRE forms; this one
+takes the other nine. Every address was re-derived from `optab[]` -- entry
+505 + slot, resolved through `../omega_symbols.txt` -- and every body was
+disassembled before it was written.
+
+### What was read
+
+| Macintosh | slot | statement | ST | what the bytes say |
+|---|---|---|---|---|
+| `0x2B1CA` | 38 | ALIGN TANK WITH SCANNER | `algntnk` | `moveal %a5@(-780),%a0 / moveb %a0@(71),%d0 / extw / movew %d0,%sp@- / jsr %pc@(0x2AAAE)`. Register **1**, the scanner head, into **`opturn`**, the chassis mover. Six instructions, no frame. |
+| `0x2B1DE` | 80 | ALIGN SCANNER WITH TANK | `algnscn` | The same with offset **89** -- register 19, the hull -- into `jsr %pc@(0x2AA5A)`, **`oprot`**. That is the whole difference between the two. |
+| `0x2B1F2` | 106 | BEEP | `opbeep` | `moveb %a5@(-19304),%d0 / extw / cmpw %a5@(-782),%d0 / bnes / jsr %a5@(1122)`. `curtank` as a BYTE against `simcur` as a WORD, then `beep()` (entry 136, `0x8546`). |
+| `0x2B204` | 107 | BREAK | `opbreak` | The same guard, then `cmpiw #3,%a5@(-1750)`, `moveq #-1 / moveb %d0,%a5@(-1817)`, `clrb %a5@(-1818)`, `movew #18 / #6 / #2 / jsr %a5@(2834)` (entry 350, `0x1350C`). |
+| `0x2B236` | 88 | CLEAR COMMLINK DATA | `comclr` | `tstb %a0@(15)` (the Comm-Link item) gates it; `moveaw %fp@(-2),%a0 / addal %a5@(-780),%a0 / clrb %a0@(99)` and `cmpiw #10,%fp@(-2)` -- **ten** registers from 29. |
+| `0x2B266` | 62 | COPY COMMLINK DATA | `comcpy` | The same gate; `moveb %a1@(99),%a0@(118)` with both pointers stepped by `i` and `cmpiw #8` -- eight -- then `moveb %a0@(109),%a1@(126)` (39 into 56) and `moveb %a0@(117),%a1@(116)` (47 into 46). |
+| `0x2B434` | 89 | GET DISTANCE TO \<x\> \<y\> | `getdist` | `linkw %fp,#-4`; the FIRST `opval()` parked in `%fp@(-2)`, the second left in `%d0`; `%d0` subtracted from register **23** (`0x2B44E`) and `%fp@(-2)` from register **22** (`0x2B462`); two `abs()` calls (entry 365), `max()` (entry 386) with the ROW pushed last, and `moveb %fp@(-1),%a0@(111)`. |
+| `0x2B490` | 104 | GET RANDOM | `getrand` | `movew #99,%sp@- / jsr %a5@(1522) / addqw #1,%d0 / moveb %d0,%a0@(115)`. |
+| `0x2B4A6` | 105 | GET RANDOM TO \<value\> | `getrndt` | `jsr %pc@(0x2A1E8)` in place of the literal, and otherwise identical. |
+
+And the three library routines underneath them, read before they were relied
+on, because this project has been caught by a standard name before:
+
+| Macintosh | entry | what it really is |
+|---|---|---|
+| `0x14DE4` | 365 | **`abs(WORD)`** -- one WORD at `%fp@(8)`, `tstw / bge`, `negw %d0`. A 16-bit absolute value, not `<stdlib.h>`'s `int` one. |
+| `0x14DC2` | 386 | **`max(WORD, WORD)`** -- `%fp@(8)` and `%fp@(10)`, `cmpw %d6,%d7 / blt`, so the **first** argument wins a tie. Signed WORDs throughout. |
+| `0x2EAAC` | 186 | **`rand(WORD n)` answers 0..n-1** -- `cmpiw #1,%fp@(8) / bgt` and `moveq #0,%d0`, then `lim = (0x3FFFFFFF + n) / n`, `seed = seed * 27941 + 1` (`0x6D25` at `0x2EADC`, seed at A5 `-17508`) and `(seed & 0x3FFFFFFF) / lim`. Not `0..n`. |
+
+### `getdist`'s operand order, and why it needed a test of its own
+
+The whole function is sixteen instructions and the evidence is which of the
+two `opval()` results goes into the frame:
+
+```
+0x2B434  linkw %fp,#-4        two words: `d' and max()'s first argument
+0x2B438  jsr %pc@(0x2A1E8)    opval() -- the FIRST operand
+0x2B43C  movew %d0,%fp@(-2)   PARKED
+0x2B440  jsr %pc@(0x2A1E8)    opval() -- the SECOND, left in %d0
+0x2B444  moveal %a5@(-780),%a0
+0x2B448  moveb %a0@(93),%d1   register 23, TANKY -- the ROW
+0x2B44E  subw %d0,%d1         TANKY - the SECOND operand
+0x2B452  jsr %a5@(2954)       abs()
+0x2B458  moveal %a5@(-780),%a0
+0x2B45C  moveb %a0@(92),%d1   register 22, TANKX -- the COLUMN
+0x2B462  subw %fp@(-2),%d1    TANKX - the FIRST operand
+0x2B468  movew %d0,%fp@(-4)   the row difference saved
+0x2B46C  jsr %a5@(2954)       abs() again
+0x2B472  movew %d0,%sp@-      the column difference
+0x2B474  movew %fp@(-4),%sp@- the ROW pushed LAST -- max's first argument
+0x2B478  jsr %a5@(3122)       max()
+0x2B486  moveb %fp@(-1),%a0@(111)   register 41, XYDIST
+```
+
+So the **first operand fetched is the column** and the second the row: the
+statement reads `AT <x> <y>`. That matches what `firexy` (`0x2B414`) was
+settled on next door off its own stream, and the frame temp is the tell in
+both -- C does not order the evaluation of two arguments, so the fetches have
+to be sequenced by hand, which is exactly what the ST source's `x` and `d`
+locals are for.
+
+`getdist` was already right here. It is pinned anyway, by
+`test_getdist_fetches_the_column_first`, because **the mistake cancels out**:
+exchanging the two operands *and* exchanging `TANKX`/`TANKY` gives the same
+answer, and that is the bug class that once hid in this directory behind
+swapped position registers. The test therefore asks the same square from two
+tank positions that differ only in which axis is far, so each swap is
+observable on its own. The store is also shown to be **unclamped** -- a
+distance of 120 survives, because `0x2B486` is a bare `moveb` and not an
+`INVSet`.
+
+### The defect this revision fixed: GET RANDOM could roll 100
+
+`rand()` is Origin's and answers **0..n-1**, so `rand(99) + 1` is **1..99**.
+`execute_get_random()` was passing its limit straight to
+`OmegaCclRandomBounded`, whose documented contract is 0..limit **inclusive**,
+so GET RANDOM could answer 100 and GET RANDOM TO \<v\> could answer v + 1. The
+handler now subtracts one on the way into the seam and applies `rand()`'s own
+`n <= 1` shortcut in front of it -- which is why GET RANDOM TO 0 and TO 1 both
+store 1, and store it without consulting the generator at all.
+
+A second gap went with it. `omega_simulation_add_tank()` installed the ran-dry
+sink but **not** the random one, so either GET RANDOM statement inside a
+battle stopped the pass with `OMEGA_CCL_NO_RANDOM_SOURCE`. The original has
+one `rand()` over one seed; both statements now go through it, by way of a
+`tank_random()` sink in the same style as `ran_dry_books_out()`, and the
+simulation's test override stays in front of both.
+
+### The `oprot` asymmetry, read off the two routines side by side
+
+`recon/omega/oprot.c` records it and calls it "a real reading of the bytes and
+worth recording". It is true of the Macintosh too, and this revision read it
+rather than inheriting it. The two routines are 84 and 88 bytes and differ in
+exactly these places:
+
+| | `oprot` `0x2AA5A` | `opturn` `0x2AAAE` |
+|---|---|---|
+| the charge | `moveq #16 / moveb %d0,%a0@(68)` at `0x2AA62` | the same at `0x2AAB6` -- **both before the guard** |
+| damage | `cmpib #100,%a0@(98)` -- register **28**, the WEAPON | `cmpib #100,%a0@(94)` -- register **24**, the TREADS |
+| the part | `tstb %a0@(12)` -- `tr_part[3]`, the weapon | `tstb %a0@(11)` -- `tr_part[2]`, the drive |
+| fuel | `tstb %a0@(88)` -- register 18 | the same |
+| the mask | `andiw #7,%fp@(8)`, in place, **before** `usefuel()` | the same |
+| the charge spent | `jsr %pc@(0x2A3C6)` **inside** the guard | the same |
+| the mover | `tnkrot(simcur, dir)`, entry 102 | `tnkturn(simcur, dir, -1)`, entry 92 |
+| the write | `moveb %fp@(9),%a0@(71)` -- register 1 | `moveb %fp@(9),%a0@(89)` -- register 19 |
+
+Neither routine reads the scanner's own damage register or the scanner part at
+all. So **a tank whose weapon is wrecked cannot turn its scanner, and a tank
+whose scanner is wrecked can** -- which is right, because what `0x2AA5A`
+swings is the turret that carries the gun, and the FIRE statements aim along
+register 1, the register it writes. Both damage tests are `cmpib #100 / bge`,
+a signed byte compare, so the guard is `< DMG_MAX`; the part and fuel tests
+are bare `tstb` with no `extw`, so they are byte truth values. It is pinned by
+`test_the_scanner_mover_is_gated_on_the_weapon`, which checks all four
+directions, because the asymmetry is surprising enough that a reader would
+"fix" it.
+
+### `comclr`'s bug, reproduced and named
+
+The Comm-Link mailbox is **ten** registers: eight coordinates (29..36), the
+ally code (39) and the ally number (47). COPY moves exactly those ten, into
+48..55, 56 and 46. CLEAR runs over **ten consecutive** registers from 29
+(`cmpiw #10` at `0x2B25A` against COPY's `cmpiw #8` at `0x2B294` -- the same
+pair `recon/omega/fireops.c` reads off the ST at `0x19760` and `0x197B6`), so
+it reaches 37 and 38, which are `KITSLEFT` and `REMOTESLEFT`. CLEAR COMMLINK
+DATA therefore throws away the tank's repair kits and its remote scanners --
+`repair.c` spends the first and `launscn.c` the second -- and leaves the ally
+code and number, the two it was meant to clear, standing.
+`test_comclr_clears_ten_registers_and_that_is_the_bug` asserts all four halves
+of that. Neither statement charges a cycle: there is no write to tank + 68
+anywhere in either body.
+
+### BEEP, BREAK, and what the Macintosh settles about the ST
+
+Both are gated on `simcur == curtank`, so they are the only two statements in
+this directory whose effect depends on which tank the player happens to be
+watching -- fifteen tanks running the same program make **one** noise between
+them. The BYTE-against-WORD comparison is not a slip: `commons.h` declares
+`BYTE curtank` and `operand.c` `WORD simcur`, and the Macintosh reads each at
+its own width.
+
+`recon/omega/fireops.c` could only call `simrun` and `simstep` "provisional
+spellings" for the ST. The Macintosh settles both, and the scan for every
+reference is short enough to be conclusive:
+
+* **A5 `-1817` is `simstep`**, and it IS the state of the Single Step menu
+  item. `0x27A1E` is `moveb %d0,%a5@(-1817)` straight out of
+  `mnuqry(2, 6, 18)` (entry 346) -- the ST's `0x6790`, which the header names.
+* **A5 `-1818` is `simrun`.** `0x26D36` is `tstb %a5@(-1818) / beq` at the top
+  of `simidle`, so the driver runs only while it is set.
+* **The pair that separates them** is at `0x26CF0`..`0x26D2E`: in `SM_TEST`,
+  `if (simstep) simrun = -1`; in `SM_SIM`, `if (simrun) { simrun = 0;
+  simstep = -1; } else if (simstep) { simrun = -1; simstep = 0; }`. That is
+  the Macintosh's version of the ST's `0xaf12`.
+* **`simmode` is A5 `-1750` and a WORD**, compared against **1, 2 and 3 and
+  nothing else** at twenty-three sites in the whole image. `0x26D3E`, inside
+  `simidle`, is the `simexec(simmode == SM_TEST)` that fixes 3 as the test
+  run, which is `commons.h`'s `SM_TEST`.
+
+The tone and the menu tick are sinks, in the same style as
+`OmegaSimulationDrawShot`: both routines are identified (entry 136 reads the
+tick counter, plays note 1781 at volume 127 on voice 0 and silences it again;
+entry 350 bounds-checks a menu line and sets one attribute) and both are pure
+UI. The **guards** are what is reconstructed, and they are what the tests
+check.
+
+### The one inert rule
+
+Whether `comcpy`'s loop runs **eight** times or **nine**. A ninth step would
+store register 37 into register 56 and the code's own line immediately
+overwrites 56 with register 39, so no reachable state separates the two
+spellings; only the **tenth** step touches anything observable -- register 57,
+`R_ALLYHQX`, which is not part of the copy block -- and that is what
+`test_comcpy_moves_eight_plus_two` checks. The literal in the image is 8. It
+is named as inert beside the line.
+
+Three casts are inert in the same way and are named where they appear: the
+`extw` on each ALIGN register read (every writer of a heading masks it with
+`DIR_MASK` first, and the movers mask again), the `extw` on `curtank` (a tank
+number is 0..14), and the sign extension on `getdist`'s two register reads (a
+tank's own square is 0..63). So is `max()`'s tie rule, which answers the same
+number either way, and `abs()`'s 16-bit negate.
+
+### The gap this revision is reporting rather than closing
+
+`tnkrot` (`0x5B42`, CODE 2, entry 102) ends `INVSet(tank, 62, dir)` at
+`0x5BDE`, **outside** its drawing guard -- which is exactly what the sweep
+engine's section established, and why `doscan` writes `R_DRAWDIR` on every
+sweep. But `oprot` calls `tnkrot` too (`0x2AA9A`), and `opturn` calls
+`tnkturn` (`0x5BF4`, entry 92), which calls `tnkrot` at `0x5C24` whenever its
+third argument is non-zero -- and `opturn` always passes `(BYTE) -1`. So **all
+twelve heading statements** -- the five TURN forms, the five ROTATE forms and
+the two ALIGN forms -- should write `R_DRAWDIR`, and none of them does:
+`turn_tank()` and `turn_scanner()` live in `src/ccl_vm.c`, which has no
+`INVSet` and no roster. Closing it means moving the two movers into
+`src/simulation.c`, which would touch statements three revisions old, so it is
+reported here rather than done.
+
+### Comment errors in `recon/omega/`, reported and not edited
+
+1. **`fireops.c`'s `BYTE-IDENTICAL:` paragraph carries the pre-expansion
+   figures.** It says "950 bytes" and "three of the thirteen". The module is
+   **1120** bytes -- `0x19ae2 - 0x19682`, which the header's own opening
+   paragraph gives -- and has **nineteen** statements, which its own table
+   lists. 950 is `0x19ae2 - 0x1972c`, the run from `comclr` on, and thirteen
+   is nineteen less the six that were prepended; the paragraph was never
+   updated when ALIGN, BEEP and BREAK were added. The second paragraph's
+   alphabet, "CLEAR, COPY, DETECT, FIRE, GET", is the same stale list, which
+   the first paragraph's own list of statements contradicts.
+2. **`fireops.c`'s `THE MAILBOX.` paragraph over-counts.** It calls the
+   mailbox "`tr_reg[29..39]` plus `[47]`" and "eleven for eleven". The range
+   29..39 includes 37 and 38, which the **same header** says four paragraphs
+   earlier are `KITSLEFT` and `REMOTESLEFT` and nothing to do with the
+   Comm-Link; and the paragraph's own list of what `transmit` writes -- 29,
+   30, 32, 33, 34, 36, 39 and 47, plus the 31 and 35 `tnkdist` recomputes --
+   is **ten**, which is also how many registers COPY writes. The mailbox is
+   ten registers, 29..36, 39 and 47; it is not a contiguous range.
+3. **`tnkrec.h`'s comment on `R_COPYX`** reads "COPY DATA's copy of 29..39,
+   48..58". COPY writes 48..55, 56 and 46. Registers **57 and 58 are
+   `R_ALLYHQX` and `R_ALLYHQY`**, named two lines below in the same file, and
+   COPY never writes them. Confirmed from the Macintosh: `comcpy`'s loop bound
+   is 8 (`0x2B294`) and its only other two stores are 56 and 46.
+
+### Limits of evidence
+
+* **`simrun` and `simmode` are no longer a limit of evidence** for which byte
+  is which -- see above -- but they remain the driver's own gates, and the
+  driver is still the host's loop here. BREAK sets them; nothing in this
+  directory reads them, because `simidle()`'s own `simrun` gate is the host's
+  `while`.
+* **`beep()`'s exact tone and `mnuitem()`'s effect** are not reconstructed.
+  Both routines were disassembled far enough to identify them beyond doubt and
+  no further: what they do is sound and UI.
+* **Whether BREAK's two flag writes can be observed in the other order** is not
+  decidable: nothing reads either between them. The order in `src/` is the
+  image's.
+* **`rand()` with a negative argument** cannot be reached from a `.TNK`
+  stream, so the signed `n <= 1` test is reproduced as the image has it
+  without a test that reaches the negative half. A literal operand is 0..127
+  and a variable read is a byte, so only 0 and 1 reach the shortcut.
+
 ## Host adaptations, not original-source claims
 
 The original uses in-process pointers and fatal UI/error helpers; the
@@ -1819,15 +2089,19 @@ against that one file, what a pass still does not do:
   `0x2B30C`, `0x2B32C`, `0x2B34C`, `0x2B3A0`, `0x2B3C0` and `0x2B414`. See the
   two sections above. The one thing left in firing is `tnkfire()` (`0x57C0`,
   CODE 2, entry 88), which is the animation and is a sink here.
-* **The other nine statements of `fireops.c`**, which are not firing and are
-  not implemented: the two ALIGN forms (`0x2B1CA` slot 38, `0x2B1DE` slot 80),
-  the two COMMLINK data statements (`0x2B236` slot 88, `0x2B266` slot 62), and
-  `BEEP` (`0x2B1F2`) and `BREAK` (`0x2B204`). The three DETECT forms
-  (`0x2B2BC` slot 10, `0x2B2DC` slot 36, `0x2B2CC` slot 37) came in with the
-  sweep engine.
-  `GET DISTANCE` (`0x2B434`) and the two `GET RANDOM` forms (`0x2B490`,
-  `0x2B4A6`) are in. The module is `0x2B1CA`..`0x2B4BC` on the Macintosh and
-  keeps the ST source's nineteen-function order exactly.
+* **The other nine statements of `fireops.c` are in as of this revision**, so
+  all nineteen of the module's statements are: the two ALIGN forms (`0x2B1CA`
+  slot 38, `0x2B1DE` slot 80), the two Comm-Link data statements (`0x2B236`
+  slot 88, `0x2B266` slot 62), `BEEP` (`0x2B1F2` slot 106) and `BREAK`
+  (`0x2B204` slot 107), with `GET DISTANCE` (`0x2B434` slot 89) and the two
+  `GET RANDOM` forms (`0x2B490` slot 104, `0x2B4A6` slot 105) re-derived --
+  see the section above. The three DETECT forms (`0x2B2BC` slot 10, `0x2B2DC`
+  slot 36, `0x2B2CC` slot 37) came in with the sweep engine. The module is
+  `0x2B1CA`..`0x2B4BC` on the Macintosh and keeps the ST source's
+  nineteen-function order exactly. What is left of it is the two sinks --
+  `beep()` (entry 136) and `mnuitem()` (entry 350) -- and the `R_DRAWDIR`
+  write the two ALIGN forms share with the ten TURN/ROTATE statements, which
+  is reported in that section and not closed.
 * **Damage** is now in and complete: `tnkhurt()` (`0x2A4B8`) with `clsred[]`,
   wired to the mover's collision and terrain outcomes, and `shldsft[]`,
   `hitreg[]` and `hitdmg[]` with it, which came in with `hittnk()`. The guards

@@ -143,6 +143,17 @@ static uint8_t largest_random_value(void *context, uint16_t inclusive_max)
     return (uint8_t)inclusive_max;
 }
 
+/*
+ * The game's own rand() behind the VM's source seam, so a test can ask the
+ * real generator what GET RANDOM can produce.  The contract is 0..inclusive
+ * max, which is rand()'s argument minus one.
+ */
+static uint8_t original_random_value(void *context, uint16_t inclusive_max)
+{
+    int32_t *seed = context;
+    return (uint8_t)omega_rand(seed, (int16_t)(inclusive_max + 1u));
+}
+
 static bool capture_turn(void *context, uint8_t direction)
 {
     uint8_t *captured_direction = context;
@@ -176,11 +187,126 @@ static void test_distance_and_random(void)
     assert(omega_ccl_execute_opcode(&vm, 0x68) == OMEGA_CCL_NO_RANDOM_SOURCE);
     omega_ccl_vm_set_random_source(&vm, largest_random_value, &observed_limit);
     assert(omega_ccl_execute_opcode(&vm, 0x68) == OMEGA_CCL_OK);
-    assert(observed_limit == 99 && vm.system_variables[OMEGA_CCL_SYS_RANDOM_NUMBER] == 100);
+    /* getrand is rand(99) + 1 and rand answers 0..n-1, so the source is asked
+       for 0..98 and the register tops out at 99. */
+    assert(observed_limit == 98 && vm.system_variables[OMEGA_CCL_SYS_RANDOM_NUMBER] == 99);
 
     vm.pc = 5;
     assert(omega_ccl_execute_opcode(&vm, 0x69) == OMEGA_CCL_OK);
-    assert(observed_limit == 12 && vm.system_variables[OMEGA_CCL_SYS_RANDOM_NUMBER] == 13);
+    assert(observed_limit == 11 && vm.system_variables[OMEGA_CCL_SYS_RANDOM_NUMBER] == 12);
+}
+
+/*
+ * GET DISTANCE TO <n> <n> -- optab slot 89, Macintosh getdist 0x2B434.  The
+ * FIRST operand is the column and the second the row: 0x2B43C parks the first
+ * in fp@(-2) and 0x2B462 subtracts it from register 22, TANKX, while the
+ * second stays in d0 and is subtracted from register 23, TANKY, at 0x2B44E.
+ *
+ * The asymmetric square below is the point of the test: exchanging the two
+ * operands, or exchanging TANKX and TANKY, changes the answer, and doing BOTH
+ * does not -- which is how this bug class hid itself here before.  So the
+ * distance is checked AND the two registers are checked apart, by asking the
+ * same square from two tank positions that differ only in which axis is far.
+ */
+static void test_getdist_fetches_the_column_first(void)
+{
+    const uint8_t program[] = {0x59, 11, 20};
+    OmegaCclVm vm;
+
+    omega_ccl_vm_init(&vm, program, sizeof(program));
+    /* Column 14 against operand 11 is 3; row 8 against operand 20 is 12. */
+    vm.system_variables[OMEGA_CCL_SYS_TANK_X] = 14;
+    vm.system_variables[OMEGA_CCL_SYS_TANK_Y] = 8;
+    vm.pc = 1;
+    assert(omega_ccl_execute_opcode(&vm, 0x59) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_XY_DISTANCE] == 12);
+
+    /* Swap the tank's own axes and the answer must change: now the column is
+       8 against 11 (3 the other way is 3) and the row 14 against 20 is 6. */
+    vm.system_variables[OMEGA_CCL_SYS_TANK_X] = 8;
+    vm.system_variables[OMEGA_CCL_SYS_TANK_Y] = 14;
+    vm.pc = 1;
+    assert(omega_ccl_execute_opcode(&vm, 0x59) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_XY_DISTANCE] == 6);
+
+    /* The answer is a BYTE store with no INVSet clamp, so a distance the
+       0..100 clamp would cut survives: column 0 against operand 120. */
+    {
+        const uint8_t far_program[] = {0x59, 120, 0};
+        omega_ccl_vm_init(&vm, far_program, sizeof(far_program));
+        vm.pc = 1;
+        assert(omega_ccl_execute_opcode(&vm, 0x59) == OMEGA_CCL_OK);
+        assert(vm.system_variables[OMEGA_CCL_SYS_XY_DISTANCE] == 120);
+    }
+}
+
+/*
+ * GET RANDOM is rand(99) + 1 and GET RANDOM TO <v> is rand(v) + 1, over
+ * Origin's own rand() (0x2EAAC), which answers 0..n-1.  So the ceiling is 99
+ * and v respectively, never 100 and never v + 1 -- which is what this
+ * directory had wrong before the statement was disassembled.
+ */
+static void test_get_random_tops_out_at_99(void)
+{
+    const uint8_t program[] = {0x68, 0x69, 50};
+    OmegaCclVm vm;
+    uint16_t observed_limit = 0;
+    int32_t seed = 1;
+    uint8_t seen_99 = 0;
+    unsigned i;
+
+    /* The real generator, so the ceiling is the generator's and not a stub's.
+       rand(99) must be able to reach 98 and must never reach 99. */
+    omega_ccl_vm_init(&vm, program, sizeof(program));
+    omega_ccl_vm_set_random_source(&vm, original_random_value, &seed);
+    for (i = 0; i < 500u; ++i) {
+        vm.pc = 1;
+        assert(omega_ccl_execute_opcode(&vm, 0x68) == OMEGA_CCL_OK);
+        assert(vm.system_variables[OMEGA_CCL_SYS_RANDOM_NUMBER] >= 1 &&
+               vm.system_variables[OMEGA_CCL_SYS_RANDOM_NUMBER] <= 99);
+        if (vm.system_variables[OMEGA_CCL_SYS_RANDOM_NUMBER] == 99) {
+            seen_99 = 1;
+        }
+    }
+    assert(seen_99);
+
+    /* GET RANDOM TO 50 likewise tops out at 50, not 51. */
+    omega_ccl_vm_set_random_source(&vm, largest_random_value, &observed_limit);
+    vm.pc = 2;
+    assert(omega_ccl_execute_opcode(&vm, 0x69) == OMEGA_CCL_OK);
+    assert(observed_limit == 49 &&
+           vm.system_variables[OMEGA_CCL_SYS_RANDOM_NUMBER] == 50);
+}
+
+/*
+ * rand()'s `cmpiw #1 / bgt' shortcut at 0x2EAB0 answers 0 without consulting
+ * the generator, so GET RANDOM TO 0 and GET RANDOM TO 1 both store 1 -- and
+ * both do so with no random source installed at all, which is how the test
+ * tells the shortcut from a source that happens to answer 0.
+ */
+static void test_get_random_to_zero_and_one_answer_one(void)
+{
+    const uint8_t program[] = {0x69, 0, 0x69, 1, 0x69, 2};
+    OmegaCclVm vm;
+    uint16_t observed_limit = 0xffff;
+
+    omega_ccl_vm_init(&vm, program, sizeof(program));
+    vm.pc = 1;
+    assert(omega_ccl_execute_opcode(&vm, 0x69) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_RANDOM_NUMBER] == 1);
+    vm.pc = 3;
+    assert(omega_ccl_execute_opcode(&vm, 0x69) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_RANDOM_NUMBER] == 1);
+    assert(observed_limit == 0xffff);
+
+    /* Two is the first operand that does reach the generator. */
+    vm.pc = 5;
+    assert(omega_ccl_execute_opcode(&vm, 0x69) == OMEGA_CCL_NO_RANDOM_SOURCE);
+    omega_ccl_vm_set_random_source(&vm, largest_random_value, &observed_limit);
+    vm.pc = 5;
+    assert(omega_ccl_execute_opcode(&vm, 0x69) == OMEGA_CCL_OK);
+    assert(observed_limit == 1 &&
+           vm.system_variables[OMEGA_CCL_SYS_RANDOM_NUMBER] == 2);
 }
 
 static void test_direction_from_yx(void)
@@ -288,6 +414,257 @@ static void test_scanner_rotation_opcodes(void)
     vm.pc = 5;
     assert(omega_ccl_execute_opcode(&vm, 0x17) == OMEGA_CCL_OK);
     assert(captured_direction == OMEGA_CCL_NORTHWEST);
+}
+
+/*
+ * ALIGN TANK WITH SCANNER -- optab slot 38, Macintosh algntnk 0x2B1CA.  It
+ * reads register 1, the SCANNER head (`moveb %a0@(71)'), and hands it to
+ * opturn, the CHASSIS mover, which writes register 19.  Swapping the two
+ * register numbers -- which the statement's own name invites -- fails here.
+ */
+static void test_align_tank_with_scanner_drives_the_chassis(void)
+{
+    const uint8_t program[] = {0x26};
+    OmegaCclVm vm;
+    uint8_t captured_direction = 0xff;
+
+    omega_ccl_vm_init(&vm, program, sizeof(program));
+    arm_tank(&vm, 1, 3);
+    omega_ccl_vm_set_turn_sink(&vm, capture_turn, &captured_direction);
+    omega_ccl_vm_set_scanner_sink(&vm, capture_turn, &captured_direction);
+    vm.system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] = OMEGA_CCL_SOUTHWEST;
+    vm.system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION] = OMEGA_CCL_EAST;
+
+    assert(omega_ccl_execute_opcode(&vm, 0x26) == OMEGA_CCL_OK);
+    assert(captured_direction == OMEGA_CCL_SOUTHWEST);
+    /* The HULL moved to the scanner's heading and the scanner did not move. */
+    assert(vm.system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION] ==
+           OMEGA_CCL_SOUTHWEST);
+    assert(vm.system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] ==
+           OMEGA_CCL_SOUTHWEST);
+    assert(vm.cooldown == OMEGA_CCL_CY_ROTATE);
+
+    /* It is opturn, so it is the TREADS and the DRIVE part that gate it --
+       a wrecked weapon does not stop ALIGN TANK. */
+    vm.system_variables[OMEGA_CCL_SYS_WEAPON_DAMAGE] = OMEGA_CCL_DAMAGE_MAX;
+    vm.system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] = OMEGA_CCL_NORTH;
+    assert(omega_ccl_execute_opcode(&vm, 0x26) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION] ==
+           OMEGA_CCL_NORTH);
+    vm.system_variables[OMEGA_CCL_SYS_TREAD_DAMAGE] = OMEGA_CCL_DAMAGE_MAX;
+    vm.system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] = OMEGA_CCL_SOUTH;
+    assert(omega_ccl_execute_opcode(&vm, 0x26) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION] ==
+           OMEGA_CCL_NORTH);
+}
+
+/*
+ * ALIGN SCANNER WITH TANK -- optab slot 80, Macintosh algnscn 0x2B1DE.  It
+ * reads register 19, the HULL heading (`moveb %a0@(89)'), and hands it to
+ * oprot, the TURRET mover, which writes register 1.
+ */
+static void test_align_scanner_with_tank_drives_the_turret(void)
+{
+    const uint8_t program[] = {0x50};
+    OmegaCclVm vm;
+    uint8_t captured_direction = 0xff;
+
+    omega_ccl_vm_init(&vm, program, sizeof(program));
+    arm_tank(&vm, 1, 3);
+    omega_ccl_vm_set_turn_sink(&vm, capture_turn, &captured_direction);
+    omega_ccl_vm_set_scanner_sink(&vm, capture_turn, &captured_direction);
+    vm.system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] = OMEGA_CCL_EAST;
+    vm.system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION] = OMEGA_CCL_NORTHWEST;
+
+    assert(omega_ccl_execute_opcode(&vm, 0x50) == OMEGA_CCL_OK);
+    assert(captured_direction == OMEGA_CCL_NORTHWEST);
+    assert(vm.system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] ==
+           OMEGA_CCL_NORTHWEST);
+    assert(vm.system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION] ==
+           OMEGA_CCL_NORTHWEST);
+    assert(vm.cooldown == OMEGA_CCL_CY_ROTATE);
+}
+
+/*
+ * THE SURPRISE IN oprot(), named so that nobody "fixes" it: turning the
+ * SCANNER needs the WEAPON, and turning the hull needs the TREADS, and
+ * neither routine looks at the scanner's own damage register at all.
+ * Macintosh 0x2AA6C `cmpib #100,%a0@(98)' (register 28, the weapon) against
+ * 0x2AAC0 `cmpib #100,%a0@(94)' (register 24, the treads), and 0x2AA78
+ * `tstb %a0@(12)' (tr_part[3]) against 0x2AACC `tstb %a0@(11)'
+ * (tr_part[2]).  Both charge CY_ROTATE before the guard and spend fuel only
+ * inside it.
+ */
+static void test_the_scanner_mover_is_gated_on_the_weapon(void)
+{
+    const uint8_t program[] = {0x17, 3};
+    OmegaCclVm vm;
+    uint8_t captured_direction = 0xff;
+    uint8_t fuel_before;
+
+    omega_ccl_vm_init(&vm, program, sizeof(program));
+    arm_tank(&vm, 1, 3);
+    omega_ccl_vm_set_scanner_sink(&vm, capture_turn, &captured_direction);
+
+    /* A WRECKED SCANNER does not stop the turret turning. */
+    vm.system_variables[OMEGA_CCL_SYS_SCANNER_DAMAGE] = OMEGA_CCL_DAMAGE_MAX;
+    vm.pc = 1;
+    assert(omega_ccl_execute_opcode(&vm, 0x17) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] ==
+           OMEGA_CCL_SOUTHEAST);
+
+    /* NO SCANNER PART does not stop it either. */
+    vm.parts[OMEGA_CCL_PART_SCANNER] = 0;
+    vm.system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] = OMEGA_CCL_NORTH;
+    vm.pc = 1;
+    assert(omega_ccl_execute_opcode(&vm, 0x17) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] ==
+           OMEGA_CCL_SOUTHEAST);
+
+    /* A WRECKED WEAPON does: the cycles are still charged and the fuel is
+       not spent, and the scanner head does not move. */
+    vm.system_variables[OMEGA_CCL_SYS_WEAPON_DAMAGE] = OMEGA_CCL_DAMAGE_MAX;
+    vm.system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] = OMEGA_CCL_NORTH;
+    vm.cooldown = 0;
+    vm.fuel_clock = 1;
+    fuel_before = vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL];
+    vm.pc = 1;
+    assert(omega_ccl_execute_opcode(&vm, 0x17) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] ==
+           OMEGA_CCL_NORTH);
+    assert(vm.cooldown == OMEGA_CCL_CY_ROTATE);
+    assert(vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] == fuel_before);
+
+    /* And so does NO WEAPON PART, with the weapon register clear again. */
+    vm.system_variables[OMEGA_CCL_SYS_WEAPON_DAMAGE] = 0;
+    vm.parts[OMEGA_CCL_PART_WEAPON] = 0;
+    vm.pc = 1;
+    assert(omega_ccl_execute_opcode(&vm, 0x17) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] ==
+           OMEGA_CCL_NORTH);
+
+    /* The hull mover is the mirror image: the weapon is irrelevant to it and
+       the treads are what stop it. */
+    {
+        const uint8_t turn_program[] = {0x07, 3};
+        uint8_t hull_direction = 0xff;
+
+        omega_ccl_vm_init(&vm, turn_program, sizeof(turn_program));
+        arm_tank(&vm, 1, 3);
+        omega_ccl_vm_set_turn_sink(&vm, capture_turn, &hull_direction);
+        vm.system_variables[OMEGA_CCL_SYS_WEAPON_DAMAGE] = OMEGA_CCL_DAMAGE_MAX;
+        vm.parts[OMEGA_CCL_PART_WEAPON] = 0;
+        vm.pc = 1;
+        assert(omega_ccl_execute_opcode(&vm, 0x07) == OMEGA_CCL_OK);
+        assert(vm.system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION] ==
+               OMEGA_CCL_SOUTHEAST);
+        vm.system_variables[OMEGA_CCL_SYS_TREAD_DAMAGE] = OMEGA_CCL_DAMAGE_MAX;
+        vm.system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION] = OMEGA_CCL_NORTH;
+        vm.pc = 1;
+        assert(omega_ccl_execute_opcode(&vm, 0x07) == OMEGA_CCL_OK);
+        assert(vm.system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION] ==
+               OMEGA_CCL_NORTH);
+    }
+}
+
+/*
+ * COPY COMMLINK DATA -- optab slot 62, Macintosh comcpy 0x2B266.  Eight
+ * coordinates from register 29 into register 48, then 39 into 56 and 47 into
+ * 46, and nothing at all without the Comm-Link item.
+ */
+static void test_comcpy_moves_eight_plus_two(void)
+{
+    const uint8_t program[] = {0x3e};
+    OmegaCclVm vm;
+    unsigned i;
+
+    /* The register numbers the Macintosh reads at tank + 70 + r: offsets 99,
+       109, 117, 118 and 126 (0x2B28A, 0x2B2A4, 0x2B2B2), and the two loop
+       bounds at 0x2B294 and 0x2B25A. */
+    assert(OMEGA_CCL_SYS_ALLY_X == 29 && OMEGA_CCL_SYS_ALLY_CODE == 39 &&
+           OMEGA_CCL_SYS_ALLY_NUM == 47 && OMEGA_CCL_SYS_COPY_X == 48 &&
+           OMEGA_CCL_SYS_COPY_CODE == 56 && OMEGA_CCL_SYS_COPY_NUM == 46);
+    assert(OMEGA_CCL_COMMLINK_COPY == 8 && OMEGA_CCL_COMMLINK_CLEAR == 10);
+
+    omega_ccl_vm_init(&vm, program, sizeof(program));
+    for (i = 0; i < 11u; ++i) {
+        vm.system_variables[OMEGA_CCL_SYS_ALLY_X + i] = (uint8_t)(10 + i);
+    }
+    vm.system_variables[OMEGA_CCL_SYS_ALLY_NUM] = 77;
+
+    /* Without the item: nothing moves. */
+    assert(omega_ccl_execute_opcode(&vm, 0x3e) == OMEGA_CCL_OK);
+    for (i = 0; i < OMEGA_CCL_COMMLINK_COPY; ++i) {
+        assert(vm.system_variables[OMEGA_CCL_SYS_COPY_X + i] == 0);
+    }
+    assert(vm.system_variables[OMEGA_CCL_SYS_COPY_CODE] == 0);
+    assert(vm.system_variables[OMEGA_CCL_SYS_COPY_NUM] == 0);
+
+    vm.specials[OMEGA_CCL_SPECIAL_COMMLINK] = 1;
+    assert(omega_ccl_execute_opcode(&vm, 0x3e) == OMEGA_CCL_OK);
+    for (i = 0; i < OMEGA_CCL_COMMLINK_COPY; ++i) {
+        assert(vm.system_variables[OMEGA_CCL_SYS_COPY_X + i] ==
+               (uint8_t)(10 + i));
+    }
+    /* Register 39 is the code, and it is the ELEVENTH of the run from 29 --
+       so a copy of ten would have put it in the ninth copy slot instead. */
+    assert(vm.system_variables[OMEGA_CCL_SYS_COPY_CODE] ==
+           vm.system_variables[OMEGA_CCL_SYS_ALLY_CODE]);
+    assert(vm.system_variables[OMEGA_CCL_SYS_COPY_NUM] == 77);
+    /* THE LOOP IS EIGHT LONG, and register 57 -- R_ALLYHQX, which is not part
+       of the copy block at all -- is what proves it: a ten-long loop would
+       write register 38 into it.  (A NINE-long loop cannot be told apart
+       here: it would write register 37 into 56 and the code's own line then
+       overwrites 56 with register 39.  Only the tenth step is observable.) */
+    assert(vm.system_variables[OMEGA_CCL_SYS_COPY_CODE + 1] == 0);
+    /* And the source is left alone. */
+    assert(vm.system_variables[OMEGA_CCL_SYS_ALLY_X] == 10);
+}
+
+/*
+ * A DEFECT OF THE SHIPPED GAME, REPRODUCED AND PINNED -- CLEAR COMMLINK DATA
+ * (optab slot 88, Macintosh comclr 0x2B236) clears TEN registers from 29 and
+ * the mailbox is not ten long.  `cmpiw #10,%fp@(-2)' at 0x2B25A against
+ * comcpy's `cmpiw #8' at 0x2B294, the same pair recon/omega/fireops.c reads
+ * off the ST.  So the statement throws away the tank's REPAIR KITS (register
+ * 37) and its REMOTE SCANNERS (register 38), which have nothing to do with
+ * the Comm-Link, and leaves the ally CODE (39) and NUMBER (47) -- the two it
+ * was meant to clear -- standing.  Do not fix it.
+ */
+static void test_comclr_clears_ten_registers_and_that_is_the_bug(void)
+{
+    const uint8_t program[] = {0x58};
+    OmegaCclVm vm;
+    unsigned i;
+
+    /* 37 and 38 by value, so that a rename cannot move them out of the run.
+       tnkrec.h: R_KITSLEFT 37, R_REMOTESLEFT 38 -- repair.c spends the first
+       and launscn.c the second. */
+    assert(OMEGA_CCL_SYS_KITS_LEFT == 37 && OMEGA_CCL_SYS_REMOTES_LEFT == 38);
+    assert(OMEGA_CCL_SYS_ALLY_X + OMEGA_CCL_COMMLINK_CLEAR > 38);
+
+    omega_ccl_vm_init(&vm, program, sizeof(program));
+    for (i = 0; i < 20u; ++i) {
+        vm.system_variables[OMEGA_CCL_SYS_ALLY_X + i] = (uint8_t)(1 + i);
+    }
+
+    /* Without the item: nothing is cleared -- and the repair kits survive. */
+    assert(omega_ccl_execute_opcode(&vm, 0x58) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_ALLY_X] == 1);
+    assert(vm.system_variables[OMEGA_CCL_SYS_KITS_LEFT] != 0);
+
+    vm.specials[OMEGA_CCL_SPECIAL_COMMLINK] = 1;
+    assert(omega_ccl_execute_opcode(&vm, 0x58) == OMEGA_CCL_OK);
+    for (i = 0; i < OMEGA_CCL_COMMLINK_CLEAR; ++i) {
+        assert(vm.system_variables[OMEGA_CCL_SYS_ALLY_X + i] == 0);
+    }
+    /* THE DEFECT: registers 37 and 38 are inside that run. */
+    assert(vm.system_variables[OMEGA_CCL_SYS_KITS_LEFT] == 0);
+    assert(vm.system_variables[OMEGA_CCL_SYS_REMOTES_LEFT] == 0);
+    /* And the run stops one short of the code it was meant to clear, and
+       never reaches the number at all. */
+    assert(vm.system_variables[OMEGA_CCL_SYS_ALLY_CODE] != 0);
+    assert(vm.system_variables[OMEGA_CCL_SYS_ALLY_NUM] != 0);
 }
 
 static void test_alpha_tnk_control_flow_fixture(void)
@@ -5473,6 +5850,182 @@ static void test_the_driver_scores_the_battle_simover_calls_over(void)
     assert(simulation.batlcur == 0 && simulation.numbatl == 3);
 }
 
+/* BEEP's and BREAK's two seams. */
+static void count_beep(void *context)
+{
+    ++*(unsigned *)context;
+}
+
+typedef struct MenuTick {
+    unsigned calls;
+    int16_t menu;
+    int16_t item;
+    int16_t attribute;
+} MenuTick;
+
+static void record_menu_item(void *context, int16_t menu, int16_t item,
+                             int16_t attribute)
+{
+    MenuTick *tick = context;
+
+    ++tick->calls;
+    tick->menu = menu;
+    tick->item = item;
+    tick->attribute = attribute;
+}
+
+/*
+ * BEEP -- optab slot 106, Macintosh opbeep 0x2B1F2.  `moveb %a5@(-19304)'
+ * (curtank, the tank the display follows) against `cmpw %a5@(-782)' (simcur,
+ * the tank being run): ONLY the tank being watched is heard.  Nothing else
+ * happens -- no cycle charge, no fuel, no register write -- so a BEEP from
+ * an unwatched tank is indistinguishable from no statement at all.
+ */
+static void test_only_the_watched_tank_beeps(void)
+{
+    const uint8_t program[] = {0x6a};
+    OmegaSimulation simulation;
+    OmegaSimTank *second;
+    unsigned beeps = 0;
+    uint8_t fuel_before;
+    uint8_t cooldown_before;
+
+    second = stage_roster(&simulation, program, sizeof(program), 3, 1);
+    omega_simulation_set_beep(&simulation, count_beep, &beeps);
+
+    /* curtank starts at 0, so tank 1 is not being watched. */
+    assert(simulation.curtank == 0);
+    fuel_before = second->vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL];
+    cooldown_before = second->vm.cooldown;
+    omega_opbeep(&simulation, second);
+    assert(beeps == 0);
+    assert(second->vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] ==
+           fuel_before);
+    assert(second->vm.cooldown == cooldown_before);
+
+    /* Tank 0 is, so it is heard. */
+    omega_opbeep(&simulation, &simulation.tanks[0]);
+    assert(beeps == 1);
+
+    /* Follow tank 1 instead and the answer swaps over. */
+    simulation.curtank = 1;
+    omega_opbeep(&simulation, second);
+    assert(beeps == 2);
+    omega_opbeep(&simulation, &simulation.tanks[0]);
+    assert(beeps == 2);
+}
+
+/*
+ * BREAK -- optab slot 107, Macintosh opbreak 0x2B204.  The same `simcur ==
+ * curtank' guard as BEEP and then `cmpiw #3,%a5@(-1750)': ONLY in SM_TEST,
+ * the debugger's screen.  On the simulation and evaluation screens a tank's
+ * own BREAK does nothing at all, which is what keeps a downloaded program
+ * from stopping someone else's battle.
+ *
+ * What it then does is stop the run and tick the menu item that records it:
+ * simstep = -1, simrun = 0, mnuitem(2, 6, 18).  The two flags are what
+ * 0x27A1E reads back -- simstep IS the state of the Single Step item -- so
+ * writing the flags and ticking the item are one act, and the test checks
+ * them together.
+ */
+static void test_break_only_stops_a_watched_test_run(void)
+{
+    const uint8_t program[] = {0x6b};
+    OmegaSimulation simulation;
+    OmegaSimTank *second;
+    MenuTick tick;
+
+    /* The four literals BREAK and its guard carry, as the image pushes and
+       compares them: `cmpiw #3,%a5@(-1750)' at 0x2B210 and `#18 / #6 / #2'
+       at 0x2B222..0x2B22A.  Checked by value so that renaming the constants
+       cannot hide a changed number. */
+    assert(OMEGA_SM_TEST == 3 && OMEGA_SM_SIM == 1 && OMEGA_SM_EVAL == 2);
+    assert(OMEGA_RS_MENU == 2 && OMEGA_DB_STEP == 6 && OMEGA_MA_CHECK == 18);
+
+    memset(&tick, 0, sizeof(tick));
+    second = stage_roster(&simulation, program, sizeof(program), 2, 1);
+    omega_simulation_set_menu_item(&simulation, record_menu_item, &tick);
+    simulation.simmode = OMEGA_SM_TEST;
+    simulation.simrun = -1;
+    simulation.simstep = 0;
+
+    /* Not the watched tank: nothing moves. */
+    omega_opbreak(&simulation, second);
+    assert(simulation.simrun == -1 && simulation.simstep == 0);
+    assert(tick.calls == 0);
+
+    /* The watched tank, but the wrong screen: still nothing. */
+    simulation.simmode = OMEGA_SM_SIM;
+    omega_opbreak(&simulation, &simulation.tanks[0]);
+    assert(simulation.simrun == -1 && simulation.simstep == 0);
+    assert(tick.calls == 0);
+    simulation.simmode = OMEGA_SM_EVAL;
+    omega_opbreak(&simulation, &simulation.tanks[0]);
+    assert(simulation.simrun == -1 && simulation.simstep == 0);
+    assert(tick.calls == 0);
+
+    /* The watched tank on the test screen: the run stops. */
+    simulation.simmode = OMEGA_SM_TEST;
+    omega_opbreak(&simulation, &simulation.tanks[0]);
+    assert(simulation.simstep == -1 && simulation.simrun == 0);
+    assert(tick.calls == 1 && tick.menu == OMEGA_RS_MENU &&
+           tick.item == OMEGA_DB_STEP && tick.attribute == OMEGA_MA_CHECK);
+}
+
+/*
+ * The two statements through the scheduler, so the optab slots themselves are
+ * exercised and not only the handlers.  The pass must come back OK: an
+ * unimplemented slot would stop it.
+ */
+static void test_beep_and_break_are_optab_slots_106_and_107(void)
+{
+    const uint8_t program[] = {0x6a, 0x6b, 0x33};
+    OmegaSimulation simulation;
+    unsigned beeps = 0;
+    MenuTick tick;
+
+    memset(&tick, 0, sizeof(tick));
+    (void)stage_roster(&simulation, program, sizeof(program), 1, 0);
+    omega_simulation_set_beep(&simulation, count_beep, &beeps);
+    omega_simulation_set_menu_item(&simulation, record_menu_item, &tick);
+    simulation.simmode = OMEGA_SM_TEST;
+    simulation.simrun = -1;
+    park(&simulation, &simulation.tanks[0], 10, 10, 0);
+
+    assert(omega_simulation_step(&simulation) == OMEGA_CCL_OK);
+    assert(beeps == 1 && simulation.tanks[0].vm.pc == 1);
+    assert(omega_simulation_step(&simulation) == OMEGA_CCL_OK);
+    assert(tick.calls == 1 && simulation.simrun == 0 &&
+           simulation.simstep == -1);
+    assert(simulation.tanks[0].vm.pc == 2);
+}
+
+/*
+ * The two GET RANDOM statements through the scheduler as well: until this
+ * revision the VM's random source was never wired to the simulation's, so a
+ * program containing one stopped the pass with OMEGA_CCL_NO_RANDOM_SOURCE.
+ * The original has ONE rand() and both go through it.
+ */
+static void test_get_random_runs_inside_a_battle(void)
+{
+    const uint8_t program[] = {0x68, 0x69, 40, 0x33};
+    OmegaSimulation simulation;
+
+    (void)stage_roster(&simulation, program, sizeof(program), 1, 0);
+    park(&simulation, &simulation.tanks[0], 10, 10, 0);
+
+    assert(omega_simulation_step(&simulation) == OMEGA_CCL_OK);
+    assert(simulation.tanks[0].vm.system_variables
+               [OMEGA_CCL_SYS_RANDOM_NUMBER] >= 1 &&
+           simulation.tanks[0].vm.system_variables
+               [OMEGA_CCL_SYS_RANDOM_NUMBER] <= 99);
+    assert(omega_simulation_step(&simulation) == OMEGA_CCL_OK);
+    assert(simulation.tanks[0].vm.system_variables
+               [OMEGA_CCL_SYS_RANDOM_NUMBER] >= 1 &&
+           simulation.tanks[0].vm.system_variables
+               [OMEGA_CCL_SYS_RANDOM_NUMBER] <= 40);
+}
+
 int main(void)
 {
     test_operand_decoding();
@@ -5483,10 +6036,18 @@ int main(void)
     test_assignment_and_saturation();
     test_general_conditional();
     test_distance_and_random();
+    test_getdist_fetches_the_column_first();
+    test_get_random_tops_out_at_99();
+    test_get_random_to_zero_and_one_answer_one();
     test_direction_from_yx();
     test_move_destination();
     test_turn_opcodes();
     test_scanner_rotation_opcodes();
+    test_align_tank_with_scanner_drives_the_chassis();
+    test_align_scanner_with_tank_drives_the_turret();
+    test_the_scanner_mover_is_gated_on_the_weapon();
+    test_comcpy_moves_eight_plus_two();
+    test_comclr_clears_ten_registers_and_that_is_the_bug();
     test_alpha_tnk_control_flow_fixture();
     test_simulation_scheduler();
     test_native_movement_geometry();
@@ -5609,6 +6170,10 @@ int main(void)
     test_the_seventh_place_catches_everybody_past_it();
     test_r_wins_is_register_forty_and_invset_clamps_it();
     test_the_driver_scores_the_battle_simover_calls_over();
+    test_only_the_watched_tank_beeps();
+    test_break_only_stops_a_watched_test_run();
+    test_beep_and_break_are_optab_slots_106_and_107();
+    test_get_random_runs_inside_a_battle();
     puts("CCL VM control-flow, fuel, movement, battlefield, damage, death, "
          "scanning, firing and scoring tests passed");
     return 0;

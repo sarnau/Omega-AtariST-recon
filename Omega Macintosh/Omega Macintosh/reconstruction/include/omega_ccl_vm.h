@@ -204,7 +204,45 @@ enum {
      * write therefore goes THROUGH INVSet, so the 0..100 clamp applies to a
      * victory count as it does to a damage register; nothing here lifts it.
      */
-    OMEGA_CCL_SYS_WINS = 0x28
+    OMEGA_CCL_SYS_WINS = 0x28,
+    /*
+     * THE COMM-LINK MAILBOX, which the two Comm-Link statements move about.
+     * tnkrec.h: R_ALLYX 29 is the head of the ally's report (29..39),
+     * R_ALLYCODE 39 and R_ALLYNUM 47 close it, and COPY DATA snapshots the
+     * whole of it into R_COPYX 48 (48..55), R_COPYCODE 56 and R_COPYNUM 46,
+     * where the tank's own program reads it.
+     *
+     * All six are pinned by the Macintosh handlers, at tank + 70 + r.
+     * comclr (0x2B236) clears `curtnk + i' at offset 99 -- register 29 --
+     * and comcpy (0x2B266) does `moveb %a1@(99),%a0@(118)' with both
+     * pointers already stepped by i, so register 48 + i takes register
+     * 29 + i; then `moveb %a0@(109),%a1@(126)' is 39 into 56 and
+     * `moveb %a0@(117),%a1@(116)' is 47 into 46.
+     *
+     * R_KITSLEFT 37 and R_REMOTESLEFT 38 are NOT part of the mailbox.  They
+     * are listed here because CLEAR COMMLINK DATA's run of ten reaches them
+     * -- see the comment on the handler, and the test that names it.
+     */
+    OMEGA_CCL_SYS_ALLY_X = 0x1d,
+    OMEGA_CCL_SYS_KITS_LEFT = 0x25,
+    OMEGA_CCL_SYS_REMOTES_LEFT = 0x26,
+    OMEGA_CCL_SYS_ALLY_CODE = 0x27,
+    OMEGA_CCL_SYS_COPY_NUM = 0x2e,
+    OMEGA_CCL_SYS_ALLY_NUM = 0x2f,
+    OMEGA_CCL_SYS_COPY_X = 0x30,
+    OMEGA_CCL_SYS_COPY_CODE = 0x38
+};
+
+/*
+ * How many registers each Comm-Link statement touches, and they do NOT
+ * agree.  `cmpiw #10,%fp@(-2)' closes comclr's loop at 0x2B25A and
+ * `cmpiw #8,%fp@(-2)' closes comcpy's at 0x2B294 -- the same two literals
+ * recon/omega/fireops.c reads off the ST at 0x19760 and 0x197B6.  The
+ * difference is the original's BUG; see the handler.
+ */
+enum {
+    OMEGA_CCL_COMMLINK_CLEAR = 10,
+    OMEGA_CCL_COMMLINK_COPY = 8
 };
 
 /*
@@ -349,7 +387,14 @@ typedef enum OmegaCclResult {
     OMEGA_CCL_UNIMPLEMENTED_OPCODE
 } OmegaCclResult;
 
-/* Mirrors the original helper's 0..inclusive_max result contract. */
+/*
+ * Mirrors the original helper's 0..inclusive_max result contract, so a
+ * source is handed rand()'s own argument MINUS ONE -- rand(n) answers
+ * 0..n-1 (recon/omega/rand.c; Macintosh 0x2EAAC).  The n <= 1 shortcut that
+ * answers 0 without consulting the generator at all is applied by the caller
+ * before this is reached, exactly as the original applies it inside rand();
+ * it is what keeps `GET RANDOM TO 0' from asking for 0..65535.
+ */
 typedef uint8_t (*OmegaCclRandomBounded)(void *context, uint16_t inclusive_max);
 
 /*

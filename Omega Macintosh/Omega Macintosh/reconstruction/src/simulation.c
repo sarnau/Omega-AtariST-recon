@@ -329,6 +329,21 @@ static void ran_dry_books_out(void *context)
 }
 
 /*
+ * The VM's random source over the simulation's single rand() -- the two GET
+ * RANDOM statements and tnkhurt() draw from one stream in the original, and
+ * this is what keeps them on one here.  The seam's contract is 0..inclusive
+ * max, so rand()'s own argument is one more than it is handed; the n <= 1
+ * shortcut is applied by both callers before it is reached.
+ */
+static uint8_t tank_random(void *context, uint16_t inclusive_max)
+{
+    OmegaSimTank *tank = context;
+
+    return (uint8_t)simulation_rand(tank->simulation,
+                                    (int16_t)(inclusive_max + 1u));
+}
+
+/*
  * simkill() -- recon/omega/simkill.c, Macintosh 0x2C9B0, line for line:
  *
  *   0x2C9B0  simcur = 0 (A5 -782), the simulator's own current-tank global
@@ -621,6 +636,16 @@ OmegaCclResult omega_simulation_add_tank(OmegaSimulation *simulation,
     new_tank->team = OMEGA_SIM_TEAM_NONE;
     omega_ccl_vm_init(&new_tank->vm, program, program_size);
     omega_ccl_vm_set_ran_dry_sink(&new_tank->vm, ran_dry_books_out, new_tank);
+    /*
+     * THE ORIGINAL HAS ONE rand(), over one seed at A5 -17508, and the two
+     * GET RANDOM statements call it exactly as tnkhurt() does.  Until this
+     * revision the VM's own handle was left unset, so a program containing
+     * GET RANDOM stopped the pass with OMEGA_CCL_NO_RANDOM_SOURCE instead of
+     * rolling a number.  Routing it through tank_random() below puts both
+     * back on the single stream, and keeps the test override that
+     * omega_simulation_set_random_source() installs in front of both.
+     */
+    omega_ccl_vm_set_random_source(&new_tank->vm, tank_random, new_tank);
     /* batlset.c: numlive is numtank, and a tank with no team counts in
        tmlive[TEAM_NONE]. */
     ++simulation->tank_count;
@@ -661,6 +686,59 @@ void omega_simulation_set_draw_shot(OmegaSimulation *simulation,
 {
     simulation->draw_shot = draw_shot;
     simulation->draw_shot_context = context;
+}
+
+void omega_simulation_set_beep(OmegaSimulation *simulation,
+                               OmegaSimulationBeep beep, void *context)
+{
+    simulation->beep = beep;
+    simulation->beep_context = context;
+}
+
+void omega_simulation_set_menu_item(OmegaSimulation *simulation,
+                                    OmegaSimulationMenuItem menu_item,
+                                    void *context)
+{
+    simulation->menu_item = menu_item;
+    simulation->menu_item_context = context;
+}
+
+/*
+ * BEEP and BREAK -- optab slots 106 and 107, Macintosh opbeep 0x2B1F2 and
+ * opbreak 0x2B204 = recon/omega/fireops.c `opbeep' and `opbreak'.  See
+ * omega_simulation.h for the two instruction streams.
+ *
+ * Both are gated on `simcur == curtank', so they are the only two statements
+ * in this directory whose effect depends on WHICH tank the player happens to
+ * be watching; that is why they are here and not in the VM layer, which has
+ * no roster and no display.  `simcur' is the running tank's own number,
+ * which OmegaSimTank::index carries.
+ *
+ * The `extw' on curtank is reproduced and is INERT: a tank number is 0..14
+ * and picktnk() -- the UI that moves it, a seam here -- cannot put anything
+ * else there.  So is the ORDER of BREAK's two flag writes, simstep before
+ * simrun: nothing reads either between them.
+ */
+void omega_opbeep(OmegaSimulation *simulation, OmegaSimTank *curtnk)
+{
+    if ((int16_t)(int8_t)simulation->curtank == (int16_t)curtnk->index) {
+        if (simulation->beep != NULL) {
+            simulation->beep(simulation->beep_context);
+        }
+    }
+}
+
+void omega_opbreak(OmegaSimulation *simulation, OmegaSimTank *curtnk)
+{
+    if ((int16_t)(int8_t)simulation->curtank == (int16_t)curtnk->index &&
+        simulation->simmode == OMEGA_SM_TEST) {
+        simulation->simstep = -1;
+        simulation->simrun = 0;
+        if (simulation->menu_item != NULL) {
+            simulation->menu_item(simulation->menu_item_context, OMEGA_RS_MENU,
+                                  OMEGA_DB_STEP, OMEGA_MA_CHECK);
+        }
+    }
 }
 
 /*
@@ -1844,11 +1922,14 @@ static OmegaCclResult run_opcode(OmegaSimulation *simulation,
         return OMEGA_CCL_UNIMPLEMENTED_OPCODE;
     }
     /*
-     * The seven FIRE slots and the six scan slots, which the VM layer cannot
-     * serve because they reach the grid and the roster.  In the original all
+     * The seven FIRE slots, the six scan slots and BEEP/BREAK, which the VM
+     * layer cannot serve because they reach the grid, the roster and the
+     * display.  In the original all
      * 108 handlers are one table and the distinction does not arise; here
-     * optab is split between omega_ccl_execute_opcode() and these thirteen,
-     * and the split is the host's, not the image's.
+     * optab is split between omega_ccl_execute_opcode() and these fifteen,
+     * and the split is the host's, not the image's.  BEEP and BREAK join the
+     * list for the same reason: they are gated on `simcur == curtank', so
+     * they need the roster and the display, which the VM layer does not have.
      */
     switch (opcode) {
     case 0x0a: /* slot  10, detobs  (0x2B2BC) */
@@ -1887,6 +1968,12 @@ static OmegaCclResult run_opcode(OmegaSimulation *simulation,
         return OMEGA_CCL_OK;
     case 0x63: /* slot  99, firehq  (0x2B2EC) */
         omega_firehq(simulation, tank);
+        return OMEGA_CCL_OK;
+    case 0x6a: /* slot 106, opbeep  (0x2B1F2) */
+        omega_opbeep(simulation, tank);
+        return OMEGA_CCL_OK;
+    case 0x6b: /* slot 107, opbreak (0x2B204) */
+        omega_opbreak(simulation, tank);
         return OMEGA_CCL_OK;
     default:
         break;
