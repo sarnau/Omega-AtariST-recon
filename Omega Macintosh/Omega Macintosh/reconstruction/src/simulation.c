@@ -8,6 +8,14 @@ void omega_simulation_init(OmegaSimulation *simulation)
     memset(simulation, 0, sizeof(*simulation));
     /* batlset.c's tail clears the status record (0x2D30E..0x2D336, with
        simstat.stalltm = 0 at 0x2D326); the memset above is that. */
+    /* It also zeroes the scoreboard -- tkranks[], numbatl, batlcur -- which
+       batlset.c does NOT: those are CUMULATIVE across the battles of a
+       series.  In the original it is savesim() (recon/omega/savesim.c) that
+       clears the first two, just before it writes a fresh `.SIM', with
+       `memset(simcpu.tkranks, sizeof(simcpu.tkranks), 0)' -- Origin's
+       (p, n, c) memset, the same reversed signature as its memchr.  savesim
+       and the `.SIM' file are seams here, so this init is the start of a
+       fresh series and nothing clears the scoreboard between battles. */
     /* rndinit() seeds rseed from XBIOS Random(); a fixed start keeps the
        reconstruction reproducible.  A zero seed would stick at 1 for one
        call and is not what the original ever holds. */
@@ -391,6 +399,208 @@ bool omega_simover(const OmegaSimulation *simulation)
            (simulation->team_live[OMEGA_SIM_TEAM_NONE] == 0 &&
             (simulation->team_live[OMEGA_SIM_TEAM_1] == 0 ||
              simulation->team_live[OMEGA_SIM_TEAM_2] == 0));
+}
+
+/*
+ * memchr() -- recon/omega/mem.c, Macintosh 0x15036, jump-table entry 369
+ * (`jsr %a5@(2986)' at 0x2D612; (2986 - 34) / 8 = 369, and
+ * ../omega_symbols.txt numbers entry 369 at 0x15036).
+ *
+ * THIS IS NOT THE STANDARD memchr.  Origin's own library takes
+ * (pointer, LENGTH, value) -- not (pointer, value, length) -- and answers an
+ * INDEX rather than a pointer, or the length itself when the value is absent.
+ * See the header for the instruction-by-instruction reading; the shape of it
+ * is:
+ *
+ *   0x1504A  moveq #0,%d5                    i = 0
+ *   0x15050  cmpw %d6,%d5 / bges out         while (i < n)      -- SIGNED
+ *   0x15054  lea %a4@,%a0 / addql #1,%a4 /
+ *            cmpb %a0@,%d7 / bnes 0x1504E         && c != *s++, then i++
+ *   0x1505C  movew %d5,%d0                   return i
+ *
+ * It has twelve call sites in the Macintosh image (`jsr %a5@(2986)` at
+ * 0x02000, 0x023D0, 0x03740, 0x17BB2, 0x1D142, 0x1D808, 0x26B80, 0x281B2,
+ * 0x2D612, 0x2E1D8, 0x2E7E6 and 0x2E830); 0x2D612 is endbatl()'s and the
+ * only one reconstructed here.
+ *
+ * so n <= 0 answers 0 without reading the pointer at all, which is exactly
+ * the case endbatl() meets on a battle nobody died in.
+ */
+int16_t omega_memchr(const uint8_t *s, int16_t n, int16_t c)
+{
+    int16_t i = 0;
+
+    /*
+     * The value is the low BYTE of the WORD parameter (0x15046,
+     * `moveb %fp@(15),%d7'), and the comparison is `cmpb'.
+     *
+     * INERT BY CONSTRUCTION, and no test catches it: the only caller here is
+     * endbatl(), whose value is a tank number in 0..14 and whose array holds
+     * tank numbers, so the truncation can never bite.  Writing
+     * `c != (int16_t)*s++' passes the whole suite.  It is kept because the
+     * routine is shared with strsearch.c, which is not reconstructed, and
+     * because it is what the image does.
+     */
+    while (i < n && (uint8_t)c != *s++) {
+        ++i;
+    }
+    return i;
+}
+
+/*
+ * endbatl() -- recon/omega/endbatl.c, Macintosh 0x2D56A..0x2D678, 272 bytes
+ * and one `linkw %fp,#-4' frame (i at fp@(-2), n at fp@(-4)).  It is the
+ * routine immediately after simover() and immediately before simval()
+ * (0x2D67A) in both images, which is the file order endbatl.c records.
+ *
+ * Disassembled line for line:
+ *
+ *   0x2D56E  cmpiw #5120,%a5@(-846) / bgew 0x2D5F6 -- the stalemate guard,
+ *            the SAME word and the SAME literal simover() tests at 0x2D548,
+ *            so the test that ends the battle and the test that refuses to
+ *            pay for it are one number
+ *   0x2D578  clrw %fp@(-2), then the test at 0x2D5EA:
+ *            moveb %a5@(-2176),%d0 / extw / cmpw %fp@(-2),%d0 / bgts
+ *            -- i < simcpu.numtank, numtank being a BYTE sign-extended
+ *   0x2D580  INVGet(i, 61) through jsr %a5@(1082) = entry 131 = 0x83AC,
+ *            tstw / bnes -- skip any tank whose R_ISDEAD is set.  INVGet
+ *            sign-extends, so DEAD_GONE (-1) is non-zero here as well
+ *   0x2D592  INVGet(i, 18) / tstw / beqs -- and any tank with no fuel
+ *   0x2D5A4  lea %a5@(-2037),%a0 / addaw i / moveb / andiw #15 --
+ *            TEAMOF(i), the low nibble of simcpu.tkteams[i]
+ *   0x2D5BA  addl %d0,%d0 / lea %a5@(-844),%a0 / addal / tstw / beqs --
+ *            simstat.tmlive[TEAMOF(i)], a WORD index into the three-word
+ *            array: a tank whose whole side is gone is not paid either
+ *   0x2D5C6  INVSet(i, 40, INVGet(i, 40) + 1) -- jsr %a5@(1058) = entry
+ *            128 = 0x8410.  THROUGH INVSet, so the 0..100 clamp applies
+ *   0x2D5F6  clrw %fp@(-2) and the second loop, same bound
+ *   0x2D5FE  d0 = numtank - simstat.numlive (A5 -838) -- the length of the
+ *            kill roll
+ *   0x2D608  memchr(killist, that length, i) -- pea %a5@(-798) is pushed
+ *            LAST and so is parameter one, the length second and i third;
+ *            jsr %a5@(2986) = entry 369 = 0x15036
+ *   0x2D61C  the length recomputed, cmpw %fp@(-4) / bgts -- `n >= length'
+ *            means memchr ran off the end, so the tank never died
+ *   0x2D62C  clrw %fp@(-4)            ... and finished FIRST, place 0
+ *   0x2D632  d0 = numtank - n - 1, then min(6, d0) -- jsr %a5@(2930) =
+ *            entry 362 = 0x14DA0, with #6 pushed last and so the left
+ *            argument.  The cap is 6 because tkranks[] has seven columns
+ *   0x2D64E  mulsw #7,%d0 / lea %a5@(-2009),%a0 / addal / addaw n /
+ *            addqb #1,%a0@ -- simcpu.tkranks[i][n]++, a BYTE
+ *   0x2D672  addqb #1,%a5@(-2174) -- simcpu.numbatl++, also a BYTE
+ *
+ * The four A5 offsets of simcpu are what confirm commons.h's record: with
+ * numtank at -2176, tkteams (+139) is -2037, tkranks (+167) is -2009 and
+ * numbatl (+2) is -2174, and all four appear here.  killist[] at -798 is
+ * simstat + 48, immediately past the status record, which is a Macintosh
+ * layout accident -- on the ST the two are 0x36eee and 0x392aa -- and is
+ * corroboration of the record's 48-byte size rather than a rule.
+ *
+ * WHAT IS NOT HERE.  The original does not reset anything: stalltm,
+ * numlive, tmlive[] and killist[] are all left exactly as the battle left
+ * them, because rstbatl() is what clears them for the next one and
+ * rstbatl() is a seam.  So calling this twice scores the same battle twice,
+ * as it would in the original.
+ */
+void omega_endbatl(OmegaSimulation *simulation)
+{
+    int16_t numtank = (int16_t)simulation->tank_count;
+    int16_t i;
+    int16_t n;
+
+    if (simulation->stall_time < OMEGA_STALL_MAX) {
+        for (i = 0; i < numtank; i++) {
+            /*
+             * TEAMOF(i) is `tkteams[i] & 15', so the original can index
+             * tmlive[] with 0..15 where only three words exist; the host's
+             * team is held to 0..2 by omega_simulation_set_tank_team, which
+             * is the same range batlset.c writes.  Nothing is clamped here.
+             */
+            uint8_t team = simulation->tanks[i].team;
+
+            if (!omega_invget(simulation, i, OMEGA_CCL_SYS_IS_DEAD) &&
+                omega_invget(simulation, i, OMEGA_CCL_SYS_FUEL_LEVEL) &&
+                simulation->team_live[team]) {
+                omega_invset(simulation, i, OMEGA_CCL_SYS_WINS,
+                             (int16_t)(omega_invget(simulation, i,
+                                                    OMEGA_CCL_SYS_WINS) +
+                                       1));
+            }
+        }
+    }
+    for (i = 0; i < numtank; i++) {
+        int16_t dead = (int16_t)(numtank - (int16_t)simulation->live_count);
+
+        n = omega_memchr(simulation->killist, dead, i);
+        if (n >= dead) {
+            n = 0;
+        } else {
+            /*
+             * min(6, numtank - n - 1) -- the library's WORD routine,
+             * jump-table entry 362 (0x14DA0), reached as `jsr %a5@(2930)'
+             * with #6 pushed LAST and so the left argument.  The tank that
+             * died j-th finished numtank - j - 1, so the FIRST to die comes
+             * LAST; the cap is 6 because tkranks[] has seven columns, the
+             * seven prnsim.c prints, so everybody past seventh is counted in
+             * the seventh.
+             */
+            n = (int16_t)(numtank - n - 1);
+            if (n > (int16_t)(OMEGA_SIM_PLACES - 1)) {
+                n = (int16_t)(OMEGA_SIM_PLACES - 1);
+            }
+        }
+        /*
+         * No bound check, and none is needed: min() caps n at 6, and the
+         * other end cannot go negative because memchr answered an index
+         * below `dead', which makes numtank - n - 1 at least numlive.  The
+         * original checks nothing either.
+         */
+        ++simulation->tkranks[i][n];
+    }
+    ++simulation->numbatl;
+}
+
+/*
+ * simidle() -- recon/omega/simchar.c, Macintosh 0x26D36, the battle screen's
+ * idle step, and the ONE caller of endbatl() in the image: the single
+ * `jsr %pc@(0x2d56a)' is at 0x26D5C.  Only the scoring half is here:
+ *
+ *   0x26D3E  cmpiw #3,%a5@(-1750) / seq / neg / ext -- simmode == SM_TEST,
+ *            the trace flag, which is a seam (the pass takes no such
+ *            argument here)
+ *   0x26D4C  jsr %pc@(0x2d33e)   simexec()
+ *   0x26D52  jsr %pc@(0x2d540)   simover(), its answer read as a BYTE
+ *   0x26D5C  jsr %pc@(0x2d56a)   endbatl()
+ *   0x26D60  cmpiw #99,%a5@(-1824) / bges 0x26D6E -- batlcur++, or 0 past 99
+ *
+ * and the rest -- simval(3), statdrw(), the `.SIM' write, rstbatl() and
+ * drwdisp() for the next battle, the SCR_PROMO / "Simulation Completed"
+ * ending when batlcur reaches batltot, and mapblnk() -- is screen and file
+ * work that this directory has not started.  See the header.
+ */
+OmegaCclResult omega_simidle(OmegaSimulation *simulation, bool *over)
+{
+    OmegaCclResult result;
+
+    if (over != NULL) {
+        *over = false;
+    }
+    result = omega_simulation_step(simulation);
+    if (result != OMEGA_CCL_OK) {
+        return result;
+    }
+    if (omega_simover(simulation)) {
+        omega_endbatl(simulation);
+        if (simulation->batlcur < 99) {
+            ++simulation->batlcur;
+        } else {
+            simulation->batlcur = 0;
+        }
+        if (over != NULL) {
+            *over = true;
+        }
+    }
+    return result;
 }
 
 OmegaCclResult omega_simulation_add_tank(OmegaSimulation *simulation,

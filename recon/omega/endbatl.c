@@ -9,8 +9,11 @@
  *
  * Two passes.  The first awards the win.  Register 40 is the victory count --
  * promo.c reads INVGet(0, 40) and prints it as "%d out of 10 victories" -- and
- * a tank collects one when it is still standing (register 61 is 0; tnkat.c
- * records that -1 is the only value ever written there), when its own
+ * a tank collects one when it is still standing (register 61 is 0, tested
+ * non-zero at 0x1c7ca -- and it has to be, because 61 also takes 1: simkill.c
+ * has the SELF DESTRUCT opcode at 0x1b33e writing 1 there and tnkhurt() the
+ * same, so a signed test would pay a victory to a tank that did not survive),
+ * when its own
  * operational flag register 18 is still set, and when its side still has a
  * tank alive.  A stalemate pays nobody: the guard is the stall timer against
  * the same 5120 that 0x1c766, in the battle-over test, compares it with.
@@ -31,9 +34,13 @@
  *   stalltm 0x392aa  the stall timer, and blinktm's naming.  rdstat.c has it
  *                    as "the turn counter"; it is narrower than that.  It is
  *                    cleared at battle start (0x1c46a), bumped once per pass
- *                    over the tanks (0x1c4a2) and cleared again at 0x194de,
- *                    inside a tank opcode with seven call sites, whenever a
- *                    live tank acts.  So it counts passes since the last real
+ *                    over the tanks (0x1c4a2) and cleared by the two things
+ *                    that count as a real move: 0x1bc08 inside tnkmove, and
+ *                    0x194de inside dofire -- which is not an opcode but the
+ *                    shared body of fireops.c's seven FIRE statements, and
+ *                    clears it after the shield refusal, so a refused shot
+ *                    leaves the counter standing.  Those four are every site
+ *                    in the text.  So it counts passes since the last real
  *                    move, and 5120 of them is a draw.
  *   tmlive  0x392ac  live tanks per side, three words.  Index 0 is the
  *                    unaffiliated pool and 1 and 2 are the two teams, which is

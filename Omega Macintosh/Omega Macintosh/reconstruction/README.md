@@ -5,9 +5,11 @@ Macintosh Omega executable, currently the core of the cybertank p-code virtual
 machine, its scheduler, its fuel model, the battlefield map, the mover's whole
 decision, the damage routine, deaths, the stall counter, the scanning half of
 a battle pass, firing -- what a round does, from the two fuel charges to the
-crater -- the seven FIRE statements that order one, and now **the sweep engine
-`doscan()` and the six scan statements over it**, plus a host
-harness that can run a real `.TNK` file over a real battlefield. It is a
+crater -- the seven FIRE statements that order one, the sweep engine
+`doscan()` with the six scan statements over it, and now **the end of a
+battle: `endbatl()` and the driver that scores it**, plus a host
+harness that runs a real `.TNK` file over a real battlefield to the end of a
+battle and prints the scoreboard. It is a
 partial reconstruction: with 33 of the 108 opcodes implemented, this is
 several slices of the battle engine rather than the engine.
 
@@ -142,6 +144,71 @@ slice worth putting here:
 `R_DRAWDIR` is written on every sweep and is reproduced. It is the one
 register a `DETECT OBSTRUCTION AT <n>` changes besides its own answer block,
 and it is not `R_SCANDIR`.
+
+## The end of a battle: `endbatl()` and the driver
+
+Everything above steps a battle; this is what finishes and scores one.
+`endbatl()` (`0x2D56A`, 272 bytes, one `linkw %fp,#-4` frame) sits between
+committed `simover()` (`0x2D540`) and `simval()` (`0x2D67A`), which is the
+file order `recon/omega/endbatl.c` records for the ST's `0x1c7a4`. It has
+**one caller in the whole image** and it is not in the jump table: the single
+`jsr %pc@(0x2d56a)`, at `0x26D5C`, inside `simidle()`
+(`0x26D36`..`0x26E14`), the battle screen's idle step. `omega_simidle()` is
+that routine's scoring half --
+
+```
+simexec()                                        0x26D4C
+if (simover())                                   0x26D52
+        endbatl()                                0x26D5C
+        batlcur = batlcur < 99 ? batlcur + 1 : 0  0x26D60
+```
+
+-- and the rest of it (the `.SIM` write, `rstbatl()`, `simval(3)`,
+`statdrw()`, the `SCR_PROMO` ending at `batltot`) is screen and file work and
+is named as a seam. `src/main.c` now drives that loop and prints the
+scoreboard, so `make run` scores a battle rather than stepping a fixed number
+of passes.
+
+What `endbatl()` does is two passes and a counter:
+
+* **the win** -- unless the stall counter has reached `STALL_MAX`, every tank
+  still standing, still fuelled, and whose side still has a tank alive
+  collects one `R_WINS` (register **40**, what `promo.c` prints as "%d out of
+  10 victories"). The write goes **through `INVSet`**, so a victory count is
+  clamped to 0..100 exactly like a damage register;
+* **the place** -- `killist[]` is the roll of the dead in the order they died,
+  and `memchr()` says where a tank is in it. Not in it means it survived and
+  finished first; otherwise the tank that died j-th finished
+  `min(6, numtank - j - 1)`, so **the first to die comes last** and everybody
+  past seventh shares the seventh of `tkranks[]`'s columns;
+* **the battle** -- `numbatl++`.
+
+Three things came out of the slice worth putting here:
+
+* **`memchr()` here is Origin's, not the C standard's, and the difference
+  decides every tank's rank.** `0x15036`, jump-table entry 369: it takes
+  `(pointer, LENGTH, value)` -- `moveal %fp@(8)`, `movew %fp@(12)`,
+  `moveb %fp@(15)` -- and answers an **index**, or the length when the value
+  is absent. That last part is the whole trick: "not in the roll" has to come
+  back as a number past the end, or nothing can tell a survivor from the first
+  casualty. A reconstruction written against `<string.h>` compiles, runs and
+  ranks everybody wrongly. `memset` in the same module is `(p, n, c)` for the
+  same reason.
+* **A stalemate pays nobody, against the same number that declared it one.**
+  The guard at `0x2D56E` reads the same `simstat.stalltm` and the same `5120`
+  that `simover()` reads at `0x2D548`. The ranking pass is outside the guard,
+  so a draw is still ranked and still counted.
+* **`commons.h`'s `simcpu` record is now confirmed outright.** Four of its
+  fields appear in these 272 bytes and all four A5 offsets agree: `numtank`
+  at `-2176` (+0), `numbatl` at `-2174` (+2), `tkteams[]` at `-2037` (+139)
+  and `tkranks[15][7]` at `-2009` (+167), the stride read off `mulsw #7,%d0`.
+  Before this slice the directory had only ever needed the record's first
+  byte.
+
+`endbatl()` **resets nothing** -- `stalltm`, `numlive`, `tmlive[]` and
+`killist[]` all survive it, because `rstbatl()` is what clears them for the
+next battle and `rstbatl()` is a seam. Calling it twice scores the same battle
+twice, which is the original, and the driver test does exactly that.
 
 ## Third boundary: the battlefield, the mover and the damage
 
@@ -370,9 +437,9 @@ audit.
 make test
 ```
 
-127 tests, all passing as of this revision
-(`CCL VM control-flow, fuel, movement, battlefield, damage, death, scanning
-and firing tests passed`); 110 before it.
+134 tests, all passing as of this revision
+(`CCL VM control-flow, fuel, movement, battlefield, damage, death, scanning,
+firing and scoring tests passed`); 127 before it.
 Do a `rm -rf build` first: a stale binary has produced a false pass here
 before. What the suite covers:
 
@@ -445,7 +512,8 @@ before. What the suite covers:
   pair was never scanned aiming at the corner; and all seven slots driven as
   opcode bytes through the scheduler.
 
-and, new with this revision, the sweep engine and its six statements:
+and, with the revision before this one, the sweep engine and its six
+statements:
 `SCANTBL.DAT` against the Atari ST's own copy and against the format
 `doscan()` assumes; the two costs and the lock; the HQ scan's surviving top
 register; the three refusals a scan has and a detect has not; which heading
@@ -460,19 +528,38 @@ a tank parked on top; the nearest answer ending the whole sweep;
 both-ends-off-the-edge stop; and all six slots driven as opcode bytes through
 the scheduler.
 
+New with **this** revision, scoring a finished battle: `memchr`'s five
+differences from the standard function, including that it answers the LENGTH
+when the value is absent and that a length of zero reads nothing; the three
+win guards isolated one from another, with a wreck, a tank that merely ran dry
+and a tank whose whole side is gone; the stalemate boundary on both sides of
+`STALL_MAX`, with the ranking pass shown to run inside a draw; a four-tank
+roster whose kill roll is `2, 0, 3`, so the survivor finishes first and the
+first casualty finishes last, each tank's whole row checked to be exactly one
+cell; a ten-tank roster where the first **four** to die all land in the
+seventh column; `R_WINS` read and written by raw index 40 and `INVSet`'s clamp
+holding a tank at 100 victories; `numbatl` counted and then wrapped as the
+original's BYTE does; and the driver -- two tanks alive scoring nothing, a
+tank killed during the pass making `simover()` true on that same call, and
+`batlcur` stepping and wrapping at 99.
+
 It does **not** cover `LOCK` / `UNLOCK SCANNER`, the Jammer, the Listener,
 remote scanners, `SELF DESTRUCT`, the other nine statements of
 `recon/omega/fireops.c` beyond the seven FIRE forms, the three DETECT forms
 and `GET DISTANCE` / `GET RANDOM` (the two ALIGN forms, the two COMMLINK data
 statements, `BEEP` and `BREAK`), or anything above the VM — none of which is
-implemented, nor the battle driver that would act on `simover()`.
+implemented — nor anything the driver does past scoring: `savesim()` and the
+`.SIM` file, `rstbatl()`, and the between-battle screens.
 
 `make run` builds the host integration entry point, reads the tank's parts and
 special items out of the `.TNK` header, runs `batlset.c`'s fuel setup, loads
 `../Omega/OMEGA_DATA/AUSTIN.FL` through `rdfld` and
 `../Omega/OMEGA_DATA/SCANTBL.DAT` through `rdscan`, puts the tank on a square
-and marks it, and executes the first reconstructed scheduling step from
-`../Omega/OMEGA_USER/ALPHA.TNK`. A second argument is the step count, a third
+and marks it, and then runs the **battle driver** over
+`../Omega/OMEGA_USER/ALPHA.TNK` until `simover()` says the battle is over,
+printing the scoreboard `endbatl()` leaves. With one tank on the roster that
+is the first pass (`numlive <= 1`), which is what the original would do with
+the same roster. A second argument caps the number of passes, a third names
 another battlefield and a fourth another scanner table. It is not a claim that the classic Macintosh
 Toolbox `main` has been recovered, and the placement is the harness's own:
 `batlset.c`'s per-tank placement loop is not reconstructed.
@@ -486,8 +573,9 @@ host UI, not a claim of pixel-perfect rendering.
 ## Suggested next step
 
 The map, the mover, `tnkhurt()`, deaths, the stall counter, the pass's own
-scanning, the whole of what a round does, the seven statements that order one
-and now the sweep engine and its six statements are in.
+scanning, the whole of what a round does, the seven statements that order one,
+the sweep engine with its six statements and now the end of a battle and its
+scoring are in.
 `recon/omega/usefuel.c`, `recon/omega/cansee.c`, `recon/omega/doscan.c` and
 `recon/omega/scnfor.c`'s three SCAN wrappers are all complete here; measured
 against `simexec.c` a battle pass is complete except for the opcodes
@@ -512,5 +600,8 @@ work is the statements that drive what is already reconstructed —
   among them: they came in with the sweep engine.
 
 Below the opcodes, what is left is the two routines that *fill* the map —
-`batlset.c`'s per-tank placement loop and the random placer at `0x6074` — and
-then rendering, which has not started. The audit lists the whole gap.
+`batlset.c`'s per-tank placement loop and the random placer at `0x6074` — the
+between-battle work now that a battle can end (`savesim()`/`wrtsim` and the
+`.SIM` file, `rstbatl()`, `simval(3)`, the `SCR_PROMO` screen `promo.c` draws
+from `R_WINS`, and `prnsim.c`'s rankings table over `tkranks[]`) — and then
+rendering, which has not started. The audit lists the whole gap.

@@ -28,6 +28,19 @@ struct OmegaSimulation;
 enum { OMEGA_STALL_MAX = 5120 };
 
 /*
+ * The seven finishing places simcpu.tkranks[] counts (commons.h:
+ * `BYTE tkranks[NTANK][7]', +167 in the 272-byte simcpu record).  Seven is
+ * not a guess: prnsim.c prints the columns as "1 2 3 4 5 6 7" under
+ * [ CUMULATIVE RANKINGS ], and endbatl() caps the place it computes with
+ * min(6, ...) so the last column catches everybody past seventh.
+ *
+ * The stride is read off the Macintosh: endbatl's `mulsw #7,%d0' at 0x2D652
+ * before `lea %a5@(-2009),%a0', and -2009 is simcpu + 167 given numtank at
+ * A5 -2176.
+ */
+enum { OMEGA_SIM_PLACES = 7 };
+
+/*
  * SCANTBL.DAT, the ray book the sweep engine walks.  1024 bytes: forty
  * big-endian WORD offsets -- five scanner-angle rows of eight headings -- and
  * then, from byte 80 on, the four-byte delta records the offsets point into.
@@ -164,6 +177,31 @@ typedef struct OmegaSimulation {
     size_t live_count;
     uint8_t team_live[OMEGA_SIM_TEAM_COUNT];
     uint8_t killist[OMEGA_SIMULATION_MAX_TANKS];
+    /*
+     * The scoreboard endbatl() (0x2D56A) keeps, and the only part of
+     * simcpu other than numtank that this reconstruction needs.  All three
+     * are BYTEs or WORDs of the original's own globals, located from
+     * numtank at A5 -2176 (commons.h's `struct simcpu'):
+     *
+     *   tkranks  A5 -2009, simcpu + 167, BYTE[NTANK][7] -- how often each
+     *            tank has finished in each of the seven places.  endbatl
+     *            bumps one cell per tank per battle with `addqb #1,%a0@'
+     *            (0x2D660), so a cell wraps at 256 as the original's does.
+     *   numbatl  A5 -2174, simcpu + 2, a BYTE -- battles fought.  Bumped
+     *            with `addqb #1,%a5@(-2174)' (0x2D672), the last thing
+     *            endbatl does, and printed by prnsim.c as `numbatl & 255'.
+     *   batlcur  A5 -1824, a WORD and NOT part of simcpu -- which battle of
+     *            the series is running.  It is simidle()'s, not endbatl's:
+     *            `cmpiw #99,%a5@(-1824) / bge' at 0x26D60 steps it and wraps
+     *            it to 0 past 99.
+     *
+     * batltot (A5 -1826), which simidle compares batlcur with to decide
+     * whether to set up another battle through rstbatl(), is a seam: there
+     * is no between-battle setup here.
+     */
+    uint8_t tkranks[OMEGA_SIMULATION_MAX_TANKS][OMEGA_SIM_PLACES];
+    uint8_t numbatl;
+    int16_t batlcur;
     /*
      * simstat.stalltm, the first word of the 48-byte status record -- A5
      * -846 on the Macintosh, which is how the whole record was located
@@ -560,11 +598,100 @@ void omega_simkill(OmegaSimulation *simulation);
  * OMEGA_STALL_MAX, or -- with nobody left in the free-for-all pool -- either
  * team has been wiped out.
  *
- * The battle DRIVER that would call this, step the battle counter and score
- * the result through endbatl() (0x2D56A, which wants R_WINS and
- * simcpu.tkranks[]) is not reconstructed; this is the test, not the driver.
+ * The battle DRIVER that calls this is omega_simidle() below, which is the
+ * scoring half of recon/omega/simchar.c's simidle() (Macintosh 0x26D36).
  */
 bool omega_simover(const OmegaSimulation *simulation);
+
+/*
+ * memchr() -- recon/omega/mem.c, Macintosh 0x15036, jump-table entry 369.
+ *
+ * NOT the standard C function, and the difference is load-bearing.  Origin's
+ * own library takes (pointer, LENGTH, value) and answers an INDEX, or the
+ * length itself when the value is not there -- which is what lets endbatl()
+ * ask "where in the kill roll is tank i, and is it in it at all?" with one
+ * call.  A reconstruction written against <string.h>'s memchr would compile,
+ * run, and rank every tank wrongly.
+ *
+ * The Macintosh stream settles all three, independently of the ST header:
+ *
+ *   0x1503E  moveal %fp@(8),%a4      the pointer, a LONG, parameter one
+ *   0x15042  movew %fp@(12),%d6      the length, a WORD, parameter two
+ *   0x15046  moveb %fp@(15),%d7      the value, the low BYTE of the WORD
+ *                                    pushed as parameter three
+ *   0x1504A  moveq #0,%d5            i = 0
+ *   0x15050  cmpw %d6,%d5 / bge      while (i < n), SIGNED, so n <= 0
+ *                                    answers 0 at once
+ *   0x15058  cmpb %a4@+,%d7 / bne    ... && c != *s++, then i++
+ *   0x1505C  movew %d5,%d0           return i -- the INDEX, not a pointer,
+ *                                    and n when nothing matched
+ *
+ * memset in this tree is likewise (p, n, c) rather than (p, c, n); it has no
+ * caller here, so it is not reconstructed.  memchr has twelve call sites in
+ * the Macintosh image; endbatl()'s (0x2D612) is the only one reconstructed.
+ *
+ * `c' is taken as an int16_t because the original pushes a WORD and reads
+ * only its low byte.  That truncation is INERT for endbatl(), whose `c' is a
+ * tank number in 0..14; it is reproduced because the routine is shared with
+ * strsearch.c, which is not reconstructed here.
+ */
+int16_t omega_memchr(const uint8_t *s, int16_t n, int16_t c);
+
+/*
+ * endbatl() -- recon/omega/endbatl.c, Macintosh 0x2D56A..0x2D678, 272 bytes
+ * and one `linkw %fp,#-4' frame, sitting between simover() (0x2D540) and
+ * simval() (0x2D67A) exactly as the ST's 0x1c7a4 sits between 0x1c754 and
+ * 0x1c8e6.  Score a battle that simover() has just called over.
+ *
+ * Two passes over the roster and one counter:
+ *
+ *   The win.  Unless the battle was a STALEMATE -- `cmpiw #5120,%a5@(-846)
+ *   / bge' at 0x2D56E, the same stall counter against the same STALL_MAX
+ *   simover() tests at 0x2D548 -- every tank that is still standing
+ *   (R_ISDEAD clear), still has fuel (R_FUELLEVEL non-zero) and whose SIDE
+ *   still has a tank alive (simstat.tmlive[TEAMOF(i)] non-zero) collects one
+ *   R_WINS, read and written back through INVGet/INVSet.
+ *
+ *   The place.  killist[] is the roll of the dead in the order they died, and
+ *   its length is numtank - numlive.  memchr() answers where tank i is in it,
+ *   or that length when it is not in it at all; a tank that is not in it
+ *   survived and finished FIRST, place 0.  Otherwise the tank that died j-th
+ *   finished min(6, numtank - j - 1), so the FIRST to die comes LAST and
+ *   everybody past seventh shares the seventh column.  simcpu.tkranks[i][n]++.
+ *
+ *   The battle.  simcpu.numbatl++.
+ *
+ * Out of scope and named as seams: savesim() and the `.SIM' file simidle()
+ * writes after this, the between-battle screens, and all of the rendering.
+ */
+void omega_endbatl(OmegaSimulation *simulation);
+
+/*
+ * simidle() -- recon/omega/simchar.c, Macintosh 0x26D36..0x26E14, the battle
+ * screen's idle step and endbatl()'s ONE caller in either image (the only
+ * `jsr %pc@(0x2d56a)' in OMEGA_flat.bin is at 0x26D5C).
+ *
+ * Only the scoring half is reconstructed, which is the first four things it
+ * does:
+ *
+ *   0x26D4C  simexec(simmode == SM_TEST)  -- one battle pass
+ *   0x26D52  simover()                    -- is the battle over?
+ *   0x26D5C  endbatl()                    -- and if so, score it
+ *   0x26D60  batlcur = batlcur < 99 ? batlcur + 1 : 0
+ *
+ * Everything after that is screen and file work and is a seam: simval(3)
+ * (0x2D67A), statdrw() (0x273D4), the `.SIM' write through wrtsim, rstbatl()
+ * and drwdisp() for the next battle of the series, msgwait()/SCR_PROMO when
+ * batlcur reaches batltot, and mapblnk() under the satellite view.  The
+ * `simrun' gate around the whole of it (A5 -1818, `tstb' at 0x26D36) is the
+ * host's loop here.
+ *
+ * `over' is set to whether the battle ended on this call; it may be NULL.
+ * The original's simexec() answers nothing, so the OmegaCclResult below is a
+ * host adaptation: a pass that cannot run any tank stops the driver instead
+ * of spinning.
+ */
+OmegaCclResult omega_simidle(OmegaSimulation *simulation, bool *over);
 
 /*
  * Move a tank between the tmlive[] counts.  batlset.c does this while it

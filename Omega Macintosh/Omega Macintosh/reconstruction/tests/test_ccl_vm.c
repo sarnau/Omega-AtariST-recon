@@ -5162,6 +5162,317 @@ static void test_the_six_scan_slots_run_from_the_opcode_stream(void)
     }
 }
 
+/*
+ * memchr() -- recon/omega/mem.c, Macintosh 0x15036, jump-table entry 369.
+ *
+ * THE TRAP in endbatl(), pinned on its own.  Origin's library does not have
+ * the C standard's memchr: it takes (pointer, LENGTH, value), not
+ * (pointer, value, length), and it answers an INDEX, or the length itself
+ * when the value is not there.  A reconstruction written against <string.h>
+ * compiles, runs, and ranks every tank wrongly, so this is tested before
+ * anything that depends on it.
+ */
+static void test_memchr_answers_an_index_and_not_a_pointer(void)
+{
+    static const uint8_t roll[] = {3, 1, 4, 1, 5};
+
+    /* The answer is a position in the array, counted from zero. */
+    assert(omega_memchr(roll, 5, 3) == 0);
+    assert(omega_memchr(roll, 5, 4) == 2);
+    assert(omega_memchr(roll, 5, 5) == 4);
+    /* The FIRST match, because the walk stops at it (0x15058, `cmpb'). */
+    assert(omega_memchr(roll, 5, 1) == 1);
+
+    /* Absent: the answer is the LENGTH.  This is the case endbatl() turns
+       into "this tank never died, so it finished first". */
+    assert(omega_memchr(roll, 5, 9) == 5);
+
+    /* And the length really bounds the search: 5 is in the array but not in
+       its first four bytes, so the answer is 4 -- the length -- and not the
+       index 4 that a longer search would have found. */
+    assert(omega_memchr(roll, 4, 5) == 4);
+    assert(omega_memchr(roll, 3, 1) == 1);
+
+    /* n <= 0 answers 0 without reading the pointer at all: the test at
+       0x15050 is a SIGNED `cmpw %d6,%d5 / bge' made before the first load.
+       This is what a battle nobody died in hands it. */
+    assert(omega_memchr(NULL, 0, 7) == 0);
+    assert(omega_memchr(NULL, -1, 7) == 0);
+}
+
+/*
+ * THE WIN -- endbatl()'s first pass, 0x2D578..0x2D5E6.  Three separate tests
+ * guard it in the image and all three are isolated here: a tank collects an
+ * R_WINS only when it is still standing (R_ISDEAD clear, 0x2D58E), still has
+ * fuel (R_FUELLEVEL non-zero, 0x2D5A0) AND its own side still has a tank
+ * alive (simstat.tmlive[TEAMOF(i)] non-zero, 0x2D5C2).
+ */
+static void test_a_win_needs_standing_fuelled_and_a_side_still_alive(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+
+    (void)stage_roster(&simulation, program, sizeof(program), 4, 0);
+    omega_simulation_set_tank_team(&simulation, &simulation.tanks[0],
+                                   OMEGA_SIM_TEAM_1);
+    omega_simulation_set_tank_team(&simulation, &simulation.tanks[1],
+                                   OMEGA_SIM_TEAM_1);
+    omega_simulation_set_tank_team(&simulation, &simulation.tanks[2],
+                                   OMEGA_SIM_TEAM_1);
+    omega_simulation_set_tank_team(&simulation, &simulation.tanks[3],
+                                   OMEGA_SIM_TEAM_2);
+
+    /*
+     * Tank 1 is a wreck.  DEAD_GONE is -1 and INVGet sign-extends, so the
+     * `tstw / bne' at 0x2D58E sees it exactly as it would see DEAD_HIT.
+     */
+    simulation.tanks[1].vm.system_variables[OMEGA_CCL_SYS_IS_DEAD] =
+        (uint8_t)OMEGA_CCL_DEAD_GONE;
+    /* Tank 2 is still standing but ran dry, which usefuel() does without
+       touching R_ISDEAD at all -- so this is the guard that catches it. */
+    simulation.tanks[2].vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] = 0;
+    /* Tank 3 is untouched; its whole SIDE is gone. */
+    simulation.team_live[OMEGA_SIM_TEAM_2] = 0;
+
+    omega_endbatl(&simulation);
+
+    assert(omega_invget(&simulation, 0, OMEGA_CCL_SYS_WINS) == 1);
+    assert(omega_invget(&simulation, 1, OMEGA_CCL_SYS_WINS) == 0);
+    assert(omega_invget(&simulation, 2, OMEGA_CCL_SYS_WINS) == 0);
+    assert(omega_invget(&simulation, 3, OMEGA_CCL_SYS_WINS) == 0);
+}
+
+/*
+ * A STALEMATE PAYS NOBODY -- the guard at 0x2D56E, `cmpiw #5120,%a5@(-846)
+ * / bgew', which is the SAME word and the SAME literal simover() tests at
+ * 0x2D548.  So the number that ends a battle for want of anything happening
+ * is the number that refuses to pay for it, and the boundary is shared.
+ *
+ * The ranking pass is OUTSIDE the guard, so a draw is still ranked and still
+ * counted as a battle fought.
+ */
+static void test_a_stalemate_pays_nobody_but_is_still_ranked(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+
+    (void)stage_roster(&simulation, program, sizeof(program), 2, 0);
+
+    /* One pass short of the limit is not a draw. */
+    simulation.stall_time = OMEGA_STALL_MAX - 1;
+    omega_endbatl(&simulation);
+    assert(omega_invget(&simulation, 0, OMEGA_CCL_SYS_WINS) == 1);
+    assert(omega_invget(&simulation, 1, OMEGA_CCL_SYS_WINS) == 1);
+
+    /* At the limit exactly, nobody is paid. */
+    omega_invset(&simulation, 0, OMEGA_CCL_SYS_WINS, 0);
+    omega_invset(&simulation, 1, OMEGA_CCL_SYS_WINS, 0);
+    simulation.stall_time = OMEGA_STALL_MAX;
+    omega_endbatl(&simulation);
+    assert(omega_invget(&simulation, 0, OMEGA_CCL_SYS_WINS) == 0);
+    assert(omega_invget(&simulation, 1, OMEGA_CCL_SYS_WINS) == 0);
+
+    /* Both battles were ranked all the same: nobody died in either, so both
+       tanks finished first both times, and both battles were counted. */
+    assert(simulation.tkranks[0][0] == 2 && simulation.tkranks[1][0] == 2);
+    assert(simulation.numbatl == 2);
+}
+
+/*
+ * THE PLACE -- endbatl()'s second pass, 0x2D5FE..0x2D662.  killist[] is the
+ * roll of the dead in the order they died and its length is
+ * numtank - numlive; memchr() says where a tank is in it.
+ *
+ * A tank that is NOT in the roll survived and finished FIRST, place 0
+ * (0x2D62C, `clrw %fp@(-4)' when memchr ran off the end).  The tank that
+ * died j-th finished numtank - j - 1, so the FIRST to die comes LAST.
+ */
+static void test_the_kill_roll_becomes_finishing_places(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    size_t i;
+
+    (void)stage_roster(&simulation, program, sizeof(program), 4, 0);
+
+    /* Three of the four died, in the order 2, 0, 3; tank 1 is the one left
+       standing.  simkill()/usefuel() write exactly this, at slot
+       numtank - numlive, and their own tests pin that; here the roll is set
+       by hand so that the ORDER is the only thing under test. */
+    simulation.killist[0] = 2;
+    simulation.killist[1] = 0;
+    simulation.killist[2] = 3;
+    simulation.live_count = 1;
+    for (i = 0; i < 4; ++i) {
+        if (i != 1) {
+            simulation.tanks[i].vm.system_variables[OMEGA_CCL_SYS_IS_DEAD] =
+                (uint8_t)OMEGA_CCL_DEAD_GONE;
+        }
+    }
+
+    omega_endbatl(&simulation);
+
+    assert(simulation.tkranks[1][0] == 1); /* survived      -> first  */
+    assert(simulation.tkranks[0][2] == 1); /* died second   -> third  */
+    assert(simulation.tkranks[3][1] == 1); /* died third    -> second */
+    assert(simulation.tkranks[2][3] == 1); /* died FIRST    -> last   */
+
+    /* Exactly one cell per tank, and nothing in any other column. */
+    for (i = 0; i < 4; ++i) {
+        size_t n;
+        unsigned total = 0;
+
+        for (n = 0; n < OMEGA_SIM_PLACES; ++n) {
+            total += simulation.tkranks[i][n];
+        }
+        assert(total == 1);
+    }
+
+    /* And only the survivor was paid. */
+    assert(omega_invget(&simulation, 1, OMEGA_CCL_SYS_WINS) == 1);
+    assert(omega_invget(&simulation, 0, OMEGA_CCL_SYS_WINS) == 0);
+    assert(omega_invget(&simulation, 2, OMEGA_CCL_SYS_WINS) == 0);
+    assert(omega_invget(&simulation, 3, OMEGA_CCL_SYS_WINS) == 0);
+}
+
+/*
+ * THE CAP AT SIX -- `min(6, numtank - n - 1)' at 0x2D640, jump-table entry
+ * 362 (0x14DA0) with #6 pushed last and so the left argument.  tkranks[] has
+ * seven columns, the seven prnsim.c prints as "1 2 3 4 5 6 7", so everybody
+ * who finished worse than seventh is counted in the seventh.
+ *
+ * Ten tanks that died in roster order is the only shape that shows it: the
+ * first FOUR to die all share the last column.
+ */
+static void test_the_seventh_place_catches_everybody_past_it(void)
+{
+    const uint8_t program[] = {0x33};
+    /* Place by tank: min(6, 10 - j - 1) for the tank that died j-th. */
+    static const uint8_t expected[10] = {6, 6, 6, 6, 5, 4, 3, 2, 1, 0};
+    OmegaSimulation simulation;
+    size_t i;
+
+    (void)stage_roster(&simulation, program, sizeof(program), 10, 0);
+    for (i = 0; i < 10; ++i) {
+        simulation.killist[i] = (uint8_t)i;
+        simulation.tanks[i].vm.system_variables[OMEGA_CCL_SYS_IS_DEAD] =
+            (uint8_t)OMEGA_CCL_DEAD_GONE;
+    }
+    simulation.live_count = 0;
+
+    omega_endbatl(&simulation);
+
+    for (i = 0; i < 10; ++i) {
+        size_t n;
+
+        for (n = 0; n < OMEGA_SIM_PLACES; ++n) {
+            assert(simulation.tkranks[i][n] == (n == expected[i] ? 1 : 0));
+        }
+    }
+    /* Nobody survived, so nobody was paid even without a stalemate. */
+    for (i = 0; i < 10; ++i) {
+        assert(omega_invget(&simulation, (int16_t)i, OMEGA_CCL_SYS_WINS) == 0);
+    }
+}
+
+/*
+ * R_WINS IS REGISTER 40 and the write goes THROUGH INVSet, so a victory
+ * count is clamped to 0..100 like a damage register.  The literal 40 is
+ * pushed twice in endbatl, at 0x2D5C6 into INVGet (jump-table entry 131,
+ * 0x83AC) and at 0x2D5D8 into INVSet (entry 128, 0x8410); the register is
+ * read and written by RAW INDEX here so that renaming the constant cannot
+ * hide a move.
+ *
+ * numbatl is simcpu + 2 (A5 -2174) and a BYTE bumped with `addqb' at
+ * 0x2D672, so it wraps at 256 -- which is why prnsim.c prints it masked.
+ */
+static void test_r_wins_is_register_forty_and_invset_clamps_it(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+
+    assert(OMEGA_CCL_SYS_WINS == 40);
+
+    (void)stage_roster(&simulation, program, sizeof(program), 1, 0);
+    simulation.tanks[0].vm.system_variables[40] = 7;
+    omega_endbatl(&simulation);
+    assert(simulation.tanks[0].vm.system_variables[40] == 8);
+
+    /* INVSet's clamp: a tank on 100 victories stays on 100.  Nothing here
+       lifts the clamp, because the original does not. */
+    simulation.tanks[0].vm.system_variables[40] = OMEGA_CCL_DAMAGE_MAX;
+    omega_endbatl(&simulation);
+    assert(simulation.tanks[0].vm.system_variables[40] == OMEGA_CCL_DAMAGE_MAX);
+
+    /* Three battles so far, and the counter is a BYTE that wraps. */
+    omega_endbatl(&simulation);
+    assert(simulation.numbatl == 3);
+    simulation.numbatl = 255;
+    omega_endbatl(&simulation);
+    assert(simulation.numbatl == 0);
+}
+
+/*
+ * THE DRIVER -- simidle() (0x26D36), whose `jsr %pc@(0x2d56a)' at 0x26D5C is
+ * the only call to endbatl() in the whole image.  One pass, then simover(),
+ * and only on yes endbatl() and the battle counter:
+ *
+ *   0x26D4C  simexec()
+ *   0x26D52  simover()
+ *   0x26D5C  endbatl()
+ *   0x26D60  batlcur = batlcur < 99 ? batlcur + 1 : 0
+ *
+ * The order matters: the tank that dies during the pass is booked out by the
+ * sweep at the END of that pass, which is what makes simover() answer yes on
+ * the very call that killed it.
+ */
+static void test_the_driver_scores_the_battle_simover_calls_over(void)
+{
+    const uint8_t program[] = {0x33, 0x33, 0x33, 0x33,
+                               0x33, 0x33, 0x33, 0x33};
+    OmegaSimulation simulation;
+    bool over = true;
+
+    (void)stage_roster(&simulation, program, sizeof(program), 2, 0);
+    park(&simulation, &simulation.tanks[0], 10, 10, 0);
+    park(&simulation, &simulation.tanks[1], 20, 20, 0);
+
+    /* Two tanks alive in the pool: simover() says no, so nothing is scored
+       and the battle counter does not move. */
+    assert(omega_simidle(&simulation, &over) == OMEGA_CCL_OK);
+    assert(!over);
+    assert(simulation.numbatl == 0 && simulation.batlcur == 0);
+    assert(omega_invget(&simulation, 0, OMEGA_CCL_SYS_WINS) == 0);
+
+    /* Tank 1 takes a fatal hit.  simkill() runs at the end of this pass and
+       books it out, numlive drops to one, and simover() says yes. */
+    simulation.tanks[1].vm.system_variables[OMEGA_CCL_SYS_IS_DEAD] =
+        (uint8_t)OMEGA_CCL_DEAD_HIT;
+    assert(omega_simidle(&simulation, &over) == OMEGA_CCL_OK);
+    assert(over);
+    assert(simulation.live_count == 1 && simulation.killist[0] == 1);
+    assert(simulation.numbatl == 1 && simulation.batlcur == 1);
+    /* The survivor took the win and finished first; the wreck finished
+       second, which with two tanks is also last. */
+    assert(omega_invget(&simulation, 0, OMEGA_CCL_SYS_WINS) == 1);
+    assert(omega_invget(&simulation, 1, OMEGA_CCL_SYS_WINS) == 0);
+    assert(simulation.tkranks[0][0] == 1);
+    assert(simulation.tkranks[1][1] == 1);
+
+    /*
+     * batlcur steps once a battle and wraps past 99 rather than growing.
+     * With one tank left simover() is true on every call, so each further
+     * call scores another battle -- which is also the original's behaviour:
+     * endbatl() resets nothing, and rstbatl() (a seam here) is what would
+     * set the next battle up.
+     */
+    simulation.batlcur = 98;
+    assert(omega_simidle(&simulation, &over) == OMEGA_CCL_OK && over);
+    assert(simulation.batlcur == 99 && simulation.numbatl == 2);
+    assert(omega_simidle(&simulation, &over) == OMEGA_CCL_OK && over);
+    assert(simulation.batlcur == 0 && simulation.numbatl == 3);
+}
+
 int main(void)
 {
     test_operand_decoding();
@@ -5291,7 +5602,14 @@ int main(void)
     test_the_sweep_stops_when_both_ends_leave_the_map();
     test_the_ray_stream_restarts_four_bytes_in();
     test_the_six_scan_slots_run_from_the_opcode_stream();
+    test_memchr_answers_an_index_and_not_a_pointer();
+    test_a_win_needs_standing_fuelled_and_a_side_still_alive();
+    test_a_stalemate_pays_nobody_but_is_still_ranked();
+    test_the_kill_roll_becomes_finishing_places();
+    test_the_seventh_place_catches_everybody_past_it();
+    test_r_wins_is_register_forty_and_invset_clamps_it();
+    test_the_driver_scores_the_battle_simover_calls_over();
     puts("CCL VM control-flow, fuel, movement, battlefield, damage, death, "
-         "scanning and firing tests passed");
+         "scanning, firing and scoring tests passed");
     return 0;
 }
