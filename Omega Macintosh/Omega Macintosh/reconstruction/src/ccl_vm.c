@@ -513,7 +513,48 @@ static OmegaCclResult execute_if_compare(OmegaCclVm *vm)
     return omega_ccl_if_then(vm, condition);
 }
 
-/* Macintosh opcode 0x59 handler, 0x0002B434. */
+/*
+ * GET DISTANCE TO <n> <n> -- optab slot 89, Macintosh getdist 0x2B434 =
+ * recon/omega/fireops.c `getdist'.
+ *
+ * THE OPERAND ORDER, settled from the Macintosh instruction stream and not
+ * from the ST source.  Which of the two fetches is parked in the frame is
+ * the whole of the evidence:
+ *
+ *   0x2B434  linkw %fp,#-4         two words: `d' and max()'s first argument
+ *   0x2B438  jsr %pc@(0x2A1E8)     opval() -- the FIRST operand
+ *   0x2B43C  movew %d0,%fp@(-2)    PARKED in the frame
+ *   0x2B440  jsr %pc@(0x2A1E8)     opval() -- the SECOND operand, left in d0
+ *   0x2B448  moveb %a0@(93),%d1    register 23, TANKY -- the ROW
+ *   0x2B44E  subw %d0,%d1          TANKY minus the SECOND operand
+ *   0x2B452  jsr %a5@(2954)        abs()
+ *   0x2B45C  moveb %a0@(92),%d1    register 22, TANKX -- the COLUMN
+ *   0x2B462  subw %fp@(-2),%d1     TANKX minus the FIRST, out of the frame
+ *   0x2B46C  jsr %a5@(2954)        abs() again
+ *   0x2B474  movew %fp@(-4),%sp@-  the ROW difference pushed LAST
+ *   0x2B478  jsr %a5@(3122)        max()
+ *   0x2B486  moveb %fp@(-1),%a0@(111)   register 41, XYDIST
+ *
+ * So the FIRST operand fetched is the COLUMN and the second the ROW -- the
+ * statement reads AT <x> <y> -- which is the same convention firexy
+ * (0x2B414) was settled on next door, off its own stream.  The frame temp is
+ * the tell in both: C does not order the evaluation of two arguments, so the
+ * original has to sequence the two fetches by hand.
+ *
+ * test_getdist_fetches_the_column_first fails if the two are exchanged.  The
+ * pair is worth pinning on its own because exchanging them CANCELS OUT
+ * against a reconstruction that also swaps TANKX and TANKY, which is exactly
+ * how this bug class once hid itself in this directory.
+ *
+ * abs() AND max() ARE ORIGIN'S, read before they were relied on.  abs is
+ * jump-table entry 365, 0x14DE4: one WORD argument at fp@(8), `tstw / bge',
+ * `negw %d0' -- a 16-bit absolute value, not the standard library's `int'
+ * one.  max is entry 386, 0x14DC2: two WORDs at fp@(8) and fp@(10),
+ * `cmpw %d6,%d7 / blt', so the FIRST argument wins a tie.  Both are signed
+ * WORD throughout, which is why the subtraction below is done in int16_t.
+ * Neither detail is observable here -- the differences are at most 100 and
+ * the tie answers the same number either way -- and both are named as inert.
+ */
 static OmegaCclResult execute_get_distance_to_xy(OmegaCclVm *vm)
 {
     uint16_t x;
@@ -529,23 +570,64 @@ static OmegaCclResult execute_get_distance_to_xy(OmegaCclVm *vm)
     if (result != OMEGA_CCL_OK) {
         return result;
     }
-    dx = (int16_t)vm->system_variables[OMEGA_CCL_SYS_TANK_X] - (int16_t)x;
-    dy = (int16_t)vm->system_variables[OMEGA_CCL_SYS_TANK_Y] - (int16_t)y;
+    /* `moveb / extw' on both register reads: SIGNED, as everywhere else in
+       this layer, and inert -- a tank's own square is 0..63. */
+    dx = (int16_t)((int16_t)(int8_t)vm->system_variables[OMEGA_CCL_SYS_TANK_X] -
+                   (int16_t)x);
+    dy = (int16_t)((int16_t)(int8_t)vm->system_variables[OMEGA_CCL_SYS_TANK_Y] -
+                   (int16_t)y);
     if (dx < 0) {
         dx = (int16_t)-dx;
     }
     if (dy < 0) {
         dy = (int16_t)-dy;
     }
+    /* max(abs(row), abs(column)), the row first, and the answer stored as a
+       BYTE straight into register 41 -- `moveb %fp@(-1)', NOT an INVSet, so
+       no 0..100 clamp applies.  `dx > dy ? dx : dy' is max's own tie rule
+       (the first argument, here the row, wins), which is inert. */
     vm->system_variables[OMEGA_CCL_SYS_XY_DISTANCE] =
         (uint8_t)(dx > dy ? dx : dy);
     return OMEGA_CCL_OK;
 }
 
-/* Macintosh opcode 0x68 / 0x69 handlers, 0x0002B490 / 0x0002B4A6. */
+/*
+ * GET RANDOM -- optab slot 104, Macintosh getrand 0x2B490; GET RANDOM TO
+ * <value> -- slot 105, getrndt 0x2B4A6.  recon/omega/fireops.c `getrand' and
+ * `getrndt'.  Both are four instructions over the same tail:
+ *
+ *   0x2B490  movew #99,%sp@-        getrand's literal; getrndt pushes
+ *   0x2B4A6  jsr %pc@(0x2A1E8)      opval() instead, and nothing else differs
+ *            jsr %a5@(1522)         rand(), jump-table entry 186 = 0x2EAAC
+ *            addqw #1,%d0           + 1
+ *            moveb %d0,%a0@(115)    register 45, RANDOMNUM, stored as a BYTE
+ *
+ * The store is DIRECT -- no INVGet/INVSet -- so nothing clamps it, and the
+ * `addqw' is done on a WORD before the byte is taken.
+ *
+ * rand() IS ORIGIN'S AND IT ANSWERS 0..n-1, read at 0x2EAAC before this was
+ * written rather than assumed from the name: `cmpiw #1,%fp@(8) / bgt' and
+ * `moveq #0,%d0' is the n <= 1 shortcut, then lim = (0x3FFFFFFF + n) / n,
+ * seed = seed * 27941 + 1 (the literal 0x6D25 at 0x2EADC) and
+ * (seed & 0x3FFFFFFF) / lim.  So the TOP of GET RANDOM is 99, not 100:
+ * rand(99) is 0..98.
+ *
+ * THAT OFF-BY-ONE WAS WRONG HERE until this revision.  The handler passed
+ * its limit straight to OmegaCclRandomBounded, whose contract is 0..limit
+ * INCLUSIVE, so GET RANDOM could answer 100 and GET RANDOM TO <v> could
+ * answer v + 1.  test_get_random_tops_out_at_99 pins the ceiling and
+ * test_get_random_to_zero_and_one_answer_one pins the shortcut.
+ *
+ * A NON-POSITIVE OPERAND IS THE CALLER'S PROBLEM, and the original handles
+ * it inside rand(): GET RANDOM TO 0 and GET RANDOM TO 1 both store 1.  A
+ * .TNK operand cannot be negative -- a literal is 0..127 and a variable read
+ * is a byte -- so only 0 and 1 reach the shortcut, but it is reproduced as
+ * the signed test the image has.
+ */
 static OmegaCclResult execute_get_random(OmegaCclVm *vm, bool with_limit)
 {
     uint16_t limit = 99;
+    int16_t value;
     OmegaCclResult result;
 
     if (with_limit) {
@@ -554,11 +636,95 @@ static OmegaCclResult execute_get_random(OmegaCclVm *vm, bool with_limit)
             return result;
         }
     }
-    if (vm->random_bounded == NULL) {
-        return OMEGA_CCL_NO_RANDOM_SOURCE;
+    if ((int16_t)limit <= 1) {
+        /* rand()'s own shortcut (0x2EAB0): 0, and the generator is not
+           consulted, so the seed does not move either. */
+        value = 0;
+    } else {
+        if (vm->random_bounded == NULL) {
+            return OMEGA_CCL_NO_RANDOM_SOURCE;
+        }
+        value = (int16_t)vm->random_bounded(vm->random_context,
+                                           (uint16_t)(limit - 1u));
     }
     vm->system_variables[OMEGA_CCL_SYS_RANDOM_NUMBER] =
-        (uint8_t)(vm->random_bounded(vm->random_context, limit) + 1u);
+        (uint8_t)((int16_t)(value + 1));
+    return OMEGA_CCL_OK;
+}
+
+/*
+ * CLEAR COMMLINK DATA -- optab slot 88, Macintosh comclr 0x2B236 =
+ * recon/omega/fireops.c `comclr'.
+ *
+ *   0x2B23A  moveal %a5@(-780),%a0 / tstb %a0@(15) / beqs
+ *            -- tr_spcl[SI_COMMLINK]: the special-item array is at tank + 14
+ *            and Comm-Link is item 1, so offset 15.  No item, no statement,
+ *            and NO cycle charge either -- there is no write to tank + 68
+ *            anywhere in these 47 bytes.
+ *   0x2B24A  moveaw %fp@(-2),%a0 / addal %a5@(-780),%a0 / clrb %a0@(99)
+ *            -- tr_reg[29 + i] = 0, the pointer stepped by i rather than
+ *            indexed
+ *   0x2B25A  cmpiw #10,%fp@(-2) / blts
+ *
+ * A DEFECT OF THE SHIPPED GAME, REPRODUCED AND NOT FIXED.  The mailbox is
+ * eight coordinates plus the code and the number -- registers 29..36, 39 and
+ * 47 -- and COPY COMMLINK DATA next door moves exactly those.  CLEAR runs
+ * over TEN CONSECUTIVE registers from 29, so it reaches 37 and 38, which are
+ * KITSLEFT and REMOTESLEFT: clearing the mailbox also throws away the tank's
+ * repair kits and its remote scanners, and leaves registers 39 and 47 -- the
+ * code and the number it was meant to clear -- standing.  The evidence is
+ * the two literals, `cmpiw #10' here against `cmpiw #8' at 0x2B294, which is
+ * the same pair recon/omega/fireops.c reads off the ST at 0x19760 and
+ * 0x197B6.  test_comclr_clears_ten_registers_and_that_is_the_bug names it.
+ */
+static OmegaCclResult execute_clear_commlink(OmegaCclVm *vm)
+{
+    int16_t i;
+
+    if (vm->specials[OMEGA_CCL_SPECIAL_COMMLINK]) {
+        for (i = 0; i < OMEGA_CCL_COMMLINK_CLEAR; ++i) {
+            vm->system_variables[OMEGA_CCL_SYS_ALLY_X + i] = 0;
+        }
+    }
+    return OMEGA_CCL_OK;
+}
+
+/*
+ * COPY COMMLINK DATA -- optab slot 62, Macintosh comcpy 0x2B266 =
+ * recon/omega/fireops.c `comcpy'.  The same Comm-Link gate, then the eight
+ * coordinates and the two odd registers:
+ *
+ *   0x2B28A  moveb %a1@(99),%a0@(118)   -- both pointers already stepped by
+ *            i, so register 48 + i takes register 29 + i, eight times
+ *            (`cmpiw #8,%fp@(-2)' at 0x2B294)
+ *   0x2B2A4  moveb %a0@(109),%a1@(126)  -- register 39 into 56
+ *   0x2B2B2  moveb %a0@(117),%a1@(116)  -- register 47 into 46
+ *
+ * The two tails are separate statements, not part of the loop, which is what
+ * makes the mailbox eight-plus-two rather than a run of ten.  Nothing here
+ * charges a cycle either.
+ *
+ * EIGHT VERSUS NINE IS INERT and is named as such: a ninth step would store
+ * register 37 into register 56 and the code's own line immediately overwrites
+ * 56 with register 39, so no state separates the two spellings.  Only the
+ * TENTH step is observable -- it would reach register 57, R_ALLYHQX, which is
+ * not part of the copy block -- and that is what the test checks.  The
+ * literal in the image is 8.
+ */
+static OmegaCclResult execute_copy_commlink(OmegaCclVm *vm)
+{
+    int16_t i;
+
+    if (vm->specials[OMEGA_CCL_SPECIAL_COMMLINK]) {
+        for (i = 0; i < OMEGA_CCL_COMMLINK_COPY; ++i) {
+            vm->system_variables[OMEGA_CCL_SYS_COPY_X + i] =
+                vm->system_variables[OMEGA_CCL_SYS_ALLY_X + i];
+        }
+        vm->system_variables[OMEGA_CCL_SYS_COPY_CODE] =
+            vm->system_variables[OMEGA_CCL_SYS_ALLY_CODE];
+        vm->system_variables[OMEGA_CCL_SYS_COPY_NUM] =
+            vm->system_variables[OMEGA_CCL_SYS_ALLY_NUM];
+    }
     return OMEGA_CCL_OK;
 }
 
@@ -656,11 +822,40 @@ static OmegaCclResult execute_turn(OmegaCclVm *vm, uint8_t opcode)
 }
 
 /*
- * Macintosh oprot, 0x0002AA5A = recon/omega/oprot.c `oprot'.  The original
- * really does gate a SCANNER rotation on the WEAPON -- weapon damage below
- * 100 and a weapon part fitted -- and on fuel, and it is present on the Mac
- * too (0x2AA5A reads tank + 98 and tank + 12).  Same shape as opturn: the
- * cycles always, the charge only inside the guard.
+ * Macintosh oprot, 0x0002AA5A = recon/omega/oprot.c `oprot'.
+ *
+ * THE SCANNER MOVER IS GATED ON THE WEAPON, and this revision read the two
+ * routines side by side rather than taking the ST's word for it.  They are
+ * near-twins, 84 and 88 bytes, and differ in exactly four things:
+ *
+ *                       oprot (0x2AA5A)        opturn (0x2AAAE)
+ *   the charge          moveq #16 / moveb %d0,%a0@(68) -- BOTH, and both
+ *                       before the guard, so a refused swing still costs
+ *                       CY_ROTATE
+ *   the damage test     cmpib #100,%a0@(98)    cmpib #100,%a0@(94)
+ *                       register 28, WEAPON    register 24, TREADS
+ *   the part test       tstb %a0@(12)          tstb %a0@(11)
+ *                       tr_part[3], the weapon tr_part[2], the drive
+ *   the fuel test       tstb %a0@(88)          -- BOTH, register 18
+ *   the mask            andiw #7,%fp@(8)       -- BOTH, in place on the
+ *                       parameter and BEFORE usefuel()
+ *   the charge spent    jsr %pc@(0x2A3C6)      -- BOTH, INSIDE the guard
+ *   the mover           tnkrot(simcur, dir)    tnkturn(simcur, dir, -1)
+ *                       entry 102              entry 92
+ *   the register        moveb %fp@(9),%a0@(71) moveb %fp@(9),%a0@(89)
+ *                       register 1, SCANDIR    register 19, TANKDIR
+ *
+ * So the asymmetry recon/omega/oprot.c records HOLDS on the Macintosh: a
+ * tank whose weapon is wrecked cannot turn its scanner, and a tank whose
+ * scanner is wrecked can.  That is not a slip -- what 0x2AA5A swings is the
+ * turret, which carries the gun, and the FIRE statements aim along register
+ * 1, the very register it writes -- but it is surprising enough that a
+ * reader would "fix" it, so test_the_scanner_mover_is_gated_on_the_weapon
+ * names it and fails either way round.
+ *
+ * Both damage tests are `cmpib #100 / bge', a SIGNED byte compare, so the
+ * guard is `< DMG_MAX'; both part and fuel tests are bare `tstb' with no
+ * `extw', so they are byte truth values.
  */
 static OmegaCclResult turn_scanner(OmegaCclVm *vm, uint16_t requested_direction)
 {
@@ -699,6 +894,45 @@ static OmegaCclResult execute_rotate_scanner(OmegaCclVm *vm, uint8_t opcode)
     default: /* 0x17 */
         return turn_scanner(vm, amount);
     }
+}
+
+/*
+ * THE TWO ALIGN FORMS -- optab slots 38 and 80, Macintosh algntnk 0x2B1CA
+ * and algnscn 0x2B1DE = recon/omega/fireops.c `algntnk' and `algnscn'.  Each
+ * is six instructions and crosses the two movers over: the one named for the
+ * TANK drives the chassis from the SCANNER's heading, and the one named for
+ * the SCANNER drives the turret from the HULL's.
+ *
+ *   0x2B1CA  moveal %a5@(-780),%a0 / moveb %a0@(71),%d0 / extw
+ *            movew %d0,%sp@- / jsr %pc@(0x2AAAE)
+ *            -- register 1, SCANDIR, into opturn
+ *   0x2B1DE  the same with offset 89 -- register 19, TANKDIR -- into
+ *            jsr %pc@(0x2AA5A), oprot
+ *
+ * So each is the committed <mover> DIRECTION opcode with opval() replaced by
+ * a register read, which is what makes them handlers of three lines and no
+ * frame rather than statements of their own: every test, every charge and
+ * every register write belongs to oprot()/opturn() below.
+ *
+ * test_align_tank_with_scanner_drives_the_chassis and
+ * test_align_scanner_with_tank_drives_the_turret fail if the two register
+ * reads are exchanged -- which is the mistake the names invite, because
+ * ALIGN TANK reads the SCANNER and ALIGN SCANNER reads the TANK.
+ *
+ * The `extw' on each read is reproduced and is INERT: every writer of either
+ * heading masks it with DIR_MASK first, so neither register can hold a value
+ * with its sign bit set, and oprot()/opturn() mask again on the way in.
+ */
+static OmegaCclResult execute_align_tank(OmegaCclVm *vm)
+{
+    return turn_tank(vm, (uint16_t)(int16_t)(int8_t)
+                             vm->system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION]);
+}
+
+static OmegaCclResult execute_align_scanner(OmegaCclVm *vm)
+{
+    return turn_scanner(vm, (uint16_t)(int16_t)(int8_t)
+                                vm->system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION]);
 }
 
 /*
@@ -745,6 +979,14 @@ OmegaCclResult omega_ccl_execute_opcode(OmegaCclVm *vm, uint8_t opcode)
     case 0x16:
     case 0x17:
         return execute_rotate_scanner(vm, opcode);
+    case 0x26: /* slot  38, algntnk (0x2B1CA) */
+        return execute_align_tank(vm);
+    case 0x50: /* slot  80, algnscn (0x2B1DE) */
+        return execute_align_scanner(vm);
+    case 0x3e: /* slot  62, comcpy  (0x2B266) */
+        return execute_copy_commlink(vm);
+    case 0x58: /* slot  88, comclr  (0x2B236) */
+        return execute_clear_commlink(vm);
     case 0x31:
         return omega_ccl_branch_or_gosub(vm);
     case 0x32:

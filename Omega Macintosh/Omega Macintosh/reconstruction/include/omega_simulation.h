@@ -41,6 +41,32 @@ enum { OMEGA_STALL_MAX = 5120 };
 enum { OMEGA_SIM_PLACES = 7 };
 
 /*
+ * commons.h's SM_*: which of runsim()'s three screens owns the machine.
+ * `simmode' is A5 -1750 on the Macintosh and it is a WORD, as the ST
+ * declares it, and it is compared against 1, 2 and 3 and NOTHING ELSE
+ * anywhere in OMEGA_flat.bin -- twenty-three `cmpiw #n,%a5@(-1750)' sites,
+ * which is what identifies the three values without a symbol.  0x26D3E, the
+ * `simexec(simmode == SM_TEST)' inside simidle(), is the one that fixes 3 as
+ * the test run.
+ */
+enum {
+    OMEGA_SM_SIM = 1,
+    OMEGA_SM_EVAL = 2,
+    OMEGA_SM_TEST = 3
+};
+
+/*
+ * runsim.h's RS_MENU and DB_STEP and menu.h's MA_CHECK, which BREAK pushes
+ * into mnuitem() as the literals 2, 6 and 18 (0x2B22A, 0x2B226, 0x2B222).
+ * MA_CHECK is MA_FLAG + 2 and MA_FLAG is 16.
+ */
+enum {
+    OMEGA_RS_MENU = 2,
+    OMEGA_DB_STEP = 6,
+    OMEGA_MA_CHECK = 18
+};
+
+/*
  * SCANTBL.DAT, the ray book the sweep engine walks.  1024 bytes: forty
  * big-endian WORD offsets -- five scanner-angle rows of eight headings -- and
  * then, from byte 80 on, the four-byte delta records the offsets point into.
@@ -117,6 +143,32 @@ typedef void (*OmegaSimulationPostTick)(void *context, struct OmegaSimulation *s
 typedef void (*OmegaSimulationDrawShot)(void *context, int16_t tank,
                                         int16_t row, int16_t col,
                                         int16_t kind);
+
+/*
+ * beep() -- the refusal tone the BEEP statement plays, jump-table entry 136,
+ * 0x8546 in CODE 2, reached from opbeep() as `jsr %a5@(1122)' at 0x2B1FE.
+ * Identified from its body and not from the name: it reads the tick counter
+ * (entry 241), adds 3, plays a fixed note (1781) at full volume (127) on
+ * voice 0 through the sound routine at entry 223, waits out the three ticks
+ * and silences the voice again.  recon/omega/dlgtone.c's `beep' at 0x2cfac
+ * is the ST's.
+ *
+ * Sound is not reconstructed here, so the call is a SINK, the same treatment
+ * OmegaSimulationDrawShot and OmegaCclTurnTank get.  A host that wants a
+ * beep installs one; the statement's GUARD is the part that is reconstructed.
+ */
+typedef void (*OmegaSimulationBeep)(void *context);
+
+/*
+ * mnuitem() -- jump-table entry 350, 0x1350C in CODE 4, reached from
+ * opbreak() as `jsr %a5@(2834)' at 0x2B22E with three WORDs.  Set one
+ * attribute of one menu line; BREAK uses it to TICK the Single Step item.
+ * Menus are UI, so this too is a sink, and the three arguments are passed
+ * through in the order the original pushes them: the menu, the item and the
+ * attribute.
+ */
+typedef void (*OmegaSimulationMenuItem)(void *context, int16_t menu,
+                                        int16_t item, int16_t attribute);
 
 typedef struct OmegaSimulation {
     OmegaSimTank tanks[OMEGA_SIMULATION_MAX_TANKS];
@@ -235,6 +287,37 @@ typedef struct OmegaSimulation {
      * leaves it at zero, so tank 0 is followed until a host says otherwise.
      */
     uint8_t curtank;
+    /*
+     * simmode (A5 -1750, a WORD), simrun (A5 -1818) and simstep (A5 -1817),
+     * the three globals BREAK writes or reads.  They belong to the battle
+     * dispatcher, which is not reconstructed; they are here because the
+     * statement needs them and because the Macintosh settles which byte is
+     * which, a question recon/omega/fireops.c could only answer
+     * provisionally for the ST:
+     *
+     *   0x27A1E  simstep = mnuqry(2, 6, 18)  -- A5 -1817 IS the state of the
+     *            Single Step menu item, so it is the MODE flag
+     *   0x26D36  tstb %a5@(-1818) / beq      -- simidle() runs only while
+     *            A5 -1818 is set, so it is the RUN flag
+     *   0x26CF0  in SM_TEST, `if (simstep) simrun = -1'; at 0x26D08, in
+     *            SM_SIM, `if (simrun) { simrun = 0; simstep = -1; }' -- the
+     *            pair that separates them, which is 0xAF12's job on the ST
+     *
+     * Both are BYTEs (`moveb'/`clrb' at every site) and simstep is written
+     * as -1, so it is kept signed.
+     *
+     * omega_simulation_init() leaves simmode at 0, which is none of the three
+     * screens -- runsim() is what sets it in the original and runsim() is a
+     * seam here.  A host that wants BREAK to bite sets OMEGA_SM_TEST itself.
+     */
+    int16_t simmode;
+    int8_t simrun;
+    int8_t simstep;
+    /* BEEP's tone and BREAK's menu tick -- see the typedefs above. */
+    OmegaSimulationBeep beep;
+    void *beep_context;
+    OmegaSimulationMenuItem menu_item;
+    void *menu_item_context;
 } OmegaSimulation;
 
 void omega_simulation_init(OmegaSimulation *simulation);
@@ -248,6 +331,49 @@ void omega_simulation_set_post_tick(OmegaSimulation *simulation,
 void omega_simulation_set_draw_shot(OmegaSimulation *simulation,
                                     OmegaSimulationDrawShot draw_shot,
                                     void *context);
+void omega_simulation_set_beep(OmegaSimulation *simulation,
+                               OmegaSimulationBeep beep, void *context);
+void omega_simulation_set_menu_item(OmegaSimulation *simulation,
+                                    OmegaSimulationMenuItem menu_item,
+                                    void *context);
+
+/*
+ * BEEP -- optab slot 106, Macintosh opbeep 0x2B1F2 = recon/omega/fireops.c
+ * `opbeep'.  Six instructions:
+ *
+ *   0x2B1F2  moveb %a5@(-19304),%d0 / extw  -- curtank, the tank the display
+ *            follows, as a BYTE, sign-extended
+ *   0x2B1F8  cmpw %a5@(-782),%d0 / bnes     -- against simcur, a WORD
+ *   0x2B1FE  jsr %a5@(1122)                 -- beep()
+ *
+ * So ONLY THE TANK BEING WATCHED IS HEARD: fifteen tanks running the same
+ * program make one noise between them, not fifteen.  The BYTE-against-WORD
+ * comparison is not a slip either -- commons.h declares `BYTE curtank' and
+ * operand.c `WORD simcur', and the Macintosh reads each at its own width.
+ *
+ * Nothing else happens: no cycle charge, no fuel, no register write.
+ */
+void omega_opbeep(OmegaSimulation *simulation, OmegaSimTank *curtnk);
+
+/*
+ * BREAK -- optab slot 107, Macintosh opbreak 0x2B204 = recon/omega/fireops.c
+ * `opbreak'.  The same `simcur == curtank' guard as BEEP and then one more:
+ *
+ *   0x2B210  cmpiw #3,%a5@(-1750) / bnes  -- simmode == SM_TEST, so BREAK is
+ *            inert on the simulation and evaluation screens and only the
+ *            debugger can be stopped by a tank's own program
+ *   0x2B218  moveq #-1 / moveb %d0,%a5@(-1817)  -- simstep = -1
+ *   0x2B21E  clrb %a5@(-1818)                   -- simrun = 0
+ *   0x2B222  movew #18 / #6 / #2 / jsr %a5@(2834)
+ *            -- mnuitem(RS_MENU, DB_STEP, MA_CHECK): tick Single Step, which
+ *            is the same item 0x27A1E reads simstep back out of
+ *
+ * The order matters to a reader even though it cannot matter to the machine:
+ * the flags are set first and the menu is told afterwards.  Stopping the run
+ * and ticking the item are the whole statement; there is no charge and no
+ * register write here either.
+ */
+void omega_opbreak(OmegaSimulation *simulation, OmegaSimTank *curtnk);
 /*
  * rand() -- recon/omega/rand.c, Macintosh 0x2EAAC: a 30-bit linear
  * congruential generator, `seed = seed * 27941 + 1', whose answer is

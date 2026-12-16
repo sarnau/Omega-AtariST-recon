@@ -6,11 +6,12 @@ machine, its scheduler, its fuel model, the battlefield map, the mover's whole
 decision, the damage routine, deaths, the stall counter, the scanning half of
 a battle pass, firing -- what a round does, from the two fuel charges to the
 crater -- the seven FIRE statements that order one, the sweep engine
-`doscan()` with the six scan statements over it, and now **the end of a
-battle: `endbatl()` and the driver that scores it**, plus a host
-harness that runs a real `.TNK` file over a real battlefield to the end of a
-battle and prints the scoreboard. It is a
-partial reconstruction: with 33 of the 108 opcodes implemented, this is
+`doscan()` with the six scan statements over it, the end of a battle --
+`endbatl()` and the driver that scores it -- and now **the last nine
+statements of `recon/omega/fireops.c`, which completes that module**, plus a
+host harness that runs a real `.TNK` file over a real battlefield to the end
+of a battle and prints the scoreboard. It is a
+partial reconstruction: with 39 of the 108 opcodes implemented, this is
 several slices of the battle engine rather than the engine.
 
 **What it is based on.** Originally: a Ghidra decompilation of
@@ -61,11 +62,18 @@ shape.
 * assignment, add and subtract (`0x2C120`, `0x2C148`, `0x2C17C`) over the
   original's clamp-and-mask store (`0x2A24C`);
 * the general conditional (`0x2BDF6`) and its comparison helper (`0x2A336`);
-* distance and bounded random (`0x2B434`, `0x2B490`, `0x2B4A6`);
+* distance and bounded random (`0x2B434`, `0x2B490`, `0x2B4A6`) — the first
+  operand of `GET DISTANCE` is the **column**, and `rand()` answers 0..n-1, so
+  `GET RANDOM` is 1..99 and never 100;
 * movement destination (`0x2C2A8`), turning (`0x2C8BA`..) and scanner
   rotation (`0x2C53A`..), the last two with the original's own guards on the
   part, the damage register and fuel (`0x2AAAE`, `0x2AA5A`);
 * raising and lowering the shield (`0x2C384`, `0x2C286`);
+* the two ALIGN forms (`0x2B1CA`, `0x2B1DE`), which read the *other* mover's
+  heading register and hand it to `opturn` / `oprot`;
+* the two Comm-Link data statements (`0x2B266`, `0x2B236`), with the shipped
+  game's bug where CLEAR runs over ten registers and so wipes the repair kits
+  and the remote scanners;
 * four of the original's defective conditional handlers as compatibility
   behaviour.
 
@@ -79,11 +87,12 @@ initialised data was unavailable, which is true of `../OMEGA_flat.bin` and
 false of the extraction beside it.
 
 Not implemented, and therefore an error rather than invented logic: everything
-else. **33 of the 108 opcodes** are in, and they are reached through two
-functions rather than one: `omega_ccl_execute_opcode` covers the 20 a register
-file is enough for, and the scheduler in `src/simulation.c` covers the seven
-FIRE statements and the six scan statements, which need the grid and the
-roster. In the original all 108 are one `optab[]`; the split is the host's.
+else. **39 of the 108 opcodes** are in, and they are reached through two
+functions rather than one: `omega_ccl_execute_opcode` covers the 24 a register
+file and the special-item array are enough for, and the scheduler in
+`src/simulation.c` covers the seven FIRE statements, the six scan statements
+and `BEEP`/`BREAK`, which need the grid, the roster or the display. In the
+original all 108 are one `optab[]`; the split is the host's.
 
 `optab[]` itself is now readable. It is 108 longs at A5 `-524`, indexed with
 `asll #2` at `0x2D450`, and every long is a jump-table pointer, so
@@ -437,9 +446,9 @@ audit.
 make test
 ```
 
-134 tests, all passing as of this revision
+146 tests, all passing as of this revision
 (`CCL VM control-flow, fuel, movement, battlefield, damage, death, scanning,
-firing and scoring tests passed`); 127 before it.
+firing and scoring tests passed`); 134 before it.
 Do a `rm -rf build` first: a stale binary has produced a false pass here
 before. What the suite covers:
 
@@ -487,7 +496,7 @@ before. What the suite covers:
   only for the followed tank; `distreg[]` by raw index and `tnkdist()`'s eight
   ranges; and the pass wiring — the scanner gate in both of its copies, the
   `chg` flag's OR, and the mover's own `0` / `(BYTE) -1` answer;
-* **new this revision**, firing: the three hit tables by raw index and out of
+* firing: the three hit tables by raw index and out of
   range; `fldclip` on each axis in both directions; the **four-square landing
   square** and a target inside four; a target clipped in off two different
   edges; the first blocker for a tank, a wood, a wreck (`TT_DEBRIS`, the
@@ -528,7 +537,7 @@ a tank parked on top; the nearest answer ending the whole sweep;
 both-ends-off-the-edge stop; and all six slots driven as opcode bytes through
 the scheduler.
 
-New with **this** revision, scoring a finished battle: `memchr`'s five
+With the revision before that, scoring a finished battle: `memchr`'s five
 differences from the standard function, including that it answers the LENGTH
 when the value is absent and that a length of zero reads nothing; the three
 win guards isolated one from another, with a wreck, a tank that merely ran dry
@@ -543,13 +552,38 @@ original's BYTE does; and the driver -- two tanks alive scoring nothing, a
 tank killed during the pass making `simover()` true on that same call, and
 `batlcur` stepping and wrapping at 99.
 
+New with **this** revision, the last nine statements of `fireops.c`:
+`GET DISTANCE`'s operand order asked from two tank positions, so that neither
+the operand swap nor the register swap nor the pair of them together can pass,
+and its unclamped byte store shown with a distance of 120; `GET RANDOM` driven
+500 times through the real generator to show the ceiling of **99** is reached
+and never passed, `GET RANDOM TO <v>` likewise topping out at v, and
+`GET RANDOM TO 0` and `TO 1` both answering 1 with the generator never
+consulted; both forms run inside a battle pass, which they could not do before;
+each ALIGN form shown to move the *other* mover's register and to be gated by
+that mover's own part and damage register; the `oprot` asymmetry in all four
+directions -- a wrecked scanner and a missing scanner part do **not** stop a
+turret turn, a wrecked weapon and a missing weapon part do, and the hull mover
+is the mirror image, with the cycles charged and the fuel kept on a refusal;
+`COPY COMMLINK DATA`'s eight-plus-two checked against register 57, which a
+ten-long loop would reach; `CLEAR COMMLINK DATA`'s run of ten shown to wipe
+the repair kits and the remote scanners and to leave the ally code and number
+standing, named as the shipped game's defect; both statements refused without
+the Comm-Link item; `BEEP` heard only by the followed tank, with the follow
+moved to prove it both ways; `BREAK` inert for an unwatched tank and on both
+the simulation and evaluation screens, and on the test screen setting both
+flags and ticking the right menu line; the four literals `BREAK` carries
+checked by value; and both statements driven as opcode bytes through the
+scheduler.
+
 It does **not** cover `LOCK` / `UNLOCK SCANNER`, the Jammer, the Listener,
-remote scanners, `SELF DESTRUCT`, the other nine statements of
-`recon/omega/fireops.c` beyond the seven FIRE forms, the three DETECT forms
-and `GET DISTANCE` / `GET RANDOM` (the two ALIGN forms, the two COMMLINK data
-statements, `BEEP` and `BREAK`), or anything above the VM — none of which is
+remote scanners, `SELF DESTRUCT`, or anything above the VM — none of which is
 implemented — nor anything the driver does past scoring: `savesim()` and the
-`.SIM` file, `rstbatl()`, and the between-battle screens.
+`.SIM` file, `rstbatl()`, and the between-battle screens. `recon/omega/fireops.c`
+is now complete, all nineteen statements, and what is left of it is the two
+sinks `BEEP` and `BREAK` hang on and the `R_DRAWDIR` write the two ALIGN forms
+share with the ten TURN/ROTATE statements, which the audit reports and does not
+close.
 
 `make run` builds the host integration entry point, reads the tank's parts and
 special items out of the `.TNK` header, runs `batlset.c`'s fuel setup, loads
@@ -581,7 +615,7 @@ scoring are in.
 against `simexec.c` a battle pass is complete except for the opcodes
 themselves.
 
-**The gap is now almost entirely the opcode table**: 33 of 108. The nearest
+**The gap is now almost entirely the opcode table**: 39 of 108. The nearest
 work is the statements that drive what is already reconstructed —
 
 * `LOCK` / `UNLOCK SCANNER` (whose body `unlscn()` is already in, because
@@ -589,15 +623,17 @@ work is the statements that drive what is already reconstructed —
   of which read the `R_SCANLOCK` the sweep engine now clears;
 * `SELF DESTRUCT` (`scnfor.c` `selfdst`, opcode 4), the third writer of
   `R_ISDEAD`;
-* the **other nine statements of `fireops.c`**, now that the module's
-  Macintosh addresses are all known (`0x2B1CA`..`0x2B4BC`, nineteen functions
-  in the ST source's own order): the two ALIGN forms (`0x2B1CA` slot 38,
-  `0x2B1DE` slot 80), which cross the two movers over; the two COMMLINK data
+* ~~the other nine statements of `fireops.c`~~ — **done as of this revision**,
+  so all nineteen of the module's statements are in (`0x2B1CA`..`0x2B4BC`, in
+  the ST source's own order): the two ALIGN forms (`0x2B1CA` slot 38,
+  `0x2B1DE` slot 80), which cross the two movers over; the two Comm-Link data
   statements (`0x2B236` slot 88, `0x2B266` slot 62), including the shipped
-  bug where CLEAR wipes ten registers and COPY copies eight; and `BEEP`
-  (`0x2B1F2`) and `BREAK` (`0x2B204`), which are UI. The three DETECT forms
-  (`0x2B2BC` slot 10, `0x2B2DC` slot 36, `0x2B2CC` slot 37) are no longer
-  among them: they came in with the sweep engine.
+  bug where CLEAR wipes ten registers and COPY copies eight; `BEEP`
+  (`0x2B1F2` slot 106) and `BREAK` (`0x2B204` slot 107), whose guards are
+  reconstructed and whose tone and menu tick are sinks; and `GET DISTANCE`
+  (`0x2B434` slot 89) and the two `GET RANDOM` forms (`0x2B490` slot 104,
+  `0x2B4A6` slot 105), which were already in and were re-derived — the first
+  had its operand order confirmed, the other two had an off-by-one fixed.
 
 Below the opcodes, what is left is the two routines that *fill* the map —
 `batlset.c`'s per-tank placement loop and the random placer at `0x6074` — the
