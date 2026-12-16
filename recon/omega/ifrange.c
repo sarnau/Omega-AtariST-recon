@@ -97,12 +97,12 @@
  *   enmbeyd 0x1a7ea, trdfunc 0x1a82c, ifrel 0x1a858 -- from the three
  *          statements above, as described.
  *   oprel   0x18504 -- PROVISIONAL, and it names something outside this
- *          module: 184 bytes at 0x18504 that mask both its outer operands
+ *          module: 176 bytes at 0x18504 that mask both its outer operands
  *          to 255 in place and switch on the middle one, case 0..5 giving
  *          seq / sne / slt / sgt / sge / sle and each `and.w #1' -- the
  *          six relational operators the editor's ?b3 class offers.  Its
- *          only three references in the whole 0x30b90 text are 0x1a88c,
- *          0x1a8e4 and 0x1a940, i.e. this file's ifrel and the two
+ *          only three references in the whole 0x30b90 text are 0x1a88a,
+ *          0x1a8e2 and 0x1a93e, i.e. this file's ifrel and the two
  *          opcodes at 0x1a8a2 and 0x1a8fa that add and subtract before
  *          comparing -- so it is those three opcodes' private helper and
  *          belongs to whichever file owns 0x18504, which is 9K below this
