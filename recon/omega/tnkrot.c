@@ -1,9 +1,9 @@
 /*
- * TNKTURN.C - swing a cybertank round to a new facing, at 0x20f16.
+ * TNKROT.C - swing a cybertank's turret round to a new facing, at 0x20f16.
  *
  * One function, 218 bytes, one link a6 frame and no tail gap.  Committed
  * drwstep.c already describes the call: the line before 0x21110's own call
- * site (0x18ff4, inside the simulated-CPU move opcode) is 0x20f16(tank,
+ * site (0x18ff4, inside the sweep engine at 0x18e22) is 0x20f16(tank,
  * dir), and this routine ends INVSet(tank, 62, dir) -- which is what pinned
  * register 62 as the facing in the first place.  shwtank.c names it "the
  * turn routine" for the same reason.  Four call sites: 0x18d82 and 0x18fe6
