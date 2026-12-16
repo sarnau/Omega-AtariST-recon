@@ -24,8 +24,12 @@
  *     from the terrain and draw the tank into its new one, and the 12-tick
  *     delay paces a whole turn's worth of these.
  *
- * Two call sites, both in the debugger/monitor's "set a register" path:
- * 0xbd88 and 0x1bfba.  Each has already sorted the value into a row or a
+ * Two call sites, 0xbd88 and 0x1bfba.  The first is the debugger/monitor's
+ * "set a register" path; the SECOND IS INSIDE THE BATTLE MOVER, since
+ * committed tnkmove.c owns 0x1bb32 and states 1212 bytes, which runs to
+ * 0x1bfed -- so a surviving move calls this function and the tactical
+ * viewport follows the running tank.  Each has already sorted the value
+ * into a row or a
  * column slot and pushes (tank, row, column), so the argument order is the
  * module's usual row-then-column with the tank in front.
  *

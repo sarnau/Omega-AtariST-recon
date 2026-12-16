@@ -25,10 +25,12 @@
  *
  * clrdest() therefore stops the tank: it makes the destination the square
  * the tank already stands on.  Its callers are the ones that give up on a
- * move -- the mover at 0x1bb32 reaches it when the fuel variable (24) is
- * under 100 and the flag at block offset 11 is clear, having just returned
+ * move -- the mover at 0x1bb32 reaches it when variable 24 is 100 OR MORE,
+ * or the part at block offset 11 is absent, having just returned
  * 0 for "destination reached" when var[23]/var[22] already equal
- * var[21]/var[20].
+ * var[21]/var[20].  Committed tnkmove.c writes that refusal as
+ * `tr_reg[R_TREADDAMAGE] >= DMG_MAX || !tr_part[PART_DRIVE]': 24 is
+ * TREADDAMAGE and not the fuel level, which is 18.
  *
  * simsfx() is the gate in front of sndfx() (0x20080): a simulated tank
  * makes a noise only when it is the tank the display is following

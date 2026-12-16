@@ -19,8 +19,9 @@
  * The nine arms each call play_sound_effect (0x2f15e, sndplay.c) with one or
  * two of its four-word entries -- group, start offset, duration, channel
  * count -- and the -1 terminator.  Effects 1 and 2 are the same sample from
- * group 12 with one channel and with two; effect 0, the turn notch tnkrot
- * and tnkturn play, is group 12 cut to five units; effect 5 is the only
+ * group 12 with one channel and with two; effect 0, the turret notch
+ * tnkrot plays -- tnkturn plays effect 1, a different arm with a different
+ * duration -- is group 12 cut to five units; effect 5 is the only
  * two-entry one, group 12 followed by group 11 from offset 75 for 50.  The
  * default is Error("no sound effect %d", n) -- the literal is at 0x338cc,
  * not 0x338ce, and the pea in the image settles that.

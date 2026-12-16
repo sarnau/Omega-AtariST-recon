@@ -2,8 +2,10 @@
  * FLDVIS.C - is a square visible in the 9x9 tactical viewport, at 0x20730.
  *
  * optchk() (0x202ac) ands its mask against the option word at 0x39278 and
- * says whether every bit of the mask is set; bit 1 is the one that restricts
- * the player to the scanner window.  inview() (0x203b4) is the four-sided
+ * says whether every bit of the mask is set; bit 1 is OPT_NOGRAPH, which
+ * draws the map as figures instead of graphics (options.h, and dspmode.h's
+ * DV_FIGURES).  What restricts the player to the window is the other half
+ * of this very expression.  inview() (0x203b4) is the four-sided
  * range test row >= vwtop() && row < vwtop() + MAPVIEW && col >= vwleft()
  * && col < vwleft() + MAPVIEW.
  *
