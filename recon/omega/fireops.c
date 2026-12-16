@@ -31,7 +31,8 @@
  * register file.  The statement order here is alphabetical by first word
  * -- CLEAR, COPY, DETECT, FIRE, GET -- with the editor's menu order
  * inside each group, which is why the three DETECT forms and the seven
- * FIRE forms are each contiguous but not sorted among themselves.
+ * FIRE forms are each contiguous but not sorted among themselves.  The
+ * whole alphabet is ALIGN, BEEP, BREAK, CLEAR, COPY, DETECT, FIRE, GET.
  *
  *   slot  address   statement                                name
  *    38   0x19682   ALIGN TANK WITH SCANNER                  algntnk
@@ -95,13 +96,16 @@
  * repair kits and its remote scanners.  Not inferred: cmpi.w #10 at
  * 0x19760 against cmpi.w #8 at 0x197b6.
  *
- * THE MAILBOX.  tr_reg[29..39] plus [47] is what arrives, and COPY
- * snapshots it into [46] and [48..56] where the tank's own program reads
- * it.  Committed comlink.c's transmit writes exactly 29, 30, 32, 33, 34,
- * 36, 39 and 47 into the receiver and then calls tnkdist to recompute 31
- * and 35 -- which is why those two are the gaps -- and every index here
- * lands on its counterpart in the IBM port's register table, eleven for
- * eleven.
+ * THE MAILBOX.  tr_reg[29..36] plus [39] and [47] is what arrives, and
+ * COPY snapshots those ten into [48..56] and [46] where the tank's own
+ * program reads them.  It is not the contiguous range 29..39: 37 and 38
+ * are KITSLEFT and REMOTESLEFT, named above and nothing to do with the
+ * Comm-Link, which is why COPY's loop runs eight times and then moves the
+ * code and the number separately.  Committed comlink.c's transmit writes
+ * exactly 29, 30, 32, 33, 34, 36, 39 and 47 into the receiver and then
+ * calls tnkdist to recompute 31 and 35 -- which is why those two are the
+ * gaps -- and every index here lands on its counterpart in the IBM port's
+ * register table, ten for ten.
  *
  * GET RANDOM stores rand(99) + 1 into tr_reg[R_RANDOMNUM], RANDOMNUM.
  *
@@ -128,11 +132,15 @@
  * link to the wrong function.  algnscn drops the vowel the way trnface.c's
  * trnenm and trntoxy do.
  *
- * BYTE-IDENTICAL: 950 bytes, and identical in all 874 once every
- * external is resolved from the object's own symbol table and relocation
- * stream and patched in.  The module's masked skeleton occurs exactly
- * once in the 0x30b90 text.  Taken alone three of the thirteen would
- * need pins -- firehq matches 4 addresses and firetnk and firexy 5 each,
+ * BYTE-IDENTICAL: 1120 bytes, identical once every external is resolved
+ * from the object's own symbol table and relocation stream and patched
+ * in.  (The 950 bytes and 874 this paragraph used to claim measure the
+ * run from comclr on, which is what the module was before the four
+ * statements above it were added; the thirteen matched neither, and is
+ * dropped rather than reinterpreted.)  The module's masked skeleton
+ * occurs exactly once in the 0x30b90 text.  Taken alone three of the
+ * nineteen would need pins -- firehq matches 4 addresses and firetnk and
+ * firexy 5 each,
  * all of them the same two-loads-and-a-call shape over a register pair
  * -- but the module does not.  The three 24-byte DETECT forwarders do
  * NOT collide, despite their size: the immediate pair each one pushes is

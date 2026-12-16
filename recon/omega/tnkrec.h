@@ -59,7 +59,7 @@
 #define R_TANKNUM	26		/* TANKNUM */
 #define R_TANKWEAPON	27		/* the weapon part, tr_part[3] */
 #define R_WEAPDAMAGE	28		/* WEAPDAMAGE */
-#define R_ALLYX		29		/* ALLYX: the ally's report, 29..39 */
+#define R_ALLYX		29		/* ALLYX: the ally's report, 29..36 */
 #define R_ALLYY		30		/* ALLYY */
 #define R_ALLYDIST	31		/* ALLYDIST */
 #define R_ALLYDIR	32		/* ALLYDIR */
@@ -78,7 +78,7 @@
 #define R_RANDOMNUM	45		/* RANDOMNUM */
 #define R_COPYNUM	46		/* COPYNUM */
 #define R_ALLYNUM	47		/* ALLYNUM */
-#define R_COPYX		48		/* COPYX: COPY DATA's copy of 29..39, 48..58 */
+#define R_COPYX		48		/* COPYX: COPY DATA's copy of 29..36 */
 #define R_COPYY		49		/* COPYY */
 #define R_COPYDIST	50		/* COPYDIST */
 #define R_COPYDIR	51		/* COPYDIR */
