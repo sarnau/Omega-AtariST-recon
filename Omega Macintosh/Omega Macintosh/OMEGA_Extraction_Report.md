@@ -22,8 +22,9 @@ confirmed. Anything resting only on the Ghidra decompilation is labelled.
 below:
 
 * `.CTL` files are **not** "control definitions". Both `.CTL` and `.TLB` are
-  `TLBR` tile libraries; the `.CTL` set is a near-copy of the Atari ST `.TLB`
-  set and the `.TLB` set is the newer Macintosh art.
+  `TLBR` tile libraries; the `.CTL` set is the Atari ST's art re-packed from
+  bitplanes into 4-bit chunky pixels for colour, proved byte for byte, and the
+  `.TLB` set is the newer Macintosh black-and-white art.
 * The `.TNK` and `.DSN` header tables had drive and fuel swapped and several
   other fields misread. They have been moved into
   `OMEGA_Bytecode_Reference.md`, corrected, with the evidence.
@@ -225,6 +226,46 @@ Which of the two the shipped application loads, and for what, is **not
 established**. The obvious reading — that `.CTL` is the inherited low-resolution
 ST art and `.TLB` the Macintosh art for the 480 x 300 window — fits the dates
 and the sizes but has not been checked against the loader.
+
+#### What a `.CTL` body actually holds — the Atari ST art re-packed for colour
+
+The split the sizes show — some files differing in two bytes, `TERRAIN` in
+7,969 — is not two kinds of edit. It is one conversion applied to the tiles
+that could take it:
+
+* **An uncompressed tile is re-packed from planes to chunky pixels.** The ST
+  stores four bitplanes one after another, `width` bytes a row each; the `.CTL`
+  stores the same picture as 4 bits a pixel, two pixels a byte. The header
+  records that: `th_width` becomes the bytes a row of the chunky data, which is
+  the ST's width times four, and `th_type` carries bit `0x80`.
+* **A masked tile also expands its mask**, from one bitplane to the same
+  chunky form with nibbles of 0 and 15, and stores it *first*, so the body is
+  exactly twice the colour data. `TANKS` tile 0 is 256 bytes against the ST's
+  160.
+* **A compressed tile is copied verbatim** and only its header is restamped —
+  two bytes a tile, the width and the type. That is why `CHASSIS`, `DUP` and
+  `MAINSCR` differ in exactly two bytes (one RLE tile each) and `DEBUG` in four
+  (two), while `TERRAIN`, whose 96 tiles are all plain copies, differs almost
+  everywhere.
+
+This is mechanical, not approximate. Converting the ST art by that rule
+reproduces the `.CTL` bodies **byte for byte**: all 96 of `TERRAIN`'s plain
+tiles, and all 63 masked tiles across `TANKS` (45), `POSIT` (10) and `SPLASH`
+(8). Rendered as 4 bits a pixel through the `clut` the application carries, the
+terrain tiles come out as coherent art; read as the one-plane image their
+`0x80` bit would mean on the ST, they are noise. So on the Macintosh that bit
+does not mean "mono", whatever it means in `recon/omega/tile.h`.
+
+**Still open, and narrowed.** The loader does choose between the two: `CTL` and
+`TLB` sit as a pair of adjacent C strings in `STRS_0.bin`, twice (`0xfc6` and
+`0xfe6`), among this family's own error messages — "Tile read error on
+offsets", "No such group (%d) '%s'", "Invalid TPallette". Which one a given
+screen asks for has not been read out of the code. Two facts bear on it without
+settling it: the `.TLB` battlefield tiles are 24 x 24 and one plane, which is
+the Macintosh's own screen geometry, while the `.CTL` ones are the ST's 16 x 16
+in colour; and the `clut` 128 resource gives sixteen colours, which only the
+`.CTL` form could use. Nor is it established how a *compressed* `.CTL` tile is
+meant to decode, since its payload was left in the ST's planar form.
 
 ### Module libraries, by name
 
