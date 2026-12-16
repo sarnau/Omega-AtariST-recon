@@ -33,8 +33,10 @@
  * tank is destroyed, and drwtank.c returns without drawing anything when
  * INVGet(t, 61) < 0.  drwblip.c tests the same register as a plain boolean
  * (if (INVGet(n, 61))) and treats "set" as a colour selector, painting those
- * tanks first and underneath the rest; the two are consistent only because
- * the sole value ever written is -1.  The signed test here is the stricter
+ * tanks first and underneath the rest; the two are NOT equivalent, because 61
+ * also takes 1 -- simkill.c has SELF DESTRUCT and tnkhurt() writing it -- so a
+ * tank hit but not yet blown up is "set" for drwblip.c while still occupying
+ * its square here.  The signed test here is the stricter
  * one, and it is the right one for this question -- a wreck no longer
  * occupies its square as far as movement and repainting are concerned.
  *
