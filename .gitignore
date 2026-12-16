@@ -1,4 +1,14 @@
 *.pyc
+__pycache__/
+.pytest_cache/
+
+# Coverage data.  A .coverage database stores ABSOLUTE paths, so a
+# committed one goes stale the moment the checkout moves -- the copy
+# removed here still named Omega-Origin-Systems and a worktree that no
+# longer exists.  Regenerate it with `python3 -m pytest --cov' instead.
+.coverage
+.coverage.*
+htmlcov/
 
 # Ghidra project lock, backup and temporary files
 *.lock
