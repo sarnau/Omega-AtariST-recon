@@ -39,8 +39,10 @@
  * IBM build's variable table (Omega_Python/omega_sim/config.py 0x04
  * SCANDAMAGE, 0x11 INTDAMAGE, 0x18 TREADDAMAGE, 0x19 ARMORDAMAGE, 0x1C
  * WEAPDAMAGE, 0x25 KITSLEFT), and the five rows of the hit-damage table
- * at 0x42f7e, which are in the order armor, internal, treads, scanner,
- * weapon -- the same five systems, no more and no fewer.
+ * at 0x32f7e, which are in the order internal, armor, treads, weapon,
+ * scanner -- the same five systems, no more and no fewer.  committed
+ * operand.c's hitreg[] at 0x32ef0 is the order; usefuel.c gives the same
+ * five as `17 25 24 28 4'.
  *
  * RESUME pops the tank's own call stack.  DO (OP_DO (50), 0x19b70) pushes
  * the return address into tr_seg[tr_depth++]; this undoes it.  At depth 0

@@ -68,7 +68,7 @@
  * file owns each address should confirm the spelling:
  *   opret  0x1b17c  the RESUME that only returns: `if (tr_depth) { depth--;
  *          simpc = tr_seg[depth]; }'.  Its single call site in the whole
- *          image is 0x1b1cc, inside opresum, and it is also optab slot 51.
+ *          image is 0x1b1ca, inside opresum, and it is also optab slot 51.
  *   oprot  0x18d26  the shared body of the ROTATE SCANNER opcodes, the twin
  *          of the opturn that turntnk.c coined for 0x18da0; turntnk.c says
  *          in as many words that 0x18d26 "wants the matching name when that
