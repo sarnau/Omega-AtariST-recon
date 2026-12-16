@@ -493,7 +493,14 @@ typedef enum OmegaCclResult {
     OMEGA_CCL_PROGRAM_OVERRUN,
     OMEGA_CCL_BAD_VARIABLE,
     OMEGA_CCL_BAD_TARGET,
-    OMEGA_CCL_BAD_COMPARISON,
+    /*
+     * There is NO bad-relation result.  ccl_compare (0x2A336) answers 0 for
+     * any relation byte outside 0..5 -- the `moveq #0,%d0' its dense switch
+     * defaults to at 0x2A3C0 -- and the statement then steps the pc past its
+     * label like any other false IF.  This directory used to stop the pass
+     * with OMEGA_CCL_BAD_COMPARISON there; the code is gone so that the
+     * check cannot come back.
+     */
     OMEGA_CCL_NO_RANDOM_SOURCE,
     OMEGA_CCL_NO_TURN_SINK,
     OMEGA_CCL_NO_EXECUTABLE_TANK,
