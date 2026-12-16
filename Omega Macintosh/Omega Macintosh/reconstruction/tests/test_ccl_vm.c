@@ -6026,6 +6026,893 @@ static void test_get_random_runs_inside_a_battle(void)
                [OMEGA_CCL_SYS_RANDOM_NUMBER] <= 40);
 }
 
+/* ------------------------------------------------------------------ */
+/* The lock group: slots 24, 25, 26, 27, 28, 29, 33, 34, 35, 45, 46,   */
+/* 9 and SELF DESTRUCT, slot 4.                                        */
+/* ------------------------------------------------------------------ */
+
+/*
+ * One IF statement over a two-byte label whose target is the byte right
+ * AFTER the label, so the pc lands on 4 when the branch is taken and on 2
+ * when it is not and the two cannot be confused with an overrun.
+ */
+static const uint8_t if_program[] = {0x00, 0x04, 0xff, 0xff, 0x33};
+
+static bool if_answer(OmegaCclVm *vm, uint8_t opcode)
+{
+    vm->pc = 0;
+    assert(omega_ccl_execute_opcode(vm, opcode) == OMEGA_CCL_OK);
+    assert(vm->pc == 4 || vm->pc == 2);
+    return vm->pc == 4;
+}
+
+/* A VM with the Scanner Lock item, a live scanner and a live weapon: what
+   LOCK SCANNER needs before it looks at the scan mode at all. */
+static void arm_locker(OmegaCclVm *vm, const uint8_t *program, size_t size)
+{
+    omega_ccl_vm_init(vm, program, size);
+    arm_tank(vm, 1, 5);
+    vm->specials[OMEGA_CCL_SPECIAL_LOCK] = 1;
+    vm->system_variables[OMEGA_CCL_SYS_SCANNER_DAMAGE] = 0;
+    vm->system_variables[OMEGA_CCL_SYS_WEAPON_DAMAGE] = 0;
+}
+
+/*
+ * THE ASYMMETRY: LOCK burns fuel before any test, UNLOCK burns none.
+ * `jsr %pc@(0x2A3C6)' is lokscan's first instruction after the link
+ * (0x2C1B6), ahead of the load of curtnk; unlscn (0x2C992) has no link, no
+ * frame and no jsr in it at all.  So a tank with no Scanner Lock item pays
+ * for a LOCK that does nothing and pays nothing for an UNLOCK that does
+ * nothing -- and both charge the same five cycles when they do work.
+ */
+static void test_lock_burns_fuel_first_and_unlock_burns_none(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaCclVm vm;
+    int16_t clock_before;
+
+    /* LOCK with no item: the fuel goes, nothing else moves. */
+    arm_locker(&vm, program, sizeof(program));
+    vm.specials[OMEGA_CCL_SPECIAL_LOCK] = 0;
+    vm.system_variables[OMEGA_CCL_SYS_SCAN_MODE] = OMEGA_SK_ENEMY;
+    vm.system_variables[OMEGA_CCL_SYS_ENEMY_TYPE] = (uint8_t)(OMEGA_FT_TANK | 3);
+    clock_before = vm.fuel_clock;
+    assert(omega_ccl_execute_opcode(&vm, 0x18) == OMEGA_CCL_OK);
+    assert(vm.fuel_clock < clock_before);
+    assert(vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] == 0);
+    assert(vm.cooldown == 0);
+
+    /* And with the item it costs the fuel AND five cycles. */
+    arm_locker(&vm, program, sizeof(program));
+    vm.system_variables[OMEGA_CCL_SYS_SCAN_MODE] = OMEGA_SK_ENEMY;
+    vm.system_variables[OMEGA_CCL_SYS_ENEMY_TYPE] = (uint8_t)(OMEGA_FT_TANK | 3);
+    clock_before = vm.fuel_clock;
+    assert(omega_ccl_execute_opcode(&vm, 0x18) == OMEGA_CCL_OK);
+    assert(vm.fuel_clock < clock_before);
+    assert(vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] ==
+           (OMEGA_LK_ENEMY | 3));
+    assert(vm.cooldown == OMEGA_CCL_CY_LOCK);
+
+    /* UNLOCK with no item: nothing at all, the fuel clock included. */
+    arm_locker(&vm, program, sizeof(program));
+    vm.specials[OMEGA_CCL_SPECIAL_LOCK] = 0;
+    vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] = (uint8_t)(OMEGA_LK_ENEMY | 3);
+    clock_before = vm.fuel_clock;
+    assert(omega_ccl_execute_opcode(&vm, 0x19) == OMEGA_CCL_OK);
+    assert(vm.fuel_clock == clock_before);
+    assert(vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] ==
+           (OMEGA_LK_ENEMY | 3));
+    assert(vm.cooldown == 0);
+
+    /* UNLOCK with the item: the lock goes and five cycles are charged, and
+       the fuel clock STILL does not move. */
+    vm.specials[OMEGA_CCL_SPECIAL_LOCK] = 1;
+    clock_before = vm.fuel_clock;
+    assert(omega_ccl_execute_opcode(&vm, 0x19) == OMEGA_CCL_OK);
+    assert(vm.fuel_clock == clock_before);
+    assert(vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] == 0);
+    assert(vm.cooldown == OMEGA_CCL_CY_LOCK);
+}
+
+/*
+ * LOCK IS GATED ON THE WEAPON'S DAMAGE REGISTER, the same asymmetry oprot()
+ * has: `cmpib #100,%a0@(74)' at 0x2C1CA is register 4, the scanner, and
+ * `cmpib #100,%a0@(98)' at 0x2C1D8 is register 28, the WEAPON.  Nothing in
+ * the 212 bytes reads tr_part[PART_SCANNER], so a tank with no scanner
+ * fitted locks happily -- which is why IF SCANNER IS LOCKED, which DOES ask
+ * about the part, can answer FALSE while register 59 holds a lock.
+ *
+ * Note the test is for EQUALITY with 100, not `>=': 99 locks.
+ */
+static void test_lock_is_gated_on_the_weapon_and_not_on_the_scanner_part(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaCclVm vm;
+
+    /* A wrecked WEAPON stops it. */
+    arm_locker(&vm, program, sizeof(program));
+    vm.system_variables[OMEGA_CCL_SYS_SCAN_MODE] = OMEGA_SK_ENEMY;
+    vm.system_variables[OMEGA_CCL_SYS_ENEMY_TYPE] = (uint8_t)(OMEGA_FT_TANK | 3);
+    vm.system_variables[OMEGA_CCL_SYS_WEAPON_DAMAGE] = OMEGA_CCL_DAMAGE_MAX;
+    assert(omega_ccl_execute_opcode(&vm, 0x18) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] == 0);
+    assert(vm.cooldown == 0);
+
+    /* One point short of wrecked and it locks. */
+    vm.system_variables[OMEGA_CCL_SYS_WEAPON_DAMAGE] =
+        (uint8_t)(OMEGA_CCL_DAMAGE_MAX - 1);
+    assert(omega_ccl_execute_opcode(&vm, 0x18) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] ==
+           (OMEGA_LK_ENEMY | 3));
+
+    /* A wrecked SCANNER stops it too -- the register, not the part. */
+    arm_locker(&vm, program, sizeof(program));
+    vm.system_variables[OMEGA_CCL_SYS_SCAN_MODE] = OMEGA_SK_ENEMY;
+    vm.system_variables[OMEGA_CCL_SYS_ENEMY_TYPE] = (uint8_t)(OMEGA_FT_TANK | 3);
+    vm.system_variables[OMEGA_CCL_SYS_SCANNER_DAMAGE] = OMEGA_CCL_DAMAGE_MAX;
+    assert(omega_ccl_execute_opcode(&vm, 0x18) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] == 0);
+
+    /* But NO SCANNER PART does not: the handler never asks.  The label
+       bytes are there so the same tank can be put to IF SCANNER IS LOCKED
+       straight afterwards. */
+    arm_locker(&vm, if_program, sizeof(if_program));
+    vm.parts[OMEGA_CCL_PART_SCANNER] = 0;
+    vm.system_variables[OMEGA_CCL_SYS_SCAN_MODE] = OMEGA_SK_ENEMY;
+    vm.system_variables[OMEGA_CCL_SYS_ENEMY_TYPE] = (uint8_t)(OMEGA_FT_TANK | 3);
+    assert(omega_ccl_execute_opcode(&vm, 0x18) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] ==
+           (OMEGA_LK_ENEMY | 3));
+    assert(vm.cooldown == OMEGA_CCL_CY_LOCK);
+    /* And that very tank answers FALSE to IF SCANNER IS LOCKED, which does
+       ask about the part -- so register 59 holds a lock the statement
+       denies. */
+    assert(!if_answer(&vm, 0x1a));
+}
+
+/*
+ * LOCK HAS NO OPERAND: the switch at 0x2C1EC has bounds 1 and 2 and a
+ * default that returns, so SK_OBJECT takes register 8 and SK_ENEMY register
+ * 12 and every other mode -- SK_HQ and all three obstruction sweeps -- locks
+ * nothing and charges nothing.  The fuel is still gone.
+ */
+static void test_lock_takes_the_slot_the_scan_mode_names(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaCclVm vm;
+    uint8_t mode;
+    static const uint8_t locks_nothing[] = {0, OMEGA_SK_HQ, OMEGA_SK_OBSDIR,
+                                            OMEGA_SK_OBSTANK, OMEGA_SK_OBSSCAN,
+                                            7, 63};
+
+    /* Mode 1 reads register 8 and tags it LK_OBJECT. */
+    arm_locker(&vm, program, sizeof(program));
+    vm.system_variables[OMEGA_CCL_SYS_SCAN_MODE] = OMEGA_SK_OBJECT;
+    vm.system_variables[OMEGA_CCL_SYS_OBJECT_TYPE] = (uint8_t)(OMEGA_FT_TANK | 6);
+    vm.system_variables[OMEGA_CCL_SYS_ENEMY_TYPE] = (uint8_t)(OMEGA_FT_TANK | 9);
+    assert(omega_ccl_execute_opcode(&vm, 0x18) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] ==
+           (OMEGA_LK_OBJECT | 6));
+
+    /* Mode 2 reads register 12 and tags it LK_ENEMY -- the other register
+       of the same pair, so a swap craters this. */
+    arm_locker(&vm, program, sizeof(program));
+    vm.system_variables[OMEGA_CCL_SYS_SCAN_MODE] = OMEGA_SK_ENEMY;
+    vm.system_variables[OMEGA_CCL_SYS_OBJECT_TYPE] = (uint8_t)(OMEGA_FT_TANK | 6);
+    vm.system_variables[OMEGA_CCL_SYS_ENEMY_TYPE] = (uint8_t)(OMEGA_FT_TANK | 9);
+    assert(omega_ccl_execute_opcode(&vm, 0x18) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] ==
+           (OMEGA_LK_ENEMY | 9));
+
+    /* Every other mode arrives at the default and locks nothing, with both
+       type registers full. */
+    for (mode = 0; mode < sizeof(locks_nothing); ++mode) {
+        int16_t clock_before;
+
+        arm_locker(&vm, program, sizeof(program));
+        vm.system_variables[OMEGA_CCL_SYS_SCAN_MODE] = locks_nothing[mode];
+        vm.system_variables[OMEGA_CCL_SYS_OBJECT_TYPE] =
+            (uint8_t)(OMEGA_FT_TANK | 6);
+        vm.system_variables[OMEGA_CCL_SYS_ENEMY_TYPE] =
+            (uint8_t)(OMEGA_FT_TANK | 9);
+        clock_before = vm.fuel_clock;
+        assert(omega_ccl_execute_opcode(&vm, 0x18) == OMEGA_CCL_OK);
+        assert(vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] == 0);
+        assert(vm.cooldown == 0);
+        assert(vm.fuel_clock < clock_before);
+    }
+}
+
+/*
+ * What goes into register 59 is the type byte REQUALIFIED, and the two arms
+ * of `btst #7' (0x2C210, 0x2C24A) are not interchangeable.  With FT_TANK set
+ * the tank number survives in FT_WHO and the high nibble becomes LK_OBJECT
+ * or LK_ENEMY; with it clear -- a terrain class, so what was found was NOT a
+ * tank -- the whole value is tagged FT_TANK instead, which is the one lock
+ * scnlock() refuses outright.  So locking a tree drops itself on the next
+ * pass and charges CY_LOCK a second time through unlscn().
+ *
+ * An EMPTY slot locks nothing: `tstw %fp@(-2) / beq' returns before the
+ * write, so the previous lock stands and no cycles are charged.
+ */
+static void test_lock_requalifies_the_type_and_an_empty_slot_locks_nothing(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaCclVm vm;
+
+    /* Terrain, bit 7 clear: the whole value, tagged FT_TANK. */
+    arm_locker(&vm, program, sizeof(program));
+    vm.system_variables[OMEGA_CCL_SYS_SCAN_MODE] = OMEGA_SK_OBJECT;
+    vm.system_variables[OMEGA_CCL_SYS_OBJECT_TYPE] = 5;
+    assert(omega_ccl_execute_opcode(&vm, 0x18) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] ==
+           (OMEGA_FT_TANK | 5));
+    assert(vm.cooldown == OMEGA_CCL_CY_LOCK);
+
+    /* The same through the ENEMY arm, so neither arm can be the other. */
+    arm_locker(&vm, program, sizeof(program));
+    vm.system_variables[OMEGA_CCL_SYS_SCAN_MODE] = OMEGA_SK_ENEMY;
+    vm.system_variables[OMEGA_CCL_SYS_ENEMY_TYPE] = 2;
+    assert(omega_ccl_execute_opcode(&vm, 0x18) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] ==
+           (OMEGA_FT_TANK | 2));
+
+    /* A tank number above FT_WHO is masked away, so tank 0x8F keeps 15. */
+    arm_locker(&vm, program, sizeof(program));
+    vm.system_variables[OMEGA_CCL_SYS_SCAN_MODE] = OMEGA_SK_ENEMY;
+    vm.system_variables[OMEGA_CCL_SYS_ENEMY_TYPE] = (uint8_t)(OMEGA_FT_TANK | 15);
+    assert(omega_ccl_execute_opcode(&vm, 0x18) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] ==
+           (OMEGA_LK_ENEMY | 15));
+
+    /* An empty slot: the standing lock is left alone and nothing is charged,
+       in both arms. */
+    arm_locker(&vm, program, sizeof(program));
+    vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] = (uint8_t)(OMEGA_LK_ENEMY | 1);
+    vm.system_variables[OMEGA_CCL_SYS_SCAN_MODE] = OMEGA_SK_ENEMY;
+    vm.system_variables[OMEGA_CCL_SYS_ENEMY_TYPE] = 0;
+    assert(omega_ccl_execute_opcode(&vm, 0x18) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] ==
+           (OMEGA_LK_ENEMY | 1));
+    assert(vm.cooldown == 0);
+    vm.system_variables[OMEGA_CCL_SYS_SCAN_MODE] = OMEGA_SK_OBJECT;
+    vm.system_variables[OMEGA_CCL_SYS_OBJECT_TYPE] = 0;
+    assert(omega_ccl_execute_opcode(&vm, 0x18) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] ==
+           (OMEGA_LK_ENEMY | 1));
+    assert(vm.cooldown == 0);
+}
+
+/*
+ * The four scanner-state IF statements over the same three bytes.  Slots 26
+ * and 27 are each other's term-for-term negation and slots 28 and 29 are
+ * their first two thirds, so the one state worth staging is the one that
+ * separates them from a plain "is register 59 clear": A DEAD OR MISSING
+ * SCANNER READS AS UNLOCKED while the lock word still stands -- and
+ * scnlock() goes on tracking that lock, because it is a separate reader that
+ * never asks about the scanner at all.
+ */
+static void test_the_four_scanner_if_forms_read_three_bytes(void)
+{
+    OmegaCclVm vm;
+
+    omega_ccl_vm_init(&vm, if_program, sizeof(if_program));
+    arm_tank(&vm, 1, 5);
+
+    /* Fitted, alive, holding a lock. */
+    vm.system_variables[OMEGA_CCL_SYS_SCANNER_DAMAGE] = 0;
+    vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] = (uint8_t)(OMEGA_LK_ENEMY | 2);
+    assert(if_answer(&vm, 0x1a));        /* IS LOCKED */
+    assert(!if_answer(&vm, 0x1b));       /* IS UNLOCKED */
+    assert(if_answer(&vm, 0x1c));        /* IS FUNCTIONAL */
+    assert(!if_answer(&vm, 0x1d));       /* IS NOT FUNCTIONAL */
+
+    /* Fitted and alive with no lock. */
+    vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] = 0;
+    assert(!if_answer(&vm, 0x1a));
+    assert(if_answer(&vm, 0x1b));
+    assert(if_answer(&vm, 0x1c));
+    assert(!if_answer(&vm, 0x1d));
+
+    /* Wrecked, and the lock word left standing: UNLOCKED and NOT
+       FUNCTIONAL, with 99 shown to be on the other side of the line. */
+    vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] = (uint8_t)(OMEGA_LK_ENEMY | 2);
+    vm.system_variables[OMEGA_CCL_SYS_SCANNER_DAMAGE] = OMEGA_CCL_DAMAGE_MAX;
+    assert(!if_answer(&vm, 0x1a));
+    assert(if_answer(&vm, 0x1b));
+    assert(!if_answer(&vm, 0x1c));
+    assert(if_answer(&vm, 0x1d));
+    assert(vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] ==
+           (OMEGA_LK_ENEMY | 2));
+    vm.system_variables[OMEGA_CCL_SYS_SCANNER_DAMAGE] =
+        (uint8_t)(OMEGA_CCL_DAMAGE_MAX - 1);
+    assert(if_answer(&vm, 0x1a));
+    assert(if_answer(&vm, 0x1c));
+
+    /* No scanner part at all, which is the term `>= 100' cannot reach. */
+    vm.system_variables[OMEGA_CCL_SYS_SCANNER_DAMAGE] = 0;
+    vm.parts[OMEGA_CCL_PART_SCANNER] = 0;
+    assert(!if_answer(&vm, 0x1a));
+    assert(if_answer(&vm, 0x1b));
+    assert(!if_answer(&vm, 0x1c));
+    assert(if_answer(&vm, 0x1d));
+}
+
+/*
+ * The two remote-scanner IF statements read ONE byte, register 38, and the
+ * Launcher special item is not consulted by either -- only LAUNCH itself
+ * asks about that.  So a tank built without a launcher but holding a count
+ * answers AVAILABLE, and a tank with the launcher and an empty rack answers
+ * UNAVAILABLE.
+ */
+static void test_the_two_remote_if_forms_read_only_the_count(void)
+{
+    OmegaCclVm vm;
+
+    omega_ccl_vm_init(&vm, if_program, sizeof(if_program));
+    arm_tank(&vm, 1, 5);
+
+    vm.specials[OMEGA_CCL_SPECIAL_LAUNCHER] = 0;
+    vm.system_variables[OMEGA_CCL_SYS_REMOTES_LEFT] = 2;
+    assert(if_answer(&vm, 0x2d));        /* IS AVAILABLE */
+    assert(!if_answer(&vm, 0x2e));       /* IS UNAVAILABLE */
+
+    vm.specials[OMEGA_CCL_SPECIAL_LAUNCHER] = 1;
+    vm.system_variables[OMEGA_CCL_SYS_REMOTES_LEFT] = 0;
+    assert(!if_answer(&vm, 0x2d));
+    assert(if_answer(&vm, 0x2e));
+
+    vm.system_variables[OMEGA_CCL_SYS_REMOTES_LEFT] = 1;
+    assert(if_answer(&vm, 0x2d));
+    assert(!if_answer(&vm, 0x2e));
+}
+
+/*
+ * SELF DESTRUCT (slot 4, 0x2C622) WRITES 1, NOT -1.  It is a REQUEST: the
+ * guard only lets it write while register 61 is still clear, it costs no
+ * fuel and no cycles, and simkill() is what turns DEAD_HIT into DEAD_GONE at
+ * the end of the pass.  Twenty bytes, no frame and no call.
+ */
+static void test_self_destruct_writes_one_only_while_the_register_is_clear(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaCclVm vm;
+    int16_t clock_before;
+
+    omega_ccl_vm_init(&vm, program, sizeof(program));
+    arm_tank(&vm, 1, 5);
+    clock_before = vm.fuel_clock;
+
+    assert(omega_ccl_execute_opcode(&vm, 0x04) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_IS_DEAD] == OMEGA_CCL_DEAD_HIT);
+    assert(vm.system_variables[OMEGA_CCL_SYS_IS_DEAD] == 1);
+    /* No fuel, no cooldown: the whole statement is the guard and the store. */
+    assert(vm.fuel_clock == clock_before);
+    assert(vm.cooldown == 0);
+
+    /* Already DEAD_HIT: the guard holds and nothing is rewritten. */
+    vm.system_variables[OMEGA_CCL_SYS_IS_DEAD] = 55;
+    assert(omega_ccl_execute_opcode(&vm, 0x04) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_IS_DEAD] == 55);
+
+    /* And a tank the sweep has already taken keeps DEAD_GONE. */
+    vm.system_variables[OMEGA_CCL_SYS_IS_DEAD] = (uint8_t)OMEGA_CCL_DEAD_GONE;
+    assert(omega_ccl_execute_opcode(&vm, 0x04) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_IS_DEAD] ==
+           (uint8_t)OMEGA_CCL_DEAD_GONE);
+}
+
+/*
+ * The join to the death machinery, which was the one thing register 61 was
+ * still waiting for.  A tank that asks finishes the pass it asked in -- the
+ * statement is executed, the pc advances by one, and the tank is still
+ * DEAD_HIT when the scheduler reaches the end of the pass -- and only then
+ * does simkill() blow it up, crater its square and book it out.  On the next
+ * pass the scheduler's non-zero test keeps it from running at all.
+ */
+static void test_a_self_destructing_tank_finishes_its_pass_and_is_swept(void)
+{
+    const uint8_t program[] = {0x04, 0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *doomed;
+    size_t live_before;
+
+    doomed = stage_roster(&simulation, program, sizeof(program), 2, 0);
+    park(&simulation, doomed, 12, 9, 53);
+    park(&simulation, &simulation.tanks[1], 40, 40, 53);
+    /* The second tank is on the roster so that the sweep has somebody to
+       pass over; it owes cycles, so it never reaches its own copy of the
+       statement and only tank 0 asks. */
+    simulation.tanks[1].vm.cooldown = 50;
+    live_before = simulation.live_count;
+
+    assert(omega_simulation_step(&simulation) == OMEGA_CCL_OK);
+
+    /* The statement ran and the pass finished it. */
+    assert(doomed->vm.pc == 1);
+    /* And the sweep at the end of that same pass granted the request. */
+    assert(doomed->vm.system_variables[OMEGA_CCL_SYS_IS_DEAD] ==
+           (uint8_t)OMEGA_CCL_DEAD_GONE);
+    assert(simulation.field.cell[12][9] == OMEGA_TR_BLAST);
+    assert(simulation.live_count == live_before - 1);
+    /* killist[] takes a number at slot numtank - numlive, which with a full
+       roster is slot 0: the first to die comes first in the roll. */
+    assert(simulation.killist[0] == doomed->index);
+    assert(doomed->booked_out);
+
+    /* The next pass passes it over: the pc does not move again. */
+    assert(omega_simulation_step(&simulation) == OMEGA_CCL_OK);
+    assert(doomed->vm.pc == 1);
+}
+
+/*
+ * THE LISTENER GATES THE ANSWER, NOT THE LOCK.  Without tr_spcl[SI_LISTENER]
+ * neither statement searches: slot 34 hands simthen the 0 it initialised and
+ * slot 9 the 0 of its other arm, so a tank that cannot hear is told neither
+ * that it is being scanned nor that it is not -- the two are NOT each other's
+ * negation on such a tank.  recon/omega/simthen.c records that the IBM port
+ * gets exactly this wrong on slot 9.
+ */
+static void test_the_listener_gates_both_scanned_answers(void)
+{
+    OmegaSimulation simulation;
+    OmegaSimTank *subject = stage_roster(&simulation, if_program,
+                                         sizeof(if_program), 2, 0);
+
+    /* Tank 1 really is locked on tank 0. */
+    simulation.tanks[1].vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] =
+        (uint8_t)(OMEGA_LK_ENEMY | 0);
+
+    /* No Listener: BOTH answer FALSE, and the second is the port's bug. */
+    subject->vm.specials[OMEGA_CCL_SPECIAL_LISTENER] = 0;
+    subject->vm.pc = 0;
+    assert(omega_scanned(&simulation, subject) == OMEGA_CCL_OK);
+    assert(subject->vm.pc == 2);
+    subject->vm.pc = 0;
+    assert(omega_notscan(&simulation, subject) == OMEGA_CCL_OK);
+    assert(subject->vm.pc == 2);
+
+    /* With the Listener the search runs and the two disagree properly. */
+    subject->vm.specials[OMEGA_CCL_SPECIAL_LISTENER] = 1;
+    subject->vm.pc = 0;
+    assert(omega_scanned(&simulation, subject) == OMEGA_CCL_OK);
+    assert(subject->vm.pc == 4);
+    subject->vm.pc = 0;
+    assert(omega_notscan(&simulation, subject) == OMEGA_CCL_OK);
+    assert(subject->vm.pc == 2);
+
+    /* And with nobody watching, they swap over. */
+    simulation.tanks[1].vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] = 0;
+    subject->vm.pc = 0;
+    assert(omega_scanned(&simulation, subject) == OMEGA_CCL_OK);
+    assert(subject->vm.pc == 2);
+    subject->vm.pc = 0;
+    assert(omega_notscan(&simulation, subject) == OMEGA_CCL_OK);
+    assert(subject->vm.pc == 4);
+}
+
+/*
+ * The search accepts ANY non-zero lock word whose FT_WHO nibble names us:
+ * the high nibble is never looked at, so an object lock, an enemy lock and
+ * the bare FT_TANK word a terrain lock leaves all count.  That last one is
+ * worth saying out loud -- a tank that locked a TREE carries
+ * `FT_TANK | terrain class', whose low nibble is the class, so it reports
+ * itself as watching whichever tank happens to have that number.
+ *
+ * The watcher's own scanner is not asked about either, so a tank whose
+ * scanner has since been wrecked is still watching as far as these two are
+ * concerned.
+ */
+static void test_being_scanned_accepts_any_lock_mode_that_names_us(void)
+{
+    OmegaSimulation simulation;
+    OmegaSimTank *subject = stage_roster(&simulation, if_program,
+                                         sizeof(if_program), 4, 2);
+    uint8_t k;
+    /* Every one of these names tank 2 in its low nibble. */
+    static const uint8_t names_tank_two[] = {
+        (uint8_t)(OMEGA_LK_ENEMY | 2), (uint8_t)(OMEGA_LK_OBJECT | 2),
+        (uint8_t)(OMEGA_FT_TANK | 2), 0x72, 0x02};
+
+    subject->vm.specials[OMEGA_CCL_SPECIAL_LISTENER] = 1;
+    for (k = 0; k < sizeof(names_tank_two); ++k) {
+        simulation.tanks[0].vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] = 0;
+        simulation.tanks[3].vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] =
+            names_tank_two[k];
+        subject->vm.pc = 0;
+        assert(omega_scanned(&simulation, subject) == OMEGA_CCL_OK);
+        assert(subject->vm.pc == 4);
+    }
+
+    /* A lock naming somebody else does not count. */
+    simulation.tanks[3].vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] =
+        (uint8_t)(OMEGA_LK_ENEMY | 1);
+    subject->vm.pc = 0;
+    assert(omega_scanned(&simulation, subject) == OMEGA_CCL_OK);
+    assert(subject->vm.pc == 2);
+
+    /* A tank locked on ITSELF counts: nothing excludes the watcher. */
+    subject->vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] =
+        (uint8_t)(OMEGA_LK_ENEMY | 2);
+    subject->vm.pc = 0;
+    assert(omega_scanned(&simulation, subject) == OMEGA_CCL_OK);
+    assert(subject->vm.pc == 4);
+
+    /* And the subject's own wrecked scanner changes nothing. */
+    subject->vm.system_variables[OMEGA_CCL_SYS_SCANNER_DAMAGE] =
+        OMEGA_CCL_DAMAGE_MAX;
+    subject->vm.parts[OMEGA_CCL_PART_SCANNER] = 0;
+    subject->vm.pc = 0;
+    assert(omega_scanned(&simulation, subject) == OMEGA_CCL_OK);
+    assert(subject->vm.pc == 4);
+}
+
+/*
+ * JAM SCANNER SIGNAL pays its fuel AHEAD of the Jammer test (the jsr at
+ * 0x2BEE4 is the first instruction after the link, before the load of curtnk
+ * at 0x2BEE8), so a tank with no Jammer burns it and gets nothing.
+ */
+static void test_jam_pays_fuel_before_the_jammer_test(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *jammer = stage_roster(&simulation, program, sizeof(program),
+                                        2, 0);
+    int16_t clock_before;
+
+    simulation.tanks[1].vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] =
+        (uint8_t)(OMEGA_LK_ENEMY | 0);
+    jammer->vm.specials[OMEGA_CCL_SPECIAL_JAMMER] = 0;
+    clock_before = jammer->vm.fuel_clock;
+
+    omega_jamscan(&simulation, jammer);
+    assert(jammer->vm.fuel_clock < clock_before);
+    assert(simulation.tanks[1].vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] ==
+           (OMEGA_LK_ENEMY | 0));
+    assert(jammer->vm.cooldown == 0);
+}
+
+/*
+ * With the Jammer fitted it walks the whole roster and writes a ZERO over
+ * every lock word whose FT_WHO nibble is our number -- any mode, so an
+ * object lock goes with an enemy one -- then drops its OWN lock and charges
+ * CY_JAM.  There is no jamming state: the clear is permanent until the other
+ * tank locks again.
+ *
+ * The roster's locks go through INVSet and the jammer's own goes in
+ * directly; both store 0, so no test can separate the two, and the
+ * distinction is kept because the image draws it.
+ */
+static void test_jam_clears_every_lock_that_names_us_and_then_its_own(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *jammer = stage_roster(&simulation, program, sizeof(program),
+                                        5, 3);
+
+    jammer->vm.specials[OMEGA_CCL_SPECIAL_JAMMER] = 1;
+    jammer->vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] =
+        (uint8_t)(OMEGA_LK_ENEMY | 1);
+    simulation.tanks[0].vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] =
+        (uint8_t)(OMEGA_LK_ENEMY | 3);     /* on us */
+    simulation.tanks[1].vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] =
+        (uint8_t)(OMEGA_LK_OBJECT | 3);    /* on us, other mode */
+    simulation.tanks[2].vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] =
+        (uint8_t)(OMEGA_LK_ENEMY | 4);     /* on somebody else */
+    simulation.tanks[4].vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] =
+        (uint8_t)(OMEGA_FT_TANK | 3);      /* a terrain lock, nibble 3 */
+
+    omega_jamscan(&simulation, jammer);
+
+    assert(simulation.tanks[0].vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] ==
+           0);
+    assert(simulation.tanks[1].vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] ==
+           0);
+    assert(simulation.tanks[2].vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] ==
+           (OMEGA_LK_ENEMY | 4));
+    assert(simulation.tanks[4].vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] ==
+           0);
+    /* Its own lock goes too, and it is not one that named itself. */
+    assert(jammer->vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] == 0);
+    assert(jammer->vm.cooldown == OMEGA_CCL_CY_JAM);
+    assert(OMEGA_CCL_CY_JAM == 8);
+}
+
+/*
+ * LAUNCH REMOTE SCANNER pays the fuel before every test and spends one
+ * remote before it looks for anybody: `tstb %a0@(20)' is the Launcher and
+ * `tstb %a0@(108)' register 38, and the decrement at 0x2BF6C is ahead of the
+ * whole roster walk.  Failing either test still costs the fuel.
+ */
+static void test_launch_spends_fuel_and_a_remote_before_anything_else(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *launcher = stage_roster(&simulation, program,
+                                          sizeof(program), 2, 0);
+    int16_t clock_before;
+
+    park(&simulation, launcher, 20, 20, 53);
+    park(&simulation, &simulation.tanks[1], 20, 25, 53);
+
+    /* No Launcher: the fuel goes, the rack does not. */
+    launcher->vm.specials[OMEGA_CCL_SPECIAL_LAUNCHER] = 0;
+    launcher->vm.system_variables[OMEGA_CCL_SYS_REMOTES_LEFT] = 2;
+    clock_before = launcher->vm.fuel_clock;
+    omega_launscn(&simulation, launcher);
+    assert(launcher->vm.fuel_clock < clock_before);
+    assert(launcher->vm.system_variables[OMEGA_CCL_SYS_REMOTES_LEFT] == 2);
+    assert(launcher->vm.cooldown == 0);
+    assert(launcher->vm.system_variables[OMEGA_CCL_SYS_SCAN_MODE] == 0);
+
+    /* The Launcher but an empty rack: the same. */
+    launcher->vm.specials[OMEGA_CCL_SPECIAL_LAUNCHER] = 1;
+    launcher->vm.system_variables[OMEGA_CCL_SYS_REMOTES_LEFT] = 0;
+    clock_before = launcher->vm.fuel_clock;
+    omega_launscn(&simulation, launcher);
+    assert(launcher->vm.fuel_clock < clock_before);
+    assert(launcher->vm.system_variables[OMEGA_CCL_SYS_REMOTES_LEFT] == 0);
+    assert(launcher->vm.cooldown == 0);
+
+    /* Both, and one remote is spent and fifteen cycles charged. */
+    launcher->vm.system_variables[OMEGA_CCL_SYS_REMOTES_LEFT] = 2;
+    omega_launscn(&simulation, launcher);
+    assert(launcher->vm.system_variables[OMEGA_CCL_SYS_REMOTES_LEFT] == 1);
+    assert(launcher->vm.cooldown == OMEGA_CCL_CY_REMOTE);
+    assert(OMEGA_CCL_CY_REMOTE == 15);
+}
+
+/*
+ * THE ONE PLACE THE MACINTOSH AND THE ST DISAGREE ON BEHAVIOUR.  The ST's
+ * shipped launscn measures the distance to `tank', the incumbent, where
+ * every other use in the loop is `i' -- `movew %fp@(-16),%sp@-' at 0x1aad8
+ * and 0x1ab08 of OMEGA.PRG.  The MACINTOSH pushes `%fp@(-8)' at both sites
+ * (0x2BFEA, 0x2C010), which is `i', in the same frame whose -16 is written
+ * from -8 at 0x2C054 and read back for x and y at 0x2C064 and 0x2C076.  So
+ * the Macintosh build measures each candidate to itself and the nearest
+ * enemy wins, and this reconstruction follows the Macintosh.
+ *
+ * THE GEOMETRY IS CHOSEN SO THAT EVERY PART OF THE MEASUREMENT IS
+ * LOAD-BEARING, because `best == 0' is an escape hatch that quietly rescues a
+ * broken distance on a roster whose candidates all lie along one axis.  Four
+ * enemies round a launcher at (30, 30):
+ *
+ *   tank 1  (30, 37)  seven EAST    -- the first incumbent, range 7
+ *   tank 2  (33, 30)  three SOUTH   -- THE WINNER, range 3, found on the row
+ *   tank 3  (18, 30)  twelve NORTH  -- a NEGATIVE row difference, range 12
+ *   tank 4  (30, 20)  ten WEST      -- a NEGATIVE column difference, range 10
+ *
+ * Reading `tank' for the column, for the row, or for both lands on tank 3
+ * with tank 3's square; dropping either abs() lets tank 3 or tank 4 in at a
+ * fabricated range of 0, which also makes the reported type 0; min() for
+ * max() ends on tank 4; dropping `dist < best' leaves tank 1 standing; and
+ * dropping `best == 0' admits nobody at all.  All seven are checked by the
+ * four answers below.
+ */
+static void test_launscn_measures_the_candidate_and_not_the_incumbent(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *launcher = stage_roster(&simulation, program,
+                                          sizeof(program), 5, 0);
+
+    park(&simulation, launcher, 30, 30, 53);
+    park(&simulation, &simulation.tanks[1], 30, 37, 53);   /*  7 east  */
+    park(&simulation, &simulation.tanks[2], 33, 30, 53);   /*  3 south */
+    park(&simulation, &simulation.tanks[3], 18, 30, 53);   /* 12 north */
+    park(&simulation, &simulation.tanks[4], 30, 20, 53);   /* 10 west  */
+    launcher->vm.specials[OMEGA_CCL_SPECIAL_LAUNCHER] = 1;
+    launcher->vm.system_variables[OMEGA_CCL_SYS_REMOTES_LEFT] = 1;
+
+    omega_launscn(&simulation, launcher);
+
+    assert(launcher->vm.system_variables[OMEGA_CCL_SYS_ENEMY_TYPE] ==
+           (OMEGA_FT_TANK | 2));
+    assert(launcher->vm.system_variables[OMEGA_CCL_SYS_ENEMY_DIST] == 3);
+    assert(launcher->vm.system_variables[OMEGA_CCL_SYS_ENEMY_X] == 30);
+    assert(launcher->vm.system_variables[OMEGA_CCL_SYS_ENEMY_Y] == 33);
+}
+
+/*
+ * The candidate test is comlink.c's transmit() loop read backwards: alive
+ * (register 61 clear), not us, and NOT a team-mate -- either the tank has no
+ * team at all or its team nibble differs from ours.  A dead tank, ourselves
+ * and a team-mate are all passed over however close they are.
+ *
+ * LIMIT OF EVIDENCE, the same one doscan() carries: the original's first
+ * half is the RAW tkteams[] byte and this reconstruction keeps only the team
+ * nibble, so `tkteams[i] == 0' is written `team == 0'.  Nothing here can
+ * separate them.
+ */
+static void test_launch_skips_the_dead_the_self_and_team_mates(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *launcher = stage_roster(&simulation, program,
+                                          sizeof(program), 4, 0);
+
+    park(&simulation, launcher, 20, 20, 53);
+    park(&simulation, &simulation.tanks[1], 20, 21, 53);   /* 1 away, dead */
+    park(&simulation, &simulation.tanks[2], 20, 22, 53);   /* 2 away, ally */
+    park(&simulation, &simulation.tanks[3], 20, 25, 53);   /* 5 away, enemy */
+    omega_simulation_set_tank_team(&simulation, launcher, OMEGA_SIM_TEAM_1);
+    omega_simulation_set_tank_team(&simulation, &simulation.tanks[1],
+                                   OMEGA_SIM_TEAM_2);
+    omega_simulation_set_tank_team(&simulation, &simulation.tanks[2],
+                                   OMEGA_SIM_TEAM_1);
+    omega_simulation_set_tank_team(&simulation, &simulation.tanks[3],
+                                   OMEGA_SIM_TEAM_2);
+    simulation.tanks[1].vm.system_variables[OMEGA_CCL_SYS_IS_DEAD] =
+        OMEGA_CCL_DEAD_HIT;
+    launcher->vm.specials[OMEGA_CCL_SPECIAL_LAUNCHER] = 1;
+    launcher->vm.system_variables[OMEGA_CCL_SYS_REMOTES_LEFT] = 1;
+
+    omega_launscn(&simulation, launcher);
+
+    assert(launcher->vm.system_variables[OMEGA_CCL_SYS_ENEMY_TYPE] ==
+           (OMEGA_FT_TANK | 3));
+    assert(launcher->vm.system_variables[OMEGA_CCL_SYS_ENEMY_DIST] == 5);
+    assert(launcher->vm.system_variables[OMEGA_CCL_SYS_ENEMY_X] == 25);
+
+    /* An UNTEAMED tank is a candidate whatever our team is: the first half
+       of the condition is what admits it. */
+    omega_simulation_set_tank_team(&simulation, &simulation.tanks[2],
+                                   OMEGA_SIM_TEAM_NONE);
+    launcher->vm.system_variables[OMEGA_CCL_SYS_REMOTES_LEFT] = 1;
+    omega_launscn(&simulation, launcher);
+    assert(launcher->vm.system_variables[OMEGA_CCL_SYS_ENEMY_TYPE] ==
+           (OMEGA_FT_TANK | 2));
+    assert(launcher->vm.system_variables[OMEGA_CCL_SYS_ENEMY_DIST] == 2);
+
+    /*
+     * `i != simcur' needs the launcher to be the LAST tank on the roster
+     * before it can be shown to matter: reached earlier, a launcher measures
+     * itself at range 0, which makes `best' 0 again and lets the next
+     * candidate straight back in, so the answer comes out the same by
+     * accident.  Reached last, the self-measurement wins outright and the
+     * reported type collapses to 0.
+     */
+    launcher = stage_roster(&simulation, program, sizeof(program), 4, 3);
+    park(&simulation, &simulation.tanks[0], 34, 34, 53);   /*  4 away */
+    park(&simulation, &simulation.tanks[1], 30, 37, 53);   /*  7 away */
+    park(&simulation, &simulation.tanks[2], 18, 30, 53);   /* 12 away */
+    park(&simulation, launcher, 30, 30, 53);
+    launcher->vm.specials[OMEGA_CCL_SPECIAL_LAUNCHER] = 1;
+    launcher->vm.system_variables[OMEGA_CCL_SYS_REMOTES_LEFT] = 1;
+    omega_launscn(&simulation, launcher);
+    assert(launcher->vm.system_variables[OMEGA_CCL_SYS_ENEMY_TYPE] ==
+           (OMEGA_FT_TANK | 0));
+    assert(launcher->vm.system_variables[OMEGA_CCL_SYS_ENEMY_DIST] == 4);
+    assert(launcher->vm.system_variables[OMEGA_CCL_SYS_ENEMY_X] == 34);
+    assert(launcher->vm.system_variables[OMEGA_CCL_SYS_ENEMY_Y] == 34);
+}
+
+/*
+ * `best == 0' is the only thing that admits the first candidate, and
+ * R_ENEMYTYPE is `best ? (tank | FT_TANK) : 0'.  So an enemy standing on the
+ * launching tank's OWN square is found, has its column and row written into
+ * registers 9 and 10 and its range written as 0 -- and is then reported as
+ * TYPE 0, which every reader takes to mean nothing was found.  Reproduced as
+ * the original has it, on both platforms.
+ */
+static void test_a_launch_winner_at_distance_zero_reports_type_zero(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *launcher = stage_roster(&simulation, program,
+                                          sizeof(program), 2, 0);
+
+    park(&simulation, launcher, 31, 17, 53);
+    park(&simulation, &simulation.tanks[1], 31, 17, 53);
+    launcher->vm.specials[OMEGA_CCL_SPECIAL_LAUNCHER] = 1;
+    launcher->vm.system_variables[OMEGA_CCL_SYS_REMOTES_LEFT] = 1;
+    launcher->vm.system_variables[OMEGA_CCL_SYS_ENEMY_TYPE] = 0xff;
+
+    omega_launscn(&simulation, launcher);
+
+    assert(launcher->vm.system_variables[OMEGA_CCL_SYS_ENEMY_X] == 17);
+    assert(launcher->vm.system_variables[OMEGA_CCL_SYS_ENEMY_Y] == 31);
+    assert(launcher->vm.system_variables[OMEGA_CCL_SYS_ENEMY_DIST] == 0);
+    assert(launcher->vm.system_variables[OMEGA_CCL_SYS_ENEMY_TYPE] == 0);
+}
+
+/*
+ * LAUNCH sets R_SCANMODE to SK_ENEMY whether or not it found anybody, which
+ * is the only way to reach that mode without a sweep -- so a LOCK SCANNER
+ * straight after a LAUNCH locks the ENEMY slot, and that is how the two
+ * statements join up.  It also writes delrow/delcol, and only for the tank
+ * the display is following, with the ROW first (0x2C0DA before 0x2C0EE).
+ */
+static void test_launch_sets_enemy_mode_and_scrolls_only_for_the_watched_tank(void)
+{
+    const uint8_t program[] = {0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *launcher = stage_roster(&simulation, program,
+                                          sizeof(program), 2, 0);
+
+    park(&simulation, launcher, 20, 20, 53);
+    park(&simulation, &simulation.tanks[1], 23, 25, 53);
+    launcher->vm.specials[OMEGA_CCL_SPECIAL_LAUNCHER] = 1;
+    launcher->vm.specials[OMEGA_CCL_SPECIAL_LOCK] = 1;
+    launcher->vm.system_variables[OMEGA_CCL_SYS_REMOTES_LEFT] = 2;
+    launcher->vm.system_variables[OMEGA_CCL_SYS_SCANNER_DAMAGE] = 0;
+    launcher->vm.system_variables[OMEGA_CCL_SYS_WEAPON_DAMAGE] = 0;
+
+    /* The launcher is tank 0 and curtank starts at 0, so it is watched. */
+    assert(simulation.curtank == 0);
+    omega_launscn(&simulation, launcher);
+    assert(launcher->vm.system_variables[OMEGA_CCL_SYS_SCAN_MODE] ==
+           OMEGA_SK_ENEMY);
+    assert(simulation.del_row == 3 && simulation.del_col == 5);
+
+    /* And a LOCK straight after it takes the ENEMY slot, not the OBJECT one,
+       because of that mode. */
+    launcher->vm.system_variables[OMEGA_CCL_SYS_OBJECT_TYPE] =
+        (uint8_t)(OMEGA_FT_TANK | 7);
+    assert(omega_ccl_execute_opcode(&launcher->vm, 0x18) == OMEGA_CCL_OK);
+    assert(launcher->vm.system_variables[OMEGA_CCL_SYS_SCAN_LOCK] ==
+           (OMEGA_LK_ENEMY | 1));
+
+    /* Follow somebody else and the view is left alone. */
+    simulation.del_row = 0;
+    simulation.del_col = 0;
+    simulation.curtank = 1;
+    omega_launscn(&simulation, launcher);
+    assert(launcher->vm.system_variables[OMEGA_CCL_SYS_SCAN_MODE] ==
+           OMEGA_SK_ENEMY);
+    assert(simulation.del_row == 0 && simulation.del_col == 0);
+}
+
+/*
+ * All thirteen slots driven as opcode BYTES through the scheduler, which is
+ * what catches a slot wired to the wrong number.  Every IF in the stream
+ * carries a label pointing at the byte right after its own label, so the pass
+ * advances the same way whichever branch it takes and the stream stays in
+ * step; SELF DESTRUCT comes last, because it ends the tank.
+ */
+static void test_the_thirteen_lock_group_slots_run_from_the_opcode_stream(void)
+{
+    static const uint8_t program[] = {
+        0x19,                   /*  0  slot 25  UNLOCK SCANNER            */
+        0x18,                   /*  1  slot 24  LOCK SCANNER              */
+        0x21,                   /*  2  slot 33  JAM SCANNER SIGNAL        */
+        0x23,                   /*  3  slot 35  LAUNCH REMOTE SCANNER     */
+        0x1a, 0x00, 0x07,       /*  4  slot 26  IF SCANNER IS LOCKED      */
+        0x1b, 0x00, 0x0a,       /*  7  slot 27  IF SCANNER IS UNLOCKED    */
+        0x1c, 0x00, 0x0d,       /* 10  slot 28  IF SCANNER FUNCTIONAL     */
+        0x1d, 0x00, 0x10,       /* 13  slot 29  IF SCANNER NOT FUNCTIONAL */
+        0x2d, 0x00, 0x13,       /* 16  slot 45  IF REMOTE AVAILABLE       */
+        0x2e, 0x00, 0x16,       /* 19  slot 46  IF REMOTE UNAVAILABLE     */
+        0x22, 0x00, 0x19,       /* 22  slot 34  IF TANK BEING SCANNED     */
+        0x09, 0x00, 0x1c,       /* 25  slot  9  IF TANK NOT BEING SCANNED */
+        0x04,                   /* 28  slot  4  SELF DESTRUCT             */
+        0x33                    /* 29           RETURN                    */
+    };
+    OmegaSimulation simulation;
+    OmegaSimTank *runner = stage_roster(&simulation, program, sizeof(program),
+                                        2, 0);
+    unsigned passes;
+
+    park(&simulation, runner, 20, 20, 53);
+    park(&simulation, &simulation.tanks[1], 20, 24, 53);
+    runner->vm.specials[OMEGA_CCL_SPECIAL_LOCK] = 1;
+    runner->vm.specials[OMEGA_CCL_SPECIAL_JAMMER] = 1;
+    runner->vm.specials[OMEGA_CCL_SPECIAL_LAUNCHER] = 1;
+    runner->vm.specials[OMEGA_CCL_SPECIAL_LISTENER] = 1;
+    runner->vm.system_variables[OMEGA_CCL_SYS_REMOTES_LEFT] = 3;
+    runner->vm.system_variables[OMEGA_CCL_SYS_SCANNER_DAMAGE] = 0;
+    runner->vm.system_variables[OMEGA_CCL_SYS_WEAPON_DAMAGE] = 0;
+
+    /* Each statement charges cycles the scheduler then counts down, so a
+       pass is not an opcode; 200 is far more than enough for thirteen. */
+    for (passes = 0; passes < 200 && runner->vm.pc < 29; ++passes) {
+        assert(omega_simulation_step(&simulation) == OMEGA_CCL_OK);
+    }
+    assert(runner->vm.pc == 29);
+    /* The last of the thirteen really did run. */
+    assert(runner->vm.system_variables[OMEGA_CCL_SYS_IS_DEAD] != 0);
+}
+
 int main(void)
 {
     test_operand_decoding();
@@ -6174,7 +7061,25 @@ int main(void)
     test_break_only_stops_a_watched_test_run();
     test_beep_and_break_are_optab_slots_106_and_107();
     test_get_random_runs_inside_a_battle();
+    test_lock_burns_fuel_first_and_unlock_burns_none();
+    test_lock_is_gated_on_the_weapon_and_not_on_the_scanner_part();
+    test_lock_takes_the_slot_the_scan_mode_names();
+    test_lock_requalifies_the_type_and_an_empty_slot_locks_nothing();
+    test_the_four_scanner_if_forms_read_three_bytes();
+    test_the_two_remote_if_forms_read_only_the_count();
+    test_self_destruct_writes_one_only_while_the_register_is_clear();
+    test_a_self_destructing_tank_finishes_its_pass_and_is_swept();
+    test_the_listener_gates_both_scanned_answers();
+    test_being_scanned_accepts_any_lock_mode_that_names_us();
+    test_jam_pays_fuel_before_the_jammer_test();
+    test_jam_clears_every_lock_that_names_us_and_then_its_own();
+    test_launch_spends_fuel_and_a_remote_before_anything_else();
+    test_launscn_measures_the_candidate_and_not_the_incumbent();
+    test_launch_skips_the_dead_the_self_and_team_mates();
+    test_a_launch_winner_at_distance_zero_reports_type_zero();
+    test_launch_sets_enemy_mode_and_scrolls_only_for_the_watched_tank();
+    test_the_thirteen_lock_group_slots_run_from_the_opcode_stream();
     puts("CCL VM control-flow, fuel, movement, battlefield, damage, death, "
-         "scanning, firing and scoring tests passed");
+         "scanning, firing, scoring and lock tests passed");
     return 0;
 }
