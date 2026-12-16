@@ -38,6 +38,7 @@ int main(int argc, char **argv)
 {
     const char *path = argc > 1 ? argv[1] : "../Omega/OMEGA_USER/ALPHA.TNK";
     const char *field_path = argc > 3 ? argv[3] : "../Omega/OMEGA_DATA/AUSTIN.FL";
+    const char *scan_path = argc > 4 ? argv[4] : "../Omega/OMEGA_DATA/SCANTBL.DAT";
     unsigned long step_limit = 1;
     FILE *file;
     uint8_t *data;
@@ -98,6 +99,18 @@ int main(int argc, char **argv)
      */
     if (!omega_rdfld(&simulation.field, field_path)) {
         fprintf(stderr, "cannot read battlefield: %s\n", field_path);
+        free(data);
+        return 2;
+    }
+    /*
+     * The scanner ray book.  rdscan.c reads the whole 1024-byte table; the
+     * shipped `SCANTBL.DAT' is byte-identical to the Atari ST's and the
+     * Amiga's, so this too is the real file.  Without it every offset in
+     * the header would be zero and every scan would sweep the same ray, so
+     * the harness reads it rather than leaving the table blank.
+     */
+    if (!omega_rdscan(&simulation, scan_path)) {
+        fprintf(stderr, "cannot read scanner table: %s\n", scan_path);
         free(data);
         return 2;
     }

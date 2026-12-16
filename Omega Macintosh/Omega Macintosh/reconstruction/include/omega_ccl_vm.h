@@ -41,7 +41,16 @@ enum {
      */
     OMEGA_CCL_CY_SHELL = 50,
     OMEGA_CCL_CY_BEAM = 30,
-    OMEGA_CCL_CY_GAUSS = 40
+    OMEGA_CCL_CY_GAUSS = 40,
+    /*
+     * CY_DETECT and CY_SCAN, which doscan() (0x2AB06) picks between on its
+     * FIRST argument and nothing else: `cmpiw #4,%fp@(8) / blts' at 0x2AB14,
+     * then `moveq #4 / moveb %d0,%a0@(68)' at 0x2AB20 for a DETECT and
+     * `moveq #8' at 0x2AB34 for a SCAN.  A scan costs twice a detect, and
+     * the scan arm also clears the scanner lock on the way past.
+     */
+    OMEGA_CCL_CY_DETECT = 4,
+    OMEGA_CCL_CY_SCAN = 8
 };
 
 /*
@@ -135,6 +144,34 @@ enum {
     OMEGA_CCL_SYS_ENEMY_TYPE = 0x0c,
     OMEGA_CCL_SYS_SCAN_LOCK = 0x3b,
     /*
+     * The rest of what the sweep engine touches (tnkrec.h: R_SCANRANGE 2,
+     * R_OBSTACLETYPE 16, R_DRAWDIR 62, R_SCANMODE 63).
+     *
+     * WHICH OF 2 AND 3 IS WHICH, settled from the Macintosh and not from the
+     * ST source's local names, which read backwards.  batlset derives both
+     * from the SCANNER part (tr_part[4], tank + 13) at 0x2D1B2: register 3,
+     * at tank + 73, gets 4 for part 10 and `(n - 1) % 3 + 1' otherwise
+     * (0x2D1CA, 0x2D1E4) -- so 1..4, an ANGLE CODE; register 2, at tank + 72,
+     * gets 20, 35 or 50 in three bands of the same part (0x2D1F8..0x2D206) --
+     * a RANGE.  doscan then reads tank + 73 into the variable it scales by
+     * `asll #4' to index scantbl[]'s 40-word header (0x2AC0C, 0x2AC5C) and
+     * tank + 72 into the loop counter (0x2AC1A, 0x2AFAC).  So the ANGLE picks
+     * the fan -- one of five rows of eight headings -- and the RANGE is the
+     * number of rays walked along it.  The ST's doscan.c calls the first
+     * `range' and the second `n', which is what reads oddly; the registers
+     * themselves are named for what the player sees.
+     *
+     * R_DRAWDIR is not doscan's own: tnkrot() (jump-table entry 102,
+     * 0x5B42) ends `INVSet(tank, 62, dir)' at 0x5BE2, OUTSIDE its drawing
+     * guard, and doscan calls it on every sweep.  So a DETECT at an operand
+     * heading swings the drawn turret to that heading while leaving
+     * R_SCANDIR alone.
+     */
+    OMEGA_CCL_SYS_SCAN_RANGE = 0x02,
+    OMEGA_CCL_SYS_OBSTACLE_TYPE = 0x10,
+    OMEGA_CCL_SYS_DRAW_DIR = 0x3e,
+    OMEGA_CCL_SYS_SCAN_MODE = 0x3f,
+    /*
      * The four stored squares the FIRE statements hand to dofire(), each a
      * (column, row) pair in that register order (tnkrec.h: R_OBJX 5, R_OBJY
      * 6, R_ENEMYX 9, R_ENEMYY 10, R_OBSTACLEX 13, R_OBSTACLEY 14,
@@ -174,7 +211,37 @@ enum {
     OMEGA_FT_WHO = 15,
     OMEGA_LK_OBJECT = 0x10,
     OMEGA_LK_ENEMY = 0x20,
-    OMEGA_LK_SHIFT = 4
+    OMEGA_LK_SHIFT = 4,
+    /*
+     * OB_TANK (tnkrec.h): what an OBSTRUCTION scan puts in R_OBSTACLETYPE
+     * when the thing in the way is a cybertank.  The obstruction forms do NOT
+     * report a tank as FT_TANK plus its number -- doscan picks between the
+     * two on `what' at 0x2AE0A: `moveq #7' for a detect, `addiw #128' on the
+     * tank's number for a scan.  7 is one past TT_WALL, so an obstruction
+     * type register reads as a terrain class 2..6 or as 7 for a tank.
+     */
+    OMEGA_OB_TANK = 7
+};
+
+/*
+ * doscan()'s kinds, tnkrec.h's SK_* -- the first argument of the sweep
+ * engine, which is also what it files in R_SCANMODE.  The six values are read
+ * off the six handlers rather than assumed: each is two `movew #<imm>,%sp@-'
+ * and a `jsr %pc@(0x2AB06)', and the immediates are 4, 6, 5, 3, 1 and 2 at
+ * 0x2B2BC, 0x2B2CC, 0x2B2DC, 0x2C5F2, 0x2C602 and 0x2C612.
+ *
+ * The ordering is load-bearing in four places, all of them `what >= 4' or
+ * `what < 4': a DETECT charges CY_DETECT and keeps the scanner lock, skips
+ * every refusal, sweeps a fixed three rays at range 0, reports a tank as
+ * OB_TANK, and never touches simstat.delrow/delcol.
+ */
+enum {
+    OMEGA_SK_OBJECT = 1,
+    OMEGA_SK_ENEMY = 2,
+    OMEGA_SK_HQ = 3,
+    OMEGA_SK_OBSDIR = 4,
+    OMEGA_SK_OBSTANK = 5,
+    OMEGA_SK_OBSSCAN = 6
 };
 
 /*
