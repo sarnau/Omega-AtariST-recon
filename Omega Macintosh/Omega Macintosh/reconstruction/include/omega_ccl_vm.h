@@ -211,6 +211,25 @@ enum {
     OMEGA_CCL_SYS_ENEMY_HQ_X = 0x2a,
     OMEGA_CCL_SYS_ENEMY_HQ_Y = 0x2b,
     /*
+     * THE OTHER THREE MEMBERS OF tnkdist()'s (X, Y, DIST) TRIPLES -- R_OBJDIST
+     * 7, R_OBSTACLEDIST 15 and R_ENEMYHQDIST 44 -- which the predicate IF
+     * statements read and nothing else does.  All three are pinned by the
+     * Macintosh handler that reads them, at tank + 70 + r: objnear (0x2BAFE)
+     * and objbeyd (0x2BB3C) read offset 77, obstrct (0x2BC38) and notobst
+     * (0x2B90A) offset 85, ehqnear (0x2B786) and ehqbeyd (0x2B7C4) offset 114.
+     *
+     * tnkdist() writes all four DIST registers through INVSet, so they are
+     * clamped to 0..100; LAUNCH writes register 11 directly but with a
+     * Chebyshev distance on a 64x64 board, so at most 63.  That is why the
+     * signed byte compares below ("<= 4", "> 4", "== 1") can be written
+     * against the plain value: nothing reachable puts a byte over 127 in one
+     * of them.  R_XYDIST 41, which GET DISTANCE TO writes with a bare `moveb'
+     * and no clamp, is NOT one of these -- no IF statement reads it.
+     */
+    OMEGA_CCL_SYS_OBJECT_DIST = 0x07,
+    OMEGA_CCL_SYS_OBSTACLE_DIST = 0x0f,
+    OMEGA_CCL_SYS_ENEMY_HQ_DIST = 0x2c,
+    /*
      * R_WINS 40 (tnkrec.h), the victory count, and the only register in this
      * list that is not touched during a battle at all: endbatl() (0x2D56A)
      * is its one writer and promo.c -- `INVGet(0, R_WINS)', printed as

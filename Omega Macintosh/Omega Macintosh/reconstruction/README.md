@@ -12,9 +12,10 @@ and now **what sets a battle up and what happens between battles:
 `batlset()`, the random placer `fldrnd()`, `savesim()`, `simval()`,
 `rstbatl()` and the series through `batlcur`/`batltot`**, plus a host harness
 that runs a real `.TNK` file over a real battlefield through a RUN of battles
-and prints the scoreboard. It is a partial reconstruction: with 57 of the 108
-opcodes implemented, this is several slices of the battle engine rather than
-the engine.
+and prints the scoreboard, and now **the forty predicate IF statements**, so
+a tank's program can finally ASK about what the rest of it already does. It is
+a partial reconstruction: with 97 of the 108 opcodes implemented, this is most
+of the battle engine's statement table but still not the engine.
 
 **What it is based on.** Originally: a Ghidra decompilation of
 `../OMEGA_flat.bin`. As of this revision, also: direct 68000 disassembly of
@@ -97,12 +98,16 @@ initialised data was unavailable, which is true of `../OMEGA_flat.bin` and
 false of the extraction beside it.
 
 Not implemented, and therefore an error rather than invented logic: everything
-else. **57 of the 108 opcodes** are in, and they are reached through two
+else. **97 of the 108 opcodes** are in, and they are reached through two
 functions rather than one: `omega_ccl_execute_opcode` covers those a register
 file and the special-item array are enough for, and the scheduler in
-`src/simulation.c` covers the seven FIRE statements, the six scan statements
-and `BEEP`/`BREAK`, which need the grid, the roster or the display. In the
-original all 108 are one `optab[]`; the split is the host's.
+`src/simulation.c` covers the seven FIRE statements, the six scan statements,
+`BEEP`/`BREAK` and the eight predicate IF forms that need the roster, the
+start squares or the keyboard, which need the grid, the roster or the display.
+In the original all 108 are one `optab[]`; the split is the host's. The
+**eleven** slots still out are 0 (`RESUME`), 61 and 87 (the two Comm-Link
+switches), 66 and 67 (the arithmetic IF forms), 81..85 (the five REPAIR forms)
+and 86 (`TRANSMIT`).
 
 `optab[]` itself is now readable. It is 108 longs at A5 `-524`, indexed with
 `asll #2` at `0x2D450`, and every long is a jump-table pointer, so
@@ -478,9 +483,9 @@ audit.
 make test
 ```
 
-190 tests, all passing as of this revision
+211 tests, all passing as of this revision
 (`CCL VM control-flow, fuel, movement, battlefield, damage, death, scanning,
-firing, scoring and lock tests passed`); 171 before it.
+firing, scoring and lock tests passed`); 190 before it.
 Do a `rm -rf build` first: a stale binary has produced a false pass here
 before. What the suite covers:
 
@@ -627,8 +632,30 @@ fails if either turn sink is taken out of `omega_simulation_add_tank()`; and
 a FIRE sent due south while the drawn heading is east, which pins `tnkfire`'s
 seam.
 
+This revision's own twenty-one cover the forty predicate IF statements: the
+treads pair as one register and no part; the shield pair ignoring the shield
+ITEM; the obstruction pair pinned to `== 1` and not `!= 0`; the align pair
+comparing registers 19 and 1 and not the drawn heading; the four stored-pair
+facing forms reading the row first; `dirto`'s eight-for-north and
+minus-one-for-here inherited by the whole facing family over eight cases; `IF
+TANK FACING <row>,<col>` fetching the COLUMN first, against an asymmetric
+target so a double swap cannot pass; the three found pairs with `IF ENEMY HQ
+WAS FOUND` pinned to register 42, the COLUMN, and not to a latch; nothing
+sighted counting as BEYOND weapon range in all three range families; the
+repair-kit pair reading only the count; the four defective slots never
+stepping their label; the four headquarters forms pairing the row register
+with `strty[]`; a tank with a place and no team still being asked; the ally
+guard letting EVERY operand through; two matching allies branching twice and
+overshooting; the ally pair counting the asking tank itself; a key read by
+slot 93 and consumed only by a matching slot 94; the slot-94 operand as a raw
+masked byte; `batlset` clearing the key; all forty slots driven as opcode
+BYTES through the scheduler; and each of the eight scheduler-layer slots told
+apart from the slot it could be confused with, which is what fails if two
+`optab` cases are exchanged. Eighty-three rules were revert-checked one at a
+time and every one is caught by a named test.
+
 It also covers what sets a battle up and what happens between battles, which
-is this revision's own nineteen: the register wipe with `R_WINS` kept and the
+is the previous revision's nineteen: the register wipe with `R_WINS` kept and the
 user variables going with it; the scanner's angle and range over all ten
 scanner parts; the saved square marked with `fldocc()` against the random
 placer; a failed placement leaving the roster half-initialised; four kits and
@@ -687,9 +714,22 @@ scoring are in.
 against `simexec.c` a battle pass is complete except for the opcodes
 themselves.
 
-**The gap is now almost entirely the opcode table**: 57 of 108. The nearest
-work is the statements that drive what is already reconstructed —
+**The gap is now eleven opcodes**: 97 of 108, after this revision put in the
+forty predicate IF statements. What is left is 0 (`RESUME`), 61 and 87 (the
+Comm-Link switches), 66 and 67 (the two `IF <value> <rel> <value> +/- <value>`
+forms, which carry a known original defect), 81..85 (the five REPAIR forms)
+and 86 (`TRANSMIT`) —
 
+* ~~the forty predicate IF statements~~ — **done as of this revision**, the
+  biggest single step this table has taken: slots 14, 15, 16, 17, 18, 19, 31,
+  32, 39, 40, 41, 42, 43, 44, 47, 48, 59, 60, 63, 65, 68, 69, 70, 71, 72, 73,
+  74, 75, 76, 79, 93, 94, 95, 96, 97, 98, 100, 101, 102 and 103, over
+  `simthen()` (`0x2B572`), `branch()` (`0x2B53E`) and the two private helpers
+  `facing` (`0x2B58A`) and `nfacing` (`0x2B5D6`). Four of the forty are a bare
+  `rts` on both platforms and so answer nothing; `IF TANK FACING <row>,<col>`
+  fetches the COLUMN first; `IF ENEMY HQ WAS FOUND` reads a coordinate and not
+  a latch; the two key statements are not a pair; and the ally pair ships five
+  defects, all reproduced. See the ledger;
 * ~~the heading statements~~ — **done as of this revision**, and the count
   turns out to be **thirteen** rather than the twelve this file and the ledger
   had been carrying: seven that turn the chassis (slots 5, 6, 7, 8, 11, 12,

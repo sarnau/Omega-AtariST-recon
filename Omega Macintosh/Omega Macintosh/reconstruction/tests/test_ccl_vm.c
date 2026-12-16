@@ -8277,6 +8277,1137 @@ static void test_the_sim_is_rewritten_only_for_an_open_sim_off_the_test_screen(v
     }
 }
 
+/* ------------------------------------------------------------------ */
+/* THE FORTY PREDICATE IF STATEMENTS.                                   */
+/* ------------------------------------------------------------------ */
+
+/*
+ * The eight predicates that need the simulation take (simulation, tank)
+ * rather than a bare VM, so they get their own answer helper over the same
+ * `if_program': one IF over a two-byte label whose target is the byte right
+ * after it, so a taken branch lands on 4 and an untaken one on 2.
+ */
+typedef OmegaCclResult (*SimIf)(OmegaSimulation *, OmegaSimTank *);
+
+static bool sim_if_answer(SimIf fn, OmegaSimulation *simulation,
+                          OmegaSimTank *tank)
+{
+    tank->vm.pc = 0;
+    assert(fn(simulation, tank) == OMEGA_CCL_OK);
+    assert(tank->vm.pc == 4 || tank->vm.pc == 2);
+    return tank->vm.pc == 4;
+}
+
+/*
+ * IF TANK TREADS ARE FUNCTIONAL (slot 14, 0x2BDDC) and ARE NOT FUNCTIONAL
+ * (slot 15, 0x2B9E4) are ONE register and nothing else -- `cmpib #100,
+ * %a0@(94)' with `slt' against `sge'.  The pair is COMPLEMENTARY over every
+ * value, and 99 against 100 is where the line is.
+ *
+ * What the pair does NOT read is the part.  Every other member of the
+ * FUNCTIONAL family asks `tr_reg[d] < 100 && tr_part[p]' -- the scanner forms
+ * do, and so do the two broken weapon ones -- but there is no `tstb %a0@(n)'
+ * anywhere in these two handlers' 24 and 26 bytes, so a tank built with no
+ * treads at all still answers FUNCTIONAL.
+ */
+static void test_the_treads_pair_is_one_register_with_no_part(void)
+{
+    OmegaCclVm vm;
+    int value;
+
+    omega_ccl_vm_init(&vm, if_program, sizeof(if_program));
+    arm_tank(&vm, 1, 5);
+
+    for (value = 0; value <= 100; ++value) {
+        vm.system_variables[OMEGA_CCL_SYS_TREAD_DAMAGE] = (uint8_t)value;
+        assert(if_answer(&vm, 0x0e) == (value < 100));
+        assert(if_answer(&vm, 0x0f) == (value >= 100));
+        /* Complementary, asserted as such rather than inferred. */
+        assert(if_answer(&vm, 0x0e) != if_answer(&vm, 0x0f));
+    }
+
+    /* 99 is still functional and 100 is not: the boundary, both ways. */
+    vm.system_variables[OMEGA_CCL_SYS_TREAD_DAMAGE] = 99;
+    assert(if_answer(&vm, 0x0e) && !if_answer(&vm, 0x0f));
+    vm.system_variables[OMEGA_CCL_SYS_TREAD_DAMAGE] = 100;
+    assert(!if_answer(&vm, 0x0e) && if_answer(&vm, 0x0f));
+
+    /* No chassis, no drive, no weapon and no scanner, and the answer does
+       not move: the part is not consulted. */
+    vm.system_variables[OMEGA_CCL_SYS_TREAD_DAMAGE] = 0;
+    memset(vm.parts, 0, sizeof(vm.parts));
+    assert(if_answer(&vm, 0x0e) && !if_answer(&vm, 0x0f));
+}
+
+/*
+ * IF SHIELD IS UP (slot 18, 0x2BD68) and IS DOWN (slot 19, 0x2BD50): one
+ * byte, register 60, read as a value against read as `== 0'.  Complementary,
+ * and the Shield special item is NOT consulted by either -- which matters,
+ * because RAISE SHIELD and LOWER SHIELD both test it, so a tank with no
+ * shield can never raise one and these two will say so for ever.
+ */
+static void test_the_shield_pair_ignores_the_shield_item(void)
+{
+    OmegaCclVm vm;
+
+    omega_ccl_vm_init(&vm, if_program, sizeof(if_program));
+    arm_tank(&vm, 1, 5);
+
+    vm.specials[OMEGA_CCL_SPECIAL_SHIELD] = 0;
+    vm.system_variables[OMEGA_CCL_SYS_SHIELD_UP] = 0;
+    assert(!if_answer(&vm, 0x12) && if_answer(&vm, 0x13));
+
+    /* A register set without the item: UP, and the item still absent. */
+    vm.system_variables[OMEGA_CCL_SYS_SHIELD_UP] = 1;
+    assert(if_answer(&vm, 0x12) && !if_answer(&vm, 0x13));
+    assert(vm.specials[OMEGA_CCL_SPECIAL_SHIELD] == 0);
+
+    /* The item without the register: DOWN. */
+    vm.specials[OMEGA_CCL_SPECIAL_SHIELD] = 1;
+    vm.system_variables[OMEGA_CCL_SYS_SHIELD_UP] = 0;
+    assert(!if_answer(&vm, 0x12) && if_answer(&vm, 0x13));
+
+    /* Any non-zero value is UP, not just 1. */
+    vm.system_variables[OMEGA_CCL_SYS_SHIELD_UP] = 200;
+    assert(if_answer(&vm, 0x12) && !if_answer(&vm, 0x13));
+}
+
+/*
+ * IF MOVEMENT IS OBSTRUCTED (slot 39, 0x2BC38) and IS NOT OBSTRUCTED
+ * (slot 40, 0x2B90A) ask `register 15 == 1', not `!= 0'.  So the pair is
+ * complementary, and BOTH answer about the very next square only: an
+ * obstruction two squares off is not obstructing movement, and a range of
+ * zero -- nothing ever detected -- is NOT OBSTRUCTED.
+ *
+ * Slot 40's number is the one recon/omega/ifobstr.c's header once had wrong;
+ * it is read here out of the Macintosh optab (entry 545).
+ */
+static void test_the_obstruction_pair_asks_about_the_next_square_only(void)
+{
+    OmegaCclVm vm;
+    int d;
+
+    omega_ccl_vm_init(&vm, if_program, sizeof(if_program));
+    arm_tank(&vm, 1, 5);
+
+    for (d = 0; d <= 8; ++d) {
+        vm.system_variables[OMEGA_CCL_SYS_OBSTACLE_DIST] = (uint8_t)d;
+        assert(if_answer(&vm, 0x27) == (d == 1));
+        assert(if_answer(&vm, 0x28) == (d != 1));
+    }
+
+    /* Nothing sensed reads as clear, which is the trap in the statement. */
+    vm.system_variables[OMEGA_CCL_SYS_OBSTACLE_DIST] = 0;
+    assert(!if_answer(&vm, 0x27) && if_answer(&vm, 0x28));
+    /* And the TYPE register is not what either reads. */
+    vm.system_variables[OMEGA_CCL_SYS_OBSTACLE_TYPE] = 7;
+    assert(!if_answer(&vm, 0x27) && if_answer(&vm, 0x28));
+}
+
+/*
+ * IF TANK IS ALIGNED WITH SCANNER (slot 41, 0x2B622) and IS NOT ALIGNED
+ * (slot 42, 0x2B868) are register 1 against register 19 -- the scanner head
+ * against the hull -- with no mask, no part and no damage register.
+ *
+ * The pair is complementary, and it is checked here against a REFUSED ALIGN:
+ * ALIGN SCANNER WITH TANK (slot 80) is gated on the weapon, so a tank with a
+ * wrecked gun cannot bring the two headings together, and this pair reports
+ * exactly that rather than the heading the statement asked for.
+ */
+static void test_the_align_pair_compares_the_two_heading_registers(void)
+{
+    OmegaCclVm vm;
+    uint8_t turned = 0xff;
+    int a;
+
+    omega_ccl_vm_init(&vm, if_program, sizeof(if_program));
+    arm_tank(&vm, 1, 5);
+    omega_ccl_vm_set_turn_sink(&vm, capture_turn, &turned);
+    omega_ccl_vm_set_scanner_sink(&vm, capture_turn, &turned);
+
+    for (a = 0; a < 8; ++a) {
+        vm.system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] = (uint8_t)a;
+        vm.system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION] = (uint8_t)a;
+        assert(if_answer(&vm, 0x29) && !if_answer(&vm, 0x2a));
+        vm.system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION] =
+            (uint8_t)((a + 1) & 7);
+        assert(!if_answer(&vm, 0x29) && if_answer(&vm, 0x2a));
+    }
+
+    /* A wrecked weapon: ALIGN SCANNER WITH TANK is refused, the two headings
+       stay apart, and the pair says NOT ALIGNED. */
+    vm.system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] = OMEGA_CCL_NORTH;
+    vm.system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION] = OMEGA_CCL_SOUTH;
+    vm.system_variables[OMEGA_CCL_SYS_WEAPON_DAMAGE] = OMEGA_CCL_DAMAGE_MAX;
+    vm.pc = 0;
+    assert(omega_ccl_execute_opcode(&vm, 0x50) == OMEGA_CCL_OK);
+    assert(vm.system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] ==
+           OMEGA_CCL_NORTH);
+    assert(!if_answer(&vm, 0x29) && if_answer(&vm, 0x2a));
+}
+
+/*
+ * THE FOUR STORED-PAIR FACING FORMS -- slots 43 and 44 over the ENEMY triple
+ * (offsets 79, 80 = registers 9, 10) and 47 and 48 over ENEMYHQ (112, 113 =
+ * 42, 43).  Each pushes the X register FIRST, which makes it the helper's
+ * SECOND argument, the column.
+ *
+ * The squares are MIRRORED about the tank so that a pair read backwards, or
+ * the other triple read instead, points somewhere else in every case: the
+ * enemy tank is due EAST and the enemy HQ due SOUTH, and (row, col) read the
+ * wrong way round turns each into the other's heading.
+ */
+static void test_the_four_stored_pair_facing_forms_read_row_first(void)
+{
+    OmegaCclVm vm;
+
+    omega_ccl_vm_init(&vm, if_program, sizeof(if_program));
+    arm_tank(&vm, 1, 5);
+    vm.system_variables[OMEGA_CCL_SYS_TANK_Y] = 20;
+    vm.system_variables[OMEGA_CCL_SYS_TANK_X] = 20;
+    /* The enemy TANK is due east: same row, bigger column. */
+    vm.system_variables[OMEGA_CCL_SYS_ENEMY_Y] = 20;
+    vm.system_variables[OMEGA_CCL_SYS_ENEMY_X] = 30;
+    /* The enemy HQ is due south: bigger row, same column. */
+    vm.system_variables[OMEGA_CCL_SYS_ENEMY_HQ_Y] = 30;
+    vm.system_variables[OMEGA_CCL_SYS_ENEMY_HQ_X] = 20;
+
+    vm.system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION] = OMEGA_CCL_EAST;
+    assert(if_answer(&vm, 0x2b) && !if_answer(&vm, 0x2c));   /* FACING TANK */
+    assert(!if_answer(&vm, 0x2f) && if_answer(&vm, 0x30));   /* FACING HQ   */
+
+    vm.system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION] = OMEGA_CCL_SOUTH;
+    assert(!if_answer(&vm, 0x2b) && if_answer(&vm, 0x2c));
+    assert(if_answer(&vm, 0x2f) && !if_answer(&vm, 0x30));
+
+    /* Reading the pair backwards would make the tank SOUTH and the HQ EAST,
+       which the two assertions above have already refused.  Reading the
+       OTHER triple would answer the other statement's question, which the
+       cross-pairing above refuses too. */
+
+    /* Neither form checks that anything was scanned: a triple still at
+       (0, 0) from a tank at (20, 20) is the board's top-left corner, which
+       is north-west of it. */
+    vm.system_variables[OMEGA_CCL_SYS_ENEMY_Y] = 0;
+    vm.system_variables[OMEGA_CCL_SYS_ENEMY_X] = 0;
+    vm.system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION] = OMEGA_CCL_NORTHWEST;
+    assert(if_answer(&vm, 0x2b) && !if_answer(&vm, 0x2c));
+}
+
+/*
+ * THE FACING FAMILY FOLDS dirto()'s ANSWER ITSELF, at 0x2B5B4 and 0x2B600,
+ * and so inherits both of dirto()'s odd answers:
+ *
+ *   DUE NORTH comes back as 8, and `andiw #7' makes it DIR_N -- so a tank
+ *   pointing north and asked whether it faces a square due north answers YES
+ *   BY ACCIDENT, and one pointing north-west answers no.
+ *   THE SAME SQUARE comes back as -1, and the mask makes it 7 -- so a tank
+ *   asked whether it faces the square it is standing on answers YES only
+ *   while its hull is pointing NORTH-WEST.
+ *
+ * Both are checked on the POSITIVE and the NEGATIVE helper, because a
+ * "corrected" dirto would move them together.
+ */
+static void test_the_facing_family_inherits_dirtos_two_odd_answers(void)
+{
+    /* Operands are (column, row); the label at 3..4 points at 6, so a taken
+       branch lands on 6 and an untaken one on 5. */
+    static const uint8_t north[] = {0x45, 20, 10, 0x00, 0x06, 0xff, 0x33};
+    static const uint8_t here[] = {0x45, 20, 20, 0x00, 0x06, 0xff, 0x33};
+    static const uint8_t nnorth[] = {0x4f, 20, 10, 0x00, 0x06, 0xff, 0x33};
+    static const uint8_t nhere[] = {0x4f, 20, 20, 0x00, 0x06, 0xff, 0x33};
+    static const struct {
+        const uint8_t *program;
+        uint8_t opcode;
+        uint8_t dir;
+        uint16_t pc;
+    } cases[] = {
+        /* DUE NORTH: dirto answers 8, the mask makes it DIR_N, so a tank
+           pointing north says YES -- by accident -- and one pointing
+           north-west says no. */
+        {north, 0x45, OMEGA_CCL_NORTH, 6},
+        {north, 0x45, OMEGA_CCL_NORTHWEST, 5},
+        {nnorth, 0x4f, OMEGA_CCL_NORTH, 5},
+        {nnorth, 0x4f, OMEGA_CCL_NORTHWEST, 6},
+        /* THE SAME SQUARE: dirto answers -1, the mask makes it 7, so only a
+           hull pointing north-west says YES. */
+        {here, 0x45, OMEGA_CCL_NORTHWEST, 6},
+        {here, 0x45, OMEGA_CCL_NORTH, 5},
+        {nhere, 0x4f, OMEGA_CCL_NORTHWEST, 5},
+        {nhere, 0x4f, OMEGA_CCL_NORTH, 6}
+    };
+    OmegaCclVm vm;
+    size_t i;
+
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+        omega_ccl_vm_init(&vm, cases[i].program, 7);
+        arm_tank(&vm, 1, 5);
+        vm.system_variables[OMEGA_CCL_SYS_TANK_Y] = 20;
+        vm.system_variables[OMEGA_CCL_SYS_TANK_X] = 20;
+        vm.system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION] = cases[i].dir;
+        vm.pc = 1;
+        assert(omega_ccl_execute_opcode(&vm, cases[i].opcode) == OMEGA_CCL_OK);
+        assert(vm.pc == cases[i].pc);
+    }
+}
+
+/*
+ * IF TANK FACING <x> <y> (slot 69, 0x2B82A) and IF TANK NOT FACING <x> <y>
+ * (slot 79, 0x2B8C8) FETCH THE COLUMN FIRST, which the two-byte frame is the
+ * whole of the evidence for.
+ *
+ * The target is ASYMMETRIC and the question is asked from TWO tank squares,
+ * so the double swap that has hidden this bug class in this directory before
+ * -- exchanging the operands AND the two position registers, which cancels
+ * out from one square -- cannot pass either.  The program counter is checked
+ * as well, so a handler that consumed one operand or three would fail.
+ */
+static void test_if_facing_xy_fetches_the_column_first(void)
+{
+    /* FACING (column 30, row 10), then the label; a taken branch lands on 6
+       and an untaken one on 5. */
+    static const uint8_t program[] = {0x45, 30, 10, 0x00, 0x06, 0xff, 0x33};
+    static const uint8_t nprogram[] = {0x4f, 30, 10, 0x00, 0x06, 0xff, 0x33};
+    OmegaCclVm vm;
+
+    /* From (20, 20), (row 10, column 30) is NORTH-EAST.  Swapping the
+       operands would make it (row 30, column 10), SOUTH-WEST. */
+    omega_ccl_vm_init(&vm, program, sizeof(program));
+    arm_tank(&vm, 1, 5);
+    vm.system_variables[OMEGA_CCL_SYS_TANK_Y] = 20;
+    vm.system_variables[OMEGA_CCL_SYS_TANK_X] = 20;
+    vm.system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION] = OMEGA_CCL_NORTHEAST;
+    vm.pc = 1;
+    assert(omega_ccl_execute_opcode(&vm, 0x45) == OMEGA_CCL_OK);
+    assert(vm.pc == 6);
+
+    vm.system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION] = OMEGA_CCL_SOUTHWEST;
+    vm.pc = 1;
+    assert(omega_ccl_execute_opcode(&vm, 0x45) == OMEGA_CCL_OK);
+    assert(vm.pc == 5);
+
+    /* The SECOND square, which is what catches the register swap: from
+       (20, 40) the same target is NORTH-WEST, where exchanging the two
+       position registers would answer about (40, 20) and give SOUTH-EAST. */
+    vm.system_variables[OMEGA_CCL_SYS_TANK_Y] = 20;
+    vm.system_variables[OMEGA_CCL_SYS_TANK_X] = 40;
+    vm.system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION] = OMEGA_CCL_NORTHWEST;
+    vm.pc = 1;
+    assert(omega_ccl_execute_opcode(&vm, 0x45) == OMEGA_CCL_OK);
+    assert(vm.pc == 6);
+    vm.system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION] = OMEGA_CCL_SOUTHEAST;
+    vm.pc = 1;
+    assert(omega_ccl_execute_opcode(&vm, 0x45) == OMEGA_CCL_OK);
+    assert(vm.pc == 5);
+
+    /* The negative twin, from both squares, over the same two operands. */
+    omega_ccl_vm_init(&vm, nprogram, sizeof(nprogram));
+    arm_tank(&vm, 1, 5);
+    vm.system_variables[OMEGA_CCL_SYS_TANK_Y] = 20;
+    vm.system_variables[OMEGA_CCL_SYS_TANK_X] = 20;
+    vm.system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION] = OMEGA_CCL_NORTHEAST;
+    vm.pc = 1;
+    assert(omega_ccl_execute_opcode(&vm, 0x4f) == OMEGA_CCL_OK);
+    assert(vm.pc == 5);
+    vm.system_variables[OMEGA_CCL_SYS_TANK_X] = 40;
+    vm.system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION] = OMEGA_CCL_NORTHWEST;
+    vm.pc = 1;
+    assert(omega_ccl_execute_opcode(&vm, 0x4f) == OMEGA_CCL_OK);
+    assert(vm.pc == 5);
+
+    /* A variable reference as the operand, to show both go through opval()
+       -- which is what separates these two from slot 94, whose operand does
+       not.  User variable 0 holds the column. */
+    {
+        static const uint8_t var[] = {0x45, 0x80, 10, 0x00, 0x06, 0xff, 0x33};
+
+        omega_ccl_vm_init(&vm, var, sizeof(var));
+        arm_tank(&vm, 1, 5);
+        vm.user_variables[0] = 30;
+        vm.system_variables[OMEGA_CCL_SYS_TANK_Y] = 20;
+        vm.system_variables[OMEGA_CCL_SYS_TANK_X] = 20;
+        vm.system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION] =
+            OMEGA_CCL_NORTHEAST;
+        vm.pc = 1;
+        assert(omega_ccl_execute_opcode(&vm, 0x45) == OMEGA_CCL_OK);
+        assert(vm.pc == 6);
+    }
+}
+
+/*
+ * THE THREE "WAS FOUND" PAIRS, and the one of them that has no latch to read.
+ *
+ * OBJ 5/6/7 has its found latch at register 8 and ENEMY 9/10/11 has one at
+ * 12, so slots 59/60 and 63/70 are those bytes read as a value against read
+ * as `== 0'.  The ENEMYHQ triple 42/43/44 has NOTHING above it -- 45 is
+ * RANDOMNUM -- so slots 65 and 68 read REGISTER 42, the COLUMN, and a
+ * headquarters standing in column zero reads as never found.
+ *
+ * All three pairs are complementary; what differs is which byte they are
+ * complementary over, and the test drives the ENEMYHQ pair with register 44
+ * and register 45 both loaded, so a handler reading either would fail.
+ */
+static void test_the_three_found_pairs_and_the_headquarters_column(void)
+{
+    OmegaCclVm vm;
+
+    omega_ccl_vm_init(&vm, if_program, sizeof(if_program));
+    arm_tank(&vm, 1, 5);
+
+    /* ENEMY: the latch at 12, with the pair at 9/10 left clear. */
+    vm.system_variables[OMEGA_CCL_SYS_ENEMY_TYPE] = 0;
+    assert(!if_answer(&vm, 0x3b) && if_answer(&vm, 0x3c));
+    vm.system_variables[OMEGA_CCL_SYS_ENEMY_TYPE] = (uint8_t)(OMEGA_FT_TANK | 3);
+    assert(if_answer(&vm, 0x3b) && !if_answer(&vm, 0x3c));
+    vm.system_variables[OMEGA_CCL_SYS_ENEMY_X] = 0;
+    assert(if_answer(&vm, 0x3b));
+
+    /* OBJ: the latch at 8. */
+    vm.system_variables[OMEGA_CCL_SYS_OBJECT_TYPE] = 0;
+    assert(!if_answer(&vm, 0x3f) && if_answer(&vm, 0x46));
+    vm.system_variables[OMEGA_CCL_SYS_OBJECT_TYPE] = 4;
+    assert(if_answer(&vm, 0x3f) && !if_answer(&vm, 0x46));
+
+    /* ENEMYHQ: register 42, and 44 and 45 loaded so that a handler reading
+       either of them would answer FOUND when the column says otherwise. */
+    vm.system_variables[OMEGA_CCL_SYS_ENEMY_HQ_X] = 0;
+    vm.system_variables[OMEGA_CCL_SYS_ENEMY_HQ_Y] = 17;
+    vm.system_variables[OMEGA_CCL_SYS_ENEMY_HQ_DIST] = 9;
+    vm.system_variables[OMEGA_CCL_SYS_RANDOM_NUMBER] = 77;
+    assert(!if_answer(&vm, 0x41) && if_answer(&vm, 0x44));
+    vm.system_variables[OMEGA_CCL_SYS_ENEMY_HQ_X] = 1;
+    assert(if_answer(&vm, 0x41) && !if_answer(&vm, 0x44));
+    /* And the row alone is not enough -- column zero, row set, NOT found. */
+    vm.system_variables[OMEGA_CCL_SYS_ENEMY_HQ_X] = 0;
+    assert(!if_answer(&vm, 0x41) && if_answer(&vm, 0x44));
+}
+
+/*
+ * THE SIX WEAPON-RANGE STATEMENTS, and what "nothing sighted" counts as.
+ *
+ * Each pair is `dist && dist <= 4' against `dist == 0 || dist > 4', so a
+ * distance of ZERO answers FALSE to WITHIN and TRUE to BEYOND: a tank that
+ * has never scanned is told the enemy is out of range, not that the question
+ * has no answer.  The pairs ARE complementary; what they are not is a
+ * reading of anything but the DIST register.
+ *
+ * Four is the number, and it is dofire()'s own walk cap: a FIRE at five
+ * squares is not refused, it lands four along the line.  So the boundary is
+ * checked at 4 and at 5 for all three registers, and each pair is shown to
+ * read ITS OWN register with the other two loaded the other way.
+ */
+static void test_nothing_sighted_counts_as_beyond_weapon_range(void)
+{
+    static const struct {
+        uint8_t reg;
+        uint8_t within;
+        uint8_t beyond;
+    } family[] = {
+        {OMEGA_CCL_SYS_ENEMY_DIST, 0x47, 0x48},
+        {OMEGA_CCL_SYS_OBJECT_DIST, 0x49, 0x4a},
+        {OMEGA_CCL_SYS_ENEMY_HQ_DIST, 0x64, 0x65}
+    };
+    OmegaCclVm vm;
+    size_t f;
+    int d;
+
+    omega_ccl_vm_init(&vm, if_program, sizeof(if_program));
+    arm_tank(&vm, 1, 5);
+
+    for (f = 0; f < sizeof(family) / sizeof(family[0]); ++f) {
+        /* The other two registers hold a distance that is WITHIN range, so a
+           handler reading the wrong one answers WITHIN throughout. */
+        size_t g;
+
+        for (g = 0; g < sizeof(family) / sizeof(family[0]); ++g) {
+            vm.system_variables[family[g].reg] = 2;
+        }
+        for (d = 0; d <= 10; ++d) {
+            bool within = d != 0 && d <= OMEGA_CCL_FIRE_RANGE;
+
+            vm.system_variables[family[f].reg] = (uint8_t)d;
+            assert(if_answer(&vm, family[f].within) == within);
+            assert(if_answer(&vm, family[f].beyond) == !within);
+        }
+        /* The boundary, named: 4 is within and 5 is beyond. */
+        vm.system_variables[family[f].reg] = OMEGA_CCL_FIRE_RANGE;
+        assert(if_answer(&vm, family[f].within));
+        vm.system_variables[family[f].reg] =
+            (uint8_t)(OMEGA_CCL_FIRE_RANGE + 1);
+        assert(if_answer(&vm, family[f].beyond));
+        /* And zero is BEYOND, which is the finding. */
+        vm.system_variables[family[f].reg] = 0;
+        assert(!if_answer(&vm, family[f].within));
+        assert(if_answer(&vm, family[f].beyond));
+    }
+}
+
+/*
+ * IF REPAIR KIT IS AVAILABLE (slot 75, 0x2B854) and IS UNAVAILABLE (slot 76,
+ * 0x2B8F2) read register 37 and nothing else.  Complementary, and the Repair
+ * Kit special item -- which is what batlset() gates the starting four on --
+ * is not consulted, exactly as the two remote-scanner forms do not consult
+ * the Launcher.
+ */
+static void test_the_repair_kit_pair_reads_only_the_count(void)
+{
+    OmegaCclVm vm;
+
+    omega_ccl_vm_init(&vm, if_program, sizeof(if_program));
+    arm_tank(&vm, 1, 5);
+
+    vm.specials[OMEGA_CCL_SPECIAL_REPAIR] = 1;
+    vm.system_variables[OMEGA_CCL_SYS_KITS_LEFT] = 0;
+    assert(!if_answer(&vm, 0x4b) && if_answer(&vm, 0x4c));
+
+    vm.specials[OMEGA_CCL_SPECIAL_REPAIR] = 0;
+    vm.system_variables[OMEGA_CCL_SYS_KITS_LEFT] = 4;
+    assert(if_answer(&vm, 0x4b) && !if_answer(&vm, 0x4c));
+
+    vm.system_variables[OMEGA_CCL_SYS_KITS_LEFT] = 1;
+    assert(if_answer(&vm, 0x4b) && !if_answer(&vm, 0x4c));
+    /* The REMOTES count next door is a different register. */
+    vm.system_variables[OMEGA_CCL_SYS_KITS_LEFT] = 0;
+    vm.system_variables[OMEGA_CCL_SYS_REMOTES_LEFT] = 4;
+    assert(!if_answer(&vm, 0x4b) && if_answer(&vm, 0x4c));
+}
+
+/*
+ * THE FOUR SLOTS THAT NEVER STEP THE LABEL -- 16 (0x2B84A), 17 (0x2B8E8), 31
+ * (0x2BECA) and 32 (0x2B9FE).  None of the four calls ccl_if_then, so the
+ * program counter comes out exactly where the opcode fetch left it, two bytes
+ * short of where every other IF statement in the table leaves it, and the
+ * interpreter then eats the high byte of the branch target as an opcode.
+ *
+ * Each is driven over BOTH states of the register its predicate would have
+ * read -- a full tank and an empty one, a live weapon and a wrecked one,
+ * and a weapon part present and absent -- because the defect is that the
+ * answer makes no difference, and a handler that started answering would
+ * move the pc in one of those states.
+ */
+static void test_the_four_defective_slots_never_step_the_label(void)
+{
+    OmegaCclVm vm;
+    int which;
+
+    for (which = 0; which < 2; ++which) {
+        omega_ccl_vm_init(&vm, if_program, sizeof(if_program));
+        arm_tank(&vm, 1, 5);
+        vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] =
+            (uint8_t)(which ? 0 : 50);
+        vm.system_variables[OMEGA_CCL_SYS_WEAPON_DAMAGE] =
+            (uint8_t)(which ? OMEGA_CCL_DAMAGE_MAX : 0);
+        vm.parts[OMEGA_CCL_PART_WEAPON] = (uint8_t)(which ? 0 : 1);
+
+        vm.pc = 0;
+        assert(omega_ccl_execute_opcode(&vm, 0x10) == OMEGA_CCL_OK);
+        assert(vm.pc == 0);
+        vm.pc = 0;
+        assert(omega_ccl_execute_opcode(&vm, 0x11) == OMEGA_CCL_OK);
+        assert(vm.pc == 0);
+        vm.pc = 0;
+        assert(omega_ccl_execute_opcode(&vm, 0x1f) == OMEGA_CCL_OK);
+        assert(vm.pc == 0);
+        vm.pc = 0;
+        assert(omega_ccl_execute_opcode(&vm, 0x20) == OMEGA_CCL_OK);
+        assert(vm.pc == 0);
+    }
+
+    /* Nor do they cost anything: no fuel, no cycles. */
+    {
+        int16_t clock_before = vm.fuel_clock;
+        uint8_t fuel_before =
+            vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL];
+
+        vm.cooldown = 0;
+        vm.pc = 0;
+        assert(omega_ccl_execute_opcode(&vm, 0x10) == OMEGA_CCL_OK);
+        assert(vm.cooldown == 0 && vm.fuel_clock == clock_before &&
+               vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL] == fuel_before);
+    }
+}
+
+/*
+ * THE FOUR HEADQUARTERS FORMS -- slots 95, 96, 97 and 98 -- pair the Y
+ * register with strty[] and the X register with strtx[], and pick the slot
+ * with `TEAMOF - 1' for the ALLY forms and `2 - TEAMOF' for the ENEMY ones.
+ *
+ * The two start squares are ASYMMETRIC and are not each other's transpose, so
+ * exchanging the two tables, exchanging the two registers, or taking the
+ * other team's slot all answer differently.  The OBJECT and OBSTACLE triples
+ * hold DIFFERENT squares at the same time, so a handler reading the wrong
+ * pair fails too.
+ */
+static void test_the_headquarters_forms_pair_the_row_with_the_rows(void)
+{
+    OmegaSimulation simulation;
+    OmegaSimTank *runner = stage_roster(&simulation, if_program,
+                                        sizeof(if_program), 2, 0);
+
+    /* Team one at (7, 12), team two at (41, 9): no transpose, no shared
+       coordinate. */
+    omega_simulation_set_start_square(&simulation, 0, 7, 12);
+    omega_simulation_set_start_square(&simulation, 1, 41, 9);
+    omega_simulation_set_tank_team(&simulation, runner, OMEGA_SIM_TEAM_1);
+
+    /* The OBJECT pair on our own HQ, the OBSTACLE pair on theirs. */
+    runner->vm.system_variables[OMEGA_CCL_SYS_OBJECT_Y] = 7;
+    runner->vm.system_variables[OMEGA_CCL_SYS_OBJECT_X] = 12;
+    runner->vm.system_variables[OMEGA_CCL_SYS_OBSTACLE_Y] = 41;
+    runner->vm.system_variables[OMEGA_CCL_SYS_OBSTACLE_X] = 9;
+
+    assert(sim_if_answer(omega_objally, &simulation, runner));
+    assert(!sim_if_answer(omega_objehq, &simulation, runner));
+    assert(sim_if_answer(omega_obsenhq, &simulation, runner));
+    assert(!sim_if_answer(omega_obsally, &simulation, runner));
+
+    /* From team two the same two squares swap roles, which is the `2 - n'
+       against `n - 1' arithmetic and nothing else. */
+    omega_simulation_set_tank_team(&simulation, runner, OMEGA_SIM_TEAM_2);
+    assert(!sim_if_answer(omega_objally, &simulation, runner));
+    assert(sim_if_answer(omega_objehq, &simulation, runner));
+    assert(!sim_if_answer(omega_obsenhq, &simulation, runner));
+    assert(sim_if_answer(omega_obsally, &simulation, runner));
+
+    /* The transpose of a start square is not a start square: (12, 7) and
+       (9, 41) answer FALSE to all four, which is what catches an exchange of
+       the two registers or of the two tables. */
+    runner->vm.system_variables[OMEGA_CCL_SYS_OBJECT_Y] = 12;
+    runner->vm.system_variables[OMEGA_CCL_SYS_OBJECT_X] = 7;
+    runner->vm.system_variables[OMEGA_CCL_SYS_OBSTACLE_Y] = 9;
+    runner->vm.system_variables[OMEGA_CCL_SYS_OBSTACLE_X] = 41;
+    assert(!sim_if_answer(omega_objally, &simulation, runner));
+    assert(!sim_if_answer(omega_objehq, &simulation, runner));
+    assert(!sim_if_answer(omega_obsenhq, &simulation, runner));
+    assert(!sim_if_answer(omega_obsally, &simulation, runner));
+
+    /* Half a match is no match: the right row with the wrong column. */
+    runner->vm.system_variables[OMEGA_CCL_SYS_OBJECT_Y] = 41;
+    runner->vm.system_variables[OMEGA_CCL_SYS_OBJECT_X] = 12;
+    assert(!sim_if_answer(omega_objally, &simulation, runner));
+    assert(!sim_if_answer(omega_objehq, &simulation, runner));
+}
+
+/*
+ * A TANK ON NO TEAM ANSWERS FALSE TO ALL FOUR, and the guard is the RAW
+ * roster byte -- `tstb %a0@' with no mask -- so a tank carrying a PLACE in
+ * the high nibble and no team in the low one passes it and then computes an
+ * index of -1 or 2, neither of which is a slot.  savesim() is what writes a
+ * place, so the combination is reachable; the original reads off the end of
+ * the two-element arrays and this answers what slot 0 would, which is the
+ * adaptation batlset()'s own out-of-range arm makes.
+ */
+static void test_a_tank_with_a_place_and_no_team_still_asks(void)
+{
+    OmegaSimulation simulation;
+    OmegaSimTank *runner = stage_roster(&simulation, if_program,
+                                        sizeof(if_program), 1, 0);
+
+    omega_simulation_set_start_square(&simulation, 0, 7, 12);
+    omega_simulation_set_start_square(&simulation, 1, 41, 9);
+    runner->vm.system_variables[OMEGA_CCL_SYS_OBJECT_Y] = 7;
+    runner->vm.system_variables[OMEGA_CCL_SYS_OBJECT_X] = 12;
+    runner->vm.system_variables[OMEGA_CCL_SYS_OBSTACLE_Y] = 7;
+    runner->vm.system_variables[OMEGA_CCL_SYS_OBSTACLE_X] = 12;
+
+    /* A clean zero byte: the else arm, simthen(0), whatever is stored. */
+    simulation.tkteams[0] = 0;
+    assert(!sim_if_answer(omega_objally, &simulation, runner));
+    assert(!sim_if_answer(omega_objehq, &simulation, runner));
+    assert(!sim_if_answer(omega_obsally, &simulation, runner));
+    assert(!sim_if_answer(omega_obsenhq, &simulation, runner));
+
+    /* A place with no team: the byte is non-zero, so the guard lets it
+       through and the index falls off the array. */
+    simulation.tkteams[0] = (uint8_t)(1 << OMEGA_TM_PLACE);
+    assert(sim_if_answer(omega_objally, &simulation, runner));
+    assert(sim_if_answer(omega_objehq, &simulation, runner));
+    assert(sim_if_answer(omega_obsally, &simulation, runner));
+    assert(sim_if_answer(omega_obsenhq, &simulation, runner));
+}
+
+/*
+ * THE ALLY GUARD LETS EVERY OPERAND THROUGH.  `n != 0 || n < 8 || team' is
+ * true for every n, so there is no operand and no team for which the roster
+ * walk is skipped -- which is what the author's intended `&&' would have
+ * given.  Checked over the whole operand byte, on a tank with NO team, where
+ * an `&&' would refuse all 256.
+ *
+ * On no team the walk then matches every other teamless tank whose PLACE
+ * nibble is the operand, so ALLY TANK 0 IS ACTIVE is a question every
+ * unteamed tank answers about every other unteamed tank.
+ */
+static void test_the_ally_guard_lets_every_operand_through(void)
+{
+    /* operand at 1, label at 2..3 -> 4; a match branches to 4 and the
+       unconditional `+= 2' then lands on 6, while no match at all leaves the
+       pc on 2 + 2 = 4.  The two outcomes are two bytes apart, which is what
+       makes the overshoot visible as well. */
+    static const uint8_t program[] = {0x66, 0, 0x00, 0x04, 0xff, 0xff, 0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *runner = stage_roster(&simulation, program,
+                                        sizeof(program), 1, 0);
+    int n;
+
+    /* NO TEAM and OPERAND ZERO -- the one combination the `&&' the author
+       meant would have refused, and the walk runs anyway and finds the
+       asking tank itself at place 0. */
+    simulation.tkteams[0] = 0;
+    simulation.tanks[0].team = 0;
+    runner->vm.pc = 1;
+    assert(omega_alyact(&simulation, runner) == OMEGA_CCL_OK);
+    assert(runner->vm.pc == 6);
+
+    /* And for every operand 0..7 the loop runs: give the tank that place and
+       the branch is taken, which an `&&' guard would refuse for n == 0 and a
+       bounds test for none of them. */
+    for (n = 0; n < 8; ++n) {
+        uint8_t prog[] = {0x66, 0, 0x00, 0x04, 0xff, 0xff, 0x33};
+
+        prog[1] = (uint8_t)n;
+        simulation.tkteams[0] = (uint8_t)(n << OMEGA_TM_PLACE);
+        omega_ccl_vm_init(&runner->vm, prog, sizeof(prog));
+        arm_tank(&runner->vm, 1, 5);
+        runner->vm.pc = 1;
+        assert(omega_alyact(&simulation, runner) == OMEGA_CCL_OK);
+        assert(runner->vm.pc == 6);
+    }
+
+    /* From place 8 up the roster byte is negative and `asrw #4' shifts ONES
+       in, so PLACEOF(i) can never equal an operand of 8..15 -- the walk runs
+       and matches nothing. */
+    for (n = 8; n < 16; ++n) {
+        uint8_t prog[] = {0x66, 0, 0x00, 0x04, 0xff, 0xff, 0x33};
+
+        prog[1] = (uint8_t)n;
+        simulation.tkteams[0] = (uint8_t)(n << OMEGA_TM_PLACE);
+        omega_ccl_vm_init(&runner->vm, prog, sizeof(prog));
+        arm_tank(&runner->vm, 1, 5);
+        runner->vm.pc = 1;
+        assert(omega_alyact(&simulation, runner) == OMEGA_CCL_OK);
+        assert(runner->vm.pc == 4);
+    }
+}
+
+/*
+ * TWO MATCHING ALLIES BRANCH TWICE, AND A TAKEN BRANCH OVERSHOOTS BY TWO --
+ * the two halves of the ally pair's defect, driven together because they
+ * compound.
+ *
+ * branch() is called from inside the roster loop with no `break', and
+ * branch() READS THE LABEL AT THE PC before it moves it, so the second call
+ * reads two bytes AT THE FIRST TARGET and jumps wherever those say.  Then
+ * `simpc += 2' runs unconditionally after the loop, on top of whatever
+ * branch() stored.
+ *
+ * The program below puts a SECOND two-byte label at the first target,
+ * pointing somewhere a correct implementation could never reach, so the test
+ * tells "branched once and overshot" from "branched twice".
+ */
+static void test_two_matching_allies_branch_twice_and_overshoot(void)
+{
+    /*
+     *  0  IF ALLY TANK <n> IS ACTIVE
+     *  1    operand
+     *  2    label -> 6
+     *  4  filler
+     *  6    a second two-byte label -> 10, which only a SECOND branch reads
+     *  8  filler
+     * 10  RETURN
+     */
+    static const uint8_t program[] = {0x66, 1, 0x00, 0x06, 0xff, 0xff,
+                                      0x00, 0x0a, 0xff, 0xff, 0x33, 0xff};
+    OmegaSimulation simulation;
+    OmegaSimTank *runner;
+
+    /* ONE matching ally: one branch to 6, then the unconditional `+= 2', so
+       the pc lands on the target PLUS TWO -- in the middle of whatever
+       statement the label named. */
+    runner = stage_roster(&simulation, program, sizeof(program), 2, 0);
+    simulation.tkteams[0] = (uint8_t)(OMEGA_SIM_TEAM_1 | (3 << OMEGA_TM_PLACE));
+    simulation.tkteams[1] = (uint8_t)(OMEGA_SIM_TEAM_1 | (1 << OMEGA_TM_PLACE));
+    runner->vm.pc = 1;
+    assert(omega_alyact(&simulation, runner) == OMEGA_CCL_OK);
+    assert(runner->vm.pc == 8);
+
+    /* TWO matching allies: the second branch reads the label AT 6 and jumps
+       to 10 -- a target the statement never named -- and the `+= 2' then puts
+       the pc past the RETURN at 10 and on the end of the program. */
+    runner = stage_roster(&simulation, program, sizeof(program), 3, 0);
+    simulation.tkteams[0] = (uint8_t)(OMEGA_SIM_TEAM_1 | (3 << OMEGA_TM_PLACE));
+    simulation.tkteams[1] = (uint8_t)(OMEGA_SIM_TEAM_1 | (1 << OMEGA_TM_PLACE));
+    simulation.tkteams[2] = (uint8_t)(OMEGA_SIM_TEAM_1 | (1 << OMEGA_TM_PLACE));
+    runner->vm.pc = 1;
+    assert(omega_alyact(&simulation, runner) == OMEGA_CCL_OK);
+    assert(runner->vm.pc == 12);
+}
+
+/*
+ * THE ALLY PAIR COUNTS THE ASKING TANK ITSELF, because there is no
+ * `i != simcur' in either function -- unlike LAUNCH, which has one.  So a
+ * tank asking about its own place in its own team answers about itself.
+ *
+ * Per tank the two really are complements: ACTIVE branches when register 61
+ * is zero and INACTIVE when it is not, over the same walk, so the only
+ * difference between the two 150-byte functions is `bnes' against `beqs'.
+ * A taken branch lands on 6 (target 4 plus the unconditional two) and an
+ * untaken one on 4.
+ */
+static void test_the_ally_pair_counts_the_asking_tank_itself(void)
+{
+    static const uint8_t act[] = {0x66, 2, 0x00, 0x04, 0xff, 0xff, 0x33};
+    static const uint8_t inac[] = {0x67, 2, 0x00, 0x04, 0xff, 0xff, 0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *runner = stage_roster(&simulation, act, sizeof(act), 1, 0);
+    static const struct {
+        const uint8_t *program;
+        bool inactive;
+        uint8_t dead;
+        uint16_t pc;
+    } cases[] = {
+        {act, false, 0, 6},
+        {inac, true, 0, 4},
+        {inac, true, OMEGA_CCL_DEAD_HIT, 6},
+        {act, false, OMEGA_CCL_DEAD_HIT, 4}
+    };
+    size_t i;
+
+    simulation.tkteams[0] = (uint8_t)(OMEGA_SIM_TEAM_1 | (2 << OMEGA_TM_PLACE));
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+        omega_ccl_vm_init(&runner->vm, cases[i].program, 7);
+        arm_tank(&runner->vm, 1, 5);
+        runner->vm.system_variables[OMEGA_CCL_SYS_IS_DEAD] = cases[i].dead;
+        runner->vm.pc = 1;
+        assert((cases[i].inactive ? omega_alyinac : omega_alyact)(
+                   &simulation, runner) == OMEGA_CCL_OK);
+        assert(runner->vm.pc == cases[i].pc);
+    }
+
+    /* A tank on the OTHER team with the same place is not an ally, which is
+       the team nibble doing its work. */
+    {
+        OmegaSimulation other;
+        OmegaSimTank *mine = stage_roster(&other, act, sizeof(act), 2, 0);
+
+        other.tkteams[0] =
+            (uint8_t)(OMEGA_SIM_TEAM_1 | (5 << OMEGA_TM_PLACE));
+        other.tkteams[1] =
+            (uint8_t)(OMEGA_SIM_TEAM_2 | (2 << OMEGA_TM_PLACE));
+        mine->vm.pc = 1;
+        assert(omega_alyact(&other, mine) == OMEGA_CCL_OK);
+        assert(mine->vm.pc == 4);
+
+        /* Put the second tank on OUR team and the same statement finds it. */
+        other.tkteams[1] =
+            (uint8_t)(OMEGA_SIM_TEAM_1 | (2 << OMEGA_TM_PLACE));
+        mine->vm.pc = 1;
+        assert(omega_alyact(&other, mine) == OMEGA_CCL_OK);
+        assert(mine->vm.pc == 6);
+    }
+}
+
+/*
+ * IF LAST KEY PRESSED (slot 93, 0x2C3B2) is the BARE byte of simstat.simkey,
+ * and it does NOT clear it: the same key answers TRUE on every pass until
+ * something overwrites it.  IF LAST KEY PRESSED = <n> (slot 94, 0x2C3C2)
+ * CLEARS IT ON A MATCH and leaves it alone on a mismatch, so one statement
+ * can take a keystroke off the queue for the whole roster.
+ *
+ * That is why 93 and 94 are not a positive/negative pair: they ask different
+ * questions and only one of them consumes.
+ */
+static void test_a_key_is_read_and_only_a_match_consumes_it(void)
+{
+    /* operand at 0, label at 1..2 -> 5; taken 5, untaken 3. */
+    static const uint8_t eq[] = {65, 0x00, 0x05, 0xff, 0xff, 0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *runner = stage_roster(&simulation, if_program,
+                                        sizeof(if_program), 2, 0);
+
+    /* No key: FALSE, and asking does not invent one. */
+    simulation.sim_key = 0;
+    assert(!sim_if_answer(omega_keypres, &simulation, runner));
+    assert(simulation.sim_key == 0);
+
+    /* A key: TRUE, and still there afterwards -- twice over. */
+    omega_simulation_set_key(&simulation, 65);
+    assert(sim_if_answer(omega_keypres, &simulation, runner));
+    assert(sim_if_answer(omega_keypres, &simulation, runner));
+    assert(simulation.sim_key == 65);
+
+    /* A MISMATCH leaves it standing. */
+    omega_ccl_vm_init(&runner->vm, eq, sizeof(eq));
+    arm_tank(&runner->vm, 1, 5);
+    omega_simulation_set_key(&simulation, 66);
+    runner->vm.pc = 0;
+    assert(omega_keyeq(&simulation, runner) == OMEGA_CCL_OK);
+    assert(runner->vm.pc == 3);
+    assert(simulation.sim_key == 66);
+
+    /* A MATCH takes it, and the next tank to ask sees nothing. */
+    omega_simulation_set_key(&simulation, 65);
+    runner->vm.pc = 0;
+    assert(omega_keyeq(&simulation, runner) == OMEGA_CCL_OK);
+    assert(runner->vm.pc == 5);
+    assert(simulation.sim_key == 0);
+    assert(!sim_if_answer(omega_keypres, &simulation, &simulation.tanks[1]));
+
+    /* And a second match against a consumed key fails. */
+    runner->vm.pc = 0;
+    assert(omega_keyeq(&simulation, runner) == OMEGA_CCL_OK);
+    assert(runner->vm.pc == 3);
+}
+
+/*
+ * SLOT 94's OPERAND IS A RAW BYTE, NOT AN OPERAND, and the comparison is
+ * case-insensitive.
+ *
+ *   `*simpc++ & 127' -- one byte straight off the stream with no opval(), so
+ *   the high bit is not a variable reference here, it is simply STRIPPED: a
+ *   byte written as 0x80 | v compares as the character whose code is v.  This
+ *   is the only statement in the table that reads an undecoded byte.
+ *   toupper() on BOTH sides (jump-table entry 383 = 0x1586C), which is
+ *   `islower(c) ? c - 32 : c' over a SIGNED 97..122 test, so the two cases of
+ *   a letter match either way round.
+ *   simkey is SIGN-EXTENDED where the operand has been masked to 0..127, so a
+ *   key byte from 0x80 up can never match any operand -- while slot 93 still
+ *   answers TRUE for it.
+ *
+ * Key codes are numbers here, deliberately.
+ */
+static void test_the_key_operand_is_a_raw_masked_byte(void)
+{
+    static const uint8_t low[] = {97, 0x00, 0x05, 0xff, 0xff, 0x33};
+    static const uint8_t high[] = {0x80 | 65, 0x00, 0x05, 0xff, 0xff, 0x33};
+    static const uint8_t digit[] = {57, 0x00, 0x05, 0xff, 0xff, 0x33};
+    OmegaSimulation simulation;
+    OmegaSimTank *runner = stage_roster(&simulation, low, sizeof(low), 1, 0);
+
+    /* Operand 97, key 65: lower against upper, and they match. */
+    omega_simulation_set_key(&simulation, 65);
+    runner->vm.pc = 0;
+    assert(omega_keyeq(&simulation, runner) == OMEGA_CCL_OK);
+    assert(runner->vm.pc == 5);
+
+    /* Operand 97, key 97: the same letter again. */
+    omega_simulation_set_key(&simulation, 97);
+    runner->vm.pc = 0;
+    assert(omega_keyeq(&simulation, runner) == OMEGA_CCL_OK);
+    assert(runner->vm.pc == 5);
+
+    /* 0x80 | 65 is masked to 65, so it matches key 65 -- which is what shows
+       the byte is NOT decoded as a variable reference.  User variable 0 holds
+       a value that would answer differently if it were. */
+    omega_ccl_vm_init(&runner->vm, high, sizeof(high));
+    arm_tank(&runner->vm, 1, 5);
+    runner->vm.user_variables[0] = 90;
+    omega_simulation_set_key(&simulation, 65);
+    runner->vm.pc = 0;
+    assert(omega_keyeq(&simulation, runner) == OMEGA_CCL_OK);
+    assert(runner->vm.pc == 5);
+
+    /* A key from 0x80 up: slot 93 says a key was pressed, slot 94 can never
+       match it, because the key is sign-extended and the operand is not. */
+    omega_simulation_set_key(&simulation, 0x80 | 65);
+    runner->vm.pc = 0;
+    assert(omega_keyeq(&simulation, runner) == OMEGA_CCL_OK);
+    assert(runner->vm.pc == 3);
+    {
+        OmegaSimTank *probe = stage_roster(&simulation, if_program,
+                                           sizeof(if_program), 1, 0);
+
+        omega_simulation_set_key(&simulation, 0x80 | 65);
+        assert(sim_if_answer(omega_keypres, &simulation, probe));
+    }
+
+    /* Not a letter, so toupper leaves it alone and only the exact code
+       matches: 57 against 57 yes, 57 against 25 (57 - 32) no. */
+    runner = stage_roster(&simulation, digit, sizeof(digit), 1, 0);
+    omega_simulation_set_key(&simulation, 57);
+    runner->vm.pc = 0;
+    assert(omega_keyeq(&simulation, runner) == OMEGA_CCL_OK);
+    assert(runner->vm.pc == 5);
+    omega_simulation_set_key(&simulation, 25);
+    runner->vm.pc = 0;
+    assert(omega_keyeq(&simulation, runner) == OMEGA_CCL_OK);
+    assert(runner->vm.pc == 3);
+}
+
+/*
+ * batlset() CLEARS THE LAST KEY (`clrb %a5@(-832)' at 0x2D30E), which is the
+ * first line of its tail and the reason the two key statements are testable
+ * end to end: a keystroke from the screen before the battle cannot be read by
+ * the first pass of it.
+ */
+static void test_battle_setup_clears_the_last_key(void)
+{
+    OmegaSimulation simulation;
+    OmegaSimTank *runner = stage_roster(&simulation, if_program,
+                                        sizeof(if_program), 1, 0);
+
+    omega_simulation_set_key(&simulation, 65);
+    assert(simulation.sim_key == 65);
+    assert(sim_if_answer(omega_keypres, &simulation, runner));
+    assert(omega_batlset(&simulation));
+    assert(simulation.sim_key == 0);
+    assert(!sim_if_answer(omega_keypres, &simulation, runner));
+}
+
+/*
+ * THE EIGHT SIMULATION-LAYER SLOTS DRIVEN BY OPCODE BYTE, each with state
+ * that tells it from the slot it could be confused with.  The forty-slot
+ * walk below shows every number is wired to something; this shows each is
+ * wired to the RIGHT thing, which a walk whose labels all point at the next
+ * byte cannot.
+ *
+ * The OBJECT pair is parked on the ENEMY headquarters and the OBSTACLE pair
+ * on the ALLY one, so the four HQ forms answer TRUE, FALSE, FALSE, TRUE --
+ * no two of them alike in a way an exchange survives.  The asking tank is
+ * ALIVE and at place 2 in team one, so ALLY TANK 2 IS ACTIVE branches and IS
+ * INACTIVE does not.  And the two key statements differ in how many bytes
+ * they eat, so dispatching either as the other misreads the label and the
+ * step reports a bad target instead of an answer.
+ */
+static void test_the_eight_simulation_slots_answer_by_opcode_byte(void)
+{
+    static const uint8_t objehq[] = {0x5f, 0x00, 0x05, 0xff, 0xff, 0x33};
+    static const uint8_t objally[] = {0x60, 0x00, 0x05, 0xff, 0xff, 0x33};
+    static const uint8_t obsenhq[] = {0x61, 0x00, 0x05, 0xff, 0xff, 0x33};
+    static const uint8_t obsally[] = {0x62, 0x00, 0x05, 0xff, 0xff, 0x33};
+    static const uint8_t alyact[] = {0x66, 2, 0x00, 0x05, 0xff, 0xff, 0x33};
+    static const uint8_t alyinac[] = {0x67, 2, 0x00, 0x05, 0xff, 0xff, 0x33};
+    static const uint8_t keypres[] = {0x5d, 0x00, 0x05, 0xff, 0xff, 0x33};
+    static const uint8_t keyeq[] = {0x5e, 65, 0x00, 0x05, 0xff, 0xff, 0x33};
+    static const struct {
+        const uint8_t *program;
+        size_t size;
+        uint16_t pc;
+    } cases[] = {
+        /* The HQ forms: label at 1..2 -> 5, so TRUE lands on 5 and FALSE on
+           3. */
+        {objehq, sizeof(objehq), 5},
+        {objally, sizeof(objally), 3},
+        {obsenhq, sizeof(obsenhq), 3},
+        {obsally, sizeof(obsally), 5},
+        /* The ally pair: operand at 1, label at 2..3 -> 5, and the
+           unconditional `+= 2' puts a taken branch on 7 and an untaken one
+           on 4. */
+        {alyact, sizeof(alyact), 7},
+        {alyinac, sizeof(alyinac), 4},
+        /* The key pair: slot 93 has NO operand and slot 94 has one, so each
+           dispatched as the other reads its label two bytes out of step. */
+        {keypres, sizeof(keypres), 5},
+        {keyeq, sizeof(keyeq), 5}
+    };
+    size_t i;
+
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+        OmegaSimulation simulation;
+        OmegaSimTank *runner = stage_roster(&simulation, cases[i].program,
+                                            cases[i].size, 1, 0);
+
+        park(&simulation, runner, 20, 20, 53);
+        omega_simulation_set_start_square(&simulation, 0, 7, 12);
+        omega_simulation_set_start_square(&simulation, 1, 41, 9);
+        simulation.tkteams[0] =
+            (uint8_t)(OMEGA_SIM_TEAM_1 | (2 << OMEGA_TM_PLACE));
+        runner->team = OMEGA_SIM_TEAM_1;
+        /* The OBJECT pair on the ENEMY headquarters, the OBSTACLE pair on
+           our own. */
+        runner->vm.system_variables[OMEGA_CCL_SYS_OBJECT_Y] = 41;
+        runner->vm.system_variables[OMEGA_CCL_SYS_OBJECT_X] = 9;
+        runner->vm.system_variables[OMEGA_CCL_SYS_OBSTACLE_Y] = 7;
+        runner->vm.system_variables[OMEGA_CCL_SYS_OBSTACLE_X] = 12;
+        omega_simulation_set_key(&simulation, 65);
+
+        assert(omega_simulation_step(&simulation) == OMEGA_CCL_OK);
+        assert(runner->vm.pc == cases[i].pc);
+    }
+}
+
+/*
+ * All FORTY slots driven as opcode BYTES through omega_simulation_step(),
+ * which is what catches a slot wired to the wrong number -- the thirty-two
+ * the VM layer serves and the eight the scheduler does, in one program.
+ *
+ * Every label points at the byte after itself, so nothing branches anywhere
+ * and the program walks straight through; the four defective slots step
+ * NOTHING, so their two label bytes are deliberately absent, exactly as a
+ * real program's would not be.  The ally pair's unconditional `+= 2' is what
+ * carries the pc over its own label.
+ */
+static void test_the_forty_predicate_slots_run_from_the_opcode_stream(void)
+{
+#define IFOP(code, here) code, 0x00, (uint8_t)((here) + 3)
+    static const uint8_t program[] = {
+        IFOP(0x0e, 0),    /*   0  slot  14  TREADS FUNCTIONAL        */
+        IFOP(0x0f, 3),    /*   3  slot  15  TREADS NOT FUNCTIONAL    */
+        0x10,             /*   6  slot  16  FUEL REMAINING  (no label) */
+        0x11,             /*   7  slot  17  FUEL EMPTY      (no label) */
+        IFOP(0x12, 8),    /*   8  slot  18  SHIELD IS UP            */
+        IFOP(0x13, 11),   /*  11  slot  19  SHIELD IS DOWN          */
+        0x1f,             /*  14  slot  31  WEAPON FUNCTIONAL       */
+        0x20,             /*  15  slot  32  WEAPON NOT FUNCTIONAL   */
+        IFOP(0x27, 16),   /*  16  slot  39  MOVEMENT OBSTRUCTED     */
+        IFOP(0x28, 19),   /*  19  slot  40  NOT OBSTRUCTED          */
+        IFOP(0x29, 22),   /*  22  slot  41  ALIGNED WITH SCANNER    */
+        IFOP(0x2a, 25),   /*  25  slot  42  NOT ALIGNED             */
+        IFOP(0x2b, 28),   /*  28  slot  43  FACING ENEMY TANK       */
+        IFOP(0x2c, 31),   /*  31  slot  44  NOT FACING ENEMY TANK   */
+        IFOP(0x2f, 34),   /*  34  slot  47  FACING ENEMY HQ         */
+        IFOP(0x30, 37),   /*  37  slot  48  NOT FACING ENEMY HQ     */
+        IFOP(0x3b, 40),   /*  40  slot  59  ENEMY TANK FOUND        */
+        IFOP(0x3c, 43),   /*  43  slot  60  ENEMY TANK NOT FOUND    */
+        IFOP(0x3f, 46),   /*  46  slot  63  CLOSEST OBJECT FOUND    */
+        IFOP(0x41, 49),   /*  49  slot  65  ENEMY HQ FOUND          */
+        IFOP(0x44, 52),   /*  52  slot  68  ENEMY HQ NOT FOUND      */
+        0x45, 20, 20, 0x00, 60,
+                          /*  55  slot  69  TANK FACING <x> <y>     */
+        IFOP(0x46, 60),   /*  60  slot  70  OBJECT NOT FOUND        */
+        IFOP(0x47, 63),   /*  63  slot  71  ENEMY WITHIN RANGE      */
+        IFOP(0x48, 66),   /*  66  slot  72  ENEMY BEYOND RANGE      */
+        IFOP(0x49, 69),   /*  69  slot  73  OBJECT WITHIN RANGE     */
+        IFOP(0x4a, 72),   /*  72  slot  74  OBJECT BEYOND RANGE     */
+        IFOP(0x4b, 75),   /*  75  slot  75  REPAIR KIT AVAILABLE    */
+        IFOP(0x4c, 78),   /*  78  slot  76  REPAIR KIT UNAVAILABLE  */
+        0x4f, 20, 20, 0x00, 86,
+                          /*  81  slot  79  TANK NOT FACING <x> <y> */
+        IFOP(0x5d, 86),   /*  86  slot  93  LAST KEY PRESSED        */
+        0x5e, 65, 0x00, 93,
+                          /*  89  slot  94  LAST KEY PRESSED = <n>  */
+        IFOP(0x5f, 93),   /*  93  slot  95  OBJECT IS ENEMY HQ      */
+        IFOP(0x60, 96),   /*  96  slot  96  OBJECT IS ALLY HQ       */
+        IFOP(0x61, 99),   /*  99  slot  97  OBSTRUCTION IS ENEMY HQ */
+        IFOP(0x62, 102),  /* 102  slot  98  OBSTRUCTION IS ALLY HQ  */
+        IFOP(0x64, 105),  /* 105  slot 100  ENEMY HQ WITHIN RANGE   */
+        IFOP(0x65, 108),  /* 108  slot 101  ENEMY HQ BEYOND RANGE   */
+        /* The ally pair steps its own label with `simpc += 2', so the label
+           bytes are never read as a target here -- the pc walks over them. */
+        0x66, 9, 0xff, 0xff,
+                          /* 111  slot 102  ALLY TANK <n> ACTIVE    */
+        0x67, 9, 0xff, 0xff,
+                          /* 115  slot 103  ALLY TANK <n> INACTIVE  */
+        0x33              /* 119           RETURN                   */
+    };
+#undef IFOP
+    OmegaSimulation simulation;
+    OmegaSimTank *runner = stage_roster(&simulation, program, sizeof(program),
+                                        2, 0);
+    unsigned passes;
+
+    park(&simulation, runner, 20, 20, 53);
+    park(&simulation, &simulation.tanks[1], 24, 20, 53);
+    omega_simulation_set_start_square(&simulation, 0, 7, 12);
+    omega_simulation_set_start_square(&simulation, 1, 41, 9);
+    omega_simulation_set_tank_team(&simulation, runner, OMEGA_SIM_TEAM_1);
+    omega_simulation_set_key(&simulation, 90);
+
+    for (passes = 0; passes < 400 && runner->vm.pc < 119; ++passes) {
+        assert(omega_simulation_step(&simulation) == OMEGA_CCL_OK);
+    }
+    assert(runner->vm.pc == 119);
+}
+
 int main(void)
 {
     test_operand_decoding();
@@ -8469,6 +9600,27 @@ int main(void)
     test_the_series_runs_to_batltot_and_then_ends();
     test_wins_accumulate_across_the_battles_of_a_series();
     test_the_sim_is_rewritten_only_for_an_open_sim_off_the_test_screen();
+    test_the_treads_pair_is_one_register_with_no_part();
+    test_the_shield_pair_ignores_the_shield_item();
+    test_the_obstruction_pair_asks_about_the_next_square_only();
+    test_the_align_pair_compares_the_two_heading_registers();
+    test_the_four_stored_pair_facing_forms_read_row_first();
+    test_the_facing_family_inherits_dirtos_two_odd_answers();
+    test_if_facing_xy_fetches_the_column_first();
+    test_the_three_found_pairs_and_the_headquarters_column();
+    test_nothing_sighted_counts_as_beyond_weapon_range();
+    test_the_repair_kit_pair_reads_only_the_count();
+    test_the_four_defective_slots_never_step_the_label();
+    test_the_headquarters_forms_pair_the_row_with_the_rows();
+    test_a_tank_with_a_place_and_no_team_still_asks();
+    test_the_ally_guard_lets_every_operand_through();
+    test_two_matching_allies_branch_twice_and_overshoot();
+    test_the_ally_pair_counts_the_asking_tank_itself();
+    test_a_key_is_read_and_only_a_match_consumes_it();
+    test_the_key_operand_is_a_raw_masked_byte();
+    test_battle_setup_clears_the_last_key();
+    test_the_eight_simulation_slots_answer_by_opcode_byte();
+    test_the_forty_predicate_slots_run_from_the_opcode_stream();
     puts("CCL VM control-flow, fuel, movement, battlefield, damage, death, "
          "scanning, firing, scoring and lock tests passed");
     return 0;

@@ -1499,6 +1499,520 @@ static OmegaCclResult execute_self_destruct(OmegaCclVm *vm)
     return OMEGA_CCL_OK;
 }
 
+/* ------------------------------------------------------------------ */
+/* THE PREDICATE IF STATEMENTS, VM half -- thirty-two of the forty.     */
+/* ------------------------------------------------------------------ */
+
+/*
+ * Every one of these is ONE call to ccl_if_then (0x2B572, = recon/omega's
+ * `simthen') over a predicate built out of the running tank's own register
+ * file, its parts or its position, and nothing else.  None of them costs
+ * fuel, charges a cooldown, writes a register or asks the roster; that is
+ * what keeps them in this layer rather than in src/simulation.c, where the
+ * eight that DO need the roster, the start squares or the keyboard live.
+ *
+ * THE `extw' ON A BARE REGISTER IS DOUBLY INERT and is not reproduced here.
+ * The value forms -- slots 18, 59, 63, 65 and 75 -- are `moveb %a0@(r),%d0 /
+ * extw %d0 / movew %d0,%sp@-', but ccl_if_then's own first instruction is
+ * `tstb %fp@(9)', the LOW byte of the word it was handed, so the widening
+ * cannot change the answer: the condition is the byte being non-zero.  The
+ * negative twins materialise `== 0' with `seq / negb' instead, which is the
+ * same question the other way up.
+ *
+ * WHERE THE BYTE COMPARES ARE SIGNED.  `cmpib #100' with `sge'/`slt' and
+ * `cmpib #4' with `sle'/`sgt' are signed byte compares in the image.  Every
+ * register they are applied to here is written only through INVSet (clamped
+ * 0..100) or, for register 11, by LAUNCH with a board distance of at most 63,
+ * so no reachable value reaches the sign bit and the plain comparisons below
+ * are the same function.  See the note on OMEGA_CCL_SYS_OBJECT_DIST.
+ */
+
+/*
+ * IF <the> TANK TREADS <are> ARE FUNCTIONAL -- slot 14, Macintosh 0x2BDDC =
+ * recon/omega/ifrange.c `trdfunc' (ST 0x1a82c), and its negative twin
+ * IF TANK TREADS ARE NOT FUNCTIONAL -- slot 15, 0x2B9E4 =
+ * recon/omega/ifnot.c `ntrdfnc' (ST 0x1a20e).
+ *
+ *   0x2BDE0  cmpib #100,%a0@(94) / slt   -- register 24 < DMG_MAX
+ *   0x2B9E8  cmpib #100,%a0@(94) / sge   -- the same byte, `sge'
+ *
+ * THIS PAIR REALLY IS COMPLEMENTARY.  Both read register 24 and nothing
+ * else -- no part, unlike the SCANNER and WEAPON members of the FUNCTIONAL
+ * family -- so `< 100' and `>= 100' partition every byte between them.  A
+ * tank built with no treads at all still answers FUNCTIONAL, because there is
+ * no `tr_part' test in either of the 24-byte and 26-byte handlers.
+ */
+static OmegaCclResult execute_if_treads_functional(OmegaCclVm *vm)
+{
+    return omega_ccl_if_then(
+        vm, vm->system_variables[OMEGA_CCL_SYS_TREAD_DAMAGE] <
+                OMEGA_CCL_DAMAGE_MAX);
+}
+
+static OmegaCclResult execute_if_treads_not_functional(OmegaCclVm *vm)
+{
+    return omega_ccl_if_then(
+        vm, vm->system_variables[OMEGA_CCL_SYS_TREAD_DAMAGE] >=
+                OMEGA_CCL_DAMAGE_MAX);
+}
+
+/*
+ * IF <the> SHIELD <the> IS UP -- slot 18, Macintosh 0x2BD68 =
+ * recon/omega/shlddwn.c `shldup' (ST 0x1a766), and IF <the> SHIELD <the> IS
+ * DOWN -- slot 19, 0x2BD50 = the same module's `shlddwn' (ST 0x1a740).
+ *
+ *   0x2BD6C  moveb %a0@(130),%d0 / extw   -- register 60, the bare value
+ *   0x2BD54  tstb  %a0@(130) / seq        -- the same byte, `== 0'
+ *
+ * COMPLEMENTARY, and over one byte: neither asks whether the tank carries a
+ * shield at all (tr_spcl[SI_SHIELD], which RAISE and LOWER both test), so a
+ * tank with no shield item answers DOWN -- which is true of it -- and a tank
+ * whose register 60 was somehow set answers UP whether or not it has one.
+ */
+static OmegaCclResult execute_if_shield_up(OmegaCclVm *vm)
+{
+    return omega_ccl_if_then(
+        vm, vm->system_variables[OMEGA_CCL_SYS_SHIELD_UP] != 0);
+}
+
+static OmegaCclResult execute_if_shield_down(OmegaCclVm *vm)
+{
+    return omega_ccl_if_then(
+        vm, vm->system_variables[OMEGA_CCL_SYS_SHIELD_UP] == 0);
+}
+
+/*
+ * IF <the> MOVEMENT <the> IS OBSTRUCTED -- slot 39, Macintosh 0x2BC38 =
+ * recon/omega/ifobstr.c `obstrct' (ST 0x1a592), and IF MOVEMENT IS NOT
+ * OBSTRUCTED -- slot 40, 0x2B90A = recon/omega/simthen.c `notobst'
+ * (ST 0x1a0da).
+ *
+ *   0x2BC3C  cmpib #1,%a0@(85) / seq   -- register 15 == 1
+ *   0x2B90E  cmpib #1,%a0@(85) / sne   -- the same byte, `!= 1'
+ *
+ * COMPLEMENTARY, and the test is `== 1' and not `!= 0': an obstruction is
+ * reported as obstructing MOVEMENT only when the last DETECT put it in the
+ * very next square.  A range of 0 is "nothing sensed", so a tank that has
+ * never detected answers NOT OBSTRUCTED, and so does one whose obstruction is
+ * two squares off -- which is the whole point of the statement.
+ *
+ * `0x2B90A is slot 40' is read out of the Macintosh optab (entry 545) and
+ * not out of recon/omega/ifobstr.c's header, which once gave this handler's
+ * twin the wrong number; see RECONSTRUCTION_STATUS.md.
+ */
+static OmegaCclResult execute_if_obstructed(OmegaCclVm *vm)
+{
+    return omega_ccl_if_then(
+        vm, vm->system_variables[OMEGA_CCL_SYS_OBSTACLE_DIST] == 1);
+}
+
+static OmegaCclResult execute_if_not_obstructed(OmegaCclVm *vm)
+{
+    return omega_ccl_if_then(
+        vm, vm->system_variables[OMEGA_CCL_SYS_OBSTACLE_DIST] != 1);
+}
+
+/*
+ * IF TANK IS ALIGNED WITH SCANNER -- slot 41, Macintosh 0x2B622 =
+ * recon/omega/simthen.c `alignsc' (ST 0x19cac), and IF TANK IS NOT ALIGNED
+ * WITH SCANNER -- slot 42, 0x2B868 = the same module's `nalign'
+ * (ST 0x19fd6).
+ *
+ *   0x2B622  moveal %a5@(-780),%a0 / moveal %a5@(-780),%a1  -- curtnk TWICE
+ *   0x2B62A  moveb %a1@(71),%d0 / cmpb %a0@(89),%d0 / seq   -- 1 against 19
+ *   0x2B878  the same two loads and the same compare, with `sne'
+ *
+ * COMPLEMENTARY.  It is literally one heading byte against the other -- the
+ * scanner head (register 1) against the hull (register 19) -- with no mask,
+ * no part and no damage register, which is why this pair can disagree with
+ * the two ALIGN statements that are supposed to establish it: ALIGN TANK WITH
+ * SCANNER is gated on the TREADS and the drive part and ALIGN SCANNER WITH
+ * TANK on the WEAPON, so a refused ALIGN leaves the two headings apart and
+ * this statement says so.
+ *
+ * The double load of curtnk is the original's (recon/omega/simthen.c wants
+ * c168 -@memarra for exactly this shape) and is reproduced only in the sense
+ * that both sides are read from the same register file; it carries no
+ * behaviour.
+ */
+static OmegaCclResult execute_if_aligned_with_scanner(OmegaCclVm *vm)
+{
+    return omega_ccl_if_then(
+        vm, vm->system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] ==
+                vm->system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION]);
+}
+
+static OmegaCclResult execute_if_not_aligned_with_scanner(OmegaCclVm *vm)
+{
+    return omega_ccl_if_then(
+        vm, vm->system_variables[OMEGA_CCL_SYS_SCANNER_DIRECTION] !=
+                vm->system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION]);
+}
+
+/*
+ * THE SIX FACING STATEMENTS AND THEIR TWO PRIVATE HELPERS -- Macintosh
+ * facing 0x2B58A and nfacing 0x2B5D6 = recon/omega/simthen.c `facing' (ST
+ * 0x19be8) and `nfacing' (ST 0x19c4a).  Neither helper is in optab[]; the
+ * heading revision found them from the other end, as two of dirto()'s five
+ * call sites, and used them as independent corroboration of turnxy's
+ * argument order.  They are instruction-for-instruction twins:
+ *
+ *   0x2B58E  movew %fp@(10),%sp@-    -- parameter 2, the COLUMN
+ *   0x2B592  movew %fp@(8),%sp@-     -- parameter 1, the ROW
+ *   0x2B59A  moveb %a0@(92),%d0 / extw / movew %d0,%sp@-   register 22
+ *   0x2B5A6  moveb %a0@(93),%d0 / extw / movew %d0,%sp@-   register 23
+ *   0x2B5AE  jsr %a5@(1474)          -- dirto, jump-table entry 180
+ *   0x2B5B4  andiw #7,%d0            -- DIR_MASK, the helper's OWN fold
+ *   0x2B5BC  moveb %a0@(89),%d1 / extw / cmpw %d1,%d0 / seq  -- register 19
+ *
+ * Reading the pushes back -- last pushed is argument one -- dirto is called
+ * as dirto(reg 23, reg 22, row, col), the same order turnxy (0x2C8FC) uses,
+ * so the helpers' own order is (row, column) and the tank's own square goes
+ * in ROW FIRST.  nfacing (0x2B5D6) is the identical sequence with `sne'.
+ *
+ * THE FOLD IS THE HELPER'S, NOT THE MOVER'S, and that is what carries
+ * dirto()'s two odd answers into this family: due north comes back as 8 and
+ * `andiw #7' makes it DIR_N, so north is right BY ACCIDENT, and the tank's
+ * own square comes back as -1 and the mask makes it 7, so a tank asked
+ * whether it faces the square it is standing on answers yes only when its
+ * hull is pointing NORTH-WEST.  Both are reproduced.
+ *
+ * `extw' on the two position reads and on register 19 is reproduced as a
+ * signed widening and is INERT: all three are squares or a 0..7 heading.
+ */
+static OmegaCclResult facing(OmegaCclVm *vm, int16_t row, int16_t col)
+{
+    int16_t dir = (int16_t)(omega_ccl_dirto(
+                                (int16_t)(int8_t)
+                                    vm->system_variables[OMEGA_CCL_SYS_TANK_Y],
+                                (int16_t)(int8_t)
+                                    vm->system_variables[OMEGA_CCL_SYS_TANK_X],
+                                row, col) &
+                            OMEGA_CCL_DIR_MASK);
+
+    return omega_ccl_if_then(
+        vm, dir == (int16_t)(int8_t)
+                       vm->system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION]);
+}
+
+static OmegaCclResult nfacing(OmegaCclVm *vm, int16_t row, int16_t col)
+{
+    int16_t dir = (int16_t)(omega_ccl_dirto(
+                                (int16_t)(int8_t)
+                                    vm->system_variables[OMEGA_CCL_SYS_TANK_Y],
+                                (int16_t)(int8_t)
+                                    vm->system_variables[OMEGA_CCL_SYS_TANK_X],
+                                row, col) &
+                            OMEGA_CCL_DIR_MASK);
+
+    return omega_ccl_if_then(
+        vm, dir != (int16_t)(int8_t)
+                       vm->system_variables[OMEGA_CCL_SYS_MOVE_DIRECTION]);
+}
+
+/*
+ * The four stored-pair facing forms.  Each is four instructions and no
+ * frame, and each pushes the X register FIRST, which makes it the helper's
+ * SECOND argument -- the column -- exactly the convention the four
+ * stored-square FIRE forms and the three stored-pair TURN forms have:
+ *
+ *   slot 43  0x2B80A  facenm   offsets 79, 80   = registers 9, 10  ENEMY
+ *   slot 44  0x2B8A8  nfacenm  the same two, over nfacing
+ *   slot 47  0x2B7EA  facehq   offsets 112, 113 = registers 42, 43 ENEMYHQ
+ *   slot 48  0x2B888  nfacehq  the same two, over nfacing
+ *
+ * = recon/omega/simthen.c `facenm' (ST 0x19f3e), `nfacenm' (0x1a03e),
+ * `facehq' (0x19f0a) and `nfacehq' (0x1a00a).  Both pairs are complementary:
+ * each twin differs from its positive only in the helper it calls, and the
+ * two helpers differ only in `seq' against `sne' over the same compare.
+ *
+ * Nothing checks that anything was ever scanned, so a triple still at (0, 0)
+ * asks whether the tank faces the board's top-left corner -- and from that
+ * corner the question is asked of the tank's own square and lands on
+ * dirto()'s -1.
+ */
+static OmegaCclResult execute_if_facing_enemy_tank(OmegaCclVm *vm)
+{
+    return facing(
+        vm, (int16_t)(int8_t)vm->system_variables[OMEGA_CCL_SYS_ENEMY_Y],
+        (int16_t)(int8_t)vm->system_variables[OMEGA_CCL_SYS_ENEMY_X]);
+}
+
+static OmegaCclResult execute_if_not_facing_enemy_tank(OmegaCclVm *vm)
+{
+    return nfacing(
+        vm, (int16_t)(int8_t)vm->system_variables[OMEGA_CCL_SYS_ENEMY_Y],
+        (int16_t)(int8_t)vm->system_variables[OMEGA_CCL_SYS_ENEMY_X]);
+}
+
+static OmegaCclResult execute_if_facing_enemy_hq(OmegaCclVm *vm)
+{
+    return facing(
+        vm, (int16_t)(int8_t)vm->system_variables[OMEGA_CCL_SYS_ENEMY_HQ_Y],
+        (int16_t)(int8_t)vm->system_variables[OMEGA_CCL_SYS_ENEMY_HQ_X]);
+}
+
+static OmegaCclResult execute_if_not_facing_enemy_hq(OmegaCclVm *vm)
+{
+    return nfacing(
+        vm, (int16_t)(int8_t)vm->system_variables[OMEGA_CCL_SYS_ENEMY_HQ_Y],
+        (int16_t)(int8_t)vm->system_variables[OMEGA_CCL_SYS_ENEMY_HQ_X]);
+}
+
+/*
+ * IF TANK FACING <x> <y> -- slot 69, Macintosh 0x2B82A =
+ * recon/omega/simthen.c `facexy' (ST 0x19f72), and IF TANK NOT FACING
+ * <x> <y> -- slot 79, 0x2B8C8 = the same module's `nfacexy' (ST 0x1a072).
+ * The only two members of this family that take operands, and the two frames
+ * are the whole of the evidence for which operand is which:
+ *
+ *   linkw %fp,#-2
+ *   jsr %pc@(0x2A1E8)      -- opval(), the FIRST operand
+ *   movew %d0,%fp@(-2)     -- PARKED, and the whole of the frame
+ *   jsr %pc@(0x2A1E8)      -- opval(), the SECOND operand, left in %d0
+ *   movew %fp@(-2),%sp@-   -- the parked one pushed FIRST = parameter 2
+ *   movew %d0,%sp@-        -- the second one pushed LAST  = parameter 1
+ *   jsr %pc@(0x2B58A)      -- facing   (0x2B8DE: nfacing, 0x2B5D6)
+ *
+ * THE COLUMN IS FETCHED FIRST, because the helper's parameter one is the ROW
+ * and it is the SECOND operand off the stream.  The two-byte frame is the
+ * tell and the only reason it can be read at all: C does not order the
+ * evaluation of two arguments, so `facing(opval(), opval())' would be a
+ * different program.  Same trap as firexy (0x2B414), getdist (0x2B434) and
+ * trntoxy/rottoxy (0x2C972, 0x2C5D2), and getdist's version once hid here
+ * behind a double swap -- so the test asks from two tank squares.
+ *
+ * Both consume exactly two operands and then the two label bytes.
+ */
+static OmegaCclResult execute_if_facing_xy(OmegaCclVm *vm)
+{
+    uint16_t x;
+    uint16_t y;
+    OmegaCclResult result = omega_ccl_read_operand(vm, &x);
+
+    if (result != OMEGA_CCL_OK) {
+        return result;
+    }
+    result = omega_ccl_read_operand(vm, &y);
+    if (result != OMEGA_CCL_OK) {
+        return result;
+    }
+    return facing(vm, (int16_t)y, (int16_t)x);
+}
+
+static OmegaCclResult execute_if_not_facing_xy(OmegaCclVm *vm)
+{
+    uint16_t x;
+    uint16_t y;
+    OmegaCclResult result = omega_ccl_read_operand(vm, &x);
+
+    if (result != OMEGA_CCL_OK) {
+        return result;
+    }
+    result = omega_ccl_read_operand(vm, &y);
+    if (result != OMEGA_CCL_OK) {
+        return result;
+    }
+    return nfacing(vm, (int16_t)y, (int16_t)x);
+}
+
+/*
+ * THE THREE "WAS FOUND" PAIRS, and what each of them actually reads.
+ *
+ *   slot 59  0x2BD7C  enmfnd   moveb %a0@(82)  -- register 12, ENEMY's latch
+ *   slot 60  0x2B9CC  nenmfnd  tstb  %a0@(82) / seq
+ *   slot 63  0x2BA80  objfnd   moveb %a0@(78)  -- register 8, OBJ's latch
+ *   slot 70  0x2BB24  objnfnd  tstb  %a0@(78) / seq
+ *   slot 65  0x2B772  ehqfnd   moveb %a0@(112) -- register 42, ENEMYHQ's X
+ *   slot 68  0x2B7AC  ehqnfnd  tstb  %a0@(112) / seq
+ *
+ * = recon/omega/shlddwn.c `enmfnd' (ST 0x1a788), ifnot.c `nenmfnd'
+ * (0x1a1e8), ifobj.c `objfnd' (0x1a302) and `objnfnd' (0x1a3fa), and
+ * simthen.c `ehqfnd' (0x19e40) and `ehqnfnd' (0x19ea2).  All three pairs are
+ * complementary: one byte, read as a value against read as `== 0'.
+ *
+ * THE ENEMY HQ PAIR HAS NO FOUND LATCH AND READS THE COLUMN INSTEAD.  The
+ * OBJ triple 5/6/7 has its latch at 8 and the ENEMY triple 9/10/11 has one at
+ * 12, but 45 is RANDOMNUM: the ENEMYHQ triple 42/43/44 has nothing above it,
+ * so "was found" for the headquarters is REGISTER 42 -- the X coordinate --
+ * being non-zero.  The Macintosh offset settles it: 112 is 70 + 42, and no
+ * byte at 70 + 45 is read anywhere in either handler.  So a headquarters
+ * standing in COLUMN ZERO reads as never found however many times it has
+ * been scanned, and clearing the column is how a sighting is forgotten --
+ * which is exactly the invariant tnkdist() keeps from the other end by
+ * storing zero into the DIST register whenever the X register is zero.
+ */
+static OmegaCclResult execute_if_enemy_found(OmegaCclVm *vm)
+{
+    return omega_ccl_if_then(
+        vm, vm->system_variables[OMEGA_CCL_SYS_ENEMY_TYPE] != 0);
+}
+
+static OmegaCclResult execute_if_enemy_not_found(OmegaCclVm *vm)
+{
+    return omega_ccl_if_then(
+        vm, vm->system_variables[OMEGA_CCL_SYS_ENEMY_TYPE] == 0);
+}
+
+static OmegaCclResult execute_if_object_found(OmegaCclVm *vm)
+{
+    return omega_ccl_if_then(
+        vm, vm->system_variables[OMEGA_CCL_SYS_OBJECT_TYPE] != 0);
+}
+
+static OmegaCclResult execute_if_object_not_found(OmegaCclVm *vm)
+{
+    return omega_ccl_if_then(
+        vm, vm->system_variables[OMEGA_CCL_SYS_OBJECT_TYPE] == 0);
+}
+
+static OmegaCclResult execute_if_enemy_hq_found(OmegaCclVm *vm)
+{
+    return omega_ccl_if_then(
+        vm, vm->system_variables[OMEGA_CCL_SYS_ENEMY_HQ_X] != 0);
+}
+
+static OmegaCclResult execute_if_enemy_hq_not_found(OmegaCclVm *vm)
+{
+    return omega_ccl_if_then(
+        vm, vm->system_variables[OMEGA_CCL_SYS_ENEMY_HQ_X] == 0);
+}
+
+/*
+ * THE SIX WEAPON-RANGE STATEMENTS -- three WITHIN/BEYOND pairs over the
+ * three DIST registers, and the one family in this stage where the positive
+ * and the negative are NOT each other's complement over the whole byte.
+ *
+ *   slot 71  0x2BD90  enmnear  tstb %a0@(81) / beq FALSE; cmpib #4 / ble TRUE
+ *   slot 72  0x2BDB6  enmbeyd  tstb %a0@(81) / beq TRUE;  cmpib #4 / bgt TRUE
+ *   slot 73  0x2BAFE  objnear  the same shape over %a0@(77), register 7
+ *   slot 74  0x2BB3C  objbeyd  the same, the other way up
+ *   slot 100 0x2B786  ehqnear  the same shape over %a0@(114), register 44
+ *   slot 101 0x2B7C4  ehqbeyd  the same, the other way up
+ *
+ * = recon/omega/shlddwn.c `enmnear' (ST 0x1a7aa), ifrange.c `enmbeyd'
+ * (0x1a7ea), ifobj.c `objnear' (0x1a3ba) and `objbeyd' (0x1a420), and
+ * simthen.c `ehqnear' (0x19e62) and `ehqbeyd' (0x19ec8).
+ *
+ * A RANGE OF ZERO ANSWERS FALSE TO WITHIN AND **TRUE** TO BEYOND, because 0
+ * is not a distance at all -- it is "nothing is recorded there".  So the two
+ * really do partition the byte, and they do it in the way a reader would not
+ * guess: a tank that has never scanned answers that the enemy is BEYOND
+ * weapon range, which is the safe answer, rather than answering neither.  The
+ * pairs are complementary; what they are not is a comparison against range.
+ *
+ * FOUR IS THE NUMBER, AND IT IS THE ONLY RANGE TEST THE GAME HAS.  dofire()'s
+ * walk runs at most four squares (`cmpiw #4,%fp@(-10)' at 0x2B182) and has no
+ * distance test anywhere in it, so a FIRE at a square ten away lands four
+ * along the line at full cost.  These six statements are what a program is
+ * meant to ask INSTEAD, and the 4 they compare against is the same
+ * OMEGA_CCL_FIRE_RANGE the walk enforces -- which is why they are written
+ * against that constant and not against a literal of their own.
+ *
+ * WHICH REGISTER each asks about is the other half of the answer, and none of
+ * the three is the weapon's own: they are the DIST members of tnkdist()'s
+ * triples, so a WITHIN/BEYOND answer is only ever as fresh as the last sweep
+ * that wrote the pair the distance was computed from.
+ */
+static OmegaCclResult execute_if_within_range(OmegaCclVm *vm, uint8_t reg)
+{
+    return omega_ccl_if_then(vm, vm->system_variables[reg] != 0 &&
+                                     vm->system_variables[reg] <=
+                                         OMEGA_CCL_FIRE_RANGE);
+}
+
+static OmegaCclResult execute_if_beyond_range(OmegaCclVm *vm, uint8_t reg)
+{
+    return omega_ccl_if_then(vm, vm->system_variables[reg] == 0 ||
+                                     vm->system_variables[reg] >
+                                         OMEGA_CCL_FIRE_RANGE);
+}
+
+/*
+ * IF <the> REPAIR KIT <the> IS AVAILABLE -- slot 75, Macintosh 0x2B854 =
+ * recon/omega/simthen.c `haskit' (ST 0x19fb4), and IS UNAVAILABLE -- slot
+ * 76, 0x2B8F2 = the same module's `nokit' (ST 0x1a0b4).
+ *
+ *   0x2B858  moveb %a0@(107),%d0 / extw  -- register 37, the bare count
+ *   0x2B8F6  tstb  %a0@(107) / seq       -- the same byte, `== 0'
+ *
+ * COMPLEMENTARY, and the same shape as the two remote-scanner forms one
+ * register along: the count and nothing else.  tr_spcl[SI_REPAIR], the
+ * Repair Kit item batlset() gates the starting four on, is NOT consulted, so
+ * a tank built without the item but holding a count answers AVAILABLE.  The
+ * repair statements are what spend it, and they are not in yet.
+ */
+static OmegaCclResult execute_if_kit_available(OmegaCclVm *vm)
+{
+    return omega_ccl_if_then(
+        vm, vm->system_variables[OMEGA_CCL_SYS_KITS_LEFT] != 0);
+}
+
+static OmegaCclResult execute_if_kit_unavailable(OmegaCclVm *vm)
+{
+    return omega_ccl_if_then(
+        vm, vm->system_variables[OMEGA_CCL_SYS_KITS_LEFT] == 0);
+}
+
+/*
+ * THE FOUR STATEMENTS THAT NEVER REACH ccl_if_then AT ALL, and this is the
+ * one family in the table whose DEFECT is the whole of its behaviour.
+ *
+ *   slot 16  0x2B84A  hasfuel  moveal curtnk / tstb %a0@(88)  / rts  (10 by)
+ *   slot 17  0x2B8E8  nofuel   moveal curtnk / tstb %a0@(88)  / rts  (10 by)
+ *   slot 31  0x2BECA  wpnok    cmpib #100,%a0@(98) / bge / tstb %a0@(12) / rts
+ *   slot 32  0x2B9FE  nwpnok   the same twenty-two bytes
+ *
+ * = recon/omega/simthen.c `hasfuel' (ST 0x19f98) and `nofuel' (0x1a098),
+ * ifops.c `wpnok' (0x1a956) and ifnot.c `nwpnok' (0x1a23a).
+ *
+ * NONE OF THE FOUR CALLS ccl_if_then, so the two label bytes are never
+ * stepped over and the interpreter fetches the high byte of the branch
+ * target as its NEXT OPCODE.  The fuel pair is ten bytes that load curtnk,
+ * test register 18 and return -- an `if' with an empty statement, whose
+ * inverted branch targeted the very next label and was deleted -- and the
+ * two are byte-for-byte identical on BOTH platforms, which is what proves
+ * the diagnosis: once the branch is gone the relational's polarity leaves no
+ * trace, so the bytes cannot say which spelling was written.  The weapon
+ * pair is a char-returning function that hands back tr_part[PART_WEAPON]
+ * when register 28 is under 100 and returns nothing otherwise, and the two
+ * halves of it are likewise identical.
+ *
+ * So all four are reproduced as handlers that evaluate NOTHING and consume
+ * NOTHING.  The predicates are deliberately not written out: they have no
+ * VM-level effect, and writing them would invite someone to hand the answer
+ * to ccl_if_then.  What the test pins is the pc: these four leave it exactly
+ * where the opcode fetch left it, two bytes short of where every other IF
+ * statement in the table leaves it.
+ *
+ * They were already dispatched as four shared no-op cases before this
+ * revision; they are named handlers now so that each is one optab entry of
+ * its own, as it is in the image.
+ */
+static OmegaCclResult execute_if_fuel_remaining(OmegaCclVm *vm)
+{
+    (void)vm;
+    return OMEGA_CCL_OK;
+}
+
+static OmegaCclResult execute_if_fuel_empty(OmegaCclVm *vm)
+{
+    (void)vm;
+    return OMEGA_CCL_OK;
+}
+
+static OmegaCclResult execute_if_weapon_functional(OmegaCclVm *vm)
+{
+    (void)vm;
+    return OMEGA_CCL_OK;
+}
+
+static OmegaCclResult execute_if_weapon_not_functional(OmegaCclVm *vm)
+{
+    (void)vm;
+    return OMEGA_CCL_OK;
+}
+
 OmegaCclResult omega_ccl_execute_opcode(OmegaCclVm *vm, uint8_t opcode)
 {
     switch (opcode) {
@@ -1576,18 +2090,79 @@ OmegaCclResult omega_ccl_execute_opcode(OmegaCclVm *vm, uint8_t opcode)
     case 0x69:
         return execute_get_random(vm, true);
 
+    /* The thirty-two predicate IF statements this layer serves. */
+    case 0x0e: /* slot  14, trdfunc (0x2BDDC) */
+        return execute_if_treads_functional(vm);
+    case 0x0f: /* slot  15, ntrdfnc (0x2B9E4) */
+        return execute_if_treads_not_functional(vm);
+    case 0x12: /* slot  18, shldup  (0x2BD68) */
+        return execute_if_shield_up(vm);
+    case 0x13: /* slot  19, shlddwn (0x2BD50) */
+        return execute_if_shield_down(vm);
+    case 0x27: /* slot  39, obstrct (0x2BC38) */
+        return execute_if_obstructed(vm);
+    case 0x28: /* slot  40, notobst (0x2B90A) */
+        return execute_if_not_obstructed(vm);
+    case 0x29: /* slot  41, alignsc (0x2B622) */
+        return execute_if_aligned_with_scanner(vm);
+    case 0x2a: /* slot  42, nalign  (0x2B868) */
+        return execute_if_not_aligned_with_scanner(vm);
+    case 0x2b: /* slot  43, facenm  (0x2B80A) */
+        return execute_if_facing_enemy_tank(vm);
+    case 0x2c: /* slot  44, nfacenm (0x2B8A8) */
+        return execute_if_not_facing_enemy_tank(vm);
+    case 0x2f: /* slot  47, facehq  (0x2B7EA) */
+        return execute_if_facing_enemy_hq(vm);
+    case 0x30: /* slot  48, nfacehq (0x2B888) */
+        return execute_if_not_facing_enemy_hq(vm);
+    case 0x3b: /* slot  59, enmfnd  (0x2BD7C) */
+        return execute_if_enemy_found(vm);
+    case 0x3c: /* slot  60, nenmfnd (0x2B9CC) */
+        return execute_if_enemy_not_found(vm);
+    case 0x3f: /* slot  63, objfnd  (0x2BA80) */
+        return execute_if_object_found(vm);
+    case 0x41: /* slot  65, ehqfnd  (0x2B772) */
+        return execute_if_enemy_hq_found(vm);
+    case 0x44: /* slot  68, ehqnfnd (0x2B7AC) */
+        return execute_if_enemy_hq_not_found(vm);
+    case 0x45: /* slot  69, facexy  (0x2B82A) */
+        return execute_if_facing_xy(vm);
+    case 0x46: /* slot  70, objnfnd (0x2BB24) */
+        return execute_if_object_not_found(vm);
+    case 0x47: /* slot  71, enmnear (0x2BD90) */
+        return execute_if_within_range(vm, OMEGA_CCL_SYS_ENEMY_DIST);
+    case 0x48: /* slot  72, enmbeyd (0x2BDB6) */
+        return execute_if_beyond_range(vm, OMEGA_CCL_SYS_ENEMY_DIST);
+    case 0x49: /* slot  73, objnear (0x2BAFE) */
+        return execute_if_within_range(vm, OMEGA_CCL_SYS_OBJECT_DIST);
+    case 0x4a: /* slot  74, objbeyd (0x2BB3C) */
+        return execute_if_beyond_range(vm, OMEGA_CCL_SYS_OBJECT_DIST);
+    case 0x4b: /* slot  75, haskit  (0x2B854) */
+        return execute_if_kit_available(vm);
+    case 0x4c: /* slot  76, nokit   (0x2B8F2) */
+        return execute_if_kit_unavailable(vm);
+    case 0x4f: /* slot  79, nfacexy (0x2B8C8) */
+        return execute_if_not_facing_xy(vm);
+    case 0x64: /* slot 100, ehqnear (0x2B786) */
+        return execute_if_within_range(vm, OMEGA_CCL_SYS_ENEMY_HQ_DIST);
+    case 0x65: /* slot 101, ehqbeyd (0x2B7C4) */
+        return execute_if_beyond_range(vm, OMEGA_CCL_SYS_ENEMY_HQ_DIST);
+
     /*
-     * Directly verified Macintosh defects: each predicate is evaluated by its
-     * handler but the handler returns without ccl_if_then(), leaving both
-     * label bytes to be fetched as future opcodes.  The predicates themselves
-     * are intentionally not reconstructed here because they have no VM-level
-     * effect.
+     * Directly verified Macintosh defects, and four optab entries of their
+     * own: each handler evaluates its predicate and returns without
+     * ccl_if_then(), leaving both label bytes to be fetched as future
+     * opcodes.  See the four handlers above for why the predicates
+     * themselves are deliberately not written out.
      */
-    case 0x10: /* IF FUEL REMAINING */
-    case 0x11: /* IF FUEL EMPTY */
-    case 0x1f: /* IF WEAPON FUNCTIONAL */
-    case 0x20: /* IF WEAPON NOT FUNCTIONAL */
-        return OMEGA_CCL_OK;
+    case 0x10: /* slot  16, hasfuel (0x2B84A) */
+        return execute_if_fuel_remaining(vm);
+    case 0x11: /* slot  17, nofuel  (0x2B8E8) */
+        return execute_if_fuel_empty(vm);
+    case 0x1f: /* slot  31, wpnok   (0x2BECA) */
+        return execute_if_weapon_functional(vm);
+    case 0x20: /* slot  32, nwpnok  (0x2B9FE) */
+        return execute_if_weapon_not_functional(vm);
     default:
         return OMEGA_CCL_UNIMPLEMENTED_OPCODE;
     }

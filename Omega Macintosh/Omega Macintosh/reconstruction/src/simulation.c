@@ -800,12 +800,17 @@ bool omega_batlset(OmegaSimulation *simulation)
         curtnk->booked_out = false;
     }
     /*
-     * THE TAIL.  simkey is the key a tank's program can read -- UI input, and
-     * a seam here -- and seltank(0, 0) is the display's own, of which the one
-     * observable line is `curtank = 0'.  Then numlive takes numtank, the
-     * stall counter and the two blip deltas are cleared (delcol first, as the
-     * chain stores them) and the alternate-pass flag is reset.
+     * THE TAIL.  `simstat.simkey = 0' (`clrb %a5@(-832)' at 0x2D30E) is the
+     * first of it -- the key a tank's program can read, cleared so that a
+     * keystroke from the screen before this one cannot be seen by the first
+     * pass of the new battle.  The WRITER is still a seam (setkey(), 0x2D502,
+     * is UI), but the clear is not, and it is what makes the two IF LAST KEY
+     * statements testable end to end.  seltank(0, 0) is the display's own, of
+     * which the one observable line is `curtank = 0'.  Then numlive takes
+     * numtank, the stall counter and the two blip deltas are cleared (delcol
+     * first, as the chain stores them) and the alternate-pass flag is reset.
      */
+    simulation->sim_key = 0;
     simulation->curtank = 0;
     simulation->live_count = simulation->tank_count;
     simulation->stall_time = 0;
@@ -2664,6 +2669,333 @@ void omega_launscn(OmegaSimulation *simulation, OmegaSimTank *curtnk)
     }
 }
 
+/* ------------------------------------------------------------------ */
+/* THE PREDICATE IF STATEMENTS, simulation half -- eight of the forty.  */
+/* ------------------------------------------------------------------ */
+
+/*
+ * THE FOUR HEADQUARTERS FORMS -- slots 95, 96, 97 and 98, Macintosh 0x2BA14,
+ * 0x2BA94, 0x2BB62 and 0x2BBCE = recon/omega/ifobj.c `objehq' (ST 0x1a268),
+ * `objally' (0x1a324), `obsenhq' (0x1a462) and `obsally' (0x1a4fc).  All four
+ * are the same twelve-instruction shape over a different stored pair and a
+ * different team index:
+ *
+ *   0x2BA18  lea %a5@(-2037),%a0 / addaw %a5@(-782),%a0 / tstb %a0@ / beq
+ *            -- simcpu.tkteams[simcur], THE RAW BYTE, and the else arm
+ *   0x2BA2C  moveb %a0@ / extw / andiw #15   -- TEAMOF(simcur)
+ *   0x2BA34  moveq #2 / subw %d0,%d1         -- objehq:  n = 2 - TEAMOF
+ *   0x2BAB4  subqw #1                        -- objally: n = TEAMOF - 1
+ *   0x2BA3C  lea %a5@(-2013),%a0 / addaw n   -- simcpu.strty[n], the ROWS
+ *   0x2BA48  moveb %a1@(76),%d0 / cmpb %a0@  -- register 6, OBJY, row first
+ *   0x2BA50  lea %a5@(-2011),%a0 / addaw n   -- simcpu.strtx[n], the COLUMNS
+ *   0x2BA5C  moveb %a1@(75),%d0 / cmpb %a0@  -- register 5, OBJX
+ *   0x2BA74  clrw %sp@- / jsr simthen        -- the else arm: simthen(0)
+ *
+ * The obstruction pair is the identical sequence over offsets 84 and 83 --
+ * registers 14 and 13, the OBSTACLE triple's Y and X -- so the four differ in
+ * exactly two things: which pair they read and whether the index is
+ * `2 - TEAMOF' or `TEAMOF - 1'.  That one word of arithmetic is the whole
+ * difference between the ENEMY and ALLY halves, and it is visible in the ST
+ * sizes too (154 bytes against 150, `move #2 / sub' against `subq').
+ *
+ * ROW FIRST, AND THAT IS THE OTHER WAY ROUND FROM EVERY FIRE AND TURN FORM.
+ * The pairs themselves are stored (column, row) in register order -- 5 is
+ * OBJX and 6 is OBJY -- but these handlers do not hand the pair to anything;
+ * they compare it, and they compare the Y register against strty[] FIRST and
+ * then short-circuit.  The comparison order is observable only in that a
+ * mismatched row means the column is never looked at, which no test can see,
+ * so what the test pins is WHICH register goes against WHICH table: register
+ * 6 against the rows and 5 against the columns, the pairing batlset() makes
+ * when it seeds a tank's own HQ from the same two arrays.
+ *
+ * A TANK ON NO TEAM ANSWERS FALSE TO ALL FOUR, and the guard is on the RAW
+ * roster byte rather than on the team nibble -- `tstb %a0@' with no `andiw'
+ * before it.  savesim() writes a PLACE into the high nibble, so a byte whose
+ * two nibbles disagree is reachable: a tank with a place and no team passes
+ * the guard and then computes n = -1 (ally) or n = 2 (enemy), neither of
+ * which is a slot of the two-element arrays.  The original bounds neither
+ * subscript and reads off the end; reading off the end is not reproducible on
+ * a host, so an out-of-range index answers what team one's slot would -- the
+ * same adaptation batlset()'s own `n < 0' arm makes, and omega_terrtyp() and
+ * the operand tables before it.
+ */
+static OmegaCclResult hq_form(OmegaSimulation *simulation, OmegaSimTank *curtnk,
+                              int16_t n, uint8_t y_reg, uint8_t x_reg)
+{
+    if (n < 0 || n >= OMEGA_START_SQUARES) {
+        n = 0;
+    }
+    return omega_ccl_if_then(
+        &curtnk->vm,
+        curtnk->vm.system_variables[y_reg] == simulation->start_y[n] &&
+            curtnk->vm.system_variables[x_reg] == simulation->start_x[n]);
+}
+
+static OmegaCclResult hq_if_then(OmegaSimulation *simulation,
+                                 OmegaSimTank *curtnk, bool enemy,
+                                 uint8_t y_reg, uint8_t x_reg)
+{
+    int16_t team;
+
+    if (!simulation->tkteams[curtnk->index]) {
+        return omega_ccl_if_then(&curtnk->vm, false);
+    }
+    team = (int16_t)(simulation->tkteams[curtnk->index] & OMEGA_TM_TEAM);
+    return hq_form(simulation, curtnk,
+                   enemy ? (int16_t)(2 - team) : (int16_t)(team - 1), y_reg,
+                   x_reg);
+}
+
+OmegaCclResult omega_objehq(OmegaSimulation *simulation, OmegaSimTank *curtnk)
+{
+    return hq_if_then(simulation, curtnk, true, OMEGA_CCL_SYS_OBJECT_Y,
+                      OMEGA_CCL_SYS_OBJECT_X);
+}
+
+OmegaCclResult omega_objally(OmegaSimulation *simulation, OmegaSimTank *curtnk)
+{
+    return hq_if_then(simulation, curtnk, false, OMEGA_CCL_SYS_OBJECT_Y,
+                      OMEGA_CCL_SYS_OBJECT_X);
+}
+
+OmegaCclResult omega_obsenhq(OmegaSimulation *simulation, OmegaSimTank *curtnk)
+{
+    return hq_if_then(simulation, curtnk, true, OMEGA_CCL_SYS_OBSTACLE_Y,
+                      OMEGA_CCL_SYS_OBSTACLE_X);
+}
+
+OmegaCclResult omega_obsally(OmegaSimulation *simulation, OmegaSimTank *curtnk)
+{
+    return hq_if_then(simulation, curtnk, false, OMEGA_CCL_SYS_OBSTACLE_Y,
+                      OMEGA_CCL_SYS_OBSTACLE_X);
+}
+
+/*
+ * THE ALLY PAIR -- IF ALLY TANK <n> IS ACTIVE, slot 102, Macintosh 0x2B642,
+ * and IS INACTIVE, slot 103, 0x2B6DA = recon/omega/simthen.c `alyact'
+ * (ST 0x19ce0) and `alyinac' (0x19d90).  150 bytes each, one `linkw %fp,#-6'
+ * frame holding n at -2, team at -4 and i at -6, and THE ONLY TWO IF
+ * STATEMENTS IN THE WHOLE TABLE THAT DO NOT CALL ccl_if_then:
+ *
+ *   0x2B646  jsr %pc@(0x2A1E8) / movew %d0,%fp@(-2)   -- n = opval()
+ *   0x2B64E  lea %a5@(-2037),%a0 / addaw %a5@(-782)   -- tkteams[simcur]
+ *   0x2B65A  extw / andiw #15 / movew %d0,%fp@(-4)    -- team = TEAMOF
+ *   0x2B662  tstw n / bne; cmpiw #8,n / blt; tstw team / beq EXIT
+ *   0x2B67E  the roster loop: tkteams[i] & 15 against `15 & team'
+ *   0x2B6A0  tkteams[i] >> 4 (asrw) against n          -- PLACEOF(i) == n
+ *   0x2B6AC  INVGet(i, 61) -- movew #61 / jsr %a5@(1082), entry 131
+ *   0x2B6BE  jsr %pc@(0x2B53E)   -- branch(), INSIDE the loop, NO break
+ *   0x2B6C2  addqw #1,i          -- and the loop goes on
+ *   0x2B6D2  addql #2,%a5@(-776) -- simpc += 2, UNCONDITIONALLY, at the end
+ *
+ * WRONG THREE WAYS OVER, every one reproduced:
+ *
+ *   THE GUARD IS VACUOUS.  `n != 0 || n < 8 || team' is true for every n --
+ *   `tstw / bne' falls through to `cmpiw #8 / blt' which falls through to
+ *   `tstw team / beq', so the only way out is n == 0 AND n >= 8 AND team
+ *   zero, which no n satisfies.  The author plainly meant `&&'.  So the loop
+ *   always runs, including for a tank on no team at all, which then matches
+ *   every other teamless tank on the roster.
+ *
+ *   TWO MATCHING ALLIES BRANCH TWICE.  branch() is called from inside the
+ *   loop with no `break', and branch() READS THE LABEL AT THE PC and then
+ *   moves the pc, so the second call reads two bytes AT THE BRANCH TARGET and
+ *   jumps wherever those say.  With one match the statement works; with two
+ *   the tank ends up somewhere its program never named.
+ *
+ *   A TAKEN BRANCH OVERSHOOTS BY TWO.  `simpc += 2' runs unconditionally
+ *   after the loop, on top of whatever branch() stored, so a successful ALLY
+ *   TANK IS ACTIVE lands two bytes PAST its label -- in the middle of the
+ *   first statement there.  The statement is only usable at all when the
+ *   label happens to point at something that survives being entered two bytes
+ *   in.
+ *
+ * WHAT IS COMPARED.  `TEAMOF(i) == (team & TM_TEAM)' masks a value that was
+ * already masked -- inert, and written as the image writes it -- and
+ * `PLACEOF(i) == n' is the roster byte's HIGH nibble, reached with `asrw #4'
+ * on a SIGN-EXTENDED byte, so a tkteams[] byte of 0x80 or more shifts in ones
+ * and can never equal an n of 0..7.  The ACTIVE form branches when INVGet(i,
+ * R_ISDEAD) is ZERO and the INACTIVE form when it is non-zero, which is the
+ * only difference between the two functions (`bnes' at 0x2B6BC against
+ * `beqs' at 0x2B754) -- so on this pair the twins really are complements,
+ * tank by tank.
+ *
+ * THE SUBJECT MATCHES ITSELF.  There is no `i != simcur' anywhere in either
+ * function, so a tank asking about its own place in its own team answers
+ * about ITSELF -- ACTIVE while it lives, and then one match is all it takes.
+ */
+/*
+ * The guard as the bytes have it -- `n != 0 || n < 8 || team', three tests
+ * against the frame in that order, each branching straight past the rest.  It
+ * is spelled out as three statements rather than one expression because it is
+ * VACUOUS and `-Wtautological-overlap-compare' refuses the expression form:
+ * the warning is right, that is the defect, and the compiler finding it is
+ * not the same as a test finding it, so the shape is kept and
+ * test_the_ally_guard_lets_every_operand_through is what pins it.
+ */
+static bool ally_guard(int16_t n, int16_t team)
+{
+    if (n != 0) {
+        return true;
+    }
+    if (n < 8) {
+        return true;
+    }
+    return team != 0;
+}
+
+static OmegaCclResult ally_form(OmegaSimulation *simulation,
+                                OmegaSimTank *curtnk, bool want_dead)
+{
+    OmegaCclVm *vm = &curtnk->vm;
+    OmegaCclResult result;
+    OmegaCclResult first = OMEGA_CCL_OK;
+    uint16_t raw;
+    int16_t n;
+    int16_t team;
+    int16_t i;
+
+    result = omega_ccl_read_operand(vm, &raw);
+    if (result != OMEGA_CCL_OK) {
+        return result;
+    }
+    n = (int16_t)raw;
+    team = (int16_t)(simulation->tkteams[curtnk->index] & OMEGA_TM_TEAM);
+    if (ally_guard(n, team)) {
+        for (i = 0; i < (int16_t)simulation->tank_count; i++) {
+            int16_t other = (int16_t)(int8_t)simulation->tkteams[i];
+
+            if ((int16_t)(other & OMEGA_TM_TEAM) ==
+                    (int16_t)(team & OMEGA_TM_TEAM) &&
+                (int16_t)(other >> OMEGA_TM_PLACE) == n &&
+                (omega_invget(simulation, i, OMEGA_CCL_SYS_IS_DEAD) != 0) ==
+                    want_dead) {
+                result = omega_ccl_branch_or_gosub(vm);
+                if (result != OMEGA_CCL_OK && first == OMEGA_CCL_OK) {
+                    first = result;
+                }
+            }
+        }
+    }
+    /*
+     * `simpc += 2' at 0x2B6D2 / 0x2B76A, unconditional and outside the loop.
+     * The bounds test is the host's -- the original walks off the end of the
+     * program image and keeps interpreting.
+     */
+    if ((size_t)vm->pc + 2u > vm->program_size) {
+        return OMEGA_CCL_PROGRAM_OVERRUN;
+    }
+    vm->pc = (uint16_t)(vm->pc + 2u);
+    return first;
+}
+
+OmegaCclResult omega_alyact(OmegaSimulation *simulation, OmegaSimTank *curtnk)
+{
+    return ally_form(simulation, curtnk, false);
+}
+
+OmegaCclResult omega_alyinac(OmegaSimulation *simulation, OmegaSimTank *curtnk)
+{
+    return ally_form(simulation, curtnk, true);
+}
+
+/*
+ * THE TWO KEY STATEMENTS -- IF LAST KEY PRESSED, slot 93, Macintosh 0x2C3B2,
+ * and IF LAST KEY PRESSED = <n>, slot 94, 0x2C3C2 = recon/omega/ifkey.c
+ * `keypres' (ST 0x1afe2) and `keyeq' (0x1affc).
+ *
+ *   0x2C3B2  moveb %a5@(-832),%d0 / extw / movew %d0,%sp@- / jsr simthen
+ *
+ * -- sixteen bytes, no frame: the BARE BYTE of simstat.simkey handed to
+ * ccl_if_then as a value, so "a key was pressed" is nothing more than that
+ * byte being non-zero.  It does NOT clear it: the same key answers TRUE on
+ * every pass until something else overwrites it.
+ *
+ *   0x2C3C6  moveal %a5@(-776),%a0 / addql #1,%a5@(-776) / moveb %a0@,%d0
+ *   0x2C3D2  andiw #127,%d0 / moveb %d0,%fp@(-1)   -- c = *simpc++ & 127
+ *   0x2C3DA  moveb %a5@(-832),%d0 / extw / jsr %a5@(3098)  -- toupper(simkey)
+ *   0x2C3F0  movew %d0,%fp@(-4)                    -- parked
+ *   0x2C3E8  moveb %fp@(-1),%d1 / extw / jsr %a5@(3098)    -- toupper(c)
+ *   0x2C3FA  cmpw %fp@(-4),%d0 / bne
+ *   0x2C400  clrb %a5@(-832) / movew #-1,%sp@- / jsr simthen
+ *   0x2C410  clrw %sp@- / jsr simthen
+ *
+ * FOUR THINGS THE BYTES SETTLE, all four reproduced:
+ *
+ *   THE OPERAND IS NOT AN OPERAND.  It is a RAW BYTE off the program stream,
+ *   `*simpc++', not opval() -- the one statement in the table that takes a
+ *   byte of its own without decoding it.  So the high bit is not a variable
+ *   reference here: `andiw #127' simply STRIPS it, and a byte written as
+ *   0x80 | v is compared as the character whose code is v.  A program cannot
+ *   ask "is the last key the one in variable 3"; it can only ask about a
+ *   literal, and the literal is folded into 0..127.
+ *
+ *   THE COMPARISON IS CASE-INSENSITIVE, through Origin's own toupper
+ *   (jump-table entry 383 = 0x1586C), which is `islower(c) ? c - 32 : c'
+ *   over islower (0x15828), a SIGNED byte test for 97..122.  Both sides go
+ *   through it, so 'a' matches 'A' either way round.
+ *
+ *   A MATCH CONSUMES THE KEY AND A MISMATCH DOES NOT.  `clrb %a5@(-832)' sits
+ *   on the equal arm only, so one statement can take a keystroke off the
+ *   queue for the whole roster -- the next tank to ask sees nothing -- while
+ *   a tank testing for the wrong key leaves it for the next one.  Slot 93
+ *   never clears it at all.
+ *
+ *   SO THE PAIR IS NOT A PAIR.  93 and 94 are not positive and negative forms
+ *   of one question: 93 reads and leaves, 94 reads, folds, compares and may
+ *   consume.  A key of 0x80 or more answers TRUE to 93 for ever and can never
+ *   equal any 94, because the OPERAND has been masked to 0..127 and such a
+ *   key is outside that range however it is widened.  The `extw' at 0x2C3DA
+ *   is reproduced as a signed widening and is INERT for exactly that reason
+ *   -- see the note on OmegaSimulation::sim_key.
+ *
+ * Key codes are left as numbers throughout, here and in the tests.
+ */
+static int16_t key_toupper(int16_t c)
+{
+    /*
+     * toupper(), 0x1586C: `islower(c) ? c - 32 : c', where islower (0x15828)
+     * is `cmpib #97 / blt; cmpib #122 / ble' on the LOW BYTE -- a SIGNED
+     * compare, so it answers for 97..122 and nothing else.  Taking that byte
+     * as signed is INERT: a byte over 127 reads as negative here and as
+     * 128..255 unsigned, and neither is inside 97..122.  It is written
+     * signed because that is what the compare is.
+     */
+    int8_t low = (int8_t)(c & 0xff);
+
+    if (low >= 97 && low <= 122) {
+        return (int16_t)(c - 32);
+    }
+    return c;
+}
+
+OmegaCclResult omega_keypres(OmegaSimulation *simulation, OmegaSimTank *curtnk)
+{
+    return omega_ccl_if_then(&curtnk->vm, simulation->sim_key != 0);
+}
+
+OmegaCclResult omega_keyeq(OmegaSimulation *simulation, OmegaSimTank *curtnk)
+{
+    OmegaCclVm *vm = &curtnk->vm;
+    int8_t c;
+
+    if ((size_t)vm->pc >= vm->program_size) {
+        return OMEGA_CCL_PROGRAM_OVERRUN;
+    }
+    c = (int8_t)(vm->program[vm->pc++] & 127);
+    if (key_toupper((int16_t)simulation->sim_key) ==
+        key_toupper((int16_t)c)) {
+        simulation->sim_key = 0;
+        return omega_ccl_if_then(vm, true);
+    }
+    return omega_ccl_if_then(vm, false);
+}
+
+void omega_simulation_set_key(OmegaSimulation *simulation, uint8_t key)
+{
+    simulation->sim_key = (int8_t)key;
+}
+
 static OmegaCclResult run_opcode(OmegaSimulation *simulation,
                                  OmegaSimTank *tank)
 {
@@ -2754,6 +3086,22 @@ static OmegaCclResult run_opcode(OmegaSimulation *simulation,
     case 0x6b: /* slot 107, opbreak (0x2B204) */
         omega_opbreak(simulation, tank);
         return OMEGA_CCL_OK;
+    case 0x5d: /* slot  93, keypres (0x2C3B2) */
+        return omega_keypres(simulation, tank);
+    case 0x5e: /* slot  94, keyeq   (0x2C3C2) */
+        return omega_keyeq(simulation, tank);
+    case 0x5f: /* slot  95, objehq  (0x2BA14) */
+        return omega_objehq(simulation, tank);
+    case 0x60: /* slot  96, objally (0x2BA94) */
+        return omega_objally(simulation, tank);
+    case 0x61: /* slot  97, obsenhq (0x2BB62) */
+        return omega_obsenhq(simulation, tank);
+    case 0x62: /* slot  98, obsally (0x2BBCE) */
+        return omega_obsally(simulation, tank);
+    case 0x66: /* slot 102, alyact  (0x2B642) */
+        return omega_alyact(simulation, tank);
+    case 0x67: /* slot 103, alyinac (0x2B6DA) */
+        return omega_alyinac(simulation, tank);
     default:
         break;
     }
