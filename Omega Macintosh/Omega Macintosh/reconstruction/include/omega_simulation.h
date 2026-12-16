@@ -439,6 +439,28 @@ typedef struct OmegaSimulation {
     int16_t del_row;
     int16_t del_col;
     /*
+     * simstat.simkey, A5 -832 -- the character the player last pressed, which
+     * is the one piece of UI state a tank's own program can read.  setkey()
+     * (0x2D502) is the only writer besides batlset()'s clear, and it writes
+     * the BYTE of its word argument straight in with no mask and no
+     * validation: whatever the keyboard handed over is what a program sees.
+     *
+     * IT IS SIGNED, and the sign extension is INERT -- named here rather
+     * than claimed as behaviour.  Both readers widen it with `moveb
+     * %a5@(-832),%d0 / extw %d0' (0x2C3B2, 0x2C3DA), so a byte from 0x80 up
+     * arrives at IF LAST KEY PRESSED = <n> as a NEGATIVE word; but the
+     * operand that word is compared against has been masked to 0..127, and a
+     * ZERO-extended 128..255 is just as far outside that range, so no key
+     * byte's answer turns on the `extw'.  What IS observable, and is tested,
+     * is the consequence: a key of 0x80 or more can never equal any operand,
+     * while IF LAST KEY PRESSED still answers TRUE for it.  int8_t is kept
+     * because it is what the image reads.
+     *
+     * Key codes are deliberately left as numbers here: the statement compares
+     * characters, and which character a number is is the host's business.
+     */
+    int8_t sim_key;
+    /*
      * curtank (A5 -19304), the tank the display follows.  scnlock() compares
      * it with simcur at 0x2CB1E before it touches delrow/delcol, and
      * picktnk() -- UI, not reconstructed -- is what moves it.  batlset
@@ -924,6 +946,53 @@ OmegaCclResult omega_scanned(OmegaSimulation *simulation,
                              OmegaSimTank *curtnk);
 void omega_jamscan(OmegaSimulation *simulation, OmegaSimTank *curtnk);
 void omega_launscn(OmegaSimulation *simulation, OmegaSimTank *curtnk);
+
+/*
+ * THE EIGHT PREDICATE IF STATEMENTS THAT THE VM LAYER CANNOT SERVE, because
+ * each reaches past the running tank's own register file.  Every slot is read
+ * out of the Macintosh optab[] itself (108 longs at DATA_0.bin + 0x106A, each
+ * the jump-table displacement 0xFEA + 8i, so optab[i] is entry 505 + i) and
+ * `../omega_symbols.txt' resolves the entry to the address:
+ *
+ *   omega_keypres  slot  93  entry 598  0x2C3B2  IF LAST KEY PRESSED
+ *   omega_keyeq    slot  94  entry 599  0x2C3C2  IF LAST KEY PRESSED = <n>
+ *   omega_objehq   slot  95  entry 600  0x2BA14  IF CLOSEST OBJECT IS ENEMY HQ
+ *   omega_objally  slot  96  entry 601  0x2BA94  IF CLOSEST OBJECT IS ALLY HQ
+ *   omega_obsenhq  slot  97  entry 602  0x2BB62  IF OBSTRUCTION IS ENEMY HQ
+ *   omega_obsally  slot  98  entry 603  0x2BBCE  IF OBSTRUCTION IS ALLY HQ
+ *   omega_alyact   slot 102  entry 607  0x2B642  IF ALLY TANK <n> IS ACTIVE
+ *   omega_alyinac  slot 103  entry 608  0x2B6DA  IF ALLY TANK <n> IS INACTIVE
+ *
+ * = recon/omega/ifkey.c `keypres' and `keyeq', ifobj.c `objehq', `objally',
+ * `obsenhq' and `obsally', and simthen.c `alyact' and `alyinac'.
+ *
+ * The four HQ forms need simcpu.tkteams[simcur] and the two start squares;
+ * the ally pair walks the whole roster through INVGet; and the key pair reads
+ * simstat.simkey, which is UI state.  In the original all 108 handlers are
+ * one table and the distinction does not arise.
+ */
+OmegaCclResult omega_keypres(OmegaSimulation *simulation,
+                             OmegaSimTank *curtnk);
+OmegaCclResult omega_keyeq(OmegaSimulation *simulation, OmegaSimTank *curtnk);
+OmegaCclResult omega_objehq(OmegaSimulation *simulation, OmegaSimTank *curtnk);
+OmegaCclResult omega_objally(OmegaSimulation *simulation,
+                             OmegaSimTank *curtnk);
+OmegaCclResult omega_obsenhq(OmegaSimulation *simulation,
+                             OmegaSimTank *curtnk);
+OmegaCclResult omega_obsally(OmegaSimulation *simulation,
+                             OmegaSimTank *curtnk);
+OmegaCclResult omega_alyact(OmegaSimulation *simulation, OmegaSimTank *curtnk);
+OmegaCclResult omega_alyinac(OmegaSimulation *simulation,
+                             OmegaSimTank *curtnk);
+
+/*
+ * setkey() -- Macintosh 0x2D502, four instructions and the ONLY writer of
+ * simstat.simkey besides batlset()'s clear: `moveb %fp@(9),%a5@(-832)', so
+ * the BYTE of a word argument goes in and nothing is masked, folded or
+ * validated.  The caller is the UI, which is a seam here, so a host that
+ * wants IF LAST KEY PRESSED to answer anything calls this.
+ */
+void omega_simulation_set_key(OmegaSimulation *simulation, uint8_t key);
 
 /*
  * simkill() -- recon/omega/simkill.c, Macintosh 0x2C9B0.  The death sweep:

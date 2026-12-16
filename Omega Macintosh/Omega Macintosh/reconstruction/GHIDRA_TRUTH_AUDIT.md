@@ -2115,6 +2115,90 @@ And three came with the sweep engine:
   which is not vetoable. The write is reproduced; the drawing is simply not
   there, like every other repaint in this directory.
 
+## The forty predicate IF statements
+
+Read out of `optab[]` and then disassembled, one function at a time, and
+matched against `recon/omega/simthen.c`, `ifnot.c`, `ifobj.c`, `ifobstr.c`,
+`ifrange.c`, `ifkey.c`, `shlddwn.c` and `branch.c`. The slot-to-address
+mapping is the same rule the heading revision proved for all 108 entries --
+`optab[i]` is jump-table entry `505 + i`, from the 108 longs at
+`../files/omega_extract_all/other/DATA_0.bin + 0x106A`, each a jump-table
+displacement `d` with `(d - 34) / 8 == 505 + i`. No slot number here rests on
+an ST header; each was re-derived and two were found to be as the header
+claimed only after checking.
+
+| slot | Macintosh | ST | what it reads |
+|---|---|---|---|
+| 14 / 15 | `0x2BDDC` / `0x2B9E4` | `0x1a82c` / `0x1a20e` | register 24 against 100, no part test |
+| 16 / 17 | `0x2B84A` / `0x2B8E8` | `0x19f98` / `0x1a098` | **nothing: a bare `rts` on both platforms** |
+| 18 / 19 | `0x2BD68` / `0x2BD50` | `0x1a766` / `0x1a740` | register 60, the shield state, not the shield item |
+| 31 / 32 | `0x2BECA` / `0x2B9FE` | `0x1a956` / `0x1a23a` | **nothing: a bare `rts` on both platforms** |
+| 39 / 40 | `0x2BC38` / `0x2B90A` | `0x1a592` / `0x1a0da` | register 15 against **1**, not against zero |
+| 41 / 42 | `0x2B622` / `0x2B868` | `0x19cac` / `0x19fd6` | register 19 against register 1 |
+| 43 / 44 | `0x2B80A` / `0x2B8A8` | `0x19f3e` / `0x1a03e` | `facing(reg 10, reg 9)` |
+| 47 / 48 | `0x2B7EA` / `0x2B888` | `0x19f0a` / `0x1a00a` | `facing(reg 43, reg 42)` |
+| 59 / 60 | `0x2BD7C` / `0x2B9CC` | `0x1a788` / `0x1a1e8` | register 12, the enemy-found latch |
+| 63 / 70 | `0x2BA80` / `0x2BB24` | `0x1a302` / `0x1a3fa` | register 8, the object-found latch |
+| 65 / 68 | `0x2B772` / `0x2B7AC` | `0x19e40` / `0x19ea2` | **register 42, the HQ's COLUMN -- there is no latch** |
+| 69 / 79 | `0x2B82A` / `0x2B8C8` | `0x19f72` / `0x1a072` | two operands, **column first** |
+| 71 / 72 | `0x2BD90` / `0x2BDB6` | `0x1a7aa` / `0x1a7ea` | register 11 against 4, zero excluded / admitted |
+| 73 / 74 | `0x2BAFE` / `0x2BB3C` | `0x1a3ba` / `0x1a420` | register 7 against 4, likewise |
+| 75 / 76 | `0x2B854` / `0x2B8F2` | `0x19fb4` / `0x1a0b4` | register 37, the kit count, no item test |
+| 93 / 94 | `0x2C3B2` / `0x2C3C2` | `0x1afe2` / `0x1affc` | `simstat.simkey` (A5 `-832`); 94 also a RAW `*simpc++ & 127` |
+| 95 / 96 | `0x2BA14` / `0x2BA94` | `0x1a268` / `0x1a324` | registers 6/5 against `strty[]`/`strtx[]` |
+| 97 / 98 | `0x2BB62` / `0x2BBCE` | `0x1a462` / `0x1a4fc` | registers 14/13 against the same two |
+| 100 / 101 | `0x2B786` / `0x2B7C4` | `0x19e62` / `0x19ec8` | register 44 against 4, zero excluded / admitted |
+| 102 / 103 | `0x2B642` / `0x2B6DA` | `0x19ce0` / `0x19d90` | the roster, through `INVGet(i, 61)` |
+
+Two private helpers, in neither `optab[]` nor the jump table: `facing`
+(`0x2B58A`) and `nfacing` (`0x2B5D6`), both `dirto(reg 23, reg 22, row, col)
+& 7` compared against register **19** (`R_TANKDIR`) -- the hull heading, not
+register 1, the scanner's, and not register 62, the drawn one. The heading revision had already located both and used them to
+corroborate `turnxy`'s argument order, so the two readings are independent and
+agree.
+
+**What the disassembly settled that an ST header could not.**
+
+* **The operand order of slots 69 and 79.** Both open `linkw %fp,#-2`; the
+  first `opval()` is parked in `%fp@(-2)` and pushed SECOND, the second is
+  pushed LAST and is therefore parameter one. `facing` takes the ROW as
+  parameter one (it pushes `%fp@(10)`, `%fp@(8)`, register 22 and register 23
+  into `dirto`). So **the first operand in the byte stream is the COLUMN**,
+  the same order `firexy`, `getdist`, `trntoxy` and `rottoxy` use.
+* **Slot 94 is the only statement in the table that does not use `opval()`.**
+  It reads a raw byte, `*simpc++ & 127`, so its operand can never be a
+  variable and never a 16-bit value. It folds both sides through `toupper`
+  (entry 383, `0x1586C`), whose `islower` (`0x15828`) is a SIGNED low-byte
+  compare against 97..122, and clears `simkey` **only on a match**. Slot 93
+  does not clear it at all.
+* **`IF ENEMY HQ WAS FOUND` tests a coordinate.** Offset 112 on the Macintosh
+  is `tr_reg[42]` (registers begin at tank + 70), the enemy HQ's column. The
+  OBJ triple 5/6/7 has a latch at 8 and the ENEMY triple 9/10/11 has one at
+  12, but the ENEMYHQ triple 42/43/44 has none -- 45 is RANDOMNUM.
+* **Four slots are a bare `rts`.** `0x2B84A`, `0x2B8E8`, `0x2BECA` and
+  `0x2B9FE` are each a `linkw`/`unlk`/`rts` with nothing between, matching the
+  ST exactly, so the fuel pair and the weapon pair answer nothing and leave
+  their THEN labels to be executed as opcodes. This is the shipped game's
+  defect and is reproduced.
+* **The ally pair's five defects**, all read off the Macintosh and all
+  reproduced: the vacuous guard at `0x2B64E`..`0x2B666`, the `branch()` inside
+  the roster loop with no break, the unconditional `simpc += 2` after it, the
+  missing `i != simcur`, and `asrw #4` on a sign-extended roster byte.
+
+**One disagreement between the two sources, and it is documentation only.**
+`recon/omega/ifrange.c`'s header describes slot 71 (`0x1a7aa`,
+`IS WITHIN WEAPON RANGE`) as "assembled as `!(x == 0 || x <= 4)'", which is
+`x != 0 && x > 4` -- IS BEYOND, the opposite statement. The committed
+`recon/omega/shlddwn.c`, which owns that address, writes the function as
+`tr_reg[R_ENEMYDIST] && tr_reg[R_ENEMYDIST] <= 4`; the original compiler's own
+output for it is `beq / cmp #4 / sle / tst.b / sne / and #1` against
+`enmbeyd`'s `seq / tst.b / bne / cmp #4 / sgt / tst.b / and #1`, so the
+closing `sne` the header points at comes from `-@notcc` re-materialising an
+`&&` in value context and not from a `!`; and the Macintosh at `0x2BD90`
+branches to TRUE on `bles`, which is WITHIN. The correct De Morgan is
+`!(x == 0 || x > 4)`. The body is right, so nothing built from `recon/omega`
+is affected, and the error is reported there rather than edited.
+
 ## Still incomplete
 
 The fuel model above is one slice of `simexec.c`, not the engine. Measured
@@ -2129,10 +2213,12 @@ against that one file, what a pass still does not do:
   (`0x26E16`) and `SCANTBL.DAT` behind them. `fldclip()` (`0x2A6EE`) now has
   all three of its original callers here. What is left of scanning is only
   the lock group below.
-* **Locks.** `LOCK` / `UNLOCK SCANNER` as opcodes (optab slots 24 and 25),
-  the Listener, the Jammer (`lokscan.c`, `jamscan.c`) and remote scanners.
-  `R_SCANLOCK` itself is in, and `unlscn()` -- slot 25's body -- is in as
-  `scnlock()`'s helper, but nothing dispatches to it.
+* **Locks** are now in, all thirteen statements -- `LOCK` (`0x2C1B2`, 24),
+  `UNLOCK` (`0x2C992`, 25), `jamscan` (`0x2BEE0`, 33), `scanned` (`0x2BC96`,
+  34), `notscan` (`0x2B93C`, 9), `launscn` (`0x2BF48`, 35) with `remavl`
+  (`0x2BC52`, 45) and `remunav` (`0x2B924`, 46), and the four scanner-state IF
+  forms (26, 27, 28, 29). `launscn` is where the two releases first diverge on
+  BEHAVIOUR; the Macintosh is followed.
 * **Firing** is now in and complete: `dofire()` (`0x2B04C`) with its two
   charges, its four refusals, the weapon classes, the **four-square walk**
   that is what a weapon's range actually is, `hittnk()` (`0x2A56A`),
@@ -2207,6 +2293,13 @@ against that one file, what a pass still does not do:
   `0x27110`, and `endbatl`'s award (`0x2D5C6` read, `0x2D5D8` write).
   `batlset` neither writes nor clears it -- it PRESERVES it across the
   register wipe, which is the whole reason a series has a score.
+
+* **The forty predicate IF statements** are in as of this revision -- see the
+  section above -- which takes the opcode table from 57 of 108 to **97 of
+  108**. What is left of the table is **eleven** slots: 0 (`RESUME`), 61 and
+  87 (the two Comm-Link switches), 66 and 67 (the two `IF <value> <rel>
+  <value> +/- <value>` forms, which carry a known original defect and are a
+  different machinery), 81..85 (the five REPAIR forms) and 86 (`TRANSMIT`).
 
 Cooldown tables beyond `CY_MOVE` (with its `mvcost[]`/`cpuadj[]` recharge),
 `CY_ROTATE`, `CY_RAISE` and `CY_LOWER`, the Comm-Link, the `.SIM` FILE and the
