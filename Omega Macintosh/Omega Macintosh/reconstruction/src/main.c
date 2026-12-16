@@ -47,6 +47,7 @@ int main(int argc, char **argv)
     OmegaSimTank *tank;
     OmegaCclResult result;
     unsigned long step;
+    bool over = false;
 
     if (argc > 2) {
         char *end;
@@ -121,8 +122,15 @@ int main(int argc, char **argv)
     tank->vm.system_variables[OMEGA_CCL_SYS_DESTINATION_X] = 32;
     omega_fldocc(&simulation.field, 32, 32);
 
-    for (step = 0; step < step_limit; ++step) {
-        result = omega_simulation_step(&simulation);
+    /*
+     * The battle loop is the driver's, simidle() (0x26D36): one pass, then
+     * simover(), and on yes endbatl() to score it and the battle counter.
+     * With one tank on the roster simover() is true on the first pass --
+     * `numlive <= 1' (0x2D540) -- so the harness scores a one-tank battle
+     * and stops, which is what the original would do with the same roster.
+     */
+    for (step = 0; step < step_limit && !over; ++step) {
+        result = omega_simidle(&simulation, &over);
         if (result != OMEGA_CCL_OK) {
             fprintf(stderr, "step %lu stopped: %s (pc=%u)\n", step,
                     result_name(result), tank->vm.pc);
@@ -132,7 +140,7 @@ int main(int argc, char **argv)
     }
     printf("%s on %s: %lu scheduler steps, pc=%u, rounds=%u, fuel=%u, "
            "clock=%d, square=(%u,%u), terrain=%u\n",
-           path, field_path, step_limit, tank->vm.pc, simulation.rounds,
+           path, field_path, step, tank->vm.pc, simulation.rounds,
            tank->vm.system_variables[OMEGA_CCL_SYS_FUEL_LEVEL],
            tank->vm.fuel_clock,
            tank->vm.system_variables[OMEGA_CCL_SYS_TANK_Y],
@@ -141,6 +149,27 @@ int main(int argc, char **argv)
                           .cell[tank->vm.system_variables[OMEGA_CCL_SYS_TANK_Y]]
                                 [tank->vm.system_variables[OMEGA_CCL_SYS_TANK_X]] &
                       OMEGA_FM_CODE));
+    /*
+     * The scoreboard endbatl() keeps.  R_WINS is what promo.c prints as
+     * "%d out of 10 victories", and the seven tkranks[] columns are the
+     * seven places prnsim.c prints under [ CUMULATIVE RANKINGS ].
+     */
+    if (over) {
+        unsigned place;
+
+        printf("battle %d over after %u passes (stall %d): "
+               "numbatl=%u, tank 0 wins=%d, places=",
+               simulation.batlcur, simulation.rounds, simulation.stall_time,
+               simulation.numbatl,
+               omega_invget(&simulation, 0, OMEGA_CCL_SYS_WINS));
+        for (place = 0; place < OMEGA_SIM_PLACES; ++place) {
+            printf("%s%u", place ? " " : "", simulation.tkranks[0][place]);
+        }
+        putchar('\n');
+    } else {
+        printf("battle still running after %lu passes (stall %d)\n", step,
+               simulation.stall_time);
+    }
     free(data);
     return 0;
 }

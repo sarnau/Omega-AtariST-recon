@@ -190,7 +190,21 @@ enum {
     OMEGA_CCL_SYS_OBSTACLE_X = 0x0d,
     OMEGA_CCL_SYS_OBSTACLE_Y = 0x0e,
     OMEGA_CCL_SYS_ENEMY_HQ_X = 0x2a,
-    OMEGA_CCL_SYS_ENEMY_HQ_Y = 0x2b
+    OMEGA_CCL_SYS_ENEMY_HQ_Y = 0x2b,
+    /*
+     * R_WINS 40 (tnkrec.h), the victory count, and the only register in this
+     * list that is not touched during a battle at all: endbatl() (0x2D56A)
+     * is its one writer and promo.c -- `INVGet(0, R_WINS)', printed as
+     * "%d out of 10 victories" -- its one reader.  It is kept across battles,
+     * which is what makes it a SCORE rather than a state.
+     *
+     * Pinned by the Macintosh: endbatl pushes the literal 40 twice, at
+     * 0x2D5C6 (`movew #40,%sp@-' into INVGet, jump-table entry 131 = 0x83AC)
+     * and 0x2D5D8 (the same literal into INVSet, entry 128 = 0x8410).  The
+     * write therefore goes THROUGH INVSet, so the 0..100 clamp applies to a
+     * victory count as it does to a damage register; nothing here lifts it.
+     */
+    OMEGA_CCL_SYS_WINS = 0x28
 };
 
 /*
