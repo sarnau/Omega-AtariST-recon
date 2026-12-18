@@ -302,9 +302,9 @@ reports `ER_MAXVARS` quietly — no Continue/Cancel dialog — and stops the
 parse.
 
 Despite its name, `numlbl` is the **user-variable** count; the label count
-is `numvar`. The two globals in `commons.h` are documented the wrong way
-round. Both files that use them — `wrtsym.c` and `shwcode.c` — treat
-`numlbl` as the variable count.
+is `numvar`, and `varofs[]` holds a p-code offset per label. Every file
+that uses them — `wrtsym.c`, `shwcode.c`, `varshow.c` — reads them that
+way, and `commons.h` and `rdsym.c` now record it at the declarations.
 
 ## Operand encoding
 

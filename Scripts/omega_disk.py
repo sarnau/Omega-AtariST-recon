@@ -3,7 +3,7 @@
 
 Every reader in this directory defaults to the Atari ST tree, which is the
 one the C reconstruction in recon/omega was built against.  The Amiga and
-Macintosh releases carry most of the same files -- 67 of the Amiga's 110 are
+Macintosh releases carry most of the same files -- 68 of the Amiga's 110 are
 byte-identical to the ST's -- so the readers can be pointed at them:
 
     python3 Tile_reader.py --platform amiga

@@ -70,7 +70,9 @@
  *                     an array of longs, but nothing here touches more than
  *                     the first element, so it is declared as one pointer.
  *   symtab   0x390a4  the symbol table rdsym fills, fourteen bytes an entry.
- *   numlbl   0x392da / numvar 0x39276 -- the two counts in the .SYM header.
+ *   numlbl   0x392da / numvar 0x39276 -- the two counts in the .SYM header:
+ *                     user variables and labels, in that order, which is the
+ *                     opposite of what the two names say (see rdsym.c).
  *
  * TWO CORRECTIONS to what was recorded from the outside.  optinit.c says
  * this function does "fillrec, drawbox" between the second Tdraw and

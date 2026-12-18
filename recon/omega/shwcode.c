@@ -24,10 +24,13 @@
  * print the next operand byte through shwvar, 179 a system variable's
  * keyword, 180 a character, 152 "THEN DO"/"THEN BRANCH TO" by bit 7 of the
  * next byte and falls into 175, a 14-bit code offset shown as the name of
- * the variable/label it lies in (symtab entry pcvar(off) + numlbl) or as
- * LABL-%d when another tank is followed; any other token is cmdtab[token].
+ * the LABEL it lies in (symtab entry pcvar(off) + numlbl, the labels coming
+ * after the numlbl user variables -- the two globals are named the other
+ * way round, see rdsym.c) or as LABL-%d when another tank is followed; any
+ * other token is cmdtab[token].
  * VARLBLS clears the panel, prints lbllist[varpage] (inverted on page 3),
- * adds the label names on pages 6 and 7 (7 skips the first 16), resets
+ * adds the USER VARIABLES' names on pages 6 and 7 (7 skips the first 16;
+ * they are symtab's first numlbl entries, not the labels), resets
  * lastval[0..5] and [7..17] to 127 so varshow redraws every row, wipes the
  * text pane on page 0 and calls varshow((BYTE) -1).  Callers: 0x4cd4,
  * 0x54e8, 0x56e4.

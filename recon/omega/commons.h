@@ -201,12 +201,12 @@ EXTERN WORD batltot;			/* 0x39140 -- battles in the run */
 EXTERN BYTE curcol;			/* 0x39142 -- viewport centre column */
 EXTERN WORD cliptop;			/* 0x39144 */
 EXTERN BYTE *nsyndat;			/* 0x39146 -- the NEW_SYN.DAT image */
-EXTERN WORD varofs[];			/* 0x3914a -- one offset per variable, and where the one before ends */
+EXTERN WORD varofs[];			/* 0x3914a -- label p-code offsets */
 EXTERN WORD planecnt;			/* 0x3922a */
 EXTERN UWORD nplanes;			/* 0x3922c -- words between plane-mates */
 EXTERN struct tnkrec *tnkptr[];		/* 0x39230 -- each tank's block; [t + 1] ends block t */
 EXTERN LONG scrdraw;			/* 0x39270 -- the page being drawn into */
-EXTERN BYTE numvar;			/* 0x39276 -- variables in the table */
+EXTERN BYTE numvar;			/* 0x39276 -- LABELS, not variables */
 EXTERN WORD optword;			/* 0x39278 -- the simulation option bits */
 EXTERN WORD simmode;			/* 0x3927a -- which screen owns the machine */
 EXTERN WORD butwid;			/* 0x3927c -- widest label, in characters */
@@ -217,13 +217,13 @@ EXTERN BYTE *synptr;			/* 0x392a2 -- current run of syntax bytes */
 EXTERN BYTE iscolor;			/* 0x392a6 -- low-resolution 4-plane colour screen */
 EXTERN WORD cliprgt;			/* 0x392a8 */
 EXTERN struct sstat simstat;		/* 0x392aa -- the simulation status */
-EXTERN BYTE numlbl;			/* 0x392da -- labels in the table */
+EXTERN BYTE numlbl;			/* 0x392da -- user vars, not labels */
 EXTERN LONG toffset[][97];		/* 0x392dc -- tlib.c's */
 EXTERN WORD omapy;			/* 0x39efc -- write-only shadow of mapy */
 EXTERN BYTE gCurLbl[];			/* 0x39efe -- ptokinp.c's */
 EXTERN WORD varpage;			/* 0x39f0c */
 EXTERN BYTE fldmap[MAPSIZE][MAPSIZE];	/* 0x39f0e -- the battlefield */
-EXTERN BYTE varmap[];			/* 0x3af0e -- label -> user variable, < 0 unused */
+EXTERN BYTE varmap[];			/* 0x3af0e -- name -> user var slot */
 EXTERN LONG drawadr;			/* 0x3af80 -- where drwmove() left the draw address */
 EXTERN BYTE uidfile[];			/* 0x3af84 -- the .UID path */
 EXTERN LONG scralt;			/* 0x3afd4 -- the other page */

@@ -5,7 +5,8 @@
  * pgstep(item) is the Next/Prev button procedure of runsim's test-run
  * dialog (pea 0x5636 twice at 0x503e/0x5072) and simchar() calls it for
  * the page keys: 3 steps forward, anything else back.  Only in simmode 3.
- * Pages run 1..6, and 7 (labels past the sixteenth) when numlbl > 16;
+ * Pages run 1..6, and 7 (user variables past the sixteenth, numlbl being
+ * their count and not the labels' despite its name) when numlbl > 16;
  * page 0 (no variable pane) is left alone and returns FALSE.  On a change
  * varlbls() redraws the label column.
  *

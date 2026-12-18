@@ -175,7 +175,7 @@ python3 Map_reader.py --root "/a/tree/of/your/own"
 ```
 
 The three releases ship most of the same files, so the readers mostly give the
-same answers: 67 of the Amiga's 110 files are byte-identical to the ST's, and
+same answers: 68 of the Amiga's 110 files are byte-identical to the ST's, and
 its maps render pixel for pixel the same. Where they differ they differ for a
 reason, and the readers say so rather than guess:
 

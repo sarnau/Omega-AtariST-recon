@@ -158,7 +158,8 @@ class TlbTest(unittest.TestCase):
 class SymbolFileTest(unittest.TestCase):
 
     def test_layout(self):
-        # rdsym.c: [numvar, numlbl], (numlbl+1) BE offsets, names 14 bytes
+        # rdsym.c: [numlbl, numvar], (numvar+1) BE offsets, names 14 bytes
+        # (numlbl counts user variables and numvar labels, not the reverse)
         data = (bytes([1, 2]) + struct.pack('>3h', 0, 5, 9)
                 + b'COUNT'.ljust(14, b'\0') + b'START'.ljust(14, b'\0')
                 + b'LOOP'.ljust(14, b'\0'))

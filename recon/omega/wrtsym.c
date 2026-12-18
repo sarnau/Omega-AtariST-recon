@@ -7,17 +7,20 @@
  * fileact(2, name, 4, wrtsym, (BYTE) -1) -- so the signature is the file
  * callback's, BOOLEAN f(WORD fh), and the name is authscr.c's.
  *
- * It writes what rdsym.c reads back: a two-byte header (label count, then
- * the variable count), (count + 1) words of variable offsets and then
- * fourteen-byte symbol names -- the labels first, through varmap, and then
- * the variables in offset order.
+ * It writes what rdsym.c reads back: a two-byte header (USER-VARIABLE
+ * count, then the LABEL count), (count + 1) words of label offsets and then
+ * fourteen-byte symbol names -- the user variables first, through varmap,
+ * and then the labels in offset order.  Both globals are named the other
+ * way round; rdsym.c explains why they are left that way.  Origin's own
+ * text settles the first group: the Error below reads "User var not found".
  *
- * The variables are sorted here.  varofs[] holds an offset for each of the
- * 112 user variables, negative when the variable is unused; every pass of
- * the selection picks the smallest offset still above the last one, and
- * order[] remembers whose it was.  A variable at offset 0 comes first, and
- * when no variable has one the program's entry takes slot 0 with the name
- * "START".  The closing offset is the length of the p-code.
+ * The labels are sorted here.  varofs[] holds a p-code offset for each of
+ * the 112 entries of the parser's name table, negative when that name is
+ * not a label; every pass of the selection picks the smallest offset still
+ * above the last one, and order[] remembers whose it was.  A label at
+ * offset 0 comes first, and when no label has one the program's entry takes
+ * slot 0 with the name "START".  The closing offset is the length of the
+ * p-code.
  *
  * Returns 0 on a short write (move.w #0,d0: this compiler does not narrow
  * a BYTE function's return without c168 -1) and (BYTE) -1 on success.
