@@ -229,7 +229,15 @@ documents it.
 **Same size, different bytes (2).** `CREDITS.TLB` — identical outside the
 488-byte `LAMER!` window, so effectively an eighteenth identical tile library.
 `USER/ORIENTAT.SIM` — 5 bytes of 272 differ, all `0x00` on the ST and `0x01`
-on the Amiga, at offsets 2, 170, 175, 183 and 188.
+on the Amiga, at offsets 2, 170, 175, 183 and 188.  `struct simcpu`
+(`recon/omega/commons.h`) names all five: offset 2 is `numbatl`, the battles
+fought so far, and the other four fall inside `tkranks[NTANK][7]`, the times
+each tank has finished in each place — tank 0 at place 3, tank 1 at place 1,
+tank 2 at place 2 and tank 3 at place 0.  Four tanks, four distinct places,
+one finish apiece, with `numbatl` agreeing: **the Amiga's copy of the
+orientation tutorial has one battle recorded in it and the ST's has none.**
+The rest of the record is identical on both, and decodes as `numtank` 4 on
+the battlefield `SMALL` with a roster of four copies of `VIPER`.
 
 **Different size (29), of which 24 are a line-ending difference only.** Every
 `.CAP` capsule — twenty in `user/` and the four team capsules in `resource/`
@@ -584,6 +592,31 @@ and the string `spindisk` appears nowhere in the Amiga executable or in
 the likeliest reading is that a working copy of the tile set was written over
 a file of that name and left on the release disk. Which revision came first
 is not established.
+
+## The Amiga disc was played on; the others were not
+
+Four of this disc's differences from the ST are the same difference, and it
+is not a platform difference at all: somebody used this disc.
+
+* `USER.UID` holds a registered employee.  The ST's and the Macintosh's hold
+  none -- 22 and 512 bytes of zero respectively.
+* `user/VIPER.DSN` is the only design file in this repository, of 71 across
+  all three platforms, whose `cybpass` access code is set, and it is
+  byte-for-byte this disc's own employee password.  (The code itself is not
+  reproduced here.  It is a real person's, and this repository is public.)
+  `edopen()` therefore opens that design for that employee and nobody else.
+* `user/VIPER.SYM` exists on no other disc.  `authscr.c` writes a `.SYM`
+  beside a design when the design is *authorized*, so VIPER was taken through
+  the authorization screen here.
+* `user/ORIENTAT.SIM` carries one fought battle, four `VIPER`s on `SMALL`, as
+  decoded above.
+
+Taken together: the employee designed or edited `VIPER` on this disc, locked
+it with their password, authorized it, set four of them against each other on
+the small battlefield and ran one battle -- and the disc was imaged in that
+state.  Nothing here reflects on the Amiga release; the ST and Macintosh
+images are simply unplayed copies.  It does explain why so much of `user/`
+differs from the ST's: that directory is a player's, not a publisher's.
 
 ## What could not be determined
 
