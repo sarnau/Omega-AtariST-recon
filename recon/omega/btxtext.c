@@ -8,8 +8,13 @@
  *
  * The group holds what txtres.c loaded: the twelve-byte TEXTHDR, count longs
  * of string offsets, then the strings.  A string runs to the next offset, or
- * for the last one to the header's second long -- which is therefore the
- * body length, not reserved.  The copy is terminated in the caller's buffer.
+ * for the last one to the header's second long -- which is therefore not
+ * reserved, but one more absolute offset of the same kind as the table's,
+ * measured from the start of the resource, and so the resource's whole
+ * length.  Calling it a body length would put the subtraction below on the
+ * wrong origin.  All six .BTX files across the three discs agree: that long
+ * is the file size exactly, and the first string begins at 12 + count * 4.
+ * The copy is terminated in the caller's buffer.
  *
  * The offset of the table entry is an unsigned word (and.l #$ffff at
  * 0x2dd76).  `(UWORD) (12 + (id << 2))' says so; `sizeof(TEXTHDR) + id *
