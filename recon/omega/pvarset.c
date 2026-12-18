@@ -6,7 +6,13 @@
  * parser_* name collides at _parser_ and the identifiers here are shorter.
  * memset takes (pointer, count, value), not the C library's order.
  *
- * NAMES.  Every global is the tree's name for its address.  varofs is cleared to 0xe0e0, i.e. negative: no offset.
+ * NAMES.  Every global is the tree's name for its address.  numlbl holds
+ * the user-variable count and varofs a p-code offset per label, the other
+ * way round from what the two names say; rdsym.c explains.
+ *
+ * With the argument order above, memset(varofs, 0xe0, 0x80) writes 224
+ * bytes of 0x80 -- the 112 WORDs of varofs, each 0x8080, i.e. negative: no
+ * offset -- and memset(varmap, 0x70, -1) writes 112 bytes of 0xff.
  *
  * Flags: as txtres.c.
  */

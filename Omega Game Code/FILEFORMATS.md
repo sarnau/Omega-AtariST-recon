@@ -128,9 +128,11 @@ write succeeded; read by `rdsym.c` for a test run.
 
 If no label sits at offset 0, a synthetic `"START"` entry is written for
 it. The two counts are the other way round from the names the
-reconstruction gives them — `commons.h` documents `numlbl` as "labels" and
-`numvar` as "variables", but `wrtsym.c` and `shwcode.c` both use `numlbl`
-as the variable count.
+reconstruction gives them: `numlbl` is the user-variable count and `numvar`
+the label count, as `wrtsym.c`, `shwcode.c` and `varshow.c` all use them.
+The names are this project's own — the shipped binary is stripped — and are
+kept because every earlier note and the Ghidra database use them for those
+addresses; `commons.h` and `rdsym.c` now say what each one holds.
 
 `simstrt.c` refuses a test run or an evaluation when the tank has no
 `.SYM`.

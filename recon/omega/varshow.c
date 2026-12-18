@@ -13,10 +13,12 @@
  * negative codes are special rows: -1 ends the list, -2 is a gap, -3/-4/-5
  * the Shield (reg 60), Scanner Lock (reg 59) and Listener (does any tank's
  * reg 59 low nibble name this one) states as NA/DN/UP and NA/NO/YES,
- * -6 the tank's name, -7 the name of the program variable its pc is in
+ * -6 the tank's name, -7 the name of the program LABEL its pc is in
+ * (varofs[] brackets the pc, and symtab's labels start at numlbl)
  * (blank for any tank but 0).  n skips slot 6.  With full set it first
  * rebuilds the label pages: lblreg1/lblreg2 are varlist[6] + 2 and
- * varlist[7] + 2, registers 66.. and 82.. for as many labels as there are.
+ * varlist[7] + 2, registers 66.. and 82.. for as many USER VARIABLES as
+ * there are -- numlbl counts those, not labels, and R_USER is 66.
  * Callers: 0x608e varshow(0) and 0xb336 varshow((BYTE) -1).
  *
  * VARRANGE is a dense c068 -T switch (clamp to 1..58, word table in .data);

@@ -459,9 +459,10 @@ def load_tank(filepath, strict=True):
 # ================================================================
 
 class SymbolFile:
-    """A ``.SYM`` file: ``numvar`` variable names by slot and ``numlbl``
+    """A ``.SYM`` file: ``numlbl`` variable names by slot and ``numvar``
     labels with their ascending offsets (the last offset is the program
-    length)."""
+    length).  The C's two names are transposed -- ``numlbl`` counts user
+    variables and ``numvar`` labels; see ``rdsym.c``."""
 
     def __init__(self, variables, labels, offsets):
         self.variables = variables      # [name] by slot
