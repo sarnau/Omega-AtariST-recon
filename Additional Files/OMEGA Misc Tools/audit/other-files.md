@@ -37,8 +37,16 @@ This project had recorded the Amiga's damaged `CREDITS.TLB` as settled and its
 | The two files are otherwise identical | CONFIRMED | Outside 0x2438–0x261F every byte agrees, so the archived copy is the same file of the same revision |
 | The archived file parses as a tile library | CONFIRMED | `Scripts/Tile_reader.py --root <dir>` reads it: a 16-colour palette and one 320×200 tile |
 
-**The recovery is a 488-byte splice at offset 0x2438.**  It has not been applied:
-this audit changes no project data.
+**The recovery is a 488-byte splice at offset 0x2438.**  The audit itself changed
+no project data; the splice was applied afterwards, in its own commit, by teaching
+`Disk Images/Omega (Amiga)/repair_lamer.py` to take those bytes from the archived
+image, so the extracted tree stays reproducible from material in this repository.
+
+One qualification the audit did not establish, found when applying it: the
+recovered 488 bytes are **identical to the ST's**, so the completed 11,564-byte
+`CREDITS.TLB` is the ST's file unchanged.  Splicing in the ST bytes would have
+reached the same result.  What the second floppy adds is that this is now
+measured rather than assumed.
 
 ### 1.2 The earlier repair is independently validated
 
@@ -51,7 +59,7 @@ Of the 31 that still differ:
 | Group | Count | What it is |
 |---|---|---|
 | `.CAP` capsule files | 27 | Not a difference between the discs at all — see section 2 |
-| `CREDITS.TLB` | 1 | The unrepaired 488 bytes, section 1.1 |
+| `CREDITS.TLB` | 1 | The 488 bytes, unrepaired at the time of the audit; section 1.1 |
 | `USER.UID`, `VIPER.DSN`, `VIPER.TNK`, `ORIENTAT.SIM` | 4 | Genuine content differences — section 1.3 |
 | `Disk-Validator` | 1 | 1,802 of 1,892 bytes differ; a classic Amiga virus vector |
 

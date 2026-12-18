@@ -83,7 +83,8 @@ So all three ports are MicroMagic's.
 **The extracted tree has since been repaired.** `repair_lamer.py` in this
 directory undoes the damage described below, and the tree here is its output:
 30 of the 31 damaged files were rewritten (`DISK.CFG` needed nothing), and
-`CREDITS.TLB` keeps the 488 bytes that cannot be recovered. The `.adf`,
+`CREDITS.TLB`, which the virus destroyed rather than enciphered, has since
+been completed from an uninfected copy of the same floppy. The `.adf`,
 `.hfe`, `.mfi` and `.a2r` images are left exactly as the floppy was read, so
 the damage is still there to examine, and the repair can be reproduced from
 them at any time. Run the script from this directory; it is idempotent.
@@ -147,15 +148,31 @@ The thirty-one files affected: `ALWAYS.TLB`, `BUTTONS.DAT`, `CHASSIS.TLB`,
 byte long and that byte sits at a ≡0 position, so it survives untouched; the
 damage there is confined to the block header.)
 
-### The `LAMER!` block (1 block, not recoverable)
+### The `LAMER!` block (1 block, destroyed here, recovered elsewhere)
 
 Block 877 is filled with the ASCII string `LAMER!` repeated 84 times and then
 `LAMER!!!` — 512 bytes exactly. It is
-data block 20 of `CREDITS.TLB`, so **bytes 9272..9759 of `CREDITS.TLB` are
-gone**. Outside that 488-byte window `CREDITS.TLB` is byte-identical to the
-ST's. Nothing can recover those bytes from this disk; the ST file supplies
-them if anyone wants a playable copy, but they are not evidence about the
-Amiga release.
+data block 20 of `CREDITS.TLB`, so **bytes 9272..9759 of `CREDITS.TLB` were
+gone**. Unlike the other thirty-one blocks this one was overwritten, not
+enciphered, so nothing on this floppy can compute them back.
+
+They came instead from a second copy of the disk. `omegaorg.adf`, inside
+`Additional Files/OMEGA Misc Tools/Other Files/omega_amiga.zip`, is the same
+release without the virus: a stock 42-byte AmigaDOS boot block where this
+one has the infected loader. Its `CREDITS.TLB` agrees with this one byte for
+byte outside the 488-byte window, which is what licenses the splice, and
+`repair_lamer.py` checks that before writing anything.
+
+The recovered bytes decode. `Scripts/Tile_reader.py` now reads the file
+without complaint — a 16-colour palette and one 320×200 tile, the title
+screen crediting `ORIGIN`, a `MicroMagic` adaptation, and Stuart B. Marks —
+where before it stopped at *body runs past the end of the file*.
+
+**What this adds is confirmation, not new content.** The recovered 488 bytes
+are identical to the ST's, so the whole 11,564-byte file is now known to be
+the ST's file unchanged. Splicing in the ST bytes would have produced the
+same result; the second floppy is what turns that from a reasonable guess
+into a measurement.
 
 ### Where it came from
 
@@ -203,32 +220,31 @@ Comparison of all 110 extracted files (after repair) against
 
 | | count |
 |---|---:|
-| byte-identical to the ST | **67** |
-| same size, different bytes | 2 |
+| byte-identical to the ST | **68** |
+| same size, different bytes | 1 |
 | different size | 29 |
 | Amiga only | 12 |
 | ST only | 2 |
 
-**Byte-identical (67).** The three battlefields `AUSTIN.FL`, `HOUSTON.FL`,
+**Byte-identical (68).** The three battlefields `AUSTIN.FL`, `HOUSTON.FL`,
 `SMALL.FL` and their `USER/*.FLD` copies; all eight stock tanks
 `BUSTER/DINKY/DUCKY/EIDOLON/INTREPID/MIRAGE/OGRE/PANDA.TN`; the whole of
 `RESOURCE/` except the four team capsules (that is, every `.DSN`/`.TNK` pair,
 including `TEAMTANK.DSN`/`.TNK`); the parser and editor tables
 **`SYNTAX.DAT`, `NEW_SYN.DAT`, `BUTTONS.DAT`**; the scanner ray table
 **`SCANTBL.DAT`**; both `.BTX` texts **`MESSAGES.BTX`, `ERRORS.BTX`**;
-`DISK.CFG`; all seven `.IBM` animation files; and **seventeen of the
-nineteen tile libraries** — `CHASSIS`, `COMBAT`, `DEBUG`, `DUP`, `EDIT`,
-`IOBOX`, `MAINSCR`, `OMEGA`, `POSIT`, `PROMO`, `SIMULAT`, `SPLASH`, `START`,
-`TANKS`, `TEAM`, `TEREDIT`, `TERRAIN`.
+`DISK.CFG`; all seven `.IBM` animation files; and **eighteen of the
+nineteen tile libraries** — `CHASSIS`, `COMBAT`, `CREDITS`, `DEBUG`, `DUP`,
+`EDIT`, `IOBOX`, `MAINSCR`, `OMEGA`, `POSIT`, `PROMO`, `SIMULAT`, `SPLASH`,
+`START`, `TANKS`, `TEAM`, `TEREDIT`, `TERRAIN`.  (`CREDITS.TLB` joins them
+only once the virus damage is undone; see the `LAMER!` block below.)
 
 This is the sharpest contrast with the Macintosh release, where the tile art
 was redrawn: **the Amiga runs the Atari ST's graphics unchanged.** It also
 means the Amiga reads the ST's tile format exactly as `recon/omega/tile.h`
 documents it.
 
-**Same size, different bytes (2).** `CREDITS.TLB` — identical outside the
-488-byte `LAMER!` window, so effectively an eighteenth identical tile library.
-`USER/ORIENTAT.SIM` — 5 bytes of 272 differ, all `0x00` on the ST and `0x01`
+**Same size, different bytes (1).** `USER/ORIENTAT.SIM` — 5 bytes of 272 differ, all `0x00` on the ST and `0x01`
 on the Amiga, at offsets 2, 170, 175, 183 and 188.  `struct simcpu`
 (`recon/omega/commons.h`) names all five: offset 2 is `numbatl`, the battles
 fought so far, and the other four fall inside `tkranks[NTANK][7]`, the times
